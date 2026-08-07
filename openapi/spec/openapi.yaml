@@ -306,6 +306,22 @@ paths:
     $ref: paths/api@user@saml@token.yaml
   /api/user/saml/link:
     $ref: paths/api@user@saml@link.yaml
+  /api/auth/connectors:
+    $ref: paths/api@auth@connectors.yaml
+  /api/auth/pending:
+    $ref: paths/api@auth@pending.yaml
+  /api/auth/redeem:
+    $ref: paths/api@auth@redeem.yaml
+  /api/auth/link:
+    $ref: paths/api@auth@link.yaml
+  /api/auth/switch-account:
+    $ref: paths/api@auth@switch-account.yaml
+  /api/auth/sign-out:
+    $ref: paths/api@auth@sign-out.yaml
+  /admin/api/sso/connectors:
+    $ref: paths/admin@api@sso@connectors.yaml
+  /admin/api/sso/connectors/{id}:
+    $ref: 'paths/admin@api@sso@connectors@{id}.yaml'
   /api/user/mfa/auth:
     $ref: paths/api@user@mfa@auth.yaml
   /api/user/mfa/recover:

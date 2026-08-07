@@ -157,6 +157,18 @@ paths:
     $ref: paths/api@devices@{uid}@tunnels.yaml
   /api/devices/{uid}/tunnels/{address}:
     $ref: paths/api@devices@{uid}@tunnels@{address}.yaml
+  /api/auth/connectors:
+    $ref: paths/api@auth@connectors.yaml
+  /api/auth/pending:
+    $ref: paths/api@auth@pending.yaml
+  /api/auth/redeem:
+    $ref: paths/api@auth@redeem.yaml
+  /api/auth/link:
+    $ref: paths/api@auth@link.yaml
+  /api/auth/switch-account:
+    $ref: paths/api@auth@switch-account.yaml
+  /api/auth/sign-out:
+    $ref: paths/api@auth@sign-out.yaml
   /admin/api/authentication:
     $ref: paths/admin@api@authentication.yaml
   /admin/api/authentication/local:

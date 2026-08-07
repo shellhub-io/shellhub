@@ -1,0 +1,39 @@
+type: object
+description: |
+  An identity provider together with its configuration. The configuration is passed through to the
+  embedded provider, so its shape depends on the type: an OIDC provider takes `issuer`, `clientID`
+  and `clientSecret`, and an LDAP one its host, bind credentials and search settings. For every
+  type that sends the browser to the provider and back, ShellHub sets `redirectURI` to `<public
+  URL>/api/dex/callback` itself, whatever the request carries. SAML is not configured here:
+  ShellHub speaks it itself, under `/admin/api/authentication/saml`.
+required:
+  - id
+  - type
+  - name
+properties:
+  id:
+    type: string
+    description: Stable identifier, used to start a login against this provider.
+    example: acme-okta
+  type:
+    type: string
+    enum:
+      - oidc
+      - ldap
+      - github
+      - gitlab
+      - google
+      - microsoft
+    example: oidc
+  name:
+    type: string
+    description: Display name, shown on the login button.
+    example: Acme Okta
+  config:
+    type: object
+    additionalProperties: true
+    description: Type-specific configuration. Write-only; never returned in a list.
+    example:
+      issuer: https://acme.okta.com
+      clientID: 0oa1b2c3d4
+      clientSecret: s3cr3t
