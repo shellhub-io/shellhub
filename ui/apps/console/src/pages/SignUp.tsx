@@ -19,6 +19,8 @@ import CheckboxField from "@/components/common/fields/CheckboxField";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import { emailRefusalMessage } from "@/utils/emailRefusal";
 import AccountCreated from "@/components/auth/AccountCreated";
+import AuthConnectorButtons from "@/components/auth/AuthConnectorButtons";
+import { useAuthConnectors } from "@/hooks/useAuthConnectors";
 import { signUpSchema, type SignUpFormValues } from "./setup/schemas";
 
 const SERVER_FIELD_MAP: Record<string, keyof SignUpFormValues> = {
@@ -41,6 +43,7 @@ const SERVER_FIELD_MESSAGES: Record<string, string> = {
  */
 export default function SignUp() {
   const navigate = useNavigate();
+  const { connectors } = useAuthConnectors();
   const register = useMutation(registerUserMutation());
   const [signUpServerFields, setSignUpServerFields] = useState<
     Record<string, string>
@@ -147,6 +150,20 @@ export default function SignUp() {
         {signUpError && <Callout variant="error">{signUpError}</Callout>}
       </div>
 
+      {connectors.length > 0 && (
+        <div className="flex flex-col gap-3 mb-2">
+          <AuthConnectorButtons connectors={connectors} />
+
+          <div className="flex items-center gap-3 my-2">
+            <div className="flex-1 h-px bg-border" />
+            <span className="text-2xs font-mono text-text-muted uppercase tracking-label">
+              or
+            </span>
+            <div className="flex-1 h-px bg-border" />
+          </div>
+        </div>
+      )}
+
       <form
         onSubmit={handleFormSubmit}
         className="space-y-4"
@@ -247,7 +264,9 @@ export default function SignUp() {
                 type="submit"
                 loading={register.isPending}
                 disabled={
-                  register.isPending || !formState.isValid || hasServerFieldErrors
+                  register.isPending ||
+                  !formState.isValid ||
+                  hasServerFieldErrors
                 }
               >
                 {register.isPending ? "Creating account..." : "Create Account"}

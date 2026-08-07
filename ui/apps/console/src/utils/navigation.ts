@@ -51,10 +51,15 @@ export function consumePendingDeviceCode(): string | null {
 export const PENDING_SSO_LINK_KEY = "shellhub:pending-sso-link";
 
 /**
- * Remembers that the next sign-in in this tab confirms an SSO link.
+ * Which sign-in left an SSO link waiting: SAML, or an identity provider the server brokers.
  */
-export function setPendingSsoLink(): void {
-  sessionStorage.setItem(PENDING_SSO_LINK_KEY, "1");
+export type SsoLinkVia = "saml" | "provider";
+
+/**
+ * Remembers that the next sign-in in this tab confirms an SSO link left by `via`.
+ */
+export function setPendingSsoLink(via: SsoLinkVia = "saml"): void {
+  sessionStorage.setItem(PENDING_SSO_LINK_KEY, via);
 }
 
 /**
@@ -101,9 +106,10 @@ export function resolvePostLoginRedirect(params: URLSearchParams): string {
  * Call it only after the session exists, never while rendering.
  */
 export function landingAfterSignIn(redirect: string): string {
-  if (sessionStorage.getItem(PENDING_SSO_LINK_KEY)) {
+  const pendingLink = sessionStorage.getItem(PENDING_SSO_LINK_KEY);
+  if (pendingLink) {
     clearPendingSsoLink();
-    return "/sso-link";
+    return pendingLink === "provider" ? "/sso-link?via=provider" : "/sso-link";
   }
   if (redirect === "/dashboard") {
     const pendingCode = consumePendingDeviceCode();

@@ -11,21 +11,21 @@ import {
 } from "@/utils/navigation";
 import SsoLink from "../SsoLink";
 
-function renderPage() {
+function renderPage(entry = "/sso-link") {
   return render(
     <Routes>
       <Route path="/sso-link" element={<SsoLink />} />
       <Route path="/dashboard" element={<div>dashboard</div>} />
       <Route path="/accept-device" element={<div>accept device</div>} />
     </Routes>,
-    { wrapper: createTestWrapper({ initialEntries: ["/sso-link"] }) },
+    { wrapper: createTestWrapper({ initialEntries: [entry] }) },
   );
 }
 
-function answer(status: number) {
+function answer(status: number, path = "*/api/user/saml/link") {
   let calls = 0;
   server.use(
-    http.post("*/api/user/saml/link", () => {
+    http.post(path, () => {
       calls += 1;
       return status === 200
         ? new HttpResponse(null, { status })
@@ -102,5 +102,17 @@ describe("SsoLink", () => {
     await user.click(screen.getByRole("button", { name: /not now/i }));
 
     expect(await screen.findByText("accept device")).toBeInTheDocument();
+  });
+  it("confirms a link an identity provider left through the provider's endpoint", async () => {
+    const user = userEvent.setup();
+    const calls = answer(200, "*/api/auth/link");
+    renderPage("/sso-link?via=provider");
+
+    await user.click(screen.getByRole("button", { name: /link account/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: /account linked/i }),
+    ).toBeInTheDocument();
+    expect(calls()).toBe(1);
   });
 });

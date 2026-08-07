@@ -13,6 +13,8 @@ import { getConfig, type Edition } from "@/env";
  *   chat, and a 402 that means the subscription refused the request.
  * - instanceLicense: the instance licence and its sign-in settings, meaning the licence pages and
  *   banner, SAML sign-in, and users awaiting approval.
+ * - identityProviders: sign-in and sign-up through the identity providers the server brokers, one
+ *   button each: an instance's own directory on enterprise, the social providers on cloud.
  * - setupWizard: the first-run wizard that creates the instance's administrator.
  * - onboardingSurvey: the survey a new account answers on first sign-in.
  */
@@ -21,6 +23,7 @@ export interface EditionFeatures {
   selfService: boolean;
   billing: boolean;
   instanceLicense: boolean;
+  identityProviders: boolean;
   setupWizard: boolean;
   onboardingSurvey: boolean;
 }
@@ -31,6 +34,7 @@ const FEATURES: Record<Edition, EditionFeatures> = {
     selfService: false,
     billing: false,
     instanceLicense: false,
+    identityProviders: false,
     setupWizard: true,
     onboardingSurvey: true,
   },
@@ -39,6 +43,7 @@ const FEATURES: Record<Edition, EditionFeatures> = {
     selfService: false,
     billing: false,
     instanceLicense: true,
+    identityProviders: true,
     setupWizard: true,
     onboardingSurvey: false,
   },
@@ -47,6 +52,7 @@ const FEATURES: Record<Edition, EditionFeatures> = {
     selfService: true,
     billing: true,
     instanceLicense: false,
+    identityProviders: true,
     setupWizard: false,
     onboardingSurvey: true,
   },
