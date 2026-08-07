@@ -1,0 +1,25 @@
+get:
+  operationId: switchProviderAccount
+  summary: Use another account at the identity provider
+  description: |
+    For a person a sign-in through an identity provider matched to someone
+    else's account. Drops the link that sign-in left for this browser, named by
+    its `__Host-shellhub_sso_browser` cookie over HTTPS or its
+    `shellhub_sso_browser` cookie otherwise, expires the cookie, and redirects
+    the browser so the next sign-in asks who is signing in.
+
+    When the link's connector is an OIDC one whose provider advertises an
+    `end_session_endpoint`, the redirect goes there, coming back to
+    `/login?sso=switched`; the provider must accept that URL as a post-logout
+    redirect URI for the connector's client. Otherwise, as for Google and
+    GitHub, it goes straight to `/login?sso=switched&upstream=kept`, and the
+    person signs out of the provider by hand.
+  tags:
+    - cloud
+    - users
+  security: []
+  responses:
+    '303':
+      description: Redirect to the provider's logout or back to the sign-in page
+    '500':
+      $ref: ../components/responses/500.yaml

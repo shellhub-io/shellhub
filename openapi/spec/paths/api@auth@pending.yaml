@@ -1,0 +1,34 @@
+get:
+  operationId: getPendingProviderSignIn
+  summary: Show who a provider sign-in is for
+  description: |
+    Returns who the sign-in through an identity provider that waits for this
+    browser signs in as, and through which provider, without collecting it, so
+    the console can ask the person to confirm it is them before
+    `POST /api/auth/redeem`. The browser is named by its
+    `__Host-shellhub_sso_browser` cookie over HTTPS or its
+    `shellhub_sso_browser` cookie otherwise. A sign-in waits five minutes.
+  tags:
+    - cloud
+    - users
+  security: []
+  responses:
+    '200':
+      description: Who the sign-in is for
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, email, provider]
+            properties:
+              name:
+                type: string
+              email:
+                type: string
+              provider:
+                type: string
+                description: The connector's display name.
+    '401':
+      $ref: ../components/responses/401.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

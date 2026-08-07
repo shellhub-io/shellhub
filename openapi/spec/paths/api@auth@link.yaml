@@ -1,0 +1,31 @@
+post:
+  operationId: linkProviderAccount
+  summary: Link an existing account to an identity provider
+  description: |
+    Confirms the link a first sign-in through an identity provider left waiting
+    when its email matched an account that has a password and is not yet bound
+    to a provider. That sign-in does not sign anyone in: it redirects to
+    `/login?sso=link&via=provider`, where the user signs in to the existing
+    account with its own password and second factor. This endpoint then binds
+    the account the session belongs to the provider's identity, once.
+
+    The link is kept for ten minutes, only for the account whose email matched,
+    and only for the browser that started the sign-in, named by its
+    `__Host-shellhub_sso_browser` cookie over HTTPS or its
+    `shellhub_sso_browser` cookie otherwise. Linking expires the cookie.
+
+    Requires an active JWT session; API keys are rejected.
+  security:
+    - jwt: []
+  tags:
+    - cloud
+    - users
+  responses:
+    '200':
+      description: The account is bound to the provider's identity
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

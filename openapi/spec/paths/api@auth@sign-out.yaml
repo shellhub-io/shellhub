@@ -1,0 +1,36 @@
+get:
+  operationId: getProviderSignOut
+  summary: Get the identity provider to offer signing out of
+  description: |
+    Called by the console while signing the caller out of ShellHub after a
+    sign-in through an identity provider. Returns the provider the caller's
+    account is bound to and the URL that signs the browser out of it too,
+    coming back to `/login?sso=signed_out`, which the console offers rather
+    than follows. `url` is empty when the provider advertises no
+    `end_session_endpoint`, as for Google and GitHub, and both are empty for
+    an account bound to no provider.
+
+    Requires an active JWT session; API keys are rejected.
+  tags:
+    - cloud
+    - users
+  security:
+    - jwt: []
+  responses:
+    '200':
+      description: The provider and its sign-out URL
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [provider, url]
+            properties:
+              provider:
+                type: string
+                description: The connector's display name.
+              url:
+                type: string
+    '401':
+      $ref: ../components/responses/401.yaml
+    '500':
+      $ref: ../components/responses/500.yaml
