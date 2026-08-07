@@ -58,7 +58,7 @@ func (s *service) newRegistrationUser(req *requests.RegisterUser, email string) 
 	}
 
 	user := models.NewLocalUser(models.UserData{Name: req.Name, Email: email, Username: req.Username}, password, models.UserStatusNotConfirmed, s.clock.Now())
-	user.MaxNamespaces = 1
+	user.MaxNamespaces = models.DefaultMaxNamespaces
 	user.EmailMarketing = req.EmailMarketing
 
 	return user, nil
