@@ -14,12 +14,19 @@ import {
   getSafeRedirect,
   setPendingSsoLink,
 } from "@/utils/navigation";
+import AuthConnectorButtons from "@/components/auth/AuthConnectorButtons";
+import { useAuthConnectors } from "@/hooks/useAuthConnectors";
 import PendingDeviceCallout from "@/components/auth/PendingDeviceCallout";
 import AuthActions from "@/components/auth/AuthActions";
 import SignInForm from "@/components/auth/SignInForm";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import { isTokenExpired } from "@/utils/authToken";
-import { getInfo, getSamlAuthUrl, redeemSamlSignIn } from "@/client";
+import {
+  getInfo,
+  getSamlAuthUrl,
+  redeemProviderSignIn,
+  redeemSamlSignIn,
+} from "@/client";
 
 const SSO_RESTART_KEY = "shellhub.ssoRestart";
 const SSO_RESTART_WINDOW_MS = 2 * 60_000;
@@ -29,10 +36,22 @@ function restartedRecently() {
   return restartedAt > 0 && Date.now() - restartedAt < SSO_RESTART_WINDOW_MS;
 }
 
+function providerSignInFailure(code: string) {
+  switch (code) {
+    case "invalid_state":
+      return "That sign-in did not start in this browser, or it expired. Please try again.";
+    case "unverified_email":
+      return "Your identity provider did not confirm your email address, so ShellHub cannot sign you in with it.";
+    default:
+      return "Sign-in through your identity provider failed. Please try again or contact your administrator.";
+  }
+}
+
 let ssoRedemption: Promise<string> | null = null;
 
-function collectSsoSignIn() {
-  ssoRedemption ??= redeemSamlSignIn({ throwOnError: true })
+function collectSsoSignIn(viaProvider: boolean) {
+  const redeem = viaProvider ? redeemProviderSignIn : redeemSamlSignIn;
+  ssoRedemption ??= redeem({ throwOnError: true })
     .then(({ data }) => data.token)
     .finally(() => {
       ssoRedemption = null;
@@ -47,8 +66,9 @@ async function startSsoSignIn() {
 }
 
 /**
- * The sign-in page. What it offers depends on the edition (SSO exists only on enterprise, sign-up
- * only on cloud) and on where the user was going, which it returns them to afterwards. Reached with
+ * The sign-in page. What it offers depends on the edition (SAML exists only on enterprise, the
+ * identity providers the server brokers on enterprise and cloud, sign-up only on cloud) and on where
+ * the user was going, which it returns them to afterwards. Reached with
  * `signOut: true` in the location state, it ends the current session itself and keeps the notice
  * beside it. Reached with `?sso=start`, where the server sends a sign-in the IdP started on its
  * own, it starts an SSO sign-in, and shows an error instead if it started one in this tab within
@@ -58,10 +78,12 @@ async function startSsoSignIn() {
  * collects the session the server kept for this browser, once. Reached with `?sso=link`, where the
  * server sends an SSO sign-in whose email matched an existing account, it ends any session in
  * the tab, asks for that account's own sign-in, which then confirms the link, and drops the
- * parameter from the URL, so going back to the page later does not ask again.
+ * parameter from the URL, so going back to the page later does not ask again. Both carry
+ * `&via=provider` when the sign-in went through an identity provider rather than SAML, and
+ * `?sso_error` reports a sign-in through one that failed.
  */
 export default function Login() {
-  const { selfService, instanceLicense } = features();
+  const { selfService, instanceLicense, identityProviders } = features();
   const location = useLocation();
   const { notice, signOut } = (location.state ?? {}) as {
     notice?: string;
@@ -72,7 +94,10 @@ export default function Login() {
   const queryToken = searchParams.get("token");
   const ssoComplete = searchParams.get("sso") === "complete";
   const [ssoLink] = useState(() => searchParams.get("sso") === "link");
+  const [viaProvider] = useState(() => searchParams.get("via") === "provider");
   const missingAssertions = searchParams.get("missing_assertions");
+  const ssoError = searchParams.get("sso_error");
+  const { connectors } = useAuthConnectors(identityProviders);
   const token = useAuthStore((s) => s.token);
   const signedIn = token !== null && !isTokenExpired(token);
   const ssoRestart = searchParams.get("sso") === "start" && !signedIn;
@@ -111,10 +136,10 @@ export default function Login() {
   useEffect(() => {
     if (ssoLink) {
       useAuthStore.getState().logout();
-      setPendingSsoLink();
+      setPendingSsoLink(viaProvider ? "provider" : "saml");
       void navigate({ search: "" }, { replace: true });
     }
-  }, [ssoLink, navigate]);
+  }, [ssoLink, viaProvider, navigate]);
 
   useEffect(() => {
     void getInfo()
@@ -133,7 +158,7 @@ export default function Login() {
 
     if (ssoComplete) clearPendingSsoLink();
     const signedIn = ssoComplete
-      ? collectSsoSignIn().then(signInWith)
+      ? collectSsoSignIn(viaProvider).then(signInWith)
       : signInWith(queryToken ?? "");
 
     signedIn
@@ -149,7 +174,7 @@ export default function Login() {
             : "Failed to authenticate with the provided token.",
         );
       });
-  }, [queryToken, ssoComplete, navigate]);
+  }, [queryToken, ssoComplete, viaProvider, navigate]);
 
   const failSsoStart = () => {
     sessionStorage.removeItem(SSO_RESTART_KEY);
@@ -177,6 +202,9 @@ export default function Login() {
 
   const showLocalForm = !instanceLicense || authentication?.local === true;
   const ssoOnly = instanceLicense && authentication?.local === false;
+  const samlEnabled = instanceLicense && !!authentication?.saml;
+  const signInOptions = connectors.length + (samlEnabled ? 1 : 0);
+  const soleOption = ssoOnly && signInOptions === 1;
 
   if (signedIn && !queryToken && !ssoComplete && !ssoLink && !signOut) {
     return <Navigate to="/" replace />;
@@ -227,25 +255,35 @@ export default function Login() {
             password to link it to single sign-on.
           </Callout>
         )}
+        {ssoError && (
+          <Callout variant="error">{providerSignInFailure(ssoError)}</Callout>
+        )}
         {error && <Callout variant="error">{error}</Callout>}
       </div>
 
-      {instanceLicense && authentication?.saml && (
-        <div>
-          <Button
-            variant={ssoOnly ? "primary" : "secondary"}
-            fullWidth
-            loading={ssoLoading}
-            disabled={ssoLoading}
-            icon={<ArrowRightEndOnRectangleIcon className="w-4 h-4" />}
-            data-testid="sso-btn"
-            onClick={handleSsoLogin}
-          >
-            Login with SSO
-          </Button>
+      {signInOptions > 0 && (
+        <div className="flex flex-col gap-3">
+          <AuthConnectorButtons
+            connectors={connectors}
+            variant={soleOption ? "primary" : "secondary"}
+          />
+
+          {samlEnabled && (
+            <Button
+              variant={soleOption ? "primary" : "secondary"}
+              fullWidth
+              loading={ssoLoading}
+              disabled={ssoLoading}
+              icon={<ArrowRightEndOnRectangleIcon className="w-4 h-4" />}
+              data-testid="sso-btn"
+              onClick={handleSsoLogin}
+            >
+              Login with SSO
+            </Button>
+          )}
 
           {!ssoOnly && (
-            <div className="flex items-center gap-3 my-5">
+            <div className="flex items-center gap-3 my-2">
               <div className="flex-1 h-px bg-border" />
               <span className="text-2xs font-mono text-text-muted uppercase tracking-label">
                 or

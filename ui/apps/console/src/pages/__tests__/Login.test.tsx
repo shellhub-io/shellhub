@@ -80,6 +80,7 @@ describe("Login", () => {
       http.get("*/api/user/saml/auth", () =>
         HttpResponse.json({ url: "https://idp.example.com/sso" }),
       ),
+      http.get("*/api/auth/connectors", () => HttpResponse.json([])),
     );
   });
 
@@ -359,6 +360,7 @@ describe("Login", () => {
               <Route path="/" element={<div>home</div>} />
             </Routes>
           </MemoryRouter>,
+          { wrapper: createTestWrapper() },
         );
 
         await waitFor(() =>
@@ -370,6 +372,120 @@ describe("Login", () => {
         expect(screen.queryByText("home")).not.toBeInTheDocument();
       },
     );
+  });
+
+  describe("identity provider buttons", () => {
+    function setConnectors(
+      connectors: { id: string; type: string; name: string }[],
+    ) {
+      server.use(
+        http.get("*/api/auth/connectors", () => HttpResponse.json(connectors)),
+      );
+    }
+
+    it("shows one button per configured identity provider", async () => {
+      setEdition("enterprise");
+      setConnectors([
+        { id: "acme-okta", type: "oidc", name: "Acme Okta" },
+        { id: "corp-ldap", type: "ldap", name: "Corp Directory" },
+      ]);
+
+      renderLogin();
+
+      expect(
+        await screen.findByRole("button", { name: /Continue with Acme Okta/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Continue with Corp Directory/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("does not ask for providers on community edition", async () => {
+      let asked = false;
+      server.use(
+        http.get("*/api/auth/connectors", () => {
+          asked = true;
+          return HttpResponse.json([
+            { id: "acme-okta", type: "oidc", name: "Acme Okta" },
+          ]);
+        }),
+      );
+
+      renderLogin();
+
+      await waitFor(() =>
+        expect(screen.getByLabelText(/username/i)).toBeInTheDocument(),
+      );
+      expect(asked).toBe(false);
+      expect(
+        screen.queryByRole("button", { name: /Continue with/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("starts the sign-in at the provider when its button is clicked", async () => {
+      const originalLocation = window.location;
+      Object.defineProperty(window, "location", {
+        writable: true,
+        value: { ...originalLocation, assign: vi.fn() },
+      });
+
+      try {
+        setEdition("enterprise");
+        setConnectors([{ id: "acme okta", type: "oidc", name: "Acme Okta" }]);
+
+        renderLogin();
+
+        await userEvent.click(
+          await screen.findByRole("button", {
+            name: /Continue with Acme Okta/i,
+          }),
+        );
+
+        expect(window.location.assign).toHaveBeenCalledWith(
+          "/api/auth/sso/acme%20okta",
+        );
+      } finally {
+        Object.defineProperty(window, "location", {
+          writable: true,
+          value: originalLocation,
+        });
+      }
+    });
+
+    it("keeps the local form usable when the provider list cannot be read", async () => {
+      setEdition("enterprise");
+      server.use(
+        http.get("*/api/auth/connectors", () =>
+          HttpResponse.json({}, { status: 500 }),
+        ),
+      );
+
+      renderLogin();
+
+      expect(
+        await screen.findByRole("button", { name: /sign in/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("explains an identity the provider sent without a confirmed email", async () => {
+      setEdition("enterprise");
+
+      renderLogin("/?sso_error=unverified_email");
+
+      expect(
+        await screen.findByText(/did not confirm your email address/i),
+      ).toBeInTheDocument();
+    });
+
+    it("explains a sign-in the provider sent back from another browser", async () => {
+      setEdition("enterprise");
+
+      renderLogin("/?sso_error=invalid_state");
+
+      expect(
+        await screen.findByText(/did not start in this browser/i),
+      ).toBeInTheDocument();
+    });
   });
 
   describe("SSO / SAML button", () => {
@@ -500,6 +616,28 @@ describe("Login", () => {
           }),
         );
         expect(redeemed).toHaveBeenCalledExactlyOnceWith("");
+        expect(useAuthStore.getState().token).toBe(VALID_JWT);
+      });
+
+      it("collects a sign-in through an identity provider from the provider's endpoint", async () => {
+        const redeemed = vi.fn();
+        server.use(
+          http.post("*/api/auth/redeem", () => {
+            redeemed();
+            return HttpResponse.json(mockUserAuth({ token: VALID_JWT }));
+          }),
+          http.get("*/api/auth/user", () =>
+            HttpResponse.json(mockUserAuth({ token: VALID_JWT })),
+          ),
+        );
+        renderLogin("/login?sso=complete&via=provider");
+
+        await waitFor(() =>
+          expect(mockNavigate).toHaveBeenCalledWith("/dashboard", {
+            replace: true,
+          }),
+        );
+        expect(redeemed).toHaveBeenCalledOnce();
         expect(useAuthStore.getState().token).toBe(VALID_JWT);
       });
 

@@ -81,10 +81,31 @@ beforeEach(() => {
   clearPendingDeviceCode();
   server.use(
     http.post("*/api/register", () => new HttpResponse(null, { status: 204 })),
+    http.get("*/api/auth/connectors", () => HttpResponse.json([])),
   );
 });
 
 describe("SignUp", () => {
+  it("offers signing up through each configured identity provider", async () => {
+    server.use(
+      http.get("*/api/auth/connectors", () =>
+        HttpResponse.json([
+          { id: "google", type: "google", name: "Google" },
+          { id: "github", type: "github", name: "GitHub" },
+        ]),
+      ),
+    );
+
+    renderSignUp();
+
+    expect(
+      await screen.findByRole("button", { name: /Continue with Google/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Continue with GitHub/i }),
+    ).toBeInTheDocument();
+  });
+
   it("tells the user the namespace and first device come after the account", () => {
     renderSignUp();
 

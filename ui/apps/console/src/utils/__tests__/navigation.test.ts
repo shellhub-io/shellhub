@@ -180,6 +180,12 @@ describe("pending SSO link", () => {
     expect(hasPendingDeviceCode()).toBe(true);
   });
 
+  it("sends a link an identity provider left to confirm it through the provider", () => {
+    setPendingSsoLink("provider");
+
+    expect(landingAfterSignIn("/devices")).toBe("/sso-link?via=provider");
+  });
+
   it("lands where it was going once the link is forgotten", () => {
     setPendingSsoLink();
     clearPendingSsoLink();

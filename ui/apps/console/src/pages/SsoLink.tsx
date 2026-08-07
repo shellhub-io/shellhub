@@ -1,24 +1,29 @@
 import { useMutation } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import { linkSamlAccountMutation } from "@/client";
+import { linkProviderAccountMutation, linkSamlAccountMutation } from "@/client";
 import { isSdkError } from "@/api/errors";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import { landingAfterSignIn } from "@/utils/navigation";
 
 /**
- * Confirms the link an SSO sign-in left waiting when its email matched this account. The user
- * reaches it right after signing in to the account by its own credentials, and the link happens
- * only when the button is pressed.
+ * Confirms the link an SSO sign-in left waiting when its email matched this account: a SAML one,
+ * or with `?via=provider` one through an identity provider the server brokers. The user reaches it
+ * right after signing in to the account by its own credentials, and the link happens only when the
+ * button is pressed.
  */
 export default function SsoLink() {
   const navigate = useNavigate();
-  const link = useMutation({ ...linkSamlAccountMutation() });
+  const [searchParams] = useSearchParams();
+  const viaProvider = searchParams.get("via") === "provider";
+  const link = useMutation(
+    viaProvider ? linkProviderAccountMutation() : linkSamlAccountMutation(),
+  );
 
   const failure = link.isError
     ? isSdkError(link.error) && link.error.status === 403
-      ? "There is no single sign-on link waiting for this account. It expires after ten minutes and belongs to the account whose email your identity provider sent. Sign in with SSO again to start over."
+      ? "There is no single sign-on link waiting for this account. It expires after ten minutes and belongs to the account whose email your identity provider sent. Sign in through it again to start over."
       : "Failed to link this account to single sign-on. Please try again."
     : "";
 
