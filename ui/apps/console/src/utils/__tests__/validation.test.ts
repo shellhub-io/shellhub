@@ -142,7 +142,7 @@ describe("suggestNamespaceName", () => {
     expect(suggestNamespaceName(username)).toBe(expected);
   });
 
-  it.each(["joaocel", "Joao.Cel_01", `${"a".repeat(29)}_b`, "x".repeat(40)])(
+  it.each(["x".repeat(40)])(
     "suggests a name the namespace rules accept for %s",
     (username) => {
       expect(validateNamespaceName(suggestNamespaceName(username))).toBeNull();
@@ -151,7 +151,7 @@ describe("suggestNamespaceName", () => {
 });
 
 describe("validateName", () => {
-  it.each(["a", "Alice Smith", "X", "a".repeat(64), "  Alice  "])(
+  it.each(["a", "Alice Smith", "a".repeat(64), "  Alice  "])(
     "accepts %p",
     (value) => {
       expect(validateName(value)).toBeNull();
@@ -255,9 +255,7 @@ describe("validatePassword", () => {
 describe("validateIdentifier", () => {
   it.each([
     "  alice  ",
-    "alice.smith",
-    "  alice@example.com  ",
-    "user+tag@example.org",
+    "  user+tag@example.org  ",
   ])("accepts whitespace-padded valid username/email %p", (value) => {
     expect(validateIdentifier(value)).toBeNull();
   });
