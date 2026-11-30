@@ -13,6 +13,8 @@
     "**/e2e/tmp",
     "**/*.md",
     "**/*.mdx",
+    "apps/console/src/pages/device-map/cities-10m.json",
+    "apps/console/src/utils/permissions.generated.ts",
     "package-lock.json"
   ]
 }
