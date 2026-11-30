@@ -6,6 +6,7 @@ properties:
   name:
     description: User-supplied label for the key.
     type: string
+    maxLength: 64
     example: deploy
   data:
     description: |

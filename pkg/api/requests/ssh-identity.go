@@ -17,7 +17,7 @@ type SSHIdentityList struct {
 type SSHIdentityCreate struct {
 	TenantID string `json:"-"`
 	UserID   string `json:"-"`
-	Name     string `json:"name" validate:""`
+	Name     string `json:"name" validate:"omitempty,name"`
 	// Data is the OpenSSH public key to enroll.
 	Data string `json:"data" validate:"required"`
 	// Source says whether this is a key somebody pasted or the web terminal
@@ -37,9 +37,9 @@ type SSHIdentityCreate struct {
 // what the key owns.
 type APIKeySSHIdentityCreate struct {
 	// KeyName is the API key the identity belongs to.
-	KeyName  string `param:"name" json:"-" validate:"required"`
+	KeyName  string `param:"name" json:"-" validate:"required,max=255"`
 	TenantID string `json:"-"`
-	Name     string `json:"name" validate:""`
+	Name     string `json:"name" validate:"omitempty,name"`
 	// Data is the OpenSSH public key to enroll.
 	Data string `json:"data" validate:"required"`
 	// ExpiresIn is how many days the key should keep working, at most 365, omitted for a key
@@ -57,7 +57,7 @@ type APIKeySSHIdentityCreate struct {
 // APIKeySSHIdentityList is the request data for listing the SSH identities an API key owns.
 type APIKeySSHIdentityList struct {
 	// KeyName is the API key whose credentials are listed.
-	KeyName  string `param:"name" json:"-" validate:"required"`
+	KeyName  string `param:"name" json:"-" validate:"required,max=255"`
 	TenantID string `json:"-"`
 	// CallerAPIKeyID is the id of the API key the request authenticated with, empty for a
 	// person. The handler sets it, and the service refuses a key that names another key.
@@ -74,7 +74,7 @@ type SSHIdentityUpdate struct {
 	SSHIdentityIDParam
 	TenantID string `json:"-"`
 	UserID   string `json:"-"`
-	Name     string `json:"name" validate:"required"`
+	Name     string `json:"name" validate:"required,name"`
 	// Manage reports whether the caller holds the SSHIdentityManage permission,
 	// allowing them to rename an identity that is not their own.
 	Manage bool `json:"-"`

@@ -27,7 +27,7 @@ type AccessPolicyGet struct {
 
 // AccessPolicyCreate is the structure to represent the request data for the create access policy endpoint.
 type AccessPolicyCreate struct {
-	Name          string              `json:"name" validate:"required"`
+	Name          string              `json:"name" validate:"required,name"`
 	Subject       AccessPolicySubject `json:"subject" validate:"required"`
 	Filter        AccessPolicyFilter  `json:"filter"`
 	Logins        []string            `json:"logins" validate:"required,min=1,dive,required"`
@@ -41,7 +41,7 @@ type AccessPolicyCreate struct {
 // AccessPolicyUpdate is the structure to represent the request data for the update access policy endpoint.
 type AccessPolicyUpdate struct {
 	AccessPolicyIDParam
-	Name          string              `json:"name" validate:"required"`
+	Name          string              `json:"name" validate:"required,name"`
 	Subject       AccessPolicySubject `json:"subject" validate:"required"`
 	Filter        AccessPolicyFilter  `json:"filter"`
 	Logins        []string            `json:"logins" validate:"required,min=1,dive,required"`

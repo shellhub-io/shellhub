@@ -4,6 +4,8 @@ properties:
   name:
     description: Access policy's name.
     type: string
+    minLength: 1
+    maxLength: 64
     example: Default access
   subject:
     $ref: accessPolicySubject.yaml

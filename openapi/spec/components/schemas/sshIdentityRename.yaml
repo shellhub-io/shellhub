@@ -4,6 +4,8 @@ properties:
   name:
     description: New user-supplied label for the key.
     type: string
+    minLength: 1
+    maxLength: 64
     example: laptop
 required:
   - name

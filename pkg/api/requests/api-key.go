@@ -31,7 +31,7 @@ type UpdateAPIKey struct {
 	TenantID string `identity:"tenant" json:"-"`
 	// CurrentName is the current stored name. It is different from [UpdateAPIKey.Name], which is used
 	// to handle the new target name (optional).
-	CurrentName string          `param:"name" json:"-" validate:"required"`
+	CurrentName string          `param:"name" json:"-" validate:"required,max=255"`
 	Name        string          `json:"name" validate:"omitempty,api-key_name"`
 	Role        authorizer.Role `json:"role" validate:"omitempty,member_role"`
 }
@@ -39,5 +39,5 @@ type UpdateAPIKey struct {
 // DeleteAPIKey is the request to revoke an API key, addressed by name within the namespace.
 type DeleteAPIKey struct {
 	TenantID string `identity:"tenant" json:"-"`
-	Name     string `param:"name" json:"-" validate:"required"`
+	Name     string `param:"name" json:"-" validate:"required,max=255"`
 }

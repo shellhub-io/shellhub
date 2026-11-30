@@ -21,5 +21,5 @@ type ListInstanceAPIKey struct {
 
 // DeleteInstanceAPIKey is the request to revoke the named instance API key.
 type DeleteInstanceAPIKey struct {
-	Name string `param:"name" json:"-" validate:"required"`
+	Name string `param:"name" json:"-" validate:"required,max=255"`
 }

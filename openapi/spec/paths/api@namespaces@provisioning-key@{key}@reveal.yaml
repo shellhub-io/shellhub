@@ -15,6 +15,7 @@ get:
     - name: key
       schema:
         type: string
+        maxLength: 255
         description: The provisioning key name.
         example: ci-runners
       required: true
