@@ -486,6 +486,40 @@ func TestServeSessionEndsWithTheShell(t *testing.T) {
 	awaitServed(t, served)
 }
 
+func TestServeSessionSendsTheShellsLastOutputBeforeEnding(t *testing.T) {
+	client := dialShell(t, func(s gliderssh.Session) {
+		io.WriteString(s, "bye") //nolint:errcheck // a lost write fails the read below instead
+	})
+
+	served := make(chan error, 1)
+
+	browser := dialTerminal(t, func(socket *websocket.Conn) {
+		conn := NewConn(socket)
+		defer conn.Close() //nolint:errcheck // the test asserts on what the browser received, which a failed close cannot change
+
+		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()))
+	})
+
+	select {
+	case err := <-served:
+		t.Fatalf("the terminal ended (%v) before the browser read the shell's last output", err)
+	case <-time.After(500 * time.Millisecond):
+	}
+
+	var received strings.Builder
+
+	for !strings.Contains(received.String(), "bye") {
+		var frame receivedFrame
+		require.NoError(t, frameCodec.Receive(browser, &frame), "the terminal sent %q", received.String())
+
+		if frame.binary {
+			received.Write(frame.data)
+		}
+	}
+
+	awaitServed(t, served)
+}
+
 func TestServeSessionSendsStderrAsBinaryOutput(t *testing.T) {
 	_, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
 		io.WriteString(s.Stderr(), "oops") //nolint:errcheck // a lost write fails awaitOutput instead
