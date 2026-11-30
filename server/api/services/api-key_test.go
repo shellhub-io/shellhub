@@ -15,6 +15,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/responses"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	storecache "github.com/shellhub-io/shellhub/pkg/cache"
+	cachemock "github.com/shellhub-io/shellhub/pkg/cache/mocks"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 	"github.com/shellhub-io/shellhub/server/api/store"
@@ -1052,6 +1053,7 @@ func TestUpdateAPIKey(t *testing.T) {
 
 func TestDeleteAPIKey(t *testing.T) {
 	storeMock := storemock.NewMockStore(t)
+	cacheMock := cachemock.NewMockCache(t)
 	queryOptionsMock := storemock.NewMockQueryOptions(t)
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
 
@@ -1147,6 +1149,10 @@ func TestDeleteAPIKey(t *testing.T) {
 					On("APIKeyDelete", ctx, existingAPIKey).
 					Return(nil).
 					Once()
+				cacheMock.
+					On("Delete", ctx, apiKeyCacheKey("existing-id")).
+					Return(nil).
+					Once()
 			},
 			expected: nil,
 		},
@@ -1155,7 +1161,7 @@ func TestDeleteAPIKey(t *testing.T) {
 	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 
-	s := NewService(storeMock, privateKey, &privateKey.PublicKey, storecache.NewNullCache())
+	s := NewService(storeMock, privateKey, &privateKey.PublicKey, cacheMock)
 
 	for _, tc := range cases {
 		t.Run(tc.description, func(t *testing.T) {
