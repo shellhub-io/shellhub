@@ -107,8 +107,12 @@ func forwardSignals(session gliderssh.Session, group func() int) (stop func()) {
 	}
 }
 
+func sessionOwnsGroup(pgid int) bool {
+	return pgid > 1 && pgid != syscall.Getpgrp()
+}
+
 func signalGroup(pgid int, name gliderssh.Signal, sig syscall.Signal) {
-	if pgid <= 1 || pgid == syscall.Getpgrp() {
+	if !sessionOwnsGroup(pgid) {
 		log.WithFields(log.Fields{"signal": name, "pgid": pgid}).Warn("refusing to signal a process group the session does not own")
 
 		return
