@@ -43,7 +43,11 @@ func (r *singleRead) Read(p []byte) (int, error) {
 	return n, nil
 }
 
-func TestRedirToWs_Regression_EndNegative(t *testing.T) {
+func terminalOn(conn *Conn) *terminal {
+	return &terminal{conn: conn, output: &outputLog{size: recentOutputSize}}
+}
+
+func TestRelayOutput_Regression_EndNegative(t *testing.T) {
 	mock := mocks.NewMockSocket(t)
 	mock.On("Write", []byte{}).Return(0, nil).Once()
 
@@ -52,11 +56,11 @@ func TestRedirToWs_Regression_EndNegative(t *testing.T) {
 	reader := &singleRead{data: []byte{0x80, 0x81, 0x82}}
 
 	assert.NotPanics(t, func() {
-		_ = redirToWs(reader, conn)
-	}, "redirToWs must not panic when end becomes -1 (all UTF-8 continuation bytes)")
+		_ = terminalOn(conn).relayOutput(reader)
+	}, "relayOutput must not panic when end becomes -1 (all UTF-8 continuation bytes)")
 }
 
-func TestRedirToWs_Regression_ZeroReadThenEOF(t *testing.T) {
+func TestRelayOutput_Regression_ZeroReadThenEOF(t *testing.T) {
 	conn := &Conn{
 		Socket: mocks.NewMockSocket(t),
 	}
@@ -64,8 +68,8 @@ func TestRedirToWs_Regression_ZeroReadThenEOF(t *testing.T) {
 	reader := iotest.TimeoutReader(&zeroReadNoEOFReader{})
 
 	assert.NotPanics(t, func() {
-		_ = redirToWs(reader, conn)
-	}, "expected redirToWs to handle zero read without panicking")
+		_ = terminalOn(conn).relayOutput(reader)
+	}, "expected relayOutput to handle zero read without panicking")
 }
 
 // TestBannerNewBannerErrorSetsKind verifies that NewBannerError populates the Kind
@@ -371,36 +375,56 @@ func serveBrowser(t *testing.T, client *gossh.Client) (*websocket.Conn, <-chan s
 		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()))
 	})
 
-	frames := make(chan string)
+	output := make(chan string)
 
 	go func() {
-		defer close(frames)
+		defer close(output)
 
 		for {
-			var frame string
-			if err := websocket.Message.Receive(browser, &frame); err != nil {
+			var frame receivedFrame
+			if err := frameCodec.Receive(browser, &frame); err != nil {
 				return
 			}
 
-			frames <- frame
+			if frame.binary {
+				output <- string(frame.data)
+			}
 		}
 	}()
 
-	return browser, frames, served
+	return browser, output, served
 }
 
-func awaitOutput(t *testing.T, frames <-chan string, want string) {
+type receivedFrame struct {
+	data   []byte
+	binary bool
+}
+
+var frameCodec = websocket.Codec{
+	Unmarshal: func(data []byte, payloadType byte, v any) error {
+		frame, ok := v.(*receivedFrame)
+		if !ok {
+			return websocket.ErrNotSupported
+		}
+
+		*frame = receivedFrame{data: data, binary: payloadType == websocket.BinaryFrame}
+
+		return nil
+	},
+}
+
+func awaitOutput(t *testing.T, output <-chan string, want string) {
 	t.Helper()
 
-	var output strings.Builder
+	var received strings.Builder
 
-	for !strings.Contains(output.String(), want) {
+	for !strings.Contains(received.String(), want) {
 		select {
-		case frame, ok := <-frames:
-			require.True(t, ok, "the terminal closed before %q arrived; it sent %q", want, output.String())
-			output.WriteString(frame)
+		case frame, ok := <-output:
+			require.True(t, ok, "the terminal closed before %q arrived; it sent %q", want, received.String())
+			received.WriteString(frame)
 		case <-time.After(5 * time.Second):
-			t.Fatalf("%q never arrived; the terminal sent %q", want, output.String())
+			t.Fatalf("%q never arrived; the terminal sent %q", want, received.String())
 		}
 	}
 }
@@ -417,25 +441,64 @@ func awaitServed(t *testing.T, served <-chan error) {
 }
 
 func TestServeSessionRelaysTheShell(t *testing.T) {
-	browser, frames, served := serveBrowser(t, dialShell(t, echoShell))
+	browser, output, served := serveBrowser(t, dialShell(t, echoShell))
 
-	awaitOutput(t, frames, "[80x24]")
+	awaitOutput(t, output, "[80x24]")
 
 	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindInput, Data: "hello"}))
-	awaitOutput(t, frames, "hello")
+	awaitOutput(t, output, "hello")
 
 	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindResize, Data: Dimensions{Cols: 100, Rows: 30}}))
-	awaitOutput(t, frames, "[100x30]")
+	awaitOutput(t, output, "[100x30]")
 
 	require.NoError(t, browser.Close())
 	awaitServed(t, served)
 }
 
 func TestServeSessionEndsWithTheShell(t *testing.T) {
-	_, frames, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+	_, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
 		io.WriteString(s, "bye") //nolint:errcheck // a lost write fails awaitOutput instead
 	}))
 
-	awaitOutput(t, frames, "bye")
+	awaitOutput(t, output, "bye")
 	awaitServed(t, served)
+}
+
+func TestServeSessionSendsStderrAsBinaryOutput(t *testing.T) {
+	_, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		io.WriteString(s.Stderr(), "oops") //nolint:errcheck // a lost write fails awaitOutput instead
+	}))
+
+	awaitOutput(t, output, "oops")
+	awaitServed(t, served)
+}
+
+func TestOutputLog(t *testing.T) {
+	cases := []struct {
+		description string
+		writes      []string
+		offset      int64
+		want        string
+	}{
+		{description: "everything after the offset when it is all kept", writes: []string{"abc", "def"}, offset: 2, want: "cdef"},
+		{description: "only the newest bytes once past capacity", writes: []string{"abcd", "efgh"}, offset: 2, want: "cdefgh"},
+		{description: "everything after the offset inside what is kept", writes: []string{"abcd", "efgh"}, offset: 4, want: "efgh"},
+		{description: "what is kept when the offset fell out of it", writes: []string{"abcd", "efgh"}, offset: 0, want: "cdefgh"},
+		{description: "nothing at the end of the output", writes: []string{"abc"}, offset: 3, want: ""},
+		{description: "nothing at the end of the output once past capacity", writes: []string{"abcd", "efgh"}, offset: 8, want: ""},
+		{description: "only the newest bytes of a write larger than capacity", writes: []string{"abcdefgh"}, offset: 0, want: "cdefgh"},
+		{description: "nothing past the end of the output", writes: []string{"abc"}, offset: 10, want: ""},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			output := &outputLog{size: 6}
+
+			for _, write := range tc.writes {
+				output.write([]byte(write))
+			}
+
+			assert.Equal(t, tc.want, string(output.since(tc.offset)))
+		})
+	}
 }
