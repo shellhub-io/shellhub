@@ -31,6 +31,7 @@ import {
 } from "@/client";
 import SourceIpInput from "@/components/common/fields/SourceIpInput";
 import InputField from "@/components/common/fields/InputField";
+import { NAME_MAX_LENGTH } from "@/utils/validation";
 import FormRootError from "@/components/common/fields/FormRootError";
 import Modal from "@/components/common/Modal";
 import { LABEL, LABEL_BASE } from "@/utils/styles";
@@ -585,6 +586,7 @@ function AccessPolicyModal({
           label="Name"
           value={name}
           onChange={setName}
+          maxLength={NAME_MAX_LENGTH}
           placeholder="e.g. Operators to prod"
         />
 

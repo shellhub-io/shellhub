@@ -1,9 +1,6 @@
 import { useState, FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import {
-  PencilSquareIcon,
-  FingerPrintIcon,
-} from "@heroicons/react/24/outline";
+import { PencilSquareIcon, FingerPrintIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { useCreateSSHIdentity } from "@/hooks/useSSHIdentityRequests";
@@ -16,6 +13,7 @@ import {
 import { isPublicKeyValid } from "@/utils/sshKeys";
 import Modal from "@/components/common/Modal";
 import InputField from "@/components/common/fields/InputField";
+import { NAME_MAX_LENGTH } from "@/utils/validation";
 import KeyFileInput from "@/components/common/fields/KeyFileInput";
 import IdentityLifecycleFields from "@/components/common/IdentityLifecycleFields";
 import { keyExpiryPayload } from "@/utils/date";
@@ -23,6 +21,8 @@ import {
   identityLifecyclePayload,
   sshIdentitySource,
   isAlreadyEnrolled,
+  isIdentityLimitReached,
+  SSH_IDENTITY_LIMIT_MESSAGE,
 } from "@/utils/sshIdentity";
 import KeyExpiryField from "@/components/common/KeyExpiryField";
 import { useBrowserKeyFingerprint } from "@/hooks/useBrowserKey";
@@ -87,7 +87,7 @@ function IdentityModal({
   };
 
   const handleFileName = (filename: string) => {
-    if (!name) setName(filename || "Imported key");
+    if (!name) setName((filename || "Imported key").slice(0, NAME_MAX_LENGTH));
   };
 
   const confirmDisabled = isEdit
@@ -127,6 +127,8 @@ function IdentityModal({
     } catch (err: unknown) {
       if (!isEdit && isAlreadyEnrolled(err)) {
         setKeyError("This key is already an identity in this namespace.");
+      } else if (!isEdit && isIdentityLimitReached(err)) {
+        setError(SSH_IDENTITY_LIMIT_MESSAGE);
       } else {
         setError(
           err instanceof Error
@@ -179,6 +181,7 @@ function IdentityModal({
           label="Name"
           value={name}
           onChange={setName}
+          maxLength={NAME_MAX_LENGTH}
           placeholder={
             isAPIKey
               ? "Name used to identify the key, e.g. deploy"

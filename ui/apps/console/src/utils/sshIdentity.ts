@@ -16,6 +16,24 @@ export function isAlreadyEnrolled(err: unknown): boolean {
   return isSdkError(err) && err.status === 409;
 }
 
+/** What a form shows when enrolling or approving a key would exceed the owner's identity limit. */
+export const SSH_IDENTITY_LIMIT_MESSAGE =
+  "The SSH key limit is reached. Remove a key, then try again.";
+
+const SSH_IDENTITY_LIMIT_SERVER_MESSAGE = "ssh identity limit reached";
+
+/**
+ * Whether an enroll or approval-confirm failure is the per-owner identity limit. Both endpoints
+ * answer 403 for it and for a role that cannot add keys, so only the message tells them apart.
+ */
+export function isIdentityLimitReached(err: unknown): boolean {
+  return (
+    isSdkError(err) &&
+    err.status === 403 &&
+    err.message === SSH_IDENTITY_LIMIT_SERVER_MESSAGE
+  );
+}
+
 /**
  * The same expiry, plus the single-use flag an automation's key carries: it authorizes one
  * session and is then consumed.

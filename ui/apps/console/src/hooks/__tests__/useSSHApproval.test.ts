@@ -5,6 +5,7 @@ import { renderHookWithClient } from "@/tests/wrapper";
 import { server } from "@/tests/msw";
 import { defaultHandlers } from "@/tests/handlers";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { SSH_IDENTITY_LIMIT_MESSAGE } from "@/utils/sshIdentity";
 import { useSSHApproval } from "../useSSHApproval";
 
 const pending = {
@@ -21,9 +22,7 @@ const pending = {
 beforeEach(() => {
   server.use(
     ...defaultHandlers,
-    http.get("*/api/ssh-approvals/:code", () =>
-      HttpResponse.json(pending),
-    ),
+    http.get("*/api/ssh-approvals/:code", () => HttpResponse.json(pending)),
   );
   seedAuthStore();
 });
@@ -80,5 +79,35 @@ describe("useSSHApproval decide", () => {
 
     expect(returned).toBeNull();
     expect(result.current.phase).toBe("expired");
+  });
+
+  it("explains the SSH key limit when the approver is at it", async () => {
+    server.use(
+      http.post("*/api/ssh-approvals/:code/confirm", () =>
+        HttpResponse.json(
+          { message: "ssh identity limit reached" },
+          { status: 403 },
+        ),
+      ),
+    );
+
+    const { result, returned } = await decided("confirm");
+
+    expect(returned).toBeNull();
+    expect(result.current.actionError).toBe(SSH_IDENTITY_LIMIT_MESSAGE);
+  });
+
+  it("keeps the generic message for a role that cannot approve", async () => {
+    server.use(
+      http.post("*/api/ssh-approvals/:code/confirm", () =>
+        HttpResponse.json({ message: "forbidden" }, { status: 403 }),
+      ),
+    );
+
+    const { result } = await decided("confirm");
+
+    expect(result.current.actionError).toBe(
+      "Something went wrong. Please try again.",
+    );
   });
 });

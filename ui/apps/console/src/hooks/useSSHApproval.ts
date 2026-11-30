@@ -6,6 +6,10 @@ import {
   rejectSshApprovalMutation,
 } from "@/client";
 import { isSdkError } from "@/api/errors";
+import {
+  isIdentityLimitReached,
+  SSH_IDENTITY_LIMIT_MESSAGE,
+} from "@/utils/sshIdentity";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 
 /**
@@ -162,7 +166,11 @@ export function useSSHApproval(code: string) {
         setPhase("expired");
         return null;
       }
-      setActionError("Something went wrong. Please try again.");
+      setActionError(
+        isIdentityLimitReached(err)
+          ? SSH_IDENTITY_LIMIT_MESSAGE
+          : "Something went wrong. Please try again.",
+      );
 
       return null;
     } finally {

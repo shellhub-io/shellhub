@@ -73,6 +73,31 @@ describe("BrowserEnrollDialog", () => {
     await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(DEFAULT_NAME));
   });
 
+  it.each([
+    [
+      "the SSH key limit",
+      {
+        status: 403,
+        headers: new Headers(),
+        message: "ssh identity limit reached",
+      },
+      /SSH key limit is reached/i,
+    ],
+    ["any other failure", new Error("network down"), /please try again/i],
+  ])("explains %s", async (_label, failure, message) => {
+    const user = userEvent.setup();
+    const onConfirm = vi
+      .fn<(name: string) => Promise<void>>()
+      .mockRejectedValue(failure);
+    renderDialog({ onConfirm });
+
+    await user.click(
+      screen.getByRole("button", { name: /register and connect/i }),
+    );
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
   it("cancels without registering", async () => {
     const user = userEvent.setup();
     const { onClose, onConfirm } = renderDialog();
