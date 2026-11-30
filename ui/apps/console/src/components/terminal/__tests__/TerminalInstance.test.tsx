@@ -22,6 +22,7 @@ vi.mock("@/utils/recordings", async (importOriginal) => ({
 }));
 
 class FakeWebSocket {
+  static readonly CONNECTING = 0;
   static readonly OPEN = 1;
   static readonly opened: FakeWebSocket[] = [];
   readyState = FakeWebSocket.OPEN;
@@ -30,12 +31,21 @@ class FakeWebSocket {
   onmessage: ((event: { data: string }) => void) | null = null;
   onclose: (() => void) | null = null;
   onerror: (() => void) | null = null;
+  readonly wire: unknown[] = [];
   constructor() {
     FakeWebSocket.opened.push(this);
   }
 
-  send() {}
-  close() {}
+  send(data: string) {
+    if (this.readyState === FakeWebSocket.CONNECTING) {
+      throw new DOMException("still connecting", "InvalidStateError");
+    }
+    this.wire.push(JSON.parse(data));
+  }
+
+  close() {
+    this.wire.push("close");
+  }
 }
 
 class FakeRecorder {
@@ -74,6 +84,16 @@ function renderTerminal(overrides: Partial<TerminalSession> = {}) {
   return render(<TerminalInstance session={makeSession(overrides)} visible />, {
     wrapper: createTestWrapper({ initialEntries: ["/devices"] }),
   });
+}
+
+async function openTerminal(overrides: Partial<TerminalSession> = {}) {
+  vi.stubGlobal("WebSocket", FakeWebSocket);
+  server.use(
+    http.post("*/ws/ssh/session", () => HttpResponse.json({ token: "t" })),
+  );
+  const { unmount } = renderTerminal(overrides);
+  const ws = await vi.waitUntil(() => FakeWebSocket.opened[0]);
+  return { ws, unmount };
 }
 
 beforeEach(() => {
@@ -131,12 +151,7 @@ describe("TerminalInstance", () => {
   });
 
   it("keeps the session id on a recording that starts after the session does", async () => {
-    vi.stubGlobal("WebSocket", FakeWebSocket);
-    server.use(
-      http.post("*/ws/ssh/session", () => HttpResponse.json({ token: "t" })),
-    );
-    renderTerminal({ record: true });
-    const ws = await vi.waitUntil(() => FakeWebSocket.opened[0]);
+    const { ws } = await openTerminal({ record: true });
 
     const opening = ws.onopen?.();
     ws.onmessage?.({
@@ -151,5 +166,32 @@ describe("TerminalInstance", () => {
         "session-uid",
       ),
     );
+  });
+
+  it("tells the server the terminal was closed on purpose before closing its socket", async () => {
+    const { ws, unmount } = await openTerminal();
+
+    useTerminalStore.getState().close("session-1");
+    unmount();
+
+    expect(ws.wire).toEqual([{ kind: 8 }, "close"]);
+  });
+
+  it("closes the socket without telling the server when the terminal is still open", async () => {
+    const { ws, unmount } = await openTerminal();
+
+    unmount();
+
+    expect(ws.wire).toEqual(["close"]);
+  });
+
+  it("closes a socket that is still connecting without telling the server", async () => {
+    const { ws, unmount } = await openTerminal();
+    ws.readyState = FakeWebSocket.CONNECTING;
+
+    useTerminalStore.getState().close("session-1");
+    unmount();
+
+    expect(ws.wire).toEqual(["close"]);
   });
 });
