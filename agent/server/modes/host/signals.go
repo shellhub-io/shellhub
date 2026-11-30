@@ -107,8 +107,28 @@ func forwardSignals(session gliderssh.Session, group func() int) (stop func()) {
 	}
 }
 
+func leadsItsOwnGroup(cmd *exec.Cmd) bool {
+	attr := cmd.SysProcAttr
+
+	return attr != nil && (attr.Setsid || (attr.Setpgid && attr.Pgid == 0))
+}
+
 func sessionOwnsGroup(pgid int) bool {
 	return pgid > 1 && pgid != syscall.Getpgrp()
+}
+
+func killCommand(cmd *exec.Cmd) {
+	pid := cmd.Process.Pid
+
+	if leadsItsOwnGroup(cmd) && sessionOwnsGroup(pid) {
+		if err := syscall.Kill(-pid, syscall.SIGKILL); err != nil {
+			log.WithError(err).WithField("pgid", pid).Debug("failed to kill the session's process group")
+		}
+
+		return
+	}
+
+	_ = cmd.Process.Kill()
 }
 
 func signalGroup(pgid int, name gliderssh.Signal, sig syscall.Signal) {

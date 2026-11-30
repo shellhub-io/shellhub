@@ -35,6 +35,7 @@ type fakeSession struct {
 	rawCommand string
 	signals    chan chan<- gliderssh.Signal
 	stderr     io.ReadWriter
+	stdin      io.Reader
 
 	exitCalled int32 // atomic: 0 = not called, 1 = called
 	exitCode   int32 // atomic: last code passed to Exit()
@@ -42,7 +43,13 @@ type fakeSession struct {
 
 // --- gossh.Channel methods ---
 
-func (f *fakeSession) Read(data []byte) (int, error) { return 0, io.EOF }
+func (f *fakeSession) Read(data []byte) (int, error) {
+	if f.stdin != nil {
+		return f.stdin.Read(data)
+	}
+
+	return 0, io.EOF
+}
 
 func (f *fakeSession) Write(data []byte) (int, error) { return len(data), nil }
 

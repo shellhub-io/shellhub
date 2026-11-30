@@ -63,18 +63,42 @@ func PtyFailureHint(err error) string {
 	return ""
 }
 
-func reapOnDisconnect(session gliderssh.Session, cmd *exec.Cmd) error {
-	serverConn, ok := session.Context().Value(gliderssh.ContextKeyConn).(*gossh.ServerConn)
-	if !ok {
-		return errors.New("failed to get server connection from session context")
+func reapOnDisconnect(session gliderssh.Session, cmd *exec.Cmd) (wait func() error, err error) {
+	stop, err := armReap(session, cmd)
+	if err != nil {
+		return nil, err
 	}
 
+	return func() error { return waitThenStopReap(cmd, stop) }, nil
+}
+
+func armReap(session gliderssh.Session, cmd *exec.Cmd) (stop func(), err error) {
+	serverConn, ok := session.Context().Value(gliderssh.ContextKeyConn).(*gossh.ServerConn)
+	if !ok {
+		return nil, errors.New("failed to get server connection from session context")
+	}
+
+	var (
+		mu      sync.Mutex
+		stopped bool
+	)
+
 	go func() {
-		serverConn.Wait()  //nolint:errcheck
-		cmd.Process.Kill() //nolint:errcheck
+		serverConn.Wait() //nolint:errcheck // only the disconnect matters, not how the connection ended
+
+		mu.Lock()
+		defer mu.Unlock()
+
+		if !stopped {
+			killCommand(cmd)
+		}
 	}()
 
-	return nil
+	return func() {
+		mu.Lock()
+		stopped = true
+		mu.Unlock()
+	}, nil
 }
 
 // Sessioner implements the Sessioner interface when the server is running in host mode.
@@ -144,13 +168,14 @@ func (s *Sessioner) Shell(session gliderssh.Session) error {
 		remoteAddr.String(),
 	)
 
-	if err := reapOnDisconnect(session, scmd); err != nil {
+	waitCommand, err := reapOnDisconnect(session, scmd)
+	if err != nil {
 		return err
 	}
 
 	stopSignals := forwardSignals(session, foregroundGroup(sspty, scmd))
 
-	if err := scmd.Wait(); err != nil {
+	if err := waitCommand(); err != nil {
 		log.Warn(err)
 	}
 
@@ -234,7 +259,8 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 		return err
 	}
 
-	if err := reapOnDisconnect(session, cmd); err != nil {
+	waitCommand, err := reapOnDisconnect(session, cmd)
+	if err != nil {
 		return err
 	}
 
@@ -253,7 +279,7 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 
 	wg.Wait()
 
-	if err := cmd.Wait(); err != nil {
+	if err := waitCommand(); err != nil {
 		log.Warn(err)
 	}
 
@@ -355,7 +381,8 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 		}
 	}
 
-	if err := reapOnDisconnect(session, cmd); err != nil {
+	waitCommand, err := reapOnDisconnect(session, cmd)
+	if err != nil {
 		return err
 	}
 
@@ -370,7 +397,7 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 		wg.Wait()
 	}
 
-	if err := cmd.Wait(); err != nil {
+	if err := waitCommand(); err != nil {
 		log.Warn(err)
 	}
 
@@ -490,7 +517,8 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 		return errors.New("failed to start command")
 	}
 
-	if err := reapOnDisconnect(session, cmd); err != nil {
+	waitCommand, err := reapOnDisconnect(session, cmd)
+	if err != nil {
 		return err
 	}
 
@@ -558,7 +586,8 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 		}).Trace("closing error to session ends")
 	}()
 
-	waitErr := cmd.Wait()
+	waitErr := waitCommand()
+
 	if waitErr != nil {
 		log.WithError(waitErr).WithFields(log.Fields{
 			"user": session.Context().User(),
