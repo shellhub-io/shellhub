@@ -329,3 +329,15 @@ var frameCapture = websocket.Codec{
 		return nil
 	},
 }
+
+func TestConnReadMessageAcceptsAClose(t *testing.T) {
+	socket := mocks.NewMockSocket(t)
+	socket.EXPECT().Read(mock.Anything).RunAndReturn(strings.NewReader(`{"kind":8}`).Read)
+
+	var message Message
+	_, err := NewConn(socket).ReadMessage(&message)
+
+	require.NoError(t, err)
+	assert.Equal(t, messageKindClose, message.Kind)
+	assert.Nil(t, message.Data)
+}

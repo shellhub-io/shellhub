@@ -521,6 +521,8 @@ func (t *terminal) relayInput(conn *Conn, logger *log.Entry) {
 
 				return
 			}
+		case messageKindClose:
+			return
 		default:
 		}
 	}

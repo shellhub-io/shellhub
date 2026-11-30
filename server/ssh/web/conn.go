@@ -80,6 +80,13 @@ const ReadMessageBufferSize = MessageMinSize + (TermniosMaxLineLength * maxEncod
 
 // ReadMessage decodes the next message into message, returning the bytes consumed. The read
 // is bounded by [ReadMessageBufferSize] so that a client cannot force unbounded buffering.
+// A close message comes back with nil Data.
+//
+// It returns [ErrConnReadMessageJSONInvalid] joined with the decoder's error when the message
+// cannot be decoded, which is io.EOF once the browser is gone. It returns
+// [ErrConnReadMessageJSONInvalid] alone when the data is not what the message's kind expects,
+// [ErrConnReadMessageInputTooLong] when an input is longer than [TermniosMaxLineLength] runes,
+// and [ErrConnReadMessageKindInvalid] for a kind the browser does not send.
 func (c *Conn) ReadMessage(message *Message) (int, error) {
 	limit := io.LimitReader(c.Socket, ReadMessageBufferSize)
 	decoder := json.NewDecoder(limit)
@@ -130,6 +137,8 @@ func (c *Conn) ReadMessage(message *Message) (int, error) {
 		}
 
 		message.Data = code
+	case messageKindClose:
+		message.Data = nil
 	default:
 		return 0, errors.Join(ErrConnReadMessageKindInvalid)
 	}
