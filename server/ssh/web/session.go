@@ -388,9 +388,50 @@ func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *lo
 	return nil
 }
 
+const recentOutputSize = 100 * 1024
+
 type terminal struct {
 	session *ssh.Session
 	stdin   io.Writer
+
+	writes sync.Mutex
+	conn   *Conn
+	output *outputLog
+}
+
+func (t *terminal) write(data []byte) (int, error) {
+	t.writes.Lock()
+	defer t.writes.Unlock()
+
+	t.output.write(data)
+
+	return t.conn.WriteBinary(data)
+}
+
+type outputLog struct {
+	size    int
+	kept    []byte
+	written int64
+}
+
+func (l *outputLog) write(data []byte) {
+	l.written += int64(len(data))
+	l.kept = append(l.kept, data...)
+
+	if excess := len(l.kept) - l.size; excess > 0 {
+		l.kept = l.kept[excess:]
+	}
+}
+
+func (l *outputLog) since(offset int64) []byte {
+	unsent := l.written - offset
+	if unsent <= 0 {
+		return nil
+	}
+
+	start := max(int64(len(l.kept))-unsent, 0)
+
+	return l.kept[start:len(l.kept):len(l.kept)]
 }
 
 func startTerminal(session *ssh.Session, conn *Conn, dim Dimensions, logger *log.Entry) (*terminal, error) {
@@ -431,10 +472,12 @@ func startTerminal(session *ssh.Session, conn *Conn, dim Dimensions, logger *log
 		return nil, ErrShell
 	}
 
-	go redirToWs(stdout, conn) //nolint:errcheck // output stops when the socket or the shell is gone, and Wait reports the shell's end
-	go io.Copy(conn, stderr)   //nolint:errcheck // output stops when the socket or the shell is gone, and Wait reports the shell's end
+	term := &terminal{session: session, stdin: stdin, conn: conn, output: &outputLog{size: recentOutputSize}}
 
-	return &terminal{session: session, stdin: stdin}, nil
+	go term.relayOutput(stdout) //nolint:errcheck // output stops when the socket or the shell is gone, and Wait reports the shell's end
+	go term.relayOutput(stderr) //nolint:errcheck // output stops when the socket or the shell is gone, and Wait reports the shell's end
+
+	return term, nil
 }
 
 func (t *terminal) relayInput(conn *Conn, logger *log.Entry) {
@@ -483,7 +526,7 @@ func (t *terminal) relayInput(conn *Conn, logger *log.Entry) {
 	}
 }
 
-func redirToWs(rd io.Reader, ws *Conn) error {
+func (t *terminal) relayOutput(rd io.Reader) error {
 	var buf [32 * 1024]byte
 	var start, end, buflen int
 
@@ -528,7 +571,7 @@ func redirToWs(rd io.Reader, ws *Conn) error {
 			end = 0
 		}
 
-		if _, err = ws.WriteBinary([]byte(string(bytes.Runes(buf[0:end])))); err != nil {
+		if _, err = t.write([]byte(string(bytes.Runes(buf[0:end])))); err != nil {
 			return err
 		}
 
