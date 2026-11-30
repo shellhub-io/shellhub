@@ -353,7 +353,7 @@ func dialDevice(ctx context.Context, service services.Service, handoff *webhando
 }
 
 func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry) error {
-	defer connection.Close() //nolint:errcheck
+	defer connection.Close() //nolint:errcheck // serving is over by then, so a failed close leaves nothing to undo
 
 	if ok, reply, err := connection.SendRequest("session-uid@shellhub.io", true, nil); err == nil && ok {
 		if _, err := conn.WriteMessage(&Message{Kind: messageKindSession, Data: string(reply)}); err != nil {
@@ -361,108 +361,126 @@ func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *lo
 		}
 	}
 
-	agent, err := connection.NewSession()
+	session, err := connection.NewSession()
 	if err != nil {
 		logger.WithError(err).Debug("failed to create a new session")
 
 		return ErrSession
 	}
 
-	defer agent.Close() //nolint:errcheck
+	defer session.Close() //nolint:errcheck // serving is over by then, so a failed close leaves nothing to undo
 
-	stdin, err := agent.StdinPipe()
+	term, err := startTerminal(session, conn, dim, logger)
+	if err != nil {
+		return err
+	}
+
+	go func() {
+		defer term.session.Close() //nolint:errcheck // closing is what ends Wait below; an error means it already ended
+
+		term.relayInput(conn, logger)
+	}()
+
+	if err := term.session.Wait(); err != nil {
+		logger.WithError(err).Warning("client remote command returned a error")
+	}
+
+	return nil
+}
+
+type terminal struct {
+	session *ssh.Session
+	stdin   io.Writer
+}
+
+func startTerminal(session *ssh.Session, conn *Conn, dim Dimensions, logger *log.Entry) (*terminal, error) {
+	stdin, err := session.StdinPipe()
 	if err != nil {
 		logger.WithError(err).Debug("failed to create the stdin pipe")
 
-		return err
+		return nil, err
 	}
 
-	stdout, err := agent.StdoutPipe()
+	stdout, err := session.StdoutPipe()
 	if err != nil {
 		logger.WithError(err).Debug("failed to create the stdout pipe")
 
-		return err
+		return nil, err
 	}
 
-	stderr, err := agent.StderrPipe()
+	stderr, err := session.StderrPipe()
 	if err != nil {
 		logger.WithError(err).Debug("failed to create the stderr pipe")
 
-		return err
+		return nil, err
 	}
 
-	if err := agent.RequestPty("xterm", int(dim.Rows), int(dim.Cols), ssh.TerminalModes{
+	if err := session.RequestPty("xterm", int(dim.Rows), int(dim.Cols), ssh.TerminalModes{
 		ssh.ECHO:          1,
 		ssh.TTY_OP_ISPEED: 14400,
 		ssh.TTY_OP_OSPEED: 14400,
 	}); err != nil {
 		logger.WithError(err).Debug("failed to request the pty on session")
 
-		return ErrPty
+		return nil, ErrPty
 	}
 
-	if err := agent.Shell(); err != nil {
+	if err := session.Shell(); err != nil {
 		logger.WithError(err).Debug("failed to request the shell on session")
 
-		return ErrShell
+		return nil, ErrShell
 	}
 
-	go func() {
-		defer agent.Close() //nolint:errcheck
+	go redirToWs(stdout, conn) //nolint:errcheck // output stops when the socket or the shell is gone, and Wait reports the shell's end
+	go io.Copy(conn, stderr)   //nolint:errcheck // output stops when the socket or the shell is gone, and Wait reports the shell's end
 
-		for {
-			var message Message
+	return &terminal{session: session, stdin: stdin}, nil
+}
 
-			if _, err := conn.ReadMessage(&message); err != nil {
-				if errors.Is(err, io.EOF) {
-					return
-				}
+func (t *terminal) relayInput(conn *Conn, logger *log.Entry) {
+	for {
+		var message Message
 
-				logger.WithError(err).Error("failed to read the message from the client")
+		if _, err := conn.ReadMessage(&message); err != nil {
+			if errors.Is(err, io.EOF) {
+				return
+			}
+
+			logger.WithError(err).Error("failed to read the message from the client")
+
+			return
+		}
+
+		switch message.Kind {
+		case messageKindInput:
+			buffer, ok := message.Data.(string)
+			if !ok {
+				logger.Error("input message data is not a string")
 
 				return
 			}
 
-			switch message.Kind {
-			case messageKindInput:
-				buffer, ok := message.Data.(string)
-				if !ok {
-					logger.Error("input message data is not a string")
+			if _, err := t.stdin.Write([]byte(buffer)); err != nil {
+				logger.WithError(err).Error("failed to write the message data on the SSH session")
 
-					return
-				}
-
-				if _, err := stdin.Write([]byte(buffer)); err != nil {
-					logger.WithError(err).Error("failed to write the message data on the SSH session")
-
-					return
-				}
-			case messageKindResize:
-				dim, ok := message.Data.(Dimensions)
-				if !ok {
-					logger.Error("resize message data is not a dimension")
-
-					return
-				}
-
-				if err := agent.WindowChange(int(dim.Rows), int(dim.Cols)); err != nil {
-					logger.WithError(err).Error("failed to change the size of window for terminal session")
-
-					return
-				}
-			default:
+				return
 			}
+		case messageKindResize:
+			dim, ok := message.Data.(Dimensions)
+			if !ok {
+				logger.Error("resize message data is not a dimension")
+
+				return
+			}
+
+			if err := t.session.WindowChange(int(dim.Rows), int(dim.Cols)); err != nil {
+				logger.WithError(err).Error("failed to change the size of window for terminal session")
+
+				return
+			}
+		default:
 		}
-	}()
-
-	go redirToWs(stdout, conn) //nolint:errcheck
-	go io.Copy(conn, stderr)   //nolint:errcheck
-
-	if err := agent.Wait(); err != nil {
-		logger.WithError(err).Warning("client remote command returned a error")
 	}
-
-	return nil
 }
 
 func redirToWs(rd io.Reader, ws *Conn) error {
