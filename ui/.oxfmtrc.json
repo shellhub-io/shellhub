@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": true,
+  "singleQuote": false,
+  "tabWidth": 2,
+  "trailingComma": "all",
+  "arrowParens": "always",
+  "bracketSpacing": true,
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "ignorePatterns": ["**/src/client", "**/e2e/tmp", "package-lock.json"]
+}

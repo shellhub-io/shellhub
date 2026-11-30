@@ -7,7 +7,7 @@
     "dev": "vite --host",
     "build": "node ../../node_modules/@typescript/native/bin/tsc -b && vite build",
     "preview": "vite preview --host",
-    "lint": "eslint src e2e playwright.config.ts",
+    "lint": "oxlint src e2e playwright.config.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "generate": "../../scripts/generate-client.sh",
