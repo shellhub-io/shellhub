@@ -3,12 +3,15 @@
 package host
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -441,4 +444,186 @@ func requireExecExitedWith(t *testing.T, done <-chan struct{}, sess *fakeSession
 	}
 
 	assert.Equal(t, code, atomic.LoadInt32(&sess.exitCode))
+}
+
+type disconnectableGosshConn struct {
+	fakeGosshConn
+	disconnected chan struct{}
+}
+
+func (c *disconnectableGosshConn) Wait() error {
+	<-c.disconnected
+
+	return nil
+}
+
+func newDisconnectableSession(t *testing.T, sessionID string) (*fakeSession, func()) {
+	t.Helper()
+
+	sess := newFakeSession(sessionID, "root")
+	conn := &disconnectableGosshConn{disconnected: make(chan struct{})}
+
+	testCtx, ok := sess.ctx.(*testSSHContext)
+	require.True(t, ok)
+	testCtx.SetValue(gliderssh.ContextKeyConn, &gossh.ServerConn{Conn: conn})
+
+	return sess, func() { close(conn.disconnected) }
+}
+
+func TestDisconnect_KillsTheCommandsBackgroundChildren(t *testing.T) {
+	cases := []struct {
+		description string
+		prepare     func(sess *fakeSession, script string)
+		run         func(s *Sessioner, sess *fakeSession) error
+	}{
+		{
+			description: "exec without a pty",
+			prepare: func(sess *fakeSession, script string) {
+				sess.command = []string{"sh"}
+				sess.rawCommand = script
+			},
+			run: func(s *Sessioner, sess *fakeSession) error { return s.Exec(sess) },
+		},
+		{
+			description: "heredoc",
+			prepare: func(sess *fakeSession, script string) {
+				sess.stdin = strings.NewReader(script + "\n")
+			},
+			run: func(s *Sessioner, sess *fakeSession) error { return s.Heredoc(sess) },
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			osauthMock := &osauthMocks.MockBackend{}
+			osauth.Set(t, osauthMock)
+
+			osauthMock.On("LookupUser", mock.AnythingOfType("string")).Return(&osauth.User{
+				UID:      0,
+				GID:      0,
+				Username: "root",
+				Shell:    "/bin/sh",
+				HomeDir:  "/root",
+			}, nil).Maybe()
+			osauthMock.On("ListGroups", mock.AnythingOfType("string")).Return([]uint32{}, nil).Maybe()
+
+			deviceName := "test-device"
+			s := NewSessioner(&deviceName, nil)
+
+			sess, disconnect := newDisconnectableSession(t, "session-disconnect")
+			script, childPID := backgroundChildScript(t)
+			tc.prepare(sess, script)
+
+			done := make(chan struct{})
+
+			go func() {
+				defer close(done)
+
+				_ = tc.run(s, sess)
+			}()
+
+			child := childPID()
+
+			disconnect()
+
+			require.Eventually(t, func() bool { return processGone(child) }, 10*time.Second, 10*time.Millisecond,
+				"the command's background child outlived the connection")
+
+			select {
+			case <-done:
+			case <-time.After(10 * time.Second):
+				t.Fatal("the session never ended after the connection closed")
+			}
+		})
+	}
+}
+
+func TestDisconnect_KillsOnlyTheCommandWhenItSharesTheAgentsGroup(t *testing.T) {
+	sess, disconnect := newDisconnectableSession(t, "session-disconnect-shared-group")
+	script, childPID := backgroundChildScript(t)
+
+	cmd := exec.CommandContext(t.Context(), "sh", "-c", script) //nolint:gosec // the test builds the script from its own temp dir
+	require.NoError(t, cmd.Start())
+
+	go func() { _ = cmd.Wait() }()
+
+	_, err := armReap(sess, cmd)
+	require.NoError(t, err)
+
+	child := childPID()
+
+	disconnect()
+
+	require.Eventually(t, func() bool { return processGone(cmd.Process.Pid) }, 10*time.Second, 10*time.Millisecond,
+		"the command outlived the connection")
+	assert.Never(t, func() bool { return processGone(child) }, 300*time.Millisecond, 10*time.Millisecond,
+		"the reap signalled the agent's own process group")
+}
+
+func TestDisconnect_AfterTheSessionEndedSignalsNothing(t *testing.T) {
+	sess, disconnect := newDisconnectableSession(t, "session-disconnect-after-end")
+
+	ended := exec.CommandContext(t.Context(), "true")
+	startInOwnProcessGroup(ended)
+	require.NoError(t, ended.Start())
+	require.NoError(t, ended.Wait())
+
+	reused := exec.CommandContext(t.Context(), "sleep", "60")
+	startInOwnProcessGroup(reused)
+	require.NoError(t, reused.Start())
+	t.Cleanup(func() { _ = reused.Process.Kill(); _ = reused.Wait() })
+
+	ended.Process = reused.Process
+
+	stop, err := armReap(sess, ended)
+	require.NoError(t, err)
+
+	stop()
+	disconnect()
+
+	assert.Never(t, func() bool { return processGone(reused.Process.Pid) }, 300*time.Millisecond, 10*time.Millisecond,
+		"the reap killed a process that took the ended command's PID")
+}
+
+func backgroundChildScript(t *testing.T) (string, func() int) {
+	t.Helper()
+
+	dir := t.TempDir()
+	pidFile := filepath.Join(dir, "child.pid")
+	script := fmt.Sprintf("sleep 60 & echo $! > %[1]s.tmp && mv %[1]s.tmp %[1]s; wait", pidFile)
+
+	return script, func() int {
+		var pid int
+
+		require.Eventually(t, func() bool {
+			raw, err := os.ReadFile(pidFile) //nolint:gosec // the path is inside the test's own temp dir
+			if err != nil {
+				return false
+			}
+
+			pid, err = strconv.Atoi(strings.TrimSpace(string(raw)))
+
+			return err == nil
+		}, 10*time.Second, 10*time.Millisecond, "the command never started its background child")
+
+		proc, err := os.FindProcess(pid)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_ = proc.Kill()
+			_ = proc.Release()
+		})
+
+		return pid
+	}
+}
+
+func processGone(pid int) bool {
+	stat, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
+	if err != nil {
+		return true
+	}
+
+	afterName := bytes.LastIndexByte(stat, ')')
+
+	return afterName >= 0 && afterName+2 < len(stat) && stat[afterName+2] == 'Z'
 }
