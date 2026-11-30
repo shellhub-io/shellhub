@@ -74,6 +74,39 @@ func TestConnCloseUnblocksAWriteTheBrowserStoppedReading(t *testing.T) {
 	})
 }
 
+func TestConnCloseGivesUpOnACloseFrameTheBrowserNeverReads(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		conns := make(chan *Conn)
+		released := make(chan struct{})
+
+		browser := dialTerminal(t, func(socket *websocket.Conn) {
+			conns <- NewConn(socket)
+			<-released
+		})
+
+		conn := <-conns
+
+		closed := make(chan error, 1)
+
+		go func() {
+			closed <- conn.Close()
+		}()
+
+		time.Sleep(closeFrameTimeout)
+		synctest.Wait()
+
+		select {
+		case err := <-closed:
+			require.Error(t, err, "the close frame cannot reach a browser that stopped reading")
+		default:
+			t.Error("the close waited on a browser that stopped reading")
+		}
+
+		close(released)
+		browser.Close() //nolint:errcheck // the server already closed its end
+	})
+}
+
 func openTerminal(t *testing.T, started func(*Conn)) (*websocket.Conn, <-chan string) {
 	t.Helper()
 
