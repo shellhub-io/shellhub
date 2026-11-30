@@ -265,7 +265,7 @@ func (s *Signer) Sign(rand io.Reader, data []byte) (*ssh.Signature, error) {
 
 const gatewayAddress = "localhost:2222"
 
-func newSession(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, dim Dimensions, info Info, hostKey ssh.PublicKey) error {
+func newSession(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, dim Dimensions, info Info, hostKey ssh.PublicKey, open *terminals) error {
 	logger := log.WithFields(log.Fields{
 		"user":   creds.Username,
 		"device": creds.Device,
@@ -283,7 +283,7 @@ func newSession(ctx context.Context, service services.Service, handoff *webhando
 		return err
 	}
 
-	return serveSession(conn, connection, dim, logger)
+	return serveSession(conn, connection, dim, logger, open)
 }
 
 func dialDevice(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, info Info, hostKey ssh.PublicKey, gateway string, logger *log.Entry) (*ssh.Client, error) {
@@ -352,10 +352,12 @@ func dialDevice(ctx context.Context, service services.Service, handoff *webhando
 	return ssh.NewClient(sshConn, chans, reqs), nil
 }
 
-func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry) error {
-	defer connection.Close() //nolint:errcheck // serving is over by then, so a failed close leaves nothing to undo
+func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry, open *terminals) error {
+	var uid string
 
 	if ok, reply, err := connection.SendRequest("session-uid@shellhub.io", true, nil); err == nil && ok {
+		uid = string(reply)
+
 		if _, err := conn.WriteMessage(&Message{Kind: messageKindSession, Data: string(reply)}); err != nil {
 			logger.WithError(err).Debug("failed to send the session UID to the web client")
 		}
@@ -363,53 +365,140 @@ func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *lo
 
 	session, err := connection.NewSession()
 	if err != nil {
+		connection.Close() //nolint:errcheck // the session failed to open, so a failed close leaves nothing to undo
+
 		logger.WithError(err).Debug("failed to create a new session")
 
 		return ErrSession
 	}
 
-	defer session.Close() //nolint:errcheck // serving is over by then, so a failed close leaves nothing to undo
-
-	term, err := startTerminal(session, conn, dim, logger)
+	term, err := startTerminal(connection, session, conn, dim, logger)
 	if err != nil {
+		connection.Close() //nolint:errcheck // the shell failed to start, so a failed close leaves nothing to undo
+
 		return err
 	}
 
-	go func() {
-		defer term.session.Close() //nolint:errcheck // closing is what ends Wait below; an error means it already ended
+	open.add(uid, term)
 
-		term.relayInput(conn, logger)
+	go func() {
+		if err := term.session.Wait(); err != nil {
+			logger.WithError(err).Warning("client remote command returned a error")
+		}
+
+		term.relays.Wait()
+		open.remove(uid)
+		term.end()
 	}()
 
-	if err := term.session.Wait(); err != nil {
-		logger.WithError(err).Warning("client remote command returned a error")
+	if !term.relayInput(conn, logger) {
+		conn.Close()         //nolint:errcheck // closing fails a write stalled on the browser, which would keep the relays from ending
+		term.session.Close() //nolint:errcheck // closing is what ends Wait; an error means the shell already ended
+		<-term.done
+
+		return nil
 	}
 
-	term.relays.Wait()
+	term.detach(conn, open.timeout)
 
 	return nil
 }
 
 const recentOutputSize = 100 * 1024
 
+const detachTimeout = 5 * time.Minute
+
+type terminals struct {
+	timeout time.Duration
+
+	mu    sync.Mutex
+	byUID map[string]*terminal
+}
+
+func newTerminals(timeout time.Duration) *terminals {
+	return &terminals{timeout: timeout, byUID: make(map[string]*terminal)}
+}
+
+func (r *terminals) add(uid string, t *terminal) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.byUID[uid] = t
+}
+
+func (r *terminals) remove(uid string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	delete(r.byUID, uid)
+}
+
+func (r *terminals) get(uid string) (*terminal, bool) { //nolint:unparam // only tests call it until the resume endpoint looks terminals up by the UID the browser sends
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	t, ok := r.byUID[uid]
+
+	return t, ok
+}
+
 type terminal struct {
+	client  *ssh.Client
 	session *ssh.Session
 	stdin   io.Writer
 
 	writes sync.Mutex
 	conn   *Conn
 	output *outputLog
+	expiry *time.Timer
 
 	relays sync.WaitGroup
+	done   chan struct{}
 }
 
-func (t *terminal) write(data []byte) (int, error) {
+func (t *terminal) write(data []byte) {
 	t.writes.Lock()
 	defer t.writes.Unlock()
 
 	t.output.write(data)
 
-	return t.conn.WriteBinary(data)
+	if t.conn != nil {
+		t.conn.WriteBinary(data) //nolint:errcheck // a socket that fails a write has dropped, and reading from it is what detaches it
+	}
+}
+
+func (t *terminal) detach(conn *Conn, timeout time.Duration) {
+	conn.Close() //nolint:errcheck // the socket already dropped; closing it fails a write stalled on it, which holds writes
+
+	t.writes.Lock()
+	defer t.writes.Unlock()
+
+	select {
+	case <-t.done:
+		return
+	default:
+	}
+
+	t.conn = nil
+	t.expiry = time.AfterFunc(timeout, func() {
+		t.session.Close() //nolint:errcheck // closing is what ends Wait; an error means the shell already ended
+	})
+}
+
+func (t *terminal) end() {
+	close(t.done)
+	t.client.Close() //nolint:errcheck // the shell is over, so a failed close leaves nothing to undo
+
+	t.writes.Lock()
+	defer t.writes.Unlock()
+
+	if t.expiry != nil {
+		t.expiry.Stop()
+	}
+
+	if t.conn != nil {
+		t.conn.Close() //nolint:errcheck // the shell is over, and closing the socket is how its browser learns it
+	}
 }
 
 type outputLog struct {
@@ -438,7 +527,7 @@ func (l *outputLog) since(offset int64) []byte {
 	return l.kept[start:len(l.kept):len(l.kept)]
 }
 
-func startTerminal(session *ssh.Session, conn *Conn, dim Dimensions, logger *log.Entry) (*terminal, error) {
+func startTerminal(client *ssh.Client, session *ssh.Session, conn *Conn, dim Dimensions, logger *log.Entry) (*terminal, error) {
 	stdin, err := session.StdinPipe()
 	if err != nil {
 		logger.WithError(err).Debug("failed to create the stdin pipe")
@@ -476,26 +565,34 @@ func startTerminal(session *ssh.Session, conn *Conn, dim Dimensions, logger *log
 		return nil, ErrShell
 	}
 
-	term := &terminal{session: session, stdin: stdin, conn: conn, output: &outputLog{size: recentOutputSize}}
+	term := &terminal{
+		client:  client,
+		session: session,
+		stdin:   stdin,
+		conn:    conn,
+		output:  &outputLog{size: recentOutputSize},
+		done:    make(chan struct{}),
+	}
 
-	term.relays.Go(func() { term.relayOutput(stdout) }) //nolint:errcheck // a relay's error means the socket or the shell is gone, so there is nothing left to send to
-	term.relays.Go(func() { term.relayOutput(stderr) }) //nolint:errcheck // a relay's error means the socket or the shell is gone, so there is nothing left to send to
+	term.relays.Go(func() { term.relayOutput(stdout) }) //nolint:errcheck // a relay's error means the shell's output ended, so there is nothing left to send
+	term.relays.Go(func() { term.relayOutput(stderr) }) //nolint:errcheck // a relay's error means the shell's output ended, so there is nothing left to send
 
 	return term, nil
 }
 
-func (t *terminal) relayInput(conn *Conn, logger *log.Entry) {
+func (t *terminal) relayInput(conn *Conn, logger *log.Entry) (dropped bool) {
 	for {
 		var message Message
 
 		if _, err := conn.ReadMessage(&message); err != nil {
-			if errors.Is(err, io.EOF) {
-				return
+			var netErr net.Error
+			if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.As(err, &netErr) {
+				return true
 			}
 
 			logger.WithError(err).Error("failed to read the message from the client")
 
-			return
+			return false
 		}
 
 		switch message.Kind {
@@ -504,29 +601,29 @@ func (t *terminal) relayInput(conn *Conn, logger *log.Entry) {
 			if !ok {
 				logger.Error("input message data is not a string")
 
-				return
+				return false
 			}
 
 			if _, err := t.stdin.Write([]byte(buffer)); err != nil {
 				logger.WithError(err).Error("failed to write the message data on the SSH session")
 
-				return
+				return false
 			}
 		case messageKindResize:
 			dim, ok := message.Data.(Dimensions)
 			if !ok {
 				logger.Error("resize message data is not a dimension")
 
-				return
+				return false
 			}
 
 			if err := t.session.WindowChange(int(dim.Rows), int(dim.Cols)); err != nil {
 				logger.WithError(err).Error("failed to change the size of window for terminal session")
 
-				return
+				return false
 			}
 		case messageKindClose:
-			return
+			return false
 		default:
 		}
 	}
@@ -577,9 +674,7 @@ func (t *terminal) relayOutput(rd io.Reader) error {
 			end = 0
 		}
 
-		if _, err = t.write([]byte(string(bytes.Runes(buf[0:end])))); err != nil {
-			return err
-		}
+		t.write([]byte(string(bytes.Runes(buf[0:end]))))
 
 		start = buflen - end
 

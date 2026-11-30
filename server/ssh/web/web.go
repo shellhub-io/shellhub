@@ -79,6 +79,7 @@ func NewSSHServerBridge(router *echo.Echo, authn *routesmiddleware.Authenticator
 	}
 
 	manager := newManager(30 * time.Second)
+	open := newTerminals(detachTimeout)
 
 	if authn != nil {
 		authn.AllowAnonymous(http.MethodGet, WebsocketSSHBridgeRoute)
@@ -221,6 +222,7 @@ func NewSSHServerBridge(router *echo.Echo, authn *routesmiddleware.Authenticator
 			Dimensions{cols, rows},
 			Info{IP: ip},
 			hostKey,
+			open,
 		); err != nil {
 			exit(err)
 

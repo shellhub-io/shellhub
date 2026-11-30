@@ -327,13 +327,22 @@ func TestDeniedChallengeCarriesTheReasonToTheBrowser(t *testing.T) {
 		"the console matches this exact prefix to render the reason, so the whole string is the contract")
 }
 
+const sessionUID = "the-session-uid"
+
 func dialShell(t *testing.T, handler gliderssh.Handler) *gossh.Client {
 	t.Helper()
 
 	listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 
-	server := &gliderssh.Server{Handler: handler} //nolint:exhaustruct // a shell that accepts any login needs nothing else
+	server := &gliderssh.Server{ //nolint:exhaustruct // a shell that accepts any login needs only its handlers
+		Handler: handler,
+		RequestHandlers: map[string]gliderssh.RequestHandler{
+			"session-uid@shellhub.io": func(gliderssh.Context, *gliderssh.Server, *gossh.Request) (bool, []byte) {
+				return true, []byte(sessionUID)
+			},
+		},
+	}
 
 	go server.Serve(listener) //nolint:errcheck // Close ends Serve, and the test does not care how
 
@@ -363,7 +372,7 @@ func echoShell(s gliderssh.Session) {
 	io.Copy(s, s) //nolint:errcheck // the copy ends on EOF or a closed session, and either way the shell is done
 }
 
-func serveBrowser(t *testing.T, client *gossh.Client) (*websocket.Conn, <-chan string, <-chan error) {
+func serveBrowser(t *testing.T, client *gossh.Client, open *terminals) (*websocket.Conn, <-chan string, <-chan error) {
 	t.Helper()
 
 	served := make(chan error, 1)
@@ -372,7 +381,7 @@ func serveBrowser(t *testing.T, client *gossh.Client) (*websocket.Conn, <-chan s
 		conn := NewConn(socket)
 		defer conn.Close() //nolint:errcheck // the test asserts on what the browser received, which a failed close cannot change
 
-		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()))
+		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open)
 	})
 
 	output := make(chan string)
@@ -441,7 +450,7 @@ func awaitServed(t *testing.T, served <-chan error) {
 }
 
 func TestServeSessionRelaysTheShell(t *testing.T) {
-	browser, output, served := serveBrowser(t, dialShell(t, echoShell))
+	browser, output, served := serveBrowser(t, dialShell(t, echoShell), newTerminals(time.Minute))
 
 	awaitOutput(t, output, "[80x24]")
 
@@ -462,7 +471,7 @@ func TestServeSessionEndsTheShellWhenTheBrowserClosesIt(t *testing.T) {
 		defer close(ended)
 
 		echoShell(s)
-	}))
+	}), newTerminals(time.Minute))
 
 	awaitOutput(t, output, "[80x24]")
 
@@ -477,19 +486,51 @@ func TestServeSessionEndsTheShellWhenTheBrowserClosesIt(t *testing.T) {
 	awaitServed(t, served)
 }
 
+func TestServeSessionEndsWhenTheBrowserClosesItAndStopsReading(t *testing.T) {
+	client := dialShell(t, func(s gliderssh.Session) {
+		for {
+			if _, err := io.WriteString(s, "output "); err != nil {
+				return
+			}
+		}
+	})
+
+	served := make(chan error, 1)
+
+	browser := dialTerminal(t, func(socket *websocket.Conn) {
+		conn := NewConn(socket)
+		defer conn.Close() //nolint:errcheck // the test asserts on serving ending, which a failed close cannot change
+
+		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), newTerminals(time.Minute))
+	})
+
+	var frame receivedFrame
+	require.NoError(t, frameCodec.Receive(browser, &frame))
+
+	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindClose}))
+
+	awaitServed(t, served)
+}
+
 func TestServeSessionEndsWithTheShell(t *testing.T) {
+	open := newTerminals(time.Minute)
+
 	_, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
 		io.WriteString(s, "bye") //nolint:errcheck // a lost write fails awaitOutput instead
-	}))
+	}), open)
 
 	awaitOutput(t, output, "bye")
 	awaitServed(t, served)
+
+	_, kept := open.get(sessionUID)
+	assert.False(t, kept, "a terminal whose shell exited cannot be resumed")
 }
 
 func TestServeSessionSendsTheShellsLastOutputBeforeEnding(t *testing.T) {
 	client := dialShell(t, func(s gliderssh.Session) {
 		io.WriteString(s, "bye") //nolint:errcheck // a lost write fails the read below instead
 	})
+	open := newTerminals(time.Minute)
 
 	served := make(chan error, 1)
 
@@ -497,7 +538,7 @@ func TestServeSessionSendsTheShellsLastOutputBeforeEnding(t *testing.T) {
 		conn := NewConn(socket)
 		defer conn.Close() //nolint:errcheck // the test asserts on what the browser received, which a failed close cannot change
 
-		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()))
+		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open)
 	})
 
 	select {
@@ -517,16 +558,180 @@ func TestServeSessionSendsTheShellsLastOutputBeforeEnding(t *testing.T) {
 		}
 	}
 
+	go io.Copy(io.Discard, browser) //nolint:errcheck // the browser reads on to the close frame, as a real one does
+
 	awaitServed(t, served)
 }
 
 func TestServeSessionSendsStderrAsBinaryOutput(t *testing.T) {
 	_, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
 		io.WriteString(s.Stderr(), "oops") //nolint:errcheck // a lost write fails awaitOutput instead
-	}))
+	}), newTerminals(time.Minute))
 
 	awaitOutput(t, output, "oops")
 	awaitServed(t, served)
+}
+
+func TestServeSessionKeepsTheShellWhenTheBrowserDrops(t *testing.T) {
+	ended := make(chan struct{})
+	open := newTerminals(time.Minute)
+
+	browser, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		defer close(ended)
+
+		echoShell(s)
+	}), open)
+
+	awaitOutput(t, output, "[80x24]")
+
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+
+	select {
+	case <-ended:
+		t.Fatal("the shell ended with the browser's socket")
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	_, kept := open.get(sessionUID)
+	assert.True(t, kept, "a dropped terminal has to be found to be resumed")
+}
+
+func TestServeSessionKeepsTheShellWhenTheBrowserGoesSilent(t *testing.T) {
+	ended := make(chan struct{})
+	open := newTerminals(time.Minute)
+
+	client := dialShell(t, func(s gliderssh.Session) {
+		defer close(ended)
+
+		echoShell(s)
+	})
+
+	served := make(chan error, 1)
+
+	browser := dialTerminal(t, func(socket *websocket.Conn) {
+		conn := NewConn(socket)
+		defer conn.Close() //nolint:errcheck // the test asserts on the shell, which a failed close cannot change
+
+		socket.SetReadDeadline(time.Now().Add(200 * time.Millisecond)) //nolint:errcheck,forbidigo // a socket deadline is wall-clock time, and one that failed to set keeps the terminal serving, which awaitServed fails on
+
+		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open)
+	})
+
+	go io.Copy(io.Discard, browser) //nolint:errcheck // the browser only has to keep the pipe moving
+
+	awaitServed(t, served)
+
+	select {
+	case <-ended:
+		t.Fatal("the shell ended when the browser's socket timed out")
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	_, kept := open.get(sessionUID)
+	assert.True(t, kept, "a browser that went silent has dropped, not closed the terminal")
+}
+
+func TestServeSessionKeepsTheShellWhenTheBrowserDropsMidMessage(t *testing.T) {
+	ended := make(chan struct{})
+	open := newTerminals(time.Minute)
+
+	browser, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		defer close(ended)
+
+		echoShell(s)
+	}), open)
+
+	awaitOutput(t, output, "[80x24]")
+
+	require.NoError(t, websocket.Message.Send(browser, `{"kind":1,"da`))
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+
+	select {
+	case <-ended:
+		t.Fatal("the shell ended when the browser dropped halfway through a message")
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	_, kept := open.get(sessionUID)
+	assert.True(t, kept, "a browser cut off mid-message has dropped, not broken the protocol")
+}
+
+func TestServeSessionEndsTheShellOnAMalformedMessage(t *testing.T) {
+	ended := make(chan struct{})
+
+	browser, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		defer close(ended)
+
+		echoShell(s)
+	}), newTerminals(time.Minute))
+
+	awaitOutput(t, output, "[80x24]")
+
+	require.NoError(t, websocket.Message.Send(browser, `{"kind":1,"data":5}`))
+
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the shell outlived a browser that broke the protocol")
+	}
+
+	awaitServed(t, served)
+}
+
+func TestServeSessionEndsADroppedShellAfterTheTimeout(t *testing.T) {
+	ended := make(chan struct{})
+	open := newTerminals(100 * time.Millisecond)
+
+	browser, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		defer close(ended)
+
+		echoShell(s)
+	}), open)
+
+	awaitOutput(t, output, "[80x24]")
+
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the dropped shell outlived the timeout")
+	}
+
+	assert.Eventually(t, func() bool {
+		_, kept := open.get(sessionUID)
+
+		return !kept
+	}, 5*time.Second, 10*time.Millisecond, "a terminal that timed out cannot be resumed")
+}
+
+func TestServeSessionForgetsADroppedShellThatExits(t *testing.T) {
+	exit := make(chan struct{})
+	open := newTerminals(time.Minute)
+
+	browser, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		io.WriteString(s, "ready") //nolint:errcheck // a lost write fails awaitOutput instead
+		<-exit
+	}), open)
+
+	awaitOutput(t, output, "ready")
+
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+
+	_, kept := open.get(sessionUID)
+	require.True(t, kept, "the dropped terminal was not kept to begin with")
+
+	close(exit)
+
+	assert.Eventually(t, func() bool {
+		_, kept := open.get(sessionUID)
+
+		return !kept
+	}, 5*time.Second, 10*time.Millisecond, "a terminal whose shell exited cannot be resumed")
 }
 
 func TestOutputLog(t *testing.T) {

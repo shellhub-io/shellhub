@@ -35,6 +35,8 @@ type Conn struct {
 
 var aLongTimeAgo = time.Unix(1, 0)
 
+const closeFrameTimeout = time.Second
+
 // NewConn wraps socket, starting the ticker that keeps the session marked as live.
 func NewConn(socket Socket) *Conn {
 	return &Conn{
@@ -222,18 +224,20 @@ func (c *Conn) Write(buffer []byte) (int, error) {
 }
 
 // Close stops the ping ticker, ends [Conn.KeepAlive] and closes the socket. When the socket
-// implements SetWriteDeadline, a write in flight is failed at once rather than waited for; any
-// other socket waits for that write. With no write in flight, the close frame is written under the
-// deadline KeepAlive last set, so a browser that stopped reading can hold the close until it
-// expires. Only the first call closes anything; every call returns the error of that first socket
-// close.
+// implements SetWriteDeadline, a write in flight is failed at once rather than waited for, and no
+// close frame is sent after it; with no write in flight the close frame gets at most a second, and
+// Close returns the socket's timeout error when a browser that stopped reading leaves it unsent.
+// Any other socket waits for the write in flight and for the close frame. Only the first call
+// closes anything; every call returns the error of that first socket close.
 func (c *Conn) Close() error {
 	c.closing.Do(func() {
 		c.Pinger.Stop()
 		close(c.closed)
 
-		if !c.writes.TryLock() {
-			c.expireWrites()
+		if c.writes.TryLock() {
+			c.limitWrites(time.Now().Add(closeFrameTimeout)) //nolint:forbidigo // a network deadline needs the wall clock
+		} else {
+			c.limitWrites(aLongTimeAgo)
 			c.writes.Lock()
 		}
 		defer c.writes.Unlock()
@@ -282,11 +286,11 @@ func (c *Conn) extendDeadline(socket *websocket.Conn) bool {
 	return socket.SetDeadline(time.Now().Add((time.Second*30)*2)) == nil //nolint:forbidigo // a network deadline needs the wall clock
 }
 
-func (c *Conn) expireWrites() {
+func (c *Conn) limitWrites(deadline time.Time) {
 	c.deadlines.Lock()
 	defer c.deadlines.Unlock()
 
 	if socket, ok := c.Socket.(interface{ SetWriteDeadline(time.Time) error }); ok {
-		socket.SetWriteDeadline(aLongTimeAgo) //nolint:errcheck // a refused deadline only delays the close until the stalled write returns
+		socket.SetWriteDeadline(deadline) //nolint:errcheck // a refused deadline leaves the pending write, or the close frame, under the deadline KeepAlive last set
 	}
 }
