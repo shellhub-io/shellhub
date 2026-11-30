@@ -385,6 +385,8 @@ func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *lo
 		logger.WithError(err).Warning("client remote command returned a error")
 	}
 
+	term.relays.Wait()
+
 	return nil
 }
 
@@ -397,6 +399,8 @@ type terminal struct {
 	writes sync.Mutex
 	conn   *Conn
 	output *outputLog
+
+	relays sync.WaitGroup
 }
 
 func (t *terminal) write(data []byte) (int, error) {
@@ -474,8 +478,8 @@ func startTerminal(session *ssh.Session, conn *Conn, dim Dimensions, logger *log
 
 	term := &terminal{session: session, stdin: stdin, conn: conn, output: &outputLog{size: recentOutputSize}}
 
-	go term.relayOutput(stdout) //nolint:errcheck // output stops when the socket or the shell is gone, and Wait reports the shell's end
-	go term.relayOutput(stderr) //nolint:errcheck // output stops when the socket or the shell is gone, and Wait reports the shell's end
+	term.relays.Go(func() { term.relayOutput(stdout) }) //nolint:errcheck // a relay's error means the socket or the shell is gone, so there is nothing left to send to
+	term.relays.Go(func() { term.relayOutput(stderr) }) //nolint:errcheck // a relay's error means the socket or the shell is gone, so there is nothing left to send to
 
 	return term, nil
 }
