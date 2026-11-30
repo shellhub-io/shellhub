@@ -111,6 +111,8 @@ func reasonOf(err error) string {
 		return "This prompt was dismissed, or this client cannot answer it. Connect again to get a new request."
 	case errors.Is(err, session.ErrAccessDenied):
 		return "An access policy does not allow this login."
+	case errors.Is(err, session.ErrSSHIdentityLimit):
+		return "You hold the most SSH keys this namespace allows. Remove one in the console, then connect again."
 	default:
 		return "This login cannot continue. Try connecting again."
 	}

@@ -35,6 +35,9 @@ post:
   description: |
     Enroll an SSH public key as an identity in the current namespace, bound to
     the caller. Requires the `SSHIdentityAdd` permission.
+
+    A caller holds at most 100 live identities per namespace. Consumed and
+    expired identities do not count. Past the limit the request answers 403.
   tags:
     - community
     - ssh-identities
@@ -57,7 +60,7 @@ post:
     '401':
       $ref: ../components/responses/401.yaml
     '403':
-      $ref: ../components/responses/403.yaml
+      $ref: ../components/responses/403SshIdentityLimit.yaml
     '409':
       $ref: ../components/responses/409.yaml
     '500':

@@ -124,6 +124,8 @@ var Groups = []Group{
 		(*Suite).TestSSHIdentityListFiltersByOwner,
 		(*Suite).TestSSHIdentityListSeparatesPeopleFromAutomations,
 		(*Suite).TestSSHIdentityGoesWithTheMembership,
+		(*Suite).TestSSHIdentityCountLive,
+		(*Suite).TestSSHIdentityLockPrincipal,
 	}},
 	{Name: "SSHApprovalStore", Tests: []TestFunc{
 		(*Suite).TestSSHApprovalExpiryHidesTheRow,

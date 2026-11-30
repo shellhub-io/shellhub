@@ -24,6 +24,21 @@ type SSHIdentityStore interface {
 	SSHIdentityList(ctx context.Context, sc scope.Scope, opts ...QueryOption) ([]models.SSHIdentity, int64, error)
 	// SSHIdentityResolve retrieves an SSH identity by the given resolver type and value, scoped to a namespace.
 	SSHIdentityResolve(ctx context.Context, sc scope.Scope, resolver SSHIdentityResolver, value string, opts ...QueryOption) (*models.SSHIdentity, error)
+	// SSHIdentityLockPrincipal blocks until no other transaction holds the enrollment lock of
+	// principal in the scope's namespace, then holds it until the transaction in ctx ends. A
+	// principal with no kind is a user, as it is when an identity is created, so it takes the
+	// user's lock. Locks on different principals, kinds or namespaces do not wait on each other.
+	// A caller enforcing the identity cap takes it before counting, so the count sees what the
+	// previous holder committed. It returns ErrInvalidScope for an unbounded scope,
+	// ErrLockOutsideTransaction when ctx carries no transaction, ctx's error when ctx ends while
+	// waiting, and an error wrapping ErrInternal when the lock query fails otherwise.
+	SSHIdentityLockPrincipal(ctx context.Context, sc scope.Scope, principal models.Principal) error
+	// SSHIdentityCountLive counts the identities principal owns in the scope's namespace that are
+	// neither consumed nor expired at the store's clock. A principal with no kind is a user. It
+	// returns ErrInvalidScope for an unbounded scope, ErrNoDocuments when the scope's tenant is
+	// not a UUID, ctx's error when ctx ends, and an error wrapping ErrInternal when the query
+	// fails otherwise.
+	SSHIdentityCountLive(ctx context.Context, sc scope.Scope, principal models.Principal) (int64, error)
 	// SSHIdentityCreate creates a new SSH identity and returns its id.
 	SSHIdentityCreate(ctx context.Context, identity *models.SSHIdentity) (string, error)
 	// SSHIdentityUpdate renames an existing SSH identity scoped to its namespace.

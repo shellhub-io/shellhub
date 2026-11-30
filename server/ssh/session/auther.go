@@ -252,6 +252,8 @@ func (a *approvalAuth) approved(session *Session, approval Approval) (grant, err
 			return grant{}, ErrApprovalExpired
 		case errors.Is(err, services.ErrRoleForbidden), errors.Is(err, services.ErrNamespaceMemberNotFound):
 			return grant{}, ErrAccessDenied
+		case errors.Is(err, services.ErrSSHIdentityLimitReached):
+			return grant{}, ErrSSHIdentityLimit
 		default:
 			return grant{}, err
 		}
@@ -377,6 +379,10 @@ var (
 	// which is what a client that sat at the prompt past the approval's TTL
 	// gets. Reconnecting mints a new one.
 	ErrApprovalExpired = errors.New("ssh login approval expired")
+	// ErrSSHIdentityLimit is returned when binding the approved key would give
+	// the approver more SSH identities than the namespace allows. Connecting
+	// again fails the same way until they remove one.
+	ErrSSHIdentityLimit = errors.New("ssh identity limit reached")
 	// ErrConfirmationMismatch is returned when the answer typed at the terminal
 	// is not the confirmation code the console showed the approver.
 	ErrConfirmationMismatch = errors.New("ssh login confirmation code does not match")

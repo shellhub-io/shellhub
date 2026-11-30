@@ -33,3 +33,7 @@ func TestTerminalChallengeAsksAPersonForTheCode(t *testing.T) {
 	assert.Contains(t, instruction(terminal, models.SSHApprovalIdentity), "WXYZ2K7Q",
 		"the person needs the code to find the right screen")
 }
+
+func TestIdentityLimitTellsThePersonWhatToDo(t *testing.T) {
+	assert.Contains(t, reasonOf(session.ErrSSHIdentityLimit), "Remove one in the console")
+}

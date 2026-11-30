@@ -1,0 +1,14 @@
+description: Forbidden, or the owner already holds 100 live SSH identities in the namespace.
+content:
+  application/json:
+    schema:
+      $ref: ../schemas/apiError.yaml
+    examples:
+      forbidden:
+        summary: The caller may not enroll SSH identities
+        value:
+          message: forbidden
+      limit:
+        summary: The owner holds 100 live SSH identities
+        value:
+          message: ssh identity limit reached

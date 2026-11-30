@@ -12,6 +12,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/identity/identitytest"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/server/api/services"
 	servicemock "github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -170,4 +171,27 @@ func TestSSHIdentityExpiresInIsAtMost365Days(t *testing.T) {
 			})
 		}
 	}
+}
+
+func TestCreateSSHIdentityAtTheCapAnswersTheLimitMessage(t *testing.T) {
+	const (
+		userID   = "11111111-1111-4111-1111-111111111111"
+		tenantID = "00000000-0000-4000-0000-000000000000"
+	)
+
+	svcMock := servicemock.NewMockService(t)
+	svcMock.On("CreateSSHIdentity", mock.Anything, mock.Anything).
+		Return(nil, services.NewErrSSHIdentityLimitReached(100, nil)).
+		Once()
+
+	body := strings.NewReader(`{"data":"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILBk key","name":"laptop"}`)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/ssh-identities", body)
+	req.Header.Set("Content-Type", "application/json")
+	req = identitytest.As(req, identity.Identity{ID: userID, TenantID: tenantID, Role: authorizer.RoleOwner})
+
+	rec := httptest.NewRecorder()
+	newTestRouter(t, svcMock).ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusForbidden, rec.Result().StatusCode)
+	require.JSONEq(t, `{"message":"ssh identity limit reached"}`, rec.Body.String())
 }
