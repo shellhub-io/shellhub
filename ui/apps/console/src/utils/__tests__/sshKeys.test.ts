@@ -215,14 +215,70 @@ describe("getFingerprint", () => {
 });
 
 describe("generateSignature", () => {
-  const CHALLENGE = Buffer.from("test-challenge-data");
+  const CHALLENGE = globalThis.Buffer.from("test-challenge-data");
+
+  const RSA_PKCS1_SHA1 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-1" };
+  const ED25519 = { name: "Ed25519" };
+  const ECDSA_P256_SHA256 = {
+    name: "ECDSA",
+    namedCurve: "P-256",
+    hash: "SHA-256",
+  };
+
+  const p1363FromSSH = (blob: Buffer, size: number) => {
+    const rLen = blob.readUInt32BE(0);
+    const sLen = blob.readUInt32BE(4 + rLen);
+    const fixed = (mpint: Buffer) => {
+      const out = Buffer.alloc(size);
+      const tail = mpint.subarray(Math.max(0, mpint.length - size));
+      tail.copy(out, size - tail.length);
+      return out;
+    };
+    return Buffer.concat([
+      fixed(blob.subarray(4, 4 + rLen)),
+      fixed(blob.subarray(8 + rLen, 8 + rLen + sLen)),
+    ]);
+  };
+
+  const verifies = async (
+    pem: string,
+    algorithm: RsaHashedImportParams | EcKeyImportParams | Algorithm,
+    signature: Buffer,
+    passphrase?: string,
+  ) => {
+    const spkiPem = sshpk
+      .parsePrivateKey(pem, "auto", { passphrase })
+      .toPublic()
+      .toString("pkcs8");
+    const spki = Buffer.from(
+      spkiPem.replace(/-----[^-]+-----|\s/g, ""),
+      "base64",
+    );
+    const publicKey = await crypto.subtle.importKey(
+      "spki",
+      spki,
+      algorithm,
+      false,
+      ["verify"],
+    );
+    return crypto.subtle.verify(
+      algorithm,
+      publicKey,
+      new Uint8Array(signature),
+      CHALLENGE,
+    );
+  };
 
   describe("RSA keys", () => {
-    it("returns a non-empty base64 string for an RSA key", () => {
+    it("signs in PKCS#1 SHA-1, which its public key verifies", async () => {
       const sig = generateSignature(RSA_PRIVATE_KEY, CHALLENGE);
-      expect(typeof sig).toBe("string");
-      expect(sig.length).toBeGreaterThan(0);
-      expect(sig).toMatch(/^[A-Za-z0-9+/]+=*$/);
+      expect(
+        await verifies(
+          RSA_PRIVATE_KEY,
+          RSA_PKCS1_SHA1,
+          Buffer.from(sig, "base64"),
+        ),
+      ).toBe(true);
     });
 
     it("produces the same signature for the same key and challenge", () => {
@@ -243,36 +299,58 @@ describe("generateSignature", () => {
       expect(sig1).not.toBe(sig2);
     });
 
-    it("signs with an encrypted RSA key given the correct passphrase", () => {
+    it("signs with an encrypted RSA key given the correct passphrase", async () => {
       const sig = generateSignature(RSA_ENCRYPTED_KEY, CHALLENGE, "secret123");
-      expect(typeof sig).toBe("string");
-      expect(sig.length).toBeGreaterThan(0);
+      expect(
+        await verifies(
+          RSA_ENCRYPTED_KEY,
+          RSA_PKCS1_SHA1,
+          Buffer.from(sig, "base64"),
+          "secret123",
+        ),
+      ).toBe(true);
     });
   });
 
   describe("ED25519 keys", () => {
-    it("returns a non-empty string for an ED25519 key", () => {
+    it("signs with an ED25519 key, which its public key verifies", async () => {
       const sig = generateSignature(ED25519_PRIVATE_KEY, CHALLENGE);
-      expect(typeof sig).toBe("string");
-      expect(sig.length).toBeGreaterThan(0);
+      expect(
+        await verifies(
+          ED25519_PRIVATE_KEY,
+          ED25519,
+          Buffer.from(sig, "base64"),
+        ),
+      ).toBe(true);
     });
 
-    it("signs with an encrypted ED25519 key given the correct passphrase", () => {
+    it("signs with an encrypted ED25519 key given the correct passphrase", async () => {
       const sig = generateSignature(
         ED25519_ENCRYPTED_KEY,
         CHALLENGE,
         "secret123",
       );
-      expect(typeof sig).toBe("string");
-      expect(sig.length).toBeGreaterThan(0);
+      expect(
+        await verifies(
+          ED25519_ENCRYPTED_KEY,
+          ED25519,
+          Buffer.from(sig, "base64"),
+          "secret123",
+        ),
+      ).toBe(true);
     });
   });
 
   describe("ECDSA keys", () => {
-    it("returns a non-empty base64 string for an ECDSA P-256 key", () => {
+    it("signs with a P-256 key in SHA-256, which its public key verifies", async () => {
       const sig = generateSignature(ECDSA_P256_PRIVATE_KEY, CHALLENGE);
-      expect(sig).toMatch(/^[A-Za-z0-9+/]+=*$/);
-      expect(sig.length).toBeGreaterThan(0);
+      expect(
+        await verifies(
+          ECDSA_P256_PRIVATE_KEY,
+          ECDSA_P256_SHA256,
+          p1363FromSSH(Buffer.from(sig, "base64"), 32),
+        ),
+      ).toBe(true);
     });
 
     it("produces SSH wire format (mpint r || mpint s), not ASN.1 DER", () => {
