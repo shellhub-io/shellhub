@@ -365,6 +365,9 @@ export default function TerminalInstance({
         wsRef.current.onclose = null;
         wsRef.current.onerror = null;
         wsRef.current.onmessage = null;
+        if (!stillOpen && wsRef.current.readyState === WebSocket.OPEN) {
+          wsRef.current.send(JSON.stringify({ kind: WS_KIND.CLOSE }));
+        }
         wsRef.current.close();
         wsRef.current = null;
       }

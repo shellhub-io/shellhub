@@ -124,6 +124,7 @@ export const WS_KIND = {
   SESSION: 5,
   REAUTH: 6,
   REAUTH_DONE: 7,
+  CLOSE: 8,
 } as const;
 
 /**
