@@ -138,8 +138,8 @@
     {
       "customType": "regex",
       "managerFilePatterns": ["/^versions\\.env$/"],
-      "matchStrings": ["(?:^|\\n)PRETTIER_VERSION=(?<currentValue>\\S+)"],
-      "depNameTemplate": "prettier",
+      "matchStrings": ["(?:^|\\n)OXFMT_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "oxfmt",
       "datasourceTemplate": "npm"
     }
   ]

@@ -172,19 +172,20 @@ jobs:
         if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.changes.outputs.openapi == 'true') }}
         uses: ./.github/actions/node-setup
 
-      - name: Install Prettier and Redocly
+      - name: Install oxfmt and Redocly
         if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.changes.outputs.openapi == 'true') }}
         id: openapi-tools
         run: |
-          PRETTIER=$(sed -n 's/^PRETTIER_VERSION=//p' versions.env)
+          OXFMT=$(sed -n 's/^OXFMT_VERSION=//p' versions.env)
           REDOCLY=$(sed -n 's/^REDOCLY_VERSION=//p' versions.env)
-          [ -n "$PRETTIER" ] || { echo "could not read PRETTIER_VERSION from versions.env"; exit 1; }
+          [ -n "$OXFMT" ] || { echo "could not read OXFMT_VERSION from versions.env"; exit 1; }
           [ -n "$REDOCLY" ] || { echo "could not read REDOCLY_VERSION from versions.env"; exit 1; }
-          npm install -g "prettier@$PRETTIER" "@redocly/cli@$REDOCLY"
+          npm install -g "oxfmt@$OXFMT" "@redocly/cli@$REDOCLY"
 
       - name: Check the OpenAPI spec formatting
         if: ${{ !cancelled() && steps.openapi-tools.outcome == 'success' }}
-        run: prettier -c 'openapi/spec/**/*.yaml'
+        working-directory: openapi
+        run: oxfmt --check 'spec/**/*.yaml'
 
       - name: Lint the OpenAPI spec
         if: ${{ !cancelled() && steps.openapi-tools.outcome == 'success' }}
