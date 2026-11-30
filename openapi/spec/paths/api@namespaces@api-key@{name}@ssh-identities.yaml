@@ -16,6 +16,7 @@ get:
     - name: name
       schema:
         type: string
+        maxLength: 255
         description: The API key name.
         example: ci-deploy
       required: true
@@ -62,6 +63,7 @@ post:
     - name: name
       schema:
         type: string
+        maxLength: 255
         description: The API key name.
         example: ci-deploy
       required: true

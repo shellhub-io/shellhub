@@ -111,6 +111,8 @@ func TestSSHPublicKeyRefusedBelowAgent060(t *testing.T) {
 	})
 }
 
+const registeredPublicKeyName = "registered"
+
 func registerPublicKey(t *testing.T, compose *environment.DockerCompose, username string, filter requests.PublicKeyFilter) ssh.Signer {
 	t.Helper()
 
@@ -118,7 +120,7 @@ func registerPublicKey(t *testing.T, compose *environment.DockerCompose, usernam
 
 	resp, err := compose.R(t.Context()).
 		SetBody(&requests.PublicKeyCreate{
-			Name:     t.Name(),
+			Name:     registeredPublicKeyName,
 			Username: username,
 			Data:     []byte(data),
 			Filter:   filter,

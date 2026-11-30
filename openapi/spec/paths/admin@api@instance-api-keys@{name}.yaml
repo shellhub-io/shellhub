@@ -18,6 +18,7 @@ delete:
       description: The instance API key's name.
       schema:
         type: string
+        maxLength: 255
         example: billing-export
       required: true
       in: path

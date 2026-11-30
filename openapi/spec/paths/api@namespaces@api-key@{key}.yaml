@@ -11,6 +11,7 @@ patch:
     - name: key
       schema:
         type: string
+        maxLength: 255
         description: The API key name.
         example: dev
       required: true
@@ -48,6 +49,7 @@ delete:
     - name: key
       schema:
         type: string
+        maxLength: 255
         description: The API key name.
         example: dev
       required: true

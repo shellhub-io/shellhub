@@ -26,7 +26,7 @@ type PublicKeyFilter struct {
 type PublicKeyCreate struct {
 	Data        []byte          `json:"data" validate:"required"`
 	Filter      PublicKeyFilter `json:"filter" validate:"required"`
-	Name        string          `json:"name" validate:"required"`
+	Name        string          `json:"name" validate:"required,name"`
 	Username    string          `json:"username" validate:"required,regexp"`
 	TenantID    string          `json:"-"`
 	Fingerprint string          `json:"-"`
@@ -36,7 +36,7 @@ type PublicKeyCreate struct {
 type PublicKeyUpdate struct {
 	FingerprintParam
 	// Name is the public key's name.
-	Name string `json:"name" validate:"required"`
+	Name string `json:"name" validate:"required,name"`
 	// Username is the public key's username.
 	Username string `json:"username" validate:"required,regexp"`
 	// Filter is the public key's filter.

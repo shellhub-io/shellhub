@@ -48,7 +48,7 @@ func TestTagsSelectPublicKeyDevices(t *testing.T) {
 		attachTag(t, compose, tagged.UID, "keyheld")
 		signer := registerPublicKey(t, compose, ".*", requests.PublicKeyFilter{Tags: []string{"keyheld"}})
 
-		requireTagInUse(t, compose, "keyheld", `public key "`+t.Name()+`"`)
+		requireTagInUse(t, compose, "keyheld", `public key "`+registeredPublicKeyName+`"`)
 
 		assert.Contains(t, listedTags(t, compose.R(t.Context())), "keyheld")
 		assert.Equal(t, []string{"keyheld"}, tagNames(publicKey(t, compose, signer).Filter.Tags))

@@ -40,7 +40,7 @@ type ListTags struct {
 // targets reference the tag by id.
 type UpdateTag struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
-	Name     string `param:"name" json:"-" validate:"required"`
+	Name     string `param:"name" json:"-" validate:"required,max=255"`
 	// Similar to [UpdateTag.Name], but is used to update the tag's name instead of retrieve the tag.
 	NewName string `json:"name" validate:"omitempty,min=3,max=255,alphanum,ascii,excludes=/@&:"`
 }
@@ -49,5 +49,5 @@ type UpdateTag struct {
 // carries it.
 type DeleteTag struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
-	Name     string `param:"name" json:"-" validate:"required"`
+	Name     string `param:"name" json:"-" validate:"required,max=255"`
 }

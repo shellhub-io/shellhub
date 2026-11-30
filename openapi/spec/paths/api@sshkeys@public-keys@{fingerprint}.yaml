@@ -19,6 +19,8 @@ put:
             name:
               description: Public key's name.
               type: string
+              minLength: 1
+              maxLength: 64
               example: example
             username:
               description: Public key's username.

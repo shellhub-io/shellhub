@@ -76,7 +76,7 @@ type UpdateProvisioningKey struct {
 	TenantID string `identity:"tenant" json:"-"`
 	// CurrentName is the current stored name (path param). It differs from [UpdateProvisioningKey.Name],
 	// which is the optional new target name.
-	CurrentName string `param:"name" json:"-" validate:"required"`
+	CurrentName string `param:"name" json:"-" validate:"required,max=255"`
 	Name        string `json:"name" validate:"omitempty,api-key_name"`
 	// Mode changes the enrollment policy. Nil leaves it unchanged. Mode-specific fields are validated
 	// in the service against the resulting key state.
@@ -116,7 +116,7 @@ type UpdateProvisioningKey struct {
 // returns one, which is why it is separate from the listing.
 type RevealProvisioningKey struct {
 	TenantID string `identity:"tenant" json:"-"`
-	Name     string `param:"name" json:"-" validate:"required"`
+	Name     string `param:"name" json:"-" validate:"required,max=255"`
 }
 
 // ListProvisioningKeyEvents is the request to page through what one provisioning key has enrolled.
