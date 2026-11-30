@@ -117,6 +117,7 @@ var (
 	ErrSSHIdentityNotFound             = errors.New("ssh identity not found", ErrLayer, ErrCodeNotFound)
 	ErrSSHIdentityDuplicated           = errors.New("ssh identity duplicated", ErrLayer, ErrCodeDuplicated)
 	ErrSSHIdentityInvalid              = errors.New("ssh identity public key invalid", ErrLayer, ErrCodeInvalid)
+	ErrSSHIdentityLimitReached         = errors.New("ssh identity limit reached", ErrLayer, ErrCodeLimit)
 	ErrTokenSigned                     = errors.New("token signed", ErrLayer, ErrCodeInvalid)
 	ErrSessionNotFound                 = errors.New("session not found", ErrLayer, ErrCodeNotFound)
 	ErrAuthInvalid                     = errors.New("auth invalid", ErrLayer, ErrCodeInvalid)
@@ -507,6 +508,12 @@ func NewErrDeviceDuplicated(name string, next error) error {
 // NewErrDeviceLimit returns an error to be used when the device limit is reached.
 func NewErrDeviceLimit(limit int, next error) error {
 	return NewErrLimit(ErrDeviceLimit, limit, next)
+}
+
+// NewErrSSHIdentityLimitReached returns an error when a principal already holds limit live SSH
+// identities in a namespace.
+func NewErrSSHIdentityLimitReached(limit int, next error) error {
+	return NewErrLimit(ErrSSHIdentityLimitReached, limit, next)
 }
 
 // NewErrDeviceCustomFieldLimitReached returns an error when a device would exceed

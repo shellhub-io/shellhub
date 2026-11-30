@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
@@ -292,4 +293,168 @@ func (s *Suite) TestSSHIdentityGoesWithTheMembership(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, after, 1, "only the member who stayed keeps their enrolled key")
 	assert.Equal(t, stayerID, after[0].PrincipalID)
+}
+
+// TestSSHIdentityCountLive pins what the per-principal cap counts: a principal's identities that
+// are neither consumed nor expired, on the owner column its kind names.
+func (s *Suite) TestSSHIdentityCountLive(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	require.NoError(t, s.provider.CleanDatabase(t))
+
+	tenantID := s.CreateNamespace(t)
+	userID := s.CreateUser(t)
+	s.CreateMembership(t, tenantID, userID, "operator")
+
+	digest := s.CreateAPIKey(t, WithAPIKeyName("ci"), WithAPIKeyTenant(tenantID))
+	key, err := st.APIKeyResolve(ctx, scope.MustBounded(tenantID), store.APIKeyDigestResolver, digest)
+	require.NoError(t, err)
+
+	past := s.Clock().Now().Add(-time.Hour)
+	future := s.Clock().Now().Add(time.Hour)
+
+	create := func(kind models.PrincipalKind, principalID string, expiresAt *time.Time, singleUse bool) string {
+		authorized, fingerprint := newSSHIdentityKey(t)
+		_, err := st.SSHIdentityCreate(ctx, &models.SSHIdentity{
+			TenantID:      tenantID,
+			PrincipalID:   principalID,
+			PrincipalType: kind,
+			Fingerprint:   fingerprint,
+			Data:          authorized,
+			Name:          "key",
+			Source:        models.SSHIdentitySourceManual,
+			ExpiresAt:     expiresAt,
+			SingleUse:     singleUse,
+			CreatedAt:     s.Clock().Now(),
+		})
+		require.NoError(t, err)
+
+		return fingerprint
+	}
+
+	create(models.PrincipalUser, userID, nil, false)
+	create(models.PrincipalUser, userID, &future, false)
+	create(models.PrincipalUser, userID, &past, false)
+	create(models.PrincipalAPIKey, key.ID, nil, true)
+	consumed := create(models.PrincipalAPIKey, key.ID, nil, true)
+
+	burned, err := st.SSHIdentityConsume(ctx, tenantID, consumed)
+	require.NoError(t, err)
+	require.True(t, burned)
+
+	sc := scope.MustBounded(tenantID)
+
+	t.Run("counts a user's unexpired identities", func(t *testing.T) {
+		count, err := st.SSHIdentityCountLive(ctx, sc, models.Principal{Kind: models.PrincipalUser, ID: userID})
+		require.NoError(t, err)
+		assert.Equal(t, int64(2), count)
+	})
+
+	t.Run("counts an API key's unconsumed identities", func(t *testing.T) {
+		count, err := st.SSHIdentityCountLive(ctx, sc, models.Principal{Kind: models.PrincipalAPIKey, ID: key.ID})
+		require.NoError(t, err)
+		assert.Equal(t, int64(1), count)
+	})
+
+	t.Run("counts nothing in another namespace", func(t *testing.T) {
+		count, err := st.SSHIdentityCountLive(ctx, scope.MustBounded(s.CreateNamespace(t)), models.Principal{Kind: models.PrincipalUser, ID: userID})
+		require.NoError(t, err)
+		assert.Zero(t, count)
+	})
+
+	t.Run("refuses an unbounded scope", func(t *testing.T) {
+		_, err := st.SSHIdentityCountLive(ctx, scope.Scope{}, models.Principal{Kind: models.PrincipalUser, ID: userID})
+		require.ErrorIs(t, err, store.ErrInvalidScope)
+	})
+}
+
+// TestSSHIdentityLockPrincipal pins the lock the cap check takes before it counts: it needs a
+// transaction, a second holder for the same principal waits, and another principal does not.
+func (s *Suite) TestSSHIdentityLockPrincipal(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	sc := scope.MustBounded(s.CreateNamespace(t))
+	user := models.Principal{Kind: models.PrincipalUser, ID: "principal"}
+	other := models.Principal{Kind: models.PrincipalUser, ID: "other-principal"}
+
+	holdLock := func(t *testing.T, principal models.Principal) (release func()) {
+		t.Helper()
+
+		locked := make(chan error, 1)
+		done := make(chan struct{})
+		finished := make(chan struct{})
+
+		go func() {
+			defer close(finished)
+
+			_ = st.WithTransaction(ctx, func(ctx context.Context) error {
+				err := st.SSHIdentityLockPrincipal(ctx, sc, principal)
+				locked <- err
+				if err != nil {
+					return err
+				}
+
+				<-done
+
+				return nil
+			})
+		}()
+
+		require.NoError(t, <-locked)
+
+		return func() {
+			close(done)
+			<-finished
+		}
+	}
+
+	t.Run("refuses an unbounded scope", func(t *testing.T) {
+		err := st.WithTransaction(ctx, func(ctx context.Context) error {
+			return st.SSHIdentityLockPrincipal(ctx, scope.Scope{}, user)
+		})
+		require.ErrorIs(t, err, store.ErrInvalidScope)
+	})
+
+	t.Run("fails outside a transaction", func(t *testing.T) {
+		err := st.SSHIdentityLockPrincipal(ctx, sc, user)
+		require.ErrorIs(t, err, store.ErrLockOutsideTransaction)
+	})
+
+	t.Run("waits while another transaction holds the same principal", func(t *testing.T) {
+		release := holdLock(t, user)
+		defer release()
+
+		waitCtx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+		defer cancel()
+
+		err := st.WithTransaction(waitCtx, func(ctx context.Context) error {
+			return st.SSHIdentityLockPrincipal(ctx, sc, user)
+		})
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+	})
+
+	t.Run("takes a principal with no kind as a user", func(t *testing.T) {
+		release := holdLock(t, user)
+		defer release()
+
+		waitCtx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+		defer cancel()
+
+		err := st.WithTransaction(waitCtx, func(ctx context.Context) error {
+			return st.SSHIdentityLockPrincipal(ctx, sc, models.Principal{ID: user.ID})
+		})
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+	})
+
+	t.Run("does not wait on another principal", func(t *testing.T) {
+		release := holdLock(t, user)
+		defer release()
+
+		err := st.WithTransaction(ctx, func(ctx context.Context) error {
+			return st.SSHIdentityLockPrincipal(ctx, sc, other)
+		})
+		require.NoError(t, err)
+	})
 }

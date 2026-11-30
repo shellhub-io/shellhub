@@ -99,6 +99,11 @@ func TestResumeRefusesAnApprovalItCannotRedeem(t *testing.T) {
 			redeemErr:   services.NewErrNamespaceMemberNotFound("user-id", nil),
 			expectedErr: ErrAccessDenied,
 		},
+		{
+			description: "the approver holds the most identities allowed",
+			redeemErr:   services.NewErrSSHIdentityLimitReached(100, nil),
+			expectedErr: ErrSSHIdentityLimit,
+		},
 	}
 
 	for _, tc := range cases {

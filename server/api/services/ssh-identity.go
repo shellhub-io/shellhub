@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
+	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	log "github.com/sirupsen/logrus"
@@ -64,7 +65,12 @@ type SSHIdentityService interface {
 	ListSSHIdentities(ctx context.Context, req *requests.SSHIdentityList) ([]models.SSHIdentity, error)
 
 	// CreateSSHIdentity manually enrolls a pasted OpenSSH public key for the
-	// caller and returns the stored identity.
+	// caller and returns the stored identity. It returns ErrForbidden when the
+	// tenant is empty, ErrSSHIdentityInvalid when the key does not parse,
+	// ErrSSHIdentityDuplicated when the fingerprint is already enrolled in the
+	// namespace, ErrSSHIdentityLimitReached when the caller already holds 100 live
+	// identities there, ctx's error when ctx ends, and the store's error otherwise.
+	// Consumed and expired identities are not live.
 	CreateSSHIdentity(ctx context.Context, req *requests.SSHIdentityCreate) (*models.SSHIdentity, error)
 
 	// ListAPIKeySSHIdentities returns the SSH identities an API key owns, naming the key by
@@ -74,9 +80,13 @@ type SSHIdentityService interface {
 
 	// CreateAPIKeySSHIdentity enrolls a pasted OpenSSH public key that an API key owns,
 	// naming the key by name and storing the identity against its id. It returns
-	// ErrAPIKeyNotFound when no key in the namespace carries that name,
-	// ErrSSHIdentityDuplicated when the fingerprint is already enrolled there, and
-	// ErrForbidden when an API key enrols against a key other than itself.
+	// ErrForbidden when the tenant is empty or an API key enrols against a key other
+	// than itself, ErrAPIKeyNotFound when the key cannot be resolved, whatever the
+	// store's error, ErrSSHIdentityInvalid when the key does not parse,
+	// ErrSSHIdentityDuplicated when the fingerprint is already enrolled there,
+	// ErrSSHIdentityLimitReached when the key already holds 100 live identities,
+	// ctx's error when ctx ends after the key is resolved, and the store's error
+	// otherwise.
 	CreateAPIKeySSHIdentity(ctx context.Context, req *requests.APIKeySSHIdentityCreate) (*models.SSHIdentity, error)
 
 	// RenameSSHIdentity renames an enrolled identity. Renaming the caller's own needs
@@ -124,6 +134,8 @@ func (s *service) ResolveSSHIdentity(ctx context.Context, tenantID, fingerprint 
 func (s *service) ConsumeSSHIdentity(ctx context.Context, tenantID, fingerprint string) (bool, error) {
 	return s.store.SSHIdentityConsume(ctx, tenantID, fingerprint)
 }
+
+const maxSSHIdentitiesPerPrincipal = 100
 
 func (s *service) enrollSSHIdentity(ctx context.Context, identity *models.SSHIdentity) (*models.SSHIdentity, error) {
 	existing, err := s.resolveEnrolledSSHIdentity(ctx, identity.TenantID, identity.Fingerprint)
@@ -178,21 +190,57 @@ func (s *service) persistSSHIdentity(ctx context.Context, identity *models.SSHId
 		identity.Source = models.SSHIdentitySourceManual
 	}
 
-	id, err := s.store.SSHIdentityCreate(ctx, identity)
-	if err != nil {
-		if errors.Is(err, store.ErrDuplicate) {
-			return nil, NewErrSSHIdentityDuplicated(identity.Fingerprint, err)
-		}
-
-		return nil, err
-	}
-
 	sc, err := BoundTo(identity.TenantID)
 	if err != nil {
 		return nil, err
 	}
 
-	return s.store.SSHIdentityResolve(ctx, sc, store.SSHIdentityIDResolver, id)
+	var persisted *models.SSHIdentity
+	err = s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		if err := s.claimSSHIdentityCapRoom(ctx, sc, identity); err != nil {
+			return err
+		}
+
+		id, err := s.store.SSHIdentityCreate(ctx, identity)
+		if err != nil {
+			if errors.Is(err, store.ErrDuplicate) {
+				return NewErrSSHIdentityDuplicated(identity.Fingerprint, err)
+			}
+
+			return err
+		}
+
+		persisted, err = s.store.SSHIdentityResolve(ctx, sc, store.SSHIdentityIDResolver, id)
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return persisted, nil
+}
+
+func (s *service) claimSSHIdentityCapRoom(ctx context.Context, sc scope.Scope, identity *models.SSHIdentity) error {
+	principal := models.Principal{Kind: identity.PrincipalType, ID: identity.PrincipalID}
+	if err := s.store.SSHIdentityLockPrincipal(ctx, sc, principal); err != nil {
+		return err
+	}
+
+	return s.requireSSHIdentityCapRoom(ctx, sc, principal)
+}
+
+func (s *service) requireSSHIdentityCapRoom(ctx context.Context, sc scope.Scope, principal models.Principal) error {
+	live, err := s.store.SSHIdentityCountLive(ctx, sc, principal)
+	if err != nil {
+		return err
+	}
+
+	if live >= maxSSHIdentitiesPerPrincipal {
+		return NewErrSSHIdentityLimitReached(maxSSHIdentitiesPerPrincipal, nil)
+	}
+
+	return nil
 }
 
 func (s *service) ListSSHIdentities(ctx context.Context, req *requests.SSHIdentityList) ([]models.SSHIdentity, error) {

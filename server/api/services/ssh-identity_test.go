@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
+	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/store"
@@ -114,6 +116,7 @@ func TestEnrollSSHIdentity(t *testing.T) {
 			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
 				storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 					Return(nil, store.ErrNoDocuments).Once()
+				expectSSHIdentityCapRoom(storeMock)
 				storeMock.On("SSHIdentityCreate", ctx, mock.MatchedBy(func(identity *models.SSHIdentity) bool {
 					return identity.PrincipalID == userID && identity.Fingerprint == fingerprint && identity.TenantID == tenantID
 				})).Return("id1", nil).Once()
@@ -143,6 +146,7 @@ func TestEnrollSSHIdentity(t *testing.T) {
 			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
 				storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 					Return(nil, store.ErrNoDocuments).Once()
+				expectSSHIdentityCapRoom(storeMock)
 				storeMock.On("SSHIdentityCreate", ctx, mock.Anything).
 					Return("", store.ErrDuplicate).Once()
 			},
@@ -203,6 +207,7 @@ func TestReenrollSSHIdentity(t *testing.T) {
 			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
 				storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 					Return(nil, store.ErrNoDocuments).Once()
+				expectSSHIdentityCapRoom(storeMock)
 				storeMock.On("SSHIdentityCreate", ctx, mock.Anything).Return("created", nil).Once()
 				storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityIDResolver, "created").
 					Return(&models.SSHIdentity{ID: "created", PrincipalID: userID, TenantID: tenantID, Fingerprint: fingerprint}, nil).Once()
@@ -387,6 +392,7 @@ func TestCreateAPIKeySSHIdentity(t *testing.T) {
 			Return(apiKey, nil).Once()
 		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 			Return(nil, store.ErrNoDocuments).Once()
+		expectSSHIdentityCapRoom(storeMock)
 		storeMock.On("SSHIdentityCreate", ctx, mock.MatchedBy(func(identity *models.SSHIdentity) bool {
 			return identity.PrincipalID == keyID &&
 				identity.PrincipalType == models.PrincipalAPIKey &&
@@ -414,6 +420,7 @@ func TestCreateAPIKeySSHIdentity(t *testing.T) {
 			Return(apiKey, nil).Once()
 		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 			Return(nil, store.ErrNoDocuments).Once()
+		expectSSHIdentityCapRoom(storeMock)
 		storeMock.On("SSHIdentityCreate", ctx, mock.Anything).Return("id1", nil).Once()
 		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityIDResolver, "id1").
 			Return(&models.SSHIdentity{ID: "id1", PrincipalID: keyID}, nil).Once()
@@ -455,6 +462,7 @@ func TestCreateAPIKeySSHIdentity(t *testing.T) {
 			Return(apiKey, nil).Once()
 		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 			Return(nil, store.ErrNoDocuments).Once()
+		expectSSHIdentityCapRoom(storeMock)
 		storeMock.On("SSHIdentityCreate", ctx, mock.MatchedBy(func(identity *models.SSHIdentity) bool {
 			return identity.ExpiresAt != nil && identity.ExpiresAt.Equal(now.AddDate(0, 0, 7))
 		})).Return("id1", nil).Once()
@@ -516,6 +524,7 @@ func TestCreateSSHIdentity(t *testing.T) {
 		storeMock.On("Options").Return(queryOptionsMock).Maybe()
 		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 			Return(nil, store.ErrNoDocuments).Once()
+		expectSSHIdentityCapRoom(storeMock)
 		storeMock.On("SSHIdentityCreate", ctx, mock.MatchedBy(func(identity *models.SSHIdentity) bool {
 			return identity.Fingerprint == fingerprint && identity.PrincipalID == userID
 		})).Return("id1", nil).Once()
@@ -569,6 +578,7 @@ func TestSSHIdentitySourceIsRecordedPerPath(t *testing.T) {
 		storeMock.On("Options").Return(queryOptionsMock).Maybe()
 		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 			Return(nil, store.ErrNoDocuments).Once()
+		expectSSHIdentityCapRoom(storeMock)
 		storeMock.On("SSHIdentityCreate", ctx, mock.MatchedBy(func(identity *models.SSHIdentity) bool {
 			got = identity.Source
 
@@ -619,6 +629,7 @@ func TestSSHIdentitySourceIsRecordedPerPath(t *testing.T) {
 		storeMock.On("Options").Return(queryOptionsMock).Maybe()
 		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 			Return(nil, store.ErrNoDocuments).Once()
+		expectSSHIdentityCapRoom(storeMock)
 		storeMock.On("SSHIdentityCreate", ctx, mock.MatchedBy(func(identity *models.SSHIdentity) bool {
 			got = identity.ExpiresAt
 
@@ -648,6 +659,7 @@ func TestSSHIdentitySourceIsRecordedPerPath(t *testing.T) {
 		storeMock.On("Options").Return(queryOptionsMock).Maybe()
 		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 			Return(nil, store.ErrNoDocuments).Once()
+		expectSSHIdentityCapRoom(storeMock)
 		storeMock.On("SSHIdentityCreate", ctx, mock.MatchedBy(func(identity *models.SSHIdentity) bool {
 			got = identity.ExpiresAt
 
@@ -777,4 +789,58 @@ func TestRenameSSHIdentityReportsAnIdentityDeletedMidway(t *testing.T) {
 		Name:               "laptop",
 	})
 	require.Equal(t, NewErrSSHIdentityNotFound(id, store.ErrNoDocuments), err)
+}
+
+func expectSSHIdentityCapRoom(storeMock *storemock.MockStore) {
+	storeMock.
+		On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
+		Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+		Once()
+	storeMock.On("SSHIdentityLockPrincipal", mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
+	storeMock.On("SSHIdentityCountLive", mock.Anything, mock.Anything, mock.Anything).Return(int64(0), nil).Once()
+}
+
+func TestCreateSSHIdentityStopsWhenTheCapCheckFails(t *testing.T) {
+	ctx := context.TODO()
+
+	const (
+		tenantID = "00000000-0000-4000-0000-000000000000"
+		userID   = "user1"
+	)
+
+	authorized, fingerprint := newTestPublicKey(t)
+	failure := errors.New("store failed")
+
+	cases := []struct {
+		description string
+		lockErr     error
+		countErr    error
+	}{
+		{"the lock fails", failure, nil},
+		{"the count fails", nil, failure},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			storeMock := new(storemock.MockStore)
+			storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
+				Return(nil, store.ErrNoDocuments).Once()
+			storeMock.
+				On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
+				Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+				Once()
+			storeMock.On("SSHIdentityLockPrincipal", mock.Anything, scope.MustBounded(tenantID), models.Principal{ID: userID}).Return(tc.lockErr).Once()
+			if tc.lockErr == nil {
+				storeMock.On("SSHIdentityCountLive", mock.Anything, scope.MustBounded(tenantID), models.Principal{ID: userID}).Return(int64(0), tc.countErr).Once()
+			}
+
+			service := NewService(storeMock, privateKey, publicKey, nil)
+
+			_, err := service.CreateSSHIdentity(ctx, &requests.SSHIdentityCreate{TenantID: tenantID, UserID: userID, Data: authorized})
+			require.ErrorIs(t, err, failure)
+
+			storeMock.AssertNotCalled(t, "SSHIdentityCreate", mock.Anything, mock.Anything)
+			storeMock.AssertExpectations(t)
+		})
+	}
 }

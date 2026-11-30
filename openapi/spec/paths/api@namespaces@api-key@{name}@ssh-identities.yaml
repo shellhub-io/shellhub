@@ -53,6 +53,9 @@ post:
     The key is named in the path, and the identity is stored against the key's id, so
     renaming the key afterwards does not move what it owns. Revoking the key removes
     the identities it enrolled.
+
+    A key holds at most 100 live identities. Consumed single-use identities and
+    expired ones do not count. Past the limit the request answers 403.
   tags:
     - community
     - api-keys
@@ -85,7 +88,7 @@ post:
     '401':
       $ref: ../components/responses/401.yaml
     '403':
-      $ref: ../components/responses/403.yaml
+      $ref: ../components/responses/403SshIdentityLimit.yaml
     '404':
       $ref: ../components/responses/404.yaml
     '409':

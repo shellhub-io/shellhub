@@ -6738,6 +6738,78 @@ func (_c *MockStore_SSHIdentityConsume_Call) RunAndReturn(run func(ctx context.C
 	return _c
 }
 
+// SSHIdentityCountLive provides a mock function for the type MockStore
+func (_mock *MockStore) SSHIdentityCountLive(ctx context.Context, sc scope.Scope, principal models.Principal) (int64, error) {
+	ret := _mock.Called(ctx, sc, principal)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SSHIdentityCountLive")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, models.Principal) (int64, error)); ok {
+		return returnFunc(ctx, sc, principal)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, models.Principal) int64); ok {
+		r0 = returnFunc(ctx, sc, principal)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, models.Principal) error); ok {
+		r1 = returnFunc(ctx, sc, principal)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_SSHIdentityCountLive_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SSHIdentityCountLive'
+type MockStore_SSHIdentityCountLive_Call struct {
+	*mock.Call
+}
+
+// SSHIdentityCountLive is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - principal models.Principal
+func (_e *MockStore_Expecter) SSHIdentityCountLive(ctx any, sc any, principal any) *MockStore_SSHIdentityCountLive_Call {
+	return &MockStore_SSHIdentityCountLive_Call{Call: _e.mock.On("SSHIdentityCountLive", ctx, sc, principal)}
+}
+
+func (_c *MockStore_SSHIdentityCountLive_Call) Run(run func(ctx context.Context, sc scope.Scope, principal models.Principal)) *MockStore_SSHIdentityCountLive_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 models.Principal
+		if args[2] != nil {
+			arg2 = args[2].(models.Principal)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SSHIdentityCountLive_Call) Return(n int64, err error) *MockStore_SSHIdentityCountLive_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *MockStore_SSHIdentityCountLive_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, principal models.Principal) (int64, error)) *MockStore_SSHIdentityCountLive_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SSHIdentityCreate provides a mock function for the type MockStore
 func (_mock *MockStore) SSHIdentityCreate(ctx context.Context, identity *models.SSHIdentity) (string, error) {
 	ret := _mock.Called(ctx, identity)
@@ -6946,6 +7018,69 @@ func (_c *MockStore_SSHIdentityList_Call) Return(sSHIdentitys []models.SSHIdenti
 }
 
 func (_c *MockStore_SSHIdentityList_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, opts ...store.QueryOption) ([]models.SSHIdentity, int64, error)) *MockStore_SSHIdentityList_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SSHIdentityLockPrincipal provides a mock function for the type MockStore
+func (_mock *MockStore) SSHIdentityLockPrincipal(ctx context.Context, sc scope.Scope, principal models.Principal) error {
+	ret := _mock.Called(ctx, sc, principal)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SSHIdentityLockPrincipal")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, models.Principal) error); ok {
+		r0 = returnFunc(ctx, sc, principal)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_SSHIdentityLockPrincipal_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SSHIdentityLockPrincipal'
+type MockStore_SSHIdentityLockPrincipal_Call struct {
+	*mock.Call
+}
+
+// SSHIdentityLockPrincipal is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - principal models.Principal
+func (_e *MockStore_Expecter) SSHIdentityLockPrincipal(ctx any, sc any, principal any) *MockStore_SSHIdentityLockPrincipal_Call {
+	return &MockStore_SSHIdentityLockPrincipal_Call{Call: _e.mock.On("SSHIdentityLockPrincipal", ctx, sc, principal)}
+}
+
+func (_c *MockStore_SSHIdentityLockPrincipal_Call) Run(run func(ctx context.Context, sc scope.Scope, principal models.Principal)) *MockStore_SSHIdentityLockPrincipal_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 models.Principal
+		if args[2] != nil {
+			arg2 = args[2].(models.Principal)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SSHIdentityLockPrincipal_Call) Return(err error) *MockStore_SSHIdentityLockPrincipal_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_SSHIdentityLockPrincipal_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, principal models.Principal) error) *MockStore_SSHIdentityLockPrincipal_Call {
 	_c.Call.Return(run)
 	return _c
 }

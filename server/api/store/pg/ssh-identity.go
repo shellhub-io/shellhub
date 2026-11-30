@@ -32,6 +32,45 @@ func (pg *Pg) SSHIdentityCreate(ctx context.Context, identity *models.SSHIdentit
 	return e.ID, nil
 }
 
+// SSHIdentityLockPrincipal implements [store.SSHIdentityStore].
+func (pg *Pg) SSHIdentityLockPrincipal(ctx context.Context, sc scope.Scope, principal models.Principal) error {
+	tenantID, err := requireBounded(sc)
+	if err != nil {
+		return err
+	}
+
+	return pg.transactionLock(ctx, "ssh-identity-principal:"+canonicalTenant(tenantID)+":"+sshIdentityOwnerColumn(principal.Kind)+":"+principal.ID)
+}
+
+// SSHIdentityCountLive implements [store.SSHIdentityStore].
+func (pg *Pg) SSHIdentityCountLive(ctx context.Context, sc scope.Scope, principal models.Principal) (int64, error) {
+	query, err := whereBounded(pg.GetConnection(ctx).NewSelect().Model((*entity.SSHIdentity)(nil)), sc, "namespace_id")
+	if err != nil {
+		return 0, err
+	}
+
+	count, err := query.
+		Where("? = ?", bun.Ident(sshIdentityOwnerColumn(principal.Kind)), principal.ID).
+		Where("consumed_at IS NULL").
+		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Where("expires_at IS NULL").WhereOr("expires_at > ?", pg.clock.Now())
+		}).
+		Count(ctx)
+	if err != nil {
+		return 0, fromSQLError(err)
+	}
+
+	return count, nil
+}
+
+func sshIdentityOwnerColumn(kind models.PrincipalKind) string {
+	if kind == models.PrincipalAPIKey {
+		return "api_key_id"
+	}
+
+	return "user_id"
+}
+
 // SSHIdentityList implements [store.SSHIdentityStore].
 func (pg *Pg) SSHIdentityList(ctx context.Context, sc scope.Scope, opts ...store.QueryOption) ([]models.SSHIdentity, int64, error) {
 	db := pg.GetConnection(ctx)

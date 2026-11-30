@@ -449,6 +449,10 @@ func TestConfirmSSHApprovalIdentityBindsNothing(t *testing.T) {
 		On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
 		Return(nil, store.ErrNoDocuments).
 		Once()
+	storeMock.
+		On("SSHIdentityCountLive", mock.Anything, mock.Anything, models.Principal{Kind: models.PrincipalUser, ID: "owner1"}).
+		Return(int64(maxSSHIdentitiesPerPrincipal-1), nil).
+		Once()
 
 	var decided models.SSHApprovalDecision
 	storeMock.
@@ -512,6 +516,46 @@ func TestConfirmSSHApprovalRefusesAKeyBoundToSomeoneElse(t *testing.T) {
 	storeMock.AssertNotCalled(t, "SSHApprovalDecide", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 }
 
+func TestConfirmSSHApprovalRefusesANewKeyAtTheCap(t *testing.T) {
+	namespace := &models.Namespace{
+		Name:     "namespace1",
+		TenantID: "00000000-0000-4000-0000-000000000000",
+		Members:  []models.Member{{ID: "owner1", Role: authorizer.RoleOwner}},
+	}
+
+	storeMock := new(storemock.MockStore)
+
+	storeMock.
+		On("SSHApprovalGet", mock.Anything, "WXYZ2K7Q", now).
+		Return(&models.SSHApproval{
+			TenantID:    namespace.TenantID,
+			Kind:        models.SSHApprovalIdentity,
+			Fingerprint: "SHA256:abc",
+			State:       models.SSHApprovalPending,
+		}, nil).
+		Once()
+	storeMock.
+		On("NamespaceResolve", mock.Anything, store.NamespaceTenantIDResolver, namespace.TenantID).
+		Return(namespace, nil).
+		Once()
+	storeMock.
+		On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
+		Return(nil, store.ErrNoDocuments).
+		Once()
+	storeMock.
+		On("SSHIdentityCountLive", mock.Anything, mock.Anything, models.Principal{Kind: models.PrincipalUser, ID: "owner1"}).
+		Return(int64(maxSSHIdentitiesPerPrincipal), nil).
+		Once()
+
+	service := NewService(storeMock, privateKey, publicKey, new(cachemock.MockCache), WithClock(clock.NewFixed(now)))
+
+	_, err := service.ConfirmSSHApproval(context.TODO(), "owner1", &requests.SSHApprovalConfirm{Code: "WXYZ2K7Q"})
+	require.ErrorIs(t, err, ErrSSHIdentityLimitReached)
+
+	storeMock.AssertExpectations(t)
+	storeMock.AssertNotCalled(t, "SSHApprovalDecide", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+}
+
 func TestRedeemSSHApprovalBindsTheKeyToTheApprover(t *testing.T) {
 	tenantID := "00000000-0000-4000-0000-000000000000"
 
@@ -545,6 +589,7 @@ func TestRedeemSSHApprovalBindsTheKeyToTheApprover(t *testing.T) {
 		On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
 		Return(nil, store.ErrNoDocuments).
 		Once()
+	expectSSHIdentityCapRoom(storeMock)
 	storeMock.
 		On("SSHIdentityCreate", mock.Anything, mock.MatchedBy(func(identity *models.SSHIdentity) bool {
 			return identity.PrincipalID == "owner1" &&
@@ -596,6 +641,7 @@ func TestRedeemSSHApprovalSettlesARaceForTheSameApprover(t *testing.T) {
 		On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
 		Return(nil, store.ErrNoDocuments).
 		Once()
+	expectSSHIdentityCapRoom(storeMock)
 	storeMock.
 		On("SSHIdentityCreate", mock.Anything, mock.Anything).
 		Return("", store.ErrDuplicate).
@@ -640,6 +686,7 @@ func TestRedeemSSHApprovalLeavesAKeyAnotherAccountWonBound(t *testing.T) {
 		On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
 		Return(nil, store.ErrNoDocuments).
 		Once()
+	expectSSHIdentityCapRoom(storeMock)
 	storeMock.
 		On("SSHIdentityCreate", mock.Anything, mock.Anything).
 		Return("", store.ErrDuplicate).

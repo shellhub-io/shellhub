@@ -47,8 +47,10 @@ type SSHApprovalService interface {
 	// ErrNamespaceMemberNotFound for a user outside it; ErrRoleForbidden for a
 	// role that cannot approve logins or add SSH keys; ErrForbidden for a reauth
 	// approval, which only the step-up route releases; ErrSSHIdentityDuplicated
-	// when the key is already another account's identity in the namespace; and
-	// the store's error otherwise.
+	// when the key is already another account's identity in the namespace;
+	// ErrSSHIdentityLimitReached when the key is not yet the user's and they
+	// already hold 100 live identities; and the store's error otherwise. The
+	// limit is read without a lock, so RedeemSSHApproval checks it again.
 	ConfirmSSHApproval(ctx context.Context, userID string, req *requests.SSHApprovalConfirm) (string, error)
 
 	// RedeemSSHApproval binds the key of a confirmed identity approval to the
@@ -63,8 +65,10 @@ type SSHApprovalService interface {
 	// when the approver has left it and ErrRoleForbidden when their role can no
 	// longer add SSH keys, since the approver's authority is read again here;
 	// ErrSSHIdentityDuplicated when another account bound the key after the
-	// approval was confirmed; and the store's error otherwise. On any error the
-	// approval stays unconsumed and nothing is bound.
+	// approval was confirmed; ErrSSHIdentityLimitReached when binding a new key
+	// would give the approver more than 100 live identities; and the store's
+	// error otherwise. On any error the approval stays unconsumed and nothing is
+	// bound.
 	RedeemSSHApproval(ctx context.Context, req *requests.SSHApprovalRedeem) error
 
 	// RejectSSHApproval rejects a pending approval. Same authorization as
@@ -247,7 +251,7 @@ func (s *service) decideSSHApproval(ctx context.Context, code string, decision m
 			return NewErrRoleForbidden()
 		}
 
-		if err := s.requireSSHApprovalKeyFree(ctx, approval, decision.DecidedBy); err != nil {
+		if err := s.requireSSHApprovalKeyBindable(ctx, approval, decision.DecidedBy); err != nil {
 			return err
 		}
 	}
@@ -282,17 +286,26 @@ func (s *service) requireSSHApprovalBinder(ctx context.Context, approval *models
 	return nil
 }
 
-func (s *service) requireSSHApprovalKeyFree(ctx context.Context, approval *models.SSHApproval, userID string) error {
+func (s *service) requireSSHApprovalKeyBindable(ctx context.Context, approval *models.SSHApproval, userID string) error {
 	existing, err := s.resolveEnrolledSSHIdentity(ctx, approval.TenantID, approval.Fingerprint)
 	if err != nil {
 		return err
 	}
 
-	if existing != nil && existing.PrincipalID != userID {
-		return NewErrSSHIdentityDuplicated(approval.Fingerprint, nil)
+	if existing != nil {
+		if existing.PrincipalID != userID {
+			return NewErrSSHIdentityDuplicated(approval.Fingerprint, nil)
+		}
+
+		return nil
 	}
 
-	return nil
+	sc, err := BoundTo(approval.TenantID)
+	if err != nil {
+		return err
+	}
+
+	return s.requireSSHIdentityCapRoom(ctx, sc, models.Principal{Kind: models.PrincipalUser, ID: userID})
 }
 
 func (s *service) bindSSHApprovalKey(ctx context.Context, approval *models.SSHApproval) error {

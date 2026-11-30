@@ -817,9 +817,10 @@ func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 // ErrAccessDenied when no access policy grants the approver, when the approver
 // can no longer bind keys in the namespace, or when a single-use identity was
 // already consumed; ErrApprovalExpired when the approval can no longer be
-// redeemed; and otherwise the service's error from binding the key, consuming
-// the identity or registering the session, or the error from reaching the
-// device.
+// redeemed; ErrSSHIdentityLimit when binding the key would give the approver
+// more live SSH identities than allowed; and otherwise the service's error from
+// binding the key, consuming the identity or registering the session, or the
+// error from reaching the device.
 func (s *Session) Resume(ctx gliderssh.Context, approval Approval) error {
 	sess, state := ObtainSession(ctx)
 	if state != StateChallenged || sess.challenge == nil {
