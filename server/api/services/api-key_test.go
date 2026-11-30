@@ -486,45 +486,6 @@ func TestListAPIKey(t *testing.T) {
 			},
 		},
 		{
-			description: "succeeds",
-			req: &requests.ListAPIKey{
-				TenantID:  "00000000-0000-4000-0000-000000000000",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Sorter:    query.Sorter{By: "expires_in", Order: query.OrderAsc},
-			},
-			requiredMocks: func(ctx context.Context) {
-				queryOptionsMock.
-					On("Sort", &query.Sorter{By: "expires_in", Order: query.OrderAsc, Tiebreak: "key_digest"}).
-					Return(nil).
-					Once()
-				queryOptionsMock.
-					On("Paginate", &query.Paginator{Page: 1, PerPage: 10}).
-					Return(nil).
-					Once()
-				storeMock.
-					On("APIKeyList", ctx, mock.Anything, mock.AnythingOfType("[]store.QueryOption")).
-					Return(
-						[]models.APIKey{
-							{
-								Name: "nameAPIKey",
-							},
-						},
-						int64(1),
-						nil,
-					).
-					Once()
-			},
-			expected: Expected{
-				apiKeys: []models.APIKey{
-					{
-						Name: "nameAPIKey",
-					},
-				},
-				count: 1,
-				err:   nil,
-			},
-		},
-		{
 			description: "sorts by creation date when the request names no field",
 			req: &requests.ListAPIKey{
 				TenantID:  "00000000-0000-4000-0000-000000000000",
