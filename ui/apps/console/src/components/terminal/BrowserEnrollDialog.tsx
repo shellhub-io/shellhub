@@ -1,10 +1,13 @@
 import { useState } from "react";
-import {
-  FingerPrintIcon,
-} from "@heroicons/react/24/outline";
+import { FingerPrintIcon } from "@heroicons/react/24/outline";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import InputField from "@/components/common/fields/InputField";
+import { NAME_MAX_LENGTH } from "@/utils/validation";
+import {
+  isIdentityLimitReached,
+  SSH_IDENTITY_LIMIT_MESSAGE,
+} from "@/utils/sshIdentity";
 
 /**
  * Enrols this browser as an SSH identity. The key is generated here and its private half never
@@ -33,8 +36,12 @@ export default function BrowserEnrollDialog({
     setError(null);
     try {
       await onConfirm(name.trim() || defaultName);
-    } catch {
-      setError("Could not register this browser. Please try again.");
+    } catch (err: unknown) {
+      setError(
+        isIdentityLimitReached(err)
+          ? SSH_IDENTITY_LIMIT_MESSAGE
+          : "Could not register this browser. Please try again.",
+      );
     }
   };
 
@@ -55,6 +62,7 @@ export default function BrowserEnrollDialog({
         label="Name"
         value={name}
         onChange={setName}
+        maxLength={NAME_MAX_LENGTH}
         placeholder={defaultName}
       />
     </ConfirmDialog>

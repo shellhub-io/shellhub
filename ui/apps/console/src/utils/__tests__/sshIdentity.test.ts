@@ -5,6 +5,7 @@ import {
   sshIdentitySource,
   shortFingerprint,
   isAlreadyEnrolled,
+  isIdentityLimitReached,
 } from "@/utils/sshIdentity";
 
 const NOW = Date.UTC(2026, 0, 10);
@@ -80,9 +81,7 @@ describe("shortFingerprint", () => {
   });
 
   it("handles a fingerprint with no prefix", () => {
-    expect(shortFingerprint("hHmU2OTPQjhAKm3ecpf4")).toBe(
-      "hHmU2OTPQjhA\u2026",
-    );
+    expect(shortFingerprint("hHmU2OTPQjhAKm3ecpf4")).toBe("hHmU2OTPQjhA\u2026");
   });
 });
 
@@ -133,5 +132,36 @@ describe("isAlreadyEnrolled", () => {
     ["a bare object", {}],
   ])("does not treat %s as an existing enrollment", (_label, err) => {
     expect(isAlreadyEnrolled(err)).toBe(false);
+  });
+});
+
+describe("isIdentityLimitReached", () => {
+  it("recognizes the limit refusal", () => {
+    expect(
+      isIdentityLimitReached({
+        status: 403,
+        headers: new Headers(),
+        message: "ssh identity limit reached",
+      }),
+    ).toBe(true);
+  });
+
+  it.each([
+    [
+      "a role refusal",
+      { status: 403, headers: new Headers(), message: "forbidden" },
+    ],
+    [
+      "another status",
+      {
+        status: 409,
+        headers: new Headers(),
+        message: "ssh identity limit reached",
+      },
+    ],
+    ["a plain error", new Error("ssh identity limit reached")],
+    ["null", null],
+  ])("does not treat %s as the limit", (_label, err) => {
+    expect(isIdentityLimitReached(err)).toBe(false);
   });
 });
