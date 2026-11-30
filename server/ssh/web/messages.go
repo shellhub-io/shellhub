@@ -10,6 +10,7 @@ const (
 	messageKindSession
 	messageKindReauth
 	messageKindReauthDone
+	messageKindClose
 )
 
 // MessageMinSize is the minimum size of a message in bytes. This is used to validate if the message is valid.

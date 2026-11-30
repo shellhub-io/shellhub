@@ -455,6 +455,28 @@ func TestServeSessionRelaysTheShell(t *testing.T) {
 	awaitServed(t, served)
 }
 
+func TestServeSessionEndsTheShellWhenTheBrowserClosesIt(t *testing.T) {
+	ended := make(chan struct{})
+
+	browser, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		defer close(ended)
+
+		echoShell(s)
+	}))
+
+	awaitOutput(t, output, "[80x24]")
+
+	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindClose}))
+
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the shell outlived the browser closing it")
+	}
+
+	awaitServed(t, served)
+}
+
 func TestServeSessionEndsWithTheShell(t *testing.T) {
 	_, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
 		io.WriteString(s, "bye") //nolint:errcheck // a lost write fails awaitOutput instead
