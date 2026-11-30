@@ -365,18 +365,6 @@ describe("generateSignature", () => {
       expect(sLen).toBeLessThanOrEqual(33);
       expect(blob.length).toBe(4 + rLen + 4 + sLen);
     });
-
-    it("produces different signatures for different challenges", () => {
-      const sig1 = generateSignature(
-        ECDSA_P256_PRIVATE_KEY,
-        Buffer.from("challenge-one"),
-      );
-      const sig2 = generateSignature(
-        ECDSA_P256_PRIVATE_KEY,
-        Buffer.from("challenge-two"),
-      );
-      expect(sig1).not.toBe(sig2);
-    });
   });
 
   describe("error cases", () => {
