@@ -104,7 +104,7 @@ func TestService_AddNamespaceMember(t *testing.T) {
 			},
 		},
 		{
-			description: "fails when the passive role is owner",
+			description: "fails when an administrator invites an owner",
 			req: &requests.NamespaceAddMember{
 				UserID:      "000000000000000000000000",
 				TenantID:    "00000000-0000-4000-0000-000000000000",
@@ -121,7 +121,7 @@ func TestService_AddNamespaceMember(t *testing.T) {
 						Members: []models.Member{
 							{
 								ID:   "000000000000000000000000",
-								Role: authorizer.RoleOperator,
+								Role: authorizer.RoleAdministrator,
 							},
 						},
 					}, nil).
@@ -167,7 +167,7 @@ func TestService_AddNamespaceMember(t *testing.T) {
 				UserID:      "000000000000000000000000",
 				TenantID:    "00000000-0000-4000-0000-000000000000",
 				MemberEmail: "john.doe@test.com",
-				MemberRole:  authorizer.RoleObserver,
+				MemberRole:  authorizer.RoleOperator,
 			},
 			requiredMocks: func(ctx context.Context) {
 				ns := &models.Namespace{
@@ -197,7 +197,9 @@ func TestService_AddNamespaceMember(t *testing.T) {
 					Return(nil, store.ErrNoDocuments).
 					Once()
 				storeMock.
-					On("MembershipInvitationCreate", ctx, mock.AnythingOfType("*models.MembershipInvitation")).
+					On("MembershipInvitationCreate", ctx, mock.MatchedBy(func(invitation *models.MembershipInvitation) bool {
+						return invitation.UserID == "placeholder-id" && invitation.Role == authorizer.RoleOperator
+					})).
 					Return(nil).
 					Once()
 			},
