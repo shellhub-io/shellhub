@@ -106,11 +106,15 @@ describe("getAcceptErrorMessage", () => {
 
   describe("unknown errors", () => {
     it("returns a generic fallback for an unrecognized status code", () => {
-      expect(msg({ status: 500 })).toBeTruthy();
+      expect(msg({ status: 500 })).toMatch(
+        /error occurred while accepting the device/i,
+      );
     });
 
     it("returns a generic fallback for a non-sdk error object", () => {
-      expect(msg(new Error("network failure"))).toBeTruthy();
+      expect(msg(new Error("network failure"))).toMatch(
+        /error occurred while accepting the device/i,
+      );
     });
   });
 
