@@ -1733,6 +1733,77 @@ func TestService_LeaveNamespace(t *testing.T) {
 				err: nil,
 			},
 		},
+		{
+			description: "keeps an impersonated session impersonated after leaving the namespace the token names",
+			req: &requests.LeaveNamespace{
+				UserID:                "000000000000000000000000",
+				TenantID:              "00000000-0000-4000-0000-000000000000",
+				AuthenticatedTenantID: "00000000-0000-4000-0000-000000000000",
+				Impersonated:          true,
+			},
+			requiredMocks: func(ctx context.Context) {
+				user := &models.User{
+					ID:     "000000000000000000000000",
+					Status: models.UserStatusConfirmed,
+					Origin: models.UserOriginLocal,
+					UserData: models.UserData{
+						Username: "john_doe",
+						Email:    "john.doe@test.com",
+						Name:     "john doe",
+					},
+					Preferences: models.UserPreferences{
+						AuthMethods: []models.UserAuthMethod{models.UserAuthMethodLocal},
+					},
+				}
+
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
+					Return(&models.Namespace{
+						TenantID: "00000000-0000-4000-0000-000000000000",
+						Name:     "namespace",
+						Owner:    "000000000000000000000001",
+						Members:  []models.Member{{ID: "000000000000000000000000", Role: authorizer.RoleAdministrator}},
+					}, nil).
+					Once()
+				storeMock.
+					On("NamespaceDepartMember", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), "000000000000000000000000", store.MemberDeparture{}).
+					Return(&models.MemberDeparted{TenantID: "00000000-0000-4000-0000-000000000000", MemberID: "000000000000000000000000"}, nil).
+					Once()
+				storeMock.
+					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
+					Return(user, nil).
+					Twice()
+				storeMock.
+					On("UserUpdatePreferredNamespace", ctx, "000000000000000000000000", "").
+					Return(nil).
+					Once()
+				cacheMock.
+					On("Delete", ctx, "token_00000000-0000-4000-0000-000000000000000000000000000000000000").
+					Return(nil).
+					Once()
+				storeMock.
+					On("NamespaceGetPreferred", ctx, "000000000000000000000000").
+					Return(nil, store.ErrNoDocuments).
+					Once()
+				cacheMock.
+					On("Set", ctx, "token_000000000000000000000000", mock.Anything, time.Hour*72).
+					Return(nil).
+					Once()
+			},
+			expected: Expected{
+				res: &models.UserAuthResponse{
+					ID:           "000000000000000000000000",
+					Origin:       models.UserOriginLocal.String(),
+					AuthMethods:  []models.UserAuthMethod{models.UserAuthMethodLocal},
+					Name:         "john doe",
+					User:         "john_doe",
+					Email:        "john.doe@test.com",
+					Token:        "must ignore",
+					Impersonated: true,
+				},
+				err: nil,
+			},
+		},
 	}
 
 	s := NewService(storeMock, privateKey, publicKey, cacheMock, WithClock(clk))
