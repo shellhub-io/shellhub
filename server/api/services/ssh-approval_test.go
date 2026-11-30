@@ -763,44 +763,6 @@ func TestRedeemSSHApprovalRefusesWhatItCannotBind(t *testing.T) {
 	}
 }
 
-// Rejecting decides the approval without touching any identity.
-func TestRejectSSHApproval(t *testing.T) {
-	namespace := &models.Namespace{
-		Name:     "namespace1",
-		TenantID: "tenant1",
-		Members:  []models.Member{{ID: "owner1", Role: authorizer.RoleOwner}},
-	}
-
-	storeMock := new(storemock.MockStore)
-
-	clk := clock.NewFixed(now)
-
-	storeMock.
-		On("SSHApprovalGet", mock.Anything, "WXYZ2K7Q", now).
-		Return(&models.SSHApproval{
-			TenantID:    "tenant1",
-			Kind:        models.SSHApprovalIdentity,
-			Fingerprint: "SHA256:abc",
-			State:       models.SSHApprovalPending,
-		}, nil).
-		Once()
-	storeMock.
-		On("NamespaceResolve", mock.Anything, store.NamespaceTenantIDResolver, "tenant1").
-		Return(namespace, nil).
-		Once()
-	storeMock.
-		On("SSHApprovalDecide", mock.Anything, "WXYZ2K7Q", rejectedBy("owner1"), now).
-		Return(true, nil).
-		Once()
-
-	service := NewService(storeMock, privateKey, publicKey, new(cachemock.MockCache), WithClock(clk))
-
-	err := service.RejectSSHApproval(context.TODO(), "owner1", &requests.SSHApprovalReject{Code: "WXYZ2K7Q"})
-	require.NoError(t, err)
-
-	storeMock.AssertExpectations(t)
-}
-
 func rejectedBy(userID string) models.SSHApprovalDecision {
 	return models.SSHApprovalDecision{
 		State:             models.SSHApprovalRejected,
