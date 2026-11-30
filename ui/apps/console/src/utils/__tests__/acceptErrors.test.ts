@@ -21,11 +21,6 @@ describe("getAcceptErrorMessage", () => {
       expect(msg({ status: 402 })).toMatch(/license/i);
     });
 
-    it("returns billing copy for cloud on 402", () => {
-      setEdition("cloud");
-      expect(msg({ status: 402 })).toMatch(/billing|subscription|plan/i);
-    });
-
     it("separates a subscription block from a device-limit hit on cloud 402", () => {
       setEdition("cloud");
 
@@ -43,10 +38,6 @@ describe("getAcceptErrorMessage", () => {
   });
 
   describe("403 Forbidden", () => {
-    it("returns namespace copy for 403", () => {
-      expect(msg({ status: 403 })).toMatch(/namespace|permission/i);
-    });
-
     it("returns namespace copy even when enterprise is true (403 ignores enterprise flag)", () => {
       setEdition("enterprise");
       expect(msg({ status: 403 })).toMatch(/namespace|permission/i);

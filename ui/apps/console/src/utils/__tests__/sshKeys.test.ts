@@ -171,20 +171,15 @@ describe("validatePrivateKey", () => {
 });
 
 describe("getFingerprint", () => {
-  it("returns an MD5 fingerprint string for an RSA key", () => {
-    const fingerprint = getFingerprint(RSA_PRIVATE_KEY);
-    expect(fingerprint).toMatch(/^[0-9a-f]{2}(:[0-9a-f]{2}){15}$/);
+  it("returns the MD5 fingerprint ssh-keygen gives for an RSA key", () => {
+    expect(getFingerprint(RSA_PRIVATE_KEY)).toBe(
+      "8d:c7:f8:50:97:cc:36:31:8c:67:3e:25:97:9f:26:a6",
+    );
   });
 
   it("returns an MD5 fingerprint string for an ED25519 key", () => {
     const fingerprint = getFingerprint(ED25519_PRIVATE_KEY);
     expect(fingerprint).toMatch(/^[0-9a-f]{2}(:[0-9a-f]{2}){15}$/);
-  });
-
-  it("returns the same fingerprint on repeated calls for the same key", () => {
-    const first = getFingerprint(RSA_PRIVATE_KEY);
-    const second = getFingerprint(RSA_PRIVATE_KEY);
-    expect(first).toBe(second);
   });
 
   it("returns different fingerprints for different keys", () => {
