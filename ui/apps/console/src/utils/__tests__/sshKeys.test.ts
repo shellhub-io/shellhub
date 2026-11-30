@@ -2,12 +2,14 @@ import { describe, it, expect } from "vitest";
 import { Buffer } from "buffer";
 import * as sshpk from "sshpk";
 import {
+  UnsupportedKeyTypeError,
   validatePrivateKey,
   getFingerprint,
   generateSignature,
   ed25519PublicKeyLine,
   sha256Fingerprint,
 } from "../sshKeys";
+import { DSA_ENCRYPTED_KEY, DSA_PRIVATE_KEY } from "@/tests/sshKeyFixtures";
 
 // Real keys generated with ssh-keygen for test purposes.
 // These keys are not used anywhere — they are test fixtures only.
@@ -97,6 +99,56 @@ RJ3p5X0MkeelmEathqI7P80eZSXJ1qZ87kXbwQO8Hr/2ZixZVREUEgDARoPBB5AWYwiu7W
 cAAAAgREzZwCgFi9oTE/qfcQ34qdI2h7ca4alIgbHuIukqEe4AAAAA
 -----END OPENSSH PRIVATE KEY-----`;
 
+const RSA_PEM_PRIVATE_KEY = `-----BEGIN RSA PRIVATE KEY-----
+MIICXgIBAAKBgQDU4cJHuBSgXML1ksyUC6YsZEYuRKYA6JcUb/OIqXz+UDkprkxd
+NpIxj7xO7DNysM5+e3XEqZvoxwP3Auy7y9R+DWjokOU/DAFGt2Gt1BXXTxUXOh2W
+gm4dYUHtC+Nvuul4HI6GRTKcpax29BCwCnz892CVytv65gNFZm7JbSd5dwIDAQAB
+AoGBAIY1cgtPBUn4UT0K+IjZM0FHUmt3AgUOnbjXv3xIBjI6l18ssJ4PemleicRj
+6yeCShy5bwy2NUGyvlAq+t6GaYaLnHoXCkQkTnxibECdBMlVmV9jHt1XgN9t+lda
+4fEUFUpqYqPy38wvkw4NfF5bk5UKoR2O2X5FKEU1Ylypu/ZJAkEA+c7VaN6Dnx+I
+GiPKNCVEniEA0HQybnDsAr5kO200jJOgEftO1TfV/ZacpLzusKWlsubGrIXllBtn
+Uz1L9ntsRQJBANoonAEOtiFhNFBeyihUacIRkXS7fI/4N8bbFocbCFSOX4M5IYGw
+d4/4E75QPjzgETVB6e9bnyuve0zvvOXH8IsCQQCoa5uUZZkF+kNPpFuahpnZptSe
+tgieT0G/o89+BWWNdaZRGUcQF+INY7Lemoau0C+EC3VdMbUUAtnJ1CTX3GSlAkEA
+mfMeZACltliKOk0qC9vF5hXPt7i25kIb2lCxTRZego0WCdw/MO3+8bH2/M5TnVHh
+0tt44lidso5bTKfBfcXikQJAA4OBmflsmYgYCP1aNcARzTyUwYqS2LI2yGOzT/jG
+Z4vIcId+4ysq3HhikHdC6yX6eoQhRxhcS3CQUQ4/8hQOGQ==
+-----END RSA PRIVATE KEY-----`;
+
+const ECDSA_PEM_PRIVATE_KEY = `-----BEGIN EC PRIVATE KEY-----
+MHcCAQEEIMDYCNbRDkwQkzhto6GuFjzncxBFkhvPkiCcWVg+CLinoAoGCCqGSM49
+AwEHoUQDQgAELeDYtrhdyNkfHrV1I0+zYTK9vTn7o4wNEITFyh2+pnuV6FkpuvRn
+Vl+R1WCIkK+BIKYDXPARn6Aq+LK3skSBwA==
+-----END EC PRIVATE KEY-----`;
+
+const ED25519_PKCS8_PRIVATE_KEY = `-----BEGIN PRIVATE KEY-----
+MC4CAQAwBQYDK2VwBCIEIBRPZ8dokDgx5thafp2a7fHWaNebkwE7LK2WXtTKAZnb
+-----END PRIVATE KEY-----`;
+
+const ECDSA_P384_PRIVATE_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAiAAAABNlY2RzYS
+1zaGEyLW5pc3RwMzg0AAAACG5pc3RwMzg0AAAAYQT9FV7czsN/HSKiKRneqV6d887q784X
+WBT7I8i1q+4ovyCoIwCV1fIl0xKR7Nvtce9FMgNIl9Rgmritc3EGc8auIi2k5ahm2Rd0Nb
+W88FGpnCUvj/Xj1pH8CmKWb30R11MAAADIU8mVmFPJlZgAAAATZWNkc2Etc2hhMi1uaXN0
+cDM4NAAAAAhuaXN0cDM4NAAAAGEE/RVe3M7Dfx0ioikZ3qlenfPO6u/OF1gU+yPItavuKL
+8gqCMAldXyJdMSkezb7XHvRTIDSJfUYJq4rXNxBnPGriItpOWoZtkXdDW1vPBRqZwlL4/1
+49aR/Apilm99EddTAAAAMDmR2OE+CBUE0I8T9N0+Z87NnOfJEzIZnRMtCzQJqRU8LLvi6w
+U4+UQRcoaFEUJUxAAAAAA=
+-----END OPENSSH PRIVATE KEY-----`;
+
+const ECDSA_P521_PRIVATE_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAArAAAABNlY2RzYS
+1zaGEyLW5pc3RwNTIxAAAACG5pc3RwNTIxAAAAhQQAzpCxYFtr8P2BXFSLAZ/st66QBit5
+lvhUkoIlS5ZShJRhUyRv0CFfLTLxGJsMiZbH/JtVItMxSnV4hDyG7G+/wQwAfQDxxKUJqI
+1wn+U3KV6FawxyBrOPgMQkh82E+od6EJmCBhLiAZo8E21AzvJUxAEL0mvyiscKqCX7T0Yb
+S+V2JlkAAAEAHNTYoRzU2KEAAAATZWNkc2Etc2hhMi1uaXN0cDUyMQAAAAhuaXN0cDUyMQ
+AAAIUEAM6QsWBba/D9gVxUiwGf7LeukAYreZb4VJKCJUuWUoSUYVMkb9AhXy0y8RibDImW
+x/ybVSLTMUp1eIQ8huxvv8EMAH0A8cSlCaiNcJ/lNylehWsMcgazj4DEJIfNhPqHehCZgg
+YS4gGaPBNtQM7yVMQBC9Jr8orHCqgl+09GG0vldiZZAAAAQgEBUlnjai8q95DF8ZNxsoGn
+38vduwgXYaIY2cRBHntgdir9cgsPrJlt95f08jft7+HPPzCbokpdy8bqo7Fhchg9QwAAAA
+ABAg==
+-----END OPENSSH PRIVATE KEY-----`;
+
 describe("validatePrivateKey", () => {
   describe("unencrypted keys", () => {
     it("accepts a valid RSA private key", () => {
@@ -107,6 +159,36 @@ describe("validatePrivateKey", () => {
     it("accepts a valid ED25519 private key", () => {
       const result = validatePrivateKey(ED25519_PRIVATE_KEY);
       expect(result).toEqual({ valid: true, encrypted: false });
+    });
+
+    it.each([
+      ["P-256", ECDSA_P256_PRIVATE_KEY],
+      ["P-384", ECDSA_P384_PRIVATE_KEY],
+      ["P-521", ECDSA_P521_PRIVATE_KEY],
+    ])("accepts a valid ECDSA %s private key", (_curve, pem) => {
+      expect(validatePrivateKey(pem)).toEqual({
+        valid: true,
+        encrypted: false,
+      });
+    });
+
+    it.each([
+      ["RSA PKCS#1", RSA_PEM_PRIVATE_KEY],
+      ["ECDSA SEC1", ECDSA_PEM_PRIVATE_KEY],
+      ["Ed25519 PKCS#8", ED25519_PKCS8_PRIVATE_KEY],
+    ])("accepts a valid %s PEM private key", (_format, pem) => {
+      expect(validatePrivateKey(pem)).toEqual({
+        valid: true,
+        encrypted: false,
+      });
+    });
+
+    it("refuses a DSA key and names its type", () => {
+      expect(validatePrivateKey(DSA_PRIVATE_KEY)).toEqual({
+        valid: false,
+        error: "DSA keys are not supported. Use an RSA, ECDSA or Ed25519 key.",
+        keyType: "dsa",
+      });
     });
   });
 
@@ -207,6 +289,12 @@ describe("getFingerprint", () => {
       getFingerprint(RSA_ENCRYPTED_KEY, "wrongpassphrase"),
     ).toThrow();
   });
+
+  it("refuses an encrypted DSA key once its passphrase reveals the type", () => {
+    expect(() => getFingerprint(DSA_ENCRYPTED_KEY, "secret123")).toThrow(
+      UnsupportedKeyTypeError,
+    );
+  });
 });
 
 describe("generateSignature", () => {
@@ -218,6 +306,16 @@ describe("generateSignature", () => {
     name: "ECDSA",
     namedCurve: "P-256",
     hash: "SHA-256",
+  };
+  const ECDSA_P384_SHA384 = {
+    name: "ECDSA",
+    namedCurve: "P-384",
+    hash: "SHA-384",
+  };
+  const ECDSA_P521_SHA512 = {
+    name: "ECDSA",
+    namedCurve: "P-521",
+    hash: "SHA-512",
   };
 
   const p1363FromSSH = (blob: Buffer, size: number) => {
@@ -348,6 +446,28 @@ describe("generateSignature", () => {
       ).toBe(true);
     });
 
+    it("signs with a P-384 key in SHA-384, which its public key verifies", async () => {
+      const sig = generateSignature(ECDSA_P384_PRIVATE_KEY, CHALLENGE);
+      expect(
+        await verifies(
+          ECDSA_P384_PRIVATE_KEY,
+          ECDSA_P384_SHA384,
+          p1363FromSSH(Buffer.from(sig, "base64"), 48),
+        ),
+      ).toBe(true);
+    });
+
+    it("signs with a P-521 key in SHA-512, which its public key verifies", async () => {
+      const sig = generateSignature(ECDSA_P521_PRIVATE_KEY, CHALLENGE);
+      expect(
+        await verifies(
+          ECDSA_P521_PRIVATE_KEY,
+          ECDSA_P521_SHA512,
+          p1363FromSSH(Buffer.from(sig, "base64"), 66),
+        ),
+      ).toBe(true);
+    });
+
     it("produces SSH wire format (mpint r || mpint s), not ASN.1 DER", () => {
       const sig = generateSignature(ECDSA_P256_PRIVATE_KEY, CHALLENGE);
       const blob = Buffer.from(sig, "base64");
@@ -359,6 +479,32 @@ describe("generateSignature", () => {
       expect(sLen).toBeGreaterThan(0);
       expect(sLen).toBeLessThanOrEqual(33);
       expect(blob.length).toBe(4 + rLen + 4 + sLen);
+    });
+  });
+
+  describe("PEM keys", () => {
+    it.each([
+      ["RSA PKCS#1", RSA_PEM_PRIVATE_KEY, RSA_PKCS1_SHA1],
+      ["Ed25519 PKCS#8", ED25519_PKCS8_PRIVATE_KEY, ED25519],
+    ] as const)(
+      "signs with a %s key, which its public key verifies",
+      async (_format, pem, algorithm) => {
+        const sig = generateSignature(pem, CHALLENGE);
+        expect(
+          await verifies(pem, algorithm, Buffer.from(sig, "base64")),
+        ).toBe(true);
+      },
+    );
+
+    it("signs with an ECDSA SEC1 key in SHA-256, which its public key verifies", async () => {
+      const sig = generateSignature(ECDSA_PEM_PRIVATE_KEY, CHALLENGE);
+      expect(
+        await verifies(
+          ECDSA_PEM_PRIVATE_KEY,
+          ECDSA_P256_SHA256,
+          p1363FromSSH(Buffer.from(sig, "base64"), 32),
+        ),
+      ).toBe(true);
     });
   });
 
@@ -375,6 +521,12 @@ describe("generateSignature", () => {
 
     it("throws when passed an invalid key string", () => {
       expect(() => generateSignature("not-a-key", CHALLENGE)).toThrow();
+    });
+
+    it("refuses to sign with a DSA key", () => {
+      expect(() => generateSignature(DSA_PRIVATE_KEY, CHALLENGE)).toThrow(
+        UnsupportedKeyTypeError,
+      );
     });
   });
 });

@@ -117,6 +117,13 @@ describe("KeyFileInput", () => {
       expect(onChange).toHaveBeenCalledWith("");
     });
 
+    it("does not show a key with an error as loaded", () => {
+      renderComponent({ value: "ssh-dss AAAA", error: "DSA keys are not supported" });
+      expect(screen.queryByText("Key loaded")).not.toBeInTheDocument();
+      expect(screen.getByText("DSA keys are not supported")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
+    });
+
     it("renders the error message", () => {
       renderComponent({ error: "Invalid key format" });
       expect(screen.getByText("Invalid key format")).toBeInTheDocument();

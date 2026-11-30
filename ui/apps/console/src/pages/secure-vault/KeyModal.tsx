@@ -7,6 +7,7 @@ import {
   validatePrivateKey,
   getFingerprint,
   getAlgorithm,
+  UnsupportedKeyTypeError,
 } from "@/utils/sshKeys";
 import FormModal from "@/components/common/FormModal";
 import KeyFileInput from "@/components/common/fields/KeyFileInput";
@@ -67,8 +68,10 @@ export default function KeyModal({ open, editKey, onClose }: Props) {
       setValue("name", fileName, { shouldValidate: true });
   };
 
-  const validateForPaste = (text: string) =>
-    validatePrivateKey(text.trim()).valid;
+  const validateForPaste = (text: string) => {
+    const result = validatePrivateKey(text.trim());
+    return result.valid || result.keyType !== undefined;
+  };
 
   const onSubmit = async (values: VaultKeyFormValues) => {
     const data = values.data.trim();
@@ -80,7 +83,9 @@ export default function KeyModal({ open, editKey, onClose }: Props) {
       fingerprint = getFingerprint(data, passphrase);
       algorithm = getAlgorithm(data, passphrase);
     } catch (err) {
-      if (values.encrypted) {
+      if (err instanceof UnsupportedKeyTypeError) {
+        setError("data", { message: err.message });
+      } else if (values.encrypted) {
         const errName = err instanceof Error ? err.name : undefined;
         setError("passphrase", {
           message:
@@ -150,7 +155,7 @@ export default function KeyModal({ open, editKey, onClose }: Props) {
         error={dataError?.message}
         placeholder={"-----BEGIN OPENSSH PRIVATE KEY-----\n..."}
         rows={8}
-        hint="RSA, DSA, ECDSA, ED25519 — PEM and OpenSSH formats."
+        hint="RSA, ECDSA, Ed25519 — PEM and OpenSSH formats."
         loadedLabel={`Key loaded${encrypted ? " (encrypted)" : ""}`}
         emptyLabel="Drop private key file, paste, or browse"
       />

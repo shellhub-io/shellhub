@@ -15,7 +15,11 @@ import { useVaultStore } from "../stores/vaultStore";
 import { useAuthStore } from "../stores/authStore";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
-import { getFingerprint, validatePrivateKey } from "../utils/sshKeys";
+import {
+  getFingerprint,
+  UnsupportedKeyTypeError,
+  validatePrivateKey,
+} from "../utils/sshKeys";
 import {
   ensureBrowserKey,
   persistBrowserKey,
@@ -73,6 +77,7 @@ interface FormState {
   privateKey: string;
   manualKeyValid: boolean;
   manualKeyEncrypted: boolean;
+  manualKeyError: string | null;
   passphrase: string;
   keyError: string | null;
   recordSession: boolean;
@@ -86,7 +91,13 @@ type FormAction =
   | { type: "setPassword"; value: string }
   | { type: "setKeySource"; value: "vault" | "manual" }
   | { type: "setSelectedKeyId"; value: string }
-  | { type: "setManualKey"; value: string; valid: boolean; encrypted: boolean }
+  | {
+      type: "setManualKey";
+      value: string;
+      valid: boolean;
+      encrypted: boolean;
+      error: string | null;
+    }
   | { type: "setPassphrase"; value: string }
   | { type: "setKeyError"; value: string | null }
   | { type: "setKeyUnavailable"; value: string | null }
@@ -101,6 +112,7 @@ const initialState: FormState = {
   privateKey: "",
   manualKeyValid: false,
   manualKeyEncrypted: false,
+  manualKeyError: null,
   passphrase: "",
   keyError: null,
   recordSession: true,
@@ -127,6 +139,8 @@ function formReducer(state: FormState, action: FormAction): FormState {
         privateKey: action.value,
         manualKeyValid: action.valid,
         manualKeyEncrypted: action.encrypted,
+        manualKeyError: action.error,
+        keyError: null,
         passphrase: "",
       };
     case "setPassphrase":
@@ -347,6 +361,7 @@ export default function ConnectModal({
         value: pem,
         valid: false,
         encrypted: false,
+        error: null,
       });
       return;
     }
@@ -356,6 +371,7 @@ export default function ConnectModal({
       value: pem,
       valid: result.valid,
       encrypted: result.valid && result.encrypted,
+      error: result.valid ? null : result.error,
     });
   };
 
@@ -466,11 +482,13 @@ export default function ConnectModal({
       let fingerprint: string;
       try {
         fingerprint = getFingerprint(key, phrase);
-      } catch {
+      } catch (err) {
         dispatch({
           type: "setKeyError",
           value:
-            "Couldn't read the private key. Check the key and its passphrase.",
+            err instanceof UnsupportedKeyTypeError
+              ? err.message
+              : "Couldn't read the private key. Check the key and its passphrase.",
         });
         return;
       }
@@ -709,6 +727,12 @@ export default function ConnectModal({
                           className={cn(INPUT, "font-mono text-xs resize-none")}
                         />
                       </div>
+                      {state.manualKeyError && (
+                        <p className="text-2xs text-accent-red flex items-center gap-1">
+                          <ExclamationCircleIcon className="w-3.5 h-3.5 shrink-0" />
+                          {state.manualKeyError}
+                        </p>
+                      )}
                       {state.manualKeyEncrypted && (
                         <PasswordField
                           id="connect-manual-passphrase"

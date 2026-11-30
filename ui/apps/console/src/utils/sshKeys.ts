@@ -4,22 +4,60 @@ import { Buffer } from "buffer";
 
 /**
  * What reading a private key told us. An encrypted key is valid: it parses, it simply needs a
- * passphrase before it can be used, and the form asks for one rather than rejecting the key.
+ * passphrase before it can be used, and the form asks for one rather than rejecting the key. A
+ * refused key carries keyType when it parses but the web terminal cannot sign with its type.
  */
 export type KeyValidationResult =
   | { valid: true; encrypted: false }
   | { valid: true; encrypted: true }
-  | { valid: false; error: string };
+  | { valid: false; error: string; keyType?: string };
+
+const SIGNABLE_KEY_TYPES: ReadonlySet<string> = new Set([
+  "rsa",
+  "ecdsa",
+  "ed25519",
+]);
+
+/**
+ * Thrown for a private key whose type the web terminal cannot sign a login challenge with. Its
+ * message names the type and is fit to show the user.
+ */
+export class UnsupportedKeyTypeError extends Error {
+  /**
+   * Takes the key type as sshpk names it ("dsa") and keeps it in keyType. The message shows it
+   * upper-cased and lists the types the web terminal signs with.
+   */
+  constructor(readonly keyType: string) {
+    super(
+      `${keyType.toUpperCase()} keys are not supported. Use an RSA, ECDSA or Ed25519 key.`,
+    );
+    this.name = "UnsupportedKeyTypeError";
+  }
+}
+
+function parseSignableKey(pem: string, passphrase?: string): sshpk.PrivateKey {
+  const key = sshpk.parsePrivateKey(pem, "auto", { passphrase });
+  if (!SIGNABLE_KEY_TYPES.has(key.type)) {
+    throw new UnsupportedKeyTypeError(key.type);
+  }
+  return key;
+}
 
 /**
  * Parses a PEM private key to find out whether it is usable. Never throws — an encrypted key
- * reports valid and encrypted, and anything else reports the parser's reason.
+ * reports valid and encrypted, a key of a type the web terminal cannot sign with reports
+ * UnsupportedKeyTypeError's message and keyType, and anything else reports "Invalid private key
+ * format.". sshpk reports an encrypted key's type only after it decrypts the key, so an encrypted
+ * key of an unsupported type reports valid here and getFingerprint refuses it.
  */
 export function validatePrivateKey(pem: string): KeyValidationResult {
   try {
-    sshpk.parsePrivateKey(pem, "auto");
+    parseSignableKey(pem);
     return { valid: true, encrypted: false };
   } catch (err) {
+    if (err instanceof UnsupportedKeyTypeError) {
+      return { valid: false, error: err.message, keyType: err.keyType };
+    }
     const e = err instanceof Error ? err : null;
     if (e?.name === "KeyEncryptedError") {
       return { valid: true, encrypted: true };
@@ -29,20 +67,22 @@ export function validatePrivateKey(pem: string): KeyValidationResult {
 }
 
 /**
- * The MD5 fingerprint of a private key, in the form the server stores. Throws if the key is
- * encrypted and the passphrase is wrong or missing.
+ * The MD5 fingerprint of a private key, in the form the server stores. Throws
+ * UnsupportedKeyTypeError for a key the web terminal cannot sign with, KeyEncryptedError for an
+ * encrypted key without a passphrase, and a parse error (KeyParseError in most cases) for a wrong
+ * passphrase or text that is not a private key.
  */
 export function getFingerprint(pem: string, passphrase?: string): string {
-  const key = sshpk.parsePrivateKey(pem, "auto", { passphrase });
+  const key = parseSignableKey(pem, passphrase);
   return key.fingerprint("md5").toString();
 }
 
 /**
- * The key's algorithm and strength as a display string ("RSA 4096", "ECDSA P-256"). Throws on a
- * wrong or missing passphrase, as getFingerprint does.
+ * The key's algorithm and strength as a display string ("RSA 4096", "ECDSA P-256"). Throws as
+ * getFingerprint does.
  */
 export function getAlgorithm(pem: string, passphrase?: string): string {
-  const key = sshpk.parsePrivateKey(pem, "auto", { passphrase });
+  const key = parseSignableKey(pem, passphrase);
   switch (key.type) {
     case "rsa":
       return `RSA ${key.size}`;
@@ -55,10 +95,8 @@ export function getAlgorithm(pem: string, passphrase?: string): string {
     }
     case "ed25519":
       return "Ed25519";
-    case "dsa":
-      return `DSA ${key.size}`;
     default:
-      return key.type.toUpperCase();
+      throw new UnsupportedKeyTypeError(key.type);
   }
 }
 
@@ -74,14 +112,14 @@ function generateRsaKeySignature(
 /**
  * Signs a login challenge with a private key. RSA is decrypted to PEM and signed through the
  * separate RSA path, because the server verifies RSA signatures in a format sshpk does not
- * produce directly.
+ * produce directly. Throws as getFingerprint does.
  */
 export function generateSignature(
   privateKey: string,
   challenge: Buffer,
   passphrase?: string,
 ): string {
-  const parsedKey = sshpk.parsePrivateKey(privateKey, "auto", { passphrase });
+  const parsedKey = parseSignableKey(privateKey, passphrase);
   if (parsedKey.type === "rsa") {
     const decryptedPem = parsedKey.toString("pem");
     return generateRsaKeySignature(decryptedPem, challenge);
