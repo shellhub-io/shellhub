@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.unmock("@/hooks/useFocusTrap");
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import { seedAuthStore } from "@/tests/seedAuthStore";
 import { setEdition } from "@/tests/edition";
 import { mockDevice, mockNamespace } from "@/tests/factories";
+import { DSA_ENCRYPTED_KEY, DSA_PRIVATE_KEY } from "@/tests/sshKeyFixtures";
 import ConnectModal from "@/components/ConnectModal";
 
 vi.mock("@/utils/recordings", async (importOriginal) => ({
@@ -51,6 +52,18 @@ function renderModal(sshid = "dev.rustagent@localhost") {
 
 const externalLink = () =>
   screen.queryByRole("link", { name: /open in external terminal/i });
+
+async function pasteManualKey(user: UserEvent, pem: string) {
+  await user.click(await screen.findByRole("radio", { name: "Private key" }));
+  await user.click(screen.getByRole("textbox", { name: "Private key" }));
+  await user.paste(pem);
+}
+
+async function submitManualKey(user: UserEvent, pem: string, passphrase: string) {
+  await pasteManualKey(user, pem);
+  await user.type(screen.getByLabelText("Passphrase"), passphrase);
+  await user.click(screen.getByRole("button", { name: "Open in browser" }));
+}
 
 const recSwitch = () =>
   screen.findByRole("switch", { name: /record this session in this browser/i });
@@ -148,6 +161,69 @@ describe("ConnectModal", () => {
     expect(
       screen.getByRole("button", { name: "Open in browser" }),
     ).toBeEnabled();
+  });
+
+  describe("manual private key", () => {
+    it("names the type of a pasted key it cannot sign with", async () => {
+      const user = userEvent.setup();
+      renderModal();
+      await pasteManualKey(user, DSA_PRIVATE_KEY);
+
+      expect(
+        screen.getByText(
+          "DSA keys are not supported. Use an RSA, ECDSA or Ed25519 key.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Open in browser" }),
+      ).toBeDisabled();
+    });
+
+    it("drops the pasted key's message when the user switches to a password", async () => {
+      const user = userEvent.setup();
+      renderModal();
+      await pasteManualKey(user, DSA_PRIVATE_KEY);
+      await user.click(screen.getByRole("radio", { name: "Password" }));
+
+      expect(
+        screen.queryByText(/DSA keys are not supported/),
+      ).not.toBeInTheDocument();
+    });
+
+    it("drops the submit error when the user edits the key", async () => {
+      const user = userEvent.setup();
+      renderModal();
+      await submitManualKey(user, DSA_ENCRYPTED_KEY, "secret123");
+      await screen.findByText(/DSA keys are not supported/);
+
+      await user.clear(screen.getByRole("textbox", { name: "Private key" }));
+
+      expect(
+        screen.queryByText(/DSA keys are not supported/),
+      ).not.toBeInTheDocument();
+    });
+
+    it("says pasted text is not a private key", async () => {
+      const user = userEvent.setup();
+      renderModal();
+      await pasteManualKey(user, "not a key");
+
+      expect(
+        screen.getByText("Invalid private key format."),
+      ).toBeInTheDocument();
+    });
+
+    it("names the type of an encrypted key once the passphrase decrypts it", async () => {
+      const user = userEvent.setup();
+      renderModal();
+      await submitManualKey(user, DSA_ENCRYPTED_KEY, "secret123");
+
+      expect(
+        await screen.findByText(
+          "DSA keys are not supported. Use an RSA, ECDSA or Ed25519 key.",
+        ),
+      ).toBeInTheDocument();
+    });
   });
 
   it("says a new browser key will be added when this browser has none", async () => {

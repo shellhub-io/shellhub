@@ -20,7 +20,8 @@ vi.mock("@/stores/vaultStore", async (importOriginal) => {
   };
 });
 
-vi.mock("@/utils/sshKeys", () => ({
+vi.mock("@/utils/sshKeys", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/utils/sshKeys")>()),
   validatePrivateKey: vi.fn(),
   getFingerprint: vi.fn(),
   getAlgorithm: vi.fn(),

@@ -126,10 +126,11 @@ export default function KeyFileInput({
             "flex flex-col items-center justify-center gap-2 px-4 py-6 border-2 border-dashed rounded-lg transition-all",
             dragging
               ? "border-primary bg-primary/5"
-              : value
-                ? "border-accent-green/30 bg-accent-green/5"
-                : "border-border hover:border-primary/30",
-            !dragging && !value && error && "border-accent-red/30",
+              : error
+                ? "border-accent-red/30"
+                : value
+                  ? "border-accent-green/30 bg-accent-green/5"
+                  : "border-border hover:border-primary/30",
           )}
         >
           <input
@@ -141,10 +142,16 @@ export default function KeyFileInput({
           />
           {value ? (
             <>
-              <CheckCircleIcon className="w-5 h-5 text-accent-green" />
-              <span className="text-xs text-accent-green font-medium">
-                {loadedLabel}
-              </span>
+              {error ? (
+                <ExclamationCircleIcon className="w-5 h-5 text-accent-red" />
+              ) : (
+                <>
+                  <CheckCircleIcon className="w-5 h-5 text-accent-green" />
+                  <span className="text-xs text-accent-green font-medium">
+                    {loadedLabel}
+                  </span>
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => onChange("")}
