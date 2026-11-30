@@ -2,8 +2,10 @@ package web
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
+	"strings"
 	"testing"
 	"testing/iotest"
 	"time"
@@ -12,9 +14,11 @@ import (
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/banner"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/challenge"
 	"github.com/shellhub-io/shellhub/server/ssh/web/mocks"
+	log "github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	gossh "golang.org/x/crypto/ssh"
+	"golang.org/x/net/websocket"
 )
 
 type zeroReadNoEOFReader struct{}
@@ -317,4 +321,121 @@ func TestDeniedChallengeCarriesTheReasonToTheBrowser(t *testing.T) {
 	require.ErrorIs(t, got, ErrApprovalRefused)
 	assert.Equal(t, "the login approval was refused: This login was rejected in the console.", got.Error(),
 		"the console matches this exact prefix to render the reason, so the whole string is the contract")
+}
+
+func dialShell(t *testing.T, handler gliderssh.Handler) *gossh.Client {
+	t.Helper()
+
+	listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+
+	server := &gliderssh.Server{Handler: handler} //nolint:exhaustruct // a shell that accepts any login needs nothing else
+
+	go server.Serve(listener) //nolint:errcheck // Close ends Serve, and the test does not care how
+
+	t.Cleanup(func() { server.Close() }) //nolint:errcheck // the listener is gone either way
+
+	raw, err := new(net.Dialer).DialContext(t.Context(), "tcp", listener.Addr().String())
+	require.NoError(t, err)
+
+	sshConn, chans, reqs, err := gossh.NewClientConn(raw, listener.Addr().String(), &gossh.ClientConfig{ //nolint:exhaustruct // a test login needs a user and a host key policy
+		User:            "test",
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the server is the test's own
+	})
+	require.NoError(t, err)
+
+	return gossh.NewClient(sshConn, chans, reqs)
+}
+
+func echoShell(s gliderssh.Session) {
+	_, resizes, _ := s.Pty()
+
+	go func() {
+		for window := range resizes {
+			fmt.Fprintf(s, "[%dx%d]", window.Width, window.Height) //nolint:errcheck // a lost write fails awaitOutput instead
+		}
+	}()
+
+	io.Copy(s, s) //nolint:errcheck // the copy ends on EOF or a closed session, and either way the shell is done
+}
+
+func serveBrowser(t *testing.T, client *gossh.Client) (*websocket.Conn, <-chan string, <-chan error) {
+	t.Helper()
+
+	served := make(chan error, 1)
+
+	browser := dialTerminal(t, func(socket *websocket.Conn) {
+		conn := NewConn(socket)
+		defer conn.Close() //nolint:errcheck // the test asserts on what the browser received, which a failed close cannot change
+
+		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()))
+	})
+
+	frames := make(chan string)
+
+	go func() {
+		defer close(frames)
+
+		for {
+			var frame string
+			if err := websocket.Message.Receive(browser, &frame); err != nil {
+				return
+			}
+
+			frames <- frame
+		}
+	}()
+
+	return browser, frames, served
+}
+
+func awaitOutput(t *testing.T, frames <-chan string, want string) {
+	t.Helper()
+
+	var output strings.Builder
+
+	for !strings.Contains(output.String(), want) {
+		select {
+		case frame, ok := <-frames:
+			require.True(t, ok, "the terminal closed before %q arrived; it sent %q", want, output.String())
+			output.WriteString(frame)
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%q never arrived; the terminal sent %q", want, output.String())
+		}
+	}
+}
+
+func awaitServed(t *testing.T, served <-chan error) {
+	t.Helper()
+
+	select {
+	case err := <-served:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the terminal kept serving")
+	}
+}
+
+func TestServeSessionRelaysTheShell(t *testing.T) {
+	browser, frames, served := serveBrowser(t, dialShell(t, echoShell))
+
+	awaitOutput(t, frames, "[80x24]")
+
+	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindInput, Data: "hello"}))
+	awaitOutput(t, frames, "hello")
+
+	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindResize, Data: Dimensions{Cols: 100, Rows: 30}}))
+	awaitOutput(t, frames, "[100x30]")
+
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+}
+
+func TestServeSessionEndsWithTheShell(t *testing.T) {
+	_, frames, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		io.WriteString(s, "bye") //nolint:errcheck // a lost write fails awaitOutput instead
+	}))
+
+	awaitOutput(t, frames, "bye")
+	awaitServed(t, served)
 }
