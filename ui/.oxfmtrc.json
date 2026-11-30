@@ -8,5 +8,11 @@
   "bracketSpacing": true,
   "printWidth": 80,
   "sortPackageJson": false,
-  "ignorePatterns": ["**/src/client", "**/e2e/tmp", "package-lock.json"]
+  "ignorePatterns": [
+    "**/src/client",
+    "**/e2e/tmp",
+    "**/*.md",
+    "**/*.mdx",
+    "package-lock.json"
+  ]
 }
