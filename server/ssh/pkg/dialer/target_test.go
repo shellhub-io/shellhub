@@ -2,6 +2,7 @@ package dialer
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -161,6 +162,68 @@ func TestHTTPProxyTargetV1KeepsGreetingSentWithTheReply(t *testing.T) {
 	_, err = io.ReadFull(conn, buf)
 	require.NoError(t, err)
 	assert.Equal(t, greeting, string(buf))
+}
+
+func TestHTTPProxyTargetV1RefusesAReplyPastTheLimit(t *testing.T) {
+	client, agent := pipeWithDeadline(t)
+
+	requestRead := make(chan error, 1)
+	replyBytesRead := make(chan int, 1)
+
+	go func() {
+		_, err := http.ReadRequest(bufio.NewReader(agent))
+		requestRead <- err
+		if err != nil {
+			return
+		}
+
+		reply := []byte("HTTP/1.1 200 OK\r\nX-Endless: ")
+		total := 0
+
+		for {
+			n, err := agent.Write(reply)
+			total += n
+
+			if err != nil {
+				break
+			}
+
+			reply = bytes.Repeat([]byte("a"), 512)
+		}
+
+		replyBytesRead <- total
+	}()
+
+	_, err := HTTPProxyTarget{Host: "127.0.0.1", Port: 5432}.
+		prepare(context.Background(), client, TransportVersion1)
+	require.Error(t, err)
+	require.NoError(t, <-requestRead)
+
+	require.NoError(t, client.Close())
+	assert.Equal(t, 4096, <-replyBytesRead)
+}
+
+func TestHTTPProxyTargetV1PassesTrafficPastTheLimitAfterTheReply(t *testing.T) {
+	client, agent := pipeWithDeadline(t)
+
+	payload := bytes.Repeat([]byte("0123456789abcdef"), 512)
+
+	go func() {
+		if _, err := http.ReadRequest(bufio.NewReader(agent)); err != nil {
+			return
+		}
+
+		agent.Write(append([]byte(httpResponse), payload...)) //nolint:errcheck // a lost write fails the test through ReadFull
+	}()
+
+	conn, err := HTTPProxyTarget{Host: "127.0.0.1", Port: 5432}.
+		prepare(context.Background(), client, TransportVersion1)
+	require.NoError(t, err)
+
+	buf := make([]byte, len(payload))
+	_, err = io.ReadFull(conn, buf)
+	require.NoError(t, err)
+	assert.Equal(t, payload, buf)
 }
 
 func TestHTTPProxyTargetReportsTheAgentsReason(t *testing.T) {

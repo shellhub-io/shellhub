@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"strconv"
@@ -122,6 +123,10 @@ func (e *ProxyRefusedError) Error() string {
 // device web endpoint. After preparation the caller should write the
 // final HTTP request (with rewritten Host + URL) directly to the
 // returned connection.
+//
+// The agent's handshake reply may be at most 512 bytes on V2 and 4 KiB on V1.
+// A longer reply fails the handshake with an error, which DialTo reports as
+// [ErrUnreachable].
 type HTTPProxyTarget struct {
 	RequestID string
 	Host      string
@@ -136,7 +141,10 @@ func (t HTTPProxyTarget) prepare(ctx context.Context, conn net.Conn, version Tra
 			return nil, err
 		}
 
-		buffered := bufio.NewReader(conn)
+		const Limit = 4 << 10
+
+		limited := &io.LimitedReader{R: conn, N: Limit}
+		buffered := bufio.NewReader(limited)
 
 		resp, err := http.ReadResponse(buffered, handshakeReq) //nolint:bodyclose
 		if err != nil {
@@ -145,6 +153,8 @@ func (t HTTPProxyTarget) prepare(ctx context.Context, conn net.Conn, version Tra
 		if resp.StatusCode != http.StatusOK {
 			return nil, fmt.Errorf("http proxy handshake failed: %s", resp.Status)
 		}
+
+		limited.N = math.MaxInt64
 
 		return withBuffered(conn, buffered), nil
 	case TransportVersion2:
