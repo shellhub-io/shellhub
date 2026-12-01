@@ -85,7 +85,8 @@ const ReadMessageBufferSize = MessageMinSize + (TermniosMaxLineLength * maxEncod
 // A close message comes back with nil Data.
 //
 // It returns [ErrConnReadMessageJSONInvalid] joined with the decoder's error when the message
-// cannot be decoded, which is io.EOF once the browser is gone. It returns
+// cannot be decoded, which is io.EOF, io.ErrUnexpectedEOF or a net.Error once the browser is gone,
+// cut off mid-message or past a read deadline. It returns
 // [ErrConnReadMessageJSONInvalid] alone when the data is not what the message's kind expects,
 // [ErrConnReadMessageInputTooLong] when an input is longer than [TermniosMaxLineLength] runes,
 // and [ErrConnReadMessageKindInvalid] for a kind the browser does not send.
@@ -230,12 +231,28 @@ func (c *Conn) Write(buffer []byte) (int, error) {
 // Any other socket waits for the write in flight and for the close frame. Only the first call
 // closes anything; every call returns the error of that first socket close.
 func (c *Conn) Close() error {
+	return c.CloseWith(nil)
+}
+
+// CloseWith is [Conn.Close], sending last before the close frame. A write in flight is waited
+// for instead of failed, and that write, last and the close frame share one second; a browser that
+// stopped reading fails them all at its end. A failure to send last is not reported, and a later
+// call sends nothing.
+func (c *Conn) CloseWith(last *Message) error {
 	c.closing.Do(func() {
 		c.Pinger.Stop()
 		close(c.closed)
 
-		if c.writes.TryLock() {
+		if last != nil || c.writes.TryLock() {
 			c.limitWrites(time.Now().Add(closeFrameTimeout)) //nolint:forbidigo // a network deadline needs the wall clock
+
+			if last != nil {
+				c.writes.Lock()
+
+				if buffer, err := json.Marshal(last); err == nil {
+					c.Socket.Write(buffer) //nolint:errcheck // the socket closes next either way, and a browser that misses last only resumes as after a drop
+				}
+			}
 		} else {
 			c.limitWrites(aLongTimeAgo)
 			c.writes.Lock()

@@ -8,11 +8,14 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
+	"github.com/shellhub-io/shellhub/pkg/api/identity"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/uuid"
@@ -283,7 +286,7 @@ func newSession(ctx context.Context, service services.Service, handoff *webhando
 		return err
 	}
 
-	return serveSession(conn, connection, dim, logger, open)
+	return serveSession(conn, connection, dim, logger, open, creds.owner())
 }
 
 func dialDevice(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, info Info, hostKey ssh.PublicKey, gateway string, logger *log.Entry) (*ssh.Client, error) {
@@ -352,7 +355,7 @@ func dialDevice(ctx context.Context, service services.Service, handoff *webhando
 	return ssh.NewClient(sshConn, chans, reqs), nil
 }
 
-func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry, open *terminals) error {
+func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry, open *terminals, by owner) error {
 	var uid string
 
 	if ok, reply, err := connection.SendRequest("session-uid@shellhub.io", true, nil); err == nil && ok {
@@ -372,14 +375,16 @@ func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *lo
 		return ErrSession
 	}
 
-	term, err := startTerminal(connection, session, conn, dim, logger)
+	term, err := startTerminal(connection, session, by, conn, dim, logger)
 	if err != nil {
 		connection.Close() //nolint:errcheck // the shell failed to start, so a failed close leaves nothing to undo
 
 		return err
 	}
 
-	open.add(uid, term)
+	if by.resumable() {
+		open.add(uid, term)
+	}
 
 	go func() {
 		if err := term.session.Wait(); err != nil {
@@ -391,15 +396,7 @@ func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *lo
 		term.end()
 	}()
 
-	if !term.relayInput(conn, logger) {
-		conn.Close()         //nolint:errcheck // closing fails a write stalled on the browser, which would keep the relays from ending
-		term.session.Close() //nolint:errcheck // closing is what ends Wait; an error means the shell already ended
-		<-term.done
-
-		return nil
-	}
-
-	term.detach(conn, open.timeout)
+	term.serve(conn, logger, open.timeout)
 
 	return nil
 }
@@ -433,7 +430,7 @@ func (r *terminals) remove(uid string) {
 	delete(r.byUID, uid)
 }
 
-func (r *terminals) get(uid string) (*terminal, bool) { //nolint:unparam // only tests call it until the resume endpoint looks terminals up by the UID the browser sends
+func (r *terminals) get(uid string) (*terminal, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -442,13 +439,38 @@ func (r *terminals) get(uid string) (*terminal, bool) { //nolint:unparam // only
 	return t, ok
 }
 
+func (r *terminals) resume(uid string, conn *Conn, offset int64, dim Dimensions, logger *log.Entry) error {
+	term, ok := r.get(uid)
+	if !ok || !term.attach(conn, offset, dim) {
+		return ErrTerminalNotFound
+	}
+
+	term.serve(conn, logger, r.timeout)
+
+	return nil
+}
+
+type owner struct {
+	userID   string
+	tenantID string
+}
+
+func (o owner) resumable() bool {
+	return o.userID != ""
+}
+
+func (o owner) is(caller identity.Identity) bool {
+	return o.resumable() && caller.ID == o.userID && caller.TenantID == o.tenantID
+}
+
 type terminal struct {
 	client  *ssh.Client
 	session *ssh.Session
 	stdin   io.Writer
+	owner   owner
 
 	writes sync.Mutex
-	conn   *Conn
+	conn   atomic.Pointer[Conn]
 	output *outputLog
 	expiry *time.Timer
 
@@ -462,9 +484,72 @@ func (t *terminal) write(data []byte) {
 
 	t.output.write(data)
 
-	if t.conn != nil {
-		t.conn.WriteBinary(data) //nolint:errcheck // a socket that fails a write has dropped, and reading from it is what detaches it
+	if conn := t.conn.Load(); conn != nil {
+		conn.WriteBinary(data) //nolint:errcheck // a socket that fails a write has dropped, and reading from it is what detaches it
 	}
+}
+
+func (t *terminal) serve(conn *Conn, logger *log.Entry, timeout time.Duration) {
+	dropped := t.relayInput(conn, logger)
+
+	if t.conn.Load() != conn {
+		return
+	}
+
+	if !dropped || !t.owner.resumable() {
+		conn.Close()      //nolint:errcheck // closing fails a write stalled on the browser, which would keep the relays from ending
+		t.session.Close() //nolint:errcheck // closing is what ends Wait; an error means the shell already ended
+		<-t.done
+
+		return
+	}
+
+	t.detach(conn, timeout)
+}
+
+var replaced = &Message{Kind: messageKindError, Data: ErrTerminalReplaced.Error()}
+
+func (t *terminal) attach(conn *Conn, offset int64, dim Dimensions) bool {
+	if stale := t.conn.Swap(nil); stale != nil {
+		stale.CloseWith(replaced) //nolint:errcheck // the browser is replaced; closing fails a write stalled on it, which holds writes
+	}
+
+	if !t.replay(conn, offset) {
+		return false
+	}
+
+	t.session.WindowChange(int(dim.Rows), int(dim.Cols)) //nolint:errcheck // a size the shell refused leaves the old one, which the browser's next resize replaces
+
+	return true
+}
+
+func (t *terminal) replay(conn *Conn, offset int64) bool {
+	t.writes.Lock()
+	defer t.writes.Unlock()
+
+	select {
+	case <-t.done:
+		return false
+	default:
+	}
+
+	if t.expiry != nil {
+		t.expiry.Stop()
+	}
+
+	missed := t.output.since(offset)
+
+	conn.WriteMessage(&Message{Kind: messageKindOffset, Data: strconv.FormatInt(t.output.written-int64(len(missed)), 10)}) //nolint:errcheck // a browser that fails the replay has dropped again, and reading from it is what detaches it
+
+	if len(missed) > 0 {
+		conn.WriteBinary(missed) //nolint:errcheck // a browser that fails the replay has dropped again, and reading from it is what detaches it
+	}
+
+	if stale := t.conn.Swap(conn); stale != nil {
+		stale.CloseWith(replaced) //nolint:errcheck // another resume attached between the swap and the lock, and the last browser to attach wins
+	}
+
+	return true
 }
 
 func (t *terminal) detach(conn *Conn, timeout time.Duration) {
@@ -479,7 +564,10 @@ func (t *terminal) detach(conn *Conn, timeout time.Duration) {
 	default:
 	}
 
-	t.conn = nil
+	if !t.conn.CompareAndSwap(conn, nil) {
+		return
+	}
+
 	t.expiry = time.AfterFunc(timeout, func() {
 		t.session.Close() //nolint:errcheck // closing is what ends Wait; an error means the shell already ended
 	})
@@ -496,8 +584,8 @@ func (t *terminal) end() {
 		t.expiry.Stop()
 	}
 
-	if t.conn != nil {
-		t.conn.Close() //nolint:errcheck // the shell is over, and closing the socket is how its browser learns it
+	if conn := t.conn.Load(); conn != nil {
+		conn.Close() //nolint:errcheck // the shell is over, and closing the socket is how its browser learns it
 	}
 }
 
@@ -527,7 +615,7 @@ func (l *outputLog) since(offset int64) []byte {
 	return l.kept[start:len(l.kept):len(l.kept)]
 }
 
-func startTerminal(client *ssh.Client, session *ssh.Session, conn *Conn, dim Dimensions, logger *log.Entry) (*terminal, error) {
+func startTerminal(client *ssh.Client, session *ssh.Session, by owner, conn *Conn, dim Dimensions, logger *log.Entry) (*terminal, error) {
 	stdin, err := session.StdinPipe()
 	if err != nil {
 		logger.WithError(err).Debug("failed to create the stdin pipe")
@@ -569,13 +657,14 @@ func startTerminal(client *ssh.Client, session *ssh.Session, conn *Conn, dim Dim
 		client:  client,
 		session: session,
 		stdin:   stdin,
-		conn:    conn,
+		owner:   by,
 		output:  &outputLog{size: recentOutputSize},
 		done:    make(chan struct{}),
 	}
+	term.conn.Store(conn)
 
-	term.relays.Go(func() { term.relayOutput(stdout) }) //nolint:errcheck // a relay's error means the shell's output ended, so there is nothing left to send
-	term.relays.Go(func() { term.relayOutput(stderr) }) //nolint:errcheck // a relay's error means the shell's output ended, so there is nothing left to send
+	term.relays.Go(func() { term.relayOutput(stdout) })
+	term.relays.Go(func() { term.relayOutput(stderr) })
 
 	return term, nil
 }
@@ -629,14 +718,14 @@ func (t *terminal) relayInput(conn *Conn, logger *log.Entry) (dropped bool) {
 	}
 }
 
-func (t *terminal) relayOutput(rd io.Reader) error {
+func (t *terminal) relayOutput(rd io.Reader) {
 	var buf [32 * 1024]byte
 	var start, end, buflen int
 
 	for {
 		nr, err := rd.Read(buf[start:])
 		if err != nil {
-			return err
+			return
 		}
 
 		if nr == 0 {

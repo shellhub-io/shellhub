@@ -30,9 +30,26 @@ type Credentials struct {
 	PublicKey string `json:"public_key"`
 	// UserID is the ShellHub account driving the web terminal, taken from the
 	// identity authentication resolved for the request (never from the request
-	// body). It is the identity used in a new namespace, where
-	// no device credential is presented; empty in a legacy namespace.
+	// body), and empty when that identity is an API key. A new namespace logs in
+	// to the device as this account, where no device credential is presented, and
+	// only this account can resume the terminal, when Resumable is set.
 	UserID string `json:"-"`
+	// TenantID is the namespace the account opened the web terminal from, taken from the same
+	// identity. Only that account, in that namespace, can resume the terminal, when Resumable is
+	// set.
+	TenantID string `json:"-"`
+	// Resumable asks the bridge to keep the terminal for five minutes after its socket drops, so
+	// the account that opened it can resume it. Without it, or through an API key, a dropped
+	// socket ends the shell.
+	Resumable bool `json:"resumable"`
+}
+
+func (c *Credentials) owner() owner {
+	if !c.Resumable {
+		return owner{}
+	}
+
+	return owner{userID: c.UserID, tenantID: c.TenantID}
 }
 
 func (c *Credentials) encryptPassword(key *rsa.PrivateKey) error {

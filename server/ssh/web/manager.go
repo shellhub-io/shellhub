@@ -5,33 +5,35 @@ import (
 	"time"
 )
 
-type manager struct {
-	ttl         time.Duration
-	credentials *sync.Map
+type manager[T any] struct {
+	ttl    time.Duration
+	tokens *sync.Map
 }
 
-func newManager(ttl time.Duration) *manager {
-	return &manager{
-		ttl:         ttl,
-		credentials: new(sync.Map),
+func newManager[T any](ttl time.Duration) *manager[T] {
+	return &manager[T]{
+		ttl:    ttl,
+		tokens: new(sync.Map),
 	}
 }
 
-func (m *manager) save(id string, data *Credentials) {
-	m.credentials.Store(id, data)
+func (m *manager[T]) save(id string, data T) {
+	m.tokens.Store(id, data)
 
 	go time.AfterFunc(m.ttl, func() {
-		m.credentials.Delete(id)
+		m.tokens.Delete(id)
 	})
 }
 
-func (m *manager) get(id string) (*Credentials, bool) {
-	l, ok := m.credentials.LoadAndDelete(id)
+func (m *manager[T]) get(id string) (T, bool) {
+	l, ok := m.tokens.LoadAndDelete(id)
 	if !ok {
-		return nil, false
+		var zero T
+
+		return zero, false
 	}
 
-	v, ok := l.(*Credentials)
+	v, ok := l.(T)
 
 	return v, ok
 }

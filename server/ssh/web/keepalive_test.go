@@ -107,6 +107,80 @@ func TestConnCloseGivesUpOnACloseFrameTheBrowserNeverReads(t *testing.T) {
 	})
 }
 
+func TestConnCloseWithSendsItsMessageAfterAWriteInFlight(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		conns := make(chan *Conn)
+		released := make(chan struct{})
+
+		browser := dialTerminal(t, func(socket *websocket.Conn) {
+			conns <- NewConn(socket)
+			<-released
+		})
+
+		conn := <-conns
+
+		go conn.WriteBinary([]byte("output in flight")) //nolint:errcheck // the browser reads it below
+		synctest.Wait()
+
+		closed := make(chan error, 1)
+
+		go func() {
+			closed <- conn.CloseWith(&Message{Kind: messageKindError, Data: "last words"})
+		}()
+
+		<-conn.closed
+
+		var frames []capturedFrame
+
+		for {
+			var frame capturedFrame
+			if err := frameCapture.Receive(browser, &frame); err != nil {
+				break
+			}
+
+			frames = append(frames, frame)
+		}
+
+		require.Len(t, frames, 2, "the message did not follow the write in flight")
+		assert.Equal(t, "output in flight", string(frames[0].data))
+		assert.JSONEq(t, `{"kind":4,"data":"last words"}`, string(frames[1].data))
+		require.NoError(t, <-closed)
+
+		close(released)
+		browser.Close() //nolint:errcheck // the server already closed its end
+	})
+}
+
+func TestConnCloseWithGivesUpOnABrowserThatStoppedReading(t *testing.T) {
+	conns := make(chan *Conn)
+	released := make(chan struct{})
+
+	browser := dialTerminal(t, func(socket *websocket.Conn) {
+		conns <- NewConn(socket)
+		<-released
+	})
+
+	conn := <-conns
+
+	go conn.WriteBinary([]byte("output the browser never reads")) //nolint:errcheck // the close fails it
+
+	closed := make(chan error, 1)
+
+	go func() {
+		closed <- conn.CloseWith(&Message{Kind: messageKindError, Data: "last words"})
+	}()
+
+	select {
+	case err := <-closed:
+		require.Error(t, err, "the close frame reached a browser that stopped reading")
+	case <-time.After(2 * closeFrameTimeout):
+		t.Error("the close waited past its second on a browser that stopped reading")
+	}
+
+	close(released)
+	browser.Close() //nolint:errcheck // the server already closed its end
+}
+
 func openTerminal(t *testing.T, started func(*Conn)) (*websocket.Conn, <-chan string) {
 	t.Helper()
 

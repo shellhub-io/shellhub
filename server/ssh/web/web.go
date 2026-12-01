@@ -29,9 +29,26 @@ const (
 	// bridge learns the logged-in ShellHub account (used in a new namespace). It
 	// requires authorizer.DeviceConnect, and refuses a device outside the caller's
 	// namespace, since the role it checks is the one held there. In a legacy
-	// namespace it is the only permission check a browser terminal meets.
+	// namespace it is the only permission check a browser terminal meets. A body
+	// with resumable set asks the bridge to keep the terminal after its socket
+	// drops, for WebSessionResumeRoute. Without it, or from an API key, which no
+	// account could resume through, closing the socket ends the shell.
 	WebSessionRoute = "/ws/ssh/session"
+	// WebSessionResumeRoute mints a token that reattaches a browser to a web terminal kept
+	// after its socket dropped, and that WebsocketSSHBridgeRoute accepts once within 30 seconds.
+	// It is authenticated (401 without a credential) and requires authorizer.DeviceConnect (403
+	// from the guard). It answers 422 on a body that fails to bind (413 or 415 on an oversized or
+	// XML body); 400 on a body it cannot read, or one that names no session or a session longer
+	// than 128 characters; 404 with ErrTerminalNotFound for a terminal the bridge does not keep;
+	// 403 with ErrTerminalNotOwned unless the caller is the account that opened the terminal, in
+	// the namespace it opened it from; and 500 when the token cannot be created. Only a terminal
+	// an account opened with resumable set is kept. Any other ends when its socket closes and is
+	// not found here: one opened without it, and one opened through an API key, since no one
+	// could resume it.
+	WebSessionResumeRoute = "/ws/ssh/session/resume"
 )
+
+const tokenTTL = 30 * time.Second
 
 func exitLogLevel(err error) log.Level {
 	switch {
@@ -45,7 +62,9 @@ func exitLogLevel(err error) log.Level {
 		errors.Is(err, ErrBridgeCredentialsNotFound),
 		errors.Is(err, ErrWebSocketGetToken),
 		errors.Is(err, ErrWebSocketGetDimensions),
-		errors.Is(err, ErrWebSocketGetIP):
+		errors.Is(err, ErrWebSocketGetOffset),
+		errors.Is(err, ErrWebSocketGetIP),
+		errors.Is(err, ErrTerminalNotFound):
 		return log.WarnLevel
 	default:
 		return log.ErrorLevel
@@ -70,16 +89,28 @@ type Config struct {
 // A web session token opens one WebSocket. The upgrade spends it before checking the terminal size
 // and the client IP, so an open that fails on either cannot be retried with the same token.
 //
+// A resume token reattaches a browser to the terminal it names, and is spent the same way: the
+// upgrade spends it before reading the output offset and the terminal size, so an open that
+// fails with ErrWebSocketGetOffset or ErrWebSocketGetDimensions, or with ErrTerminalNotFound
+// because the terminal ended in between, cannot be retried with it. Either token expires 30
+// seconds after it is minted. Before replaying, a resumed browser receives the output offset the
+// replay starts from: its own offset when that falls within the last 100 KiB of output, and the
+// start of those 100 KiB when it does not, so the browser can count on from there.
+//
 // It fails when the SSH server's host key cannot be read, since without it the bridge has
 // nothing to pin its connection to.
 func NewSSHServerBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, service services.Service, handoff *webhandoff.Store, config *Config) error {
+	return mountBridge(router, authn, service, handoff, config, newTerminals(detachTimeout))
+}
+
+func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, service services.Service, handoff *webhandoff.Store, config *Config, open *terminals) error {
 	hostKey, err := readHostKey(config.HostKeyFile)
 	if err != nil {
 		return err
 	}
 
-	manager := newManager(30 * time.Second)
-	open := newTerminals(detachTimeout)
+	credentials := newManager[*Credentials](tokenTTL)
+	resumes := newManager[string](tokenTTL)
 
 	if authn != nil {
 		authn.AllowAnonymous(http.MethodGet, WebsocketSSHBridgeRoute)
@@ -115,6 +146,7 @@ func NewSSHServerBridge(router *echo.Echo, authn *routesmiddleware.Authenticator
 			caller, _ := identity.FromContext(req.Context())
 
 			request.UserID = caller.ID
+			request.TenantID = caller.TenantID
 
 			sc, err := services.BoundTo(caller.TenantID)
 			if err != nil {
@@ -149,12 +181,44 @@ func NewSSHServerBridge(router *echo.Echo, authn *routesmiddleware.Authenticator
 				return
 			}
 
-			manager.save(token.ID, &request)
+			credentials.save(token.ID, &request)
 
 			response(res, http.StatusOK, Success{Token: token.ID})
 		})),
 		routesmiddleware.RequiresAnyPermission(authorizer.DeviceConnect),
 	)
+
+	router.Add(http.MethodPost, WebSessionResumeRoute, func(c *echo.Context) error {
+		var request struct {
+			Session string `json:"session" validate:"required,max=128"`
+		}
+
+		if err := c.Bind(&request); err != nil {
+			return err
+		}
+
+		if err := c.Validate(&request); err != nil {
+			return err
+		}
+
+		term, ok := open.get(request.Session)
+		if !ok {
+			return echo.NewHTTPError(http.StatusNotFound, ErrTerminalNotFound.Error())
+		}
+
+		if caller, _ := identity.FromContext(c.Request().Context()); !term.owner.is(caller) {
+			return echo.NewHTTPError(http.StatusForbidden, ErrTerminalNotOwned.Error())
+		}
+
+		token, err := token.NewToken(config.Issuer)
+		if err != nil {
+			return err
+		}
+
+		resumes.save(token.ID, request.Session)
+
+		return c.JSON(http.StatusOK, map[string]string{"token": token.ID})
+	}, routesmiddleware.RequiresAnyPermission(authorizer.DeviceConnect))
 
 	router.Add(http.MethodGet, WebsocketSSHBridgeRoute, echo.WrapHandler(websocket.Handler(func(wsconn *websocket.Conn) {
 		conn := NewConn(wsconn)
@@ -183,7 +247,31 @@ func NewSSHServerBridge(router *echo.Echo, authn *routesmiddleware.Authenticator
 			return
 		}
 
-		creds, ok := manager.get(token)
+		if uid, ok := resumes.get(token); ok {
+			offset, err := getOffset(wsconn.Request())
+			if err != nil {
+				exit(ErrWebSocketGetOffset)
+
+				return
+			}
+
+			cols, rows, err := getDimensions(wsconn.Request())
+			if err != nil {
+				exit(ErrWebSocketGetDimensions)
+
+				return
+			}
+
+			go conn.KeepAlive()
+
+			if err := open.resume(uid, conn, offset, Dimensions{cols, rows}, log.WithField("session", uid)); err != nil {
+				exit(err)
+			}
+
+			return
+		}
+
+		creds, ok := credentials.get(token)
 		if !ok {
 			exit(ErrBridgeCredentialsNotFound)
 
