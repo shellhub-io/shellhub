@@ -184,21 +184,28 @@ export default function AcceptDeviceFlow({
     }
   }, [device?.tenant_id, authTenant, code, actionBranch, switchNamespace]);
 
+  const readyReplacedName = readyReplaced?.name ?? replacing;
+
   const handleAccept = async (device: DevicePreview) => {
     setActionError("");
     try {
       if (!device.uid) return;
       await acceptDevice.mutateAsync({
         path: { uid: device.uid },
-        ...(readyReplaced ? { body: { replace: true } } : {}),
+        ...(readyReplacedName ? { body: { replace: true } } : {}),
       });
       finish({
         kind: "success",
-        device: readyReplaced
-          ? { ...device, name: readyReplaced.name }
+        device: readyReplacedName
+          ? { ...device, name: readyReplacedName }
           : device,
       });
     } catch (err) {
+      const replaced = readyReplacedName ? "" : replacementToConfirm(err);
+      if (replaced) {
+        setReplacing(replaced);
+        return;
+      }
       setActionError(getAcceptErrorMessage(err, hasSubscription, canSubscribe));
     }
   };
@@ -519,25 +526,24 @@ export default function AcceptDeviceFlow({
             </div>
           </dl>
 
-          <ReplaceWarning
-            name={readyReplaced?.name ?? ""}
-            canRemove={canRemove}
-          />
+          <ReplaceWarning name={readyReplacedName} canRemove={canRemove} />
           <ActionError message={actionError || (readyBlockedMessage ?? "")} />
 
           <AuthActions
             primary={
               <Button
-                variant={readyReplaced ? "destructive" : "primary"}
+                variant={readyReplacedName ? "destructive" : "primary"}
                 size={buttonSize}
                 fullWidth
                 loading={acceptDevice.isPending}
-                disabled={readyAcceptBlocked || (!!readyReplaced && !canRemove)}
+                disabled={
+                  readyAcceptBlocked || (!!readyReplacedName && !canRemove)
+                }
                 icon={<CheckCircleIcon className="w-4 h-4" strokeWidth={2} />}
                 onClick={() => void handleAccept(branch.device)}
               >
-                {readyReplaced
-                  ? `Replace ${readyReplaced.name}`
+                {readyReplacedName
+                  ? `Replace ${readyReplacedName}`
                   : "Accept device"}
               </Button>
             }
@@ -658,7 +664,7 @@ function ReplaceWarning({
   return (
     <p className="text-sm text-accent-yellow mb-4" role="alert">
       <span className="font-mono">{name}</span> is offline in this namespace and
-      reports the same identity.{" "}
+      shares this device&apos;s identity or device key.{" "}
       {canRemove
         ? "Accepting replaces it. This device takes its name and session history, and ShellHub deletes its record."
         : "Accepting would replace it and delete its record, which only a member allowed to remove devices can do."}

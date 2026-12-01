@@ -20,7 +20,10 @@ import type {
   EntityBase,
   EntityOperation,
 } from "@/hooks/useActionDialog";
-import { getAcceptErrorMessage } from "@/utils/acceptErrors";
+import {
+  getAcceptErrorMessage,
+  replacementToConfirm,
+} from "@/utils/acceptErrors";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { isSubscriptionBlocked } from "@/utils/billing";
 import { capitalize } from "@/utils/string";
@@ -66,7 +69,9 @@ const OPERATION: Record<
  * except an accept that would replace an offline device or container with the same identity: that
  * one confirms the replacement as a danger, disabled without DeviceRemove. Every accept is held
  * while that lookup runs, refused once it fails, and refused while the device with the same
- * identity is online.
+ * identity is online. An accept the server refuses with a 409 naming a device to replace, which
+ * the lookup cannot find when the two share a device key rather than an identity, turns into the
+ * same confirmation for that device.
  */
 export default function ActionDialog({
   action,
@@ -92,6 +97,7 @@ export default function ActionDialog({
   const billingTitleId = useId();
   const [error, setError] = useState<string | null>(null);
   const [billingError, setBillingError] = useState<unknown>(null);
+  const [serverReplaced, setServerReplaced] = useState("");
 
   const { entity, operation } = action;
   const { replaced, acceptBlocked, blockedMessage } = useReplacedDevice(
@@ -104,7 +110,7 @@ export default function ActionDialog({
   const handleConfirm = async () => {
     setError(null);
     try {
-      await runAction(entity, operation, !!replaced);
+      await runAction(entity, operation, !!replaced || !!serverReplaced);
     } catch (err: unknown) {
       if (
         operation === "accept" &&
@@ -113,6 +119,15 @@ export default function ActionDialog({
         features().billing
       ) {
         setBillingError(err);
+        return;
+      }
+
+      const toConfirm =
+        operation === "accept" && !serverReplaced
+          ? replacementToConfirm(err)
+          : "";
+      if (toConfirm) {
+        setServerReplaced(toConfirm);
         return;
       }
 
@@ -184,8 +199,13 @@ export default function ActionDialog({
 
   const { variant, icon, outcome } = OPERATION[operation];
 
-  if (replaced) {
-    const replacedName = <ObjectName>{replaced.name}</ObjectName>;
+  const replacedName = replaced?.name ?? serverReplaced;
+
+  if (replacedName) {
+    const replacedObject = <ObjectName>{replacedName}</ObjectName>;
+    const reason = replaced
+      ? "reports the same identity"
+      : "shares its identity or device key";
 
     return (
       <ConfirmDialog
@@ -197,20 +217,19 @@ export default function ActionDialog({
         description={
           canRemove ? (
             <>
-              {replacedName} is offline and reports the same identity. Accepting
-              replaces it. <ObjectName>{entity.name}</ObjectName> takes its name
-              and session history, and ShellHub deletes the record of{" "}
-              {replacedName}.
+              {replacedObject} is offline and {reason}. Accepting replaces it.{" "}
+              <ObjectName>{entity.name}</ObjectName> takes its name and session
+              history, and ShellHub deletes the record of {replacedObject}.
             </>
           ) : (
             <>
-              {replacedName} is offline and reports the same identity. Accepting{" "}
+              {replacedObject} is offline and {reason}. Accepting{" "}
               <ObjectName>{entity.name}</ObjectName> would replace it and delete
               its record, which only a member allowed to remove devices can do.
             </>
           )
         }
-        confirmLabel={`Replace ${replaced.name}`}
+        confirmLabel={`Replace ${replacedName}`}
         confirmDisabled={!canRemove}
         variant="danger"
         errorMessage={error}
