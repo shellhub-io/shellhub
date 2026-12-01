@@ -127,6 +127,58 @@ describe("ActionDialog", () => {
       );
     }
 
+    function replaceRefusal(name: string): Error & SdkHttpError {
+      return Object.assign(makeSdkError(409), {
+        message:
+          "accepting the device replaces an offline device with the same identity and deletes its record",
+        fields: { replace: name },
+      });
+    }
+
+    it("asks to confirm the replacement the server names when the lookup found none", async () => {
+      const runAction = vi
+        .fn()
+        .mockRejectedValueOnce(replaceRefusal("field-box"))
+        .mockResolvedValueOnce(undefined);
+      const props = renderDialog({ runAction });
+
+      await clickOnceEnabled("Accept device");
+
+      expect(screen.getByRole("dialog")).toHaveTextContent(
+        /field-box is offline and shares its identity or device key/,
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Replace field-box" }),
+      );
+
+      expect(runAction).toHaveBeenLastCalledWith(
+        acceptAction.entity,
+        "accept",
+        true,
+      );
+      expect(props.onSuccess).toHaveBeenCalledWith("accept");
+    });
+
+    it("tells a member who cannot remove devices why the server refused a replacement it found", async () => {
+      useAuthStore.setState({ role: "operator" });
+      const runAction = vi.fn().mockRejectedValueOnce(
+        Object.assign(makeSdkError(403), {
+          message:
+            "accepting the device replaces an offline device with the same identity, which needs permission to remove devices",
+        }),
+      );
+      renderDialog({ runAction });
+
+      await clickOnceEnabled("Accept device");
+
+      expect(screen.getByRole("dialog")).toHaveTextContent(
+        /only a member allowed to remove devices/,
+      );
+      expect(
+        screen.queryByRole("button", { name: /^Replace/ }),
+      ).not.toBeInTheDocument();
+    });
+
     it("names the device it replaces before the confirmation", async () => {
       withSameIdentityDevice({ online: false });
       renderDialog();

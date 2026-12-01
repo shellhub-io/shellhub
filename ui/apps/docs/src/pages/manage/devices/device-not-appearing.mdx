@@ -112,6 +112,9 @@ is the reason.
 consequences:
 
 - **Same key and identity, new machine** → it is the same device to ShellHub.
+- **Same key, new MAC address**, as on a recreated VM with a new network interface → a **new**
+  device. Accepting it replaces the old entry when the old one is offline, because the two have
+  the same key.
 - **Key lost** — reflashed, container recreated, volume wiped — → a **new** device, with the old
   entry left behind. If the new device reports the same identity and the old one is offline,
   accepting it replaces the old entry instead. See [Replacing an offline
@@ -121,7 +124,8 @@ The second is by far the most common cause of a device list that does not match 
 key on persistent storage.
 
 If you are building images, be sure the key is *not* baked in — every unit flashed from an image
-containing a key claims the same identity. See
+containing a key claims the same identity, and accepting one unit can replace another that is
+offline. See
 [Yocto](/get-started/install/yocto) and [Buildroot](/get-started/install/buildroot).
 
 ## It appeared, then went offline

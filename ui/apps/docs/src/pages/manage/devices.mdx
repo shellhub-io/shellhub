@@ -62,13 +62,15 @@ that stays offline has a real cause — see
 
 The agent's **private key**, at `SHELLHUB_PRIVATE_KEY`, together with the identity it reports. The
 identity is the MAC address, or `SHELLHUB_PREFERRED_IDENTITY` when set. Not the hostname, not the
-IP. The identity also decides whether accepting a new device replaces an old one, covered in
-[Replacing an offline device](#replacing-an-offline-device).
+IP. The identity, and failing it the key, also decides whether accepting a new device replaces an
+old one, covered in [Replacing an offline device](#replacing-an-offline-device).
 
 The consequences are worth internalizing:
 
 - Rename the machine and it is the same device.
 - Move it to another network and it is the same device.
+- Keep the key and change the MAC address, as a recreated VM with a new network interface does, and
+  it is a **new** device. Accepting it replaces the old one, because the two have the same key.
 - Lose the key with a reflash, a recreated container or a wiped volume, and it is a **new**
   device. The old entry stays behind, unless the new device reports the same identity and accepting it
   replaces the old one, as described below.
@@ -81,10 +83,16 @@ A device also reports an identity, which is its MAC address, or the value of
 `SHELLHUB_PREFERRED_IDENTITY` when the agent sets it. The server does not verify it.
 
 When a pending device is accepted and an accepted device in the namespace reports the same
-identity and is offline, the new device replaces the old one. It takes the old device's name and
-session history, and the server deletes the old entry with its tags and custom fields. This is how
+identity and is offline, the new device replaces the old one. When no device reports the same
+identity, an offline accepted device with the same device key is replaced the same way, as long as it
+is the only accepted device in the namespace with that key. That covers a machine that kept its key
+and came back with another MAC address. The new device takes the old
+device's name and session history, and the server deletes the old entry with its tags and custom fields. This is how
 a reflashed machine keeps its name and history. It also means a device that claims another device's
 identity takes over its name, and `ssh user@namespace.name` reaches the new machine from then on.
+A device that reports another device's key takes over its name the same way, but an SSH session to
+it fails, because the server checks the session against the key and only the real holder has the
+private half.
 
 Who can make that happen:
 
@@ -95,7 +103,7 @@ Who can make that happen:
 - **A provisioning key** replaces by default. Turn off **Replace offline devices** on a key you do
   not trust with that, and its devices wait in **Pending** instead.
 - **An old device that is connected** is never replaced. The accept is refused until its agent
-  stops.
+  stops. That holds whether it matched by identity or by device key.
 
 The device's page shows the device it replaced and when. The provisioning key's history lists every
 replacement as an entry of its own, and keeps it after the old entry is gone.

@@ -29,6 +29,27 @@ import AcceptDevice from "../AcceptDevice";
 import AcceptDeviceFlow from "@/components/devices/AcceptDeviceFlow";
 import { clickOnceEnabled, noReplacedDevice } from "@/tests/replacement";
 
+function replaceUnconfirmed(name: string) {
+  return HttpResponse.json(
+    {
+      message:
+        "accepting the device replaces an offline device with the same identity and deletes its record",
+      fields: { replace: name },
+    },
+    { status: 409 },
+  );
+}
+
+function replaceForbidden() {
+  return HttpResponse.json(
+    {
+      message:
+        "accepting the device replaces an offline device with the same identity, which needs permission to remove devices",
+    },
+    { status: 403 },
+  );
+}
+
 function mockDevice(overrides = {}) {
   return {
     kind: "device",
@@ -215,6 +236,47 @@ describe("AcceptDeviceFlow standalone", () => {
     expect(body).toEqual({ replace: true });
     expect(screen.getByText("field-box")).toBeInTheDocument();
     expect(screen.queryByText("dev1")).not.toBeInTheDocument();
+  });
+
+  it("asks to confirm the replacement the server names when the lookup found none", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch("*/api/devices/:uid/accept", async ({ request }) => {
+        const text = await request.text();
+        bodies.push(text ? (JSON.parse(text) as unknown) : undefined);
+        if (bodies.length === 1) return replaceUnconfirmed("field-box");
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderFlow();
+
+    await clickOnceEnabled(/accept device/i);
+
+    expect(
+      await screen.findByText(/is offline in this namespace/i),
+    ).toHaveTextContent("field-box");
+    await clickOnceEnabled("Replace field-box");
+
+    await screen.findByRole("heading", { name: /device accepted/i });
+    expect(bodies).toEqual([undefined, { replace: true }]);
+    expect(screen.getByText("field-box")).toBeInTheDocument();
+  });
+
+  it("tells a member who cannot remove devices why the server refused a replacement it found", async () => {
+    useAuthStore.setState({ role: "operator" });
+    server.use(
+      http.patch("*/api/devices/:uid/accept", () => replaceForbidden()),
+    );
+    renderFlow();
+
+    await clickOnceEnabled(/accept device/i);
+
+    expect(
+      await screen.findByText(/only a member allowed to remove devices/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Replace/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("does not offer a replacement to a member who cannot remove devices", async () => {
@@ -500,11 +562,7 @@ describe("AcceptDeviceFlow standalone", () => {
       http.post("*/api/devices/pairing/:code/accept", async ({ request }) => {
         const body = await request.json();
         bodies.push(body);
-        if (bodies.length === 1)
-          return HttpResponse.json(
-            { message: "replaces", fields: { replace: "field-box" } },
-            { status: 409 },
-          );
+        if (bodies.length === 1) return replaceUnconfirmed("field-box");
         return HttpResponse.json(mockPairingAccepted({ owner_id: "user-1" }));
       }),
     );
@@ -532,13 +590,7 @@ describe("AcceptDeviceFlow standalone", () => {
     server.use(
       http.post("*/api/devices/pairing/:code/accept", () => {
         attempts += 1;
-        return HttpResponse.json(
-          {
-            message:
-              "accepting the device replaces an offline device with the same identity, which needs permission to remove devices",
-          },
-          { status: 403 },
-        );
+        return replaceForbidden();
       }),
     );
     setResolveCode(mockDevice({ kind: "pairing", tenant_id: null }));

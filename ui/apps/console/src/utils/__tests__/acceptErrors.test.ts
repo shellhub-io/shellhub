@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { setEdition } from "@/tests/edition";
-import { getAcceptErrorMessage } from "../acceptErrors";
+import { getAcceptErrorMessage, replacementToConfirm } from "../acceptErrors";
+
+const REPLACE_UNCONFIRMED =
+  "accepting the device replaces an offline device with the same identity and deletes its record";
 
 const msg = (
   err: unknown,
@@ -63,7 +66,9 @@ describe("getAcceptErrorMessage", () => {
           message:
             "accepting the device replaces an offline device with the same identity, which needs permission to remove devices",
         }),
-      ).toMatch(/replaces an offline device.*allowed to remove devices/i);
+      ).toMatch(
+        /replaces an offline device with the same identity or device key.*allowed to remove devices/i,
+      );
     });
 
     it("keeps the permission copy for any other 403 message", () => {
@@ -77,21 +82,48 @@ describe("getAcceptErrorMessage", () => {
     });
 
     it("tells the user to stop the connected agent when the conflict is the MAC address", () => {
-      const result = msg({ status: 409, fields: { "identity.mac": "duplicated" } });
+      const result = msg({
+        status: 409,
+        fields: { "identity.mac": "duplicated" },
+      });
 
       expect(result).toMatch(/same MAC address is connected/i);
       expect(result).not.toMatch(/rename/i);
     });
 
+    it("tells the user to stop the connected agent when the conflict is the device key", () => {
+      const result = msg({ status: 409, fields: { public_key: "duplicated" } });
+
+      expect(result).toMatch(/same device key is connected/i);
+      expect(result).not.toMatch(/rename/i);
+    });
+
     it("names the device an unconfirmed replacement would replace", () => {
-      const result = msg({ status: 409, fields: { replace: "field-box" } });
+      const result = msg({
+        status: 409,
+        message: REPLACE_UNCONFIRMED,
+        fields: { replace: "field-box" },
+      });
 
       expect(result).toMatch(/replaces field-box/);
       expect(result).not.toMatch(/rename/i);
     });
 
+    it("asks to rename a device named replace whose name is taken", () => {
+      const duplicatedName = {
+        status: 409,
+        message: "device duplicated",
+        fields: { replace: "duplicated" },
+      };
+
+      expect(msg(duplicatedName)).toMatch(/rename/i);
+      expect(replacementToConfirm(duplicatedName)).toBe("");
+    });
+
     it("still asks to rename when the duplicated name happens to be mac", () => {
-      expect(msg({ status: 409, fields: { mac: "duplicated" } })).toMatch(/rename/i);
+      expect(msg({ status: 409, fields: { mac: "duplicated" } })).toMatch(
+        /rename/i,
+      );
     });
   });
 
