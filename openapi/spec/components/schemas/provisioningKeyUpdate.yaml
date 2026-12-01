@@ -21,12 +21,16 @@ properties:
     example: https://enroll.example.com/hook
   webhook_secret:
     type: string
+    maxLength: 256
     description: Update the webhook signing secret. Write-only; never returned.
     example: s3cr3t
   allowed_identities:
     type: array
+    maxItems: 10000
     items:
       type: string
+      minLength: 1
+      maxLength: 64
     description: Replace the allowlist, matched against the identity the agent claims.
     example:
       - 'aa:bb:cc:dd:ee:ff'

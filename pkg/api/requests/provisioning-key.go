@@ -32,13 +32,14 @@ func (o *OptionalInt) UnmarshalJSON(data []byte) error {
 type CreateProvisioningKey struct {
 	TenantID string `identity:"tenant" json:"-"`
 	Name     string `json:"name" validate:"required,api-key_name"`
-	// Mode is the enrollment policy. Omitted defaults to "automatic". Mode-specific fields
-	// (WebhookURL/WebhookSecret, AllowedIdentities) are validated in the service.
+	// Mode is the enrollment policy. Omitted defaults to "automatic". WebhookSecret and
+	// AllowedIdentities are bounded here; which mode-specific fields a mode requires is validated in
+	// the service.
 	Mode string `json:"mode" validate:"omitempty,oneof=automatic manual webhook allowlist"`
 	// WebhookURL and WebhookSecret configure the webhook mode; AllowedIdentities configures the allowlist mode.
 	WebhookURL        string   `json:"webhook_url" validate:"omitempty,url"`
-	WebhookSecret     string   `json:"webhook_secret"`
-	AllowedIdentities []string `json:"allowed_identities" validate:"omitempty,dive,required"`
+	WebhookSecret     string   `json:"webhook_secret" validate:"omitempty,max=256"`
+	AllowedIdentities []string `json:"allowed_identities" validate:"omitempty,max=10000,dive,required,max=64"`
 	// WebhookTimeout (seconds, max 15) is the synchronous request timeout; WebhookCallbackTTL (seconds,
 	// max 24h) is the deferred-decision token's validity. 0/omitted uses the server default.
 	WebhookTimeout     int `json:"webhook_timeout" validate:"omitempty,min=0,max=15"`
@@ -82,8 +83,8 @@ type UpdateProvisioningKey struct {
 	// WebhookURL/WebhookSecret update the webhook config; nil leaves each unchanged. AllowedIdentities
 	// replaces the allowlist when non-nil.
 	WebhookURL        *string  `json:"webhook_url" validate:"omitempty,url"`
-	WebhookSecret     *string  `json:"webhook_secret"`
-	AllowedIdentities []string `json:"allowed_identities" validate:"omitempty,dive,required"`
+	WebhookSecret     *string  `json:"webhook_secret" validate:"omitempty,max=256"`
+	AllowedIdentities []string `json:"allowed_identities" validate:"omitempty,max=10000,dive,required,max=64"`
 	// WebhookTimeout/WebhookCallbackTTL update the webhook tuning; nil leaves each unchanged.
 	WebhookTimeout     *int `json:"webhook_timeout" validate:"omitempty,min=0,max=15"`
 	WebhookCallbackTTL *int `json:"webhook_callback_ttl" validate:"omitempty,min=0,max=86400"`
