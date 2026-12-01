@@ -1,10 +1,14 @@
-import { useEffect, useEffectEvent, useRef, useCallback, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Buffer } from "buffer";
-import { createWebSshSession, type CreateWebSshSessionData } from "@/client";
+import {
+  createWebSshSession,
+  resumeWebSshSession,
+  type CreateWebSshSessionData,
+} from "@/client";
 import { generateSignature } from "@/utils/sshKeys";
 import type { TerminalSession } from "@/stores/terminalStore";
 import { useTerminalStore } from "@/stores/terminalStore";
@@ -24,6 +28,8 @@ import {
   HTTP_CONNECT_ERROR,
   WS_CLOSE_ERROR,
   WS_NETWORK_ERROR,
+  RECONNECT_FAILED_ERROR,
+  CREDENTIALS_NOT_FOUND,
   WS_REAUTH_CANCELLED,
   parseMessage,
   resolveError,
@@ -33,6 +39,12 @@ import { cn } from "@shellhub/design-system/cn";
 import { attempt } from "@/utils/failure";
 
 const FIT_SETTLE_MS = 100;
+const RESUME_DEADLINE_MS = 6 * 60_000;
+const MAX_RECONNECT_DELAY_MS = 30_000;
+
+function nextReconnectDelay(delay: number) {
+  return Math.min(Math.max(delay * 2, 1000), MAX_RECONNECT_DELAY_MS);
+}
 
 interface TerminalInstanceProps {
   session: TerminalSession;
@@ -70,6 +82,9 @@ export default function TerminalInstance({
   const recorderRef = useRef<OpfsCastRecorder | null>(null);
   const [error, setError] = useState<TerminalError | null>(null);
   const [approvalCode, setApprovalCode] = useState<string | null>(null);
+  const [reconnecting, setReconnecting] = useState<
+    null | "retrying" | "otherNamespace"
+  >(null);
 
   const { theme, fontFamilyWithFallback, fontSize } = useTerminalThemeStore();
 
@@ -84,17 +99,17 @@ export default function TerminalInstance({
   const { namespace } = useNamespace(session.tenant ?? activeTenant ?? "");
   const isNewNamespace = !isLegacyNamespace(namespace);
 
-  const updateStatus = useCallback(
-    (s: "connecting" | "connected" | "disconnected") => {
-      useTerminalStore.getState().setConnectionStatus(session.id, s);
-    },
-    [session.id],
-  );
+  const updateStatus = (s: "connecting" | "connected" | "disconnected") => {
+    useTerminalStore.getState().setConnectionStatus(session.id, s);
+  };
 
   useEffect(() => {
     let cancelled = false;
+    let ended = false;
     let lastError = false;
     let sessionUid: string | undefined;
+    let receivedBytes = 0;
+    let recorderRequested = false;
     const {
       theme: initTheme,
       fontFamilyWithFallback: initFont,
@@ -110,6 +125,8 @@ export default function TerminalInstance({
     }
 
     function endTerminal(reason: TerminalError | null) {
+      ended = true;
+      setReconnecting(null);
       updateStatus("disconnected");
       if (reason) setError(reason);
       void finalizeRecording();
@@ -118,7 +135,11 @@ export default function TerminalInstance({
     async function connect() {
       updateStatus("connecting");
 
-      const shared = { device: session.deviceUid, username: session.username };
+      const shared = {
+        device: session.deviceUid,
+        username: session.username,
+        resumable: true,
+      };
       const body: CreateWebSshSessionData["body"] = session.fingerprint
         ? {
             ...shared,
@@ -182,12 +203,9 @@ export default function TerminalInstance({
       fitAddon.fit();
       const { cols, rows } = term;
 
-      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${proto}//${window.location.host}/ws/ssh?token=${token}&cols=${cols}&rows=${rows}`;
-      const ws = new WebSocket(wsUrl);
-      ws.binaryType = "arraybuffer";
-      wsRef.current = ws;
       resizeRegisteredRef.current = false;
+      let reconnectDelay = 0;
+      let giveUpAt = 0;
 
       const recordingDecoder = new TextDecoder("utf-8");
 
@@ -195,144 +213,201 @@ export default function TerminalInstance({
       let keyPassphrase: string | undefined = session.passphrase;
       const browserKey = session.browserKey;
 
+      const sendWhenOpen = (message: object) => {
+        const ws = wsRef.current;
+        if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+      };
+
       const registerResizeHandler = () => {
         if (resizeRegisteredRef.current) return;
         resizeRegisteredRef.current = true;
 
         term.onResize(({ cols, rows }) => {
-          if (ws.readyState === WebSocket.OPEN) {
-            ws.send(
-              JSON.stringify({ kind: WS_KIND.RESIZE, data: { cols, rows } }),
-            );
-          }
+          sendWhenOpen({ kind: WS_KIND.RESIZE, data: { cols, rows } });
           recorderRef.current?.recordResize(cols, rows);
         });
       };
 
-      ws.onopen = async () => {
-        if (cancelled) return;
-        updateStatus("connected");
+      async function startRecording() {
+        if (!session.record || recorderRequested) return;
+        recorderRequested = true;
+        try {
+          const recorder = await OpfsCastRecorder.create(
+            session.deviceName,
+            session.deviceUid,
+            session.username,
+          );
+          if (cancelled || ended) {
+            await recorder.discard();
+            return;
+          }
+          recorderRef.current = recorder;
+          if (sessionUid) {
+            recorder.setSessionUid(sessionUid);
+          }
+          recorder.start(cols, rows);
+        } catch (err) {
+          console.error("session recording: could not start", err);
+        }
+      }
 
-        if (session.record) {
+      async function reconnect(uid: string) {
+        setReconnecting((shown) => shown ?? "retrying");
+        updateStatus("connecting");
+        giveUpAt ||= Date.now() + RESUME_DEADLINE_MS;
+        for (;;) {
+          await new Promise((resolve) => setTimeout(resolve, reconnectDelay));
+          reconnectDelay = nextReconnectDelay(reconnectDelay);
+          if (cancelled) return;
+          if (Date.now() >= giveUpAt) {
+            endTerminal(RECONNECT_FAILED_ERROR);
+            return;
+          }
           try {
-            const recorder = await OpfsCastRecorder.create(
-              session.deviceName,
-              session.deviceUid,
-              session.username,
-            );
-            if (cancelled) {
-              await recorder.discard();
+            const { data } = await resumeWebSshSession({
+              body: { session: uid },
+              throwOnError: true,
+            });
+            if (cancelled) return;
+            openSocket(data.token, true);
+            return;
+          } catch (err) {
+            if (cancelled) return;
+            const status = isSdkError(err) ? err.status : undefined;
+            if (status === 404 || status === 401) {
+              endTerminal(WS_CLOSE_ERROR);
               return;
             }
-            recorderRef.current = recorder;
-            if (sessionUid) {
-              recorder.setSessionUid(sessionUid);
-            }
-            recorder.start(cols, rows);
-          } catch (err) {
-            console.error("session recording: could not start", err);
+            setReconnecting(status === 403 ? "otherNamespace" : "retrying");
           }
         }
-      };
+      }
 
-      ws.onmessage = (event) => {
-        if (cancelled) return;
-        if (typeof event.data !== "string") {
-          const bytes = new Uint8Array(event.data as ArrayBuffer);
-          term.write(bytes);
-          const decoded = recordingDecoder.decode(bytes, { stream: true });
-          recorderRef.current?.recordOutput(decoded);
-          registerResizeHandler();
-          return;
-        }
+      function openSocket(token: string, resuming: boolean) {
+        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const ws = new WebSocket(
+          `${proto}//${window.location.host}/ws/ssh?token=${token}&offset=${receivedBytes}&cols=${term.cols}&rows=${term.rows}`,
+        );
+        ws.binaryType = "arraybuffer";
+        wsRef.current = ws;
+        let socketFailed = false;
 
-        void (async () => {
-          const textData = String(event.data as unknown);
-          const msg = parseMessage(textData);
-          if (!msg) {
-            if (!lastError) term.write(textData);
+        const markConnected = () => {
+          reconnectDelay = 0;
+          giveUpAt = 0;
+          setReconnecting(null);
+          updateStatus("connected");
+        };
+
+        ws.onopen = async () => {
+          if (cancelled || resuming) return;
+          markConnected();
+          await startRecording();
+        };
+
+        ws.onmessage = (event) => {
+          if (cancelled) return;
+          if (typeof event.data !== "string") {
+            const bytes = new Uint8Array(event.data as ArrayBuffer);
+            receivedBytes += bytes.byteLength;
+            term.write(bytes);
+            const decoded = recordingDecoder.decode(bytes, { stream: true });
+            recorderRef.current?.recordOutput(decoded);
+            registerResizeHandler();
             return;
           }
 
-          switch (msg.kind) {
-            case WS_KIND.SIGNATURE: {
-              if (!browserKey && !keyMaterial) return;
-              const challengeBuffer = Buffer.from(msg.data, "base64");
-              try {
-                let signature: string;
-                if (browserKey) {
-                  const sig = await crypto.subtle.sign(
-                    { name: "Ed25519" },
-                    browserKey,
-                    challengeBuffer,
+          void (async () => {
+            const textData = String(event.data as unknown);
+            const msg = parseMessage(textData);
+            if (!msg) {
+              if (!lastError) term.write(textData);
+              return;
+            }
+
+            switch (msg.kind) {
+              case WS_KIND.SIGNATURE: {
+                if (!browserKey && !keyMaterial) return;
+                const challengeBuffer = Buffer.from(msg.data, "base64");
+                try {
+                  let signature: string;
+                  if (browserKey) {
+                    const sig = await crypto.subtle.sign(
+                      { name: "Ed25519" },
+                      browserKey,
+                      challengeBuffer,
+                    );
+                    signature = Buffer.from(sig).toString("base64");
+                  } else {
+                    signature = generateSignature(
+                      keyMaterial as string,
+                      challengeBuffer,
+                      keyPassphrase,
+                    );
+                  }
+                  ws.send(
+                    JSON.stringify({ kind: WS_KIND.SIGNATURE, data: signature }),
                   );
-                  signature = Buffer.from(sig).toString("base64");
-                } else {
-                  signature = generateSignature(
-                    keyMaterial as string,
-                    challengeBuffer,
-                    keyPassphrase,
+                } catch {
+                  term.write(
+                    "\r\n\x1b[1;31mFailed to sign authentication challenge.\x1b[0m\r\n",
                   );
+                  keyMaterial = undefined;
+                  keyPassphrase = undefined;
+                  useTerminalStore.getState().clearSensitiveData(session.id);
+                  ws.close();
+                  return;
                 }
-                ws.send(
-                  JSON.stringify({ kind: WS_KIND.SIGNATURE, data: signature }),
-                );
-              } catch {
-                term.write(
-                  "\r\n\x1b[1;31mFailed to sign authentication challenge.\x1b[0m\r\n",
-                );
                 keyMaterial = undefined;
                 keyPassphrase = undefined;
                 useTerminalStore.getState().clearSensitiveData(session.id);
-                ws.close();
-                return;
+                registerResizeHandler();
+                break;
               }
-              keyMaterial = undefined;
-              keyPassphrase = undefined;
-              useTerminalStore.getState().clearSensitiveData(session.id);
-              registerResizeHandler();
-              break;
+              case WS_KIND.ERROR: {
+                if (resuming && msg.data === CREDENTIALS_NOT_FOUND) break;
+                lastError = true;
+                endTerminal(
+                  resolveError(msg.data, session.deviceUid, isNewNamespace),
+                );
+                break;
+              }
+              case WS_KIND.OFFSET: {
+                receivedBytes = Number(msg.data);
+                markConnected();
+                break;
+              }
+              case WS_KIND.SESSION: {
+                sessionUid = msg.data;
+                recorderRef.current?.setSessionUid(msg.data);
+                break;
+              }
+              case WS_KIND.REAUTH: {
+                setApprovalCode(msg.data);
+                break;
+              }
+              default:
+                break;
             }
-            case WS_KIND.ERROR: {
-              lastError = true;
-              endTerminal(
-                resolveError(msg.data, session.deviceUid, isNewNamespace),
-              );
-              break;
-            }
-            case WS_KIND.SESSION: {
-              sessionUid = msg.data;
-              recorderRef.current?.setSessionUid(msg.data);
-              break;
-            }
-            case WS_KIND.REAUTH: {
-              setApprovalCode(msg.data);
-              break;
-            }
-            default:
-              break;
-          }
-        })();
-      };
+          })();
+        };
 
-      ws.onclose = () => {
-        if (cancelled) return;
-        endTerminal(lastError ? null : WS_CLOSE_ERROR);
-      };
+        ws.onclose = () => {
+          if (cancelled) return;
+          if (lastError) endTerminal(null);
+          else if (sessionUid) void reconnect(sessionUid);
+          else endTerminal(socketFailed ? WS_NETWORK_ERROR : WS_CLOSE_ERROR);
+        };
 
-      ws.onerror = () => {
-        if (cancelled) return;
-        lastError = true;
-        updateStatus("disconnected");
-        setError(WS_NETWORK_ERROR);
-      };
+        ws.onerror = () => {
+          socketFailed = true;
+        };
+      }
+
+      openSocket(token, false);
 
       term.onData((data) => {
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.send(
-            JSON.stringify({ kind: WS_KIND.INPUT, data: data.slice(0, 4096) }),
-          );
-        }
+        sendWhenOpen({ kind: WS_KIND.INPUT, data: data.slice(0, 4096) });
       });
 
       const observer = new ResizeObserver(fitWhenSettled);
@@ -419,6 +494,16 @@ export default function TerminalInstance({
     <div className="relative flex-1 flex flex-col overflow-hidden">
       {error !== null && (
         <TerminalErrorBanner error={error} sessionId={session.id} />
+      )}
+      {reconnecting && (
+        <div
+          role="status"
+          className="absolute top-2 left-1/2 -translate-x-1/2 z-10 px-2 py-0.5 rounded-md bg-black/40 backdrop-blur-sm pointer-events-none select-none text-2xs font-semibold tracking-wide text-accent-yellow"
+        >
+          Reconnecting…
+          {reconnecting === "otherNamespace" &&
+            " Switch back to this device's namespace to resume."}
+        </div>
       )}
       {session.record && session.connectionStatus === "connected" && (
         <div className="absolute top-2 right-3 z-10 flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/40 backdrop-blur-sm pointer-events-none select-none">

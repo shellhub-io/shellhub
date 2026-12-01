@@ -20,6 +20,13 @@ export interface TerminalError {
   links: Array<{ label: string; to: string }>;
 }
 
+/**
+ * The error the bridge sends when it no longer holds the token a socket opened with: the token
+ * expired before the socket opened, or was already spent. On a first socket the session never
+ * started; on a resumed one the terminal may still be kept, so a new resume can reach it.
+ */
+export const CREDENTIALS_NOT_FOUND = "failed to find the credentials";
+
 const errorMap: Record<string, ErrorEntry> = {
   "failed to authenticate to device": {
     message: "The username or password is incorrect.",
@@ -65,7 +72,7 @@ const errorMap: Record<string, ErrorEntry> = {
       "The device may have too many open terminals. Close unused sessions and try again.",
     ],
   },
-  "failed to find the credentials": {
+  [CREDENTIALS_NOT_FOUND]: {
     message: "Your session credentials have expired.",
     reconnect: false,
     hints: [
@@ -125,6 +132,7 @@ export const WS_KIND = {
   REAUTH: 6,
   REAUTH_DONE: 7,
   CLOSE: 8,
+  OFFSET: 9,
 } as const;
 
 /**
@@ -177,6 +185,28 @@ export const WS_NETWORK_ERROR: TerminalError = {
   links: [],
 };
 
+const TERMINAL_REPLACED_ERROR: TerminalError = {
+  title: "Opened elsewhere",
+  message: "This terminal was opened in another tab or window.",
+  reconnect: true,
+  hints: [],
+  links: [],
+};
+
+/**
+ * The terminal could not be resumed before the server stopped keeping it. Retrying opens a
+ * new session, since the old one is gone.
+ */
+export const RECONNECT_FAILED_ERROR: TerminalError = {
+  title: "Connection lost",
+  message: "Could not reconnect to the terminal.",
+  reconnect: true,
+  hints: [
+    "Check your network connection and make sure the ShellHub server is running.",
+  ],
+  links: [],
+};
+
 /**
  * The device asked for a fresh re-authentication and the user dismissed it. Retrying is
  * offered, since it will prompt again.
@@ -219,6 +249,8 @@ export function parseMessage(
 }
 
 const APPROVAL_REFUSED_PREFIX = "the login approval was refused: ";
+const TERMINAL_NOT_FOUND = "failed to find the terminal";
+const TERMINAL_REPLACED = "the terminal was opened somewhere else";
 
 /**
  * Turns a server error string into the banner's contents. A new namespace changes the advice —
@@ -239,6 +271,9 @@ export function resolveError(
       links: [],
     };
   }
+
+  if (raw === TERMINAL_NOT_FOUND) return WS_CLOSE_ERROR;
+  if (raw === TERMINAL_REPLACED) return TERMINAL_REPLACED_ERROR;
 
   const entry = errorMap[raw];
   if (!entry) {
