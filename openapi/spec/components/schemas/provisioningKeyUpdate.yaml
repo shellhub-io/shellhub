@@ -73,8 +73,9 @@ properties:
     example: 10
   tags:
     type: array
+    maxItems: 3
     items:
-      type: string
+      $ref: tagName.yaml
     description: >-
       The names of the namespace tags to apply to enrolled devices. A name the
       namespace has no tag for creates that tag. The key holds the tags
