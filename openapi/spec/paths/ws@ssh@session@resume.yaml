@@ -1,0 +1,58 @@
+post:
+  operationId: resumeWebSshSession
+  summary: Resume a web SSH session
+  description: |
+    Return a single-use token that reattaches a browser to a web-terminal session
+    whose WebSocket dropped. The server keeps such a session for five minutes when it
+    was opened with `resumable` set in `/ws/ssh/session`, and answers 404 for any other. Open
+    the WebSocket bridge (`/ws/ssh`) with the token, the number of output bytes the
+    browser already received as `offset`, and the terminal size as `cols` and
+    `rows`; the bridge replays the output kept after that offset. Before the replay it
+    sends a text message `{"kind": 9, "data": "<offset>"}` naming the offset the replay
+    starts from, which is later than the browser's when its offset fell out of the last
+    100 KiB of output the server keeps; the browser counts on from that offset. Only the
+    account that opened the session, in the namespace it was opened from, is served a
+    token.
+  security:
+    - jwt: []
+  tags:
+    - community
+    - sessions
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - session
+          properties:
+            session:
+              type: string
+              maxLength: 128
+              description: The UID of the session, as the WebSocket bridge reported it
+  responses:
+    '200':
+      description: Successfully created a token to resume the web SSH session
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - token
+            properties:
+              token:
+                type: string
+                description: Single-use token for the WebSocket bridge
+    '400':
+      $ref: '../components/responses/400.yaml'
+    '401':
+      $ref: '../components/responses/401.yaml'
+    '403':
+      $ref: '../components/responses/403.yaml'
+    '404':
+      $ref: '../components/responses/404.yaml'
+    '422':
+      description: UnprocessableEntity
+    '500':
+      $ref: '../components/responses/500.yaml'

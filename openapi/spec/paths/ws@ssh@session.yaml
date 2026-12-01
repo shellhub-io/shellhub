@@ -25,6 +25,12 @@ post:
             username:
               type: string
               description: The username on the device's OS
+            resumable:
+              type: boolean
+              description: |
+                Keep the terminal for five minutes after its WebSocket closes, so the
+                account that opened it can resume it through `/ws/ssh/session/resume`.
+                Without it, closing the WebSocket ends the shell.
           oneOf:
             - required:
                 - password

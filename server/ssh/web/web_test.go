@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/labstack/echo/v5"
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
@@ -325,7 +326,15 @@ func startBridge(t *testing.T, service *servicemocks.MockService) *httptest.Serv
 func startBridgeResolving(t *testing.T, service *servicemocks.MockService, resolved bool) *httptest.Server {
 	t.Helper()
 
+	return startBridgeAs(t, service, resolved, newTerminals(time.Minute), theCaller)
+}
+
+func startBridgeAs(t *testing.T, service *servicemocks.MockService, resolved bool, open *terminals, caller identity.Identity) *httptest.Server {
+	t.Helper()
+
 	e := echo.New()
+	e.Binder = handlers.NewBinder()
+	e.Validator = handlers.NewValidator()
 	e.HTTPErrorHandler = handlers.NewErrors(nil)
 	e.Use(gateway.WithContext())
 	if resolved {
@@ -339,23 +348,30 @@ func startBridgeResolving(t *testing.T, service *servicemocks.MockService, resol
 		})
 	}
 
-	require.NoError(t, NewSSHServerBridge(e, nil, service, webhandoff.NewStore(), &Config{HostKeyFile: writeHostKey(t)}))
+	require.NoError(t, mountBridge(e, nil, service, webhandoff.NewStore(), &Config{HostKeyFile: writeHostKey(t)}, open))
 
-	server := httptest.NewServer(identitytest.Serve(e, identity.Identity{TenantID: tenantID, Role: authorizer.RoleOperator}))
+	server := httptest.NewServer(identitytest.Serve(e, caller))
 	t.Cleanup(server.Close)
 
 	return server
 }
 
 type sessionReply struct {
-	Token string `json:"token"`
-	Error string `json:"error"`
+	Token   string `json:"token"`
+	Error   string `json:"error"`
+	Message string `json:"message"`
 }
 
 func postSession(t *testing.T, serverURL, body string) (int, sessionReply) {
 	t.Helper()
 
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, serverURL+WebSessionRoute, strings.NewReader(body))
+	return post(t, serverURL+WebSessionRoute, body)
+}
+
+func post(t *testing.T, url, body string) (int, sessionReply) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url, strings.NewReader(body))
 	require.NoError(t, err)
 
 	req.Header.Set("Content-Type", "application/json")
@@ -399,6 +415,145 @@ func openBridgeWith(t *testing.T, serverURL, query string) string {
 	require.True(t, ok)
 
 	return data
+}
+
+var theCaller = identity.Identity{ID: theOwner.userID, TenantID: tenantID, Role: authorizer.RoleOperator}
+
+func TestWebSessionResumeRouteServesOnlyTheTerminalsOwner(t *testing.T) {
+	tests := []struct {
+		description  string
+		body         string
+		owner        owner
+		caller       identity.Identity
+		expectedCode int
+	}{
+		{
+			description:  "the owner is served a token",
+			body:         `{"session":"` + sessionUID + `"}`,
+			owner:        theOwner,
+			caller:       theCaller,
+			expectedCode: http.StatusOK,
+		},
+		{
+			description:  "the owner whose role cannot connect is refused",
+			body:         `{"session":"` + sessionUID + `"}`,
+			owner:        theOwner,
+			caller:       identity.Identity{ID: theOwner.userID, TenantID: tenantID, Role: authorizer.RoleObserver},
+			expectedCode: http.StatusForbidden,
+		},
+		{
+			description:  "a request naming no session is invalid",
+			body:         `{}`,
+			owner:        theOwner,
+			caller:       theCaller,
+			expectedCode: http.StatusBadRequest,
+		},
+		{
+			description:  "a body that does not bind is unprocessable",
+			body:         `{"session":5}`,
+			owner:        theOwner,
+			caller:       theCaller,
+			expectedCode: http.StatusUnprocessableEntity,
+		},
+		{
+			description:  "a session longer than any SSH session UID is invalid",
+			body:         `{"session":"` + strings.Repeat("a", 129) + `"}`,
+			owner:        theOwner,
+			caller:       theCaller,
+			expectedCode: http.StatusBadRequest,
+		},
+		{
+			description:  "a terminal the bridge does not keep is not found",
+			body:         `{"session":"another-session"}`,
+			owner:        theOwner,
+			caller:       theCaller,
+			expectedCode: http.StatusNotFound,
+		},
+		{
+			description:  "another account is refused",
+			body:         `{"session":"` + sessionUID + `"}`,
+			owner:        owner{userID: "another-user", tenantID: tenantID},
+			caller:       theCaller,
+			expectedCode: http.StatusForbidden,
+		},
+		{
+			description:  "the owner in another namespace is refused",
+			body:         `{"session":"` + sessionUID + `"}`,
+			owner:        owner{userID: theOwner.userID, tenantID: "11111111-1111-4111-1111-111111111111"},
+			caller:       theCaller,
+			expectedCode: http.StatusForbidden,
+		},
+		{
+			description:  "a terminal opened without an account is refused to a caller without one",
+			body:         `{"session":"` + sessionUID + `"}`,
+			owner:        owner{userID: "", tenantID: tenantID},
+			caller:       identity.Identity{ID: "", TenantID: tenantID, Role: authorizer.RoleOperator},
+			expectedCode: http.StatusForbidden,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.description, func(t *testing.T) {
+			open := newTerminals(time.Minute)
+			open.add(sessionUID, &terminal{owner: test.owner})
+
+			server := startBridgeAs(t, servicemocks.NewMockService(t), true, open, test.caller)
+
+			status, reply := post(t, server.URL+WebSessionResumeRoute, test.body)
+
+			assert.Equal(t, test.expectedCode, status)
+
+			if test.expectedCode == http.StatusOK {
+				assert.NotEmpty(t, reply.Token)
+			} else {
+				assert.NotEmpty(t, reply.Message, "a refusal names what failed")
+			}
+		})
+	}
+}
+
+func TestWebSessionResumeTokenReattachesOnce(t *testing.T) {
+	open := newTerminals(time.Minute)
+
+	browser, output, served := serveBrowser(t, dialShell(t, echoShell), open)
+
+	awaitOutput(t, output, "[80x24]")
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+
+	server := startBridgeAs(t, servicemocks.NewMockService(t), true, open, theCaller)
+
+	status, reply := post(t, server.URL+WebSessionResumeRoute, `{"session":"`+sessionUID+`"}`)
+	require.Equal(t, http.StatusOK, status)
+
+	cfg, err := websocket.NewConfig("ws"+strings.TrimPrefix(server.URL, "http")+WebsocketSSHBridgeRoute+"?token="+reply.Token+"&offset=0&cols=80&rows=24", server.URL)
+	require.NoError(t, err)
+
+	resumed, err := websocket.DialConfig(cfg)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { resumed.Close() }) //nolint:errcheck // the test is over, and a failed close cannot change what it saw
+
+	var frame capturedFrame
+	require.NoError(t, frameCapture.Receive(resumed, &frame))
+	assert.Equal(t, byte(websocket.TextFrame), frame.payloadType, "the resumed browser learns where its replay starts first")
+	require.NoError(t, frameCapture.Receive(resumed, &frame))
+	assert.Equal(t, byte(websocket.BinaryFrame), frame.payloadType, "the replay is terminal output")
+	assert.Equal(t, "[80x24]", string(frame.data), "the replay is what the shell printed before the drop")
+
+	assert.Contains(t, openBridge(t, server.URL, reply.Token), ErrBridgeCredentialsNotFound.Error())
+}
+
+func TestWebSessionResumeTokenNeedsAnOffset(t *testing.T) {
+	open := newTerminals(time.Minute)
+	open.add(sessionUID, &terminal{owner: theOwner})
+
+	server := startBridgeAs(t, servicemocks.NewMockService(t), true, open, theCaller)
+
+	status, reply := post(t, server.URL+WebSessionResumeRoute, `{"session":"`+sessionUID+`"}`)
+	require.Equal(t, http.StatusOK, status)
+
+	assert.Contains(t, openBridgeWith(t, server.URL, "token="+reply.Token+"&cols=80&rows=24"), ErrWebSocketGetOffset.Error())
 }
 
 func TestNewSSHServerBridge_MissingHostKey(t *testing.T) {

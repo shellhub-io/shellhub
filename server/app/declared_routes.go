@@ -22,7 +22,8 @@ var sshRoutes = map[string]string{
 	routetable.Address(http.MethodGet, tunnelproto.RevdialPath):      "the agent's reverse dial, authenticated by the SSH server",
 	routetable.Address(http.MethodPost, sshhttp.HandleSSHClosePath):  "the SSH server closes its own sessions",
 	routetable.Address(http.MethodPost, web.WebSessionRoute):         "the web terminal's credentials, authenticated by the core authenticator",
-	routetable.Address(http.MethodGet, web.WebsocketSSHBridgeRoute):  "the web terminal's socket, opened by the token its session minted",
+	routetable.Address(http.MethodPost, web.WebSessionResumeRoute):   "resuming a dropped web terminal, authenticated by the core authenticator",
+	routetable.Address(http.MethodGet, web.WebsocketSSHBridgeRoute):  "the web terminal's socket, opened by the token its session or its resume minted",
 }
 
 func requireDeclaredRoutes(router *echo.Echo) error {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/iotest"
@@ -44,7 +45,10 @@ func (r *singleRead) Read(p []byte) (int, error) {
 }
 
 func terminalOn(conn *Conn) *terminal {
-	return &terminal{conn: conn, output: &outputLog{size: recentOutputSize}}
+	term := &terminal{output: &outputLog{size: recentOutputSize}}
+	term.conn.Store(conn)
+
+	return term
 }
 
 func TestRelayOutput_Regression_EndNegative(t *testing.T) {
@@ -56,7 +60,7 @@ func TestRelayOutput_Regression_EndNegative(t *testing.T) {
 	reader := &singleRead{data: []byte{0x80, 0x81, 0x82}}
 
 	assert.NotPanics(t, func() {
-		_ = terminalOn(conn).relayOutput(reader)
+		terminalOn(conn).relayOutput(reader)
 	}, "relayOutput must not panic when end becomes -1 (all UTF-8 continuation bytes)")
 }
 
@@ -68,7 +72,7 @@ func TestRelayOutput_Regression_ZeroReadThenEOF(t *testing.T) {
 	reader := iotest.TimeoutReader(&zeroReadNoEOFReader{})
 
 	assert.NotPanics(t, func() {
-		_ = terminalOn(conn).relayOutput(reader)
+		terminalOn(conn).relayOutput(reader)
 	}, "expected relayOutput to handle zero read without panicking")
 }
 
@@ -372,7 +376,25 @@ func echoShell(s gliderssh.Session) {
 	io.Copy(s, s) //nolint:errcheck // the copy ends on EOF or a closed session, and either way the shell is done
 }
 
-func serveBrowser(t *testing.T, client *gossh.Client, open *terminals) (*websocket.Conn, <-chan string, <-chan error) {
+var theOwner = (&Credentials{UserID: "the-user", TenantID: tenantID, Resumable: true}).owner()
+
+func serveBrowser(t *testing.T, client *gossh.Client, open *terminals) (*websocket.Conn, <-chan capturedFrame, <-chan error) {
+	t.Helper()
+
+	return browse(t, func(conn *Conn) error {
+		return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theOwner)
+	})
+}
+
+func resumeBrowser(t *testing.T, open *terminals, offset int64, dim Dimensions) (*websocket.Conn, <-chan capturedFrame, <-chan error) {
+	t.Helper()
+
+	return browse(t, func(conn *Conn) error {
+		return open.resume(sessionUID, conn, offset, dim, log.NewEntry(log.StandardLogger()))
+	})
+}
+
+func browse(t *testing.T, serve func(*Conn) error) (*websocket.Conn, <-chan capturedFrame, <-chan error) {
 	t.Helper()
 
 	served := make(chan error, 1)
@@ -381,59 +403,65 @@ func serveBrowser(t *testing.T, client *gossh.Client, open *terminals) (*websock
 		conn := NewConn(socket)
 		defer conn.Close() //nolint:errcheck // the test asserts on what the browser received, which a failed close cannot change
 
-		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open)
+		served <- serve(conn)
 	})
 
-	output := make(chan string)
+	frames := make(chan capturedFrame)
 
 	go func() {
-		defer close(output)
+		defer close(frames)
 
 		for {
-			var frame receivedFrame
-			if err := frameCodec.Receive(browser, &frame); err != nil {
+			var frame capturedFrame
+			if err := frameCapture.Receive(browser, &frame); err != nil {
 				return
 			}
 
-			if frame.binary {
-				output <- string(frame.data)
-			}
+			frames <- frame
 		}
 	}()
 
-	return browser, output, served
+	return browser, frames, served
 }
 
-type receivedFrame struct {
-	data   []byte
-	binary bool
-}
-
-var frameCodec = websocket.Codec{
-	Unmarshal: func(data []byte, payloadType byte, v any) error {
-		frame, ok := v.(*receivedFrame)
-		if !ok {
-			return websocket.ErrNotSupported
-		}
-
-		*frame = receivedFrame{data: data, binary: payloadType == websocket.BinaryFrame}
-
-		return nil
-	},
-}
-
-func awaitOutput(t *testing.T, output <-chan string, want string) {
+func awaitOutput(t *testing.T, frames <-chan capturedFrame, want string) string {
 	t.Helper()
 
 	var received strings.Builder
 
 	for !strings.Contains(received.String(), want) {
 		select {
-		case frame, ok := <-output:
+		case frame, ok := <-frames:
 			require.True(t, ok, "the terminal closed before %q arrived; it sent %q", want, received.String())
-			received.WriteString(frame)
+
+			if frame.payloadType == websocket.BinaryFrame {
+				received.Write(frame.data)
+			}
 		case <-time.After(5 * time.Second):
 			t.Fatalf("%q never arrived; the terminal sent %q", want, received.String())
+		}
+	}
+
+	return received.String()
+}
+
+func awaitReplayStart(t *testing.T, frames <-chan capturedFrame) string {
+	t.Helper()
+
+	for {
+		select {
+		case frame, ok := <-frames:
+			require.True(t, ok, "the terminal closed before telling where its replay starts")
+
+			var message struct {
+				Kind messageKind `json:"kind"`
+				Data string      `json:"data"`
+			}
+			if frame.payloadType == websocket.TextFrame && json.Unmarshal(frame.data, &message) == nil && message.Kind == messageKindOffset {
+				return message.Data
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("the terminal never told where its replay starts")
 		}
 	}
 }
@@ -495,17 +523,9 @@ func TestServeSessionEndsWhenTheBrowserClosesItAndStopsReading(t *testing.T) {
 		}
 	})
 
-	served := make(chan error, 1)
+	browser, output, served := serveBrowser(t, client, newTerminals(time.Minute))
 
-	browser := dialTerminal(t, func(socket *websocket.Conn) {
-		conn := NewConn(socket)
-		defer conn.Close() //nolint:errcheck // the test asserts on serving ending, which a failed close cannot change
-
-		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), newTerminals(time.Minute))
-	})
-
-	var frame receivedFrame
-	require.NoError(t, frameCodec.Receive(browser, &frame))
+	awaitOutput(t, output, "output")
 
 	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindClose}))
 
@@ -530,16 +550,7 @@ func TestServeSessionSendsTheShellsLastOutputBeforeEnding(t *testing.T) {
 	client := dialShell(t, func(s gliderssh.Session) {
 		io.WriteString(s, "bye") //nolint:errcheck // a lost write fails the read below instead
 	})
-	open := newTerminals(time.Minute)
-
-	served := make(chan error, 1)
-
-	browser := dialTerminal(t, func(socket *websocket.Conn) {
-		conn := NewConn(socket)
-		defer conn.Close() //nolint:errcheck // the test asserts on what the browser received, which a failed close cannot change
-
-		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open)
-	})
+	_, output, served := serveBrowser(t, client, newTerminals(time.Minute))
 
 	select {
 	case err := <-served:
@@ -547,18 +558,12 @@ func TestServeSessionSendsTheShellsLastOutputBeforeEnding(t *testing.T) {
 	case <-time.After(500 * time.Millisecond):
 	}
 
-	var received strings.Builder
+	awaitOutput(t, output, "bye")
 
-	for !strings.Contains(received.String(), "bye") {
-		var frame receivedFrame
-		require.NoError(t, frameCodec.Receive(browser, &frame), "the terminal sent %q", received.String())
-
-		if frame.binary {
-			received.Write(frame.data)
+	go func() {
+		for range output {
 		}
-	}
-
-	go io.Copy(io.Discard, browser) //nolint:errcheck // the browser reads on to the close frame, as a real one does
+	}()
 
 	awaitServed(t, served)
 }
@@ -597,6 +602,54 @@ func TestServeSessionKeepsTheShellWhenTheBrowserDrops(t *testing.T) {
 	assert.True(t, kept, "a dropped terminal has to be found to be resumed")
 }
 
+func TestServeSessionEndsAShellNoOneCanResumeWhenTheBrowserDrops(t *testing.T) {
+	tests := []struct {
+		description string
+		opened      Credentials
+	}{
+		{
+			description: "opened by an account that did not ask to resume it",
+			opened:      Credentials{UserID: theOwner.userID, TenantID: tenantID},
+		},
+		{
+			description: "opened through an API key",
+			opened:      Credentials{TenantID: tenantID, Resumable: true},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.description, func(t *testing.T) {
+			ended := make(chan struct{})
+			open := newTerminals(time.Minute)
+			client := dialShell(t, func(s gliderssh.Session) {
+				defer close(ended)
+
+				echoShell(s)
+			})
+
+			browser, output, served := browse(t, func(conn *Conn) error {
+				return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, test.opened.owner())
+			})
+
+			awaitOutput(t, output, "[80x24]")
+			require.NoError(t, websocket.Message.Send(browser, `{"kind":1,"data":"attached"}`))
+			awaitOutput(t, output, "attached")
+
+			_, kept := open.get(sessionUID)
+			assert.False(t, kept, "a terminal no one can resume is kept, so the resume route finds it")
+
+			require.NoError(t, browser.Close())
+			awaitServed(t, served)
+
+			select {
+			case <-ended:
+			case <-time.After(5 * time.Second):
+				t.Fatal("a terminal no one can resume outlived its dropped browser")
+			}
+		})
+	}
+}
+
 func TestServeSessionKeepsTheShellWhenTheBrowserGoesSilent(t *testing.T) {
 	ended := make(chan struct{})
 	open := newTerminals(time.Minute)
@@ -607,18 +660,16 @@ func TestServeSessionKeepsTheShellWhenTheBrowserGoesSilent(t *testing.T) {
 		echoShell(s)
 	})
 
-	served := make(chan error, 1)
+	_, output, served := browse(t, func(conn *Conn) error {
+		conn.Socket.(*websocket.Conn).SetReadDeadline(time.Now().Add(200 * time.Millisecond)) //nolint:errcheck,forbidigo,forcetypeassert // a socket deadline is wall-clock time, browse serves a WebSocket, and a deadline that failed to set keeps the terminal serving, which awaitServed fails on
 
-	browser := dialTerminal(t, func(socket *websocket.Conn) {
-		conn := NewConn(socket)
-		defer conn.Close() //nolint:errcheck // the test asserts on the shell, which a failed close cannot change
-
-		socket.SetReadDeadline(time.Now().Add(200 * time.Millisecond)) //nolint:errcheck,forbidigo // a socket deadline is wall-clock time, and one that failed to set keeps the terminal serving, which awaitServed fails on
-
-		served <- serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open)
+		return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theOwner)
 	})
 
-	go io.Copy(io.Discard, browser) //nolint:errcheck // the browser only has to keep the pipe moving
+	go func() {
+		for range output {
+		}
+	}()
 
 	awaitServed(t, served)
 
@@ -732,6 +783,186 @@ func TestServeSessionForgetsADroppedShellThatExits(t *testing.T) {
 
 		return !kept
 	}, 5*time.Second, 10*time.Millisecond, "a terminal whose shell exited cannot be resumed")
+}
+
+func TestResumeReplaysTheOutputAfterTheOffset(t *testing.T) {
+	cases := []struct {
+		description string
+		offset      int64
+		want        string
+	}{
+		{description: "everything from the start", offset: 0, want: "onetwo"},
+		{description: "only what came after the browser's last byte", offset: 3, want: "two"},
+		{description: "from inside what the browser already had", offset: 2, want: "etwo"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			more := make(chan struct{})
+			open := newTerminals(time.Minute)
+
+			browser, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+				io.WriteString(s, "one") //nolint:errcheck // a lost write fails awaitOutput instead
+				<-more
+				io.WriteString(s, "two") //nolint:errcheck // a lost write fails the resumed browser's read instead
+				<-s.Context().Done()
+			}), open)
+
+			awaitOutput(t, output, "one")
+			require.NoError(t, browser.Close())
+			awaitServed(t, served)
+
+			close(more)
+
+			term, kept := open.get(sessionUID)
+			require.True(t, kept, "the dropped terminal was not kept")
+
+			require.Eventually(t, func() bool {
+				term.writes.Lock()
+				defer term.writes.Unlock()
+
+				return term.output.written == int64(len("onetwo"))
+			}, 5*time.Second, 10*time.Millisecond, "the shell's output while detached never reached the terminal")
+
+			_, resumed, _ := resumeBrowser(t, open, tc.offset, Dimensions{Cols: 80, Rows: 24})
+
+			assert.Equal(t, strconv.FormatInt(tc.offset, 10), awaitReplayStart(t, resumed), "the replay starts at the browser's own offset")
+			assert.Equal(t, tc.want, awaitOutput(t, resumed, "two"))
+		})
+	}
+}
+
+func TestResumeTellsABrowserPastTheKeptOutputWhereItsReplayStarts(t *testing.T) {
+	more := make(chan struct{})
+	open := newTerminals(time.Minute)
+	missed := strings.Repeat("x", recentOutputSize) + "end"
+
+	browser, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		io.WriteString(s, "one") //nolint:errcheck // a lost write fails awaitOutput instead
+		<-more
+		io.WriteString(s, missed) //nolint:errcheck // a lost write fails the resumed browser's read instead
+		<-s.Context().Done()
+	}), open)
+
+	awaitOutput(t, output, "one")
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+
+	close(more)
+
+	term, kept := open.get(sessionUID)
+	require.True(t, kept, "the dropped terminal was not kept")
+
+	written := int64(len("one") + len(missed))
+
+	require.Eventually(t, func() bool {
+		term.writes.Lock()
+		defer term.writes.Unlock()
+
+		return term.output.written == written
+	}, 5*time.Second, 10*time.Millisecond, "the shell's output while detached never reached the terminal")
+
+	_, resumed, _ := resumeBrowser(t, open, int64(len("one")), Dimensions{Cols: 80, Rows: 24})
+
+	start := awaitReplayStart(t, resumed)
+	replay := awaitOutput(t, resumed, "end")
+
+	assert.Equal(t, strconv.FormatInt(written-int64(len(replay)), 10), start, "the browser counts on from where the replay starts, not from its own offset")
+	assert.Len(t, replay, recentOutputSize)
+}
+
+func TestResumeAppliesTheBrowsersSize(t *testing.T) {
+	open := newTerminals(time.Minute)
+
+	browser, output, served := serveBrowser(t, dialShell(t, echoShell), open)
+
+	awaitOutput(t, output, "[80x24]")
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+
+	_, resumed, _ := resumeBrowser(t, open, 0, Dimensions{Cols: 100, Rows: 30})
+
+	awaitOutput(t, resumed, "[100x30]")
+}
+
+func TestResumeReplacesTheAttachedBrowser(t *testing.T) {
+	open := newTerminals(time.Minute)
+
+	_, output, served := serveBrowser(t, dialShell(t, echoShell), open)
+
+	awaitOutput(t, output, "[80x24]")
+
+	resumed, resumedOutput, _ := resumeBrowser(t, open, int64(len("[80x24]")), Dimensions{Cols: 80, Rows: 24})
+
+	awaitServed(t, served)
+
+	require.NoError(t, websocket.JSON.Send(resumed, Message{Kind: messageKindInput, Data: "still here"}))
+	awaitOutput(t, resumedOutput, "still here")
+}
+
+func TestResumeTellsTheReplacedBrowserWhyItWasClosed(t *testing.T) {
+	open := newTerminals(time.Minute)
+
+	_, first, _ := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		io.WriteString(s, "one") //nolint:errcheck // a lost write fails awaitOutput instead
+		<-s.Context().Done()
+	}), open)
+
+	awaitOutput(t, first, "one")
+
+	_, resumed, _ := resumeBrowser(t, open, 0, Dimensions{Cols: 80, Rows: 24})
+	awaitReplayStart(t, resumed)
+
+	var last struct {
+		Kind messageKind `json:"kind"`
+		Data string      `json:"data"`
+	}
+
+	for {
+		select {
+		case frame, ok := <-first:
+			if !ok {
+				assert.Equal(t, messageKindError, last.Kind, "the replaced browser was closed without being told why")
+				assert.Equal(t, ErrTerminalReplaced.Error(), last.Data)
+
+				return
+			}
+
+			if frame.payloadType == websocket.TextFrame {
+				require.NoError(t, json.Unmarshal(frame.data, &last))
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("the replaced browser was never closed")
+		}
+	}
+}
+
+func TestResumeStopsTheDetachTimeout(t *testing.T) {
+	open := newTerminals(300 * time.Millisecond)
+
+	browser, output, served := serveBrowser(t, dialShell(t, echoShell), open)
+
+	awaitOutput(t, output, "[80x24]")
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+
+	resumed, resumedOutput, _ := resumeBrowser(t, open, int64(len("[80x24]")), Dimensions{Cols: 80, Rows: 24})
+
+	time.Sleep(600 * time.Millisecond)
+
+	require.NoError(t, websocket.JSON.Send(resumed, Message{Kind: messageKindInput, Data: "past the timeout"}))
+	awaitOutput(t, resumedOutput, "past the timeout")
+}
+
+func TestResumeRefusesATerminalItDoesNotKeep(t *testing.T) {
+	_, _, served := resumeBrowser(t, newTerminals(time.Minute), 0, Dimensions{Cols: 80, Rows: 24})
+
+	select {
+	case err := <-served:
+		require.ErrorIs(t, err, ErrTerminalNotFound)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the resume kept serving a terminal that is not kept")
+	}
 }
 
 func TestOutputLog(t *testing.T) {

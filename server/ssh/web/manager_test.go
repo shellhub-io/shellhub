@@ -39,7 +39,7 @@ func TestManagerSave(t *testing.T) {
 		t.Run(test.description, func(t *testing.T) {
 			t.Parallel()
 
-			manager := newManager(test.waitFor)
+			manager := newManager[*Credentials](test.waitFor)
 			manager.save(test.id, nil)
 
 			time.Sleep(2 * test.waitFor)
@@ -53,7 +53,7 @@ func TestManagerSave(t *testing.T) {
 func TestManagerGetRedeemsTheTokenOnce(t *testing.T) {
 	t.Parallel()
 
-	manager := newManager(time.Minute)
+	manager := newManager[*Credentials](time.Minute)
 	manager.save("token", &Credentials{Device: "device"})
 
 	creds, ok := manager.get("token")
@@ -69,7 +69,7 @@ func TestManagerConcurrentGetsYieldOneWinner(t *testing.T) {
 
 	const redeemers = 50
 
-	manager := newManager(time.Minute)
+	manager := newManager[*Credentials](time.Minute)
 	manager.save("token", &Credentials{Device: "device"})
 
 	var (

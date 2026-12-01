@@ -49,3 +49,16 @@ func getIP(req *http.Request) (string, error) {
 
 	return resolved.IP, nil
 }
+
+func getOffset(req *http.Request) (int64, error) {
+	offset, err := strconv.ParseInt(req.URL.Query().Get("offset"), 10, 64)
+	if err != nil {
+		return 0, errors.Join(ErrGetOffset, err)
+	}
+
+	if offset < 0 {
+		return 0, ErrGetOffset
+	}
+
+	return offset, nil
+}
