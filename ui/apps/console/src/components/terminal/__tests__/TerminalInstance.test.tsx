@@ -96,6 +96,21 @@ async function openTerminal(overrides: Partial<TerminalSession> = {}) {
   return { ws, unmount };
 }
 
+async function startRecording(ws: FakeWebSocket, sessionUid: string) {
+  const opening = ws.onopen?.();
+  ws.onmessage?.({
+    data: JSON.stringify({ kind: WS_KIND.SESSION, data: sessionUid }),
+  });
+  recorderCreation.finish(new FakeRecorder());
+  await opening;
+}
+
+async function expectRecordingNotice(sessionUid: string) {
+  await vi.waitFor(() =>
+    expect(useRecordingsStore.getState().notice?.sessionUid).toBe(sessionUid),
+  );
+}
+
 beforeEach(() => {
   server.use(
     ...defaultHandlers,
@@ -153,19 +168,24 @@ describe("TerminalInstance", () => {
   it("keeps the session id on a recording that starts after the session does", async () => {
     const { ws } = await openTerminal({ record: true });
 
-    const opening = ws.onopen?.();
-    ws.onmessage?.({
-      data: JSON.stringify({ kind: WS_KIND.SESSION, data: "session-uid" }),
-    });
-    recorderCreation.finish(new FakeRecorder());
-    await opening;
+    await startRecording(ws, "session-uid");
     ws.onclose?.();
 
-    await vi.waitFor(() =>
-      expect(useRecordingsStore.getState().notice?.sessionUid).toBe(
-        "session-uid",
-      ),
-    );
+    await expectRecordingNotice("session-uid");
+  });
+
+  it("finishes the recording when the server ends the terminal with an error, before the socket closes", async () => {
+    const { ws } = await openTerminal({ record: true });
+
+    await startRecording(ws, "session-uid");
+    ws.onmessage?.({
+      data: JSON.stringify({
+        kind: WS_KIND.ERROR,
+        data: "failed to connect to device",
+      }),
+    });
+
+    await expectRecordingNotice("session-uid");
   });
 
   it("tells the server the terminal was closed on purpose before closing its socket", async () => {

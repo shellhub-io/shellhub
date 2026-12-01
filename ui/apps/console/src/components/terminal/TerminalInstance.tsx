@@ -109,6 +109,12 @@ export default function TerminalInstance({
       if (meta) useRecordingsStore.getState().notify(meta);
     }
 
+    function endTerminal(reason: TerminalError | null) {
+      updateStatus("disconnected");
+      if (reason) setError(reason);
+      void finalizeRecording();
+    }
+
     async function connect() {
       updateStatus("connecting");
 
@@ -130,8 +136,7 @@ export default function TerminalInstance({
         token = data.token;
       } catch (err) {
         if (cancelled) return;
-        updateStatus("disconnected");
-        setError(
+        endTerminal(
           isSdkError(err) && err.status === 403
             ? ACCESS_DENIED_ERROR
             : HTTP_CONNECT_ERROR,
@@ -290,8 +295,7 @@ export default function TerminalInstance({
             }
             case WS_KIND.ERROR: {
               lastError = true;
-              updateStatus("disconnected");
-              setError(
+              endTerminal(
                 resolveError(msg.data, session.deviceUid, isNewNamespace),
               );
               break;
@@ -313,11 +317,7 @@ export default function TerminalInstance({
 
       ws.onclose = () => {
         if (cancelled) return;
-        updateStatus("disconnected");
-        if (!lastError) {
-          setError(WS_CLOSE_ERROR);
-        }
-        void finalizeRecording();
+        endTerminal(lastError ? null : WS_CLOSE_ERROR);
       };
 
       ws.onerror = () => {
