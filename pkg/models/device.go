@@ -92,7 +92,8 @@ type Device struct { //nolint:recvcheck // MarshalJSON takes a value so a Device
 }
 
 // DeviceReplacement names the offline accepted device that an accepted device replaced, and when:
-// the one that reported the same identity, whose name and sessions it took over. It outlives the
+// the one that reported the same identity or held the same device key, whose name and sessions it
+// took over. It outlives the
 // replaced device, whose record the replacement deletes.
 type DeviceReplacement struct {
 	UID string `json:"uid"`

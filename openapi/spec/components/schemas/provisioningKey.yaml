@@ -90,7 +90,8 @@ properties:
     type: boolean
     description: |
       Whether a device registering with the key may replace an offline accepted
-      device that reports the same identity: accepting it through the key gives
+      device that reports the same identity or holds the same device key:
+      accepting it through the key gives
       it the offline device's name and sessions and deletes the offline
       device's record. When false, such a device stays pending instead.
     example: false

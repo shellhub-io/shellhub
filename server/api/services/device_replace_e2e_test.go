@@ -116,6 +116,150 @@ func TestDeviceReplaceE2E_ManualAccept(t *testing.T) { //nolint:tparallel // the
 	})
 }
 
+func TestDeviceReplaceE2E_ManualAcceptOfTheSameDeviceKey(t *testing.T) { //nolint:tparallel // the subtests run in order against the one database this test sets up
+	t.Parallel()
+	ctx := context.Background()
+	e := setupEnrollmentE2E(t)
+
+	e.provisioningKey(t, digest(0xb1), "manual-recreated", models.ProvisioningKeyModeManual, models.ProvisioningKeyTypeUser, clearSecret)
+
+	old := e.enrollAs(t, "field-box", "aa:bb:cc:dd:ee:b1", "pk-kept", plaintextFor(0xb1))
+	require.NoError(t, e.accept(ctx, old))
+	e.disconnect(t, old)
+
+	recreated := e.enrollAs(t, "field-box", "aa:bb:cc:dd:ee:b2", "pk-kept", plaintextFor(0xb1))
+	require.NotEqual(t, old, recreated, "a new identity is a new device")
+	require.Equal(t, models.DeviceStatusPending, e.status(t, recreated))
+
+	t.Run("an accept that may not remove devices refuses to replace one", func(t *testing.T) {
+		require.ErrorIs(t, e.acceptWithoutRemoval(ctx, recreated), ErrDeviceReplaceForbidden)
+
+		require.Equal(t, models.DeviceStatusPending, e.status(t, recreated))
+		require.Equal(t, models.DeviceStatusAccepted, e.status(t, old))
+	})
+
+	t.Run("an accept that does not confirm the replacement is refused naming the device", func(t *testing.T) {
+		err := e.acceptUnconfirmed(ctx, recreated)
+		require.ErrorIs(t, err, ErrDeviceReplaceUnconfirmed)
+
+		var refusal errors.Error
+		require.True(t, errors.As(err, &refusal))
+		assert.Equal(t, errors.InvalidFields{Fields: map[string]string{"replace": "field-box"}}, refusal.Data)
+
+		require.Equal(t, models.DeviceStatusPending, e.status(t, recreated))
+		require.Equal(t, models.DeviceStatusAccepted, e.status(t, old))
+	})
+
+	t.Run("an accept that confirms the replacement replaces it and records it", func(t *testing.T) {
+		e.clock.Advance(time.Minute)
+
+		require.NoError(t, e.accept(ctx, recreated))
+
+		require.Equal(t, models.DeviceStatusAccepted, e.status(t, recreated))
+		assert.Equal(t, "aa:bb:cc:dd:ee:b2", e.device(t, recreated).Identity.MAC)
+		e.requireReplaced(t, recreated, old, "field-box")
+		e.requireEventReplaced(t, "manual-recreated", recreated, old, "field-box")
+	})
+}
+
+func TestDeviceReplaceE2E_RefusesToReplaceAConnectedDeviceWithTheSameDeviceKey(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	e := setupEnrollmentE2E(t)
+
+	e.provisioningKey(t, digest(0xb3), "manual-copied-key", models.ProvisioningKeyModeManual, models.ProvisioningKeyTypeUser, clearSecret)
+
+	old := e.enrollAs(t, "field-box", "aa:bb:cc:dd:ee:b3", "pk-copied", plaintextFor(0xb3))
+	require.NoError(t, e.accept(ctx, old))
+	e.connect(t, old)
+
+	copied := e.enrollAs(t, "field-box", "aa:bb:cc:dd:ee:b4", "pk-copied", plaintextFor(0xb3))
+
+	err := e.accept(ctx, copied)
+
+	require.ErrorIs(t, err, ErrDeviceKeyConnected)
+
+	var refusal errors.Error
+	require.True(t, errors.As(err, &refusal))
+	assert.Equal(t, errors.InvalidFields{Fields: map[string]string{"public_key": "duplicated"}}, refusal.Data)
+
+	require.Equal(t, models.DeviceStatusPending, e.status(t, copied))
+	require.Equal(t, models.DeviceStatusAccepted, e.status(t, old))
+	require.Equal(t, "field-box", e.device(t, old).Name)
+}
+
+func TestDeviceReplaceE2E_ConcurrentAcceptsOfTheSameDeviceKeyLeaveOneDevice(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	e := setupEnrollmentE2E(t)
+
+	e.provisioningKey(t, digest(0xb5), "manual-raced-key", models.ProvisioningKeyModeManual, models.ProvisioningKeyTypeUser, clearSecret)
+
+	old := e.enrollAs(t, "field-box", "aa:bb:cc:dd:ee:b5", "pk-raced", plaintextFor(0xb5))
+	require.NoError(t, e.accept(ctx, old))
+	e.disconnect(t, old)
+
+	racers := []string{
+		e.enrollAs(t, "field-box", "aa:bb:cc:dd:ee:b6", "pk-raced", plaintextFor(0xb5)),
+		e.enrollAs(t, "field-box", "aa:bb:cc:dd:ee:b7", "pk-raced", plaintextFor(0xb5)),
+	}
+
+	start := make(chan struct{})
+	errs := make(chan error, len(racers))
+	for _, uid := range racers {
+		go func() {
+			<-start
+			errs <- e.accept(ctx, uid)
+		}()
+	}
+	close(start)
+
+	for range racers {
+		require.NoError(t, <-errs)
+	}
+
+	e.requireGone(t, old)
+
+	var survivors []string
+	for _, uid := range racers {
+		if _, err := e.st.DeviceResolve(ctx, scope.MustBounded(e.tenantID), store.DeviceUIDResolver, uid); err == nil {
+			survivors = append(survivors, uid)
+		}
+	}
+
+	require.Len(t, survivors, 1, "the second accept replaces the first, as it replaced the original")
+	require.Equal(t, models.DeviceStatusAccepted, e.status(t, survivors[0]))
+	require.Equal(t, "field-box", e.device(t, survivors[0]).Name)
+}
+
+func TestDeviceReplaceE2E_ADeviceKeyHeldByManyAcceptedDevicesReplacesNone(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	e := setupEnrollmentE2E(t)
+	sc := scope.MustBounded(e.tenantID)
+
+	e.provisioningKey(t, digest(0xb8), "manual-cloned-key", models.ProvisioningKeyModeManual, models.ProvisioningKeyTypeUser, clearSecret)
+
+	offlineClone := e.enrollAs(t, "clone-b", "aa:bb:cc:dd:ee:b8", "pk-baked", plaintextFor(0xb8))
+	require.NoError(t, e.accept(ctx, offlineClone))
+	e.disconnect(t, offlineClone)
+
+	onlineClone := e.enrollAs(t, "clone-c", "aa:bb:cc:dd:ee:b9", "pk-baked", plaintextFor(0xb8))
+	acceptedBeforeKeyTwins := e.device(t, onlineClone)
+	acceptedBeforeKeyTwins.Status = models.DeviceStatusAccepted
+	require.NoError(t, e.st.DeviceUpdate(ctx, sc, acceptedBeforeKeyTwins))
+	e.connect(t, onlineClone)
+
+	newcomer := e.enrollAs(t, "clone-n", "aa:bb:cc:dd:ee:ba", "pk-baked", plaintextFor(0xb8))
+
+	require.NoError(t, e.accept(ctx, newcomer), "a key many devices hold names no single device to replace")
+
+	require.Equal(t, models.DeviceStatusAccepted, e.status(t, newcomer))
+	require.Nil(t, e.device(t, newcomer).Replaced)
+	require.Equal(t, models.DeviceStatusAccepted, e.status(t, offlineClone))
+	require.Equal(t, models.DeviceStatusAccepted, e.status(t, onlineClone))
+}
+
 func TestDeviceReplaceE2E_RemovalKeepsTheHistory(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -225,6 +369,22 @@ func TestDeviceReplaceE2E_ProvisioningKey(t *testing.T) {
 		require.Equal(t, models.DeviceStatusAccepted, e.status(t, reflashed))
 		e.requireReplaced(t, reflashed, old, "field-box")
 		e.requireEventReplaced(t, "auto-replace", reflashed, old, "field-box")
+	})
+
+	t.Run("a key replaces an offline device that kept its device key under a new MAC", func(t *testing.T) {
+		t.Parallel()
+		e := setupEnrollmentE2E(t)
+
+		e.provisioningKey(t, digest(0xa6), "auto-recreated", models.ProvisioningKeyModeAutomatic, models.ProvisioningKeyTypeUser, clearSecret)
+
+		old := e.enrollAs(t, "field-box", "aa:bb:cc:dd:ee:a6", "pk-kept", plaintextFor(0xa6))
+		e.disconnect(t, old)
+
+		recreated := e.enrollAs(t, "field-box", "aa:bb:cc:dd:ee:a7", "pk-kept", plaintextFor(0xa6))
+
+		require.Equal(t, models.DeviceStatusAccepted, e.status(t, recreated))
+		e.requireReplaced(t, recreated, old, "field-box")
+		e.requireEventReplaced(t, "auto-recreated", recreated, old, "field-box")
 	})
 
 	t.Run("a key that does not replace offline devices leaves the newcomer pending", func(t *testing.T) {
@@ -338,6 +498,74 @@ func pairingReplacement(t *testing.T, mac string) {
 		e.requireReplaced(t, accepted.UID, old, "host-"+mac)
 		assert.Equal(t, administrator, accepted.OwnerID)
 	})
+}
+
+func TestDeviceReplaceE2E_PairingOfTheSameDeviceKey(t *testing.T) { //nolint:tparallel // the subtests run in order against the one database this test sets up
+	t.Parallel()
+	ctx := context.Background()
+	e := setupOwnershipE2E(t)
+	const oldMAC, newMAC = "aa:bb:cc:dd:ee:c1", "aa:bb:cc:dd:ee:c2"
+
+	operator := e.member(t, "operator", authorizer.RoleOperator)
+	administrator := e.member(t, "administrator", authorizer.RoleAdministrator)
+
+	pairing, err := e.svc.CreateDevicePairing(ctx, pairingRequest(newMAC, "pk-kept"))
+	require.NoError(t, err)
+
+	old := e.enrollKey(t, oldMAC, "pk-kept")
+	e.accept(t, old)
+	e.disconnect(t, old)
+
+	accept := func(userID string, replace bool) (*models.DevicePairingAccepted, error) {
+		return e.svc.AcceptDevicePairing(ctx, userID, &requests.DevicePairingAccept{Code: pairing.Code, TenantID: e.tenantID, Replace: replace})
+	}
+
+	t.Run("a member who may not remove devices cannot replace one", func(t *testing.T) {
+		_, err := accept(operator, true)
+		require.ErrorIs(t, err, ErrDeviceReplaceForbidden)
+
+		require.Equal(t, models.DeviceStatusAccepted, e.status(t, old))
+		require.Equal(t, int64(0), e.pendingCount(t), "the refusal comes before the device is created")
+	})
+
+	t.Run("an unconfirmed replacement names the device it would replace", func(t *testing.T) {
+		_, err := accept(administrator, false)
+		require.ErrorIs(t, err, ErrDeviceReplaceUnconfirmed)
+
+		var refusal errors.Error
+		require.True(t, errors.As(err, &refusal))
+		assert.Equal(t, errors.InvalidFields{Fields: map[string]string{"replace": "host-" + oldMAC}}, refusal.Data)
+		require.Equal(t, models.DeviceStatusAccepted, e.status(t, old))
+	})
+
+	t.Run("a confirmed replacement by an administrator replaces it", func(t *testing.T) {
+		accepted, err := accept(administrator, true)
+		require.NoError(t, err)
+
+		e.requireReplaced(t, accepted.UID, old, "host-"+oldMAC)
+		assert.Equal(t, newMAC, e.device(t, accepted.UID).Identity.MAC)
+	})
+}
+
+func TestDeviceReplaceE2E_PairingRefusesToReplaceAConnectedDeviceWithTheSameDeviceKey(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	e := setupOwnershipE2E(t)
+	administrator := e.member(t, "administrator", authorizer.RoleAdministrator)
+
+	pairing, err := e.svc.CreateDevicePairing(ctx, pairingRequest("aa:bb:cc:dd:ee:c4", "pk-copied"))
+	require.NoError(t, err)
+
+	old := e.enrollKey(t, "aa:bb:cc:dd:ee:c3", "pk-copied")
+	e.accept(t, old)
+	e.connect(t, old)
+
+	_, err = e.svc.AcceptDevicePairing(ctx, administrator, &requests.DevicePairingAccept{Code: pairing.Code, TenantID: e.tenantID, Replace: true})
+	require.ErrorIs(t, err, ErrDeviceKeyConnected)
+
+	devices := e.accepted(t)
+	require.Len(t, devices, 1)
+	assert.Equal(t, old, devices[0].UID)
 }
 
 func TestDeviceReplaceE2E_APairingCodeForADeviceAcceptedMeanwhileReplacesNothing(t *testing.T) {

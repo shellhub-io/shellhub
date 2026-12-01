@@ -5,13 +5,15 @@ patch:
     Accept a pending device.
 
     When an offline accepted device in the namespace reports the same identity,
-    the accept replaces it: the accepted device takes its name and sessions, and
+    or, when none does, holds the same device key, the accept replaces it: the accepted device takes its name and sessions, and
     its record is deleted. Replacing a device needs the permission to remove
     devices; without it the accept is refused with a 403 and changes nothing.
     The request must also confirm the replacement with `replace`; without it
     the accept is refused with a 409 whose `replace` field names the device.
     An accept that would replace a device whose agent is connected is refused
-    with a 409 whose `identity.mac` field is set.
+    with a 409 whose `identity.mac` field is set when the two report the same
+    identity, and whose `public_key` field is set when they hold the same device
+    key.
   tags:
     - community
     - devices
@@ -30,7 +32,8 @@ patch:
             replace:
               description: |
                 Confirm that the accept replaces an offline accepted device in the
-                namespace that reports the same identity.
+                namespace that reports the same identity or holds the same device
+                key.
               type: boolean
               default: false
   responses:

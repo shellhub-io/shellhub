@@ -1280,6 +1280,15 @@ func TestOfflineDevice(t *testing.T) {
 	storeMock.AssertExpectations(t)
 }
 
+func expectNoKeyHolder(ctx context.Context, storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
+	queryOptionsMock.On("WithDeviceStatus", models.DeviceStatusAccepted).Return(nil).Once()
+	queryOptionsMock.On("Match", mock.AnythingOfType("*query.Filters")).Return(nil).Once()
+	queryOptionsMock.On("Paginate", mock.AnythingOfType("*query.Paginator")).Return(nil).Once()
+	storeMock.On("DeviceList", ctx, mock.Anything, store.DeviceAcceptableAsFalse, mock.Anything, mock.Anything, mock.Anything).
+		Return([]models.Device{}, int64(0), nil).
+		Once()
+}
+
 func TestUpdateDeviceStatus(t *testing.T) {
 	now := time.Date(2025, 1, 15, 12, 0, 0, 0, time.UTC)
 	clk := clock.NewFixed(now)
@@ -1517,7 +1526,7 @@ func TestUpdateDeviceStatus(t *testing.T) {
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "device-name", mock.AnythingOfType("[]store.QueryOption")).
 					Return(
 						&models.Device{
-							UID:      "old-device",
+							UID:      "another-device",
 							Name:     "device-name",
 							TenantID: "00000000-0000-0000-0000-000000000000",
 							Status:   models.DeviceStatusAccepted,
@@ -1645,6 +1654,7 @@ func TestUpdateDeviceStatus(t *testing.T) {
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceMACResolver, "aa:bb:cc:dd:ee:ff", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				expectNoKeyHolder(ctx, storeMock, queryOptionsMock)
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "duplicate-name", mock.AnythingOfType("[]store.QueryOption")).
 					Return(
@@ -1702,6 +1712,7 @@ func TestUpdateDeviceStatus(t *testing.T) {
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceMACResolver, "aa:bb:cc:dd:ee:ff", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				expectNoKeyHolder(ctx, storeMock, queryOptionsMock)
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "test-device", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
@@ -1750,6 +1761,7 @@ func TestUpdateDeviceStatus(t *testing.T) {
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceMACResolver, "aa:bb:cc:dd:ee:ff", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				expectNoKeyHolder(ctx, storeMock, queryOptionsMock)
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "test-device", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
@@ -1802,6 +1814,7 @@ func TestUpdateDeviceStatus(t *testing.T) {
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceMACResolver, "aa:bb:cc:dd:ee:ff", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				expectNoKeyHolder(ctx, storeMock, queryOptionsMock)
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "test-device", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
@@ -1854,6 +1867,7 @@ func TestUpdateDeviceStatus(t *testing.T) {
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceMACResolver, "aa:bb:cc:dd:ee:ff", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				expectNoKeyHolder(ctx, storeMock, queryOptionsMock)
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "test-device", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
@@ -1902,6 +1916,7 @@ func TestUpdateDeviceStatus(t *testing.T) {
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceMACResolver, "aa:bb:cc:dd:ee:ff", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				expectNoKeyHolder(ctx, storeMock, queryOptionsMock)
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "test-device", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
@@ -2001,6 +2016,7 @@ func TestUpdateDeviceStatus_licenseEvaluator(t *testing.T) {
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceMACResolver, "aa:bb:cc:dd:ee:ff", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				expectNoKeyHolder(ctx, storeMock, queryOptionsMock)
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "test-device", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
@@ -2119,6 +2135,7 @@ func TestUpdateDeviceStatus_licenseEvaluator(t *testing.T) {
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceMACResolver, "aa:bb:cc:dd:ee:ff", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				expectNoKeyHolder(ctx, storeMock, queryOptionsMock)
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "test-device", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
@@ -2175,6 +2192,7 @@ func TestUpdateDeviceStatus_licenseEvaluator(t *testing.T) {
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceMACResolver, "aa:bb:cc:dd:ee:ff", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				expectNoKeyHolder(ctx, storeMock, queryOptionsMock)
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "test-device", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, store.ErrNoDocuments).
@@ -2345,6 +2363,7 @@ func TestUpdateDeviceStatus_keylessDeviceSpendsNoKey(t *testing.T) {
 		On("DeviceResolve", ctx, mock.Anything, store.DeviceMACResolver, "aa:bb:cc:dd:ee:ff", mock.AnythingOfType("[]store.QueryOption")).
 		Return(nil, store.ErrNoDocuments).
 		Once()
+	expectNoKeyHolder(ctx, storeMock, queryOptionsMock)
 	storeMock.
 		On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "keyless", mock.AnythingOfType("[]store.QueryOption")).
 		Return(nil, store.ErrNoDocuments).
@@ -2455,6 +2474,18 @@ func TestUpdateDeviceStatus_acceptLocksBeforeReadingTheLimits(t *testing.T) {
 			storeMock.
 				On("DeviceResolve", inTx, mock.Anything, store.DeviceMACResolver, "aa:bb:cc:dd:ee:01", mock.AnythingOfType("[]store.QueryOption")).
 				Return(nil, store.ErrNoDocuments).
+				Once()
+			queryOptionsMock.
+				On("Match", mock.AnythingOfType("*query.Filters")).
+				Return(nil).
+				Once()
+			queryOptionsMock.
+				On("Paginate", mock.AnythingOfType("*query.Paginator")).
+				Return(nil).
+				Once()
+			storeMock.
+				On("DeviceList", inTx, mock.Anything, store.DeviceAcceptableAsFalse, mock.Anything, mock.Anything, mock.Anything).
+				Return([]models.Device{}, int64(0), nil).
 				Once()
 			storeMock.
 				On("DeviceResolve", inTx, mock.Anything, store.DeviceHostnameResolver, "racer", mock.AnythingOfType("[]store.QueryOption")).

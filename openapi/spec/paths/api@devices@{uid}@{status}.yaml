@@ -26,7 +26,8 @@ patch:
             replace:
               description: |
                 On an accept, confirm that it replaces an offline accepted device in
-                the namespace that reports the same identity.
+                the namespace that reports the same identity or holds the same
+                device key.
               type: boolean
               default: false
   responses:

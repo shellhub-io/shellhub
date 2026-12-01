@@ -74,13 +74,15 @@ type DevicePairingService interface {
 	// unknown, expired or already accepted code returns not found.
 	//
 	// When an offline accepted device in the namespace reports the same identity,
-	// the accept replaces it: the new device takes its name and sessions and its
-	// record is deleted. That needs the member to hold the device removal
-	// permission, or it returns ErrDeviceReplaceForbidden, and req.Replace to
-	// confirm it, or it returns ErrDeviceReplaceUnconfirmed naming the device; in
-	// both cases, and when looking up that device fails with the store's error,
-	// before the device is created. When that device is online, the device is
-	// created and the accept returns ErrDeviceMACConnected, leaving it pending.
+	// or, when none does, is the only accepted device holding the same device
+	// key, the accept replaces it: the new device takes its name and sessions
+	// and its record is deleted. That needs the member to hold the device
+	// removal permission, or it returns ErrDeviceReplaceForbidden, and
+	// req.Replace to confirm it, or it returns ErrDeviceReplaceUnconfirmed naming
+	// the device; in both cases, and when looking up that device fails with the
+	// store's error, before the device is created. When that device is online, the device is created and the accept
+	// returns ErrDeviceMACConnected, or ErrDeviceKeyConnected for a device that
+	// matched by its key, leaving it pending.
 	//
 	// The response carries the surviving device's owner, which is empty only when
 	// the device replaced a team device. It returns ErrNamespaceLegacy when the
@@ -300,21 +302,42 @@ func (s *service) AcceptDevicePairing(ctx context.Context, userID string, req *r
 }
 
 func (s *service) confirmPairingReplacement(ctx context.Context, pairing *devicePairing, tenantID string, replace requests.DeviceReplace) error {
-	if pairing.Identity == nil {
-		return nil
+	twin, err := s.pairingTwin(ctx, pairing, tenantID)
+	if err != nil || twin == nil {
+		return err
 	}
 
-	sameIdentity, err := s.store.DeviceResolve(ctx, scope.MustBounded(tenantID), store.DeviceMACResolver, pairing.Identity.MAC,
-		s.store.Options().WithDeviceStatus(models.DeviceStatusAccepted))
+	return refuseReplacement(replace, twin)
+}
+
+func (s *service) pairingTwin(ctx context.Context, pairing *devicePairing, tenantID string) (*models.Device, error) {
+	sc := scope.MustBounded(tenantID)
+	acceptedOnly := s.store.Options().WithDeviceStatus(models.DeviceStatusAccepted)
+
+	mac := ""
+	if pairing.Identity != nil {
+		mac = pairing.Identity.MAC
+
+		sameIdentity, err := s.store.DeviceResolve(ctx, sc, store.DeviceMACResolver, mac, acceptedOnly)
+		switch {
+		case errors.Is(err, store.ErrNoDocuments):
+		case err != nil:
+			return nil, err
+		case sameIdentity.Online, sameIdentity.PublicKey == pairing.PublicKey:
+			return nil, nil
+		default:
+			return sameIdentity, nil
+		}
+	}
+
+	sameKey, err := s.soleAcceptedHolderOfKey(ctx, sc, pairing.PublicKey, acceptedOnly)
 	switch {
-	case errors.Is(err, store.ErrNoDocuments):
-		return nil
 	case err != nil:
-		return err
-	case sameIdentity.Online, sameIdentity.PublicKey == pairing.PublicKey:
-		return nil
+		return nil, err
+	case sameKey == nil, sameKey.Online, sameKey.Identity.MAC == mac:
+		return nil, nil
 	default:
-		return refuseReplacement(replace, sameIdentity)
+		return sameKey, nil
 	}
 }
 

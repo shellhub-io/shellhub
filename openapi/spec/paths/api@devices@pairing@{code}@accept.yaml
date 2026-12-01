@@ -30,7 +30,8 @@ post:
             replace:
               description: |
                 Confirm that the accept replaces an offline accepted device in the
-                namespace that reports the same identity: the new device takes its
+                namespace that reports the same identity or holds the same device
+                key: the new device takes its
                 name and sessions, and its record is deleted. Without it such an
                 accept is refused with a 409 whose `replace` field names that device.
                 Replacing a device needs the permission to remove devices, or the

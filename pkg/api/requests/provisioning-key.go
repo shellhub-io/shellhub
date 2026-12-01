@@ -55,7 +55,8 @@ type CreateProvisioningKey struct {
 	EphemeralTimeout int      `json:"ephemeral_timeout" validate:"omitempty,min=1,max=10"`
 	Tags             []string `json:"tags" validate:"omitempty,max=3,dive,required,min=3,max=255,alphanum,ascii,excludes=/@&:"`
 	// ReplaceOfflineDevices lets a device enrolling with the key replace an offline accepted device
-	// that reports the same identity. Omitted, it does.
+	// that reports the same identity or, when none does, is the only accepted device holding the
+	// same device key. Omitted, it does.
 	ReplaceOfflineDevices *bool `json:"replace_offline_devices"`
 }
 
@@ -106,7 +107,8 @@ type UpdateProvisioningKey struct {
 	Ephemeral        *bool `json:"ephemeral"`
 	EphemeralTimeout *int  `json:"ephemeral_timeout" validate:"omitempty,min=1,max=10"`
 	// ReplaceOfflineDevices sets whether a device enrolling with the key may replace an offline
-	// accepted device that reports the same identity; nil leaves it unchanged.
+	// accepted device that reports the same identity or, when none does, is the only accepted device
+	// holding the same device key; nil leaves it unchanged.
 	ReplaceOfflineDevices *bool `json:"replace_offline_devices"`
 }
 
