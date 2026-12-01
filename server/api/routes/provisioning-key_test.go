@@ -2,6 +2,7 @@ package routes
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -101,5 +102,86 @@ func TestUpdateProvisioningKey(t *testing.T) {
 				require.Equal(t, *tc.expected.body, body)
 			}
 		})
+	}
+}
+
+func TestProvisioningKeyFieldBounds(t *testing.T) {
+	owner := identity.Identity{ID: "000000000000000000000000", TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner}
+
+	tagAtLimit := strings.Repeat("a", 255)
+
+	cases := []struct {
+		description string
+		fields      map[string]any
+		accepted    bool
+	}{
+		{"accepts three tags at the name length limit", map[string]any{"tags": []string{tagAtLimit, "b" + tagAtLimit[1:], "c" + tagAtLimit[1:]}}, true},
+		{"rejects four tags", map[string]any{"tags": []string{"aaa", "bbb", "ccc", "ddd"}}, false},
+		{"rejects a tag name shorter than three characters", map[string]any{"tags": []string{"ab"}}, false},
+		{"rejects a tag name over 255 characters", map[string]any{"tags": []string{tagAtLimit + "a"}}, false},
+		{"rejects a tag name with a slash", map[string]any{"tags": []string{"web/prod"}}, false},
+		{"rejects a tag name with a space", map[string]any{"tags": []string{"web prod"}}, false},
+	}
+
+	routes := []struct {
+		method string
+		url    string
+		body   func(fields map[string]any) map[string]any
+		expect func(m *servicemock.MockService)
+	}{
+		{
+			method: http.MethodPost,
+			url:    "/api/namespaces/provisioning-key",
+			body: func(fields map[string]any) map[string]any {
+				body := map[string]any{"name": "fleet"}
+				maps.Copy(body, fields)
+
+				return body
+			},
+			expect: func(m *servicemock.MockService) {
+				m.On("CreateProvisioningKey", mock.Anything, mock.Anything).Return(&responses.CreateProvisioningKey{}, nil).Once()
+			},
+		},
+		{
+			method: http.MethodPatch,
+			url:    "/api/namespaces/provisioning-key/fleet",
+			body:   func(fields map[string]any) map[string]any { return fields },
+			expect: func(m *servicemock.MockService) {
+				m.On("UpdateProvisioningKey", mock.Anything, mock.Anything).Return(nil).Once()
+			},
+		},
+	}
+
+	for _, route := range routes {
+		for _, tc := range cases {
+			t.Run(route.method+" "+tc.description, func(t *testing.T) {
+				svcMock := servicemock.NewMockService(t)
+				if tc.accepted {
+					route.expect(svcMock)
+				}
+
+				data, err := json.Marshal(route.body(tc.fields))
+				require.NoError(t, err)
+
+				req := httptest.NewRequestWithContext(t.Context(), route.method, route.url, strings.NewReader(string(data)))
+				req.Header.Set("Content-Type", "application/json")
+				req = identitytest.As(req, owner)
+
+				rec := httptest.NewRecorder()
+				newTestRouter(t, svcMock).ServeHTTP(rec, req)
+
+				if tc.accepted {
+					require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+					return
+				}
+
+				require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+
+				body := responses.Error{}
+				require.NoError(t, json.NewDecoder(rec.Body).Decode(&body))
+				require.Equal(t, responses.Error{Message: "invalid entity"}, body)
+			})
+		}
 	}
 }

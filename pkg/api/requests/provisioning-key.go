@@ -52,7 +52,7 @@ type CreateProvisioningKey struct {
 	// EphemeralTimeout is how many minutes an ephemeral device may stay offline before removal
 	// (1-10). Only honored when Ephemeral is true; defaults to the maximum when omitted.
 	EphemeralTimeout int      `json:"ephemeral_timeout" validate:"omitempty,min=1,max=10"`
-	Tags             []string `json:"tags" validate:"omitempty,dive,required"`
+	Tags             []string `json:"tags" validate:"omitempty,max=3,dive,required,min=3,max=255,alphanum,ascii,excludes=/@&:"`
 	// ReplaceOfflineDevices lets a device enrolling with the key replace an offline accepted device
 	// that reports the same identity. Omitted, it does.
 	ReplaceOfflineDevices *bool `json:"replace_offline_devices"`
@@ -98,7 +98,7 @@ type UpdateProvisioningKey struct {
 	// UsageLimit sets a new enrollment cap (0 unlimited, 1 single-use, N devices). Nil leaves it
 	// untouched. Reusability is re-derived from it.
 	UsageLimit *int     `json:"usage_limit" validate:"omitempty,min=0"`
-	Tags       []string `json:"tags" validate:"omitempty,dive,required"`
+	Tags       []string `json:"tags" validate:"omitempty,max=3,dive,required,min=3,max=255,alphanum,ascii,excludes=/@&:"`
 	// Ephemeral toggles whether devices enrolled with the key are auto-removed after staying offline
 	// past the timeout; nil leaves it unchanged. EphemeralTimeout (1-10 minutes) is only honored when
 	// Ephemeral is true.
