@@ -85,8 +85,8 @@ properties:
     type: boolean
     description: |
       Let a device registering with the key replace an offline accepted device
-      that reports the same identity. When false, such a device stays pending
-      instead.
+      that reports the same identity or holds the same device key. When false,
+      such a device stays pending instead.
     default: true
     example: true
   tags:

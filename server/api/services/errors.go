@@ -103,6 +103,7 @@ var (
 	ErrDeviceLicenseLimit              = errors.New("device license limit reached", ErrLayer, ErrCodePayment)
 	ErrDeviceStatusAccepted            = errors.New("device status accepted", ErrLayer, ErrCodeInvalid)
 	ErrDeviceMACConnected              = errors.New("another device with this MAC address is connected", ErrLayer, ErrCodeDuplicated)
+	ErrDeviceKeyConnected              = errors.New("another device with this device key is connected", ErrLayer, ErrCodeDuplicated)
 	ErrDeviceReplaceForbidden          = errors.New("accepting the device replaces an offline device with the same identity, which needs permission to remove devices", ErrLayer, ErrCodeForbidden)
 	ErrDeviceReplaceUnconfirmed        = errors.New("accepting the device replaces an offline device with the same identity and deletes its record", ErrLayer, ErrCodeConflict)
 	ErrDeviceCreate                    = errors.New("device create", ErrLayer, ErrCodeStore)
@@ -522,8 +523,19 @@ func NewErrDeviceMACConnected(next error) error {
 	return NewErrDuplicated(ErrDeviceMACConnected, []string{"identity.mac"}, next)
 }
 
+// NewErrDeviceKeyConnected returns the error an accept gets when no accepted device reports the same
+// MAC and the only accepted device holding the same device key, which the accept would merge away,
+// has its agent still connected. When two or more accepted devices hold the key, none is matched and
+// this error is not returned. The accept changes nothing. The conflict is reported on the
+// "public_key" field, a key no device name can take, so a client tells it apart from the
+// duplicated-name and the MAC conflicts.
+func NewErrDeviceKeyConnected(next error) error {
+	return NewErrDuplicated(ErrDeviceKeyConnected, []string{"public_key"}, next)
+}
+
 // NewErrDeviceReplaceForbidden returns the refusal an accept gets when it would replace an offline
-// accepted device with the same identity and the accept may not: the caller lacks permission to
+// accepted device with the same identity or, when none has it, the same device key, and the accept
+// may not: the caller lacks permission to
 // remove devices, or the provisioning key does not replace offline devices. The accept changes
 // nothing.
 func NewErrDeviceReplaceForbidden() error {
@@ -531,7 +543,8 @@ func NewErrDeviceReplaceForbidden() error {
 }
 
 // NewErrDeviceReplaceUnconfirmed returns the conflict an accept gets when it would replace the
-// offline device named name and the request did not confirm the replacement. The name is carried on
+// offline device named name, matched by identity or by device key, and the request did not confirm
+// the replacement. The name is carried on
 // the "replace" field, the request field that confirms it.
 func NewErrDeviceReplaceUnconfirmed(name string) error {
 	return NewErrInvalidFields(ErrDeviceReplaceUnconfirmed, map[string]string{"replace": name})

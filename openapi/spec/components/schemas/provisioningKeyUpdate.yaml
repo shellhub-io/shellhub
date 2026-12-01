@@ -85,7 +85,8 @@ properties:
     type: boolean
     description: |
       Whether a device registering with the key may replace an offline accepted
-      device that reports the same identity. Omit to leave unchanged.
+      device that reports the same identity or holds the same device key. Omit
+      to leave unchanged.
     example: true
   ephemeral:
     type: boolean

@@ -344,6 +344,41 @@ func (s *Suite) TestDeviceList(t *testing.T) {
 		assert.Len(t, devices, 1)
 		assert.Equal(t, models.DeviceStatusPending, devices[0].Status)
 	})
+
+	t.Run("counts the accepted holders of a device key only inside a bounded scope's namespace", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		ours := s.CreateNamespace(t)
+		theirs := s.CreateNamespace(t)
+		s.CreateDevice(t, WithTenantID(theirs), WithDevicePublicKey("shared-key"), WithDeviceStatus(models.DeviceStatusAccepted))
+		s.CreateDevice(t, WithTenantID(ours), WithDevicePublicKey("shared-key"), WithDeviceStatus(models.DeviceStatusPending))
+		ourUID := s.CreateDevice(t, WithTenantID(ours), WithDevicePublicKey("shared-key"), WithDeviceStatus(models.DeviceStatusAccepted))
+
+		holders := func(t *testing.T) ([]models.Device, int64) {
+			t.Helper()
+
+			devices, count, err := st.DeviceList(ctx, scope.MustBounded(ours), store.DeviceAcceptableAsFalse,
+				st.Options().WithDeviceStatus(models.DeviceStatusAccepted),
+				st.Options().Match(&query.Filters{Data: []query.Filter{{
+					Type:   query.FilterTypeProperty,
+					Params: &query.FilterProperty{Name: "public_key", Operator: "eq", Value: "shared-key"},
+				}}}),
+				st.Options().Paginate(&query.Paginator{Page: 1, PerPage: 2}))
+			require.NoError(t, err)
+
+			return devices, count
+		}
+
+		devices, count := holders(t)
+		assert.Equal(t, int64(1), count)
+		require.Len(t, devices, 1)
+		assert.Equal(t, string(ourUID), devices[0].UID)
+
+		s.CreateDevice(t, WithTenantID(ours), WithDevicePublicKey("shared-key"), WithDeviceStatus(models.DeviceStatusAccepted))
+
+		_, count = holders(t)
+		assert.Equal(t, int64(2), count)
+	})
 }
 
 // TestDeviceResolve tests device resolution by different keys

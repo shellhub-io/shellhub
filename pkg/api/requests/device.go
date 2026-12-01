@@ -81,15 +81,17 @@ type DeviceUpdateStatus struct {
 	UID      string `param:"uid" json:"-" validate:"required"`
 	Status   string `param:"status" json:"-" validate:"required"`
 	// Replace confirms that the accept replaces an offline accepted device that reports the same
-	// identity. The handler folds it into ReplacePolicy.
+	// identity or, when none does, is the only accepted device holding the same device key. The
+	// handler folds it into ReplacePolicy.
 	Replace bool `json:"replace"`
-	// ReplacePolicy is set by the server, never bound from the request: what the accept does when an
-	// offline accepted device reports the same identity.
+	// ReplacePolicy is set by the server, never bound from the request: what the accept does when it
+	// would replace an offline accepted device, matched by identity or by device key.
 	ReplacePolicy DeviceReplace `json:"-"`
 }
 
-// DeviceReplace is what an accept does when an offline accepted device in the namespace reports the
-// same identity as the device being accepted. The zero value refuses.
+// DeviceReplace is what an accept does when it would replace an offline accepted device in the
+// namespace that reports the same identity as the device being accepted or, when none does, is the
+// only accepted device holding the same device key. The zero value refuses.
 type DeviceReplace int
 
 const (

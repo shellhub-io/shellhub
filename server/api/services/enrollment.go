@@ -148,8 +148,10 @@ func (s *service) applyEnrollmentDecision(ctx context.Context, decision enrollme
 				log.WithError(err).WithField("device_uid", uid).Warn("license limit reached; device remains pending")
 			case errors.Is(err, ErrDeviceMACConnected):
 				log.WithError(err).WithField("device_uid", uid).Warn("a device with the same MAC address is connected; device remains pending")
+			case errors.Is(err, ErrDeviceKeyConnected):
+				log.WithError(err).WithField("device_uid", uid).Warn("a device with the same device key is connected; device remains pending")
 			case errors.Is(err, ErrDeviceReplaceForbidden):
-				log.WithError(err).WithField("device_uid", uid).Warn("the accept may not replace the offline device with the same MAC address; device remains pending")
+				log.WithError(err).WithField("device_uid", uid).Warn("the accept may not replace the offline device it matched; device remains pending")
 			default:
 				log.WithError(err).WithField("device_uid", uid).Warn("auto-accept failed; device remains pending")
 			}

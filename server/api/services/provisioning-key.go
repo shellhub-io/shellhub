@@ -230,7 +230,8 @@ type ProvisioningKeyService interface {
 	// device is gone, and ErrProvisioningKeyForbidden when the device is not the key's or the key is
 	// no longer valid. Otherwise it returns what UpdateDeviceStatus does, including
 	// ErrDeviceReplaceForbidden when the key does not replace offline devices and an offline device
-	// reports the same identity, leaving the device pending.
+	// reports the same identity or, when none does, is the only accepted device holding the same
+	// device key, leaving the device pending.
 	ResolveEnrollmentCallback(ctx context.Context, req *requests.EnrollmentCallback) (err error)
 }
 

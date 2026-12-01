@@ -125,14 +125,16 @@ type DeviceService interface {
 	UpdateDevice(ctx context.Context, req *requests.DeviceUpdate) error
 	// UpdateDeviceStatus updates a device's status. Devices that are already accepted cannot change their status.
 	//
-	// When accepting, if a device with the same MAC address is already accepted within the same namespace, the
-	// accept replaces it: it moves the old device's sessions to the new one, gives the new device the old
-	// device's name, appends the replacement to the new device's enrollment history and deletes the old
-	// device, all in one transaction. It returns ErrDeviceMACConnected when the old device is online,
-	// ErrDeviceReplaceForbidden when req.ReplacePolicy is DeviceReplaceRefused and ErrDeviceReplaceUnconfirmed
-	// naming the old device when it is DeviceReplaceUnconfirmed, changing nothing in any of these cases. It
-	// returns ErrDeviceDuplicated when another accepted device with a different MAC address uses the new
-	// device's name. A store error and an error from a registered merge hook are returned unchanged.
+	// When accepting, if a device with the same MAC address is already accepted within the same namespace, or,
+	// when none is, the only accepted device holding the same device key, the accept replaces it: it moves the old device's
+	// sessions to the new one, gives the new device the old device's name, appends the replacement to the new
+	// device's enrollment history and deletes the old device, all in one transaction. It returns
+	// ErrDeviceMACConnected when the old device matched by MAC is online and ErrDeviceKeyConnected when the one
+	// matched by device key is, ErrDeviceReplaceForbidden when req.ReplacePolicy is DeviceReplaceRefused and
+	// ErrDeviceReplaceUnconfirmed naming the old device when it is DeviceReplaceUnconfirmed, changing nothing in
+	// any of these cases. It returns ErrDeviceDuplicated when an accepted device other than the one replaced
+	// uses the new device's name. A store error and an error from a registered merge hook are returned
+	// unchanged.
 	//
 	// Environment-specific Acceptance Rules:
 	//   - Community: Only checks the namespace's device limit
@@ -618,25 +620,14 @@ func (s *service) updateDeviceStatus(req *requests.DeviceUpdateStatus, ownerID s
 			acceptedOnly := s.store.Options().WithDeviceStatus(models.DeviceStatusAccepted)
 			opts := []store.QueryOption{acceptedOnly}
 			lockedOpts := []store.QueryOption{acceptedOnly, s.store.Options().ForUpdate()}
-			existingMacDevice, err := s.store.DeviceResolve(ctx, sc, store.DeviceMACResolver, device.Identity.MAC, lockedOpts...)
-			if err != nil && !errors.Is(err, store.ErrNoDocuments) {
-				log.WithError(err).
-					WithFields(log.Fields{"mac": device.Identity.MAC}).
-					Error("failed to retrieve device using MAC")
-
+			twin, err := s.acceptTwin(ctx, sc, device, lockedOpts)
+			if err != nil {
 				return err
 			}
 
-			if existingMacDevice != nil && existingMacDevice.UID != device.UID {
-				if existingMacDevice.Online {
-					log.WithFields(log.Fields{"device_uid": device.UID, "existing_device_uid": existingMacDevice.UID, "device_mac": device.Identity.MAC}).
-						Warn("device merge refused - the device with the same MAC address is connected")
-
-					return NewErrDeviceMACConnected(nil)
-				}
-
-				if err := refuseReplacement(req.ReplacePolicy, existingMacDevice); err != nil {
-					log.WithError(err).WithFields(log.Fields{"device_uid": device.UID, "existing_device_uid": existingMacDevice.UID, "device_mac": device.Identity.MAC}).
+			if twin != nil {
+				if err := refuseReplacement(req.ReplacePolicy, twin); err != nil {
+					log.WithError(err).WithFields(log.Fields{"device_uid": device.UID, "existing_device_uid": twin.UID, "device_mac": device.Identity.MAC}).
 						Warn("device replacement refused")
 
 					return err
@@ -651,20 +642,20 @@ func (s *service) updateDeviceStatus(req *requests.DeviceUpdateStatus, ownerID s
 					return err
 				}
 
-				if existingNameDevice != nil && existingNameDevice.Identity.MAC != device.Identity.MAC {
+				if existingNameDevice != nil && existingNameDevice.UID != twin.UID {
 					log.WithFields(log.Fields{"device_uid": device.UID, "device_mac": device.Identity.MAC, "conflicting_device_name": device.Name}).
-						Error("device merge blocked - hostname already used by device with different MAC address")
+						Error("device merge blocked - hostname already used by a device the accept does not replace")
 
 					return NewErrDeviceDuplicated(device.Name, nil)
 				}
 
-				if existingMacDevice.OwnerID == "" {
+				if twin.OwnerID == "" {
 					ownerID = ""
 				}
 
-				if err := s.mergeDevice(ctx, namespace.TenantID, existingMacDevice, device); err != nil {
+				if err := s.mergeDevice(ctx, namespace.TenantID, twin, device); err != nil {
 					log.WithError(err).
-						WithFields(log.Fields{"device_uid": device.UID, "existing_device_uid": existingMacDevice.UID, "device_mac": device.Identity.MAC}).
+						WithFields(log.Fields{"device_uid": device.UID, "existing_device_uid": twin.UID, "device_mac": device.Identity.MAC}).
 						Error("device merge operation failed")
 
 					return err
@@ -772,6 +763,65 @@ func (s *service) DeleteDeviceCustomField(ctx context.Context, req *requests.Dev
 	return nil
 }
 
+func (s *service) acceptTwin(ctx context.Context, sc scope.Scope, device *models.Device, opts []store.QueryOption) (*models.Device, error) {
+	fields := log.Fields{"device_uid": device.UID, "device_mac": device.Identity.MAC}
+
+	sameMAC, err := s.store.DeviceResolve(ctx, sc, store.DeviceMACResolver, device.Identity.MAC, opts...)
+	switch {
+	case err != nil && !errors.Is(err, store.ErrNoDocuments):
+		log.WithError(err).WithFields(fields).Error("failed to retrieve device using MAC")
+
+		return nil, err
+	case err == nil && sameMAC.UID != device.UID && sameMAC.Online:
+		log.WithFields(fields).WithField("existing_device_uid", sameMAC.UID).
+			Warn("device merge refused - the device with the same MAC address is connected")
+
+		return nil, NewErrDeviceMACConnected(nil)
+	case err == nil && sameMAC.UID != device.UID:
+		return sameMAC, nil
+	}
+
+	sameKey, err := s.soleAcceptedHolderOfKey(ctx, sc, device.PublicKey, opts...)
+	switch {
+	case err != nil:
+		log.WithError(err).WithFields(fields).Error("failed to retrieve device using its device key")
+
+		return nil, err
+	case sameKey == nil, sameKey.UID == device.UID:
+		return nil, nil
+	case sameKey.Online:
+		log.WithFields(fields).WithField("existing_device_uid", sameKey.UID).
+			Warn("device merge refused - the device with the same device key is connected")
+
+		return nil, NewErrDeviceKeyConnected(nil)
+	default:
+		return sameKey, nil
+	}
+}
+
+func (s *service) soleAcceptedHolderOfKey(ctx context.Context, sc scope.Scope, publicKey string, opts ...store.QueryOption) (*models.Device, error) {
+	byKey := &query.Filters{Data: []query.Filter{{
+		Type:   query.FilterTypeProperty,
+		Params: &query.FilterProperty{Name: "public_key", Operator: "eq", Value: publicKey},
+	}}}
+
+	holders, count, err := s.store.DeviceList(ctx, sc, store.DeviceAcceptableAsFalse,
+		s.store.Options().WithDeviceStatus(models.DeviceStatusAccepted),
+		s.store.Options().Match(byKey),
+		s.store.Options().Paginate(&query.Paginator{Page: 1, PerPage: 2}),
+	)
+	if err != nil || count != 1 || len(holders) != 1 {
+		return nil, err
+	}
+
+	holder, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, holders[0].UID, opts...)
+	if errors.Is(err, store.ErrNoDocuments) {
+		return nil, nil
+	}
+
+	return holder, err
+}
+
 func refuseReplacement(policy requests.DeviceReplace, replaced *models.Device) error {
 	switch policy {
 	case requests.DeviceReplaceConfirmed:
@@ -824,7 +874,7 @@ func (s *service) mergeDevice(ctx context.Context, tenantID string, oldDevice *m
 	}
 
 	log.WithFields(logFields).WithField("old_device_name", oldDevice.Name).
-		Info("an accepted device replaced an offline device with the same MAC address and deleted its record")
+		Info("an accepted device replaced an offline device with the same MAC address or device key and deleted its record")
 
 	return nil
 }

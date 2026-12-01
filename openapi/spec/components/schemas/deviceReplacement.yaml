@@ -1,7 +1,7 @@
 description: |
   An offline device this device replaced when it was accepted: an accepted
-  device that reported the same identity, whose name and sessions this device
-  took over and whose record was deleted. On a device, the newest one it
+  device that reported the same identity or held the same device key, whose
+  name and sessions this device took over and whose record was deleted. On a device, the newest one it
   replaced, returned only when the device is read by itself. On a
   registration history event, the event records that replacement and nothing
   else.
