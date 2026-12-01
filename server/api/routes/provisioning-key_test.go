@@ -2,6 +2,7 @@ package routes
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -121,6 +122,12 @@ func TestProvisioningKeyFieldBounds(t *testing.T) {
 		{"rejects a tag name over 255 characters", map[string]any{"tags": []string{tagAtLimit + "a"}}, false},
 		{"rejects a tag name with a slash", map[string]any{"tags": []string{"web/prod"}}, false},
 		{"rejects a tag name with a space", map[string]any{"tags": []string{"web prod"}}, false},
+		{"accepts 10000 allowed identities at the length limit", map[string]any{"allowed_identities": identityList(10000, 64)}, true},
+		{"rejects 10001 allowed identities", map[string]any{"allowed_identities": identityList(10001, 1)}, false},
+		{"rejects an empty allowed identity", map[string]any{"allowed_identities": []string{""}}, false},
+		{"rejects an allowed identity over 64 characters", map[string]any{"allowed_identities": identityList(1, 65)}, false},
+		{"accepts a webhook secret at the length limit", map[string]any{"webhook_secret": strings.Repeat("s", 256)}, true},
+		{"rejects a webhook secret over 256 characters", map[string]any{"webhook_secret": strings.Repeat("s", 257)}, false},
 	}
 
 	routes := []struct {
@@ -184,4 +191,13 @@ func TestProvisioningKeyFieldBounds(t *testing.T) {
 			})
 		}
 	}
+}
+
+func identityList(count, length int) []string {
+	list := make([]string, count)
+	for i := range list {
+		list[i] = fmt.Sprintf("%0*d", length, i)
+	}
+
+	return list
 }
