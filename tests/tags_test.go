@@ -235,7 +235,9 @@ func TestTagNamesAreUniqueInNamespace(t *testing.T) {
 // TestTagsAppliedByProvisioningKey covers a tag a provisioning key applies to the devices it enrolls.
 // The key holds the tag itself, not its name, so a rename carries over to the devices it enrolls
 // next. A key left without a tag would silently stop applying it, so the tag cannot be deleted while
-// a key holds it, unless the key is revoked and so enrolls nothing more.
+// a key holds it, unless the key is revoked and so enrolls nothing more. A key request naming a tag
+// the tag routes refuse, or more than 3 tags, is refused whole: creating the key creates none of
+// its tags or itself, and an update naming such a tag leaves the key's tags as they were.
 func TestTagsAppliedByProvisioningKey(t *testing.T) {
 	t.Parallel()
 
@@ -292,6 +294,51 @@ func TestTagsAppliedByProvisioningKey(t *testing.T) {
 		assert.NotContains(t, listedTags(t, compose.R(t.Context())), "keyrevoked")
 		assert.Empty(t, compose.ProvisioningKey(t, "revokedtag").Tags)
 		requireDeviceTags(t, compose, before.UID)
+	})
+
+	t.Run("a key the request refuses creates none of its tags", func(t *testing.T) {
+		cases := []struct {
+			description string
+			tags        []string
+		}{
+			{"a name under three characters", []string{"createdfirst", "ab"}},
+			{"a name with a slash", []string{"createdfirst", "web/prod"}},
+			{"four tags", []string{"createdfirst", "second", "third", "fourth"}},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.description, func(t *testing.T) {
+				refusal := new(responses.Error)
+
+				resp, err := compose.R(t.Context()).
+					SetBody(map[string]any{"name": "refusedtags", "tags": tc.tags}).
+					SetError(refusal).
+					Post("/api/namespaces/provisioning-key")
+				require.NoError(t, err)
+				require.Equal(t, http.StatusBadRequest, resp.StatusCode(), resp.String())
+				assert.Equal(t, responses.Error{Message: "invalid entity"}, *refusal)
+
+				assert.NotContains(t, listedTags(t, compose.R(t.Context())), "createdfirst")
+				assert.NotContains(t, listedProvisioningKeys(t, compose), "refusedtags")
+			})
+		}
+	})
+
+	t.Run("an update naming a tag the tag routes refuse keeps the key's tags", func(t *testing.T) {
+		newKey(t, "keptvalidtag", "keptbefore")
+
+		refusal := new(responses.Error)
+
+		resp, err := compose.R(t.Context()).
+			SetBody(map[string]any{"tags": []string{"keptnever", "x"}}).
+			SetError(refusal).
+			Patch("/api/namespaces/provisioning-key/keptvalidtag")
+		require.NoError(t, err)
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode(), resp.String())
+		assert.Equal(t, responses.Error{Message: "invalid entity"}, *refusal)
+
+		assert.Equal(t, []string{"keptbefore"}, compose.ProvisioningKey(t, "keptvalidtag").Tags)
+		assert.NotContains(t, listedTags(t, compose.R(t.Context())), "keptnever")
 	})
 }
 
@@ -407,6 +454,23 @@ func requireTagInUse(t *testing.T, compose *environment.DockerCompose, name, hol
 	require.NoError(t, err)
 	require.Equal(t, http.StatusConflict, resp.StatusCode(), resp.String())
 	assert.Equal(t, map[string]string{"name": holder}, refusal.Fields)
+}
+
+func listedProvisioningKeys(t *testing.T, compose *environment.DockerCompose) []string {
+	t.Helper()
+
+	keys := []models.ProvisioningKey{}
+
+	resp, err := compose.R(t.Context()).SetQueryParam("per_page", "100").SetResult(&keys).Get("/api/namespaces/provisioning-key")
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resp.StatusCode(), resp.String())
+
+	names := make([]string, 0, len(keys))
+	for _, key := range keys {
+		names = append(names, key.Name)
+	}
+
+	return names
 }
 
 func listedTags(t *testing.T, req *resty.Request) []string {
