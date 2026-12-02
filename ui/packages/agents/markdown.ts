@@ -29,6 +29,32 @@ const NOISE = [
   "[aria-hidden=true]",
 ].join(", ");
 
+const PHRASING = new Set([
+  "a",
+  "span",
+  "code",
+  "strong",
+  "em",
+  "b",
+  "i",
+  "small",
+  "kbd",
+]);
+
+const isPhrasing = (node: ElementContent | undefined): boolean =>
+  node?.type === "element" && PHRASING.has(node.tagName);
+
+const tidy = (node: Element): void => {
+  if (node.tagName === "pre") return;
+  const kept = node.children.filter((child) => child.type !== "comment");
+  node.children = kept.flatMap<ElementContent>((child, i) =>
+    isPhrasing(child) && isPhrasing(kept[i + 1])
+      ? [child, { type: "text", value: " " }]
+      : [child],
+  );
+  for (const child of node.children) if (child.type === "element") tidy(child);
+};
+
 const text = (node: Element | undefined, property: string): string => {
   const value = node?.properties[property];
   return typeof value === "string" ? value.trim() : "";
@@ -108,16 +134,23 @@ const quoteCallouts = (article: Element): void => {
 };
 
 /**
- * Reads a page the site built and returns its article as Markdown, with every link and image made
- * absolute against `url`. Returns undefined for a page with no `article.prose`, which is every page
- * that is not set in the documentation layout: the home and the API reference.
+ * Reads a page a site built and returns its content as Markdown, with every link and image made
+ * absolute against `url`. The content is the first element matching `content`, `article.prose` by
+ * default, which is the documentation layout's article; returns undefined for a page with none.
+ * Scripts, controls and anything hidden, marked aria-hidden or marked data-markdown-skip are left
+ * out; so is SVG, except an element with role="img" and an aria-label, which becomes its label in
+ * italics. So are the comments a server renderer leaves between pieces of text. Two inline
+ * elements side by side outside a pre (a, span, code, strong, em, b, i, small or kbd), which a
+ * page lays out apart with CSS, are kept apart with a space. The title is the content's first h1,
+ * or the document's <title> without one; the description is the meta description's content.
  */
 export const renderPage = (
   html: string,
   url: string,
+  { content = "article.prose" }: { content?: string } = {},
 ): RenderedPage | undefined => {
   const tree = fromHtml(html);
-  const article = select("article.prose", tree);
+  const article = select(content, tree);
   if (!article) return undefined;
 
   const heading = select("h1", article);
@@ -126,6 +159,11 @@ export const renderPage = (
   ).trim();
   const description = text(select("meta[name=description]", tree), "content");
 
+  replace(
+    article,
+    (node) => node.properties.dataMarkdownSkip !== undefined,
+    () => [],
+  );
   describeFigures(article);
   replace(
     article,
@@ -137,6 +175,7 @@ export const renderPage = (
     (node) => matches(NOISE, node),
     () => [],
   );
+  tidy(article);
   labelClips(article);
   quoteCallouts(article);
   labelCodeBlocks(article);

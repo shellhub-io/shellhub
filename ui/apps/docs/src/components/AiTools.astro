@@ -3,7 +3,8 @@ import {
   ArrowTopRightOnSquareIcon,
   ClipboardDocumentIcon,
 } from "@heroicons/react/24/outline";
-import { askAssistant, markdownPath } from "../lib/seo";
+import { markdownPath } from "@shellhub/agents/paths";
+import { askAssistant } from "../lib/seo";
 
 const { pathname } = Astro.url;
 const assistants = [
@@ -37,11 +38,12 @@ const itemClass =
 </section>
 
 <script>
+  import { canCopyMarkdown, copyMarkdown } from "@shellhub/agents/clipboard";
+
   const button = document.querySelector<HTMLButtonElement>("[data-copy-markdown]");
   const label = button?.querySelector("[data-copy-label]");
   const status = document.querySelector("[data-copy-status]");
   const idleLabel = label?.textContent ?? "";
-  const canCopy = typeof navigator.clipboard?.write === "function" && "ClipboardItem" in window;
   let resetTimer: ReturnType<typeof setTimeout> | undefined;
   let latestCopy = 0;
 
@@ -56,17 +58,11 @@ const itemClass =
     }, 2000);
   };
 
-  if (button && !canCopy) button.classList.add("hidden");
+  if (button && !canCopyMarkdown()) button.classList.add("hidden");
 
   button?.addEventListener("click", () => {
     const copy = ++latestCopy;
-    const markdown = fetch(button.dataset.copyMarkdown ?? "").then(async (response) => {
-      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-      return new Blob([await response.text()], { type: "text/plain" });
-    });
-
-    navigator.clipboard
-      .write([new ClipboardItem({ "text/plain": markdown })])
+    copyMarkdown(button.dataset.copyMarkdown ?? "")
       .then(() => {
         if (copy === latestCopy) announce("Copied");
       })
