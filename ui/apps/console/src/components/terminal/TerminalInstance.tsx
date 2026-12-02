@@ -39,6 +39,7 @@ import { cn } from "@shellhub/design-system/cn";
 import { attempt } from "@/utils/failure";
 
 const FIT_SETTLE_MS = 100;
+const HIDE_CURSOR = "\x1b[?25l";
 const RESUME_DEADLINE_MS = 6 * 60_000;
 const MAX_RECONNECT_DELAY_MS = 30_000;
 
@@ -63,23 +64,16 @@ export default function TerminalInstance({
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
-
-  const answerApproval = (confirmationCode: string) => {
-    const ws = wsRef.current;
-    if (ws?.readyState !== WebSocket.OPEN) return;
-
-    ws.send(
-      JSON.stringify({ kind: WS_KIND.REAUTH_DONE, data: confirmationCode }),
-    );
-  };
-  const observerRef = useRef<ResizeObserver | null>(null);
-  const prevVisibleRef = useRef(visible);
   const visibleRef = useRef(visible);
   const fitTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
-  const resizeRegisteredRef = useRef(false);
   const recorderRef = useRef<OpfsCastRecorder | null>(null);
+
+  const sendWhenOpen = (message: object) => {
+    const ws = wsRef.current;
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+  };
   const [error, setError] = useState<TerminalError | null>(null);
   const [approvalCode, setApprovalCode] = useState<string | null>(null);
   const [reconnecting, setReconnecting] = useState<
@@ -110,6 +104,7 @@ export default function TerminalInstance({
     let sessionUid: string | undefined;
     let receivedBytes = 0;
     let recorderRequested = false;
+    let observer: ResizeObserver | undefined;
     const {
       theme: initTheme,
       fontFamilyWithFallback: initFont,
@@ -203,7 +198,7 @@ export default function TerminalInstance({
       fitAddon.fit();
       const { cols, rows } = term;
 
-      resizeRegisteredRef.current = false;
+      let resizeRegistered = false;
       let reconnectDelay = 0;
       let giveUpAt = 0;
 
@@ -213,14 +208,9 @@ export default function TerminalInstance({
       let keyPassphrase: string | undefined = session.passphrase;
       const browserKey = session.browserKey;
 
-      const sendWhenOpen = (message: object) => {
-        const ws = wsRef.current;
-        if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
-      };
-
       const registerResizeHandler = () => {
-        if (resizeRegisteredRef.current) return;
-        resizeRegisteredRef.current = true;
+        if (resizeRegistered) return;
+        resizeRegistered = true;
 
         term.onResize(({ cols, rows }) => {
           sendWhenOpen({ kind: WS_KIND.RESIZE, data: { cols, rows } });
@@ -410,9 +400,8 @@ export default function TerminalInstance({
         sendWhenOpen({ kind: WS_KIND.INPUT, data: data.slice(0, 4096) });
       });
 
-      const observer = new ResizeObserver(fitWhenSettled);
+      observer = new ResizeObserver(fitWhenSettled);
       observer.observe(containerRef.current);
-      observerRef.current = observer;
 
       term.focus();
     }
@@ -432,17 +421,14 @@ export default function TerminalInstance({
         void finalizeRecording();
       }
       useTerminalStore.getState().clearSensitiveData(session.id);
-      observerRef.current?.disconnect();
-      observerRef.current = null;
+      observer?.disconnect();
       clearTimeout(fitTimerRef.current);
       if (wsRef.current) {
         wsRef.current.onopen = null;
         wsRef.current.onclose = null;
         wsRef.current.onerror = null;
         wsRef.current.onmessage = null;
-        if (!stillOpen && wsRef.current.readyState === WebSocket.OPEN) {
-          wsRef.current.send(JSON.stringify({ kind: WS_KIND.CLOSE }));
-        }
+        if (!stillOpen) sendWhenOpen({ kind: WS_KIND.CLOSE });
         wsRef.current.close();
         wsRef.current = null;
       }
@@ -450,44 +436,33 @@ export default function TerminalInstance({
       termRef.current = null;
       fitRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one connection per session; reconnecting on every prop change would drop the shell
   }, [session.id]);
 
   useEffect(() => {
     const term = termRef.current;
     if (!term) return;
     term.options.theme = theme.colors;
-  }, [theme]);
-
-  useEffect(() => {
-    const term = termRef.current;
-    if (!term) return;
     term.options.fontFamily = fontFamilyWithFallback;
-    if (visibleRef.current) fitRef.current?.fit();
-  }, [fontFamilyWithFallback]);
-
-  useEffect(() => {
-    const term = termRef.current;
-    if (!term) return;
     term.options.fontSize = fontSize;
     if (visibleRef.current) fitRef.current?.fit();
-  }, [fontSize]);
+  }, [theme, fontFamilyWithFallback, fontSize]);
 
   useEffect(() => {
     const term = termRef.current;
     if (!term || error === null) return;
     term.options.cursorBlink = false;
     term.blur();
-    term.write("\x1b[?25l"); // CSI sequence to hide cursor
+    term.write(HIDE_CURSOR);
   }, [error]);
 
   useEffect(() => {
+    const wasVisible = visibleRef.current;
     visibleRef.current = visible;
-    if (!prevVisibleRef.current && visible && error === null) {
+    if (!wasVisible && visible && error === null) {
       fitWhenSettled();
       requestAnimationFrame(() => termRef.current?.focus());
     }
-    prevVisibleRef.current = visible;
   }, [visible, error]);
 
   return (
@@ -527,12 +502,15 @@ export default function TerminalInstance({
           flow="confirm"
           code={approvalCode}
           onClose={() => {
-            answerApproval("");
+            sendWhenOpen({ kind: WS_KIND.REAUTH_DONE, data: "" });
             setApprovalCode(null);
             setError(WS_REAUTH_CANCELLED);
           }}
           onDecided={(confirmationCode) => {
-            answerApproval(confirmationCode);
+            sendWhenOpen({
+              kind: WS_KIND.REAUTH_DONE,
+              data: confirmationCode,
+            });
             setApprovalCode(null);
             requestAnimationFrame(() => termRef.current?.focus());
           }}

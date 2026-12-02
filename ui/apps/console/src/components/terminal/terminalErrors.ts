@@ -229,23 +229,17 @@ export function parseMessage(
 ): { kind: number; data: string } | null {
   try {
     const msg: unknown = JSON.parse(data);
-    if (
-      typeof msg === "object" &&
+    return typeof msg === "object" &&
       msg !== null &&
       "kind" in msg &&
       "data" in msg &&
-      typeof (msg as { kind: unknown }).kind === "number" &&
-      typeof (msg as { data: unknown }).data === "string"
-    ) {
-      return {
-        kind: (msg as { kind: number }).kind,
-        data: (msg as { data: string }).data,
-      };
-    }
+      typeof msg.kind === "number" &&
+      typeof msg.data === "string"
+      ? { kind: msg.kind, data: msg.data }
+      : null;
   } catch {
     return null;
   }
-  return null;
 }
 
 const APPROVAL_REFUSED_PREFIX = "the login approval was refused: ";
