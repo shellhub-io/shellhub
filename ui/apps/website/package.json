@@ -4,14 +4,23 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "vite --host",
-    "build": "node ../../node_modules/@typescript/native/bin/tsc -b && vite build",
-    "preview": "vite preview --host",
+    "dev": "astro dev",
+    "build": "node ../../node_modules/@typescript/native/bin/tsc -b && astro build",
+    "preview": "astro preview",
     "lint": "eslint src",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@shellhub/design-system": "*"
+    "@astrojs/react": "^6.0.6",
+    "@shellhub/design-system": "*",
+    "astro": "^7.4.12",
+    "@shellhub/agents": "*"
+  },
+  "devDependencies": {
+    "@iconify/json": "^2.2.557",
+    "@svgr/core": "^8.1.0",
+    "@svgr/plugin-jsx": "^8.1.0",
+    "unplugin-icons": "^24.0.0"
   }
 }

@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
-import { ActionButton, ActionButtonGroup } from "@/components";
+import { ActionButton } from "@/components";
 
 function renderButton(
   props?: Partial<React.ComponentProps<typeof ActionButton>>,
@@ -11,11 +10,7 @@ function renderButton(
     ...props,
   };
 
-  return render(
-    <MemoryRouter>
-      <ActionButton {...defaults} />
-    </MemoryRouter>,
-  );
+  return render(<ActionButton {...defaults} />);
 }
 
 describe("ActionButton", () => {
@@ -120,59 +115,5 @@ describe("ActionButton", () => {
       const link = screen.getByRole("link");
       expect(link).toHaveClass("w-full");
     });
-  });
-});
-
-function renderGroup(
-  props?: Partial<React.ComponentProps<typeof ActionButtonGroup>>,
-) {
-  const defaults: React.ComponentProps<typeof ActionButtonGroup> = {
-    primaryAction: { label: "Get Started", to: "/getting-started" },
-    secondaryAction: { label: "View Pricing", to: "/pricing" },
-    ...props,
-  };
-
-  return render(
-    <MemoryRouter>
-      <ActionButtonGroup {...defaults} />
-    </MemoryRouter>,
-  );
-}
-
-describe("ActionButtonGroup", () => {
-  it("renders both primary and secondary actions", () => {
-    renderGroup();
-    expect(
-      screen.getByRole("link", { name: "Get Started" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "View Pricing" }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(2);
-  });
-
-  it("applies responsive flex layout", () => {
-    const { container } = renderGroup();
-    const wrapper = container.firstElementChild;
-    expect(wrapper).toHaveClass(
-      "flex",
-      "flex-col",
-      "sm:flex-row",
-      "items-center",
-      "justify-center",
-      "gap-3",
-    );
-  });
-
-  it("passes size to both buttons", () => {
-    renderGroup({
-      primaryAction: { label: "Start", to: "/start" },
-      secondaryAction: { label: "Pricing", to: "/pricing" },
-      size: "md",
-    });
-    const links = screen.getAllByRole("link");
-    for (const link of links) {
-      expect(link.className).toContain("py-2");
-    }
   });
 });

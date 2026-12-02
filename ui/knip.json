@@ -19,7 +19,10 @@
     "apps/docs": {
       "ignore": ["test/fixtures/**"]
     },
-    "apps/website": {},
+    "apps/website": {
+      "ignoreDependencies": ["@iconify/json", "@svgr/plugin-jsx"],
+      "ignoreUnresolved": ["^~icons/"]
+    },
     "packages/*": {}
   },
   "ignoreDependencies": ["mdx2vast"]
