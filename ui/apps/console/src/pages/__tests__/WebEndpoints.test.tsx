@@ -176,6 +176,44 @@ describe("WebEndpoints — role", () => {
   });
 });
 
+describe("WebEndpoints — custom TTL", () => {
+  async function fillFormWithCustomTTL(value: string) {
+    server.use(
+      http.get("*/api/devices", () =>
+        jsonWithTotal([mockDevice({ uid: "dev-1", name: "web-server" })]),
+      ),
+    );
+    const user = userEvent.setup();
+    await openEndpointModal(user);
+    await user.type(screen.getByPlaceholderText("Search devices..."), "web");
+    await user.click(await screen.findByRole("option", { name: /web-server/ }));
+    await user.type(screen.getByRole("textbox", { name: "Port" }), "8080");
+    await user.click(screen.getByRole("switch", { name: /set expiration/i }));
+    await user.click(screen.getByRole("radio", { name: /custom/i }));
+    const input = screen.getByRole("textbox", { name: /custom ttl/i });
+    await user.clear(input);
+    await user.type(input, value);
+  }
+
+  it("accepts the largest TTL the server stores", async () => {
+    await fillFormWithCustomTTL("2147483647");
+
+    expect(screen.queryByText(/maximum is/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /create endpoint/i }),
+    ).toBeEnabled();
+  });
+
+  it("refuses a TTL above what the server stores", async () => {
+    await fillFormWithCustomTTL("2147483648");
+
+    expect(screen.getByText("Maximum is 2147483647")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /create endpoint/i }),
+    ).toBeDisabled();
+  });
+});
+
 describe("WebEndpoints — device search", () => {
   let lastDevicesUrl: URL | null;
 

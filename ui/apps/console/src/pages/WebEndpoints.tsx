@@ -107,7 +107,7 @@ function isValidFQDN(domain: string): boolean {
   );
 }
 
-const MAX_CUSTOM_TTL = 9223372036;
+const MAX_CUSTOM_TTL = 2147483647;
 const SEARCH_DEBOUNCE_MS = 300;
 
 function DeviceSelector({
