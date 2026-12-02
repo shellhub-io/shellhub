@@ -79,7 +79,8 @@ export default function TerminalInstance({
     if (!container) return;
     let done = false;
     let recorderRequested = false;
-    let sessionUid: string | undefined;
+    let outputBeforeRecorder: string[] | null = null;
+    let sessionUid = session.sessionUid;
     const {
       theme: initTheme,
       fontFamilyWithFallback: initFont,
@@ -128,6 +129,7 @@ export default function TerminalInstance({
     async function startRecording() {
       if (!session.record || recorderRequested) return;
       recorderRequested = true;
+      outputBeforeRecorder = [];
       try {
         const recorder = await OpfsCastRecorder.create(
           session.deviceName,
@@ -141,8 +143,11 @@ export default function TerminalInstance({
         recorderRef.current = recorder;
         if (sessionUid) recorder.setSessionUid(sessionUid);
         recorder.start(term.cols, term.rows);
+        outputBeforeRecorder?.forEach((text) => recorder.recordOutput(text));
       } catch (err) {
         console.error("session recording: could not start", err);
+      } finally {
+        outputBeforeRecorder = null;
       }
     }
 
@@ -153,9 +158,9 @@ export default function TerminalInstance({
       {
         output: (bytes) => {
           term.write(bytes);
-          recorderRef.current?.recordOutput(
-            recordingDecoder.decode(bytes, { stream: true }),
-          );
+          const text = recordingDecoder.decode(bytes, { stream: true });
+          if (recorderRef.current) recorderRef.current.recordOutput(text);
+          else outputBeforeRecorder?.push(text);
         },
         text: (text) => term.write(text),
         status: (status) => {
@@ -165,6 +170,7 @@ export default function TerminalInstance({
         reconnecting: setReconnecting,
         session: (uid) => {
           sessionUid = uid;
+          useTerminalStore.getState().setSessionUid(session.id, uid);
           recorderRef.current?.setSessionUid(uid);
         },
         approval: setApprovalCode,
@@ -211,7 +217,7 @@ export default function TerminalInstance({
       termRef.current = null;
       fitRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one connection per session; reconnecting on every prop change would drop the shell
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one connection per session; re-running on every prop change would replace the terminal and drop its recording
   }, [session.id]);
 
   useEffect(() => {

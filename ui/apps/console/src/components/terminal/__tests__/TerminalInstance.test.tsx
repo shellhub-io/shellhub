@@ -17,6 +17,7 @@ import {
   FakeWebSocket,
   droppedAndResumed,
   drop,
+  output,
   receive,
   resumeAnswers,
   startSession,
@@ -47,12 +48,16 @@ vi.mock("@/utils/recordings", async (importOriginal) => ({
 class FakeRecorder {
   sessionUid?: string;
   discarded = false;
+  recorded = "";
   setSessionUid(uid: string) {
     this.sessionUid = uid;
   }
 
   start() {}
-  recordOutput() {}
+  recordOutput(text: string) {
+    this.recorded += text;
+  }
+
   recordResize() {}
   async discard() {
     this.discarded = true;
@@ -306,5 +311,52 @@ describe("TerminalInstance", () => {
     recorderCreation.finish(recorder);
 
     await vi.waitFor(() => expect(recorder.discarded).toBe(true));
+  });
+  it("keeps the session uid, so a reload can resume the session", async () => {
+    const { ws } = await openTerminal();
+
+    startSession(ws, SESSION_UID);
+
+    expect(useTerminalStore.getState().sessions[0].sessionUid).toBe(
+      SESSION_UID,
+    );
+  });
+
+  describe("restored after a page reload", () => {
+    const restored = { sessionUid: "kept-uid", password: "" };
+
+    it("resumes its session instead of starting a new one", async () => {
+      const requests = resumeAnswers(() =>
+        HttpResponse.json({ token: "resumed" }),
+      );
+
+      const { ws } = await openTerminal(restored);
+
+      expect(requests).toEqual([{ session: "kept-uid" }]);
+      expect(ws.query.get("token")).toBe("resumed");
+    });
+
+    it("records the rest of its session into a new recording", async () => {
+      resumeAnswers(() => HttpResponse.json({ token: "resumed" }));
+      const { ws } = await openTerminal({ ...restored, record: true });
+      const recorder = new FakeRecorder();
+
+      attach(ws, 0);
+      output(ws, "kept output");
+      recorderCreation.finish(recorder);
+
+      await vi.waitFor(() => expect(recorder.sessionUid).toBe("kept-uid"));
+      expect(recorder.recorded).toBe("kept output");
+    });
+
+    it("says the session has ended when the server no longer keeps it", async () => {
+      resumeAnswers(() => HttpResponse.json(null, { status: 404 }));
+
+      renderTerminal(restored);
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "The session has ended.",
+      );
+    });
   });
 });

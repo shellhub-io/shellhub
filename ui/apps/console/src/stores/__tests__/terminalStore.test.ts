@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { seedAuthStore } from "@/tests/seedAuthStore";
 import { orderedWindows, useTerminalStore } from "../terminalStore";
 
 function openTerminal() {
@@ -182,5 +183,93 @@ describe("terminalStore window order", () => {
     const later = openTerminal();
 
     expect(order()).toEqual([earlier, later]);
+  });
+});
+
+describe("terminalStore after a page reload", () => {
+  beforeEach(() => seedAuthStore({ userId: "user-a" }));
+
+  async function reloaded() {
+    vi.resetModules();
+    return (await import("../terminalStore")).useTerminalStore;
+  }
+
+  function startedTerminal(deviceUid: string, sessionUid: string) {
+    useTerminalStore.getState().open({
+      deviceUid,
+      deviceName: deviceUid,
+      username: "root",
+      password: "secret",
+      privateKey: "private",
+      passphrase: "phrase",
+      fingerprint: "fp",
+      publicKeyLine: "ssh-ed25519 AAAA",
+      record: true,
+      tenant: "tenant-a",
+    });
+    const { id } = useTerminalStore.getState().sessions.at(-1)!;
+    useTerminalStore.getState().setSessionUid(id, sessionUid);
+    useTerminalStore.getState().setConnectionStatus(id, "connected");
+    return id;
+  }
+
+  beforeEach(() => sessionStorage.clear());
+
+  it("starts with no terminals in a tab that kept none", async () => {
+    const store = await reloaded();
+
+    expect(store.persist.hasHydrated()).toBe(true);
+    expect(store.getState().sessions).toEqual([]);
+  });
+
+  it("brings back only the started terminals, without their credentials or the recordings", async () => {
+    const id = startedTerminal("dev-1", "uid-1");
+    openTerminal();
+    useTerminalStore.getState().openRecording(recording);
+
+    const store = await reloaded();
+
+    expect(store.getState().sessions).toEqual([
+      {
+        id,
+        deviceUid: "dev-1",
+        deviceName: "dev-1",
+        username: "root",
+        password: "",
+        record: true,
+        tenant: "tenant-a",
+        sessionUid: "uid-1",
+        state: "minimized",
+        owner: "user-a",
+        connectionStatus: "connecting",
+      },
+    ]);
+    expect(store.getState().recordings).toEqual([]);
+  });
+
+  it("leaves out a terminal that already ended", async () => {
+    const id = startedTerminal("dev-1", "uid-1");
+    useTerminalStore.getState().setConnectionStatus(id, "disconnected");
+
+    const store = await reloaded();
+
+    expect(store.getState().sessions).toEqual([]);
+  });
+
+  it("brings the terminals back in their order, the shown one shown, connecting", async () => {
+    const first = startedTerminal("dev-1", "uid-1");
+    const second = startedTerminal("dev-2", "uid-2");
+    useTerminalStore.getState().moveWindow(second, 0);
+    useTerminalStore.getState().restore(first);
+
+    const store = await reloaded();
+
+    expect(orderedWindows(store.getState())).toEqual([second, first]);
+    expect(
+      store.getState().sessions.map((s) => [s.id, s.state, s.connectionStatus]),
+    ).toEqual([
+      [first, "shown", "connecting"],
+      [second, "minimized", "connecting"],
+    ]);
   });
 });

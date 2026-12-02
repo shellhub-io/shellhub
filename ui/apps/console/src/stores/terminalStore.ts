@@ -1,8 +1,11 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 import { generateRandomUUID } from "@/utils/random-uuid";
 import { moveById } from "@/utils/moveById";
 import { useRecentDevicesStore } from "./recentDevicesStore";
+import { storedUserId } from "./authSession";
+import { useAuthStore } from "./authStore";
 
 /**
  * How a terminal window is displayed. A shown terminal fills the window. A minimized one keeps
@@ -15,8 +18,11 @@ export type TerminalWindowState = "shown" | "minimized";
 export type ConnectionStatus = "connecting" | "connected" | "disconnected";
 
 /**
- * One open terminal. The credentials are held for the life of the session so a reconnect does
- * not have to ask again; they are in memory only and go with the tab.
+ * One open terminal. The credentials are in memory only. The private key, its passphrase and the
+ * password are cleared once the server's key challenge has been answered or failed, or when the
+ * terminal's TerminalInstance unmounts; browserKey stays until the terminal closes. sessionUid is
+ * the server's session, set once it starts. A terminal brought back by a reload of the tab has
+ * its sessionUid and no credentials, and resumes that session.
  */
 export interface TerminalSession {
   id: string;
@@ -33,6 +39,8 @@ export interface TerminalSession {
   connectionStatus: ConnectionStatus;
   record?: boolean;
   tenant?: string;
+  sessionUid?: string;
+  owner?: string | null;
 }
 
 /**
@@ -73,7 +81,7 @@ interface TerminalState {
   setRestoreAfterNavigation: (id: string | null) => void;
   showPendingRestore: (id: string) => boolean;
   open: (
-    params: Omit<TerminalSession, "id" | "state" | "connectionStatus">,
+    params: Omit<TerminalSession, "id" | "state" | "connectionStatus" | "owner">,
   ) => void;
   minimizeAll: () => void;
   restore: (id: string) => void;
@@ -83,6 +91,7 @@ interface TerminalState {
   connect: (deviceUid: string, deviceName: string) => void;
   clearReconnect: () => void;
   setConnectionStatus: (id: string, status: ConnectionStatus) => void;
+  setSessionUid: (id: string, sessionUid: string) => void;
   clearSensitiveData: (id: string) => void;
   openRecording: (params: Omit<RecordingView, "shown">) => void;
   showRecording: (id: string) => void;
@@ -128,6 +137,41 @@ export function orderedWindows(
   return [...ordered, ...open.filter((id) => !isOrdered.has(id))];
 }
 
+const keptSession = (s: TerminalSession) => ({
+  id: s.id,
+  deviceUid: s.deviceUid,
+  deviceName: s.deviceName,
+  username: s.username,
+  record: s.record,
+  tenant: s.tenant,
+  sessionUid: s.sessionUid,
+  state: s.state,
+  owner: s.owner,
+});
+
+type KeptTerminals = {
+  sessions: ReturnType<typeof keptSession>[];
+  windowOrder: string[];
+};
+
+function keptTerminals(state: TerminalState): KeptTerminals {
+  const user = storedUserId();
+  const sessions = state.sessions
+    .filter(
+      (s) =>
+        user &&
+        s.owner === user &&
+        s.sessionUid &&
+        s.connectionStatus !== "disconnected",
+    )
+    .map(keptSession);
+  const kept = new Set(sessions.map((s) => s.id));
+  return {
+    sessions,
+    windowOrder: orderedWindows(state).filter((id) => kept.has(id)),
+  };
+}
+
 const withoutWindow = (order: string[], id: string) =>
   order.filter((w) => w !== id);
 
@@ -162,157 +206,211 @@ function withSessionShown(
  * The open terminals and session recordings, the windows that stack over the page inside the
  * content frame. Several may be open at once, but at most one is in view: every action that brings
  * a terminal or a recording forward, or puts them all away, goes through bringForward, which puts
- * every other one away. Opening a terminal also records the device as recently used.
+ * every other one away. Opening a terminal also records the device as recently used. The terminals
+ * whose session started and has not ended are kept in this tab's sessionStorage, without
+ * credentials or recordings, so a reload brings them back in their order, each connecting, to
+ * resume its session. Each terminal belongs to the user this tab had signed in when it opened, and
+ * is kept and brought back only while that user is the one in the stored session, so a reload
+ * signed out, or signed in to another account in another tab, starts without it.
  */
-export const useTerminalStore = create<TerminalState>((set, get) => ({
-  sessions: [],
-  recordings: [],
-  windowOrder: [],
-  reconnectTarget: null,
-  restoreAfterNavigation: null,
+export const useTerminalStore = create<TerminalState>()(
+  persist(
+    (set, get) => ({
+      sessions: [],
+      recordings: [],
+      windowOrder: [],
+      reconnectTarget: null,
+      restoreAfterNavigation: null,
 
-  setRestoreAfterNavigation: (id) => set({ restoreAfterNavigation: id }),
+      setRestoreAfterNavigation: (id) => set({ restoreAfterNavigation: id }),
 
-  showPendingRestore: (id) => {
-    const pending = get().restoreAfterNavigation;
-    if (pending !== id) return false;
-    set((state) => {
-      const shown = bringForward(state, { session: pending });
-      return {
-        restoreAfterNavigation: null,
-        recordings: shown.recordings,
-        sessions: withSessionShown(shown.sessions, pending),
-      };
-    });
-    return true;
-  },
+      showPendingRestore: (id) => {
+        const pending = get().restoreAfterNavigation;
+        if (pending !== id) return false;
+        set((state) => {
+          const shown = bringForward(state, { session: pending });
+          return {
+            restoreAfterNavigation: null,
+            recordings: shown.recordings,
+            sessions: withSessionShown(shown.sessions, pending),
+          };
+        });
+        return true;
+      },
 
-  open: (params) => {
-    const id = generateRandomUUID();
-    useRecentDevicesStore
-      .getState()
-      .record(params.deviceUid, params.deviceName);
-    set((state) => {
-      const shown = bringForward(state, { session: id });
-      return {
-        reconnectTarget: null,
-        recordings: shown.recordings,
-        windowOrder: [...orderedWindows(state), id],
-        sessions: [
-          ...shown.sessions,
-          { ...params, id, state: "shown", connectionStatus: "connecting" },
-        ],
-      };
-    });
-  },
+      open: (params) => {
+        const id = generateRandomUUID();
+        useRecentDevicesStore
+          .getState()
+          .record(params.deviceUid, params.deviceName);
+        set((state) => {
+          const shown = bringForward(state, { session: id });
+          return {
+            reconnectTarget: null,
+            recordings: shown.recordings,
+            windowOrder: [...orderedWindows(state), id],
+            sessions: [
+              ...shown.sessions,
+              {
+                ...params,
+                id,
+                owner: useAuthStore.getState().userId,
+                state: "shown",
+                connectionStatus: "connecting",
+              },
+            ],
+          };
+        });
+      },
 
-  minimizeAll: () => {
-    set((state) => bringForward(state, {}));
-  },
+      minimizeAll: () => {
+        set((state) => bringForward(state, {}));
+      },
 
-  restore: (id) => {
-    set((state) => {
-      const shown = bringForward(state, { session: id });
-      return {
-        ...shown,
-        sessions: withSessionShown(shown.sessions, id),
-      };
-    });
-  },
+      restore: (id) => {
+        set((state) => {
+          const shown = bringForward(state, { session: id });
+          return {
+            ...shown,
+            sessions: withSessionShown(shown.sessions, id),
+          };
+        });
+      },
 
-  close: (id) => {
-    set((state) => ({
-      sessions: state.sessions.filter((s) => s.id !== id),
-      windowOrder: withoutWindow(state.windowOrder, id),
-    }));
-  },
+      close: (id) => {
+        set((state) => ({
+          sessions: state.sessions.filter((s) => s.id !== id),
+          windowOrder: withoutWindow(state.windowOrder, id),
+        }));
+      },
 
-  closeAndReconnect: (id) => {
-    set((state) => {
-      const session = state.sessions.find((s) => s.id === id);
-      if (!session) return state;
-      return {
-        sessions: state.sessions.filter((s) => s.id !== id),
-        windowOrder: withoutWindow(state.windowOrder, id),
-        reconnectTarget: {
-          deviceUid: session.deviceUid,
-          deviceName: session.deviceName,
-          tenant: session.tenant,
-        },
-      };
-    });
-  },
+      closeAndReconnect: (id) => {
+        set((state) => {
+          const session = state.sessions.find((s) => s.id === id);
+          if (!session) return state;
+          return {
+            sessions: state.sessions.filter((s) => s.id !== id),
+            windowOrder: withoutWindow(state.windowOrder, id),
+            reconnectTarget: {
+              deviceUid: session.deviceUid,
+              deviceName: session.deviceName,
+              tenant: session.tenant,
+            },
+          };
+        });
+      },
 
-  requestConnect: (deviceUid, deviceName) => {
-    set({ reconnectTarget: { deviceUid, deviceName } });
-  },
+      requestConnect: (deviceUid, deviceName) => {
+        set({ reconnectTarget: { deviceUid, deviceName } });
+      },
 
-  connect: (deviceUid, deviceName) => {
-    const open = get().sessions.find((s) => s.deviceUid === deviceUid);
-    if (open) get().restore(open.id);
-    else get().requestConnect(deviceUid, deviceName);
-  },
+      connect: (deviceUid, deviceName) => {
+        const open = get().sessions.find((s) => s.deviceUid === deviceUid);
+        if (open) get().restore(open.id);
+        else get().requestConnect(deviceUid, deviceName);
+      },
 
-  clearReconnect: () => {
-    set({ reconnectTarget: null });
-  },
+      clearReconnect: () => {
+        set({ reconnectTarget: null });
+      },
 
-  setConnectionStatus: (id, status) => {
-    set((state) => ({
-      sessions: state.sessions.map((s) =>
-        s.id === id ? { ...s, connectionStatus: status } : s,
-      ),
-    }));
-  },
+      setConnectionStatus: (id, status) => {
+        set((state) => ({
+          sessions: state.sessions.map((s) =>
+            s.id === id ? { ...s, connectionStatus: status } : s,
+          ),
+        }));
+      },
 
-  clearSensitiveData: (id) => {
-    set((state) => ({
-      sessions: state.sessions.map((s) =>
-        s.id === id
-          ? { ...s, privateKey: undefined, passphrase: undefined, password: "" }
-          : s,
-      ),
-    }));
-  },
+      setSessionUid: (id, sessionUid) => {
+        set((state) => ({
+          sessions: state.sessions.map((s) =>
+            s.id === id ? { ...s, sessionUid } : s,
+          ),
+        }));
+      },
 
-  openRecording: (params) => {
-    set((state) => {
-      const opened = state.recordings.some((r) => r.id === params.id)
-        ? state.recordings.map((r) =>
-            r.id === params.id ? { ...params, shown: r.shown } : r,
-          )
-        : [...state.recordings, { ...params, shown: false }];
-      return {
-        ...bringForward(
-          { sessions: state.sessions, recordings: opened },
-          { recording: params.id },
-        ),
-        windowOrder: state.recordings.some((r) => r.id === params.id)
-          ? state.windowOrder
-          : [...orderedWindows(state), params.id],
-      };
-    });
-  },
+      clearSensitiveData: (id) => {
+        set((state) => ({
+          sessions: state.sessions.map((s) =>
+            s.id === id
+              ? {
+                  ...s,
+                  privateKey: undefined,
+                  passphrase: undefined,
+                  password: "",
+                }
+              : s,
+          ),
+        }));
+      },
 
-  showRecording: (id) => {
-    set((state) => bringForward(state, { recording: id }));
-  },
+      openRecording: (params) => {
+        set((state) => {
+          const opened = state.recordings.some((r) => r.id === params.id)
+            ? state.recordings.map((r) =>
+                r.id === params.id ? { ...params, shown: r.shown } : r,
+              )
+            : [...state.recordings, { ...params, shown: false }];
+          return {
+            ...bringForward(
+              { sessions: state.sessions, recordings: opened },
+              { recording: params.id },
+            ),
+            windowOrder: state.recordings.some((r) => r.id === params.id)
+              ? state.windowOrder
+              : [...orderedWindows(state), params.id],
+          };
+        });
+      },
 
-  closeRecording: (id) => {
-    set((state) => ({
-      recordings: state.recordings.filter((r) => r.id !== id),
-      windowOrder: withoutWindow(state.windowOrder, id),
-    }));
-  },
+      showRecording: (id) => {
+        set((state) => bringForward(state, { recording: id }));
+      },
 
-  moveWindow: (id, to) => {
-    set((state) => {
-      const order = orderedWindows(state).map((w) => ({ id: w }));
-      const moved = moveById(order, id, to);
-      return moved === order ? state : { windowOrder: moved.map((w) => w.id) };
-    });
-  },
-}));
+      closeRecording: (id) => {
+        set((state) => ({
+          recordings: state.recordings.filter((r) => r.id !== id),
+          windowOrder: withoutWindow(state.windowOrder, id),
+        }));
+      },
+
+      moveWindow: (id, to) => {
+        set((state) => {
+          const order = orderedWindows(state).map((w) => ({ id: w }));
+          const moved = moveById(order, id, to);
+          return moved === order
+            ? state
+            : { windowOrder: moved.map((w) => w.id) };
+        });
+      },
+    }),
+    {
+      name: "terminals",
+      storage: createJSONStorage(() => sessionStorage),
+      partialize: keptTerminals,
+      merge: (kept, current) => {
+        if (!kept) return current;
+        const user = storedUserId();
+        const sessions = (kept as KeptTerminals).sessions.filter(
+          (s) => user && s.owner === user,
+        );
+        const restored = new Set(sessions.map((s) => s.id));
+        return {
+          ...current,
+          windowOrder: (kept as KeptTerminals).windowOrder.filter((id) =>
+            restored.has(id),
+          ),
+          sessions: sessions.map((s) => ({
+            ...s,
+            password: "",
+            connectionStatus: "connecting" as const,
+          })),
+        };
+      },
+    },
+  ),
+);
 
 /**
  * Whether a terminal or a recording is in view, covering the page. While it holds the layout
