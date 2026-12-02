@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { Button, type ButtonSize } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
 import { ArrowRight } from "@/components";
 
 /**
- * A call to action, discriminated on where it goes: to is an in-app route handed to the router,
- * href leaves the site. The never members are what stop a caller supplying both, which would
- * otherwise silently take the router path and break an external link.
+ * A call to action, discriminated on where it goes: to is a path on this site, href is a full
+ * address, which external marks as leaving it. Both render as a plain anchor, since every page is
+ * a static file. The never members stop a caller supplying both, where to would win and the href
+ * would be dropped.
  */
 export type CTAAction =
   | { label: string; to: string; href?: never; external?: never }
@@ -20,17 +19,18 @@ export type CTAAction =
  */
 export interface ActionButtonProps {
   action: CTAAction;
-  variant?: "primary" | "outline";
+  variant?: "primary" | "outline" | "ghost";
   size?: ButtonSize;
   glow?: boolean;
   icon?: ReactNode;
   iconRight?: ReactNode;
   fullWidth?: boolean;
+  className?: string;
 }
 
 /**
- * Renders a CTAAction as a button, wrapping it in a router Link or a plain anchor according to
- * which member the action carries. An external href is opened in a new tab with rel=noreferrer.
+ * Renders a CTAAction as a button inside a plain anchor. An external href is opened in a new tab
+ * with rel=noreferrer.
  */
 export function ActionButton({
   action,
@@ -40,11 +40,16 @@ export function ActionButton({
   icon,
   iconRight,
   fullWidth = false,
+  className,
 }: ActionButtonProps) {
   const isPrimary = variant === "primary";
   const resolvedGlow = glow ?? (isPrimary ? true : undefined);
   const resolvedIconRight =
-    iconRight !== undefined ? iconRight : isPrimary ? <ArrowRight /> : undefined;
+    iconRight !== undefined ? (
+      iconRight
+    ) : isPrimary ? (
+      <ArrowRight />
+    ) : undefined;
 
   const shared = {
     variant,
@@ -53,11 +58,12 @@ export function ActionButton({
     icon,
     iconRight: resolvedIconRight,
     fullWidth,
+    className,
     children: action.label,
   };
 
   if (action.to) {
-    return <Button as={Link} to={action.to} {...shared} />;
+    return <Button as="a" href={action.to} {...shared} />;
   }
 
   return (
@@ -70,37 +76,5 @@ export function ActionButton({
         rel: "noopener noreferrer",
       })}
     />
-  );
-}
-
-/**
- * Props of ActionButtonGroup. Both actions are required: the pair is the point, and one on its
- * own should be an ActionButton.
- */
-export interface ActionButtonGroupProps {
-  primaryAction: CTAAction;
-  secondaryAction: CTAAction;
-  size?: ButtonSize;
-  className?: string;
-}
-
-/**
- * The primary and secondary calls to action side by side, stacking on narrow viewports. The
- * secondary is forced to the outline variant, so the pair always reads as one choice and a
- * fallback rather than as two equal buttons.
- */
-export function ActionButtonGroup({
-  primaryAction,
-  secondaryAction,
-  size,
-  className,
-}: ActionButtonGroupProps) {
-  return (
-    <div
-      className={cn("flex flex-col sm:flex-row items-center justify-center gap-3", className)}
-    >
-      <ActionButton action={primaryAction} size={size} />
-      <ActionButton action={secondaryAction} variant="outline" size={size} />
-    </div>
   );
 }

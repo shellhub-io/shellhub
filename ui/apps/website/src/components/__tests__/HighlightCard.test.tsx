@@ -5,7 +5,12 @@ import { HighlightCard } from "@/components";
 describe("HighlightCard", () => {
   it("renders content and forwards HTML attributes", () => {
     render(
-      <HighlightCard color="primary" role="region" aria-label="Feature" className="p-8">
+      <HighlightCard
+        color="primary"
+        role="region"
+        aria-label="Feature"
+        className="p-8"
+      >
         Card content
       </HighlightCard>,
     );

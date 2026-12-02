@@ -1,8 +1,11 @@
 import { describe, it, expect } from "vitest";
-import indexHtml from "../../index.html?raw";
+import layout from "../layouts/Base.astro?raw";
 
-describe("index.html", () => {
-  const doc = new DOMParser().parseFromString(indexHtml, "text/html");
+describe("the page layout", () => {
+  const doc = new DOMParser().parseFromString(
+    layout.slice(layout.indexOf("<!doctype")),
+    "text/html",
+  );
 
   it("opts the document out of browser auto-translation", () => {
     expect(doc.documentElement.getAttribute("translate")).toBe("no");

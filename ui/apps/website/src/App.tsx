@@ -1,20 +1,16 @@
-import { Routes, Route } from "react-router-dom";
-import { ScrollToTop } from "@/components";
+import { CurrentPathProvider } from "@/components/CurrentPath";
 import { routes } from "@/routes";
 
 /**
- * Root of the marketing site. Every route is declared in routes, so a page is added there and
- * nowhere else; ScrollToTop sits outside the switch so a navigation always lands at the top.
+ * Renders the page at path, inside the context that tells the navigation which page it is on.
+ * Every built page hydrates this component with its own path; a path with no route renders
+ * nothing.
  */
-export default function App() {
+export default function App({ path }: { path: string }) {
+  const route = routes.find((r) => r.path === path);
   return (
-    <>
-      <ScrollToTop />
-      <Routes>
-        {routes.map((r) => (
-          <Route key={r.path} path={r.path} element={r.element} />
-        ))}
-      </Routes>
-    </>
+    <CurrentPathProvider value={path}>
+      {route?.element ?? null}
+    </CurrentPathProvider>
   );
 }

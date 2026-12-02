@@ -13,8 +13,7 @@ export interface CommandBlockProps {
 
 /**
  * A terminal-chrome window showing copyable shell commands, one per line, with the copy button
- * docked in the title bar. Used across marketing pages (Quick Start, getting-started) to present
- * the install commands.
+ * docked in the title bar, as the getting-started steps present the install commands.
  */
 export function CommandBlock({ command, className }: CommandBlockProps) {
   return (

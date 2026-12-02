@@ -13,7 +13,10 @@ function StarIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
-function renderCard(overrides: Partial<InfoCardProps> = {}, children?: React.ReactNode) {
+function renderCard(
+  overrides: Partial<InfoCardProps> = {},
+  children?: React.ReactNode,
+) {
   return render(
     <InfoCard
       icon={StarIcon}
@@ -35,7 +38,9 @@ describe("InfoCard", () => {
       const icon = screen.getByTestId("star-icon");
       expect(icon).toHaveClass("w-5", "h-5");
       expect(icon).toHaveStyle({ color });
-      expect(screen.getByRole("heading", { name: "Title" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Title" }),
+      ).toBeInTheDocument();
       expect(screen.getByText("Description")).toBeInTheDocument();
     });
 

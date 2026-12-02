@@ -1,22 +1,10 @@
-import {
-  BookOpenIcon,
-  CodeBracketIcon,
-  Cog6ToothIcon,
-  CpuChipIcon,
-  CubeIcon,
-  PencilSquareIcon,
-  PuzzlePieceIcon,
-  RocketLaunchIcon,
-  SignalIcon,
-  SparklesIcon,
-  UsersIcon,
-  VideoCameraIcon,
-} from "@heroicons/react/24/outline";
-import { GithubIcon } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
-import { docsUrl, githubUrl } from "@/links";
+import { Squares2X2Icon } from "@heroicons/react/24/outline";
+import type { FooterColumn } from "@shellhub/design-system/components";
+import { docsUrl } from "@/links";
+import { featureGroups } from "@/views/product/features";
+import { cases } from "@/views/solutions/cases";
 
-const ICON_SIZE = "size-4";
+const ICON = "size-4 text-text-secondary";
 
 /**
  * One entry of a navigation dropdown. desc is shown beneath the label on desktop and dropped on
@@ -31,11 +19,17 @@ export interface DropdownItem {
 
 /**
  * A navigation entry: either a link that goes straight somewhere, or a dropdown holding several.
- * The kind tag is what both the desktop bar and the mobile sheet switch on.
+ * The kind tag is what both the desktop bar and the mobile sheet switch on. A dropdown can open
+ * with an overview entry, the page its items are anchors of.
  */
 export type NavEntry =
   | { kind: "link"; label: string; href: string }
-  | { kind: "dropdown"; label: string; items: DropdownItem[] };
+  | {
+      kind: "dropdown";
+      label: string;
+      items: DropdownItem[];
+      overview?: DropdownItem;
+    };
 
 /**
  * The site navigation, in order. Desktop and mobile both render from this, so an entry added
@@ -45,103 +39,72 @@ export const navEntries: NavEntry[] = [
   {
     kind: "dropdown",
     label: "Product",
+    overview: {
+      label: "All features",
+      href: "/product",
+      desc: "Everything ShellHub does",
+      icon: <Squares2X2Icon className={ICON} />,
+    },
     items: [
-      {
-        label: "Features",
-        href: "/features",
-        desc: "Core capabilities and platform overview",
-        icon: <SparklesIcon className={cn(ICON_SIZE, "text-accent-green")} />,
-      },
-      {
-        label: "How It Works",
-        href: "/how-it-works",
-        desc: "Architecture, tunneling and NAT traversal",
-        icon: <Cog6ToothIcon className={cn(ICON_SIZE, "text-accent-blue")} />,
-      },
-      {
-        label: "Integrations",
-        href: "/integrations",
-        desc: "Ansible, Terraform, CI/CD and VS Code",
-        icon: <PuzzlePieceIcon className={cn(ICON_SIZE, "text-accent-cyan")} />,
-      },
-      {
-        label: "Getting Started",
-        href: "/getting-started",
-        desc: "Quickstart guide to your first connection",
-        icon: (
-          <RocketLaunchIcon className={cn(ICON_SIZE, "text-accent-yellow")} />
-        ),
-      },
+      ...featureGroups.map((g) => ({
+        label: g.name,
+        href: `/product#${g.slug}`,
+        desc: g.menu,
+        icon: <g.menuIcon className={ICON} />,
+      })),
     ],
   },
   {
     kind: "dropdown",
-    label: "Solutions",
-    items: [
-      {
-        label: "IoT & Embedded",
-        href: "/use-cases/iot-embedded",
-        desc: "Manage fleets of IoT and embedded devices",
-        icon: <CpuChipIcon className={cn(ICON_SIZE, "text-accent-green")} />,
-      },
-      {
-        label: "Edge Computing",
-        href: "/use-cases/edge-computing",
-        desc: "Reach distributed edge servers across any topology",
-        icon: <SignalIcon className={cn(ICON_SIZE, "text-accent-blue")} />,
-      },
-      {
-        label: "Container Management",
-        href: "/use-cases/container-management",
-        desc: "SSH directly into Docker containers from anywhere",
-        icon: <CubeIcon className={cn(ICON_SIZE, "text-accent-cyan")} />,
-      },
-      {
-        label: "Remote Support",
-        href: "/use-cases/remote-support",
-        desc: "Session recording, replay and audit trail",
-        icon: (
-          <VideoCameraIcon className={cn(ICON_SIZE, "text-accent-yellow")} />
-        ),
-      },
-      {
-        label: "DevOps & CI/CD",
-        href: "/use-cases/devops-ci-cd",
-        desc: "Automate with Ansible, Terraform and CI pipelines",
-        icon: <CodeBracketIcon className={cn(ICON_SIZE, "text-primary")} />,
-      },
-    ],
+    label: "Use cases",
+    overview: {
+      label: "All use cases",
+      href: "/use-cases",
+      desc: "Every problem ShellHub solves",
+      icon: <Squares2X2Icon className={ICON} />,
+    },
+    items: cases.map((c) => ({
+      label: c.name,
+      href: `/use-cases#${c.slug}`,
+      desc: c.menu,
+      icon: <c.menuIcon className={ICON} />,
+    })),
   },
-  {
-    kind: "dropdown",
-    label: "Resources",
-    items: [
-      {
-        label: "Documentation",
-        href: docsUrl,
-        desc: "Full reference, guides and API docs",
-        icon: <BookOpenIcon className={cn(ICON_SIZE, "text-accent-blue")} />,
-      },
-      {
-        label: "GitHub",
-        href: githubUrl,
-        desc: "Source code, issues and contributions",
-        icon: <GithubIcon className={cn(ICON_SIZE, "text-text-secondary")} />,
-      },
-      {
-        label: "Changelog",
-        href: `${githubUrl}/releases`,
-        desc: "Release notes and version history",
-        icon: <PencilSquareIcon className={cn(ICON_SIZE, "text-primary")} />,
-      },
-      {
-        label: "Forum",
-        href: `${githubUrl}/discussions`,
-        desc: "Ask questions and share knowledge",
-        icon: <UsersIcon className={cn(ICON_SIZE, "text-primary")} />,
-      },
-    ],
-  },
-  { kind: "link", label: "Enterprise", href: "/enterprise" },
   { kind: "link", label: "Pricing", href: "/pricing" },
+  { kind: "link", label: "Docs", href: docsUrl },
+];
+
+/**
+ * The line under the logo in the footer of every page.
+ */
+export const footerTagline =
+  "An SSH gateway for devices you cannot reach directly.";
+
+/**
+ * The footer's link columns: one per navigation dropdown, its overview first, then a Resources
+ * column with the plain navigation links and the pages the navigation leaves out.
+ */
+export const footerColumns: FooterColumn[] = [
+  ...navEntries.flatMap((e) =>
+    e.kind === "dropdown"
+      ? [
+          {
+            title: e.label,
+            links: [...(e.overview ? [e.overview] : []), ...e.items].map(
+              (i) => ({ label: i.label, href: i.href }),
+            ),
+          },
+        ]
+      : [],
+  ),
+  {
+    title: "Resources",
+    links: [
+      ...navEntries.flatMap((e) =>
+        e.kind === "link" ? [{ label: e.label, href: e.href }] : [],
+      ),
+      { label: "Getting started", href: "/getting-started" },
+      { label: "Enterprise", href: "/enterprise" },
+    ],
+  },
 ];
