@@ -2,16 +2,18 @@ import { BookOpenIcon } from "@heroicons/react/24/outline";
 import { describe, expect, it } from "vitest";
 import type { SidebarSection } from "@/data/sidebar";
 import {
+  markdownPath,
+  normalizePath,
+  pageOfMarkdown,
+} from "@shellhub/agents/paths";
+import {
   absoluteUrl,
   askAssistant,
   breadcrumbsFor,
   isIndexable,
   isStableChannel,
   jsonLd,
-  markdownPath,
-  normalizePath,
   pageGraph,
-  pageOfMarkdown,
 } from "@/lib/seo";
 
 describe("normalizePath", () => {
@@ -61,15 +63,18 @@ describe("askAssistant", () => {
   it.each([
     ["chatgpt", "https://chatgpt.com/", { hint: "search" }],
     ["claude", "https://claude.ai/new", {}],
-  ] as const)("asks %s to read the page's Markdown copy", (assistant, base, extra) => {
-    const url = new URL(askAssistant(assistant, "/connect.html"));
+  ] as const)(
+    "asks %s to read the page's Markdown copy",
+    (assistant, base, extra) => {
+      const url = new URL(askAssistant(assistant, "/connect.html"));
 
-    expect(`${url.origin}${url.pathname}`).toBe(base);
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      ...extra,
-      q: "Read from https://docs.shellhub.io/connect.md so I can ask questions about its contents",
-    });
-  });
+      expect(`${url.origin}${url.pathname}`).toBe(base);
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        ...extra,
+        q: "Read from https://docs.shellhub.io/connect.md so I can ask questions about its contents",
+      });
+    },
+  );
 });
 
 describe("isIndexable", () => {
@@ -105,7 +110,10 @@ const sections: SidebarSection[] = [
         href: "/install",
         items: [{ label: "Yocto Project", href: "/install/yocto" }],
       },
-      { label: "Platforms", items: [{ label: "FreeBSD", href: "/install/freebsd" }] },
+      {
+        label: "Platforms",
+        items: [{ label: "FreeBSD", href: "/install/freebsd" }],
+      },
     ],
   },
 ];

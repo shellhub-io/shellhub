@@ -1,0 +1,32 @@
+{
+  "name": "@shellhub/agents",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./markdown": "./markdown.ts",
+    "./paths": "./paths.ts",
+    "./clipboard": "./clipboard.ts",
+    "./build": "./build.ts",
+    "./mdast": "./__tests__/mdast.ts"
+  },
+  "scripts": {
+    "test": "node ../../node_modules/@typescript/native/bin/tsc --noEmit && vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "hast-util-from-html": "^2.1.0",
+    "hast-util-select": "^6.0.5",
+    "hast-util-to-mdast": "^10.1.4",
+    "hast-util-to-text": "^4.0.5",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-to-markdown": "^2.2.5"
+  },
+  "devDependencies": {
+    "@types/hast": "^3.0.5",
+    "@types/mdast": "^4.0.4",
+    "mdast-util-from-markdown": "^2.1.0",
+    "micromark-extension-gfm": "^3.0.0"
+  }
+}

@@ -1,3 +1,7 @@
+import {
+  askAssistant as askAssistantOn,
+  normalizePath,
+} from "@shellhub/agents/paths";
 import type { SidebarItem, SidebarSection } from "../data/sidebar";
 
 /** The address the released documentation is served from, and the origin every canonical uses. */
@@ -19,17 +23,6 @@ export const SOCIAL_IMAGE = "/og.png";
 export const isStableChannel = (channel: string | undefined): boolean =>
   channel === "stable";
 
-/**
- * The address a page is served at: no trailing slash, no `.html`, no `index`. The build renders
- * pages as files, so `Astro.url.pathname` reads `/introduction.html` while the page is served, and
- * linked, as `/introduction`.
- */
-export const normalizePath = (pathname: string): string =>
-  pathname
-    .replace(/\.html$/, "")
-    .replace(/(^|\/)index$/, "")
-    .replace(/\/+$/, "") || "/";
-
 const UNINDEXED = new Set(["/404"]);
 
 /**
@@ -37,27 +30,13 @@ const UNINDEXED = new Set(["/404"]);
  * sitemap and is indexed on a stable build. It gets a Markdown copy only if it uses the docs layout
  * (not the home or API reference), and an `llms.txt` entry only if the navigation also lists it.
  */
-export const isIndexable = (pathname: string): boolean => !UNINDEXED.has(normalizePath(pathname));
+export const isIndexable = (pathname: string): boolean =>
+  !UNINDEXED.has(normalizePath(pathname));
 
 /** The absolute address of a page on the released site. */
 export const absoluteUrl = (pathname: string): string => {
   const path = normalizePath(pathname);
   return path === "/" ? `${SITE}/` : `${SITE}${path}`;
-};
-
-/** The Markdown copy of a page that `agents()` writes beside its HTML, for agents to read. */
-export const markdownPath = (pathname: string): string => {
-  const path = normalizePath(pathname);
-  return path === "/" ? "/index.md" : `${path}.md`;
-};
-
-/**
- * The page a Markdown address is the copy of, the inverse of `markdownPath`: `/connect.md` →
- * `/connect`, `/index.md` → `/`. Returns undefined for an address that is not Markdown.
- */
-export const pageOfMarkdown = (pathname: string): string | undefined => {
-  if (!pathname.endsWith(".md")) return undefined;
-  return normalizePath(pathname.slice(0, -".md".length));
 };
 
 /**
@@ -68,15 +47,7 @@ export const pageOfMarkdown = (pathname: string): string | undefined => {
 export const askAssistant = (
   assistant: "chatgpt" | "claude",
   pathname: string,
-): string => {
-  const prompt = `Read from ${SITE}${markdownPath(pathname)} so I can ask questions about its contents`;
-  const url =
-    assistant === "chatgpt"
-      ? new URL("https://chatgpt.com/?hint=search")
-      : new URL("https://claude.ai/new");
-  url.searchParams.set("q", prompt);
-  return url.toString();
-};
+): string => askAssistantOn(SITE, assistant, pathname);
 
 /** The full `<title>` of a page: its own title and the site's. */
 export const pageTitle = (title: string): string =>
