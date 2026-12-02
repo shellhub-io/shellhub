@@ -11,6 +11,7 @@ on:
     paths:
       - "ui/apps/docs/**"
       - "ui/packages/design-system/**"
+      - "ui/packages/agents/**"
       - ".github/workflows/docs-cd.yml"
       - ".github/actions/node-setup/**"
   workflow_dispatch:

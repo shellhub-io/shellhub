@@ -28,10 +28,8 @@
     "astro": "^7.4.13",
     "hast-util-from-html": "^2.1.0",
     "hast-util-select": "^6.0.5",
-    "hast-util-to-mdast": "^10.1.4",
     "hast-util-to-text": "^4.0.5",
-    "mdast-util-gfm": "^3.1.0",
-    "mdast-util-to-markdown": "^2.2.4"
+    "@shellhub/agents": "*"
   },
   "devDependencies": {
     "@redocly/cli": "2.84.0",
@@ -39,9 +37,7 @@
     "@types/jsdom": "^30.0.0",
     "@types/mdast": "^4.0.4",
     "cspell": "^10.5.2",
-    "mdast-util-from-markdown": "^2.1.0",
     "mdx2vast": "^0.5.0",
-    "micromark-extension-gfm": "^3.0.0",
     "remark-cli": "^12.0.1",
     "remark-frontmatter": "^5.0.0",
     "remark-lint-heading-increment": "^4.0.1",

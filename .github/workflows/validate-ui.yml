@@ -27,6 +27,7 @@ jobs:
       docs: ${{ steps.changes.outputs.docs }}
       website: ${{ steps.changes.outputs.website }}
       design-system: ${{ steps.changes.outputs.design-system }}
+      agents: ${{ steps.changes.outputs.agents }}
       ui: ${{ steps.changes.outputs.ui }}
 
     steps:
@@ -73,6 +74,15 @@ jobs:
               - 'versions.env'
             design-system:
               - 'ui/packages/design-system/**'
+              - '.github/workflows/validate-ui.yml'
+              - '.github/actions/ui-setup/**'
+              - '.github/actions/node-setup/**'
+              - 'versions.env'
+            agents:
+              - 'ui/packages/agents/**'
+              - 'ui/package.json'
+              - 'ui/package-lock.json'
+              - 'ui/eslint.config.js'
               - '.github/workflows/validate-ui.yml'
               - '.github/actions/ui-setup/**'
               - '.github/actions/node-setup/**'
@@ -257,9 +267,34 @@ jobs:
         working-directory: ui
         run: npm run lint -w @shellhub/design-system
 
+  agents:
+    name: agents
+    needs: [changes]
+    if: needs.changes.outputs.agents == 'true'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up the UI workspace
+        uses: ./.github/actions/ui-setup
+
+      - name: Typecheck and unit test agents
+        working-directory: ui
+        run: npm run test -w @shellhub/agents
+
+      - name: Lint agents
+        if: ${{ !cancelled() }}
+        working-directory: ui
+        run: npm run lint -w @shellhub/agents
+
   ui:
     name: ui
-    needs: [changes, console-test, console-lint, console-build, docs, website, design-system]
+    needs: [changes, console-test, console-lint, console-build, docs, website, design-system, agents]
     if: ${{ !cancelled() && github.event.pull_request.draft == false }}
 
     runs-on: ubuntu-latest
