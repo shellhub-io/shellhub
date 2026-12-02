@@ -116,7 +116,7 @@ ENTRYPOINT ["/entrypoint.sh"]
 FROM ${DOCKERHUB_MIRROR}alpine:${ALPINE_VERSION} AS production
 
 RUN apk add --no-cache curl && \
-    apk upgrade --no-cache libssl3 libcrypto3 # CVE-2026-14456: drop upgrade when alpine base includes the fix
+    apk upgrade --no-cache libssl3 libcrypto3 busybox busybox-binsh ssl_client # CVE-2026-14456, CVE-2026-140044: drop upgrade when alpine base includes the fix
 
 COPY --from=builder /server /server
 COPY --from=builder /templates /templates
