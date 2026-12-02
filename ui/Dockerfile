@@ -67,7 +67,7 @@ RUN apk add --no-cache brotli gzip && \
 
 FROM ${DOCKERHUB_MIRROR}alpine:${ALPINE_VERSION} AS production
 
-RUN apk upgrade --no-cache libssl3 libcrypto3
+RUN apk upgrade --no-cache libssl3 libcrypto3 busybox busybox-binsh ssl_client
 
 COPY --from=sws /static-web-server /usr/local/bin/static-web-server
 
