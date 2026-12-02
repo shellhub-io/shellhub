@@ -5,11 +5,23 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 type FooterApp = "website" | "docs";
 
-const columnsFor = (websiteUrl: string, docsUrl: string) => [
+/**
+ * One column of footer links under a title. An href starting with "/" stays inside the app that
+ * renders the footer.
+ */
+export interface FooterColumn {
+  title: string;
+  links: { label: string; href: string }[];
+}
+
+const DEFAULT_TAGLINE =
+  "The open source SSH gateway for remote access to Linux devices.";
+
+const columnsFor = (websiteUrl: string, docsUrl: string): FooterColumn[] => [
   {
     title: "Product",
     links: [
-      { label: "Features", href: `${websiteUrl}/features` },
+      { label: "Features", href: `${websiteUrl}/product` },
       { label: "Pricing", href: `${websiteUrl}/pricing` },
     ],
   },
@@ -27,25 +39,29 @@ interface FooterProps {
   linkComponent?: React.ElementType;
   websiteUrl?: string;
   docsUrl?: string;
+  columns?: FooterColumn[];
+  tagline?: string;
 }
 
 function isSameApp(href: string, origin: string) {
-  return href.startsWith(origin);
+  return href.startsWith("/") || href.startsWith(origin);
 }
 
 /**
  * Site footer shared by the website and the docs. app names which of the two is rendering it,
  * so a link that stays inside that app can be routed by linkComponent while a link crossing
- * to the other origin stays a plain anchor and reloads.
+ * to the other origin stays a plain anchor and reloads. columns and tagline replace the default
+ * link columns and the line under the logo.
  */
 export function Footer({
   app = "website",
   linkComponent: Link = "a",
   websiteUrl = "https://shellhub.io",
   docsUrl = "https://docs.shellhub.io",
+  columns = columnsFor(websiteUrl, docsUrl),
+  tagline = DEFAULT_TAGLINE,
 }: FooterProps) {
   const origin = app === "docs" ? docsUrl : websiteUrl;
-  const columns = columnsFor(websiteUrl, docsUrl);
   const linkCls =
     "text-text-secondary hover:text-text-primary transition-colors";
 
@@ -58,8 +74,7 @@ export function Footer({
               <ShellHubLogo className="h-8" />
             </Link>
             <p className="text-xs text-text-secondary max-w-[220px] leading-relaxed">
-              The open source SSH gateway for remote access to Linux and FreeBSD
-              devices.
+              {tagline}
             </p>
           </div>
           {columns.map((col) => (
@@ -92,7 +107,10 @@ export function Footer({
         </div>
 
         <div className="flex flex-col sm:flex-row justify-between items-center pt-6 border-t border-border gap-4">
-          <span className="text-2xs font-mono text-text-secondary">
+          <span
+            suppressHydrationWarning
+            className="text-2xs font-mono text-text-secondary"
+          >
             &copy; {CURRENT_YEAR} ShellHub. All rights reserved.
           </span>
           <div className="flex gap-3">
