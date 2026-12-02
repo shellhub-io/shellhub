@@ -524,6 +524,35 @@ func TestAPIKeyExpiresAt(t *testing.T) {
 	}
 }
 
+func TestWebEndpointTTL(t *testing.T) {
+	tests := []struct {
+		description string
+		value       int64
+		want        bool
+	}{
+		{description: "fails when ttl is 0", value: 0, want: false},
+		{description: "fails when ttl is -2", value: -2, want: false},
+		{description: "fails when ttl is one past what the database stores", value: 2147483648, want: false},
+		{description: "succeeds when ttl is -1 (never expires)", value: -1, want: true},
+		{description: "succeeds when ttl is 1", value: 1, want: true},
+		{description: "succeeds when ttl is the largest the database stores", value: 2147483647, want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.description, func(t *testing.T) {
+			data := struct {
+				TTL int64 `validate:"web-endpoint_ttl"`
+			}{
+				TTL: tt.value,
+			}
+
+			ok := New().Struct(data) == nil
+
+			assert.Equal(t, tt.want, ok)
+		})
+	}
+}
+
 func TestMemberRole(t *testing.T) {
 	tests := []struct {
 		description string

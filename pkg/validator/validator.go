@@ -4,6 +4,8 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
+	"fmt"
+	"math"
 	"regexp"
 
 	"github.com/go-playground/validator/v10"
@@ -56,7 +58,14 @@ const (
 	MemberRoleTag = "member_role"
 	// DevicePairingCodeTag contains the rule to validate a device pairing code, as a user may type it.
 	DevicePairingCodeTag = "device_pairing_code"
+	// WebEndpointTTLTag contains the rule to validate a web endpoint's time to live in seconds:
+	// -1 for one that never expires, or 1 through [MaxWebEndpointTTL].
+	WebEndpointTTLTag = "web-endpoint_ttl"
 )
+
+// MaxWebEndpointTTL is the largest web endpoint time to live, in seconds, that the database
+// stores.
+const MaxWebEndpointTTL = math.MaxInt32
 
 // Rules is a slice that contains all validation rules.
 var Rules = []Rule{
@@ -136,6 +145,19 @@ var Rules = []Rule{
 			return expiresAt == 30 || expiresAt == 60 || expiresAt == 90 || expiresAt == 365
 		},
 		Error: errors.New("expires_at must be in [ 30 60 90 365 ]"),
+	},
+	{
+		Tag: WebEndpointTTLTag,
+		Handler: func(field validator.FieldLevel) bool {
+			if !field.Field().CanInt() {
+				return false
+			}
+
+			ttl := field.Field().Int()
+
+			return ttl == -1 || (ttl >= 1 && ttl <= MaxWebEndpointTTL)
+		},
+		Error: fmt.Errorf("ttl must be -1 or between 1 and %d", MaxWebEndpointTTL),
 	},
 	{
 		Tag: MemberRoleTag,
