@@ -4,9 +4,15 @@ import preset from "@shellhub/design-system/tailwind.preset";
 export default {
   presets: [preset],
   content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-    "../../packages/design-system/**/*.{ts,tsx}",
+    "./src/**/*.{astro,js,ts,jsx,tsx}",
+    "../../packages/design-system/{components,primitives}/**/*.{ts,tsx}",
   ],
+  theme: {
+    extend: {
+      boxShadow: {
+        showcase: "0 30px 70px -30px #000",
+      },
+    },
+  },
   plugins: [],
 };
