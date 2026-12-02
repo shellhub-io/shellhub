@@ -1,6 +1,8 @@
 package wsconnadapter
 
 import (
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -130,4 +132,61 @@ func TestPingFailureClosesConnection(t *testing.T) {
 	}, 2*time.Second, 5*time.Millisecond, "ping failure did not tear down the connection")
 
 	assert.NotPanics(t, func() { _ = client.Close() })
+}
+
+func TestWriteReachesThePeer(t *testing.T) {
+	client, server := newTestPair(t)
+	t.Cleanup(func() { _ = client.Close(); _ = server.Close() })
+
+	payload := []byte("hello")
+
+	written, err := client.Write(payload)
+	require.NoError(t, err)
+	assert.Equal(t, len(payload), written)
+
+	received := make([]byte, len(payload))
+	_, err = io.ReadFull(server, received)
+	require.NoError(t, err)
+	assert.Equal(t, payload, received)
+}
+
+func TestWritePastTheDeadlineReturnsATimeout(t *testing.T) {
+	cases := []struct {
+		description string
+		payload     []byte
+	}{
+		{description: "a payload that fits the write buffer", payload: []byte("x")},
+		{description: "a payload larger than the write buffer", payload: make([]byte, 64<<10)},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			client, server := newTestPair(t)
+			t.Cleanup(func() { _ = client.Close(); _ = server.Close() })
+
+			require.NoError(t, client.SetWriteDeadline(time.Unix(1, 0)))
+
+			written, err := client.Write(tc.payload)
+
+			var netErr net.Error
+			require.ErrorAs(t, err, &netErr)
+			assert.True(t, netErr.Timeout())
+			assert.Zero(t, written)
+		})
+	}
+}
+
+func TestWriteAfterAFailedWriteFails(t *testing.T) {
+	client, server := newTestPair(t)
+	t.Cleanup(func() { _ = client.Close(); _ = server.Close() })
+
+	require.NoError(t, client.SetWriteDeadline(time.Unix(1, 0)))
+	_, err := client.Write([]byte("x"))
+	require.Error(t, err)
+
+	require.NoError(t, client.SetWriteDeadline(time.Time{}))
+	written, err := client.Write([]byte("y"))
+
+	require.Error(t, err)
+	assert.Zero(t, written)
 }

@@ -217,8 +217,11 @@ func (a *Adapter) Read(b []byte) (int, error) {
 	return bytesRead, err
 }
 
-// Write sends b as a single binary frame and is safe for concurrent use. A short write is
-// reported as it happened: the count returned is what the frame took.
+// Write sends b as a single binary message and is safe for concurrent use. It returns len(b) and
+// nil once the frame reaches the connection, and 0 and the error otherwise: when the frame cannot
+// be started, when flushing part of b fails, or when sending the final frame fails. Part of b may
+// already be on the wire when it returns 0. A write past the write deadline fails with a
+// [net.Error] whose Timeout is true. Once a write fails, every later Write fails too.
 func (a *Adapter) Write(b []byte) (int, error) {
 	a.writeMutex.Lock()
 	defer a.writeMutex.Unlock()
@@ -231,7 +234,13 @@ func (a *Adapter) Write(b []byte) (int, error) {
 	}
 
 	bytesWritten, err := nextWriter.Write(b)
-	_ = nextWriter.Close()
+	if closeErr := nextWriter.Close(); err == nil {
+		err = closeErr
+	}
+
+	if err != nil {
+		bytesWritten = 0
+	}
 
 	if a.Logger.Logger.IsLevelEnabled(log.TraceLevel) {
 		a.Logger.WithError(err).
