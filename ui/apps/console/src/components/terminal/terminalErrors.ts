@@ -1,4 +1,5 @@
 import { features } from "@/edition";
+import { CREDENTIALS_NOT_FOUND, type TerminalEnd } from "./terminalConnection";
 
 interface ErrorEntry {
   title?: string;
@@ -19,13 +20,6 @@ export interface TerminalError {
   hints: string[];
   links: Array<{ label: string; to: string }>;
 }
-
-/**
- * The error the bridge sends when it no longer holds the token a socket opened with: the token
- * expired before the socket opened, or was already spent. On a first socket the session never
- * started; on a resumed one the terminal may still be kept, so a new resume can reach it.
- */
-export const CREDENTIALS_NOT_FOUND = "failed to find the credentials";
 
 const errorMap: Record<string, ErrorEntry> = {
   "failed to authenticate to device": {
@@ -119,26 +113,7 @@ const errorMap: Record<string, ErrorEntry> = {
   },
 };
 
-/**
- * The WebSocket frame kinds. The values match the messageKind iota in ssh/web/messages.go, so
- * reordering them there without changing them here silently misroutes every frame.
- */
-export const WS_KIND = {
-  INPUT: 1,
-  RESIZE: 2,
-  SIGNATURE: 3,
-  ERROR: 4,
-  SESSION: 5,
-  REAUTH: 6,
-  REAUTH_DONE: 7,
-  CLOSE: 8,
-  OFFSET: 9,
-} as const;
-
-/**
- * The session could not be started at all. Worth retrying, since the cause is usually transient.
- */
-export const HTTP_CONNECT_ERROR: TerminalError = {
+const HTTP_CONNECT_ERROR: TerminalError = {
   title: "Connection failed",
   message: "Could not start the session.",
   reconnect: true,
@@ -148,11 +123,7 @@ export const HTTP_CONNECT_ERROR: TerminalError = {
   links: [],
 };
 
-/**
- * The account's namespace role does not allow opening terminal sessions. Retrying is not
- * offered, since nothing the user does in the terminal changes the answer.
- */
-export const ACCESS_DENIED_ERROR: TerminalError = {
+const ACCESS_DENIED_ERROR: TerminalError = {
   title: "Your role cannot connect",
   message: "Your role does not allow connecting to devices.",
   reconnect: false,
@@ -160,10 +131,7 @@ export const ACCESS_DENIED_ERROR: TerminalError = {
   links: [],
 };
 
-/**
- * The session ended cleanly. Not an error to retry — the shell exited.
- */
-export const WS_CLOSE_ERROR: TerminalError = {
+const WS_CLOSE_ERROR: TerminalError = {
   title: "Disconnected",
   message: "The session has ended.",
   reconnect: false,
@@ -171,11 +139,7 @@ export const WS_CLOSE_ERROR: TerminalError = {
   links: [],
 };
 
-/**
- * The connection dropped. Reconnecting is not offered, because the device is the likely cause
- * and an immediate retry would fail the same way.
- */
-export const WS_NETWORK_ERROR: TerminalError = {
+const WS_NETWORK_ERROR: TerminalError = {
   title: "Connection error",
   message: "Could not reach the device.",
   reconnect: false,
@@ -193,11 +157,7 @@ const TERMINAL_REPLACED_ERROR: TerminalError = {
   links: [],
 };
 
-/**
- * The terminal could not be resumed before the server stopped keeping it. Retrying opens a
- * new session, since the old one is gone.
- */
-export const RECONNECT_FAILED_ERROR: TerminalError = {
+const RECONNECT_FAILED_ERROR: TerminalError = {
   title: "Connection lost",
   message: "Could not reconnect to the terminal.",
   reconnect: true,
@@ -218,29 +178,6 @@ export const WS_REAUTH_CANCELLED: TerminalError = {
   hints: [],
   links: [],
 };
-
-/**
- * Reads a WebSocket frame as a protocol message, or null when it is not one. A frame that is
- * not JSON is ordinary terminal output, not a failure, which is why this returns null rather
- * than throwing.
- */
-export function parseMessage(
-  data: string,
-): { kind: number; data: string } | null {
-  try {
-    const msg: unknown = JSON.parse(data);
-    return typeof msg === "object" &&
-      msg !== null &&
-      "kind" in msg &&
-      "data" in msg &&
-      typeof msg.kind === "number" &&
-      typeof msg.data === "string"
-      ? { kind: msg.kind, data: msg.data }
-      : null;
-  } catch {
-    return null;
-  }
-}
 
 const APPROVAL_REFUSED_PREFIX = "the login approval was refused: ";
 const TERMINAL_NOT_FOUND = "failed to find the terminal";
@@ -308,4 +245,29 @@ export function resolveError(
     hints,
     links,
   };
+}
+
+/**
+ * The banner for a terminal that ended. Only a server error is read through resolveError, so
+ * deviceUid and isNewNamespace matter only for one.
+ */
+export function endError(
+  end: TerminalEnd,
+  deviceUid: string,
+  isNewNamespace: boolean,
+): TerminalError {
+  switch (end.reason) {
+    case "server":
+      return resolveError(end.message, deviceUid, isNewNamespace);
+    case "accessDenied":
+      return ACCESS_DENIED_ERROR;
+    case "startFailed":
+      return HTTP_CONNECT_ERROR;
+    case "closed":
+      return WS_CLOSE_ERROR;
+    case "network":
+      return WS_NETWORK_ERROR;
+    case "reconnectFailed":
+      return RECONNECT_FAILED_ERROR;
+  }
 }

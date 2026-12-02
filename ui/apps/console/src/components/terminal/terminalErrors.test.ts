@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { parseMessage, resolveError } from "./terminalErrors";
+import { endError, resolveError } from "./terminalErrors";
 import { defaultConfig, getConfig } from "@/env";
 
 const mockGetConfig = vi.mocked(getConfig);
@@ -231,23 +231,24 @@ describe("resolveError", () => {
   });
 });
 
-describe("parseMessage", () => {
-  it("reads a frame with a numeric kind and string data", () => {
-    expect(parseMessage('{"kind":4,"data":"boom"}')).toEqual({
-      kind: 4,
-      data: "boom",
-    });
+describe("endError", () => {
+  it.each([
+    ["accessDenied", "Your role cannot connect"],
+    ["startFailed", "Connection failed"],
+    ["closed", "Disconnected"],
+    ["network", "Connection error"],
+    ["reconnectFailed", "Connection lost"],
+  ] as const)("titles a terminal that ended as %s", (reason, title) => {
+    expect(endError({ reason }, "uid-1", false).title).toBe(title);
   });
 
-  it.each([
-    ["plain terminal output", "$ ls"],
-    ["a JSON number", "5"],
-    ["JSON null", "null"],
-    ["a string kind", '{"kind":"4","data":"boom"}'],
-    ["object data", '{"kind":2,"data":{"cols":80}}'],
-    ["no kind", '{"data":"x"}'],
-    ["no data", '{"kind":8}'],
-  ])("returns null for %s", (_, frame) => {
-    expect(parseMessage(frame)).toBeNull();
+  it("reads a server error through resolveError", () => {
+    expect(
+      endError(
+        { reason: "server", message: "failed to find the terminal" },
+        "uid-1",
+        false,
+      ).message,
+    ).toBe("The session has ended.");
   });
 });

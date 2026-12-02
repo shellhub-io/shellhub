@@ -3,13 +3,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { WebglAddon } from "@xterm/addon-webgl";
-import { Buffer } from "buffer";
-import {
-  createWebSshSession,
-  resumeWebSshSession,
-  type CreateWebSshSessionData,
-} from "@/client";
-import { generateSignature } from "@/utils/sshKeys";
+import { cn } from "@shellhub/design-system/cn";
 import type { TerminalSession } from "@/stores/terminalStore";
 import { useTerminalStore } from "@/stores/terminalStore";
 import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
@@ -18,34 +12,24 @@ import { useNamespace } from "@/hooks/useNamespaceRequests";
 import { isLegacyNamespace } from "@/hooks/useNamespaceLegacy";
 import { useRecordingsStore } from "@/stores/recordingsStore";
 import { OpfsCastRecorder } from "@/utils/recordings";
-import { isSdkError } from "@/api/errors";
+import { attempt } from "@/utils/failure";
+import SSHApproval from "@/pages/SSHApproval";
 import { nextFontSize } from "./fontSizeShortcut";
-import type { TerminalError } from "./terminalErrors";
 import TerminalErrorBanner from "./TerminalErrorBanner";
 import {
-  WS_KIND,
-  ACCESS_DENIED_ERROR,
-  HTTP_CONNECT_ERROR,
-  WS_CLOSE_ERROR,
-  WS_NETWORK_ERROR,
-  RECONNECT_FAILED_ERROR,
-  CREDENTIALS_NOT_FOUND,
+  openTerminalConnection,
+  type Reconnecting,
+  type TerminalConnection,
+  type TerminalEnd,
+} from "./terminalConnection";
+import {
   WS_REAUTH_CANCELLED,
-  parseMessage,
-  resolveError,
+  endError,
+  type TerminalError,
 } from "./terminalErrors";
-import SSHApproval from "@/pages/SSHApproval";
-import { cn } from "@shellhub/design-system/cn";
-import { attempt } from "@/utils/failure";
 
 const FIT_SETTLE_MS = 100;
 const HIDE_CURSOR = "\x1b[?25l";
-const RESUME_DEADLINE_MS = 6 * 60_000;
-const MAX_RECONNECT_DELAY_MS = 30_000;
-
-function nextReconnectDelay(delay: number) {
-  return Math.min(Math.max(delay * 2, 1000), MAX_RECONNECT_DELAY_MS);
-}
 
 interface TerminalInstanceProps {
   session: TerminalSession;
@@ -53,7 +37,7 @@ interface TerminalInstanceProps {
 }
 
 /**
- * One live terminal: the xterm instance, its WebSocket, and the recording. Kept mounted while
+ * One live terminal: the xterm instance, its connection, and the recording. Kept mounted while
  * hidden rather than unmounted, because unmounting would drop the connection.
  */
 export default function TerminalInstance({
@@ -63,22 +47,15 @@ export default function TerminalInstance({
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
-  const wsRef = useRef<WebSocket | null>(null);
+  const connectionRef = useRef<TerminalConnection | null>(null);
   const visibleRef = useRef(visible);
   const fitTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
   const recorderRef = useRef<OpfsCastRecorder | null>(null);
-
-  const sendWhenOpen = (message: object) => {
-    const ws = wsRef.current;
-    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
-  };
   const [error, setError] = useState<TerminalError | null>(null);
   const [approvalCode, setApprovalCode] = useState<string | null>(null);
-  const [reconnecting, setReconnecting] = useState<
-    null | "retrying" | "otherNamespace"
-  >(null);
+  const [reconnecting, setReconnecting] = useState<Reconnecting>(null);
 
   const { theme, fontFamilyWithFallback, fontSize } = useTerminalThemeStore();
 
@@ -93,23 +70,52 @@ export default function TerminalInstance({
   const { namespace } = useNamespace(session.tenant ?? activeTenant ?? "");
   const isNewNamespace = !isLegacyNamespace(namespace);
 
-  const updateStatus = (s: "connecting" | "connected" | "disconnected") => {
-    useTerminalStore.getState().setConnectionStatus(session.id, s);
-  };
+  const showEnd = useEffectEvent((end: TerminalEnd) => {
+    setError(endError(end, session.deviceUid, isNewNamespace));
+  });
 
   useEffect(() => {
-    let cancelled = false;
-    let ended = false;
-    let lastError = false;
-    let sessionUid: string | undefined;
-    let receivedBytes = 0;
+    const container = containerRef.current;
+    if (!container) return;
+    let done = false;
     let recorderRequested = false;
-    let observer: ResizeObserver | undefined;
+    let sessionUid: string | undefined;
     const {
       theme: initTheme,
       fontFamilyWithFallback: initFont,
       fontSize: initSize,
     } = useTerminalThemeStore.getState();
+
+    const term = new Terminal({
+      theme: initTheme.colors,
+      fontFamily: initFont,
+      fontSize: initSize,
+      cursorBlink: true,
+      allowProposedApi: true,
+    });
+    termRef.current = term;
+
+    term.attachCustomKeyEventHandler((event) => {
+      if (event.type !== "keydown") return true;
+
+      const { fontSize, setFontSize } = useTerminalThemeStore.getState();
+      const next = nextFontSize(fontSize, event);
+      if (next === null) return true;
+
+      setFontSize(next);
+
+      event.preventDefault();
+
+      return false;
+    });
+
+    const fitAddon = new FitAddon();
+    fitRef.current = fitAddon;
+    term.loadAddon(fitAddon);
+    term.loadAddon(new WebLinksAddon());
+    term.open(container);
+    attempt(() => term.loadAddon(new WebglAddon()));
+    fitAddon.fit();
 
     async function finalizeRecording() {
       const recorder = recorderRef.current;
@@ -119,297 +125,73 @@ export default function TerminalInstance({
       if (meta) useRecordingsStore.getState().notify(meta);
     }
 
-    function endTerminal(reason: TerminalError | null) {
-      ended = true;
-      setReconnecting(null);
-      updateStatus("disconnected");
-      if (reason) setError(reason);
-      void finalizeRecording();
-    }
-
-    async function connect() {
-      updateStatus("connecting");
-
-      const shared = {
-        device: session.deviceUid,
-        username: session.username,
-        resumable: true,
-      };
-      const body: CreateWebSshSessionData["body"] = session.fingerprint
-        ? {
-            ...shared,
-            fingerprint: session.fingerprint,
-            public_key: session.publicKeyLine,
-          }
-        : { ...shared, password: session.password ?? "" };
-
-      let token: string;
+    async function startRecording() {
+      if (!session.record || recorderRequested) return;
+      recorderRequested = true;
       try {
-        const { data } = await createWebSshSession({
-          body,
-          throwOnError: true,
-        });
-        token = data.token;
+        const recorder = await OpfsCastRecorder.create(
+          session.deviceName,
+          session.deviceUid,
+          session.username,
+        );
+        if (done) {
+          await recorder.discard();
+          return;
+        }
+        recorderRef.current = recorder;
+        if (sessionUid) recorder.setSessionUid(sessionUid);
+        recorder.start(term.cols, term.rows);
       } catch (err) {
-        if (cancelled) return;
-        endTerminal(
-          isSdkError(err) && err.status === 403
-            ? ACCESS_DENIED_ERROR
-            : HTTP_CONNECT_ERROR,
-        );
-        return;
+        console.error("session recording: could not start", err);
       }
-
-      if (cancelled) return;
-
-      const term = new Terminal({
-        theme: initTheme.colors,
-        fontFamily: initFont,
-        fontSize: initSize,
-        cursorBlink: true,
-        allowProposedApi: true,
-      });
-      termRef.current = term;
-
-      term.attachCustomKeyEventHandler((event) => {
-        if (event.type !== "keydown") return true;
-
-        const { fontSize, setFontSize } = useTerminalThemeStore.getState();
-        const next = nextFontSize(fontSize, event);
-        if (next === null) return true;
-
-        setFontSize(next);
-
-        event.preventDefault();
-
-        return false;
-      });
-
-      const fitAddon = new FitAddon();
-      fitRef.current = fitAddon;
-      term.loadAddon(fitAddon);
-      term.loadAddon(new WebLinksAddon());
-
-      if (!containerRef.current) return;
-      term.open(containerRef.current);
-
-      attempt(() => term.loadAddon(new WebglAddon()));
-
-      fitAddon.fit();
-      const { cols, rows } = term;
-
-      let resizeRegistered = false;
-      let reconnectDelay = 0;
-      let giveUpAt = 0;
-
-      const recordingDecoder = new TextDecoder("utf-8");
-
-      let keyMaterial: string | undefined = session.privateKey;
-      let keyPassphrase: string | undefined = session.passphrase;
-      const browserKey = session.browserKey;
-
-      const registerResizeHandler = () => {
-        if (resizeRegistered) return;
-        resizeRegistered = true;
-
-        term.onResize(({ cols, rows }) => {
-          sendWhenOpen({ kind: WS_KIND.RESIZE, data: { cols, rows } });
-          recorderRef.current?.recordResize(cols, rows);
-        });
-      };
-
-      async function startRecording() {
-        if (!session.record || recorderRequested) return;
-        recorderRequested = true;
-        try {
-          const recorder = await OpfsCastRecorder.create(
-            session.deviceName,
-            session.deviceUid,
-            session.username,
-          );
-          if (cancelled || ended) {
-            await recorder.discard();
-            return;
-          }
-          recorderRef.current = recorder;
-          if (sessionUid) {
-            recorder.setSessionUid(sessionUid);
-          }
-          recorder.start(cols, rows);
-        } catch (err) {
-          console.error("session recording: could not start", err);
-        }
-      }
-
-      async function reconnect(uid: string) {
-        setReconnecting((shown) => shown ?? "retrying");
-        updateStatus("connecting");
-        giveUpAt ||= Date.now() + RESUME_DEADLINE_MS;
-        for (;;) {
-          await new Promise((resolve) => setTimeout(resolve, reconnectDelay));
-          reconnectDelay = nextReconnectDelay(reconnectDelay);
-          if (cancelled) return;
-          if (Date.now() >= giveUpAt) {
-            endTerminal(RECONNECT_FAILED_ERROR);
-            return;
-          }
-          try {
-            const { data } = await resumeWebSshSession({
-              body: { session: uid },
-              throwOnError: true,
-            });
-            if (cancelled) return;
-            openSocket(data.token, true);
-            return;
-          } catch (err) {
-            if (cancelled) return;
-            const status = isSdkError(err) ? err.status : undefined;
-            if (status === 404 || status === 401) {
-              endTerminal(WS_CLOSE_ERROR);
-              return;
-            }
-            setReconnecting(status === 403 ? "otherNamespace" : "retrying");
-          }
-        }
-      }
-
-      function openSocket(token: string, resuming: boolean) {
-        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-        const ws = new WebSocket(
-          `${proto}//${window.location.host}/ws/ssh?token=${token}&offset=${receivedBytes}&cols=${term.cols}&rows=${term.rows}`,
-        );
-        ws.binaryType = "arraybuffer";
-        wsRef.current = ws;
-        let socketFailed = false;
-
-        const markConnected = () => {
-          reconnectDelay = 0;
-          giveUpAt = 0;
-          setReconnecting(null);
-          updateStatus("connected");
-        };
-
-        ws.onopen = async () => {
-          if (cancelled || resuming) return;
-          markConnected();
-          await startRecording();
-        };
-
-        ws.onmessage = (event) => {
-          if (cancelled) return;
-          if (typeof event.data !== "string") {
-            const bytes = new Uint8Array(event.data as ArrayBuffer);
-            receivedBytes += bytes.byteLength;
-            term.write(bytes);
-            const decoded = recordingDecoder.decode(bytes, { stream: true });
-            recorderRef.current?.recordOutput(decoded);
-            registerResizeHandler();
-            return;
-          }
-
-          void (async () => {
-            const textData = String(event.data as unknown);
-            const msg = parseMessage(textData);
-            if (!msg) {
-              if (!lastError) term.write(textData);
-              return;
-            }
-
-            switch (msg.kind) {
-              case WS_KIND.SIGNATURE: {
-                if (!browserKey && !keyMaterial) return;
-                const challengeBuffer = Buffer.from(msg.data, "base64");
-                try {
-                  let signature: string;
-                  if (browserKey) {
-                    const sig = await crypto.subtle.sign(
-                      { name: "Ed25519" },
-                      browserKey,
-                      challengeBuffer,
-                    );
-                    signature = Buffer.from(sig).toString("base64");
-                  } else {
-                    signature = generateSignature(
-                      keyMaterial as string,
-                      challengeBuffer,
-                      keyPassphrase,
-                    );
-                  }
-                  ws.send(
-                    JSON.stringify({ kind: WS_KIND.SIGNATURE, data: signature }),
-                  );
-                } catch {
-                  term.write(
-                    "\r\n\x1b[1;31mFailed to sign authentication challenge.\x1b[0m\r\n",
-                  );
-                  keyMaterial = undefined;
-                  keyPassphrase = undefined;
-                  useTerminalStore.getState().clearSensitiveData(session.id);
-                  ws.close();
-                  return;
-                }
-                keyMaterial = undefined;
-                keyPassphrase = undefined;
-                useTerminalStore.getState().clearSensitiveData(session.id);
-                registerResizeHandler();
-                break;
-              }
-              case WS_KIND.ERROR: {
-                if (resuming && msg.data === CREDENTIALS_NOT_FOUND) break;
-                lastError = true;
-                endTerminal(
-                  resolveError(msg.data, session.deviceUid, isNewNamespace),
-                );
-                break;
-              }
-              case WS_KIND.OFFSET: {
-                receivedBytes = Number(msg.data);
-                markConnected();
-                break;
-              }
-              case WS_KIND.SESSION: {
-                sessionUid = msg.data;
-                recorderRef.current?.setSessionUid(msg.data);
-                break;
-              }
-              case WS_KIND.REAUTH: {
-                setApprovalCode(msg.data);
-                break;
-              }
-              default:
-                break;
-            }
-          })();
-        };
-
-        ws.onclose = () => {
-          if (cancelled) return;
-          if (lastError) endTerminal(null);
-          else if (sessionUid) void reconnect(sessionUid);
-          else endTerminal(socketFailed ? WS_NETWORK_ERROR : WS_CLOSE_ERROR);
-        };
-
-        ws.onerror = () => {
-          socketFailed = true;
-        };
-      }
-
-      openSocket(token, false);
-
-      term.onData((data) => {
-        sendWhenOpen({ kind: WS_KIND.INPUT, data: data.slice(0, 4096) });
-      });
-
-      observer = new ResizeObserver(fitWhenSettled);
-      observer.observe(containerRef.current);
-
-      term.focus();
     }
 
-    void connect();
+    const recordingDecoder = new TextDecoder("utf-8");
+    const connection = openTerminalConnection(
+      session,
+      () => ({ cols: term.cols, rows: term.rows }),
+      {
+        output: (bytes) => {
+          term.write(bytes);
+          recorderRef.current?.recordOutput(
+            recordingDecoder.decode(bytes, { stream: true }),
+          );
+        },
+        text: (text) => term.write(text),
+        status: (status) => {
+          useTerminalStore.getState().setConnectionStatus(session.id, status);
+          if (status === "connected") void startRecording();
+        },
+        reconnecting: setReconnecting,
+        session: (uid) => {
+          sessionUid = uid;
+          recorderRef.current?.setSessionUid(uid);
+        },
+        approval: setApprovalCode,
+        credentialsUsed: () =>
+          useTerminalStore.getState().clearSensitiveData(session.id),
+        end: (end) => {
+          done = true;
+          showEnd(end);
+          void finalizeRecording();
+        },
+      },
+    );
+    connectionRef.current = connection;
+
+    term.onData((data) => connection.input(data));
+    term.onResize(({ cols, rows }) => {
+      connection.resize(cols, rows);
+      recorderRef.current?.recordResize(cols, rows);
+    });
+
+    const observer = new ResizeObserver(fitWhenSettled);
+    observer.observe(container);
+
+    term.focus();
 
     return () => {
-      cancelled = true;
+      done = true;
       const stillOpen = useTerminalStore
         .getState()
         .sessions.some((s) => s.id === session.id);
@@ -421,18 +203,11 @@ export default function TerminalInstance({
         void finalizeRecording();
       }
       useTerminalStore.getState().clearSensitiveData(session.id);
-      observer?.disconnect();
+      observer.disconnect();
       clearTimeout(fitTimerRef.current);
-      if (wsRef.current) {
-        wsRef.current.onopen = null;
-        wsRef.current.onclose = null;
-        wsRef.current.onerror = null;
-        wsRef.current.onmessage = null;
-        if (!stillOpen) sendWhenOpen({ kind: WS_KIND.CLOSE });
-        wsRef.current.close();
-        wsRef.current = null;
-      }
-      termRef.current?.dispose();
+      connection.close(!stillOpen);
+      connectionRef.current = null;
+      term.dispose();
       termRef.current = null;
       fitRef.current = null;
     };
@@ -502,15 +277,12 @@ export default function TerminalInstance({
           flow="confirm"
           code={approvalCode}
           onClose={() => {
-            sendWhenOpen({ kind: WS_KIND.REAUTH_DONE, data: "" });
+            connectionRef.current?.answerApproval("");
             setApprovalCode(null);
             setError(WS_REAUTH_CANCELLED);
           }}
           onDecided={(confirmationCode) => {
-            sendWhenOpen({
-              kind: WS_KIND.REAUTH_DONE,
-              data: confirmationCode,
-            });
+            connectionRef.current?.answerApproval(confirmationCode);
             setApprovalCode(null);
             requestAnimationFrame(() => termRef.current?.focus());
           }}
