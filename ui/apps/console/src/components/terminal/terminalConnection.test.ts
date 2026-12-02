@@ -22,7 +22,10 @@ import {
 const SESSION_UID = "session-uid";
 
 type Credentials = Partial<
-  Pick<TerminalSession, "privateKey" | "passphrase" | "browserKey">
+  Pick<
+    TerminalSession,
+    "privateKey" | "passphrase" | "browserKey" | "sessionUid"
+  >
 >;
 
 function connect(credentials: Credentials = {}) {
@@ -531,5 +534,64 @@ describe("openTerminalConnection", () => {
       );
       expect(FakeWebSocket.opened).toHaveLength(1);
     });
+
+    it("leaves the shell alone when it reattaches after a dropped socket", async () => {
+      const { ws } = await opened();
+      startSession(ws, SESSION_UID);
+      const resumed = await droppedAndResumed(ws);
+
+      attach(resumed, 0);
+
+      expect(resumed.wire).toEqual([]);
+    });
+  });
+
+  describe("restoring after a reload", () => {
+    it("resumes the session from the start of what the server kept, without starting another", async () => {
+      const starts: unknown[] = [];
+      server.use(
+        http.post("*/ws/ssh/session", () => {
+          starts.push("start");
+          return HttpResponse.json({ token: "t" });
+        }),
+      );
+      const requests = resumeAnswers(() =>
+        HttpResponse.json({ token: "resumed" }),
+      );
+
+      connect({ sessionUid: "kept-uid" });
+      const resumed = await vi.waitUntil(() => FakeWebSocket.opened[0]);
+
+      expect(requests).toEqual([{ session: "kept-uid" }]);
+      expect(starts).toEqual([]);
+      expect(resumed.query.get("token")).toBe("resumed");
+      expect(resumed.query.get("offset")).toBe("0");
+    });
+
+    it("makes the shell redraw once the server reattaches it", async () => {
+      resumeAnswers(() => HttpResponse.json({ token: "resumed" }));
+      connect({ sessionUid: "kept-uid" });
+      const resumed = await vi.waitUntil(() => FakeWebSocket.opened[0]);
+
+      attach(resumed, 0);
+
+      expect(resumed.wire).toEqual([
+        { kind: WS_KIND.RESIZE, data: { cols: 79, rows: 24 } },
+        { kind: WS_KIND.RESIZE, data: { cols: 80, rows: 24 } },
+      ]);
+    });
+
+    it.each([404, 401])(
+      "ends as closed when the server answers with %i",
+      async (status) => {
+        resumeAnswers(() => HttpResponse.json(null, { status }));
+
+        const { on } = connect({ sessionUid: "kept-uid" });
+
+        await vi.waitFor(() =>
+          expect(on.end).toHaveBeenCalledWith({ reason: "closed" }),
+        );
+      },
+    );
   });
 });

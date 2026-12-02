@@ -213,7 +213,9 @@ describe("AreaDevicesPanel", () => {
         },
       ],
     });
-    onTestFinished(() => useTerminalStore.setState({ sessions }));
+    onTestFinished(() => {
+      useTerminalStore.setState({ sessions });
+    });
     renderPanel({ onClose });
 
     await user.keyboard("{Escape}");

@@ -29,3 +29,15 @@ export function signedInSession(auth: UserAuth) {
     impersonated: auth.impersonated,
   };
 }
+
+/**
+ * The id of the user the persisted session belongs to, or null when no one is signed in. It reads
+ * localStorage, not the auth store, so a store the auth store imports can call it while loading.
+ */
+export function storedUserId(): string | null {
+  const stored = JSON.parse(localStorage.getItem(authSessionKey) ?? "null") as {
+    state?: { userId?: unknown };
+  } | null;
+  const userId = stored?.state?.userId;
+  return typeof userId === "string" ? userId : null;
+}

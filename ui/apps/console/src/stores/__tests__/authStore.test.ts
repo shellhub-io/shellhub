@@ -7,6 +7,7 @@ import { mockUserAuth } from "@/tests/factories";
 import { VALID_JWT } from "@/tests/seedAuthStore";
 import { namespaceTab, useWorkspaceTabsStore } from "../workspaceTabsStore";
 import { useTerminalStore } from "../terminalStore";
+import { authSessionKey, authSessionVersion } from "../authSession";
 
 beforeEach(() => {
   useAuthStore.setState({
@@ -30,6 +31,24 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+async function reloadedStores() {
+  vi.resetModules();
+  const { useAuthStore: auth } = await import("../authStore");
+  const { useTerminalStore: terminals } = await import("../terminalStore");
+  return { auth, terminals };
+}
+
+function startedTerminal(terminals: typeof useTerminalStore) {
+  terminals.getState().open({
+    deviceUid: "dev-1",
+    deviceName: "dev-1",
+    username: "root",
+    password: "",
+  });
+  const { id } = terminals.getState().sessions[0];
+  terminals.getState().setSessionUid(id, "uid-1");
+}
 
 describe("authStore", () => {
   describe("login", () => {
@@ -141,6 +160,66 @@ describe("authStore", () => {
       useAuthStore.getState().logout();
 
       expect(useWorkspaceTabsStore.getState().tabs).toEqual([]);
+    });
+
+    it("forgets the terminals a reload of this tab would bring back", async () => {
+      startedTerminal(useTerminalStore);
+
+      useAuthStore.getState().logout();
+
+      const { terminals } = await reloadedStores();
+      expect(terminals.getState().sessions).toEqual([]);
+    });
+
+    it("keeps this tab's terminals across a reload for the account still signed in", async () => {
+      useAuthStore.setState({ token: VALID_JWT, userId: "user-a" });
+      startedTerminal(useTerminalStore);
+
+      const reloaded = await reloadedStores();
+
+      expect(reloaded.terminals.getState().sessions).toHaveLength(1);
+    });
+
+    it("does not give this tab's terminals to the next account once theirs signs out in another tab", async () => {
+      server.use(
+        http.post("*/api/login", () => HttpResponse.json(mockUserAuth())),
+      );
+      useAuthStore.setState({ token: VALID_JWT, userId: "user-a" });
+      startedTerminal(useTerminalStore);
+      localStorage.removeItem(authSessionKey);
+
+      const reloaded = await reloadedStores();
+      await reloaded.auth.getState().login("someone-else", "password");
+
+      expect(reloaded.terminals.getState().sessions).toEqual([]);
+    });
+
+    it("does not bring this tab's terminals back signed out once their account signs out in another tab", async () => {
+      useAuthStore.setState({ token: VALID_JWT, userId: "user-a" });
+      startedTerminal(useTerminalStore);
+      localStorage.removeItem(authSessionKey);
+      useTerminalStore.getState().minimizeAll();
+
+      const { terminals } = await reloadedStores();
+
+      expect(terminals.getState().sessions).toEqual([]);
+    });
+
+    it("does not give this tab's terminals to the account another tab signed in", async () => {
+      useAuthStore.setState({ token: VALID_JWT, userId: "user-a" });
+      startedTerminal(useTerminalStore);
+      localStorage.setItem(
+        authSessionKey,
+        JSON.stringify({
+          state: { token: VALID_JWT, userId: "user-b" },
+          version: authSessionVersion,
+        }),
+      );
+      useTerminalStore.getState().minimizeAll();
+
+      const { terminals } = await reloadedStores();
+
+      expect(terminals.getState().sessions).toEqual([]);
     });
 
     it("clears a handed-over sign-out, so the next session's 401s end it again", () => {

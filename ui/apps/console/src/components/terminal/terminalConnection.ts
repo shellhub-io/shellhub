@@ -40,9 +40,9 @@ export const CREDENTIALS_NOT_FOUND = "failed to find the credentials";
 /**
  * Why a terminal connection ended. server carries the error the server sent. accessDenied and
  * startFailed mean the session could not be started; closed means it ended with no error, or the
- * server no longer keeps it; network means the socket failed before the session started; and
- * reconnectFailed means a dropped terminal could not be resumed before the server stopped keeping
- * it.
+ * server answered a resume with 404 because it no longer keeps the session, or with 401; network
+ * means the socket failed before the session started; and reconnectFailed means a dropped or
+ * restored terminal could not be resumed before the server stopped keeping it.
  */
 export type TerminalEnd =
   | { reason: "server"; message: string }
@@ -63,9 +63,10 @@ export type Reconnecting = null | "retrying" | "otherNamespace";
 
 /**
  * What a terminal connection reports. status is connecting while the session starts or a dropped
- * terminal resumes, connected once the first socket opens or the server reattaches a resumed one
- * (its OFFSET frame, not the socket opening), and disconnected when it ends. reconnecting changes
- * with each resume try and goes back to null on reattach or end. output is the shell's output, in
+ * or restored terminal resumes, connected once the first socket opens or the server reattaches a
+ * resumed one (its OFFSET frame, not the socket opening), and disconnected when it ends.
+ * reconnecting changes with each resume try, a restored terminal's first try included, and goes
+ * back to null on reattach or end. output is the shell's output, in
  * order and exactly once, resumes included; text is a text frame that is not a protocol message,
  * or a local notice, for the terminal to show but not to record. end fires at most once. Nothing
  * fires after end or close but credentialsUsed, which fires after every signing attempt, signed
@@ -106,6 +107,7 @@ type Credentials = Pick<
   | "privateKey"
   | "passphrase"
   | "browserKey"
+  | "sessionUid"
 >;
 
 function parseMessage(data: string): { kind: number; data: string } | null {
@@ -128,7 +130,9 @@ function parseMessage(data: string): { kind: number; data: string } | null {
  * Opens a web terminal on the device and keeps it: it starts the session, answers the server's
  * key challenge, and resumes the terminal from the output already received when the socket
  * drops after the session started, backing off up to 30s between tries and giving up after six
- * minutes. size is read each time a socket is created.
+ * minutes. size is read each time a socket is created and when it redraws. Given a sessionUid, it
+ * starts no session and resumes that one from the first output the server kept, as after a page
+ * reload, then resizes the terminal one column narrower and back so full-screen programs redraw.
  */
 export function openTerminalConnection(
   credentials: Credentials,
@@ -138,7 +142,8 @@ export function openTerminalConnection(
   let closed = false;
   let ended = false;
   let ws: WebSocket | undefined;
-  let sessionUid: string | undefined;
+  let sessionUid = credentials.sessionUid;
+  let redraw = Boolean(sessionUid);
   let receivedBytes = 0;
   let resizeReady = false;
   let reconnecting: Reconnecting = null;
@@ -171,6 +176,12 @@ export function openTerminalConnection(
     giveUpAt = 0;
     setReconnecting(null);
     on.status("connected");
+  }
+
+  function forceRedraw() {
+    const { cols, rows } = size();
+    send({ kind: WS_KIND.RESIZE, data: { cols: cols - 1, rows } });
+    send({ kind: WS_KIND.RESIZE, data: { cols, rows } });
   }
 
   async function sign(socket: WebSocket, challenge: string) {
@@ -228,6 +239,10 @@ export function openTerminalConnection(
       case WS_KIND.OFFSET:
         receivedBytes = Number(msg.data);
         attach();
+        if (redraw) {
+          redraw = false;
+          forceRedraw();
+        }
         break;
       case WS_KIND.SESSION:
         sessionUid = msg.data;
@@ -317,19 +332,23 @@ export function openTerminalConnection(
       : { ...shared, password: credentials.password ?? "" };
     let token: string;
     try {
-      ({ token } = (await createWebSshSession({ body, throwOnError: true }))
-        .data);
+      ({ token } = (
+        await createWebSshSession({ body, throwOnError: true })
+      ).data);
     } catch (err) {
       end({
         reason:
-          isSdkError(err) && err.status === 403 ? "accessDenied" : "startFailed",
+          isSdkError(err) && err.status === 403
+            ? "accessDenied"
+            : "startFailed",
       });
       return;
     }
     if (!stopped()) openSocket(token, false);
   }
 
-  void start();
+  if (sessionUid) void reconnect(sessionUid);
+  else void start();
 
   return {
     input: (data) =>
