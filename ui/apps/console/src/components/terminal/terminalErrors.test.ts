@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { resolveError } from "./terminalErrors";
+import { parseMessage, resolveError } from "./terminalErrors";
 import { defaultConfig, getConfig } from "@/env";
 
 const mockGetConfig = vi.mocked(getConfig);
@@ -228,5 +228,26 @@ describe("resolveError", () => {
 
       expect(result.message).toBe("An unexpected error occurred.");
     });
+  });
+});
+
+describe("parseMessage", () => {
+  it("reads a frame with a numeric kind and string data", () => {
+    expect(parseMessage('{"kind":4,"data":"boom"}')).toEqual({
+      kind: 4,
+      data: "boom",
+    });
+  });
+
+  it.each([
+    ["plain terminal output", "$ ls"],
+    ["a JSON number", "5"],
+    ["JSON null", "null"],
+    ["a string kind", '{"kind":"4","data":"boom"}'],
+    ["object data", '{"kind":2,"data":{"cols":80}}'],
+    ["no kind", '{"data":"x"}'],
+    ["no data", '{"kind":8}'],
+  ])("returns null for %s", (_, frame) => {
+    expect(parseMessage(frame)).toBeNull();
   });
 });
