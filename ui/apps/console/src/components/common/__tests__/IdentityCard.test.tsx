@@ -5,7 +5,12 @@ import IdentityCard from "../IdentityCard";
 
 function renderCard(props: Partial<Parameters<typeof IdentityCard>[0]> = {}) {
   return render(
-    <IdentityCard uid="abc-def-123" mac="aa:bb:cc:dd" remoteAddr="192.168.1.1" {...props} />,
+    <IdentityCard
+      uid="abc-def-123"
+      mac="aa:bb:cc:dd"
+      remoteAddr="192.168.1.1"
+      {...props}
+    />,
     { wrapper: createTestWrapper() },
   );
 }

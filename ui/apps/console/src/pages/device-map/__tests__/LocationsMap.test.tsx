@@ -20,7 +20,9 @@ describe("LocationsMap", () => {
 
     renderMap();
 
-    expect(await screen.findByText(/this browser cannot draw the map/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/this browser cannot draw the map/i),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId("maplibre-map")).not.toBeInTheDocument();
   });
 
@@ -32,6 +34,8 @@ describe("LocationsMap", () => {
     renderMap();
 
     expect(await screen.findByTestId("maplibre-map")).toBeInTheDocument();
-    expect(screen.queryByText(/this browser cannot draw the map/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/this browser cannot draw the map/i),
+    ).not.toBeInTheDocument();
   });
 });

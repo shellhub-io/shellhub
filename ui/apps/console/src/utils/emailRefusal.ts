@@ -8,6 +8,8 @@ const EMAIL_REFUSAL_MESSAGES: Record<string, string> = {
  * `fields`: a disposable domain or one that cannot receive mail. Returns undefined for any other
  * reason, so the caller keeps its own message.
  */
-export function emailRefusalMessage(reason: string | undefined): string | undefined {
+export function emailRefusalMessage(
+  reason: string | undefined,
+): string | undefined {
   return reason === undefined ? undefined : EMAIL_REFUSAL_MESSAGES[reason];
 }

@@ -21,9 +21,7 @@ function mockSettings({ localEnabled = true, samlEnabled = false } = {}) {
 
 function setSettings(settings: ReturnType<typeof mockSettings>) {
   server.use(
-    http.get("*/admin/api/authentication", () =>
-      HttpResponse.json(settings),
-    ),
+    http.get("*/admin/api/authentication", () => HttpResponse.json(settings)),
   );
 }
 
@@ -111,10 +109,12 @@ describe("AdminAuthentication", () => {
       setSettings(mockSettings());
       let resolveLocal: (() => void) | undefined;
       server.use(
-        http.put("*/admin/api/authentication/local", () =>
-          new Promise<Response>((resolve) => {
-            resolveLocal = () => resolve(HttpResponse.json({}));
-          }),
+        http.put(
+          "*/admin/api/authentication/local",
+          () =>
+            new Promise<Response>((resolve) => {
+              resolveLocal = () => resolve(HttpResponse.json({}));
+            }),
         ),
       );
 
@@ -140,10 +140,12 @@ describe("AdminAuthentication", () => {
       setSettings(mockSettings({ samlEnabled: true }));
       let resolveSaml: (() => void) | undefined;
       server.use(
-        http.put("*/admin/api/authentication/saml", () =>
-          new Promise<Response>((resolve) => {
-            resolveSaml = () => resolve(HttpResponse.json({}));
-          }),
+        http.put(
+          "*/admin/api/authentication/saml",
+          () =>
+            new Promise<Response>((resolve) => {
+              resolveSaml = () => resolve(HttpResponse.json({}));
+            }),
         ),
       );
 
@@ -200,17 +202,20 @@ describe("AdminAuthentication", () => {
         settings: mockSettings({ samlEnabled: true }),
         toggle: "Toggle SAML authentication",
       },
-    ])("loads the server info again after turning $method off", async ({ settings, toggle }) => {
-      const user = userEvent.setup();
-      setSettings(settings);
-      const infoRequests = renderWithServerInfo();
-      await settlePendingLoad();
-      await waitFor(() => expect(infoRequests()).toBe(1));
+    ])(
+      "loads the server info again after turning $method off",
+      async ({ settings, toggle }) => {
+        const user = userEvent.setup();
+        setSettings(settings);
+        const infoRequests = renderWithServerInfo();
+        await settlePendingLoad();
+        await waitFor(() => expect(infoRequests()).toBe(1));
 
-      await user.click(screen.getByRole("switch", { name: toggle }));
+        await user.click(screen.getByRole("switch", { name: toggle }));
 
-      await waitFor(() => expect(infoRequests()).toBe(2));
-    });
+        await waitFor(() => expect(infoRequests()).toBe(2));
+      },
+    );
 
     it("loads the server info again after saving the SAML configuration", async () => {
       const user = userEvent.setup();
@@ -250,7 +255,9 @@ describe("AdminAuthentication", () => {
       );
 
       expect(
-        await screen.findByText("You cannot disable all authentication methods."),
+        await screen.findByText(
+          "You cannot disable all authentication methods.",
+        ),
       ).toBeInTheDocument();
     });
   });

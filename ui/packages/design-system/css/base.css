@@ -14,7 +14,8 @@
     --dialog-backdrop-bg: rgba(0, 0, 0, 0.4);
     --dialog-backdrop-blur: 4px;
     --dialog-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.5);
-    --float-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.55), 0 4px 12px -4px rgba(0, 0, 0, 0.3);
+    --float-shadow:
+      0 16px 40px -8px rgba(0, 0, 0, 0.55), 0 4px 12px -4px rgba(0, 0, 0, 0.3);
 
     --c-background: 24 25 27;
     --c-surface: 30 33 39;
@@ -33,7 +34,9 @@
   .theme-light {
     --dialog-backdrop-bg: rgba(17, 19, 24, 0.3);
     --dialog-shadow: 0 12px 32px -8px rgba(17, 19, 24, 0.18);
-    --float-shadow: 0 16px 40px -8px rgba(17, 19, 24, 0.16), 0 4px 12px -4px rgba(17, 19, 24, 0.08);
+    --float-shadow:
+      0 16px 40px -8px rgba(17, 19, 24, 0.16),
+      0 4px 12px -4px rgba(17, 19, 24, 0.08);
 
     --c-background: 232 234 238;
     --c-surface: 241 242 245;
@@ -112,8 +115,15 @@
 @layer components {
   .grid-bg {
     background-image:
-      linear-gradient(rgba(var(--color-primary-rgb), 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(var(--color-primary-rgb), 0.03) 1px, transparent 1px);
+      linear-gradient(
+        rgba(var(--color-primary-rgb), 0.03) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        90deg,
+        rgba(var(--color-primary-rgb), 0.03) 1px,
+        transparent 1px
+      );
     background-size: 40px 40px;
   }
 
@@ -137,14 +147,24 @@
 
   .connection-line {
     position: absolute;
-    background: linear-gradient(90deg, transparent, rgba(var(--color-primary-rgb), 0.15), transparent);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(var(--color-primary-rgb), 0.15),
+      transparent
+    );
     height: 1px;
     animation: connectionFlow 4s ease-in-out infinite;
   }
 
   .connection-line-v {
     position: absolute;
-    background: linear-gradient(180deg, transparent, rgba(var(--color-primary-rgb), 0.15), transparent);
+    background: linear-gradient(
+      180deg,
+      transparent,
+      rgba(var(--color-primary-rgb), 0.15),
+      transparent
+    );
     width: 1px;
     animation: connectionFlowV 5s ease-in-out infinite;
   }
@@ -160,23 +180,49 @@
   }
 
   @keyframes connectionFlow {
-    0%, 100% { opacity: 0; transform: translateX(-100%); }
-    50% { opacity: 1; transform: translateX(100%); }
+    0%,
+    100% {
+      opacity: 0;
+      transform: translateX(-100%);
+    }
+    50% {
+      opacity: 1;
+      transform: translateX(100%);
+    }
   }
 
   @keyframes connectionFlowV {
-    0%, 100% { opacity: 0; transform: translateY(-100%); }
-    50% { opacity: 1; transform: translateY(100%); }
+    0%,
+    100% {
+      opacity: 0;
+      transform: translateY(-100%);
+    }
+    50% {
+      opacity: 1;
+      transform: translateY(100%);
+    }
   }
 
   @keyframes dotPulse {
-    0%, 100% { opacity: 0.3; transform: scale(1); }
-    50% { opacity: 1; transform: scale(1.8); }
+    0%,
+    100% {
+      opacity: 0.3;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.8);
+    }
   }
 
   @keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-6px); }
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
   }
 
   .animate-float {
@@ -195,8 +241,12 @@
   }
 
   @keyframes shimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
   }
 
   .page-enter {
@@ -204,8 +254,12 @@
   }
 
   @keyframes pageEnter {
-    from { opacity: 0; }
-    to   { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 
   .animate-bounce-subtle {
@@ -213,16 +267,27 @@
   }
 
   @keyframes bounceSub {
-    0%, 100% { transform: translateY(0); }
-    15% { transform: translateY(2px); }
-    30% { transform: translateY(-1px); }
-    45% { transform: translateY(0); }
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    15% {
+      transform: translateY(2px);
+    }
+    30% {
+      transform: translateY(-1px);
+    }
+    45% {
+      transform: translateY(0);
+    }
   }
 
   .landing-reveal {
     opacity: 0;
     transform: translateY(32px);
-    transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    transition:
+      opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .landing-visible {

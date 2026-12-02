@@ -31,19 +31,32 @@ export default function GettingStarted() {
               <div key={step.label} className="flex items-center gap-3">
                 <div className="flex items-center gap-2">
                   <div
-                    className={cn("w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-colors duration-300", i <= currentStep ? "bg-primary text-white" : "bg-border text-text-muted")}
+                    className={cn(
+                      "w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-colors duration-300",
+                      i <= currentStep
+                        ? "bg-primary text-white"
+                        : "bg-border text-text-muted",
+                    )}
                   >
                     {i + 1}
                   </div>
                   <span
-                    className={cn("text-xs font-medium transition-colors duration-300 hidden sm:inline", i <= currentStep ? "text-text-primary" : "text-text-muted")}
+                    className={cn(
+                      "text-xs font-medium transition-colors duration-300 hidden sm:inline",
+                      i <= currentStep
+                        ? "text-text-primary"
+                        : "text-text-muted",
+                    )}
                   >
                     {step.label}
                   </span>
                 </div>
                 {i < steps.length - 1 && (
                   <div
-                    className={cn("w-12 h-px transition-colors duration-300", i < currentStep ? "bg-primary" : "bg-border")}
+                    className={cn(
+                      "w-12 h-px transition-colors duration-300",
+                      i < currentStep ? "bg-primary" : "bg-border",
+                    )}
                   />
                 )}
               </div>
@@ -66,13 +79,9 @@ export default function GettingStarted() {
           </div>
 
           {currentStep === 0 && (
-            <StepPath
-              onSelectSelfHosted={() => setCurrentStep(1)}
-            />
+            <StepPath onSelectSelfHosted={() => setCurrentStep(1)} />
           )}
-          {currentStep === 1 && (
-            <StepSetup onBack={() => setCurrentStep(0)} />
-          )}
+          {currentStep === 1 && <StepSetup onBack={() => setCurrentStep(0)} />}
         </div>
       </main>
     </SiteLayout>

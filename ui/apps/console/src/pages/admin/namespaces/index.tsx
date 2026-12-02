@@ -43,7 +43,13 @@ export default function AdminNamespaces() {
   const navigate = useNavigate();
   const isAdmin = useAuthStore((s) => s.isAdmin);
   const {
-    params, appliedSearch: searchTerm, setSearch, rows: namespaces, isLoading, error, pagination,
+    params,
+    appliedSearch: searchTerm,
+    setSearch,
+    rows: namespaces,
+    isLoading,
+    error,
+    pagination,
   } = usePagedList({
     defaults: DEFAULTS,
     query: ({ page, search }: AdminNamespacesParams) =>

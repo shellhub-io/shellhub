@@ -42,17 +42,20 @@ export const ruleSchema = z
 
     if (values.sourceIpOption === "restrict") {
       const message = validatePattern(values.sourceIp, "Source IP");
-      if (message) ctx.addIssue({ code: "custom", path: ["sourceIp"], message });
+      if (message)
+        ctx.addIssue({ code: "custom", path: ["sourceIp"], message });
     }
 
     if (values.usernameOption === "restrict") {
       const message = validatePattern(values.username, "Username");
-      if (message) ctx.addIssue({ code: "custom", path: ["username"], message });
+      if (message)
+        ctx.addIssue({ code: "custom", path: ["username"], message });
     }
 
     if (values.filterOption === "hostname") {
       const message = validatePattern(values.hostname, "Hostname");
-      if (message) ctx.addIssue({ code: "custom", path: ["hostname"], message });
+      if (message)
+        ctx.addIssue({ code: "custom", path: ["hostname"], message });
     }
 
     if (values.filterOption === "tags") {

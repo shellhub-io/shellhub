@@ -32,7 +32,12 @@ import { formatDateFull } from "@/utils/date";
 import EventPublicKey from "./EventPublicKey";
 
 type Outcome =
-  "waiting" | "accepted" | "rejected" | "settled" | "refused" | "replaced";
+  | "waiting"
+  | "accepted"
+  | "rejected"
+  | "settled"
+  | "refused"
+  | "replaced";
 
 type Decide = (entity: EntityBase, operation: "accept" | "reject") => void;
 

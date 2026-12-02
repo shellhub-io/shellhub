@@ -31,9 +31,9 @@ export function useResendEmail(identifier: string) {
     return () => clearTimeout(id);
   }, [resendCooldown]);
 
-  const handleResend = async ({
-    unprompted = false,
-  } = {}): Promise<ResendOutcome | undefined> => {
+  const handleResend = async ({ unprompted = false } = {}): Promise<
+    ResendOutcome | undefined
+  > => {
     if (!identifier) return undefined;
     setResendSuccess(false);
     setResendError(null);

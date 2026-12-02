@@ -130,11 +130,14 @@ describe("editProfileSchema", () => {
     it.each([
       ["empty", ""],
       ["blank", "   "],
-    ])("emits 'Recovery email can't be removed' when a stored one is %s", (_, recoveryEmail) => {
-      expect(resolve({ recoveryEmail }).recoveryEmail).toBe(
-        "Recovery email can't be removed",
-      );
-    });
+    ])(
+      "emits 'Recovery email can't be removed' when a stored one is %s",
+      (_, recoveryEmail) => {
+        expect(resolve({ recoveryEmail }).recoveryEmail).toBe(
+          "Recovery email can't be removed",
+        );
+      },
+    );
 
     it("emits error for an invalid recovery email format", () => {
       expect(resolve({ recoveryEmail: "bad-email" }).recoveryEmail).toBe(
@@ -253,8 +256,10 @@ describe("editProfileSchema", () => {
       "is satisfied by %j, which the server checks",
       (mfaCode) => {
         expect(
-          resolve({ ...stored, email: "alice@new.example.com", mfaCode }, stored)
-            .mfaCode,
+          resolve(
+            { ...stored, email: "alice@new.example.com", mfaCode },
+            stored,
+          ).mfaCode,
         ).toBeUndefined();
       },
     );

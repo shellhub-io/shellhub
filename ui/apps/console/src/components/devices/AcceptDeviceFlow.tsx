@@ -686,7 +686,8 @@ function ViewDeviceButton({
   loading = false,
   ...target
 }: { size: "md" | "lg"; loading?: boolean } & (
-  { to: string } | { onClick: () => void }
+  | { to: string }
+  | { onClick: () => void }
 )) {
   const icon = <ArrowRightIcon className="w-4 h-4" strokeWidth={2} />;
 

@@ -193,7 +193,10 @@ describe("SamlConfigModal", () => {
         renderModal({ existingConfig: storedConfig(preferred) });
 
         await user.clear(screen.getByLabelText(/entity id/i));
-        await user.type(screen.getByLabelText(/entity id/i), "https://idp.example.com/other");
+        await user.type(
+          screen.getByLabelText(/entity id/i),
+          "https://idp.example.com/other",
+        );
         await user.click(getSubmitButton());
 
         await waitFor(() => expect(samlSpy).toHaveBeenCalledTimes(1));
@@ -210,8 +213,16 @@ describe("SamlConfigModal", () => {
     );
 
     it.each([
-      { preferred: "post", cleared: /sso post url/i, binding: { redirect: REDIRECT_URL } },
-      { preferred: "redirect", cleared: /sso redirect url/i, binding: { post: VALID_URL } },
+      {
+        preferred: "post",
+        cleared: /sso post url/i,
+        binding: { redirect: REDIRECT_URL },
+      },
+      {
+        preferred: "redirect",
+        cleared: /sso redirect url/i,
+        binding: { post: VALID_URL },
+      },
     ] as const)(
       "drops a preferred $preferred binding once its URL is cleared",
       async ({ preferred, cleared, binding }) => {

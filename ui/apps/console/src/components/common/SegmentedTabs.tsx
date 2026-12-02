@@ -102,7 +102,8 @@ export default function SegmentedTabs<T extends string>({
                     ? "text-text-primary"
                     : "text-text-muted hover:text-text-secondary",
                 ),
-            tab.disabled && "opacity-40 cursor-not-allowed hover:text-text-muted",
+            tab.disabled &&
+              "opacity-40 cursor-not-allowed hover:text-text-muted",
           )}
         >
           {tab.label}

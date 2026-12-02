@@ -37,7 +37,8 @@ const UNINDEXED = new Set(["/404"]);
  * sitemap and is indexed on a stable build. It gets a Markdown copy only if it uses the docs layout
  * (not the home or API reference), and an `llms.txt` entry only if the navigation also lists it.
  */
-export const isIndexable = (pathname: string): boolean => !UNINDEXED.has(normalizePath(pathname));
+export const isIndexable = (pathname: string): boolean =>
+  !UNINDEXED.has(normalizePath(pathname));
 
 /** The absolute address of a page on the released site. */
 export const absoluteUrl = (pathname: string): string => {

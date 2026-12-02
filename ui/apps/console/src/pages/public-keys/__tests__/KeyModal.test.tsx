@@ -285,10 +285,7 @@ describe("KeyModal", () => {
       const user = userEvent.setup();
       server.use(
         http.post("*/api/sshkeys/public-keys", () =>
-          HttpResponse.json(
-            { message: "Server meltdown" },
-            { status: 500 },
-          ),
+          HttpResponse.json({ message: "Server meltdown" }, { status: 500 }),
         ),
       );
       renderModal();

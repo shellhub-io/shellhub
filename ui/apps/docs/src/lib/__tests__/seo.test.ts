@@ -61,15 +61,18 @@ describe("askAssistant", () => {
   it.each([
     ["chatgpt", "https://chatgpt.com/", { hint: "search" }],
     ["claude", "https://claude.ai/new", {}],
-  ] as const)("asks %s to read the page's Markdown copy", (assistant, base, extra) => {
-    const url = new URL(askAssistant(assistant, "/connect.html"));
+  ] as const)(
+    "asks %s to read the page's Markdown copy",
+    (assistant, base, extra) => {
+      const url = new URL(askAssistant(assistant, "/connect.html"));
 
-    expect(`${url.origin}${url.pathname}`).toBe(base);
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      ...extra,
-      q: "Read from https://docs.shellhub.io/connect.md so I can ask questions about its contents",
-    });
-  });
+      expect(`${url.origin}${url.pathname}`).toBe(base);
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        ...extra,
+        q: "Read from https://docs.shellhub.io/connect.md so I can ask questions about its contents",
+      });
+    },
+  );
 });
 
 describe("isIndexable", () => {
@@ -105,7 +108,10 @@ const sections: SidebarSection[] = [
         href: "/install",
         items: [{ label: "Yocto Project", href: "/install/yocto" }],
       },
-      { label: "Platforms", items: [{ label: "FreeBSD", href: "/install/freebsd" }] },
+      {
+        label: "Platforms",
+        items: [{ label: "FreeBSD", href: "/install/freebsd" }],
+      },
     ],
   },
 ];

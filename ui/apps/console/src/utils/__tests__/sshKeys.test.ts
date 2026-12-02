@@ -490,9 +490,9 @@ describe("generateSignature", () => {
       "signs with a %s key, which its public key verifies",
       async (_format, pem, algorithm) => {
         const sig = generateSignature(pem, CHALLENGE);
-        expect(
-          await verifies(pem, algorithm, Buffer.from(sig, "base64")),
-        ).toBe(true);
+        expect(await verifies(pem, algorithm, Buffer.from(sig, "base64"))).toBe(
+          true,
+        );
       },
     );
 
@@ -543,7 +543,10 @@ describe("browser Ed25519 key encoding", () => {
 
   it("derives the same SHA256 fingerprint sshpk does", async () => {
     const line = ed25519PublicKeyLine(raw);
-    const expected = sshpk.parseKey(line, "ssh").fingerprint("sha256").toString();
+    const expected = sshpk
+      .parseKey(line, "ssh")
+      .fingerprint("sha256")
+      .toString();
     expect(await sha256Fingerprint(raw)).toBe(expected);
   });
 });

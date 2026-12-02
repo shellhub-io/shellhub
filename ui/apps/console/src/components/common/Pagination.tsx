@@ -25,8 +25,7 @@ export default function Pagination({
       : null;
 
   const leftLabel =
-    countLabel ??
-    (totalPages > 1 ? `Page ${page} of ${totalPages}` : null);
+    countLabel ?? (totalPages > 1 ? `Page ${page} of ${totalPages}` : null);
 
   return (
     <nav

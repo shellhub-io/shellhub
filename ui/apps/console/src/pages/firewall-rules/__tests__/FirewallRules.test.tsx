@@ -64,11 +64,15 @@ describe("FirewallRules — delete error handling", () => {
     const user = await openDeleteDialog();
     const dialog = await getDialog();
 
-    await user.click(within(dialog).getByRole("button", { name: /^delete rule$/i }));
+    await user.click(
+      within(dialog).getByRole("button", { name: /^delete rule$/i }),
+    );
 
     await waitFor(() =>
       expect(
-        within(dialog).getByText("Failed to delete firewall rule. You do not have permission to do this."),
+        within(dialog).getByText(
+          "Failed to delete firewall rule. You do not have permission to do this.",
+        ),
       ).toBeInTheDocument(),
     );
     expect(dialog).toBeInTheDocument();
@@ -83,11 +87,15 @@ describe("FirewallRules — delete error handling", () => {
     const user = await openDeleteDialog();
     const dialog = await getDialog();
 
-    await user.click(within(dialog).getByRole("button", { name: /^delete rule$/i }));
+    await user.click(
+      within(dialog).getByRole("button", { name: /^delete rule$/i }),
+    );
 
     await waitFor(() =>
       expect(
-        within(dialog).getByText("Failed to delete firewall rule. Something went wrong on our side. Try again."),
+        within(dialog).getByText(
+          "Failed to delete firewall rule. Something went wrong on our side. Try again.",
+        ),
       ).toBeInTheDocument(),
     );
   });
@@ -96,7 +104,9 @@ describe("FirewallRules — delete error handling", () => {
     const user = await openDeleteDialog();
     const dialog = await getDialog();
 
-    await user.click(within(dialog).getByRole("button", { name: /^delete rule$/i }));
+    await user.click(
+      within(dialog).getByRole("button", { name: /^delete rule$/i }),
+    );
 
     await waitFor(() =>
       expect(
@@ -121,8 +131,12 @@ describe("FirewallRules — delete error handling", () => {
     const user = await openDeleteDialog();
     let dialog = await getDialog();
 
-    await user.click(within(dialog).getByRole("button", { name: /^delete rule$/i }));
-    await within(dialog).findByText("Failed to delete firewall rule. Something went wrong on our side. Try again.");
+    await user.click(
+      within(dialog).getByRole("button", { name: /^delete rule$/i }),
+    );
+    await within(dialog).findByText(
+      "Failed to delete firewall rule. Something went wrong on our side. Try again.",
+    );
 
     await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
     await waitFor(() =>
@@ -136,7 +150,9 @@ describe("FirewallRules — delete error handling", () => {
     );
     dialog = await getDialog();
     expect(
-      within(dialog).queryByText("Failed to delete firewall rule. Something went wrong on our side. Try again."),
+      within(dialog).queryByText(
+        "Failed to delete firewall rule. Something went wrong on our side. Try again.",
+      ),
     ).not.toBeInTheDocument();
   });
 });
@@ -180,7 +196,9 @@ describe("FirewallRules — pagination suppressed while searching", () => {
 describe("FirewallRules — list error", () => {
   it("does not show the first-rule splash when the list fails to load", async () => {
     server.use(
-      http.get("*/api/firewall/rules", () => HttpResponse.json({}, { status: 500 })),
+      http.get("*/api/firewall/rules", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
     );
     renderPage();
 
@@ -194,7 +212,9 @@ describe("FirewallRules — empty page", () => {
     server.use(http.get("*/api/firewall/rules", () => jsonWithTotal([], 11)));
     renderPage(["/?page=2"]);
 
-    expect(await screen.findByText("No firewall rules found")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No firewall rules found"),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Add your first rule")).not.toBeInTheDocument();
   });
 });

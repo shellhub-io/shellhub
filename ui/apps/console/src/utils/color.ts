@@ -29,7 +29,5 @@ export function readableOn(
   candidates: string[],
   fallback: string,
 ): string {
-  return (
-    candidates.find((c) => contrastRatio(c, background) >= 3) ?? fallback
-  );
+  return candidates.find((c) => contrastRatio(c, background) >= 3) ?? fallback;
 }

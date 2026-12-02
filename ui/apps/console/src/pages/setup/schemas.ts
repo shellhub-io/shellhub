@@ -18,7 +18,10 @@ function refineFields<T>(checks: (values: T) => FieldCheck<T>[]) {
   };
 }
 
-function passwordsMatch(confirmPassword: string, password: string): string | null {
+function passwordsMatch(
+  confirmPassword: string,
+  password: string,
+): string | null {
   return confirmPassword === password ? null : "Passwords do not match";
 }
 
@@ -29,12 +32,17 @@ const accountFields = z.object({
   confirmPassword: z.string(),
 });
 
-function accountChecks(values: z.infer<typeof accountFields>): FieldCheck<typeof values>[] {
+function accountChecks(
+  values: z.infer<typeof accountFields>,
+): FieldCheck<typeof values>[] {
   return [
     ["name", validateName(values.name)],
     ["username", validateUsername(values.username)],
     ["password", validatePassword(values.password)],
-    ["confirmPassword", passwordsMatch(values.confirmPassword, values.password)],
+    [
+      "confirmPassword",
+      passwordsMatch(values.confirmPassword, values.password),
+    ],
   ];
 }
 
@@ -43,7 +51,9 @@ function accountChecks(values: z.infer<typeof accountFields>): FieldCheck<typeof
  * marketing consent, which belong to cloud's open sign-up rather than to an invitation somebody
  * was sent.
  */
-export const inviteSchema = accountFields.superRefine(refineFields(accountChecks));
+export const inviteSchema = accountFields.superRefine(
+  refineFields(accountChecks),
+);
 
 /**
  * The invitation form's values, with name and username trimmed.
@@ -61,7 +71,9 @@ export const signUpSchema = accountFields
       ["email", validateEmail(values.email)],
       [
         "acceptPrivacyPolicy",
-        values.acceptPrivacyPolicy ? null : "You must accept the privacy policy",
+        values.acceptPrivacyPolicy
+          ? null
+          : "You must accept the privacy policy",
       ],
     ]),
   );
@@ -99,7 +111,11 @@ export const loginSchema = z
     username: z.string().trim(),
     password: z.string().min(1, "Password is required"),
   })
-  .superRefine(refineFields((values) => [["username", validateIdentifier(values.username)]]));
+  .superRefine(
+    refineFields((values) => [
+      ["username", validateIdentifier(values.username)],
+    ]),
+  );
 
 /**
  * The sign-in form's values, with the identifier trimmed.
@@ -111,7 +127,9 @@ export type LoginFormValues = z.infer<typeof loginSchema>;
  */
 export const forgotPasswordSchema = z
   .object({ account: z.string().trim() })
-  .superRefine(refineFields((values) => [["account", validateIdentifier(values.account)]]));
+  .superRefine(
+    refineFields((values) => [["account", validateIdentifier(values.account)]]),
+  );
 
 /**
  * The forgot-password form's values, with the identifier trimmed.
@@ -127,7 +145,10 @@ export const updatePasswordSchema = z
   .superRefine(
     refineFields((values) => [
       ["password", validatePassword(values.password)],
-      ["confirmPassword", passwordsMatch(values.confirmPassword, values.password)],
+      [
+        "confirmPassword",
+        passwordsMatch(values.confirmPassword, values.password),
+      ],
     ]),
   );
 

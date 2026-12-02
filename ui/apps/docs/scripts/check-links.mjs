@@ -37,7 +37,9 @@ function targetFor(root, pathname) {
   const candidates = pathname.endsWith("/")
     ? [resolve(direct, "index.html")]
     : [direct, `${direct}.html`, resolve(direct, "index.html")];
-  return candidates.find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
+  return candidates.find(
+    (candidate) => existsSync(candidate) && statSync(candidate).isFile(),
+  );
 }
 
 export function checkLinks(rootDirectory) {
@@ -48,7 +50,10 @@ export function checkLinks(rootDirectory) {
 
   const documentFor = (file) => {
     if (!documents.has(file)) {
-      documents.set(file, new JSDOM(readFileSync(file, "utf8")).window.document);
+      documents.set(
+        file,
+        new JSDOM(readFileSync(file, "utf8")).window.document,
+      );
     }
     return documents.get(file);
   };
@@ -73,8 +78,13 @@ export function checkLinks(rootDirectory) {
 
       if (url.hash && target.endsWith(".html")) {
         const id = decodeURIComponent(url.hash.slice(1));
-        const ids = new Set([...documentFor(target).querySelectorAll("[id]")].map((node) => node.id));
-        if (id && !ids.has(id)) errors.push(`${route}: ${value} has no matching fragment`);
+        const ids = new Set(
+          [...documentFor(target).querySelectorAll("[id]")].map(
+            (node) => node.id,
+          ),
+        );
+        if (id && !ids.has(id))
+          errors.push(`${route}: ${value} has no matching fragment`);
       }
     }
   }
@@ -95,15 +105,23 @@ export function externalLinks(rootDirectory) {
         })
         .filter(Boolean)
         .map((value) => new URL(value, localOrigin))
-        .filter((url) => url.origin !== localOrigin && ["http:", "https:"].includes(url.protocol))
+        .filter(
+          (url) =>
+            url.origin !== localOrigin &&
+            ["http:", "https:"].includes(url.protocol),
+        )
         .map(String);
     });
   return [...new Set(links)].sort();
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   if (process.argv[2] === "--external") {
-    for (const link of externalLinks(process.argv[3] ?? "dist")) console.log(link);
+    for (const link of externalLinks(process.argv[3] ?? "dist"))
+      console.log(link);
     process.exit(0);
   }
 

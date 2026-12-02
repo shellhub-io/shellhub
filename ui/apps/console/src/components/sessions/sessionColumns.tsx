@@ -33,11 +33,7 @@ export const sessionColumns = {
     key: "type",
     header: "Type",
     render: (s) => (
-      <SessionTypeBadge
-        session={s}
-        shape="rounded"
-        fallback={<EmptyCell />}
-      />
+      <SessionTypeBadge session={s} shape="rounded" fallback={<EmptyCell />} />
     ),
   },
   device: {

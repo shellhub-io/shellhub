@@ -37,7 +37,11 @@ function holdSetupCheck() {
 
 function GoToDevices() {
   const navigate = useNavigate();
-  return <button type="button" onClick={() => void navigate("/devices")}>go to devices</button>;
+  return (
+    <button type="button" onClick={() => void navigate("/devices")}>
+      go to devices
+    </button>
+  );
 }
 
 function renderAt(path: string) {

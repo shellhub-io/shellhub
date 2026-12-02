@@ -80,23 +80,24 @@ describe("ResetPasswordDialog", () => {
         () => HttpResponse.error(),
         /failed to set password/i,
       ],
-    ] as const)("%s reports '%s' and stays on the confirm step", async (
-      _label,
-      resolver,
-      message,
-    ) => {
-      server.use(
-        http.patch("*/admin/api/users/:id/password/reset", resolver),
-      );
-      renderDialog();
+    ] as const)(
+      "%s reports '%s' and stays on the confirm step",
+      async (_label, resolver, message) => {
+        server.use(
+          http.patch("*/admin/api/users/:id/password/reset", resolver),
+        );
+        renderDialog();
 
-      await userEvent.click(screen.getByRole("button", { name: /enable/i }));
+        await userEvent.click(screen.getByRole("button", { name: /enable/i }));
 
-      await waitFor(() =>
-        expect(screen.getByText(message)).toBeInTheDocument(),
-      );
-      expect(screen.queryByText("Password generated")).not.toBeInTheDocument();
-    });
+        await waitFor(() =>
+          expect(screen.getByText(message)).toBeInTheDocument(),
+        );
+        expect(
+          screen.queryByText("Password generated"),
+        ).not.toBeInTheDocument();
+      },
+    );
   });
 
   describe("state reset on reopen", () => {

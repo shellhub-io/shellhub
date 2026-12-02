@@ -236,23 +236,26 @@ describe("EditUserModal", () => {
     it.each([
       ["a limit of 5", 5],
       ["namespace creation disabled", 0],
-    ])("sends max_namespaces as -1 when the admin unticks %s", async (_, maxNamespaces) => {
-      const user = userEvent.setup();
-      renderModal({ user: { ...mockUser, max_namespaces: maxNamespaces } });
+    ])(
+      "sends max_namespaces as -1 when the admin unticks %s",
+      async (_, maxNamespaces) => {
+        const user = userEvent.setup();
+        renderModal({ user: { ...mockUser, max_namespaces: maxNamespaces } });
 
-      await user.click(
-        screen.getByLabelText(/set namespace creation limit/i),
-      );
-      await user.click(screen.getByRole("button", { name: /save changes/i }));
-
-      await waitFor(() => {
-        expect(updateSpy).toHaveBeenCalledWith(
-          expect.objectContaining({
-            body: expect.objectContaining({ max_namespaces: -1 }),
-          }),
+        await user.click(
+          screen.getByLabelText(/set namespace creation limit/i),
         );
-      });
-    });
+        await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+        await waitFor(() => {
+          expect(updateSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+              body: expect.objectContaining({ max_namespaces: -1 }),
+            }),
+          );
+        });
+      },
+    );
   });
 
   describe("submit — error handling", () => {

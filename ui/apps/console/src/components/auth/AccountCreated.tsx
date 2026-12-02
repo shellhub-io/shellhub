@@ -13,7 +13,11 @@ import type { UserAuth } from "@/client";
  * in and moves on to the invitation after five seconds, or at once through the button. One without
  * a tenant signs no one in and only moves on through the button.
  */
-export default function AccountCreated({ auth: signUpAuth }: { auth: UserAuth }) {
+export default function AccountCreated({
+  auth: signUpAuth,
+}: {
+  auth: UserAuth;
+}) {
   const navigate = useNavigate();
   const location = useLocation();
 

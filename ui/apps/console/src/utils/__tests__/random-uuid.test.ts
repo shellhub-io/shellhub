@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { generateRandomUUID } from "@/utils/random-uuid";
 
-const UUID_V4_REGEX
-  = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const UUID_V4_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 describe("randomUUID", () => {
   afterEach(() => {
@@ -34,7 +34,9 @@ describe("randomUUID", () => {
         getRandomValues: crypto.getRandomValues.bind(crypto),
       });
 
-      const ids = new Set(Array.from({ length: 50 }, () => generateRandomUUID()));
+      const ids = new Set(
+        Array.from({ length: 50 }, () => generateRandomUUID()),
+      );
       expect(ids.size).toBe(50);
     });
   });

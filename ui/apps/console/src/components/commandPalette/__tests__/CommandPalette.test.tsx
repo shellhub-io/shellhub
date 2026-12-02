@@ -743,7 +743,10 @@ describe("CommandPalette", () => {
       const base = mockNamespace({ name: "dev" });
       server.use(
         http.get("*/api/namespaces/:tenant", () =>
-          HttpResponse.json({ ...base, settings: { ...base.settings, legacy } }),
+          HttpResponse.json({
+            ...base,
+            settings: { ...base.settings, legacy },
+          }),
         ),
       );
     }
@@ -758,7 +761,12 @@ describe("CommandPalette", () => {
       {
         kind: "new",
         legacy: false,
-        shown: ["Containers", "Access Policies", "SSH Identities", "Claim a Device"],
+        shown: [
+          "Containers",
+          "Access Policies",
+          "SSH Identities",
+          "Claim a Device",
+        ],
         hidden: ["Public Keys"],
       },
     ])(

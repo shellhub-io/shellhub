@@ -53,23 +53,41 @@ export type UserFormValues = z.infer<typeof userFields>;
 export function userSchema(mode: UserFormMode, usernameRequired = true) {
   return userFields.superRefine((v, ctx) => {
     const nameError = validateName(v.name);
-    if (nameError) ctx.addIssue({ code: "custom", path: ["name"], message: nameError });
+    if (nameError)
+      ctx.addIssue({ code: "custom", path: ["name"], message: nameError });
 
     if (usernameRequired || v.username.trim() !== "") {
       const usernameError = validateUsername(v.username);
-      if (usernameError) ctx.addIssue({ code: "custom", path: ["username"], message: usernameError });
+      if (usernameError)
+        ctx.addIssue({
+          code: "custom",
+          path: ["username"],
+          message: usernameError,
+        });
     }
 
     const emailError = validateEmail(v.email);
-    if (emailError) ctx.addIssue({ code: "custom", path: ["email"], message: emailError });
+    if (emailError)
+      ctx.addIssue({ code: "custom", path: ["email"], message: emailError });
 
     if (!(mode === "edit" && v.password === "")) {
       const passwordError = validatePassword(v.password);
-      if (passwordError) ctx.addIssue({ code: "custom", path: ["password"], message: passwordError });
+      if (passwordError)
+        ctx.addIssue({
+          code: "custom",
+          path: ["password"],
+          message: passwordError,
+        });
     }
 
-    if (!isMaxNamespacesValid(v.limitEnabled, v.limitDisabled, v.maxNamespaces)) {
-      ctx.addIssue({ code: "custom", path: ["maxNamespaces"], message: MAX_NAMESPACES_ERROR });
+    if (
+      !isMaxNamespacesValid(v.limitEnabled, v.limitDisabled, v.maxNamespaces)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["maxNamespaces"],
+        message: MAX_NAMESPACES_ERROR,
+      });
     }
   });
 }
@@ -108,7 +126,9 @@ function valuesFromUser(user: UserAdminResponse): UserFormValues {
 /**
  * Fills the user form from an existing user, or with blanks when creating.
  */
-export function buildUserDefaults(user?: UserAdminResponse | null): UserFormValues {
+export function buildUserDefaults(
+  user?: UserAdminResponse | null,
+): UserFormValues {
   return user ? valuesFromUser(user) : blankValues();
 }
 
@@ -136,7 +156,10 @@ export function buildUserPayload<M extends UserFormMode>(
   };
 
   if (mode === "create") {
-    const payload: UserAdminCreateRequest = { ...base, password: values.password };
+    const payload: UserAdminCreateRequest = {
+      ...base,
+      password: values.password,
+    };
     return payload;
   }
 

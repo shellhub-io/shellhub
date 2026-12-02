@@ -17,7 +17,11 @@ import { cn } from "./cn";
  * presentational and announces nothing.
  */
 export type CalloutVariant =
-  "error" | "success" | "warning" | "info" | "feature";
+  | "error"
+  | "success"
+  | "warning"
+  | "info"
+  | "feature";
 
 /** The semantic (non-feature) variants, which render through the SEMANTIC map. */
 type SemanticVariant = Exclude<CalloutVariant, "feature">;

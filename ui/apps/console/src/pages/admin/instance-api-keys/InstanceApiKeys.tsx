@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { KeyIcon, TrashIcon, NoSymbolIcon } from "@heroicons/react/24/outline";
 import {
-  KeyIcon,
-  TrashIcon,
-  NoSymbolIcon,
-} from "@heroicons/react/24/outline";
-import { Button, Callout, IconButton } from "@shellhub/design-system/primitives";
+  Button,
+  Callout,
+  IconButton,
+} from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
 import { apiErrorMessage } from "@/api/errors";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
@@ -44,7 +44,13 @@ function hasExpired(expiresAt: string) {
  */
 function InstanceApiKeys() {
   const {
-    params, setPage, rows: apiKeys, totalCount, totalPages, isLoading, error,
+    params,
+    setPage,
+    rows: apiKeys,
+    totalCount,
+    totalPages,
+    isLoading,
+    error,
   } = usePagedList({
     defaults: INSTANCE_API_KEY_LIST_DEFAULTS,
     query: ({ page }: InstanceApiKeyListParams) =>
@@ -186,8 +192,8 @@ function InstanceApiKeys() {
         title="Revoke instance API key"
         description={
           <>
-            Automation using <ObjectName>{revokeKey.target?.name}</ObjectName> stops
-            working right away.
+            Automation using <ObjectName>{revokeKey.target?.name}</ObjectName>{" "}
+            stops working right away.
           </>
         }
         confirmLabel="Revoke key"

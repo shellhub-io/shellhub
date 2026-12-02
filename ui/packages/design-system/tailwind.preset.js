@@ -68,7 +68,8 @@ export default {
         dim: "0.40",
       },
       backgroundImage: {
-        "gradient-radial": "radial-gradient(ellipse at center, var(--tw-gradient-stops))",
+        "gradient-radial":
+          "radial-gradient(ellipse at center, var(--tw-gradient-stops))",
       },
       boxShadow: {
         dialog: "var(--dialog-shadow)",

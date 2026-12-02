@@ -126,9 +126,7 @@ function ChangePasswordModal({
         label="Confirm New Password"
         autoComplete="new-password"
       />
-      {mfaEnabled && (
-        <MfaCodeField control={control} id="change-pw-mfa-code" />
-      )}
+      {mfaEnabled && <MfaCodeField control={control} id="change-pw-mfa-code" />}
     </FormModal>
   );
 }

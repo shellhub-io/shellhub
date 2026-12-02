@@ -478,8 +478,7 @@ function BannerModal({
               overLimit ? "text-accent-red font-semibold" : "text-text-muted",
             )}
           >
-            {formatCount(field.value.length)}/
-            {formatCount(BANNER_MAX_LENGTH)}
+            {formatCount(field.value.length)}/{formatCount(BANNER_MAX_LENGTH)}
           </span>
           {errors.banner?.message && (
             <span role="alert" className="text-2xs text-accent-red">

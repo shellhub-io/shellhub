@@ -80,13 +80,23 @@ const PROVISIONING_KEY_LIST_DEFAULTS: ProvisioningKeyListParams = { page: 1 };
  */
 export default function Fleet() {
   const {
-    rows: provisioningKeys, totalCount, totalPages, isLoading, error, pagination,
+    rows: provisioningKeys,
+    totalCount,
+    totalPages,
+    isLoading,
+    error,
+    pagination,
   } = usePagedList({
     prefix: "provisioningKey",
     defaults: PROVISIONING_KEY_LIST_DEFAULTS,
     query: ({ page }: ProvisioningKeyListParams) =>
       paginatedQueryOptions(provisioningKeyList, provisioningKeyListQueryKey, {
-        query: { page, per_page: PER_PAGE, sort_by: "created_at", order_by: "desc" },
+        query: {
+          page,
+          per_page: PER_PAGE,
+          sort_by: "created_at",
+          order_by: "desc",
+        },
       }),
   });
 
@@ -138,9 +148,7 @@ export default function Fleet() {
           </RestrictedAction>
         </div>
 
-        {error && (
-          <Callout variant="error">{apiErrorMessage(error)}</Callout>
-        )}
+        {error && <Callout variant="error">{apiErrorMessage(error)}</Callout>}
 
         {isLoading ? (
           <div className="flex justify-center py-24">

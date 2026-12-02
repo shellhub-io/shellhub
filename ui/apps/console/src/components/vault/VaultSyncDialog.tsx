@@ -102,107 +102,106 @@ function SyncForm({
         onClose={working ? undefined : onClose}
       />
       <div className="px-6 pb-6">
-
-      {checking ? (
-        <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
-          <Spinner />
-          Checking the server
-        </div>
-      ) : toServer && conflict ? (
-        <>
-          <Callout variant="warning" className="mb-4">
-            The ShellHub server already has a synced vault, created on another
-            machine. Pick the vault to keep. The other one is deleted.
-          </Callout>
-          <div
-            className="space-y-2"
-            role="group"
-            aria-label="Choose which vault to keep"
-          >
-            <Button
-              variant="outline"
-              fullWidth
-              className="flex-col items-start justify-start"
-              disabled={working}
-              onClick={() => void run(() => adoptServerVault(scope))}
-            >
-              <span className="block text-sm font-medium text-text-primary">
-                Keep the synced vault
-              </span>
-              <span className="block text-2xs text-text-muted mt-0.5">
-                Deletes the keys stored in this browser.
-              </span>
-            </Button>
-            <Button
-              variant="outline"
-              fullWidth
-              className="flex-col items-start justify-start"
-              disabled={working}
-              onClick={() => void run(() => migrateLocalToServer(scope))}
-            >
-              <span className="block text-sm font-medium text-text-primary">
-                Keep this device's vault
-              </span>
-              <span className="block text-2xs text-text-muted mt-0.5">
-                Replaces the synced vault on the server.
-              </span>
-            </Button>
+        {checking ? (
+          <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
+            <Spinner />
+            Checking the server
           </div>
-        </>
-      ) : (
-        <div className="text-sm text-text-secondary space-y-3 mb-1">
-          {toServer ? (
-            <>
-              <p>
-                Your encrypted vault moves to the ShellHub server and is removed
-                from this browser. Unlock it with the same master password from
-                any machine you sign in to.
-              </p>
-              <p className="text-xs text-text-muted">
-                Encryption stays in your browser. The server never sees your
-                keys or your master password.
-              </p>
-            </>
-          ) : (
-            <>
-              <p>
-                Your encrypted vault moves to this browser and is removed from
-                the ShellHub server. Other machines lose access to it.
-              </p>
-              <p className="text-xs text-text-muted">
-                Clearing this browser's data deletes the vault permanently.
-              </p>
-            </>
+        ) : toServer && conflict ? (
+          <>
+            <Callout variant="warning" className="mb-4">
+              The ShellHub server already has a synced vault, created on another
+              machine. Pick the vault to keep. The other one is deleted.
+            </Callout>
+            <div
+              className="space-y-2"
+              role="group"
+              aria-label="Choose which vault to keep"
+            >
+              <Button
+                variant="outline"
+                fullWidth
+                className="flex-col items-start justify-start"
+                disabled={working}
+                onClick={() => void run(() => adoptServerVault(scope))}
+              >
+                <span className="block text-sm font-medium text-text-primary">
+                  Keep the synced vault
+                </span>
+                <span className="block text-2xs text-text-muted mt-0.5">
+                  Deletes the keys stored in this browser.
+                </span>
+              </Button>
+              <Button
+                variant="outline"
+                fullWidth
+                className="flex-col items-start justify-start"
+                disabled={working}
+                onClick={() => void run(() => migrateLocalToServer(scope))}
+              >
+                <span className="block text-sm font-medium text-text-primary">
+                  Keep this device's vault
+                </span>
+                <span className="block text-2xs text-text-muted mt-0.5">
+                  Replaces the synced vault on the server.
+                </span>
+              </Button>
+            </div>
+          </>
+        ) : (
+          <div className="text-sm text-text-secondary space-y-3 mb-1">
+            {toServer ? (
+              <>
+                <p>
+                  Your encrypted vault moves to the ShellHub server and is
+                  removed from this browser. Unlock it with the same master
+                  password from any machine you sign in to.
+                </p>
+                <p className="text-xs text-text-muted">
+                  Encryption stays in your browser. The server never sees your
+                  keys or your master password.
+                </p>
+              </>
+            ) : (
+              <>
+                <p>
+                  Your encrypted vault moves to this browser and is removed from
+                  the ShellHub server. Other machines lose access to it.
+                </p>
+                <p className="text-xs text-text-muted">
+                  Clearing this browser's data deletes the vault permanently.
+                </p>
+              </>
+            )}
+          </div>
+        )}
+
+        {error && (
+          <Callout variant="error" className="mt-4">
+            {error}
+          </Callout>
+        )}
+
+        <div className="flex justify-end gap-2 pt-4">
+          <Button variant="ghost" onClick={onClose} disabled={working}>
+            Cancel
+          </Button>
+          {!checking && !(toServer && conflict) && (
+            <Button
+              disabled={toServer && !!error}
+              loading={working}
+              onClick={() =>
+                void run(() =>
+                  toServer
+                    ? migrateLocalToServer(scope)
+                    : migrateServerToLocal(scope),
+                )
+              }
+            >
+              {toServer ? "Sync vault" : "Move vault"}
+            </Button>
           )}
         </div>
-      )}
-
-      {error && (
-        <Callout variant="error" className="mt-4">
-          {error}
-        </Callout>
-      )}
-
-      <div className="flex justify-end gap-2 pt-4">
-        <Button variant="ghost" onClick={onClose} disabled={working}>
-          Cancel
-        </Button>
-        {!checking && !(toServer && conflict) && (
-          <Button
-            disabled={toServer && !!error}
-            loading={working}
-            onClick={() =>
-              void run(() =>
-                toServer
-                  ? migrateLocalToServer(scope)
-                  : migrateServerToLocal(scope),
-              )
-            }
-          >
-            {toServer ? "Sync vault" : "Move vault"}
-          </Button>
-        )}
-      </div>
       </div>
     </div>
   );

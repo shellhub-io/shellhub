@@ -36,7 +36,8 @@ export default function DepartingDevices({
   keep = [],
   onKeepChange,
 }: DepartingDevicesProps) {
-  const { devices, totalCount, isLoading, isError } = useMemberDevices(memberId);
+  const { devices, totalCount, isLoading, isError } =
+    useMemberDevices(memberId);
   const whose = self ? "you" : "this member";
 
   if (isLoading) {

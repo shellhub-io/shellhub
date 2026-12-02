@@ -60,7 +60,7 @@ export function IconButton<T extends ElementType = "button">({
   children,
   ...rest
 }: IconButtonProps<T>) {
-  const Component: ElementType = (as ?? "button");
+  const Component: ElementType = as ?? "button";
   const isNativeButton = !as || as === "button";
 
   const {

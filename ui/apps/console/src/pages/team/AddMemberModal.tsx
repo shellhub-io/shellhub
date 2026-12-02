@@ -3,10 +3,7 @@ import { isSdkError } from "@/api/errors";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { useWatch } from "react-hook-form";
 import { Card, Button } from "@shellhub/design-system/primitives";
-import {
-  CheckCircleIcon,
-  UserPlusIcon,
-} from "@heroicons/react/24/outline";
+import { CheckCircleIcon, UserPlusIcon } from "@heroicons/react/24/outline";
 import { useGenerateInvitationLink } from "@/hooks/useInvitationRequests";
 import Modal from "@/components/common/Modal";
 import CopyableValue from "@/components/common/CopyableValue";
@@ -76,11 +73,19 @@ function AddMemberModal({ open, onClose, tenantId }: AddMemberModalProps) {
         return;
       }
 
-      const sdkErrorHandlers: Partial<Record<number, { name: "email" | "root"; message: string }>> = {
+      const sdkErrorHandlers: Partial<
+        Record<number, { name: "email" | "root"; message: string }>
+      > = {
         400: { name: "email", message: "Invalid email or role." },
-        403: { name: "root", message: "You don't have permission to invite members." },
+        403: {
+          name: "root",
+          message: "You don't have permission to invite members.",
+        },
         404: { name: "email", message: "No account exists for this email." },
-        409: { name: "email", message: "This user is already a member or has a pending invitation." },
+        409: {
+          name: "email",
+          message: "This user is already a member or has a pending invitation.",
+        },
       };
 
       const sdkError = sdkErrorHandlers[err.status] ?? {
@@ -108,7 +113,11 @@ function AddMemberModal({ open, onClose, tenantId }: AddMemberModalProps) {
         icon={addedDirectly ? <CheckCircleIcon /> : <UserPlusIcon />}
         iconColor={addedDirectly ? "green" : "primary"}
         title={
-          addedDirectly ? "Member added" : done ? "Invitation link" : "Add member"
+          addedDirectly
+            ? "Member added"
+            : done
+              ? "Invitation link"
+              : "Add member"
         }
         description={
           addedDirectly ? (
@@ -150,10 +159,10 @@ function AddMemberModal({ open, onClose, tenantId }: AddMemberModalProps) {
           <Card className="rounded-lg px-3.5 py-3 flex items-center gap-3">
             <CheckCircleIcon className="w-5 h-5 text-accent-green shrink-0" />
             <p className="text-xs text-text-secondary leading-relaxed">
-              This person already has a ShellHub account, so we added them to the
-              namespace as{" "}
-              <span className="font-medium text-text-primary">{role}</span> right
-              away.
+              This person already has a ShellHub account, so we added them to
+              the namespace as{" "}
+              <span className="font-medium text-text-primary">{role}</span>{" "}
+              right away.
             </p>
           </Card>
         ) : done ? (
@@ -170,8 +179,8 @@ function AddMemberModal({ open, onClose, tenantId }: AddMemberModalProps) {
                   <span className="font-mono text-text-secondary">
                     {trimmedEmail}
                   </span>
-                  . Share this link too if you'd rather send it yourself. It works
-                  only for this address and expires in 7 days.
+                  . Share this link too if you'd rather send it yourself. It
+                  works only for this address and expires in 7 days.
                 </>
               ) : (
                 <>
@@ -179,8 +188,8 @@ function AddMemberModal({ open, onClose, tenantId }: AddMemberModalProps) {
                   <span className="font-mono text-text-secondary">
                     {trimmedEmail}
                   </span>{" "}
-                  to join the namespace. The link works only for this address and
-                  expires in 7 days.
+                  to join the namespace. The link works only for this address
+                  and expires in 7 days.
                 </>
               )}
             </p>

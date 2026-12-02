@@ -63,7 +63,12 @@ function DesktopDropdown({ label, items }: DropdownGroupProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <Dropdown mode="content" placement="bottom-start" open={open} onOpenChange={setOpen}>
+    <Dropdown
+      mode="content"
+      placement="bottom-start"
+      open={open}
+      onOpenChange={setOpen}
+    >
       <Dropdown.Trigger>
         <button
           type="button"

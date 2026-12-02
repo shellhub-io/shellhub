@@ -11,7 +11,8 @@ export const namespaceRenameSchema = z
   })
   .superRefine((values, ctx) => {
     const nameError = validateNamespaceName(values.name);
-    if (nameError) ctx.addIssue({ code: "custom", path: ["name"], message: nameError });
+    if (nameError)
+      ctx.addIssue({ code: "custom", path: ["name"], message: nameError });
   });
 
 /**
@@ -22,6 +23,8 @@ export type NamespaceRenameFormValues = z.infer<typeof namespaceRenameSchema>;
 /**
  * Fills the rename form with the current name, so the field opens showing what it is changing.
  */
-export function buildNamespaceRenameDefaults(currentName: string): NamespaceRenameFormValues {
+export function buildNamespaceRenameDefaults(
+  currentName: string,
+): NamespaceRenameFormValues {
   return { name: currentName };
 }

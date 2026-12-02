@@ -52,7 +52,9 @@ describe("isGoRegex", () => {
 
 describe("validatePattern", () => {
   it("asks for a pattern when there is none", () => {
-    expect(validatePattern("  ", "Username")).toBe("Username pattern is required");
+    expect(validatePattern("  ", "Username")).toBe(
+      "Username pattern is required",
+    );
   });
 
   it("refuses a pattern Go cannot compile", () => {
@@ -253,23 +255,24 @@ describe("validatePassword", () => {
 });
 
 describe("validateIdentifier", () => {
-  it.each([
-    "  alice  ",
-    "  user+tag@example.org  ",
-  ])("accepts whitespace-padded valid username/email %p", (value) => {
-    expect(validateIdentifier(value)).toBeNull();
-  });
+  it.each(["  alice  ", "  user+tag@example.org  "])(
+    "accepts whitespace-padded valid username/email %p",
+    (value) => {
+      expect(validateIdentifier(value)).toBeNull();
+    },
+  );
 
-  it.each(["", "   "])("rejects empty/whitespace-only %p as required", (value) => {
-    expect(validateIdentifier(value)).toBe("Username or email is required");
-  });
+  it.each(["", "   "])(
+    "rejects empty/whitespace-only %p as required",
+    (value) => {
+      expect(validateIdentifier(value)).toBe("Username or email is required");
+    },
+  );
 
   it.each(["!", "a", "  !  ", "has CAPS", "has space@no.tld"])(
     "rejects invalid identifier %p",
     (value) => {
-      expect(validateIdentifier(value)).toBe(
-        "Enter a valid username or email",
-      );
+      expect(validateIdentifier(value)).toBe("Enter a valid username or email");
     },
   );
 });

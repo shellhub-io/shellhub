@@ -20,7 +20,12 @@ function Tabs({
 }) {
   const [value, setValue] = useState<DeviceStatus>(initial);
   return (
-    <SegmentedTabs tabs={tabs} value={value} onChange={setValue} label="Device status" />
+    <SegmentedTabs
+      tabs={tabs}
+      value={value}
+      onChange={setValue}
+      label="Device status"
+    />
   );
 }
 
@@ -59,14 +64,17 @@ describe("SegmentedTabs", () => {
     { start: "accepted", key: "{ArrowLeft}", lands: "rejected" },
     { start: "pending", key: "{Home}", lands: "accepted" },
     { start: "pending", key: "{End}", lands: "rejected" },
-  ] as const)("moves from $start with $key to $lands, selecting and focusing it", async ({ start, key, lands }) => {
-    render(<Tabs initial={start} />);
+  ] as const)(
+    "moves from $start with $key to $lands, selecting and focusing it",
+    async ({ start, key, lands }) => {
+      render(<Tabs initial={start} />);
 
-    await pressOn(start, key);
+      await pressOn(start, key);
 
-    expect(tab(lands)).toHaveAttribute("aria-selected", "true");
-    expect(tab(lands)).toHaveFocus();
-  });
+      expect(tab(lands)).toHaveAttribute("aria-selected", "true");
+      expect(tab(lands)).toHaveFocus();
+    },
+  );
 
   it("leaves the first tab focusable when the value matches no tab", () => {
     render(<Tabs tabs={STATUSES.slice(1)} />);
@@ -93,25 +101,41 @@ describe("SegmentedTabs", () => {
     it.each([
       { start: "accepted", key: "{ArrowRight}", lands: "rejected" },
       { start: "rejected", key: "{ArrowLeft}", lands: "accepted" },
-    ] as const)("passes over a disabled Pending tab from $start with $key", async ({ start, key, lands }) => {
-      render(<Tabs tabs={disabling("pending")} initial={start} />);
+    ] as const)(
+      "passes over a disabled Pending tab from $start with $key",
+      async ({ start, key, lands }) => {
+        render(<Tabs tabs={disabling("pending")} initial={start} />);
 
-      await pressOn(start, key);
+        await pressOn(start, key);
 
-      expect(tab(lands)).toHaveAttribute("aria-selected", "true");
-      expect(tab(lands)).toHaveFocus();
-    });
+        expect(tab(lands)).toHaveAttribute("aria-selected", "true");
+        expect(tab(lands)).toHaveFocus();
+      },
+    );
 
     it.each([
-      { position: "first", disabled: "accepted", start: "rejected", key: "{Home}" },
-      { position: "last", disabled: "rejected", start: "accepted", key: "{End}" },
-    ] as const)("skips it with $key when it is the $position tab", async ({ disabled, start, key }) => {
-      render(<Tabs tabs={disabling(disabled)} initial={start} />);
+      {
+        position: "first",
+        disabled: "accepted",
+        start: "rejected",
+        key: "{Home}",
+      },
+      {
+        position: "last",
+        disabled: "rejected",
+        start: "accepted",
+        key: "{End}",
+      },
+    ] as const)(
+      "skips it with $key when it is the $position tab",
+      async ({ disabled, start, key }) => {
+        render(<Tabs tabs={disabling(disabled)} initial={start} />);
 
-      await pressOn(start, key);
+        await pressOn(start, key);
 
-      expect(tab("pending")).toHaveAttribute("aria-selected", "true");
-      expect(tab("pending")).toHaveFocus();
-    });
+        expect(tab("pending")).toHaveAttribute("aria-selected", "true");
+        expect(tab("pending")).toHaveFocus();
+      },
+    );
   });
 });

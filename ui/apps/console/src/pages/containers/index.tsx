@@ -111,8 +111,17 @@ export default function Containers() {
   });
 
   const {
-    params, appliedSearch: searchTerm, setPage, setSearch, setFilter, mapArrayFilter, rows,
-    isLoading, error, refetch, pagination,
+    params,
+    appliedSearch: searchTerm,
+    setPage,
+    setSearch,
+    setFilter,
+    mapArrayFilter,
+    rows,
+    isLoading,
+    error,
+    refetch,
+    pagination,
   } = usePagedList({
     defaults: DEFAULTS,
     constraints: CONSTRAINTS,
@@ -245,7 +254,9 @@ export default function Containers() {
                   size="sm"
                   onClick={(e) => {
                     e.stopPropagation();
-                    useTerminalStore.getState().connect(container.uid, container.name);
+                    useTerminalStore
+                      .getState()
+                      .connect(container.uid, container.name);
                   }}
                   icon={
                     <ChevronDoubleRightIcon

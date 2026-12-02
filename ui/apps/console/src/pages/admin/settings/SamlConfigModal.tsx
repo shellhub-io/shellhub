@@ -7,7 +7,11 @@ import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { cn } from "@shellhub/design-system/cn";
 import FormModal from "@/components/common/FormModal";
-import { FormCheckboxField, FormInputField, FormTextareaField } from "@/components/common/fields/rhf";
+import {
+  FormCheckboxField,
+  FormInputField,
+  FormTextareaField,
+} from "@/components/common/fields/rhf";
 import {
   samlSchema,
   buildSamlDefaults,
@@ -34,7 +38,11 @@ export default function SamlConfigModal({
 }: Props) {
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const form = useDrawerForm(open, samlSchema, buildSamlDefaults(existingConfig));
+  const form = useDrawerForm(
+    open,
+    samlSchema,
+    buildSamlDefaults(existingConfig),
+  );
   const { control, setError, clearErrors } = form;
 
   const useMetadataUrl = useWatch({ control, name: "useMetadataUrl" });
@@ -45,7 +53,10 @@ export default function SamlConfigModal({
 
   useResetOnOpen(open, () =>
     setShowAdvanced(
-      !!(existingConfig?.idp?.mappings?.email || existingConfig?.idp?.mappings?.name),
+      !!(
+        existingConfig?.idp?.mappings?.email ||
+        existingConfig?.idp?.mappings?.name
+      ),
     ),
   );
 
@@ -156,7 +167,10 @@ export default function SamlConfigModal({
         >
           <span>Advanced Settings</span>
           <ChevronDownIcon
-            className={cn("w-4 h-4 transition-transform duration-200", showAdvanced && "rotate-180")}
+            className={cn(
+              "w-4 h-4 transition-transform duration-200",
+              showAdvanced && "rotate-180",
+            )}
             strokeWidth={2}
           />
         </button>

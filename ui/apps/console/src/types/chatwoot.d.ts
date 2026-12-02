@@ -26,7 +26,9 @@ declare global {
   }
 
   interface Window {
-    chatwootSDK?: { run: (cfg: { websiteToken: string; baseUrl: string }) => void };
+    chatwootSDK?: {
+      run: (cfg: { websiteToken: string; baseUrl: string }) => void;
+    };
     chatwootSettings?: ChatwootSettings;
     $chatwoot?: ChatwootSDK;
   }

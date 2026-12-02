@@ -346,7 +346,9 @@ describe("AcceptInvite", () => {
       renderPage(VALID_PARAMS);
       await screen.findByRole("heading", { name: /you've been invited/i });
 
-      expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/something went wrong/i),
+      ).not.toBeInTheDocument();
     });
   });
 

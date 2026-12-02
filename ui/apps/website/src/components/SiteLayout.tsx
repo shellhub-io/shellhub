@@ -40,7 +40,11 @@ export function SiteLayout({
     >
       <SiteHeader />
       {children}
-      <Footer linkComponent={RouterLink} websiteUrl={websiteUrl} docsUrl={docsUrl} />
+      <Footer
+        linkComponent={RouterLink}
+        websiteUrl={websiteUrl}
+        docsUrl={docsUrl}
+      />
     </div>
   );
 }

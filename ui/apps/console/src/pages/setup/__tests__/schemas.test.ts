@@ -27,7 +27,9 @@ const validSetup = { ...account, email: "admin@example.com", namespace: "dev" };
 
 function failedFields(schema: ZodType, input: unknown): string[] {
   const result = schema.safeParse(input);
-  return result.success ? [] : result.error.issues.map((issue) => issue.path.join(".")).sort();
+  return result.success
+    ? []
+    : result.error.issues.map((issue) => issue.path.join(".")).sort();
 }
 
 describe("account schemas", () => {
@@ -47,9 +49,15 @@ describe("account schemas", () => {
     ["password", { password: "1234", confirmPassword: "1234" }],
     ["confirmPassword", { confirmPassword: "different" }],
   ])("rejects %s with %j on every account form", (field, change) => {
-    expect(failedFields(inviteSchema, { ...account, ...change })).toEqual([field]);
-    expect(failedFields(signUpSchema, { ...validSignUp, ...change })).toEqual([field]);
-    expect(failedFields(setupSchema, { ...validSetup, ...change })).toEqual([field]);
+    expect(failedFields(inviteSchema, { ...account, ...change })).toEqual([
+      field,
+    ]);
+    expect(failedFields(signUpSchema, { ...validSignUp, ...change })).toEqual([
+      field,
+    ]);
+    expect(failedFields(setupSchema, { ...validSetup, ...change })).toEqual([
+      field,
+    ]);
   });
 
   it("submits name, username and email trimmed", () => {
@@ -68,30 +76,44 @@ describe("account schemas", () => {
   });
 
   it("rejects an invalid email on sign-up and setup", () => {
-    expect(failedFields(signUpSchema, { ...validSignUp, email: "admin@" })).toEqual(["email"]);
-    expect(failedFields(setupSchema, { ...validSetup, email: "admin@" })).toEqual(["email"]);
+    expect(
+      failedFields(signUpSchema, { ...validSignUp, email: "admin@" }),
+    ).toEqual(["email"]);
+    expect(
+      failedFields(setupSchema, { ...validSetup, email: "admin@" }),
+    ).toEqual(["email"]);
   });
 
   it("requires the privacy policy on sign-up", () => {
-    expect(failedFields(signUpSchema, { ...validSignUp, acceptPrivacyPolicy: false })).toEqual([
-      "acceptPrivacyPolicy",
-    ]);
+    expect(
+      failedFields(signUpSchema, {
+        ...validSignUp,
+        acceptPrivacyPolicy: false,
+      }),
+    ).toEqual(["acceptPrivacyPolicy"]);
   });
 
   it("checks the namespace on setup", () => {
-    expect(failedFields(setupSchema, { ...validSetup, namespace: "-dev" })).toEqual(["namespace"]);
+    expect(
+      failedFields(setupSchema, { ...validSetup, namespace: "-dev" }),
+    ).toEqual(["namespace"]);
   });
 });
 
 describe("loginSchema", () => {
   it("trims the identifier", () => {
-    expect(loginSchema.parse({ username: " admin ", password: "x" }).username).toBe("admin");
+    expect(
+      loginSchema.parse({ username: " admin ", password: "x" }).username,
+    ).toBe("admin");
   });
 
   it("accepts an email as the identifier", () => {
-    expect(failedFields(loginSchema, { username: "admin@example.com", password: "x" })).toEqual(
-      [],
-    );
+    expect(
+      failedFields(loginSchema, {
+        username: "admin@example.com",
+        password: "x",
+      }),
+    ).toEqual([]);
   });
 
   it("reports the identifier and the password together", () => {
@@ -104,40 +126,57 @@ describe("loginSchema", () => {
 
 describe("forgotPasswordSchema", () => {
   it("trims the identifier", () => {
-    expect(forgotPasswordSchema.parse({ account: " admin " }).account).toBe("admin");
+    expect(forgotPasswordSchema.parse({ account: " admin " }).account).toBe(
+      "admin",
+    );
   });
 
   it("rejects a blank identifier", () => {
-    expect(failedFields(forgotPasswordSchema, { account: "  " })).toEqual(["account"]);
+    expect(failedFields(forgotPasswordSchema, { account: "  " })).toEqual([
+      "account",
+    ]);
   });
 });
 
 describe("updatePasswordSchema", () => {
   it("accepts a matching password of valid length", () => {
-    expect(failedFields(updatePasswordSchema, { password: "12345", confirmPassword: "12345" })).toEqual(
-      [],
-    );
+    expect(
+      failedFields(updatePasswordSchema, {
+        password: "12345",
+        confirmPassword: "12345",
+      }),
+    ).toEqual([]);
   });
 
   it("rejects a short password", () => {
-    expect(failedFields(updatePasswordSchema, { password: "1234", confirmPassword: "1234" })).toEqual(
-      ["password"],
-    );
+    expect(
+      failedFields(updatePasswordSchema, {
+        password: "1234",
+        confirmPassword: "1234",
+      }),
+    ).toEqual(["password"]);
   });
 
   it("rejects a confirmation that does not match", () => {
-    expect(failedFields(updatePasswordSchema, { password: "12345", confirmPassword: "54321" })).toEqual(
-      ["confirmPassword"],
-    );
+    expect(
+      failedFields(updatePasswordSchema, {
+        password: "12345",
+        confirmPassword: "54321",
+      }),
+    ).toEqual(["confirmPassword"]);
   });
 });
 
 describe("mfaRecoverSchema", () => {
   it("trims the code", () => {
-    expect(mfaRecoverSchema.parse({ recoveryCode: " abc-123\n" }).recoveryCode).toBe("abc-123");
+    expect(
+      mfaRecoverSchema.parse({ recoveryCode: " abc-123\n" }).recoveryCode,
+    ).toBe("abc-123");
   });
 
   it("rejects a blank code", () => {
-    expect(failedFields(mfaRecoverSchema, { recoveryCode: "   " })).toEqual(["recoveryCode"]);
+    expect(failedFields(mfaRecoverSchema, { recoveryCode: "   " })).toEqual([
+      "recoveryCode",
+    ]);
   });
 });

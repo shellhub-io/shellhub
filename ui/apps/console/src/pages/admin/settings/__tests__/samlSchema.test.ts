@@ -1,7 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { buildSamlDefaults, samlSchema, type SamlFormValues } from "../samlSchema";
+import {
+  buildSamlDefaults,
+  samlSchema,
+  type SamlFormValues,
+} from "../samlSchema";
 
-const validCert = "-----BEGIN CERTIFICATE-----\nMIIBIjANBgkq\n-----END CERTIFICATE-----";
+const validCert =
+  "-----BEGIN CERTIFICATE-----\nMIIBIjANBgkq\n-----END CERTIFICATE-----";
 const validUrl = "https://idp.example.com/sso";
 
 function resolve(
@@ -34,15 +39,21 @@ function resolve(
 describe("samlSchema", () => {
   describe("metadata mode (useMetadataUrl: true)", () => {
     it("passes when metadataUrl is a valid URL", () => {
-      expect(resolve({ useMetadataUrl: true, metadataUrl: validUrl }).metadataUrl).toBeUndefined();
+      expect(
+        resolve({ useMetadataUrl: true, metadataUrl: validUrl }).metadataUrl,
+      ).toBeUndefined();
     });
 
     it("emits a format error for an invalid metadataUrl when present", () => {
-      expect(resolve({ useMetadataUrl: true, metadataUrl: "not-a-url" }).metadataUrl).toBeDefined();
+      expect(
+        resolve({ useMetadataUrl: true, metadataUrl: "not-a-url" }).metadataUrl,
+      ).toBeDefined();
     });
 
     it("emits an error for an empty metadataUrl", () => {
-      expect(resolve({ useMetadataUrl: true, metadataUrl: "" }).metadataUrl).toBeDefined();
+      expect(
+        resolve({ useMetadataUrl: true, metadataUrl: "" }).metadataUrl,
+      ).toBeDefined();
     });
   });
 

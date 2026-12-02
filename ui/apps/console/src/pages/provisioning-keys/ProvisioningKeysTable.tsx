@@ -180,10 +180,7 @@ export default function ProvisioningKeysTable({
       headerClassName: "w-20",
       render: (key) => (
         <div className="flex items-center justify-end gap-1">
-          <div
-            role="presentation"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div role="presentation" onClick={(e) => e.stopPropagation()}>
             <ProvisioningKeyActionsMenu
               provisioningKey={key}
               onEdit={onEdit}

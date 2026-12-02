@@ -17,7 +17,10 @@ const INTENT_BY_KEY: Record<string, FontSizeIntent> = {
 const STEP = 1;
 
 /** The size the given keystroke asks for, or null if it asks for nothing. */
-export const nextFontSize = (current: number, event: KeyboardEvent): number | null => {
+export const nextFontSize = (
+  current: number,
+  event: KeyboardEvent,
+): number | null => {
   if (event.altKey) return null;
   if (!event.ctrlKey && !event.metaKey) return null;
   if (!Object.hasOwn(INTENT_BY_KEY, event.key)) return null;

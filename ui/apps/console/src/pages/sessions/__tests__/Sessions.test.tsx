@@ -235,7 +235,11 @@ describe("Sessions", () => {
         mockSession({
           uid: "session-1",
           recorded: true,
-          events: { types: ["pty-req", "shell"], seats: [0, 1], first: "pty-req" },
+          events: {
+            types: ["pty-req", "shell"],
+            seats: [0, 1],
+            first: "pty-req",
+          },
         }),
       ]);
       renderSessions();

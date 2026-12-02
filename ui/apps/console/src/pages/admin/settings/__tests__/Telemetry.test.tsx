@@ -12,7 +12,9 @@ const configureSpy = vi.fn();
 
 function setStatus(overrides: Partial<GetTelemetryResponse> = {}) {
   const status = mockTelemetryStatus(overrides);
-  server.use(http.get("*/admin/api/telemetry", () => HttpResponse.json(status)));
+  server.use(
+    http.get("*/admin/api/telemetry", () => HttpResponse.json(status)),
+  );
   return status;
 }
 
@@ -48,7 +50,9 @@ describe("AdminTelemetry", () => {
     const toggle = await renderPage();
     await user.click(toggle);
 
-    await waitFor(() => expect(configureSpy).toHaveBeenCalledWith({ enabled: false }));
+    await waitFor(() =>
+      expect(configureSpy).toHaveBeenCalledWith({ enabled: false }),
+    );
   });
 
   it("locks the switch off when the environment disables telemetry", async () => {
@@ -67,7 +71,9 @@ describe("AdminTelemetry", () => {
     await renderPage();
 
     const region = screen.getByRole("region", { name: "Next heartbeat" });
-    const payload: unknown = JSON.parse(within(region).getByLabelText("Heartbeat payload").textContent ?? "");
+    const payload: unknown = JSON.parse(
+      within(region).getByLabelText("Heartbeat payload").textContent ?? "",
+    );
     expect(payload).toEqual(preview);
   });
 
@@ -80,7 +86,9 @@ describe("AdminTelemetry", () => {
 
     render(<AdminTelemetry />, { wrapper: createTestWrapper() });
 
-    expect(await screen.findByText(/failed to load telemetry settings/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/failed to load telemetry settings/i),
+    ).toBeInTheDocument();
   });
 
   it("says when the setting cannot be saved", async () => {
@@ -95,6 +103,8 @@ describe("AdminTelemetry", () => {
     const toggle = await renderPage();
     await user.click(toggle);
 
-    expect(await screen.findByText(/failed to update telemetry/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/failed to update telemetry/i),
+    ).toBeInTheDocument();
   });
 });

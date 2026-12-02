@@ -83,7 +83,10 @@ function LicenseStatusAlert({
     <div
       role={isUrgent ? "alert" : "status"}
       aria-live={isUrgent ? "assertive" : "polite"}
-      className={cn("flex items-center gap-3 px-4 py-3 rounded-lg border", s.container)}
+      className={cn(
+        "flex items-center gap-3 px-4 py-3 rounded-lg border",
+        s.container,
+      )}
     >
       <s.Icon className={cn("w-5 h-5 shrink-0", s.text)} />
       <p className={cn("text-sm font-medium", s.text)}>{config.message}</p>

@@ -8,7 +8,9 @@ import {
   CheckIcon,
   ArrowRightStartOnRectangleIcon,
 } from "@heroicons/react/24/outline";
-import SegmentedTabs, { type SegmentedTab } from "@/components/common/SegmentedTabs";
+import SegmentedTabs, {
+  type SegmentedTab,
+} from "@/components/common/SegmentedTabs";
 import { features } from "@/edition";
 import {
   adminUsersQueryOptions,
@@ -75,7 +77,13 @@ export default function AdminUsers() {
   const visibleSubset = (subset: AdminUserSubset) =>
     tabs.some((tab) => tab.value === subset) ? subset : "";
   const {
-    params, appliedSearch: searchTerm, setSearch, setFilter, rows: users, isLoading, error,
+    params,
+    appliedSearch: searchTerm,
+    setSearch,
+    setFilter,
+    rows: users,
+    isLoading,
+    error,
     pagination,
   } = usePagedList({
     defaults: DEFAULTS,
@@ -277,10 +285,7 @@ export default function AdminUsers() {
         }
       />
 
-      <CreateUserModal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-      />
+      <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} />
 
       <EditUserModal
         open={!!editTarget}

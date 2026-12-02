@@ -62,7 +62,9 @@ export function buildDeviceAuthRequest() {
   const { publicKey, privateKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
   });
-  const publicKeyPem = publicKey.export({ type: "spki", format: "pem" }).toString();
+  const publicKeyPem = publicKey
+    .export({ type: "spki", format: "pem" })
+    .toString();
   devicePrivateKeys.set(publicKeyPem, privateKey);
   return {
     hostname: `e2e-device-${buildShortId()}`,

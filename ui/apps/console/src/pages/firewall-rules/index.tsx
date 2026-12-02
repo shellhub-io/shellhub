@@ -56,7 +56,13 @@ const DEFAULTS: FirewallRulesParams = {
 export default function FirewallRules() {
   const sectionTitle = useNavSectionTitle("/firewall-rules");
   const {
-    params, setSearch, rows: rules, totalCount, isLoading, error, pagination,
+    params,
+    setSearch,
+    rows: rules,
+    totalCount,
+    isLoading,
+    error,
+    pagination,
   } = usePagedList({
     defaults: DEFAULTS,
     query: ({ page }: FirewallRulesParams) =>
@@ -304,8 +310,8 @@ export default function FirewallRules() {
         description={
           <>
             The rule with priority{" "}
-            <ObjectName>{deleteRule.target?.priority}</ObjectName> stops filtering
-            connections. This can't be undone.
+            <ObjectName>{deleteRule.target?.priority}</ObjectName> stops
+            filtering connections. This can't be undone.
           </>
         }
         confirmLabel="Delete rule"

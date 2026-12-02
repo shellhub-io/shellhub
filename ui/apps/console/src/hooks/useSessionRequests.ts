@@ -7,7 +7,11 @@ import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
  * refreshed alongside the session queries.
  */
 export function useCloseSession() {
-  const invalidate = useInvalidateByIds("getSessions", "getSession", "getStatusDevices");
+  const invalidate = useInvalidateByIds(
+    "getSessions",
+    "getSession",
+    "getStatusDevices",
+  );
   return useMutation({
     ...closeSessionMutation(),
     onSuccess: invalidate,

@@ -46,12 +46,12 @@ function named(id: string, name: string): Feature<Point> {
 }
 
 function shownAt(layerId: string, feature: Feature<Point>, zoom: number) {
-  const filter = featureFilter(
-    symbolLayer(layerId).filter,
-    "filter",
-  );
+  const filter = featureFilter(symbolLayer(layerId).filter, "filter");
 
-  return filter.filter({ zoom }, { type: 1, properties: feature.properties ?? {} });
+  return filter.filter(
+    { zoom },
+    { type: 1, properties: feature.properties ?? {} },
+  );
 }
 
 describe("outlineStyle", () => {
@@ -75,7 +75,9 @@ describe("outlineStyle", () => {
       )?.geometry;
       if (!geometry) throw new Error(`no ${name}`);
       const polygons =
-        geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+        geometry.type === "Polygon"
+          ? [geometry.coordinates]
+          : geometry.coordinates;
 
       return polygons
         .flat()
@@ -92,7 +94,8 @@ describe("outlineStyle", () => {
   });
 
   it("names a country inside its widest landmass", () => {
-    const [longitude, latitude] = named("country-labels", "France").geometry.coordinates;
+    const [longitude, latitude] = named("country-labels", "France").geometry
+      .coordinates;
 
     expect(longitude).toBeGreaterThan(-5);
     expect(longitude).toBeLessThan(8);
@@ -101,9 +104,15 @@ describe("outlineStyle", () => {
   });
 
   it("names a large country from afar and a small one only closer in", () => {
-    expect(shownAt("country-labels", named("country-labels", "Brazil"), 1)).toBe(true);
-    expect(shownAt("country-labels", named("country-labels", "Luxembourg"), 1)).toBe(false);
-    expect(shownAt("country-labels", named("country-labels", "Luxembourg"), 8)).toBe(true);
+    expect(
+      shownAt("country-labels", named("country-labels", "Brazil"), 1),
+    ).toBe(true);
+    expect(
+      shownAt("country-labels", named("country-labels", "Luxembourg"), 1),
+    ).toBe(false);
+    expect(
+      shownAt("country-labels", named("country-labels", "Luxembourg"), 8),
+    ).toBe(true);
   });
 
   it("names a metropolis from afar and a small town only closer in", () => {
@@ -116,9 +125,12 @@ describe("outlineStyle", () => {
     const parsed = createPropertyExpression(
       symbolLayer("city-labels").layout?.["symbol-sort-key"],
       "layers[0].layout.symbol-sort-key",
-      latest.layout_symbol["symbol-sort-key"] as unknown as StylePropertySpecification,
+      latest.layout_symbol[
+        "symbol-sort-key"
+      ] as unknown as StylePropertySpecification,
     );
-    if (parsed.result === "error") throw new Error("city-labels has no sort key");
+    if (parsed.result === "error")
+      throw new Error("city-labels has no sort key");
     const sortKey = (city: string) =>
       parsed.value.evaluate(
         { zoom: 8 },

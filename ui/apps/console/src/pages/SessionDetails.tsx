@@ -603,10 +603,7 @@ export default function SessionDetails() {
         description={
           <>
             <ObjectName>{session.username}</ObjectName> is disconnected from{" "}
-            <ObjectName>
-              {sessionDeviceName(session)}
-            </ObjectName>
-            .
+            <ObjectName>{sessionDeviceName(session)}</ObjectName>.
           </>
         }
         confirmLabel="Close session"

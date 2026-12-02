@@ -1,6 +1,4 @@
-import {
-  KeyIcon,
-} from "@heroicons/react/24/outline";
+import { KeyIcon } from "@heroicons/react/24/outline";
 import { useWatch, useController } from "react-hook-form";
 import { useVaultStore, DuplicateKeyError } from "@/stores/vaultStore";
 import {
