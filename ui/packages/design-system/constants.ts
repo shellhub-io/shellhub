@@ -15,6 +15,7 @@ export const FONT_MONO = "IBM Plex Mono, monospace";
  */
 export const C = {
   primary: "#667ACC",
+  primaryLight: "#93a1e3",
   primaryDim: "#667ACC20",
   primaryGlow: "#667ACC40",
   cyan: "#4e9aa3",

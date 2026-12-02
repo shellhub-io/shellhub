@@ -29,6 +29,7 @@ export default {
           500: "#667ACC",
           600: "#5468b3",
           700: "#4a5c9e",
+          light: "#93a1e3",
         },
         background: "rgb(var(--c-background) / <alpha-value>)",
         surface: "rgb(var(--c-surface) / <alpha-value>)",
