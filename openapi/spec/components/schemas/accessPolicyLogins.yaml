@@ -4,7 +4,10 @@ description: |
 type: array
 items:
   type: string
+  minLength: 1
+  maxLength: 32
 minItems: 1
+maxItems: 32
 example:
   - deploy
   - ubuntu

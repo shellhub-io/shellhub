@@ -19,8 +19,10 @@ properties:
       (a client IP in any of them matches). Empty (or omitted) matches any IP; a
       single host is a /32 (or /128 for IPv6).
     type: array
+    maxItems: 100
     items:
       type: string
+      maxLength: 43
       example: 10.0.0.0/8
   action:
     description: |
@@ -46,6 +48,8 @@ properties:
       true.
     type: integer
     nullable: true
+    minimum: 0
+    maximum: 31536000
     example: 43200
 required:
   - name
