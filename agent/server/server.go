@@ -69,7 +69,8 @@ type Config struct {
 	// PrivateKey is the path for the SSH server private key.
 	PrivateKey string
 	// KeepAliveInterval is the time, in seconds, between the keepalive requests sent on each
-	// connection. One keepalive loop runs per connection, however many channels it carries.
+	// connection. One keepalive loop runs per connection, however many channels it carries. A
+	// value of 0 is raised to 1.
 	KeepAliveInterval uint32
 	// Features list of featues on SSH server.
 	Features Feature
@@ -79,7 +80,7 @@ type Config struct {
 func NewServer(mode modes.Mode, cfg *Config) *Server {
 	server := &Server{
 		mode:              mode,
-		keepAliveInterval: cfg.KeepAliveInterval,
+		keepAliveInterval: max(cfg.KeepAliveInterval, 1),
 		Sessions:          sync.Map{},
 	}
 
