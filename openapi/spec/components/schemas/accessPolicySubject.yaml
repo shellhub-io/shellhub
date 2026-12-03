@@ -23,6 +23,7 @@ properties:
       The subject's value: a user ID (`user`), a role name (`role`), an API key ID
       (`api-key`), or an empty string (`all-members`).
     type: string
+    maxLength: 64
     example: ''
 required:
   - type
