@@ -272,21 +272,18 @@ func testWebEndpointCreation(t *testing.T, compose *environment.DockerCompose, d
 		assert.True(t, endpoint.ExpiresIn.IsZero(), "an endpoint with a TTL of -1 has no expiry")
 	})
 
-	t.Run("the same device, host and port renew their endpoint under a new address, and the old one stops answering", func(t *testing.T) {
+	t.Run("the same device, host and port keep their endpoint and get a new address once it is deleted", func(t *testing.T) {
 		endpoint := compose.CreateWebEndpoint(t, valid)
 
-		renewed := compose.CreateWebEndpoint(t, valid)
-		assert.Regexp(t, webEndpointAddress, renewed.Address)
-		assert.NotEqual(t, endpoint.Address, renewed.Address)
-		requireEndpointRefused(t, compose, endpoint.FullAddress)
+		assert.Equal(t, endpoint.Address, compose.CreateWebEndpoint(t, valid).Address)
 
-		resp, err := compose.DeleteWebEndpoint(t.Context(), renewed.Address)
+		resp, err := compose.DeleteWebEndpoint(t.Context(), endpoint.Address)
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, resp.StatusCode(), resp.String())
 
 		recreated := compose.CreateWebEndpoint(t, valid)
 		assert.Regexp(t, webEndpointAddress, recreated.Address)
-		assert.NotEqual(t, renewed.Address, recreated.Address)
+		assert.NotEqual(t, endpoint.Address, recreated.Address)
 	})
 }
 
@@ -441,7 +438,7 @@ func testWebEndpointLifetime(t *testing.T, compose *environment.DockerCompose, e
 		before := wallClock.Now()
 		recreated := compose.CreateWebEndpoint(t, withTTL(finiteTTL))
 		after := wallClock.Now()
-		require.NotEqual(t, endpoint.Address, recreated.Address)
+		require.Equal(t, endpoint.Address, recreated.Address)
 
 		listed := listedWebEndpoint(t, compose, recreated.Address)
 		assert.WithinRange(t, listed.CreatedAt, before.Add(-time.Second), after.Add(time.Second))
@@ -457,7 +454,7 @@ func testWebEndpointLifetime(t *testing.T, compose *environment.DockerCompose, e
 		requireEndpointRefused(t, compose, endpoint.FullAddress)
 
 		recreated := compose.CreateWebEndpoint(t, withTTL(finiteTTL))
-		require.NotEqual(t, endpoint.Address, recreated.Address)
+		require.Equal(t, endpoint.Address, recreated.Address)
 
 		requireDeviceAnswer(t, compose, recreated.FullAddress, "/")
 	})
@@ -466,7 +463,7 @@ func testWebEndpointLifetime(t *testing.T, compose *environment.DockerCompose, e
 		endpoint := compose.CreateWebEndpoint(t, withTTL(finiteTTL))
 
 		recreated := compose.CreateWebEndpoint(t, withTTL(-1))
-		require.NotEqual(t, endpoint.Address, recreated.Address)
+		require.Equal(t, endpoint.Address, recreated.Address)
 		assert.Equal(t, -1, recreated.TTL)
 		assert.True(t, listedWebEndpoint(t, compose, recreated.Address).ExpiresIn.IsZero())
 
