@@ -169,3 +169,15 @@ poll:
 
 	assert.LessOrEqual(t, runtime.NumGoroutine(), baseline, "every goroutine the connection started must exit")
 }
+
+func TestKeepAliveIntervalOfZeroIsRaisedToOneSecond(t *testing.T) {
+	client := dialAgent(t, 0)
+
+	runExecChannels(t, client.Client, 1)
+
+	time.Sleep(1500 * time.Millisecond)
+
+	got := client.keepAlives.Load()
+	assert.GreaterOrEqual(t, got, int64(1))
+	assert.LessOrEqual(t, got, int64(2), "an interval of 0 must mean one keepalive per second")
+}
