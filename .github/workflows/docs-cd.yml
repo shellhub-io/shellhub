@@ -14,6 +14,7 @@ on:
       - "ui/packages/agents/**"
       - ".github/workflows/docs-cd.yml"
       - ".github/actions/node-setup/**"
+      - ".github/actions/preview-comment/**"
   workflow_dispatch:
 
 concurrency:
@@ -110,7 +111,10 @@ jobs:
 
       - name: Deploy to Cloudflare Pages
         id: deploy
-        if: github.event.pull_request.user.login != 'dependabot[bot]'
+        if: >-
+          github.event_name != 'pull_request' ||
+          (github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login != 'dependabot[bot]')
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -122,15 +126,7 @@ jobs:
 
       - name: Comment the preview URL
         if: github.event_name == 'pull_request'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        uses: ./.github/actions/preview-comment
         with:
-          script: |
-            const url = '${{ steps.deploy.outputs.deployment-url }}';
-            if (!url) return;
-
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: `Documentation preview: ${url}`,
-            });
+          url: ${{ steps.deploy.outputs.deployment-url }}
+          marker: "Documentation preview:"
