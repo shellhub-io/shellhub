@@ -13,3 +13,4 @@ packages:
   github.com/shellhub-io/shellhub/agent/server/modes:
     interfaces:
       Authenticator:
+      Sessioner:
