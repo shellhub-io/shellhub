@@ -68,7 +68,8 @@ const (
 type Config struct {
 	// PrivateKey is the path for the SSH server private key.
 	PrivateKey string
-	// KeepAliveInterval stores the time between each SSH keep alive request.
+	// KeepAliveInterval is the time, in seconds, between the keepalive requests sent on each
+	// connection. One keepalive loop runs per connection, however many channels it carries.
 	KeepAliveInterval uint32
 	// Features list of featues on SSH server.
 	Features Feature
@@ -124,7 +125,7 @@ func NewServer(mode modes.Mode, cfg *Config) *Server {
 	return server
 }
 
-func (s *Server) startKeepAliveLoop(session gliderssh.Session) {
+func (s *Server) startKeepAliveLoop(connCtx gliderssh.Context) {
 	interval := time.Duration(s.keepAliveInterval) * time.Second
 
 	ticker := time.NewTicker(interval)
@@ -138,7 +139,7 @@ loop:
 	for {
 		select {
 		case <-ticker.C:
-			if conn, ok := session.Context().Value(gliderssh.ContextKeyConn).(gossh.Conn); ok {
+			if conn, ok := connCtx.Value(gliderssh.ContextKeyConn).(gossh.Conn); ok {
 				ok, _, err := conn.SendRequest("keepalive", true, nil)
 				if err != nil {
 					log.Error(err)
@@ -146,8 +147,8 @@ loop:
 
 				log.WithField("reply", ok).Info("keepalive sent with WantReply=true")
 			}
-		case <-session.Context().Done():
-			log.Debug("Stopping keep alive loop after session closed")
+		case <-connCtx.Done():
+			log.Debug("Stopping keep alive loop after connection closed")
 			ticker.Stop()
 
 			break loop
@@ -173,9 +174,24 @@ const (
 func (s *Server) sessionRequestCallback(session gliderssh.Session, requestType string) bool {
 	session.Context().SetValue("request_type", requestType)
 
-	go s.startKeepAliveLoop(session)
+	s.startKeepAliveOnce(session.Context())
 
 	return true
+}
+
+type keepAliveStartedKey struct{}
+
+func (s *Server) startKeepAliveOnce(connCtx gliderssh.Context) {
+	connCtx.Lock()
+	defer connCtx.Unlock()
+
+	if connCtx.Value(keepAliveStartedKey{}) != nil {
+		return
+	}
+
+	connCtx.SetValue(keepAliveStartedKey{}, true)
+
+	go s.startKeepAliveLoop(connCtx)
 }
 
 // HandleConn serves conn as an SSH connection. It is how the tunnel hands a session over.
