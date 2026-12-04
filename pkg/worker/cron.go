@@ -38,6 +38,8 @@ type Cronjob struct {
 	// Identifier is a UUID for the cron job, used internally to register the task with the
 	// scheduler.
 	Identifier string
+	// Name identifies the cron job in logs.
+	Name string
 	// Spec is the cron expression that defines the schedule for the cron job.
 	Spec CronSpec
 	// Handler is the callback function that will be executed when the cron specification is met.

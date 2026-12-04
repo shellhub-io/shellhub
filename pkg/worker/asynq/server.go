@@ -30,9 +30,10 @@ type server struct {
 	asynqSch          *asynq.Scheduler
 	uniquenessTimeout int
 
-	queues   queues
-	tasks    []worker.Task
-	cronjobs []worker.Cronjob
+	queues    queues
+	tasks     []worker.Task
+	cronjobs  []worker.Cronjob
+	cronNames map[string]string
 }
 
 // NewServer builds a worker server backed by asynq. Tasks and cron jobs are registered on the
@@ -69,11 +70,15 @@ func (s *server) HandleTask(pattern worker.TaskPattern, handler worker.TaskHandl
 	s.tasks = append(s.tasks, task)
 }
 
-func (s *server) HandleCron(spec worker.CronSpec, handler worker.CronHandler, opts ...worker.CronjobOption) {
+func (s *server) HandleCron(name string, spec worker.CronSpec, handler worker.CronHandler, opts ...worker.CronjobOption) {
 	spec.MustValidate()
+	if name == "" {
+		panic("cron job name must not be empty")
+	}
 
 	cronjob := worker.Cronjob{
 		Identifier: uuid.Generate(),
+		Name:       name,
 		Spec:       spec,
 		Handler:    handler,
 	}
@@ -117,8 +122,9 @@ func (s *server) setupAsynq() error {
 	s.asynqSrv = asynq.NewServer(
 		addr,
 		asynq.Config{ //nolint:exhaustruct
-			Concurrency: runtime.NumCPU(),
-			Queues:      s.queues,
+			Concurrency:  runtime.NumCPU(),
+			Queues:       s.queues,
+			ErrorHandler: asynq.ErrorHandlerFunc(s.logTaskFailure),
 		},
 	)
 
@@ -126,7 +132,9 @@ func (s *server) setupAsynq() error {
 		s.asynqMux.HandleFunc(t.Pattern.String(), taskToAsynq(t.Handler))
 	}
 
+	s.cronNames = make(map[string]string, len(s.cronjobs))
 	for _, c := range s.cronjobs {
+		s.cronNames[c.Identifier] = c.Name
 		s.asynqMux.HandleFunc(c.Identifier, cronToAsynq(c.Handler))
 		task := asynq.NewTask(c.Identifier, nil, asynq.Queue(cronQueue))
 		if _, err := s.asynqSch.Register(c.Spec.String(), task, buildCronOptions(s, &c)...); err != nil {

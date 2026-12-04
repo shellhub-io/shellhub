@@ -389,16 +389,16 @@ func (s *Server) Setup(ctx context.Context) error {
 		asynq.UniquenessTimeout(s.env.AsynqUniquenessTimeout),
 	)
 
-	s.worker.HandleCron(services.CronDeviceCleanup, service.DeviceCleanup(), asynq.Unique())
-	s.worker.HandleCron(services.CronEphemeralCleanup, service.EphemeralCleanup(), asynq.Unique())
-	s.worker.HandleCron(services.CronDevicePresenceSweep, service.DevicePresenceSweep(), asynq.Unique())
-	s.worker.HandleCron(services.CronEnrollmentCallbackCleanup, service.EnrollmentCallbackCleanup(), asynq.Unique())
-	s.worker.HandleCron(services.CronSSHApprovalCleanup, service.SSHApprovalCleanup(), asynq.Unique())
-	s.worker.HandleCron(services.CronActiveSessionCleanup, service.ActiveSessionCleanup(s.env.SessionKeepAliveTimeout), asynq.Unique())
-	s.worker.HandleCron(services.CronTelemetryHeartbeat, service.TelemetryHeartbeat(), asynq.Unique())
+	s.worker.HandleCron("device-cleanup", services.CronDeviceCleanup, service.DeviceCleanup(), asynq.Unique())
+	s.worker.HandleCron("ephemeral-cleanup", services.CronEphemeralCleanup, service.EphemeralCleanup(), asynq.Unique())
+	s.worker.HandleCron("device-presence-sweep", services.CronDevicePresenceSweep, service.DevicePresenceSweep(), asynq.Unique())
+	s.worker.HandleCron("enrollment-callback-cleanup", services.CronEnrollmentCallbackCleanup, service.EnrollmentCallbackCleanup(), asynq.Unique())
+	s.worker.HandleCron("ssh-approval-cleanup", services.CronSSHApprovalCleanup, service.SSHApprovalCleanup(), asynq.Unique())
+	s.worker.HandleCron("active-session-cleanup", services.CronActiveSessionCleanup, service.ActiveSessionCleanup(s.env.SessionKeepAliveTimeout), asynq.Unique())
+	s.worker.HandleCron("telemetry-heartbeat", services.CronTelemetryHeartbeat, service.TelemetryHeartbeat(), asynq.Unique())
 
 	if retention := time.Duration(s.env.SessionRetentionDays) * 24 * time.Hour; retention > 0 {
-		s.worker.HandleCron(services.CronSessionCleanup, service.SessionCleanup(retention), asynq.Unique())
+		s.worker.HandleCron("session-cleanup", services.CronSessionCleanup, service.SessionCleanup(retention), asynq.Unique())
 		log.WithField("days", s.env.SessionRetentionDays).Info("session retention enabled")
 	} else {
 		log.Warn("session retention disabled; sessions and their events are kept indefinitely")
