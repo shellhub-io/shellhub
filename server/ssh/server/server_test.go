@@ -58,7 +58,7 @@ const validSSHID = "user@namespace.device"
 
 func stubDeps() bannerDeps {
 	return bannerDeps{
-		newSession: defaultBannerDeps(clock.New()).newSession,
+		newSession: defaultBannerDeps(clock.New(), nil).newSession,
 		evaluate: func(_ *session.Session, _ gliderssh.Context) error {
 			return nil
 		},
@@ -84,7 +84,7 @@ func bannerKind(message string) banner.Kind {
 }
 
 func TestBannerHandlerInvalidSSHID(t *testing.T) {
-	h := newBannerHandler(nil, nil, nil, session.NewRegistry(), envs.Community, clock.New())
+	h := newBannerHandler(nil, nil, nil, session.NewRegistry(), envs.Community, clock.New(), nil)
 	result := h(newStubCtx("not-a-valid-sshid"))
 
 	assert.Equal(t, banner.KindInvalidSSHID, bannerKind(result),
