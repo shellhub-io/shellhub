@@ -1,6 +1,7 @@
 import { Buffer } from "buffer";
 import {
   createWebSshSession,
+  endWebSshSession,
   resumeWebSshSession,
   type CreateWebSshSessionData,
 } from "@/client";
@@ -8,7 +9,6 @@ import { isSdkError } from "@/api/errors";
 import { generateSignature } from "@/utils/sshKeys";
 import type { ConnectionStatus, TerminalSession } from "@/stores/terminalStore";
 
-const RESUME_DEADLINE_MS = 6 * 60_000;
 const MAX_RECONNECT_DELAY_MS = 30_000;
 const MAX_INPUT_LENGTH = 4096;
 const SIGN_FAILED =
@@ -38,21 +38,22 @@ export const WS_KIND = {
 export const CREDENTIALS_NOT_FOUND = "failed to find the credentials";
 
 /**
- * Why a terminal connection ended. server carries the error the server sent. accessDenied and
- * startFailed mean the session could not be started; closed means it ended with no error, or the
- * server answered a resume with 404 because it no longer keeps the session, or with 401; network
- * means the socket failed before the session started; and reconnectFailed means a dropped or
- * restored terminal could not be resumed before the server stopped keeping it.
+ * Why a terminal connection ended. server carries the error the server sent. accessDenied,
+ * limit and startFailed mean the session could not be started, limit because the account already
+ * keeps as many terminals as the server allows; closed means it ended with no error, or the
+ * server answered a resume with 401; ended means the server answered a resume with 404 because it
+ * no longer keeps the session; and network means the socket failed before the session started.
  */
 export type TerminalEnd =
   | { reason: "server"; message: string }
   | {
       reason:
         | "accessDenied"
+        | "limit"
         | "startFailed"
         | "closed"
-        | "network"
-        | "reconnectFailed";
+        | "ended"
+        | "network";
     };
 
 /**
@@ -87,8 +88,11 @@ export interface TerminalConnectionEvents {
  * A running terminal connection. input, resize and answerApproval are dropped while no socket is
  * open, and resize also until the terminal has output or the challenge is signed. close ends it
  * for good, without firing end. With onPurpose it tells the server, so the server ends the shell
- * at once instead of keeping it to resume, but only through an open socket: closed while
- * connecting or resuming, the shell is kept until the server gives up on it.
+ * at once instead of keeping it to resume: through the open socket, or through the end route
+ * when the session started and no socket is open. Closed before the session started, nothing is
+ * kept to end. The end route is asked once and its answer is not awaited, so when that request
+ * fails, as it does while the network is down, the server keeps the shell until it has been
+ * detached for 24 hours, and it counts toward the account's terminals until then.
  */
 export interface TerminalConnection {
   input: (data: string) => void;
@@ -129,10 +133,12 @@ function parseMessage(data: string): { kind: number; data: string } | null {
 /**
  * Opens a web terminal on the device and keeps it: it starts the session, answers the server's
  * key challenge, and resumes the terminal from the output already received when the socket
- * drops after the session started, backing off up to 30s between tries and giving up after six
- * minutes. size is read each time a socket is created and when it redraws. Given a sessionUid, it
- * starts no session and resumes that one from the first output the server kept, as after a page
- * reload, then resizes the terminal one column narrower and back so full-screen programs redraw.
+ * drops after the session started, backing off up to 30s between tries for as long as it is
+ * open, until the server answers that it no longer keeps the terminal (404) or that the caller is
+ * not signed in (401). A 403 keeps it retrying, as any other failure does. size is read each time a
+ * socket is created and when it redraws. Given a sessionUid, it starts no session and resumes that
+ * one from the first output the server kept, as after a page reload, then resizes the terminal one
+ * column narrower and back so full-screen programs redraw.
  */
 export function openTerminalConnection(
   credentials: Credentials,
@@ -148,7 +154,6 @@ export function openTerminalConnection(
   let resizeReady = false;
   let reconnecting: Reconnecting = null;
   let reconnectDelay = 0;
-  let giveUpAt = 0;
   let privateKey = credentials.privateKey;
   let passphrase = credentials.passphrase;
 
@@ -173,7 +178,6 @@ export function openTerminalConnection(
 
   function attach() {
     reconnectDelay = 0;
-    giveUpAt = 0;
     setReconnecting(null);
     on.status("connected");
   }
@@ -285,7 +289,6 @@ export function openTerminalConnection(
   async function reconnect(uid: string) {
     setReconnecting(reconnecting ?? "retrying");
     on.status("connecting");
-    giveUpAt ||= Date.now() + RESUME_DEADLINE_MS;
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, reconnectDelay));
       reconnectDelay = Math.min(
@@ -293,10 +296,6 @@ export function openTerminalConnection(
         MAX_RECONNECT_DELAY_MS,
       );
       if (stopped()) return;
-      if (Date.now() >= giveUpAt) {
-        end({ reason: "reconnectFailed" });
-        return;
-      }
       try {
         const { data } = await resumeWebSshSession({
           body: { session: uid },
@@ -308,7 +307,7 @@ export function openTerminalConnection(
         if (stopped()) return;
         const status = isSdkError(err) ? err.status : undefined;
         if (status === 404 || status === 401) {
-          end({ reason: "closed" });
+          end({ reason: status === 404 ? "ended" : "closed" });
           return;
         }
         setReconnecting(status === 403 ? "otherNamespace" : "retrying");
@@ -336,11 +335,14 @@ export function openTerminalConnection(
         await createWebSshSession({ body, throwOnError: true })
       ).data);
     } catch (err) {
+      const status = isSdkError(err) ? err.status : undefined;
       end({
         reason:
-          isSdkError(err) && err.status === 403
+          status === 403
             ? "accessDenied"
-            : "startFailed",
+            : status === 409
+              ? "limit"
+              : "startFailed",
       });
       return;
     }
@@ -358,7 +360,10 @@ export function openTerminalConnection(
     },
     answerApproval: (code) => send({ kind: WS_KIND.REAUTH_DONE, data: code }),
     close: (onPurpose) => {
-      if (onPurpose) send({ kind: WS_KIND.CLOSE });
+      if (onPurpose && ws?.readyState === WebSocket.OPEN)
+        send({ kind: WS_KIND.CLOSE });
+      else if (onPurpose && sessionUid)
+        void endWebSshSession({ body: { session: sessionUid } });
       closed = true;
       ws?.close();
     },

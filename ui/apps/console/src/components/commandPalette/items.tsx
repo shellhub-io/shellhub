@@ -233,19 +233,20 @@ function orderNamespaces<T extends { tenant_id: string; name: string }>(
 
 /**
  * The new-tab picker's rows: the current namespace, labelled, then the others open as tabs in
- * strip order, then the rest A to Z, then the actions. "Connect to a device" shows only when
- * showConnect is set, "Create namespace" only when canCreateNamespace is, and "Admin Console"
- * only when showAdmin is.
+ * strip order, then the rest A to Z, then the actions. "Connect to a device" and "Resume a
+ * terminal" show only when showTerminalActions is set, "Create namespace" only when
+ * canCreateNamespace is, and "Admin Console" only when showAdmin is.
  */
 export function buildNewTabItems(deps: {
   namespaces: { tenant_id: string; name: string }[];
   currentTenant: string | null;
   openTabTenants: string[];
-  showConnect: boolean;
+  showTerminalActions: boolean;
   showAdmin: boolean;
   canCreateNamespace: boolean;
   openNamespace: (tenant: string, name: string) => void;
   connect: () => void;
+  resume: () => void;
   openAdmin: () => void;
   createNamespace: () => void;
 }): CommandItem[] {
@@ -253,11 +254,12 @@ export function buildNewTabItems(deps: {
     namespaces,
     currentTenant,
     openTabTenants,
-    showConnect,
+    showTerminalActions,
     showAdmin,
     canCreateNamespace,
     openNamespace,
     connect,
+    resume,
     openAdmin,
     createNamespace,
   } = deps;
@@ -273,13 +275,20 @@ export function buildNewTabItems(deps: {
     icon: icons.namespace,
     onSelect: () => openNamespace(ns.tenant_id, ns.name),
   }));
-  if (showConnect) {
+  if (showTerminalActions) {
     list.push({
       id: "tab-connect",
       label: "Connect to a device",
       section: "Actions",
       icon: icons.connect,
       onSelect: connect,
+    });
+    list.push({
+      id: "tab-resume",
+      label: "Resume a terminal",
+      section: "Actions",
+      icon: icons.recent,
+      onSelect: resume,
     });
   }
   if (canCreateNamespace) {

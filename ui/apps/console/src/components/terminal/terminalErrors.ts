@@ -10,13 +10,17 @@ interface ErrorEntry {
 }
 
 /**
- * A terminal failure as the banner shows it. reconnect says whether retrying could help, which
- * decides if the button is offered at all; hints and links are the ways out.
+ * A terminal failure as the banner shows it. reconnect says whether opening the terminal again
+ * could help, which decides if the button is offered at all; reconnectLabel names that button
+ * when "Retry" would not say what it does. resume offers the Resume dialog instead. hints and
+ * links are the other ways out.
  */
 export interface TerminalError {
   title: string;
   message: string;
   reconnect: boolean;
+  reconnectLabel?: string;
+  resume?: boolean;
   hints: string[];
   links: Array<{ label: string; to: string }>;
 }
@@ -157,13 +161,23 @@ const TERMINAL_REPLACED_ERROR: TerminalError = {
   links: [],
 };
 
-const RECONNECT_FAILED_ERROR: TerminalError = {
-  title: "Connection lost",
-  message: "Could not reconnect to the terminal.",
+const ENDED_ERROR: TerminalError = {
+  title: "Shell ended",
+  message: "The server no longer keeps this terminal.",
   reconnect: true,
+  reconnectLabel: "New terminal",
   hints: [
-    "Check your network connection and make sure the ShellHub server is running.",
+    "It was closed from another browser, its shell exited, or it stayed detached for 24 hours.",
   ],
+  links: [],
+};
+
+const LIMIT_ERROR: TerminalError = {
+  title: "Too many terminals",
+  message: "Your account keeps as many terminals open as it can.",
+  reconnect: false,
+  resume: true,
+  hints: ["End one of them in the Resume dialog to open another."],
   links: [],
 };
 
@@ -182,6 +196,7 @@ export const WS_REAUTH_CANCELLED: TerminalError = {
 const APPROVAL_REFUSED_PREFIX = "the login approval was refused: ";
 const TERMINAL_NOT_FOUND = "failed to find the terminal";
 const TERMINAL_REPLACED = "the terminal was opened somewhere else";
+const TERMINAL_LIMIT = "the account keeps as many terminals as it can";
 
 /**
  * Turns a server error string into the banner's contents. A new namespace changes the advice —
@@ -205,6 +220,7 @@ export function resolveError(
 
   if (raw === TERMINAL_NOT_FOUND) return WS_CLOSE_ERROR;
   if (raw === TERMINAL_REPLACED) return TERMINAL_REPLACED_ERROR;
+  if (raw === TERMINAL_LIMIT) return LIMIT_ERROR;
 
   const entry = errorMap[raw];
   if (!entry) {
@@ -261,13 +277,15 @@ export function endError(
       return resolveError(end.message, deviceUid, isNewNamespace);
     case "accessDenied":
       return ACCESS_DENIED_ERROR;
+    case "limit":
+      return LIMIT_ERROR;
     case "startFailed":
       return HTTP_CONNECT_ERROR;
     case "closed":
       return WS_CLOSE_ERROR;
     case "network":
       return WS_NETWORK_ERROR;
-    case "reconnectFailed":
-      return RECONNECT_FAILED_ERROR;
+    case "ended":
+      return ENDED_ERROR;
   }
 }
