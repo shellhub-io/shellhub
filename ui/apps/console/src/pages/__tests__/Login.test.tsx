@@ -467,6 +467,43 @@ describe("Login", () => {
       ).toBeInTheDocument();
     });
 
+    it("offers whoever a provider link does not belong to another account", async () => {
+      const originalLocation = window.location;
+      Object.defineProperty(window, "location", {
+        writable: true,
+        value: { ...originalLocation, assign: vi.fn() },
+      });
+
+      try {
+        setEdition("enterprise");
+
+        renderLogin("/?sso=link&via=provider");
+
+        await userEvent.click(
+          await screen.findByRole("button", { name: /not you\? use another account/i }),
+        );
+
+        expect(window.location.assign).toHaveBeenCalledWith(
+          "/api/auth/switch-account",
+        );
+      } finally {
+        Object.defineProperty(window, "location", {
+          writable: true,
+          value: originalLocation,
+        });
+      }
+    });
+
+    it("says to sign out of a provider ShellHub could not sign the browser out of", async () => {
+      setEdition("enterprise");
+
+      renderLogin("/?sso=switched&upstream=kept");
+
+      expect(
+        await screen.findByText(/sign out of your account at the identity provider/i),
+      ).toBeInTheDocument();
+    });
+
     it("explains an identity the provider sent without a confirmed email", async () => {
       setEdition("enterprise");
 
