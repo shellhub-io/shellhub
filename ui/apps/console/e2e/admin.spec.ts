@@ -95,7 +95,7 @@ test.describe("local authentication", instanceWide, () => {
     const visitor = await visitorContext.newPage();
     await visitor.goto("/login");
     await expect(
-      visitor.getByRole("button", { name: "Login with SSO" }),
+      visitor.getByRole("button", { name: "Continue with SAML" }),
     ).toBeVisible();
     await expect(visitor.getByLabel("Password", { exact: true })).toHaveCount(
       0,

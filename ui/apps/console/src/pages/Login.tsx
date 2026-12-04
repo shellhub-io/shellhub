@@ -131,6 +131,7 @@ export default function Login() {
   const [authentication, setAuthentication] = useState<{
     local?: boolean;
     saml?: boolean;
+    saml_name?: string;
   } | null>(null);
   const [ssoLoading, setSsoLoading] = useState(
     ssoRestart && !ssoRestartRefused,
@@ -362,7 +363,7 @@ export default function Login() {
               data-testid="sso-btn"
               onClick={handleSsoLogin}
             >
-              Login with SSO
+              {`Continue with ${authentication?.saml_name || "SAML"}`}
             </Button>
           )}
 

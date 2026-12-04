@@ -149,6 +149,30 @@ describe("SamlConfigModal", () => {
       expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
     });
 
+    it("sends the name the button carries, SAML unless changed", async () => {
+      const user = userEvent.setup();
+      renderModal();
+
+      const name = screen.getByLabelText("Name");
+      expect(name).toHaveValue("SAML");
+      await user.clear(name);
+      await user.type(name, "Acme SSO");
+      await toggleMetadataMode(user);
+      await user.type(
+        screen.getByLabelText(/idp metadata url/i),
+        VALID_METADATA_URL,
+      );
+      await user.click(getSubmitButton());
+
+      await waitFor(() =>
+        expect(samlSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            body: expect.objectContaining({ name: "Acme SSO" }),
+          }),
+        ),
+      );
+    });
+
     it("calls the API with correct manual-mode body", async () => {
       const user = userEvent.setup();
       renderModal();

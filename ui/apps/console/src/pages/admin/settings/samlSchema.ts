@@ -42,6 +42,7 @@ function normalizeCert(raw: string): string {
  */
 export const samlSchema = z
   .object({
+    name: z.string().max(64, "Up to 64 characters"),
     useMetadataUrl: z.boolean(),
     metadataUrl: z.string(),
     postUrl: z.string(),
@@ -104,6 +105,7 @@ export function buildSamlDefaults(
 ): SamlFormValues {
   if (!existingConfig?.enabled) {
     return {
+      name: "SAML",
       useMetadataUrl: false,
       metadataUrl: "",
       postUrl: "",
@@ -118,6 +120,7 @@ export function buildSamlDefaults(
   }
 
   return {
+    name: existingConfig.name || "SAML",
     useMetadataUrl: false,
     metadataUrl: "",
     postUrl: existingConfig.idp?.binding?.post ?? "",
@@ -151,6 +154,7 @@ export function buildSamlBody(values: SamlFormValues) {
   if (values.useMetadataUrl) {
     return {
       enable: true,
+      name: values.name.trim(),
       idp: { metadata_url: values.metadataUrl },
       sp: { sign_requests: values.signRequests },
     };
@@ -158,6 +162,7 @@ export function buildSamlBody(values: SamlFormValues) {
   const preferred = keptPreferredBinding(values);
   return {
     enable: true,
+    name: values.name.trim(),
     idp: {
       entity_id: values.entityId,
       binding: {

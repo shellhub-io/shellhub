@@ -421,6 +421,6 @@ export async function waitForSessionToken(context: BrowserContext) {
 export async function signInWithSso(page: Page) {
   await page.goto("/login");
   const token = waitForSessionToken(page.context());
-  await page.getByRole("button", { name: "Login with SSO" }).click();
+  await page.getByRole("button", { name: "Continue with SAML" }).click();
   return token;
 }

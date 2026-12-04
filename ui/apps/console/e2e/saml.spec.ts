@@ -153,14 +153,15 @@ async function openAuthenticationSettings(page: Page) {
   return admin;
 }
 
-const samlSwitch = (page: Page) =>
-  page.getByRole("switch", { name: "Toggle SAML authentication" });
+const samlRowEdit = (page: Page) =>
+  page.getByRole("button", { name: "Edit SAML" });
 
 const samlDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Configure single sign-on" });
 
 async function openSamlDialog(page: Page) {
-  await samlSwitch(page).click();
+  await page.getByRole("button", { name: "Add provider" }).click();
+  await page.getByRole("menuitem", { name: "SAML" }).click();
   return samlDialog(page);
 }
 
@@ -189,7 +190,7 @@ async function saveMetadataUrl(page: Page, metadataUrl: string) {
 }
 
 async function openEditDialog(page: Page) {
-  await page.getByRole("button", { name: "Edit Configuration" }).click();
+  await samlRowEdit(page).click();
   return samlDialog(page);
 }
 
@@ -204,7 +205,7 @@ test.describe("SAML", instanceWide, () => {
 
       await saveMetadataUrl(page, metadataUrl);
 
-      await expect(page.getByText(entityId)).toBeVisible();
+      await expect(samlRowEdit(page)).toBeVisible();
       const saml = await readSamlSettings();
       expect(saml).toMatchObject({
         enabled: true,
@@ -226,7 +227,7 @@ test.describe("SAML", instanceWide, () => {
       await fillManualFields(dialog, entityId);
       await saveSamlDialog(dialog);
 
-      await expect(page.getByText(entityId)).toBeVisible();
+      await expect(samlRowEdit(page)).toBeVisible();
       const saml = await readSamlSettings();
       expect(saml).toMatchObject({
         enabled: true,
@@ -294,12 +295,16 @@ test.describe("SAML", instanceWide, () => {
     test("turning SAML off withdraws the SSO sign-in", async ({ page }) => {
       await enableSaml();
       await openAuthenticationSettings(page);
-      await expect(samlSwitch(page)).toBeChecked();
+      await expect(samlRowEdit(page)).toBeVisible();
       expect(await readOfferedSaml()).toBe(true);
 
-      await samlSwitch(page).click();
+      await page.getByRole("button", { name: "Remove SAML" }).click();
+      await page
+        .getByRole("dialog", { name: "Remove SAML?" })
+        .getByRole("button", { name: "Remove" })
+        .click();
 
-      await expect(samlSwitch(page)).not.toBeChecked();
+      await expect(samlRowEdit(page)).toBeHidden();
       expect((await readSamlSettings()).enabled).toBe(false);
       expect(await readOfferedSaml()).toBe(false);
     });
@@ -319,7 +324,7 @@ test.describe("SAML", instanceWide, () => {
       await dialog.getByLabel("SSO POST URL").fill(signOnURLs.post);
       await saveSamlDialog(dialog);
 
-      await expect(page.getByText(entityId)).toBeVisible();
+      await expect(samlRowEdit(page)).toBeVisible();
       const saml = await readSamlSettings();
       expect(saml.idp).toMatchObject({
         entity_id: entityId,
@@ -341,7 +346,8 @@ test.describe("SAML", instanceWide, () => {
       );
 
       const token = waitForSessionToken(page.context());
-      await page.getByRole("link", { name: "Test Auth Integration" }).click();
+      const dialog = await openEditDialog(page);
+      await dialog.getByRole("link", { name: "Test sign-in" }).click();
 
       expect((await readSessionUser(await token)).email).toBe(user.email);
       expect(requests).toHaveLength(1);
@@ -472,7 +478,7 @@ test.describe("SAML", instanceWide, () => {
       });
 
       await page.goto("/login");
-      await page.getByRole("button", { name: "Login with SSO" }).click();
+      await page.getByRole("button", { name: "Continue with SAML" }).click();
 
       await expect(
         page.getByText("Sign in to it with its password to link it"),
@@ -517,7 +523,7 @@ test.describe("SAML", instanceWide, () => {
       });
 
       await page.goto("/login");
-      await page.getByRole("button", { name: "Login with SSO" }).click();
+      await page.getByRole("button", { name: "Continue with SAML" }).click();
       await expect(
         page.getByText("Sign in to it with its password to link it"),
       ).toBeVisible();
@@ -679,7 +685,7 @@ test.describe("SAML", instanceWide, () => {
       const entityId = buildEntityId();
       await dialog.getByLabel("Entity ID").fill(entityId);
       await saveSamlDialog(dialog);
-      await expect(page.getByText(entityId)).toBeVisible();
+      await expect(samlRowEdit(page)).toBeVisible();
 
       expect((await readSamlSettings()).idp?.binding?.preferred).toBe(
         "redirect",
