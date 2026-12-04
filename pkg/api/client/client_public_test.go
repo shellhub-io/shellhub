@@ -548,6 +548,7 @@ func TestReverseListener(t *testing.T) {
 			requiredMocks: func() {
 				mock.On("Auth", context.Background(), "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c", "").Return(nil).Once()
 
+				mock.On("TLSGroup").Return("").Maybe()
 				mock.On("NewListener").Return(nil, errors.New("")).Once()
 			},
 			expected: errors.New(""),
@@ -558,6 +559,7 @@ func TestReverseListener(t *testing.T) {
 			requiredMocks: func() {
 				mock.On("Auth", context.Background(), "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c", "").Return(nil).Once()
 
+				mock.On("TLSGroup").Return("").Maybe()
 				mock.On("NewListener").Return(new(revdial.Listener), nil).Once()
 			},
 			expected: nil,

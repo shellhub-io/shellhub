@@ -33,6 +33,7 @@ type Device struct {
 	Version         string    `bun:"version"`
 	Arch            string    `bun:"arch"`
 	Platform        string    `bun:"platform"`
+	TunnelTLSGroup  string    `bun:"tunnel_tls_group"`
 	RemoteAddr      string    `bun:"remote_addr"`
 	Longitude       float64   `bun:"longitude,type:numeric"`
 	Latitude        float64   `bun:"latitude,type:numeric"`
@@ -106,6 +107,7 @@ func DeviceFromModel(model *models.Device) *Device {
 		device.Version = model.Info.Version
 		device.Arch = model.Info.Arch
 		device.Platform = model.Info.Platform
+		device.TunnelTLSGroup = model.Info.TunnelTLSGroup
 	}
 
 	if len(model.Tags) > 0 {
@@ -157,11 +159,12 @@ func DeviceToModel(entity *Device) *models.Device {
 			Latitude:  entity.Latitude,
 		},
 		Info: &models.DeviceInfo{
-			ID:         entity.Identifier,
-			PrettyName: entity.PrettyName,
-			Version:    entity.Version,
-			Arch:       entity.Arch,
-			Platform:   entity.Platform,
+			ID:             entity.Identifier,
+			PrettyName:     entity.PrettyName,
+			Version:        entity.Version,
+			Arch:           entity.Arch,
+			Platform:       entity.Platform,
+			TunnelTLSGroup: entity.TunnelTLSGroup,
 		},
 		Identity: &models.DeviceIdentity{
 			MAC: entity.MAC,

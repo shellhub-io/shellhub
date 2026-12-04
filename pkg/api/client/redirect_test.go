@@ -129,6 +129,19 @@ func testTLSConfig(t *testing.T) *tls.Config {
 	return httpTransport.TLSClientConfig
 }
 
+func trustingTestCertificates(t *testing.T, base *tls.Config) *tls.Config {
+	t.Helper()
+
+	config := &tls.Config{} //nolint:exhaustruct // an agent with no TLS settings uses Go's defaults, which this stands in for
+	if base != nil {
+		config = base.Clone()
+	}
+
+	config.RootCAs = testTLSConfig(t).RootCAs
+
+	return config
+}
+
 func trustTestCertificates(t *testing.T) {
 	t.Helper()
 
@@ -136,21 +149,25 @@ func trustTestCertificates(t *testing.T) {
 	t.Cleanup(func() { websocket.DefaultDialer = original })
 
 	dialer := *original
-	dialer.TLSClientConfig = testTLSConfig(t)
+	dialer.TLSClientConfig = trustingTestCertificates(t, original.TLSClientConfig)
 	websocket.DefaultDialer = &dialer
 }
 
 func withTestTransport(t *testing.T, retries int) Opt {
 	t.Helper()
 
-	config := testTLSConfig(t)
-
 	return func(c *client) error {
 		c.http.SetRetryCount(retries)
 		c.http.SetRetryWaitTime(time.Millisecond)
 		c.http.SetRetryMaxWaitTime(time.Millisecond)
 		c.http.SetTimeout(5 * time.Second)
-		c.http.SetTLSClientConfig(config)
+
+		var base *tls.Config
+		if transport, ok := c.http.GetClient().Transport.(*http.Transport); ok {
+			base = transport.TLSClientConfig
+		}
+
+		c.http.SetTLSClientConfig(trustingTestCertificates(t, base))
 
 		return nil
 	}
