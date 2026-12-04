@@ -500,8 +500,15 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 		Clock:                        s.clock,
 		ProxyTrustedIPs:              strings.Fields(env.ProxyTrustedIPs),
 	})
+	if err != nil {
+		return err
+	}
 
-	return err
+	if err := prometheus.Register(s.ssh.Collector()); err != nil {
+		log.WithError(err).Warning("failed to register the ssh handshake metrics")
+	}
+
+	return nil
 }
 
 // Start begins serving API requests and processing background tasks, serves the Prometheus

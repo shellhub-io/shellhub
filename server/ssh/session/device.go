@@ -16,6 +16,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/devicekey"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/handshake"
 	log "github.com/sirupsen/logrus"
 	gossh "golang.org/x/crypto/ssh"
 )
@@ -177,6 +178,14 @@ func (s *Session) login(ctx gliderssh.Context, config *gossh.ClientConfig, cred 
 		s.dropAgentConn()
 
 		return nil, nil, nil, err
+	}
+
+	if algorithms, ok := handshake.FromConn(conn); ok {
+		log.WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
+			WithFields(algorithms.Fields()).
+			Info("connected to the device")
+
+		s.handshakes.Record(handshake.PeerDevice, algorithms)
 	}
 
 	if config.Timeout > 0 {

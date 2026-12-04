@@ -19,6 +19,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/pairingcode"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/handshake"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/host"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/target"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
@@ -131,6 +132,8 @@ type Session struct {
 
 	agent  *Agent
 	client *Client
+
+	handshakes *handshake.Meter
 
 	service  services.Service
 	dialer   dialer.TunnelDialer
@@ -284,8 +287,9 @@ func (s *seats) Delete(seat int) {
 // the session without registering, connecting to the agent, etc.
 //
 // It's designed to be used within New. The session reads clk to stamp its events and to check the
-// identity it authenticates with.
-func NewSession(ctx gliderssh.Context, dialer dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *Registry, edition envs.Edition, clk clock.Clock) (*Session, error) {
+// identity it authenticates with, and counts its handshake with the device on handshakes, which
+// may be nil.
+func NewSession(ctx gliderssh.Context, dialer dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *Registry, edition envs.Edition, clk clock.Clock, handshakes *handshake.Meter) (*Session, error) {
 	sshid := ctx.User()
 
 	hos, err := host.NewHost(ctx.RemoteAddr().String())
@@ -354,22 +358,23 @@ func NewSession(ctx gliderssh.Context, dialer dialer.TunnelDialer, service servi
 	}
 
 	session := &Session{
-		UID:       ctx.SessionID(),
-		service:   service,
-		dialer:    dialer,
-		sessions:  sessions,
-		edition:   edition,
-		clock:     clk,
-		Events:    NewEvents(ctx.SessionID(), scope.MustBounded(namespace.TenantID), service),
-		IPAddress: hos.Host,
-		Target:    target,
-		Device:    lookupDevice,
-		Namespace: namespace,
-		Web:       web,
-		WebUserID: webUserID,
-		SSHID:     fmt.Sprintf("%s@%s.%s", target.Username, namespaceName, deviceName),
-		once:      new(sync.Once),
-		seats:     newSeats(),
+		UID:        ctx.SessionID(),
+		service:    service,
+		dialer:     dialer,
+		sessions:   sessions,
+		edition:    edition,
+		clock:      clk,
+		handshakes: handshakes,
+		Events:     NewEvents(ctx.SessionID(), scope.MustBounded(namespace.TenantID), service),
+		IPAddress:  hos.Host,
+		Target:     target,
+		Device:     lookupDevice,
+		Namespace:  namespace,
+		Web:        web,
+		WebUserID:  webUserID,
+		SSHID:      fmt.Sprintf("%s@%s.%s", target.Username, namespaceName, deviceName),
+		once:       new(sync.Once),
+		seats:      newSeats(),
 		agent: &Agent{
 			channels: make(map[int]*AgentChannel),
 		},
