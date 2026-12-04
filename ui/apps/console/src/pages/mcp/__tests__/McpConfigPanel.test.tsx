@@ -17,9 +17,10 @@ describe("McpConfigPanel", () => {
     renderPanel();
 
     expect(
-      screen.getByText(/\/plugin marketplace add shellhub-io\/claude-plugin/),
+      screen.getByText(
+        "/plugin install shellhub --marketplace shellhub-io/claude-plugin",
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/\/plugin install shellhub/)).toBeInTheDocument();
     expect(screen.getByText("Inside Claude Code")).toBeInTheDocument();
     expect(
       screen.getByText(/export SHELLHUB_API_KEY="<your-api-key>"/),
