@@ -39,7 +39,8 @@ post:
               properties:
                 password:
                   type: string
-                  description: The password on the device's OS
+                  maxLength: 190
+                  description: The password on the device's OS, at most 190 bytes
             - required:
                 - fingerprint
               properties:
