@@ -20,6 +20,7 @@ import {
 import ChatwootProvider from "./ChatwootProvider";
 import SkipToContentLink from "./SkipToContentLink";
 import CommandPalette from "@/components/commandPalette/CommandPalette";
+import ResumeTerminalsDialog from "@/components/commandPalette/ResumeTerminalsDialog";
 import CreateNamespaceHost from "./CreateNamespaceHost";
 import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { useWindowShown } from "@/stores/terminalStore";
@@ -200,6 +201,7 @@ export default function AppLayout() {
           </div>
         </div>
         <CommandPalette />
+        <ResumeTerminalsDialog />
         <CreateNamespaceHost />
         <DeviceChooserTrigger />
         <VaultAutoLockBanner />

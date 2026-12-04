@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import { NamespaceModeProbe } from "@/tests/NamespaceModeProbe";
@@ -24,6 +25,7 @@ import {
 } from "@/tests/fakeWebSocket";
 import { useTerminalStore, type TerminalSession } from "@/stores/terminalStore";
 import { useRecordingsStore } from "@/stores/recordingsStore";
+import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
 import { WS_KIND } from "../terminalConnection";
 
 const SESSION_UID = "session-uid";
@@ -97,6 +99,14 @@ async function openTerminal(overrides: Partial<TerminalSession> = {}) {
   return { ws, unmount };
 }
 
+async function endedOnTheServer() {
+  const { ws } = await openTerminal();
+  startSession(ws, SESSION_UID);
+  resumeAnswers(() => HttpResponse.json(null, { status: 404 }));
+  drop(ws);
+  return screen.findByRole("alert");
+}
+
 async function startRecording(ws: FakeWebSocket) {
   const recorder = new FakeRecorder();
   startSession(ws, SESSION_UID);
@@ -123,6 +133,7 @@ beforeEach(() => {
   setEdition("community");
   useTerminalStore.setState({ sessions: [makeSession()] });
   useRecordingsStore.setState({ notice: null });
+  useCommandPaletteStore.setState({ view: null });
   recorderCreation.count = 0;
   recorderCreation.created = new Promise((resolve) => {
     recorderCreation.finish = resolve;
@@ -166,6 +177,41 @@ describe("TerminalInstance", () => {
 
     expect(banner).toHaveTextContent("Connection failed");
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("points to the Resume dialog when the account keeps as many terminals as it can", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post("*/ws/ssh/session", () =>
+        HttpResponse.json(
+          { error: "the account keeps as many terminals as it can" },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderTerminal();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many terminals",
+    );
+    await user.click(screen.getByRole("button", { name: "Resume a terminal" }));
+
+    expect(useCommandPaletteStore.getState().view).toBe("resume");
+  });
+
+  it("says the shell ended when the server no longer keeps it", async () => {
+    expect(await endedOnTheServer()).toHaveTextContent("Shell ended");
+  });
+
+  it("offers a new terminal on the same device once the shell ended", async () => {
+    const user = userEvent.setup();
+    await endedOnTheServer();
+
+    await user.click(screen.getByRole("button", { name: "New terminal" }));
+
+    expect(useTerminalStore.getState().reconnectTarget).toMatchObject({
+      deviceUid: "device-uid",
+    });
   });
 
   it("does not offer firewall or policy advice for a terminal that has ended", async () => {
@@ -349,13 +395,13 @@ describe("TerminalInstance", () => {
       expect(recorder.recorded).toBe("kept output");
     });
 
-    it("says the session has ended when the server no longer keeps it", async () => {
+    it("says the shell ended when the server no longer keeps it", async () => {
       resumeAnswers(() => HttpResponse.json(null, { status: 404 }));
 
       renderTerminal(restored);
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "The session has ended.",
+        "Shell ended",
       );
     });
   });

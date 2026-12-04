@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-type PaletteView = "picker" | "palette" | "connect";
+type PaletteView = "picker" | "palette" | "connect" | "resume";
 
 interface CommandPaletteState {
   view: PaletteView | null;
@@ -9,8 +9,9 @@ interface CommandPaletteState {
 }
 
 /**
- * Shared open-state for the palette surfaces, so the Cmd/Ctrl+K shortcut, the tab strip's "+"
- * and the picker's actions can move between them. Only one surface is open at a time. Ephemeral
+ * Shared open-state for the palette surfaces: the new-tab picker, the command palette, the
+ * connect form and the Resume dialog. Showing one closes whichever was open, so only one surface
+ * is open at a time. Ephemeral
  * by design: each surface resets on every open, so there is nothing to persist.
  */
 export const useCommandPaletteStore = create<CommandPaletteState>((set) => ({
