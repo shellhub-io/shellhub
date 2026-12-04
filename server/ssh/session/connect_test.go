@@ -7,12 +7,15 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus/testutil"
+	"github.com/shellhub-io/shellhub/pkg/models"
+	servicemocks "github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer/dialertest"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/handshake"
 	"github.com/sirupsen/logrus"
 	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	gossh "golang.org/x/crypto/ssh"
 )
@@ -169,4 +172,24 @@ shellhub_ssh_handshakes_total{cipher=%q,host_key=%q,key_exchange="mlkem768x25519
 `, logged.Data["cipher"], logged.Data["host_key"], logged.Data["mac"])
 
 	assert.NoError(t, testutil.CollectAndCompare(meter, strings.NewReader(expected), "shellhub_ssh_handshakes_total"))
+}
+
+func TestJoinRecordsTheKeyExchangeAgreedWithTheDeviceOnTheSession(t *testing.T) {
+	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the handshake timeout matters to this test
+
+	authenticated := true
+	keyExchange := gossh.KeyExchangeMLKEM768X25519
+
+	serviceMock := servicemocks.NewMockService(t)
+	serviceMock.EXPECT().
+		UpdateSession(mock.Anything, tenantScope, models.UID("test-uid"), models.SessionUpdate{
+			Authenticated:     &authenticated,
+			DeviceKeyExchange: &keyExchange,
+		}).
+		Return(nil).
+		Once()
+
+	sess := newTestSession(serviceMock, dialertest.NewAgent(t))
+
+	require.NoError(t, sess.join(newStubContext(), grant{})) //nolint:exhaustruct // the agent stub accepts any login
 }

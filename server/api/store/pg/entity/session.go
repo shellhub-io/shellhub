@@ -15,22 +15,23 @@ import (
 type Session struct {
 	bun.BaseModel `bun:"table:sessions"`
 
-	ID            string    `bun:"id,pk"`
-	NamespaceID   string    `bun:"namespace_id"`
-	DeviceID      string    `bun:"device_id"`
-	Username      string    `bun:"username"`
-	UserID        string    `bun:"user_id,nullzero"`
-	APIKeyID      string    `bun:"api_key_id,nullzero"`
-	IPAddress     string    `bun:"ip_address"`
-	StartedAt     time.Time `bun:"started_at"`
-	SeenAt        time.Time `bun:"seen_at"`
-	Authenticated bool      `bun:"authenticated"`
-	Recorded      bool      `bun:"recorded"`
-	Web           bool      `bun:"web"`
-	Longitude     float64   `bun:"longitude"`
-	Latitude      float64   `bun:"latitude"`
-	CreatedAt     time.Time `bun:"created_at"`
-	UpdatedAt     time.Time `bun:"updated_at"`
+	ID                string    `bun:"id,pk"`
+	NamespaceID       string    `bun:"namespace_id"`
+	DeviceID          string    `bun:"device_id"`
+	Username          string    `bun:"username"`
+	UserID            string    `bun:"user_id,nullzero"`
+	APIKeyID          string    `bun:"api_key_id,nullzero"`
+	IPAddress         string    `bun:"ip_address"`
+	StartedAt         time.Time `bun:"started_at"`
+	SeenAt            time.Time `bun:"seen_at"`
+	Authenticated     bool      `bun:"authenticated"`
+	Recorded          bool      `bun:"recorded"`
+	Web               bool      `bun:"web"`
+	DeviceKeyExchange string    `bun:"device_key_exchange"`
+	Longitude         float64   `bun:"longitude"`
+	Latitude          float64   `bun:"latitude"`
+	CreatedAt         time.Time `bun:"created_at"`
+	UpdatedAt         time.Time `bun:"updated_at"`
 	// Active indicates if the session is currently active (computed from active_sessions table)
 	Active bool `bun:"active,scanonly"`
 	// EventTypes is a comma-separated list of unique event types
@@ -47,21 +48,22 @@ type Session struct {
 // SessionFromModel projects a session into its row form, stamping now as its update time.
 func SessionFromModel(model *models.Session, now time.Time) *Session {
 	session := &Session{
-		ID:            model.UID,
-		NamespaceID:   model.TenantID,
-		DeviceID:      string(model.DeviceUID),
-		Username:      model.Username,
-		UserID:        model.UserID,
-		APIKeyID:      model.APIKeyID,
-		IPAddress:     model.IPAddress,
-		StartedAt:     model.StartedAt,
-		SeenAt:        model.LastSeen,
-		Authenticated: model.Authenticated,
-		Recorded:      model.Recorded,
-		Web:           model.Web,
-		Longitude:     model.Position.Longitude,
-		Latitude:      model.Position.Latitude,
-		UpdatedAt:     now,
+		ID:                model.UID,
+		NamespaceID:       model.TenantID,
+		DeviceID:          string(model.DeviceUID),
+		Username:          model.Username,
+		UserID:            model.UserID,
+		APIKeyID:          model.APIKeyID,
+		IPAddress:         model.IPAddress,
+		StartedAt:         model.StartedAt,
+		SeenAt:            model.LastSeen,
+		Authenticated:     model.Authenticated,
+		Recorded:          model.Recorded,
+		Web:               model.Web,
+		DeviceKeyExchange: model.DeviceKeyExchange,
+		Longitude:         model.Position.Longitude,
+		Latitude:          model.Position.Latitude,
+		UpdatedAt:         now,
 	}
 
 	return session
@@ -70,20 +72,21 @@ func SessionFromModel(model *models.Session, now time.Time) *Session {
 // SessionToModel rebuilds a session from its row.
 func SessionToModel(entity *Session) *models.Session {
 	session := &models.Session{
-		UID:           strings.TrimSpace(entity.ID),
-		TenantID:      entity.NamespaceID,
-		DeviceUID:     models.UID(strings.TrimSpace(entity.DeviceID)),
-		Username:      entity.Username,
-		UserID:        entity.UserID,
-		APIKeyID:      entity.APIKeyID,
-		Principal:     models.PrincipalOf(entity.UserID, entity.APIKeyID),
-		IPAddress:     entity.IPAddress,
-		StartedAt:     entity.StartedAt,
-		LastSeen:      entity.SeenAt,
-		Active:        entity.Active,
-		Authenticated: entity.Authenticated,
-		Recorded:      entity.Recorded,
-		Web:           entity.Web,
+		UID:               strings.TrimSpace(entity.ID),
+		TenantID:          entity.NamespaceID,
+		DeviceUID:         models.UID(strings.TrimSpace(entity.DeviceID)),
+		Username:          entity.Username,
+		UserID:            entity.UserID,
+		APIKeyID:          entity.APIKeyID,
+		Principal:         models.PrincipalOf(entity.UserID, entity.APIKeyID),
+		IPAddress:         entity.IPAddress,
+		StartedAt:         entity.StartedAt,
+		LastSeen:          entity.SeenAt,
+		Active:            entity.Active,
+		Authenticated:     entity.Authenticated,
+		Recorded:          entity.Recorded,
+		Web:               entity.Web,
+		DeviceKeyExchange: entity.DeviceKeyExchange,
 		Position: models.SessionPosition{
 			Longitude: entity.Longitude,
 			Latitude:  entity.Latitude,

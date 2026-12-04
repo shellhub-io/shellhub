@@ -39,6 +39,8 @@ type Session struct {
 	Web           bool            `json:"web"`
 	Position      SessionPosition `json:"position"`
 	Events        SessionEvents   `json:"events"`
+
+	DeviceKeyExchange string `json:"-"`
 }
 
 // ActiveSession is the liveness half of a session, written on the keep-alive path. It is kept
@@ -52,8 +54,9 @@ type ActiveSession struct {
 // SessionUpdate is a partial update to a session: a nil field is left alone, which is why every
 // field is a pointer.
 type SessionUpdate struct {
-	Recorded      *bool `json:"recorded"`
-	Authenticated *bool `json:"authenticated"`
+	Recorded          *bool   `json:"recorded"`
+	Authenticated     *bool   `json:"authenticated"`
+	DeviceKeyExchange *string `json:"device_key_exchange,omitempty"`
 }
 
 // SessionEventType names the SSH request or channel an event came from. The values are the wire
