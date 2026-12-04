@@ -316,6 +316,24 @@ func ScopeOption(sc scope.Scope) store.QueryOption {
 	}
 }
 
+func (*queryOptions) WithAPIKeyType(keyType models.APIKeyType) store.QueryOption {
+	return func(ctx context.Context) error {
+		wrapper, ok := ctx.Value("query").(*queryWrapper)
+		if !ok {
+			return ErrQueryNotFound
+		}
+
+		col := "type"
+		if alias, ok := ctx.Value(CtxTableAlias).(string); ok && alias != "" {
+			col = alias + ".type"
+		}
+
+		wrapper.query = wrapper.query.Where(col+" = ?", string(keyType))
+
+		return nil
+	}
+}
+
 func (*queryOptions) WithDeviceStatus(status models.DeviceStatus) store.QueryOption {
 	return func(ctx context.Context) error {
 		wrapper, ok := ctx.Value("query").(*queryWrapper)

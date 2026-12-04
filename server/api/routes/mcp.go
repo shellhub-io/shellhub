@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -19,6 +20,8 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/identity"
 	pkgmiddleware "github.com/shellhub-io/shellhub/pkg/middleware"
+	"github.com/shellhub-io/shellhub/server/api/pkg/authctx"
+	"github.com/shellhub-io/shellhub/server/api/pkg/origin"
 	routesmiddleware "github.com/shellhub-io/shellhub/server/api/routes/middleware"
 	"github.com/sirupsen/logrus"
 )
@@ -28,6 +31,8 @@ type mcpCallerKey struct{}
 type mcpCaller struct {
 	tenantID string
 	apiKey   string
+	role     authorizer.Role
+	ip       string
 }
 
 const mcpSessionIdleTTL = 10 * time.Minute
@@ -48,8 +53,8 @@ const mcpBodyLimit = 64 << 10
 func SetupMCPRoutes(router *echo.Echo) {
 	streamable := newMCPHandler(router, mcpSessionIdleTTL, logrus.NewEntry(logrus.StandardLogger()))
 
-	router.Any("/mcp", echo.WrapHandler(streamable), routesmiddleware.RequiresAPIKey)
-	router.Any("/mcp/*", echo.WrapHandler(streamable), routesmiddleware.RequiresAPIKey)
+	router.Any(routesmiddleware.MCPPath, echo.WrapHandler(streamable), routesmiddleware.RequiresAPIKey)
+	router.Any(routesmiddleware.MCPPath+"/*", echo.WrapHandler(streamable), routesmiddleware.RequiresAPIKey)
 }
 
 func newMCPHandler(router http.Handler, idleTTL time.Duration, log *logrus.Entry, opts ...mcpserver.ServerOption) *mcpserver.StreamableHTTPServer {
@@ -61,7 +66,14 @@ func newMCPHandler(router http.Handler, idleTTL time.Duration, log *logrus.Entry
 			return ctx
 		}
 
-		return context.WithValue(ctx, mcpCallerKey{}, mcpCaller{tenantID: caller.TenantID, apiKey: caller.APIKey})
+		from, _ := origin.FromContext(r.Context())
+
+		return context.WithValue(ctx, mcpCallerKey{}, mcpCaller{
+			tenantID: caller.TenantID,
+			apiKey:   caller.APIKey,
+			role:     caller.Role,
+			ip:       from.IP,
+		})
 	}
 
 	return mcpserver.NewStreamableHTTPServer(s,
@@ -93,25 +105,42 @@ func (h warnAndAbove) WithGroup(name string) slog.Handler {
 }
 
 func buildMCPServer(router http.Handler, opts ...mcpserver.ServerOption) *mcpserver.MCPServer {
-	s := mcpserver.NewMCPServer("shellhub", "1.0.0",
-		append([]mcpserver.ServerOption{mcpserver.WithToolCapabilities(false)}, opts...)...,
-	)
+	tools := &mcpTools{gated: make(map[string]authorizer.Permission)}
+	addDeviceTools(tools, router)
+	addSessionTools(tools, router)
+	addNamespaceTools(tools, router)
 
-	addDeviceTools(s, router)
-	addSessionTools(s, router)
-	addNamespaceTools(s, router)
+	s := mcpserver.NewMCPServer("shellhub", "1.0.0",
+		append([]mcpserver.ServerOption{
+			mcpserver.WithToolCapabilities(false),
+			mcpserver.WithToolFilter(tools.forRole),
+		}, opts...)...,
+	)
+	s.AddTools(tools.registered...)
 
 	return s
 }
 
 func mcpAPICall(ctx context.Context, router http.Handler, method, target string, body io.Reader) *httptest.ResponseRecorder {
-	req := httptest.NewRequestWithContext(context.Background(), method, target, body)
+	replay, cancel := context.WithCancel(authctx.WithMCPReplay(context.Background()))
+	defer cancel()
+
+	stop := context.AfterFunc(ctx, cancel)
+	defer stop()
+
+	req := httptest.NewRequestWithContext(replay, method, target, body)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
 
-	if caller, ok := ctx.Value(mcpCallerKey{}).(mcpCaller); ok && caller.apiKey != "" {
-		req.Header.Set("X-API-Key", caller.apiKey)
+	if caller, ok := ctx.Value(mcpCallerKey{}).(mcpCaller); ok {
+		if caller.apiKey != "" {
+			req.Header.Set("X-API-Key", caller.apiKey)
+		}
+
+		if caller.ip != "" {
+			req.RemoteAddr = net.JoinHostPort(caller.ip, "0")
+		}
 	}
 
 	rec := httptest.NewRecorder()
@@ -190,8 +219,8 @@ func toJSON(v any) string {
 	return string(b)
 }
 
-func addDeviceTools(s *mcpserver.MCPServer, router http.Handler) {
-	s.AddTool(
+func addDeviceTools(t *mcpTools, router http.Handler) {
+	t.add(
 		mcp.NewTool("shellhub_list_devices",
 			mcp.WithDescription("List devices in the ShellHub namespace. Filter by status and paginate results."),
 			mcp.WithString("status", mcp.Description("Device status filter: accepted, pending, rejected, removed, unused.")),
@@ -214,7 +243,7 @@ func addDeviceTools(s *mcpserver.MCPServer, router http.Handler) {
 		},
 	)
 
-	s.AddTool(
+	t.add(
 		mcp.NewTool("shellhub_get_device",
 			mcp.WithDescription("Get details of a ShellHub device by its UID."),
 			mcp.WithString("uid", mcp.Required(), mcp.Description("Device UID.")),
@@ -228,7 +257,7 @@ func addDeviceTools(s *mcpserver.MCPServer, router http.Handler) {
 		},
 	)
 
-	s.AddTool(
+	t.addGated(authorizer.DeviceStatusUpdate,
 		mcp.NewTool("shellhub_update_device_status",
 			mcp.WithDescription("Accept or reject a device. status must be 'accepted' or 'rejected'."),
 			mcp.WithString("uid", mcp.Required(), mcp.Description("Device UID.")),
@@ -251,7 +280,7 @@ func addDeviceTools(s *mcpserver.MCPServer, router http.Handler) {
 		},
 	)
 
-	s.AddTool(
+	t.addGated(authorizer.DeviceRemove,
 		mcp.NewTool("shellhub_delete_device",
 			mcp.WithDescription("Permanently delete a ShellHub device. This action is irreversible."),
 			mcp.WithString("uid", mcp.Required(), mcp.Description("Device UID.")),
@@ -265,7 +294,7 @@ func addDeviceTools(s *mcpserver.MCPServer, router http.Handler) {
 		},
 	)
 
-	s.AddTool(
+	t.addGated(authorizer.DeviceUpdate,
 		mcp.NewTool("shellhub_rename_device",
 			mcp.WithDescription("Rename a ShellHub device."),
 			mcp.WithString("uid", mcp.Required(), mcp.Description("Device UID.")),
@@ -287,7 +316,7 @@ func addDeviceTools(s *mcpserver.MCPServer, router http.Handler) {
 		},
 	)
 
-	s.AddTool(
+	t.add(
 		mcp.NewTool("shellhub_get_stats",
 			mcp.WithDescription("Get ShellHub instance statistics: registered/online/pending/rejected devices and active sessions."),
 		),
@@ -299,8 +328,8 @@ func addDeviceTools(s *mcpserver.MCPServer, router http.Handler) {
 	)
 }
 
-func addSessionTools(s *mcpserver.MCPServer, router http.Handler) {
-	s.AddTool(
+func addSessionTools(t *mcpTools, router http.Handler) {
+	t.add(
 		mcp.NewTool("shellhub_list_sessions",
 			mcp.WithDescription("List SSH sessions in the namespace. Returns active and historical sessions."),
 			mcp.WithInteger("page", mcp.Description("Page number (1-based). Default: 1.")),
@@ -319,7 +348,7 @@ func addSessionTools(s *mcpserver.MCPServer, router http.Handler) {
 		},
 	)
 
-	s.AddTool(
+	t.add(
 		mcp.NewTool("shellhub_get_session",
 			mcp.WithDescription("Get details of a specific SSH session by its UID."),
 			mcp.WithString("uid", mcp.Required(), mcp.Description("Session UID.")),
@@ -334,8 +363,8 @@ func addSessionTools(s *mcpserver.MCPServer, router http.Handler) {
 	)
 }
 
-func addNamespaceTools(s *mcpserver.MCPServer, router http.Handler) {
-	s.AddTool(
+func addNamespaceTools(t *mcpTools, router http.Handler) {
+	t.add(
 		mcp.NewTool("shellhub_get_namespace",
 			mcp.WithDescription("Get details and settings of the caller's ShellHub namespace."),
 			mcp.WithString("tenant_id", mcp.Description("Namespace tenant ID (UUID). Defaults to the caller's own namespace; any other value is rejected.")),

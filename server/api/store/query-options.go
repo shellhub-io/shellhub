@@ -15,6 +15,10 @@ type QueryOption func(ctx context.Context) error
 // namespace an operation is bounded to is deliberately not here: it is a required scope.Scope
 // parameter of every namespace-bound operation, rather than something a caller may forget to pass.
 type QueryOptions interface {
+	// WithAPIKeyType restricts an API key query to keys of keyType. It reads the column through the
+	// query's table alias when one is set.
+	WithAPIKeyType(keyType models.APIKeyType) QueryOption
+
 	// WithDeviceStatus matches a device with the provided status
 	WithDeviceStatus(models.DeviceStatus) QueryOption
 

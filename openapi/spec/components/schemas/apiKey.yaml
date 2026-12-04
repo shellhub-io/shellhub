@@ -24,6 +24,16 @@ properties:
       The name of the API key. It is unique per namespace and is what the key's own routes
       address it by. It is mutable, so refer to the key by its id from anywhere else.
     example: dev
+  type:
+    type: string
+    description: |
+      What the key is for. An `mcp` key is accepted only on the MCP endpoint, so one copied out
+      of an AI client cannot reach the REST API. An `api` key works on both, which keeps MCP
+      clients connected with one before key types existed.
+    enum:
+      - api
+      - mcp
+    example: api
   expires_in:
     description: |
       Epoch time until expiration. It for unlimited keys.
@@ -45,6 +55,7 @@ required:
   - id
   - tenant_id
   - role
+  - type
   - name
   - expires_in
   - created_at

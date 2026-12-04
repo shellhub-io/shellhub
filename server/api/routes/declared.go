@@ -2,6 +2,7 @@ package routes
 
 import (
 	"github.com/labstack/echo/v5"
+	routesmiddleware "github.com/shellhub-io/shellhub/server/api/routes/middleware"
 	"github.com/shellhub-io/shellhub/server/api/routes/routetable"
 )
 
@@ -10,7 +11,7 @@ import (
 // [routetable.Mount] and are not included.
 func Declared() map[string]string {
 	return map[string]string{
-		routetable.Address(echo.RouteAny, "/mcp"):   "the MCP server replays each tool call against the table's own routes; RequiresAPIKey admits only an API key",
-		routetable.Address(echo.RouteAny, "/mcp/*"): "the MCP server replays each tool call against the table's own routes; RequiresAPIKey admits only an API key",
+		routetable.Address(echo.RouteAny, routesmiddleware.MCPPath):      "the MCP server replays each tool call against the table's own routes; RequiresAPIKey admits only an API key",
+		routetable.Address(echo.RouteAny, routesmiddleware.MCPPath+"/*"): "the MCP server replays each tool call against the table's own routes; RequiresAPIKey admits only an API key",
 	}
 }

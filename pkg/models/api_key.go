@@ -6,6 +6,22 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 )
 
+// APIKeyType is what an API key is for. An [APIKeyTypeMCP] key is refused anywhere but the MCP
+// endpoint. An [APIKeyTypeAPI] key works on both.
+type APIKeyType string
+
+const (
+	// APIKeyTypeAPI authenticates REST API and MCP requests. It is the default.
+	APIKeyTypeAPI APIKeyType = "api"
+	// APIKeyTypeMCP authenticates an MCP connection, and is accepted only there.
+	APIKeyTypeMCP APIKeyType = "mcp"
+)
+
+// String returns the type as the database stores it and the API reports it.
+func (t APIKeyType) String() string {
+	return string(t)
+}
+
 // APIKey is used to authenticate a request. It is similar to [UserAuthClaims] but only for
 // namespace information, which means that user-related routes are blocked for use with api keys.
 // The digest and the key itself are never returned to the end user; the "external"
@@ -27,6 +43,9 @@ type APIKey struct {
 	// Role defines the permissions of the API key. Creating or editing a key cannot set it above the role
 	// of whoever does it.
 	Role authorizer.Role `json:"role" validate:"required,oneof=administrator operator observer"`
+	// Type is what this key is for, and where it is accepted. The store writes [APIKeyTypeAPI] when
+	// it is empty.
+	Type APIKeyType `json:"type"`
 	// CreatedAt is the creation date of the API key.
 	CreatedAt time.Time `json:"created_at"`
 	// UpdatedAt is the last update date of the API key.

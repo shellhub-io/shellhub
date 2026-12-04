@@ -58,7 +58,7 @@ func TestAccessPolicyEvaluation(t *testing.T) {
 		require.Error(t, parked.result(t))
 		assert.Equal(t, accessDeniedReason, parked.denial())
 
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNotAMember), "user="+member.ID)
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNotAMember), "subject="+member.ID)
 
 		assert.Empty(t, identitiesHolding(t, compose, ssh.FingerprintSHA256(signer.PublicKey())),
 			"leaving the namespace takes the identity the approval enrolled with it")
@@ -85,7 +85,7 @@ func TestAccessPolicyEvaluation(t *testing.T) {
 
 		mark := compose.ServerLogMark(t)
 		requireRefusedAtAuth(t, compose, sshid, signer)
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "user="+member.ID)
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "subject="+member.ID)
 
 		grant(t, compose, &requests.AccessPolicyCreate{
 			Name:     "here",
@@ -112,7 +112,7 @@ func TestAccessPolicyEvaluation(t *testing.T) {
 
 		mark := compose.ServerLogMark(t)
 		requireRefusedAtAuth(t, compose, "operator@"+ShellHubNamespaceName+"."+device.Name, signer)
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "user="+member.ID, "username=operator")
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "subject="+member.ID, "username=operator")
 	})
 
 	t.Run("a tag-filtered policy grants only the devices carrying the tag", func(t *testing.T) {
@@ -129,7 +129,7 @@ func TestAccessPolicyEvaluation(t *testing.T) {
 
 		mark := compose.ServerLogMark(t)
 		requireRefusedAtAuth(t, compose, sshid, signer)
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "user="+member.ID)
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "subject="+member.ID)
 
 		tagDevice(t, compose, device.UID, "production")
 
@@ -148,7 +148,7 @@ func TestAccessPolicyEvaluation(t *testing.T) {
 
 		mark := compose.ServerLogMark(t)
 		requireRefusedAtAuth(t, compose, sshid, signer)
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "user="+member.ID)
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "subject="+member.ID)
 
 		grant(t, compose, &requests.AccessPolicyCreate{
 			Name:    "operators",
@@ -178,7 +178,7 @@ func TestAccessPolicyEvaluation(t *testing.T) {
 
 		mark := compose.ServerLogMark(t)
 		requireRefusedAtAuth(t, compose, sshid, signer)
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonRoleCannotConnect), "user="+member.ID)
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonRoleCannotConnect), "subject="+member.ID)
 
 		assert.False(t, accessPolicy(t, compose, personal.ID).SubjectMatches,
 			"a policy naming only an observer can never grant, and should say so")
@@ -223,7 +223,7 @@ func TestAccessPolicyEvaluation(t *testing.T) {
 
 		mark := compose.ServerLogMark(t)
 		requireRefusedAtAuth(t, compose, sshid, keySigner)
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "user="+key.ID)
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "subject="+key.ID)
 
 		grant(t, compose, &requests.AccessPolicyCreate{
 			Name:    "automation",

@@ -305,6 +305,59 @@ func (_c *MockQueryOptions_WithAPIKeyID_Call) RunAndReturn(run func(apiKeyID str
 	return _c
 }
 
+// WithAPIKeyType provides a mock function for the type MockQueryOptions
+func (_mock *MockQueryOptions) WithAPIKeyType(keyType models.APIKeyType) store.QueryOption {
+	ret := _mock.Called(keyType)
+
+	if len(ret) == 0 {
+		panic("no return value specified for WithAPIKeyType")
+	}
+
+	var r0 store.QueryOption
+	if returnFunc, ok := ret.Get(0).(func(models.APIKeyType) store.QueryOption); ok {
+		r0 = returnFunc(keyType)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(store.QueryOption)
+		}
+	}
+	return r0
+}
+
+// MockQueryOptions_WithAPIKeyType_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'WithAPIKeyType'
+type MockQueryOptions_WithAPIKeyType_Call struct {
+	*mock.Call
+}
+
+// WithAPIKeyType is a helper method to define mock.On call
+//   - keyType models.APIKeyType
+func (_e *MockQueryOptions_Expecter) WithAPIKeyType(keyType any) *MockQueryOptions_WithAPIKeyType_Call {
+	return &MockQueryOptions_WithAPIKeyType_Call{Call: _e.mock.On("WithAPIKeyType", keyType)}
+}
+
+func (_c *MockQueryOptions_WithAPIKeyType_Call) Run(run func(keyType models.APIKeyType)) *MockQueryOptions_WithAPIKeyType_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 models.APIKeyType
+		if args[0] != nil {
+			arg0 = args[0].(models.APIKeyType)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockQueryOptions_WithAPIKeyType_Call) Return(queryOption store.QueryOption) *MockQueryOptions_WithAPIKeyType_Call {
+	_c.Call.Return(queryOption)
+	return _c
+}
+
+func (_c *MockQueryOptions_WithAPIKeyType_Call) RunAndReturn(run func(keyType models.APIKeyType) store.QueryOption) *MockQueryOptions_WithAPIKeyType_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // WithDeviceStatus provides a mock function for the type MockQueryOptions
 func (_mock *MockQueryOptions) WithDeviceStatus(deviceStatus models.DeviceStatus) store.QueryOption {
 	ret := _mock.Called(deviceStatus)

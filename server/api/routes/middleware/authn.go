@@ -135,6 +135,20 @@ func (a *Authenticator) Middleware(next echo.HandlerFunc) echo.HandlerFunc {
 
 const adminAPIPrefix = "/admin/api"
 
+// MCPPath is where the MCP endpoint is mounted, with every path below it; an
+// [models.APIKeyTypeMCP] key authenticates only there and in the MCP server's in-process replays.
+const MCPPath = "/mcp"
+
+func apiKeyServesSurface(apiKey *models.APIKey, c *echo.Context) bool {
+	if apiKey.Type != models.APIKeyTypeMCP {
+		return true
+	}
+
+	return c.Path() == MCPPath ||
+		strings.HasPrefix(c.Path(), MCPPath+"/") ||
+		authctx.IsMCPReplay(c.Request().Context())
+}
+
 // Resolve turns the request's credential into an identity. It returns a nil identity and a nil
 // error when the request carries no credential, or one the server checked and refused. It returns a
 // non-nil error, and no identity, when a credential was presented and the server could not check
@@ -161,6 +175,13 @@ func (a *Authenticator) Resolve(c *echo.Context) (*identity.Identity, error) {
 		apiKey, err := a.service.AuthAPIKey(c.Request().Context(), key)
 		if err != nil {
 			return nil, refuseOrFail(err, log.Fields{}, "the API key")
+		}
+
+		if !apiKeyServesSurface(apiKey, c) {
+			log.WithFields(log.Fields{"type": apiKey.Type, "path": c.Path()}).
+				Warn("refused an API key on a surface it was not minted for")
+
+			return nil, nil
 		}
 
 		return &identity.Identity{

@@ -66,6 +66,17 @@ get:
         default: expires_in
       required: false
       in: query
+    - name: type
+      description: |
+        Filter the listing to keys minted for one surface. Omit to list every key.
+      schema:
+        type: string
+        enum:
+          - api
+          - mcp
+        example: mcp
+      required: false
+      in: query
   responses:
     '200':
       description: Success.

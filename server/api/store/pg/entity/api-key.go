@@ -20,19 +20,27 @@ type APIKey struct {
 	NamespaceID string    `bun:"namespace_id,pk"`
 	Name        string    `bun:"name"`
 	Role        string    `bun:"role"`
+	Type        string    `bun:"type"`
 	CreatedAt   time.Time `bun:"created_at"`
 	UpdatedAt   time.Time `bun:"updated_at"`
 	ExpiresIn   int64     `bun:"expires_in,nullzero"`
 }
 
-// APIKeyFromModel projects an API key into its row form.
+// APIKeyFromModel projects an API key into its row form. A model carrying no type is stored as
+// [models.APIKeyTypeAPI].
 func APIKeyFromModel(model *models.APIKey) *APIKey {
+	keyType := model.Type
+	if keyType == "" {
+		keyType = models.APIKeyTypeAPI
+	}
+
 	return &APIKey{
 		ID:          model.ID,
 		Name:        model.Name,
 		NamespaceID: model.TenantID,
 		KeyDigest:   model.Digest,
 		Role:        model.Role.String(),
+		Type:        keyType.String(),
 		CreatedAt:   model.CreatedAt,
 		UpdatedAt:   model.UpdatedAt,
 		ExpiresIn:   model.ExpiresIn,
@@ -47,6 +55,7 @@ func APIKeyToModel(entity *APIKey) *models.APIKey {
 		Name:      entity.Name,
 		TenantID:  entity.NamespaceID,
 		Role:      authorizer.Role(entity.Role),
+		Type:      models.APIKeyType(entity.Type),
 		CreatedAt: entity.CreatedAt,
 		UpdatedAt: entity.UpdatedAt,
 		ExpiresIn: entity.ExpiresIn,

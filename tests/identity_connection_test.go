@@ -159,7 +159,7 @@ func TestSSHIdentityConnection(t *testing.T) {
 
 		requireRefusedAtAuth(t, compose, sshid, memberSigner)
 
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "user="+member.ID)
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "subject="+member.ID)
 
 		identity := identityByFingerprint(t, compose, ssh.FingerprintSHA256(memberSigner.PublicKey()))
 		assert.Equal(t, member.ID, identity.PrincipalID)

@@ -420,6 +420,66 @@ func TestCreateAPIKey(t *testing.T) {
 				err: nil,
 			},
 		},
+		{
+			description: "mints an MCP key with the type the request names",
+			req: &requests.CreateAPIKey{
+				TenantID:  "00000000-0000-4000-0000-000000000000",
+				Role:      "operator",
+				Name:      "claude",
+				ExpiresAt: -1,
+				Type:      models.APIKeyTypeMCP,
+			},
+			requiredMocks: func(ctx context.Context) {
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
+					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000"}, nil).
+					Once()
+				uuid.Fix(t, "cdfd3cb0-c44e-4e54-b931-6d57713ad159")
+
+				keySum := sha256.Sum256([]byte("cdfd3cb0-c44e-4e54-b931-6d57713ad159"))
+				hashedKey := hex.EncodeToString(keySum[:])
+
+				storeMock.
+					On("APIKeyConflicts", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), &models.APIKeyConflicts{Digest: hashedKey, Name: "claude"}).
+					Return([]string{}, false, nil).
+					Once()
+				storeMock.
+					On("APIKeyCreate", ctx, &models.APIKey{
+						Digest:    hashedKey,
+						Name:      "claude",
+						TenantID:  "00000000-0000-4000-0000-000000000000",
+						Role:      "operator",
+						Type:      models.APIKeyTypeMCP,
+						ExpiresIn: -1,
+					}).
+					Return(hashedKey, nil).
+					Once()
+				storeMock.
+					On("APIKeyResolve", ctx, mock.Anything, store.APIKeyDigestResolver, hashedKey).
+					Return(&models.APIKey{
+						ID:        surrogateID,
+						Digest:    hashedKey,
+						Name:      "claude",
+						TenantID:  "00000000-0000-4000-0000-000000000000",
+						Role:      "operator",
+						Type:      models.APIKeyTypeMCP,
+						ExpiresIn: -1,
+					}, nil).
+					Once()
+			},
+			expected: Expected{
+				res: &responses.CreateAPIKey{
+					ID:        surrogateID,
+					Key:       "cdfd3cb0-c44e-4e54-b931-6d57713ad159",
+					Name:      "claude",
+					TenantID:  "00000000-0000-4000-0000-000000000000",
+					Role:      "operator",
+					Type:      models.APIKeyTypeMCP,
+					ExpiresIn: -1,
+				},
+				err: nil,
+			},
+		},
 	}
 
 	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
@@ -483,6 +543,38 @@ func TestListAPIKey(t *testing.T) {
 				apiKeys: nil,
 				count:   0,
 				err:     errors.New("error"),
+			},
+		},
+		{
+			description: "lists only the keys of the type the request names",
+			req: &requests.ListAPIKey{
+				TenantID: "00000000-0000-4000-0000-000000000000",
+				Type:     models.APIKeyTypeMCP,
+				Page:     1, PerPage: 10,
+				By: "created_at", Order: query.OrderAsc,
+			},
+			requiredMocks: func(ctx context.Context) {
+				queryOptionsMock.
+					On("Sort", &query.Sorter{By: "created_at", Order: query.OrderAsc, Tiebreak: "key_digest"}).
+					Return(nil).
+					Once()
+				queryOptionsMock.
+					On("Paginate", &query.Paginator{Page: 1, PerPage: 10}).
+					Return(nil).
+					Once()
+				queryOptionsMock.
+					On("WithAPIKeyType", models.APIKeyTypeMCP).
+					Return(nil).
+					Once()
+				storeMock.
+					On("APIKeyList", ctx, mock.Anything, mock.AnythingOfType("[]store.QueryOption")).
+					Return([]models.APIKey{{Name: "claude", Role: "operator", Type: models.APIKeyTypeMCP}}, int64(1), nil).
+					Once()
+			},
+			expected: Expected{
+				apiKeys: []models.APIKey{{Name: "claude", Role: "operator", Type: models.APIKeyTypeMCP}},
+				count:   1,
+				err:     nil,
 			},
 		},
 		{

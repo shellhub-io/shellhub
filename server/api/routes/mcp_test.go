@@ -174,6 +174,27 @@ func TestMCPListDevices(t *testing.T) {
 	mock.AssertExpectations(t)
 }
 
+func TestMCPServesAToolCallMadeWithAnMCPKey(t *testing.T) {
+	const mcpKey = "mcp-typed-api-key"
+
+	service := mocks.NewMockService(t)
+	service.On("AuthAPIKey", gomock.Anything, mcpKey).
+		Return(&models.APIKey{TenantID: mcpCallerTenant, Role: authorizer.RoleObserver, Type: models.APIKeyTypeMCP}, nil).
+		Maybe()
+	service.
+		On("ListDevices", gomock.Anything, gomock.Anything, gomock.Anything).
+		Return([]models.Device{{UID: "uid1"}}, int64(1), nil).
+		Once()
+
+	router := newTestRouter(t, service, WithAuthentication(routesmiddleware.NewAuthenticator(service)))
+
+	rec := mcpCallAs(t, router, http.Header{"X-API-Key": []string{mcpKey}}, mcpToolCall("shellhub_list_devices", `{}`))
+
+	text, isErr := mcpToolResult(t, rec)
+	assert.False(t, isErr, text)
+	assert.Contains(t, text, "uid1")
+}
+
 func TestMCPServesAnAPIKeyCaller(t *testing.T) {
 	credentials := map[string]http.Header{
 		"an API key alone": {"X-API-Key": []string{"mcp-api-key"}},
@@ -301,10 +322,16 @@ func TestMCPUpdateDeviceStatusForbidden(t *testing.T) {
 
 	rec := mcpCall(t, mock, mcpCallerTenant, authorizer.RoleObserver,
 		mcpToolCall("shellhub_update_device_status", `{"uid":"uid1","status":"accepted"}`))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
-	text, isErr := mcpToolResult(t, rec)
-	assert.True(t, isErr)
-	assert.Contains(t, text, "forbidden")
+	var env struct {
+		Error *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &env), rec.Body.String())
+	require.NotNil(t, env.Error, "a tool the observer is not offered cannot be called either")
+	assert.Contains(t, env.Error.Message, "not found")
 	mock.AssertNotCalled(t, "UpdateDeviceStatus", gomock.Anything, gomock.Anything)
 }
 

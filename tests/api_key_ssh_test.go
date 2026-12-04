@@ -32,7 +32,7 @@ func TestAPIKeySSHAccess(t *testing.T) {
 
 		mark := compose.ServerLogMark(t)
 		requireRefusedAtAuth(t, compose, sshid, signer)
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "user="+key.ID)
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "subject="+key.ID)
 	})
 
 	t.Run("a deny policy naming the key beats the allow that names it", func(t *testing.T) {
@@ -57,7 +57,7 @@ func TestAPIKeySSHAccess(t *testing.T) {
 
 		mark := compose.ServerLogMark(t)
 		requireRefusedAtAuth(t, compose, sshid, signer)
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonDeniedByPolicy), "user="+key.ID)
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonDeniedByPolicy), "subject="+key.ID)
 	})
 
 	t.Run("a key's identity is accepted until its expiry and refused after", func(t *testing.T) {

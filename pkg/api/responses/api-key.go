@@ -12,14 +12,15 @@ import (
 // identifier, which every other route returns too and which an access policy and an SSH identity
 // point at.
 type CreateAPIKey struct {
-	ID        string          `json:"id"`
-	Key       string          `json:"key"`
-	Name      string          `json:"name"`
-	TenantID  string          `json:"tenant_id"`
-	Role      authorizer.Role `json:"role" validate:"required,oneof=administrator operator observer"`
-	CreatedAt time.Time       `json:"created_at"`
-	UpdatedAt time.Time       `json:"updated_at"`
-	ExpiresIn int64           `json:"expires_in"`
+	ID        string            `json:"id"`
+	Key       string            `json:"key"`
+	Name      string            `json:"name"`
+	TenantID  string            `json:"tenant_id"`
+	Role      authorizer.Role   `json:"role" validate:"required,oneof=administrator operator observer"`
+	Type      models.APIKeyType `json:"type"`
+	CreatedAt time.Time         `json:"created_at"`
+	UpdatedAt time.Time         `json:"updated_at"`
+	ExpiresIn int64             `json:"expires_in"`
 }
 
 // CreateAPIKeyFromModel projects the stored key onto the response, which is where the model's
@@ -33,6 +34,7 @@ func CreateAPIKeyFromModel(m *models.APIKey, plaintext string) *CreateAPIKey {
 		Name:      m.Name,
 		TenantID:  m.TenantID,
 		Role:      m.Role,
+		Type:      m.Type,
 		CreatedAt: m.CreatedAt,
 		UpdatedAt: m.UpdatedAt,
 		ExpiresIn: m.ExpiresIn,
