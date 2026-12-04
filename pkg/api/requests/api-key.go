@@ -3,6 +3,7 @@ package requests
 import (
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/query"
+	"github.com/shellhub-io/shellhub/pkg/models"
 )
 
 // CreateAPIKey is the request to mint an API key. TenantID and Role come from the caller's
@@ -15,11 +16,16 @@ type CreateAPIKey struct {
 	Name      string          `json:"name" validate:"required,api-key_name"`
 	ExpiresAt int             `json:"expires_at" validate:"required,api-key_expires-at"`
 	OptRole   authorizer.Role `json:"role" validate:"omitempty,member_role"`
+	// Type is where the key is accepted: mcp only on the MCP endpoint; api, the default when
+	// empty, on both the REST API and MCP.
+	Type models.APIKeyType `json:"type" validate:"omitempty,oneof=api mcp"`
 }
 
 // ListAPIKey is the request to page through a namespace's API keys.
 type ListAPIKey struct {
 	TenantID string `identity:"tenant" json:"-"`
+	// Type filters the listing to one surface. Empty lists every key.
+	Type models.APIKeyType `query:"type" json:"-" validate:"omitempty,oneof=api mcp"`
 	query.Paginator
 	query.Sorter
 }

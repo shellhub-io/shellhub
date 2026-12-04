@@ -497,6 +497,13 @@ func WithAPIKeyRole(role string) APIKeyOption {
 	}
 }
 
+// WithAPIKeyType sets the surface the key authenticates on.
+func WithAPIKeyType(keyType models.APIKeyType) APIKeyOption {
+	return func(key *models.APIKey) {
+		key.Type = keyType
+	}
+}
+
 // CreateAPIKey creates an API key with default or customized values
 // Returns the generated API key digest (SHA256 hash)
 // If the tenant is not provided via options, a namespace will be created

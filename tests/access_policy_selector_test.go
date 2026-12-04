@@ -47,7 +47,7 @@ func TestAccessPolicySelectorTags(t *testing.T) {
 
 		mark := compose.ServerLogMark(t)
 		requireRefusedAtAuth(t, compose, sshid, signer)
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "user="+member.ID)
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonNoGrant), "subject="+member.ID)
 	})
 
 	t.Run("an operator does not detach a tag a deny policy selects by", func(t *testing.T) {
@@ -81,7 +81,7 @@ func TestAccessPolicySelectorTags(t *testing.T) {
 
 		mark := compose.ServerLogMark(t)
 		requireRefusedAtAuth(t, compose, sshid, signer)
-		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonDeniedByPolicy), "user="+member.ID)
+		compose.AwaitServerLogLine(t, mark, "reason="+string(models.ReasonDeniedByPolicy), "subject="+member.ID)
 	})
 
 	t.Run("an operator attaches and detaches a tag no rule selects by", func(t *testing.T) {

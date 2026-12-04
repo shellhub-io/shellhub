@@ -195,8 +195,9 @@ func (s *Session) authorize(ctx context.Context, principal models.Principal) (*m
 	}
 
 	logger := log.WithFields(s.LogFields()).WithFields(log.Fields{
-		"tenant": s.Namespace.TenantID,
-		"user":   principal.ID,
+		"tenant":         s.Namespace.TenantID,
+		"subject":        principal.ID,
+		"principal_kind": principal.Kind,
 	})
 
 	switch {

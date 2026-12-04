@@ -29,21 +29,24 @@ var APIKeySortFields = query.NewFieldSet(
 // APIKeyService manages the keys that authenticate a namespace rather than a person. A key's
 // plaintext is returned once, at creation, and only its hash is kept.
 type APIKeyService interface {
-	// CreateAPIKey creates a new API key for the specified namespace. The key's plaintext is a UUID the
-	// server generates. The optional req.OptRole must be one the user has authority over, which never
-	// includes owner, or it returns ErrRoleForbidden; left out, the key takes the user's role, lowered to
-	// administrator for an owner. Only the plaintext's SHA256 digest is stored, and the response is the
-	// only time the plaintext is readable. It returns ErrForbidden for an empty tenant;
-	// ErrNamespaceNotFound when the namespace cannot be resolved, whatever the store's error;
-	// ErrBadRequest for an expiry other than 30, 60, 90 or 365 days or -1; ErrAPIKeyDuplicated when the
-	// conflict check finds the name or digest taken, and naming the name when a parallel request takes
-	// it before the insert; and the store's error when the conflict check, the insert or the read back
-	// fails. A ctx cancelled or past its deadline fails the step it reaches with that step's error.
+	// CreateAPIKey creates a new API key for the specified namespace. The key's plaintext is a UUID
+	// the server generates. The optional req.OptRole must be one the user has authority over, which
+	// never includes owner, or it returns ErrRoleForbidden; left out, the key takes the user's role,
+	// lowered to administrator for an owner. req.Type decides where the key authenticates: an mcp key
+	// only on the MCP endpoint, an api key everywhere; left empty, it is stored as api. Only the
+	// plaintext's SHA256 digest is stored, and the response is the only time the plaintext is
+	// readable. It returns ErrForbidden for an empty tenant; ErrNamespaceNotFound when the namespace
+	// cannot be resolved, whatever the store's error; ErrBadRequest for an expiry other than 30, 60,
+	// 90 or 365 days or -1; ErrAPIKeyDuplicated when the conflict check finds the name or digest
+	// taken, and naming the name when a parallel request takes it before the insert; and the store's
+	// error when the conflict check, the insert or the read back fails. A ctx cancelled or past its
+	// deadline fails the step it reaches with that step's error.
 	CreateAPIKey(ctx context.Context, req *requests.CreateAPIKey) (res *responses.CreateAPIKey, err error)
 
-	// ListAPIKeys retrieves a list of API keys within the specified tenant ID, each with the role it authenticates
-	// with, so a key stored as owner is listed as administrator. It returns the list of API keys, the total count of
-	// documents in the database, and an error, if any.
+	// ListAPIKeys retrieves a page of the API keys within the specified tenant ID, each with the role it
+	// authenticates with, so a key stored as owner is listed as administrator. When req.Type is set, only keys of
+	// that type are listed and counted. It returns ErrForbidden for an empty tenant, and the store's error
+	// otherwise, a ctx cancelled or past its deadline included.
 	ListAPIKeys(ctx context.Context, req *requests.ListAPIKey) (apiKeys []models.APIKey, count int64, err error)
 
 	// UpdateAPIKey updates an API key with the provided tenant ID and name, dropping the key's cached
@@ -118,6 +121,7 @@ func (s *service) CreateAPIKey(ctx context.Context, req *requests.CreateAPIKey) 
 		Name:      req.Name,
 		TenantID:  req.TenantID,
 		Role:      req.Role,
+		Type:      req.Type,
 		ExpiresIn: expiresIn,
 	}
 
@@ -145,12 +149,16 @@ func (s *service) ListAPIKeys(ctx context.Context, req *requests.ListAPIKey) ([]
 		return nil, 0, err
 	}
 
-	apiKeys, count, err := s.store.APIKeyList(
-		ctx,
-		sc,
+	opts := []store.QueryOption{
 		s.store.Options().Sort(&req.Sorter),
 		s.store.Options().Paginate(&req.Paginator),
-	)
+	}
+
+	if req.Type != "" {
+		opts = append(opts, s.store.Options().WithAPIKeyType(req.Type))
+	}
+
+	apiKeys, count, err := s.store.APIKeyList(ctx, sc, opts...)
 	if err != nil {
 		return nil, 0, err
 	}

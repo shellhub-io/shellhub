@@ -251,6 +251,39 @@ func (s *Suite) TestAPIKeyList(t *testing.T) {
 		assert.Equal(t, int64(2), count)
 		assert.Len(t, apiKeys, 1) // Page 1 with perPage=1 returns 1 item
 	})
+
+	t.Run("lists only the keys of the type asked for", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		tenantID := s.CreateNamespace(t)
+		s.CreateAPIKey(t, WithAPIKeyName("rest"), WithAPIKeyTenant(tenantID))
+		s.CreateAPIKey(t, WithAPIKeyName("claude"), WithAPIKeyTenant(tenantID), WithAPIKeyType(models.APIKeyTypeMCP))
+
+		apiKeys, count, err := st.APIKeyList(ctx, scope.MustBounded(tenantID),
+			st.Options().Sort(&query.Sorter{By: "expires_in", Order: query.OrderAsc}),
+			st.Options().Paginate(&query.Paginator{Page: 1, PerPage: 10}),
+			st.Options().WithAPIKeyType(models.APIKeyTypeMCP))
+		require.NoError(t, err)
+		assert.Equal(t, int64(1), count)
+		require.Len(t, apiKeys, 1)
+		assert.Equal(t, "claude", apiKeys[0].Name)
+		assert.Equal(t, models.APIKeyTypeMCP, apiKeys[0].Type)
+	})
+
+	t.Run("lists a key created with no type among the api keys", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		tenantID := s.CreateNamespace(t)
+		s.CreateAPIKey(t, WithAPIKeyName("untyped"), WithAPIKeyTenant(tenantID))
+
+		apiKeys, _, err := st.APIKeyList(ctx, scope.MustBounded(tenantID),
+			st.Options().Sort(&query.Sorter{By: "expires_in", Order: query.OrderAsc}),
+			st.Options().Paginate(&query.Paginator{Page: 1, PerPage: 10}),
+			st.Options().WithAPIKeyType(models.APIKeyTypeAPI))
+		require.NoError(t, err)
+		require.Len(t, apiKeys, 1)
+		assert.Equal(t, models.APIKeyTypeAPI, apiKeys[0].Type)
+	})
 }
 
 // TestAPIKeyUpdate covers the partial API key update: it writes the fields a change sets and leaves

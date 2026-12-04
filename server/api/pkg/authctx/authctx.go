@@ -76,3 +76,19 @@ func NamespaceDeviceLimit(ctx context.Context, tenantID string) (models.Namespac
 
 	return held.limit, true
 }
+
+const mcpReplayKey ctxKey = "mcp-replay"
+
+// WithMCPReplay returns ctx marked as a request the MCP server replays in-process on behalf of a
+// tool call, read back by [IsMCPReplay] so the authenticator lets an [models.APIKeyTypeMCP] key
+// through. Only in-process code calls it; nothing the request carries marks a context.
+func WithMCPReplay(ctx context.Context) context.Context {
+	return context.WithValue(ctx, mcpReplayKey, true)
+}
+
+// IsMCPReplay reports whether ctx was marked by [WithMCPReplay].
+func IsMCPReplay(ctx context.Context) bool {
+	replay, _ := ctx.Value(mcpReplayKey).(bool)
+
+	return replay
+}

@@ -27,6 +27,17 @@ properties:
       it is never `owner`. Leave it blank to use the user's role, or
       `administrator` for an owner.
     example: administrator
+  type:
+    type: string
+    description: |
+      What the key is for. An `mcp` key is accepted only on the MCP endpoint, so one copied out
+      of an AI client cannot reach the REST API. An `api` key works on both. Leave it blank for
+      `api`.
+    enum:
+      - api
+      - mcp
+    default: api
+    example: mcp
 required:
   - name
   - expires_at
