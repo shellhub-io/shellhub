@@ -275,21 +275,32 @@ func fromComparison(column string, value any, tableAlias, operator string) (stri
 	case time.Time:
 		return condition, []any{qualifyColumn(column, tableAlias), v}, nil
 	case string:
-		var num any
-		var err error
-
-		num, err = strconv.Atoi(v)
+		parsed, err := parseComparableString(v)
 		if err != nil {
-			num, err = strconv.ParseFloat(v, 64)
-			if err != nil {
-				return "", nil, err
-			}
+			return "", nil, err
 		}
 
-		return condition, []any{qualifyColumn(column, tableAlias), num}, nil
+		return condition, []any{qualifyColumn(column, tableAlias), parsed}, nil
 	default:
 		return "", nil, ErrUnsupportedNumericType
 	}
+}
+
+func parseComparableString(v string) (any, error) {
+	if integer, err := strconv.Atoi(v); err == nil {
+		return integer, nil
+	}
+
+	decimal, err := strconv.ParseFloat(v, 64)
+	if err == nil {
+		return decimal, nil
+	}
+
+	if at, timeErr := time.Parse(time.RFC3339, v); timeErr == nil {
+		return at, nil
+	}
+
+	return nil, err
 }
 
 func fromNe(column string, value any, tableAlias string) (string, []any) {

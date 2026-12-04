@@ -24,6 +24,7 @@ func TestParseFilterProperty_Comparison(t *testing.T) {
 		{name: "timestamp", value: at, want: at},
 		{name: "integer string", value: "2", want: 2},
 		{name: "decimal string", value: "1.5", want: float64(1.5)},
+		{name: "RFC 3339 string", value: "2026-01-01T00:00:00Z", want: at},
 	}
 	rejected := []struct {
 		name    string
