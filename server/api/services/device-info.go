@@ -11,10 +11,11 @@ func deviceInfoFromRequest(info *requests.DeviceInfo) *models.DeviceInfo {
 	}
 
 	return &models.DeviceInfo{
-		ID:         info.ID,
-		PrettyName: info.PrettyName,
-		Version:    info.Version,
-		Arch:       info.Arch,
-		Platform:   info.Platform,
+		ID:             info.ID,
+		PrettyName:     info.PrettyName,
+		Version:        info.Version,
+		Arch:           info.Arch,
+		Platform:       info.Platform,
+		TunnelTLSGroup: info.TunnelTLSGroup,
 	}
 }
