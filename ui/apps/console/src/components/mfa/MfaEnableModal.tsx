@@ -27,11 +27,17 @@ interface MfaEnableModalProps {
 
 type Step = 1 | 2 | 3 | 4;
 
+const STALE_SIGN_IN =
+  "Sign in again through your identity provider, then set up MFA within ten minutes.";
+
 /**
  * Sets MFA up: the secret, the QR code, a verifying code, and the recovery codes. The recovery
  * codes are shown once, at the end, and the flow must not be completable without passing them.
  * Where the instance holds a new recovery email until its owner opens the link mailed to it
- * (Cloud), the flow waits on step 1 until the account carries the new address.
+ * (Cloud), the flow waits on step 1 until the account carries the new address. An account created
+ * through an identity provider has no password to confirm the recovery email with: its recent
+ * sign-in stands in for it, so the flow asks for none and, once that sign-in is too old, says to
+ * sign in again.
  */
 export default function MfaEnableModal({
   open,
@@ -42,6 +48,7 @@ export default function MfaEnableModal({
   const [step, setStep] = useState<Step>(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const passwordless = useAuthStore((s) => s.origin) === "external";
 
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -78,7 +85,7 @@ export default function MfaEnableModal({
       await updateUser({
         body: {
           recovery_email: recoveryEmail,
-          current_password: currentPassword,
+          ...(passwordless ? {} : { current_password: currentPassword }),
         },
         throwOnError: true,
       });
@@ -94,7 +101,9 @@ export default function MfaEnableModal({
         status === 409
           ? "Email already in use"
           : status === 403
-            ? "Current password is incorrect."
+            ? passwordless
+              ? STALE_SIGN_IN
+              : "Current password is incorrect."
             : "Failed to save recovery email",
       );
     } finally {
@@ -165,8 +174,12 @@ export default function MfaEnableModal({
         throwOnError: true,
       });
       setStep(4);
-    } catch {
-      setError("Invalid verification code");
+    } catch (err) {
+      setError(
+        passwordless && isSdkError(err) && err.status === 403
+          ? STALE_SIGN_IN
+          : "Invalid verification code",
+      );
       otp.reset();
     } finally {
       setLoading(false);
@@ -201,7 +214,11 @@ export default function MfaEnableModal({
       onClose={onClose}
       icon={<ShieldCheckIcon />}
       title="Enable MFA"
-      description="Sign in with a code from your authenticator app on top of your password."
+      description={
+        passwordless
+          ? "Confirm it is you with a code from your authenticator app when ShellHub asks you to re-authenticate."
+          : "Sign in with a code from your authenticator app on top of your password."
+      }
       footer={
         step === 1 ? (
           <>
@@ -218,7 +235,9 @@ export default function MfaEnableModal({
             ) : showRecoveryEmailInput ? (
               <Button
                 onClick={() => void handleSaveRecoveryEmail()}
-                disabled={!recoveryEmail.trim() || !currentPassword}
+                disabled={
+                  !recoveryEmail.trim() || (!passwordless && !currentPassword)
+                }
                 loading={loading}
               >
                 Save & Continue
@@ -315,16 +334,18 @@ export default function MfaEnableModal({
                 <p className="text-2xs text-text-muted mt-1.5">
                   Must be different from your main email address
                 </p>
-                <div className="mt-4">
-                  <PasswordField
-                    id="enable-mfa-current-password"
-                    label="Current Password"
-                    autoComplete="current-password"
-                    value={currentPassword}
-                    onChange={setCurrentPassword}
-                    hint="Required to change the recovery email."
-                  />
-                </div>
+                {!passwordless && (
+                  <div className="mt-4">
+                    <PasswordField
+                      id="enable-mfa-current-password"
+                      label="Current Password"
+                      autoComplete="current-password"
+                      value={currentPassword}
+                      onChange={setCurrentPassword}
+                      hint="Required to change the recovery email."
+                    />
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-3">

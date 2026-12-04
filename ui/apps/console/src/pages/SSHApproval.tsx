@@ -4,6 +4,7 @@ import {
   useNavigate,
   useLocation,
   Navigate,
+  Link,
 } from "react-router-dom";
 import {
   KeyIcon,
@@ -412,6 +413,7 @@ function ReauthFactor({
   const mfaEnabled = useAuthStore((s) => s.mfaEnabled);
   const origin = useAuthStore((s) => s.origin);
   const isSso = origin === "saml";
+  const needsMfa = origin === "external" && !mfaEnabled;
   const otp = useOtpInput(6);
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -444,7 +446,8 @@ function ReauthFactor({
   }, [isSso, onDone]);
 
   const canSubmit =
-    isSso || (mfaEnabled ? otp.isComplete : password.length > 0);
+    isSso ||
+    (mfaEnabled ? otp.isComplete : !needsMfa && password.length > 0);
 
   const startSso = () => {
     if (submitting) return;
@@ -511,6 +514,19 @@ function ReauthFactor({
         <p className="text-sm text-text-muted">
           A window opens for you to sign in again with your identity provider.
           The login continues once you finish.
+        </p>
+      ) : needsMfa ? (
+        <p className="text-sm text-text-muted">
+          Your account signs in through an identity provider and has no
+          password, so ShellHub confirms it is you with a code from an
+          authenticator app.{" "}
+          <Link
+            to="/account/security"
+            className="text-primary underline underline-offset-2"
+          >
+            Enable MFA
+          </Link>
+          , then come back to this page.
         </p>
       ) : mfaEnabled ? (
         <OtpCells

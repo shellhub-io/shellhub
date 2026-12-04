@@ -20,6 +20,7 @@ import { server } from "@/tests/msw";
 import { mockUserAuth } from "@/tests/factories";
 import MfaEnableModal from "../MfaEnableModal";
 import { createTestWrapper } from "@/tests/wrapper";
+import { seedAuthStore } from "@/tests/seedAuthStore";
 
 const render = (ui: ReactElement) =>
   rtlRender(ui, { wrapper: createTestWrapper() });
@@ -38,6 +39,7 @@ describe("MfaEnableModal", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    seedAuthStore();
     server.use(
       http.get("*/api/user/mfa/generate", () => HttpResponse.json(mockMfaData)),
       http.put(
@@ -225,6 +227,64 @@ describe("MfaEnableModal", () => {
 
       expect(
         await screen.findByText("Current password is incorrect."),
+      ).toBeInTheDocument();
+    });
+
+    it("asks an account created through a provider for no password", async () => {
+      const user = userEvent.setup();
+      seedAuthStore({ origin: "external" });
+      const sent: unknown[] = [];
+      server.use(
+        http.patch("*/api/users", async ({ request }) => {
+          sent.push(await request.json());
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+      render(
+        <MfaEnableModal
+          open={true}
+          onClose={onClose}
+          onSuccess={onSuccess}
+          currentRecoveryEmail={null}
+        />,
+      );
+
+      expect(screen.queryByLabelText("Current Password")).not.toBeInTheDocument();
+      await user.type(
+        screen.getByPlaceholderText(/recovery@example\.com/i),
+        "new-recovery@example.com",
+      );
+      await user.click(screen.getByRole("button", { name: /save/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Save Recovery Codes/i)).toBeInTheDocument();
+      });
+      expect(sent).toEqual([{ recovery_email: "new-recovery@example.com" }]);
+    });
+
+    it("tells a provider account to sign in again once its sign-in is too old", async () => {
+      const user = userEvent.setup();
+      seedAuthStore({ origin: "external" });
+      server.use(
+        http.patch("*/api/users", () => HttpResponse.json({}, { status: 403 })),
+      );
+      render(
+        <MfaEnableModal
+          open={true}
+          onClose={onClose}
+          onSuccess={onSuccess}
+          currentRecoveryEmail={null}
+        />,
+      );
+
+      await user.type(
+        screen.getByPlaceholderText(/recovery@example\.com/i),
+        "new-recovery@example.com",
+      );
+      await user.click(screen.getByRole("button", { name: /save/i }));
+
+      expect(
+        await screen.findByText(/sign in again through your identity provider/i),
       ).toBeInTheDocument();
     });
 
