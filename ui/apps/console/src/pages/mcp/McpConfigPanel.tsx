@@ -1,8 +1,27 @@
 import { useState } from "react";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import CopyButton from "@/components/common/CopyButton";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
+import { useSshEndpoint } from "@/hooks/useSshEndpoint";
+import { DEFAULT_SSH_PORT } from "@/utils/sshid";
 import { LABEL } from "@/utils/styles";
 import { MCP_CLIENTS, KEY_PLACEHOLDER } from "./mcpClients";
+
+type McpSshSetup = { name: string; login: string };
+
+function sshHostEntry(
+  alias: string,
+  keyFile: string,
+  endpoint: { host: string; port: number },
+): string {
+  return [
+    `Host ${alias}`,
+    `  HostName ${endpoint.host}`,
+    ...(endpoint.port === DEFAULT_SSH_PORT ? [] : [`  Port ${endpoint.port}`]),
+    `  IdentityFile ~/.ssh/${keyFile}`,
+    "  IdentitiesOnly yes",
+  ].join("\n");
+}
 
 function mcpUrl(): string {
   return `${window.location.origin}/mcp`;
@@ -24,13 +43,45 @@ function CodeBlock({ filename, value }: { filename: string; value: string }) {
   );
 }
 
+function SshSetup({ name, login }: McpSshSetup) {
+  const endpoint = useSshEndpoint();
+  const { namespace } = useCurrentNamespace();
+  const alias = `shellhub-${name}`;
+
+  return (
+    <div className="mt-6 space-y-3.5">
+      <p className="text-xs text-text-muted leading-relaxed">
+        Save the private half of the key you pasted as{" "}
+        <code className="font-mono text-text-secondary">~/.ssh/{name}</code>{" "}
+        on the machine the AI client runs on, and add this entry. The client
+        runs commands with plain ssh, as this connection.
+      </p>
+      <CodeBlock
+        filename="~/.ssh/config"
+        value={sshHostEntry(alias, name, endpoint)}
+      />
+      <CodeBlock
+        filename="Terminal"
+        value={`ssh ${login}@${namespace?.name ?? "<namespace>"}.<device>@${alias}`}
+      />
+    </div>
+  );
+}
+
 /**
  * Renders the connection details for an MCP key across the supported clients.
  * A horizontal tab strip selects the client; the snippets below update to that
  * client's CLI command and/or config file. When `apiKey` is omitted the
  * snippets use a placeholder, since the key is only returned once at creation.
+ * With `ssh`, it adds the SSH host entry a connection that runs commands signs in through.
  */
-function McpConfigPanel({ apiKey }: { apiKey?: string }) {
+function McpConfigPanel({
+  apiKey,
+  ssh,
+}: {
+  apiKey?: string;
+  ssh?: McpSshSetup;
+}) {
   const [clientKey, setClientKey] = useState(MCP_CLIENTS[0].key);
   const client = MCP_CLIENTS.find((c) => c.key === clientKey) ?? MCP_CLIENTS[0];
 
@@ -119,6 +170,8 @@ function McpConfigPanel({ apiKey }: { apiKey?: string }) {
           </a>
         </div>
       )}
+
+      {ssh && <SshSetup {...ssh} />}
     </div>
   );
 }

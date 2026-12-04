@@ -7,6 +7,7 @@ import { isSdkError } from "@/api/errors";
 import {
   apiKeyCreateMutation,
   createAccessPolicyMutation,
+  createApiKeySshIdentityMutation,
 } from "@/client";
 import Modal from "@/components/common/Modal";
 import CheckboxField from "@/components/common/fields/CheckboxField";
@@ -17,6 +18,7 @@ import {
   FormInputField,
   FormRadioGroupField,
   FormTagsSelector,
+  FormTextareaField,
 } from "@/components/common/fields/rhf";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
@@ -29,14 +31,16 @@ import {
   registerMcpSchema,
   REGISTER_MCP_DEFAULTS,
   buildRegisterMcpKeyBody,
+  buildRegisterMcpIdentityBody,
   buildRegisterMcpPolicyBody,
   type RegisterMcpFormValues,
 } from "./registerMcpSchema";
 
 /**
  * Registers a connection in one gesture: mints an MCP-typed API key with the role its
- * abilities need, writes the access policy that lets it open sessions, and shows the key
- * once. Nothing can read the key back afterwards, so it stays on screen until
+ * abilities need, enrolls the pasted public key as the key's SSH identity, writes the access
+ * policy that lets it open sessions, and shows the key once. A step that fails after the key
+ * exists is named on the result screen, and the steps after it are skipped. Nothing can read the key back afterwards, so it stays on screen until
  * the user closes it.
  */
 function RegisterMcpDrawer({
@@ -52,6 +56,7 @@ function RegisterMcpDrawer({
     ...apiKeyCreateMutation(),
     onSuccess: invalidateKeys,
   });
+  const createIdentity = useMutation(createApiKeySshIdentityMutation());
   const createPolicy = useMutation({
     ...createAccessPolicyMutation(),
     onSuccess: invalidatePolicies,
@@ -68,10 +73,14 @@ function RegisterMcpDrawer({
   const reach = useWatch({ control, name: "reach" });
   const [generatedKey, setGeneratedKey] = useState("");
   const [grantError, setGrantError] = useState("");
+  const [sshSetup, setSshSetup] = useState<
+    { name: string; login: string } | undefined
+  >();
 
   useResetOnOpen(open, () => {
     setGeneratedKey("");
     setGrantError("");
+    setSshSetup(undefined);
   });
 
   const runs = legacy === false && run;
@@ -98,8 +107,25 @@ function RegisterMcpDrawer({
 
     setGeneratedKey(created.key);
 
+    const identity = buildRegisterMcpIdentityBody(submitted);
+    if (!identity) return;
+
+    try {
+      await createIdentity.mutateAsync({
+        path: { name: created.name },
+        body: identity,
+      });
+    } catch {
+      setGrantError(
+        "The connection was registered, but its SSH key could not be enrolled. Add it in SSH Identities, then add an access policy for the key.",
+      );
+      return;
+    }
+
     const policy = buildRegisterMcpPolicyBody(submitted, created.id);
     if (!policy) return;
+
+    setSshSetup({ name: created.name, login: policy.logins[0] });
 
     try {
       await createPolicy.mutateAsync({ body: policy });
@@ -154,7 +180,7 @@ function RegisterMcpDrawer({
             </div>
           </div>
           <FormRootError message={grantError} />
-          <McpConfigPanel apiKey={generatedKey} />
+          <McpConfigPanel apiKey={generatedKey} ssh={sshSetup} />
         </div>
       ) : (
         <form
@@ -187,7 +213,7 @@ function RegisterMcpDrawer({
                 control={control}
                 id="register-mcp-run"
                 label="Run commands on devices"
-                description="Open an SSH session on a device and run commands in it."
+                description="Sign in to devices over SSH with a key kept on the machine the AI client runs on."
               />
             )}
             {runs && (
@@ -216,9 +242,18 @@ function RegisterMcpDrawer({
                   label="As these Unix logins"
                   placeholder="e.g. deploy, readonly"
                 />
+                <FormTextareaField
+                  name="publicKey"
+                  control={control}
+                  id="register-mcp-public-key"
+                  label="Public key"
+                  rows={3}
+                  placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..."
+                  className="font-mono text-xs"
+                />
                 <p className="text-2xs text-text-muted leading-relaxed">
-                  It opens sessions on these devices as these logins, and
-                  nowhere else.
+                  The AI client signs in over SSH with the private half of this
+                  key, on these devices as these logins, and nowhere else.
                 </p>
               </div>
             )}

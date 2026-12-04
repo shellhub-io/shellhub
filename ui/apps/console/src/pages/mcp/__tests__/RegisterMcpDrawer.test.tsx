@@ -17,7 +17,11 @@ vi.mock("@/components/common/Modal", async () => ({
 const KEY_ID = "c629572a-b643-4301-90fe-4572b00d007e";
 const CREDENTIAL = "2f6a1d8e-5b0c-4e77-9a3f-0c1d2e3f4a5b";
 
+const PUBLIC_KEY =
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGZ0ZXN0a2V5Zm9ydGhlYWdlbnQ agent@laptop";
+
 let keyBodies: Record<string, unknown>[];
+let identityBodies: { name: string; body: Record<string, unknown> }[];
 let policyBodies: Record<string, unknown>[];
 
 function serveNamespace(legacy: boolean) {
@@ -52,9 +56,11 @@ async function register(user: ReturnType<typeof userEvent.setup>) {
 describe("RegisterMcpDrawer", () => {
   beforeEach(() => {
     keyBodies = [];
+    identityBodies = [];
     policyBodies = [];
     server.use(
       ...defaultHandlers,
+      http.get("*/info", () => HttpResponse.json({})),
       http.post("*/api/namespaces/api-key", async ({ request }) => {
         keyBodies.push((await request.json()) as Record<string, unknown>);
         return HttpResponse.json({
@@ -69,6 +75,16 @@ describe("RegisterMcpDrawer", () => {
           updated_at: "2024-01-01T00:00:00Z",
         });
       }),
+      http.post(
+        "*/api/namespaces/api-key/:name/ssh-identities",
+        async ({ request, params }) => {
+          identityBodies.push({
+            name: String(params.name),
+            body: (await request.json()) as Record<string, unknown>,
+          });
+          return HttpResponse.json({});
+        },
+      ),
       http.post("*/api/access-policies", async ({ request }) => {
         policyBodies.push((await request.json()) as Record<string, unknown>);
         return HttpResponse.json({}, { status: 201 });
@@ -88,7 +104,9 @@ describe("RegisterMcpDrawer", () => {
     expect(keyBodies).toEqual([
       expect.objectContaining({ role: "observer", type: "mcp" }),
     ]);
+    expect(identityBodies).toEqual([]);
     expect(policyBodies).toEqual([]);
+    expect(screen.queryByText("~/.ssh/config")).not.toBeInTheDocument();
   });
 
   it("names the rule a name breaks before sending it", async () => {
@@ -104,7 +122,7 @@ describe("RegisterMcpDrawer", () => {
     expect(keyBodies).toEqual([]);
   });
 
-  it("gives a key that runs commands the operator role and a policy naming it", async () => {
+  it("gives a key that runs commands the operator role, the pasted SSH key and a policy naming it", async () => {
     const user = userEvent.setup();
     renderDrawer();
 
@@ -114,9 +132,18 @@ describe("RegisterMcpDrawer", () => {
       screen.getByLabelText("As these Unix logins"),
       "deploy, readonly",
     );
+    await user.type(screen.getByLabelText("Public key"), PUBLIC_KEY);
     await register(user);
 
     expect(keyBodies).toEqual([expect.objectContaining({ role: "operator" })]);
+    await waitFor(() =>
+      expect(identityBodies).toEqual([
+        {
+          name: "claude",
+          body: expect.objectContaining({ data: PUBLIC_KEY, expires_in: 365 }),
+        },
+      ]),
+    );
     await waitFor(() =>
       expect(policyBodies).toEqual([
         expect.objectContaining({
@@ -126,6 +153,28 @@ describe("RegisterMcpDrawer", () => {
         }),
       ]),
     );
+    expect(await screen.findByText("~/.ssh/config")).toBeInTheDocument();
+  });
+
+  it("says which step failed when the SSH key cannot be enrolled", async () => {
+    server.use(
+      http.post("*/api/namespaces/api-key/:name/ssh-identities", () =>
+        HttpResponse.json({}, { status: 409 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderDrawer();
+
+    await user.type(screen.getByLabelText("Name"), "claude");
+    await user.click(await runCommands());
+    await user.type(screen.getByLabelText("As these Unix logins"), "deploy");
+    await user.type(screen.getByLabelText("Public key"), PUBLIC_KEY);
+    await register(user);
+
+    expect(
+      await screen.findByText(/its SSH key could not be enrolled/i),
+    ).toBeInTheDocument();
+    expect(policyBodies).toEqual([]);
   });
 
   it("refuses to register a key that runs commands as no login", async () => {
@@ -134,10 +183,26 @@ describe("RegisterMcpDrawer", () => {
 
     await user.type(screen.getByLabelText("Name"), "claude");
     await user.click(await runCommands());
+    await user.type(screen.getByLabelText("Public key"), PUBLIC_KEY);
 
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /register/i })).toBeDisabled(),
     );
+  });
+
+  it("refuses to register a key that runs commands with something that is not a public key", async () => {
+    const user = userEvent.setup();
+    renderDrawer();
+
+    await user.type(screen.getByLabelText("Name"), "claude");
+    await user.click(await runCommands());
+    await user.type(screen.getByLabelText("As these Unix logins"), "deploy");
+    await user.type(screen.getByLabelText("Public key"), "my password");
+
+    expect(
+      await screen.findByText(/paste an OpenSSH public key/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /register/i })).toBeDisabled();
   });
 
   it("refuses to register a tagged reach with no tag", async () => {
