@@ -608,6 +608,48 @@ func TestAuthPublicKey(t *testing.T) {
 			},
 		},
 		{
+			title: "succeeds with the largest fingerprint and data the bounds allow",
+			requestBody: &requests.PublicKeyAuth{
+				Fingerprint: strings.Repeat("a", 47),
+				Data:        strings.Repeat("d", 2048),
+			},
+			requiredMocks: func() {
+				req := requests.PublicKeyAuth{
+					Fingerprint: strings.Repeat("a", 47),
+					Data:        strings.Repeat("d", 2048),
+				}
+				mock.On("AuthPublicKey", gomock.Anything, models.UID("device-uid"), req).Return(&models.PublicKeyAuthResponse{}, nil).Once()
+			},
+			expected: Expected{
+				expectedResponse: &models.PublicKeyAuthResponse{},
+				expectedStatus:   http.StatusOK,
+			},
+		},
+		{
+			title: "fails when the fingerprint is longer than an MD5 fingerprint",
+			requestBody: &requests.PublicKeyAuth{
+				Fingerprint: strings.Repeat("a", 48),
+				Data:        "data",
+			},
+			requiredMocks: func() {},
+			expected: Expected{
+				expectedResponse: nil,
+				expectedStatus:   http.StatusBadRequest,
+			},
+		},
+		{
+			title: "fails when the data is longer than 2048 bytes",
+			requestBody: &requests.PublicKeyAuth{
+				Fingerprint: "fingerprint",
+				Data:        strings.Repeat("d", 2049),
+			},
+			requiredMocks: func() {},
+			expected: Expected{
+				expectedResponse: nil,
+				expectedStatus:   http.StatusBadRequest,
+			},
+		},
+		{
 			title:         "fails when try to validate a request",
 			requestBody:   &requests.PublicKeyAuth{},
 			requiredMocks: func() {},
