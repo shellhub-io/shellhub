@@ -16,17 +16,23 @@ import (
 // SessionFilterFields maps each filter field the session list endpoint accepts
 // to the set of operators valid for it.
 //
-// "closed" and "active" are boolean-typed; only the "bool" operator is
-// permitted. Allowing "eq" on a boolean column lets a string value
-// (e.g. "true") bypass validation but fail at the Postgres level with
-// "operator does not exist: boolean = text", producing a 500 instead of 400.
+// "closed", "active", "authenticated" and "recorded" are boolean-typed; only
+// the "bool" operator is permitted. Allowing "eq" on a boolean column lets a
+// string value (e.g. "true") bypass validation but fail at the Postgres level
+// with "operator does not exist: boolean = text", producing a 500 instead of
+// 400. "started_at" takes an RFC 3339 timestamp under "gt" and "lt", both
+// exclusive.
 var SessionFilterFields = query.NewFieldConstraints(map[string][]string{
-	"device_uid": {"eq", "ne"},
-	"closed":     {"bool"},
-	"active":     {"bool"},
+	"device_uid":    {"eq", "ne"},
+	"closed":        {"bool"},
+	"active":        {"bool"},
+	"username":      {"eq", "ne"},
+	"authenticated": {"bool"},
+	"recorded":      {"bool"},
+	"started_at":    {"gt", "lt"},
 },
 	"active",
-)
+).WithTimes("started_at")
 
 // SessionService owns SSH session records and their recordings — the history of who reached
 // which device, and what was seen on screen.

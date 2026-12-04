@@ -1715,7 +1715,11 @@ func skipUnlessAgentAcceptsPasswords(t *testing.T) {
 }
 
 func deviceSSHID(device *models.Device) string {
-	return ShellHubAgentUsername + "@" + ShellHubNamespaceName + "." + device.Name
+	return loginSSHID(ShellHubAgentUsername, device)
+}
+
+func loginSSHID(username string, device *models.Device) string {
+	return username + "@" + ShellHubNamespaceName + "." + device.Name
 }
 
 type namespaceModel bool
