@@ -773,6 +773,17 @@ func TestUpdateUser_recoveryEmailOfAccountWithoutPassword(t *testing.T) {
 			err:         NewErrUserPasswordNotMatch(nil),
 		},
 		{
+			description: "asks a SAML account for the password it does not have, however fresh the sign-in",
+			user: func() *models.User {
+				u := passwordless(now)
+				u.Origin = models.UserOriginSAML
+
+				return u
+			}(),
+			req: &requests.UpdateUser{UserID: "000000000000000000000000", RecoveryEmail: "recovery@test.com"},
+			err: NewErrUserPasswordNotMatch(nil),
+		},
+		{
 			description: "asks for the password to change the email, however fresh the sign-in",
 			user:        passwordless(now),
 			req:         &requests.UpdateUser{UserID: "000000000000000000000000", Email: "other@test.com"},
