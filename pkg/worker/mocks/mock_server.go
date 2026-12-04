@@ -46,11 +46,11 @@ func (_m *MockServer) EXPECT() *MockServer_Expecter {
 }
 
 // HandleCron provides a mock function for the type MockServer
-func (_mock *MockServer) HandleCron(spec worker.CronSpec, cronFunc worker.CronHandler, opts ...worker.CronjobOption) {
+func (_mock *MockServer) HandleCron(name string, spec worker.CronSpec, cronFunc worker.CronHandler, opts ...worker.CronjobOption) {
 	if len(opts) > 0 {
-		_mock.Called(spec, cronFunc, opts)
+		_mock.Called(name, spec, cronFunc, opts)
 	} else {
-		_mock.Called(spec, cronFunc)
+		_mock.Called(name, spec, cronFunc)
 	}
 
 	return
@@ -62,34 +62,40 @@ type MockServer_HandleCron_Call struct {
 }
 
 // HandleCron is a helper method to define mock.On call
+//   - name string
 //   - spec worker.CronSpec
 //   - cronFunc worker.CronHandler
 //   - opts ...worker.CronjobOption
-func (_e *MockServer_Expecter) HandleCron(spec any, cronFunc any, opts ...any) *MockServer_HandleCron_Call {
+func (_e *MockServer_Expecter) HandleCron(name any, spec any, cronFunc any, opts ...any) *MockServer_HandleCron_Call {
 	return &MockServer_HandleCron_Call{Call: _e.mock.On("HandleCron",
-		append([]any{spec, cronFunc}, opts...)...)}
+		append([]any{name, spec, cronFunc}, opts...)...)}
 }
 
-func (_c *MockServer_HandleCron_Call) Run(run func(spec worker.CronSpec, cronFunc worker.CronHandler, opts ...worker.CronjobOption)) *MockServer_HandleCron_Call {
+func (_c *MockServer_HandleCron_Call) Run(run func(name string, spec worker.CronSpec, cronFunc worker.CronHandler, opts ...worker.CronjobOption)) *MockServer_HandleCron_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 worker.CronSpec
+		var arg0 string
 		if args[0] != nil {
-			arg0 = args[0].(worker.CronSpec)
+			arg0 = args[0].(string)
 		}
-		var arg1 worker.CronHandler
+		var arg1 worker.CronSpec
 		if args[1] != nil {
-			arg1 = args[1].(worker.CronHandler)
+			arg1 = args[1].(worker.CronSpec)
 		}
-		var arg2 []worker.CronjobOption
+		var arg2 worker.CronHandler
+		if args[2] != nil {
+			arg2 = args[2].(worker.CronHandler)
+		}
+		var arg3 []worker.CronjobOption
 		var variadicArgs []worker.CronjobOption
-		if len(args) > 2 {
-			variadicArgs = args[2].([]worker.CronjobOption)
+		if len(args) > 3 {
+			variadicArgs = args[3].([]worker.CronjobOption)
 		}
-		arg2 = variadicArgs
+		arg3 = variadicArgs
 		run(
 			arg0,
 			arg1,
-			arg2...,
+			arg2,
+			arg3...,
 		)
 	})
 	return _c
@@ -100,7 +106,7 @@ func (_c *MockServer_HandleCron_Call) Return() *MockServer_HandleCron_Call {
 	return _c
 }
 
-func (_c *MockServer_HandleCron_Call) RunAndReturn(run func(spec worker.CronSpec, cronFunc worker.CronHandler, opts ...worker.CronjobOption)) *MockServer_HandleCron_Call {
+func (_c *MockServer_HandleCron_Call) RunAndReturn(run func(name string, spec worker.CronSpec, cronFunc worker.CronHandler, opts ...worker.CronjobOption)) *MockServer_HandleCron_Call {
 	_c.Run(run)
 	return _c
 }
