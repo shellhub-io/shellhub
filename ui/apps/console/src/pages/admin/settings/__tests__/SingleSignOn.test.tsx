@@ -12,7 +12,11 @@ const deleted = vi.fn();
 
 function renderSection() {
   return render(
-    <SingleSignOn saml={{ enabled: false }} onSamlChanged={() => {}} />,
+    <SingleSignOn
+      saml={{ enabled: false }}
+      publicUrl="https://shellhub.example.com"
+      onSamlChanged={() => {}}
+    />,
     {
       wrapper: createTestWrapper(),
     },
@@ -83,7 +87,7 @@ describe("SingleSignOn", () => {
     await user.type(screen.getByLabelText("Client ID"), "shellhub");
     await user.type(screen.getByLabelText("Client secret"), "secret");
     expect(
-      screen.getByText(`${window.location.origin}/api/dex/callback`),
+      screen.getByText("https://shellhub.example.com/api/dex/callback"),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add Provider" }));
 
@@ -174,5 +178,44 @@ describe("SingleSignOn", () => {
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
     await waitFor(() => expect(deleted).toHaveBeenCalledOnce());
+  });
+
+  it("shows the post-logout URIs to register under the public URL", async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(
+      await screen.findByRole("button", { name: /add provider/i }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "OpenID Connect" }),
+    );
+
+    expect(
+      screen.getByText("https://shellhub.example.com/login?sso=signed_out"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("https://shellhub.example.com/login?sso=switched"),
+    ).toBeInTheDocument();
+  });
+
+  it("says why removing the last way to sign in is refused", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.delete("*/admin/api/sso/connectors/acme", () =>
+        HttpResponse.json({ message: "invalid" }, { status: 400 }),
+      ),
+    );
+    renderSection();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Remove Acme Corp" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+
+    expect(
+      await screen.findByText("You cannot turn off every way to sign in."),
+    ).toBeInTheDocument();
   });
 });

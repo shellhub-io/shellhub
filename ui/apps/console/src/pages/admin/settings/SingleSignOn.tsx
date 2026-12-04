@@ -20,8 +20,8 @@ import {
   deleteSsoConnectorMutation,
   getSsoConnector,
   listSsoConnectorsOptions,
+  type AuthConnectorConfig,
 } from "@/client";
-import { isSdkError } from "@/api/errors";
 import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import SettingsSection from "@/components/settings/SettingsSection";
@@ -29,11 +29,11 @@ import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ConnectorModal from "./ConnectorModal";
 import SamlConfigModal from "./SamlConfigModal";
 import type { SamlSettings } from "./samlSchema";
+import { signInChangeError } from "./signInChangeError";
 import {
   CONNECTOR_TYPES,
   connectorTypeLabel,
   type ConnectorType,
-  type StoredConnector,
 } from "./connectorSchema";
 
 function hostOf(entityId: string): string {
@@ -97,19 +97,69 @@ function EditRemoveActions({
   );
 }
 
+function AddProviderMenu({
+  offerSaml,
+  onSaml,
+  onConnector,
+}: {
+  offerSaml: boolean;
+  onSaml: () => void;
+  onConnector: (type: ConnectorType) => void;
+}) {
+  return (
+    <Dropdown placement="bottom-end">
+      <Dropdown.Trigger>
+        <Button
+          size="sm"
+          icon={<PlusIcon className="w-3.5 h-3.5" strokeWidth={2} />}
+        >
+          Add provider
+          <ChevronDownIcon className="w-3.5 h-3.5" strokeWidth={2} />
+        </Button>
+      </Dropdown.Trigger>
+      <Dropdown.Panel className="w-48 py-1">
+        {offerSaml && (
+          <Dropdown.Item label="SAML" onSelect={onSaml} className="px-3 py-2">
+            SAML
+          </Dropdown.Item>
+        )}
+        {CONNECTOR_TYPES.map((option) => (
+          <Dropdown.Item
+            key={option.value}
+            label={option.label}
+            onSelect={() => onConnector(option.value)}
+            className="px-3 py-2"
+          >
+            {option.label}
+          </Dropdown.Item>
+        ))}
+      </Dropdown.Panel>
+    </Dropdown>
+  );
+}
+
+const SAML_OFF = {
+  enable: false,
+  idp: { entity_id: "", binding: {}, certificate: "" },
+  sp: {},
+};
+
 /**
  * The single sign-on section: one list of every identity provider users may sign in through, each
  * a button on the sign-in page. SAML, when configured, comes first: the instance holds at most one,
  * so the add menu offers it only while it is off, and removing it turns it off. The rest are the
- * providers the embedded OIDC provider brokers. Every change takes effect on the next sign-in.
- * onSamlChanged runs after SAML is configured or turned off. The API refuses to turn off the last
- * enabled method, and the section says so.
+ * providers the embedded OIDC provider brokers, whose forms show the URLs to register at the
+ * provider under publicUrl. Every change takes effect on the next sign-in. onSamlChanged runs
+ * after SAML is configured or turned off. The API refuses a change that would leave no way to sign
+ * in, and the section says so.
  */
 export default function SingleSignOn({
   saml,
+  publicUrl,
   onSamlChanged,
 }: {
   saml: SamlSettings | undefined;
+  publicUrl: string;
   onSamlChanged: () => void;
 }) {
   const connectorsQuery = useQuery({
@@ -122,12 +172,12 @@ export default function SingleSignOn({
     "listAuthConnectors",
   );
   const samlEnabled = saml?.enabled ?? false;
-  const samlName = saml?.name || "SAML";
+  const samlName = saml?.name ?? "";
 
   const [connectorModalOpen, setConnectorModalOpen] = useState(false);
   const [samlModalOpen, setSamlModalOpen] = useState(false);
   const [newType, setNewType] = useState<ConnectorType>("oidc");
-  const [editing, setEditing] = useState<StoredConnector | null>(null);
+  const [editing, setEditing] = useState<AuthConnectorConfig | null>(null);
   const [removing, setRemoving] = useState<Removal | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -167,11 +217,7 @@ export default function SingleSignOn({
     try {
       await removing.run();
     } catch (err) {
-      setError(
-        isSdkError(err) && err.status === 400
-          ? "You cannot disable all authentication methods."
-          : `Failed to remove ${removing.name}.`,
-      );
+      setError(signInChangeError(err, `Failed to remove ${removing.name}.`));
     }
     setRemoving(null);
   };
@@ -181,38 +227,11 @@ export default function SingleSignOn({
       title="Single sign-on"
       description="Identity providers users sign in through, each a button on the sign-in page."
       action={
-        <Dropdown placement="bottom-end">
-          <Dropdown.Trigger>
-            <Button
-              size="sm"
-              icon={<PlusIcon className="w-3.5 h-3.5" strokeWidth={2} />}
-            >
-              Add provider
-              <ChevronDownIcon className="w-3.5 h-3.5" strokeWidth={2} />
-            </Button>
-          </Dropdown.Trigger>
-          <Dropdown.Panel className="w-48 py-1">
-            {!samlEnabled && (
-              <Dropdown.Item
-                label="SAML"
-                onSelect={openSaml}
-                className="px-3 py-2"
-              >
-                SAML
-              </Dropdown.Item>
-            )}
-            {CONNECTOR_TYPES.map((option) => (
-              <Dropdown.Item
-                key={option.value}
-                label={option.label}
-                onSelect={() => openNew(option.value)}
-                className="px-3 py-2"
-              >
-                {option.label}
-              </Dropdown.Item>
-            ))}
-          </Dropdown.Panel>
-        </Dropdown>
+        <AddProviderMenu
+          offerSaml={!samlEnabled}
+          onSaml={openSaml}
+          onConnector={openNew}
+        />
       }
     >
       {error && <Callout variant="error">{error}</Callout>}
@@ -236,29 +255,16 @@ export default function SingleSignOn({
               </>
             }
             actions={
-              <>
-                <EditRemoveActions
-                  name={samlName}
-                  onEdit={openSaml}
-                  onRemove={() =>
-                    setRemoving({
-                      name: samlName,
-                      run: () =>
-                        disableSaml.mutateAsync({
-                          body: {
-                            enable: false,
-                            idp: {
-                              entity_id: "",
-                              binding: {},
-                              certificate: "",
-                            },
-                            sp: {},
-                          },
-                        }),
-                    })
-                  }
-                />
-              </>
+              <EditRemoveActions
+                name={samlName}
+                onEdit={openSaml}
+                onRemove={() =>
+                  setRemoving({
+                    name: samlName,
+                    run: () => disableSaml.mutateAsync({ body: SAML_OFF }),
+                  })
+                }
+              />
             }
           />
         )}
@@ -323,6 +329,7 @@ export default function SingleSignOn({
         onSaved={() => void invalidate()}
         existing={editing}
         newType={newType}
+        publicUrl={publicUrl}
       />
 
       <SamlConfigModal

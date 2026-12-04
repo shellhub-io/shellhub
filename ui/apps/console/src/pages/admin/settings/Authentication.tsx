@@ -5,7 +5,6 @@ import {
   configureLocalAuthenticationMutation,
   getAuthenticationSettingsOptions,
 } from "@/client";
-import { isSdkError } from "@/api/errors";
 import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import SettingsSwitchCard from "@/components/settings/SettingsSwitchCard";
@@ -13,14 +12,9 @@ import PageHeader from "@/components/common/PageHeader";
 import { adminNavSectionTitle } from "@/components/layout/adminNav";
 import { ADMIN_AUTHENTICATION_PATH } from "@/utils/adminRoute";
 import SingleSignOn from "./SingleSignOn";
+import { signInChangeError } from "./signInChangeError";
 import PageLoader from "@/components/common/PageLoader";
 import { Callout, Toggle } from "@shellhub/design-system/primitives";
-
-function toggleErrorMessage(err: unknown, method: string): string {
-  return isSdkError(err) && err.status === 400
-    ? "You cannot disable all authentication methods."
-    : `Failed to update ${method} authentication.`;
-}
 
 /**
  * The instance authentication settings: local sign-in, then single sign-on through SAML and the
@@ -49,7 +43,12 @@ export default function AdminAuthentication() {
     setToggleError(null);
     localMutation.mutate(
       { body: { enable: !settings?.local?.enabled } },
-      { onError: (err) => setToggleError(toggleErrorMessage(err, "local")) },
+      {
+        onError: (err) =>
+          setToggleError(
+            signInChangeError(err, "Failed to update local authentication."),
+          ),
+      },
     );
   };
 
@@ -103,6 +102,7 @@ export default function AdminAuthentication() {
 
         <SingleSignOn
           saml={settings?.saml}
+          publicUrl={settings?.public_url ?? ""}
           onSamlChanged={() => {
             setToggleError(null);
             void invalidate();
