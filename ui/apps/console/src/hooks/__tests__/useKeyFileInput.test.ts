@@ -123,7 +123,9 @@ describe("useKeyFileInput", () => {
         useKeyFileInput({ validate: () => true, onChange }),
       );
       await act(async () => {
-        result.current.processFile(makeFile("id_rsa.pub", "ssh-rsa AAAAB3NzaC1"));
+        result.current.processFile(
+          makeFile("id_rsa.pub", "ssh-rsa AAAAB3NzaC1"),
+        );
       });
       expect(onChange).toHaveBeenCalledWith("ssh-rsa AAAAB3NzaC1");
       restore();
@@ -171,7 +173,11 @@ describe("useKeyFileInput", () => {
       const restore = mockFileReader("data");
       const onFileName = vi.fn();
       const { result } = renderHook(() =>
-        useKeyFileInput({ validate: () => true, onChange: vi.fn(), onFileName }),
+        useKeyFileInput({
+          validate: () => true,
+          onChange: vi.fn(),
+          onFileName,
+        }),
       );
       await act(async () => {
         result.current.processFile(makeFile("my.key.pem", "data"));
@@ -189,7 +195,9 @@ describe("useKeyFileInput", () => {
       );
       const event = makeDropEvent(makeFile("k.pub", "key"));
       act(() => result.current.handleDrop(event));
-      expect((event.preventDefault as ReturnType<typeof vi.fn>)).toHaveBeenCalled();
+      expect(
+        event.preventDefault as ReturnType<typeof vi.fn>,
+      ).toHaveBeenCalled();
       restore();
     });
 
@@ -200,7 +208,9 @@ describe("useKeyFileInput", () => {
         useKeyFileInput({ validate: () => true, onChange }),
       );
       await act(async () => {
-        result.current.handleDrop(makeDropEvent(makeFile("k.pub", "dropped content")));
+        result.current.handleDrop(
+          makeDropEvent(makeFile("k.pub", "dropped content")),
+        );
       });
       expect(onChange).toHaveBeenCalledWith("dropped content");
       restore();
@@ -244,7 +254,9 @@ describe("useKeyFileInput", () => {
         useKeyFileInput({ validate: () => true, onChange: vi.fn() }),
       );
       const target = { files: [makeFile("k.pem", "x")], value: "some-path" };
-      const event = { target } as unknown as React.ChangeEvent<HTMLInputElement>;
+      const event = {
+        target,
+      } as unknown as React.ChangeEvent<HTMLInputElement>;
       await act(async () => {
         result.current.handleFileInputChange(event);
       });
@@ -320,9 +332,7 @@ describe("useKeyFileInput", () => {
 
     it("does not intercept paste when a text input is focused", () => {
       const onChange = vi.fn();
-      renderHook(() =>
-        useKeyFileInput({ validate: () => true, onChange }),
-      );
+      renderHook(() => useKeyFileInput({ validate: () => true, onChange }));
       const input = document.createElement("input");
       document.body.appendChild(input);
       input.focus();
@@ -333,9 +343,7 @@ describe("useKeyFileInput", () => {
 
     it("does not intercept paste when a textarea is focused", () => {
       const onChange = vi.fn();
-      renderHook(() =>
-        useKeyFileInput({ validate: () => true, onChange }),
-      );
+      renderHook(() => useKeyFileInput({ validate: () => true, onChange }));
       const textarea = document.createElement("textarea");
       document.body.appendChild(textarea);
       textarea.focus();

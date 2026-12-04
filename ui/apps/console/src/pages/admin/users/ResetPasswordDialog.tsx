@@ -1,9 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, useId } from "react";
-import {
-  KeyIcon,
-  CheckCircleIcon,
-} from "@heroicons/react/24/outline";
+import { KeyIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { isSdkError } from "@/api/errors";
 import CopyButton from "@/components/common/CopyButton";

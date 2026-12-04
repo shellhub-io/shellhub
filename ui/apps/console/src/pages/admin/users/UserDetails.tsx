@@ -148,10 +148,7 @@ export default function UserDetails() {
             <InfoItem label="Name" value={user.name} />
             <InfoItem label="Username" value={user.username} mono />
             <InfoItem label="Email" value={user.email} />
-            <InfoItem
-              label="Recovery Email"
-              value={user.recovery_email}
-            />
+            <InfoItem label="Recovery Email" value={user.recovery_email} />
             <InfoItem label="Status">
               <UserStatusChip status={userStatus(user)} />
             </InfoItem>

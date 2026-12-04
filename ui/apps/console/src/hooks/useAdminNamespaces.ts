@@ -27,7 +27,8 @@ export function adminNamespacesQueryOptions(
   isAdmin: boolean,
 ) {
   const query: GetNamespacesAdminData["query"] = { page, per_page: perPage };
-  if (search) query.filter = toBase64Json([propertyFilter("name", "contains", search)]);
+  if (search)
+    query.filter = toBase64Json([propertyFilter("name", "contains", search)]);
   const options = { query };
 
   return {

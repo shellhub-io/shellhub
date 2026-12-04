@@ -6,7 +6,10 @@ const SALT_BYTES = 16;
 const IV_BYTES = 12;
 
 function toArrayBuffer(arr: Uint8Array): ArrayBuffer {
-  return arr.buffer.slice(arr.byteOffset, arr.byteOffset + arr.byteLength) as ArrayBuffer;
+  return arr.buffer.slice(
+    arr.byteOffset,
+    arr.byteOffset + arr.byteLength,
+  ) as ArrayBuffer;
 }
 
 let sessionKey: CryptoKey | null = null;

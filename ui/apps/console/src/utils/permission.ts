@@ -27,6 +27,7 @@ export function hasPermission(
 ): boolean {
   if (!isValidRole(role)) return false;
   const held: readonly Permission[] = rolePermissions[role];
-  const wanted: readonly Permission[] = typeof required === "string" ? [required] : required;
+  const wanted: readonly Permission[] =
+    typeof required === "string" ? [required] : required;
   return wanted.every((permission) => held.includes(permission));
 }

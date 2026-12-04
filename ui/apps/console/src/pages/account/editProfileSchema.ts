@@ -120,11 +120,7 @@ export function editProfileSchema(current: CurrentProfileValues) {
       });
     }
 
-    if (
-      current.mfaEnabled &&
-      passwordNeeded &&
-      !values.mfaCode.trim()
-    ) {
+    if (current.mfaEnabled && passwordNeeded && !values.mfaCode.trim()) {
       ctx.addIssue({
         code: "custom",
         path: ["mfaCode"],

@@ -4,7 +4,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Callout } from "@shellhub/design-system/primitives";
 import { updateRecoverPassword } from "@/client";
-import { updatePasswordSchema, type UpdatePasswordFormValues } from "./setup/schemas";
+import {
+  updatePasswordSchema,
+  type UpdatePasswordFormValues,
+} from "./setup/schemas";
 import { FormPasswordField } from "@/components/common/fields/rhf";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";

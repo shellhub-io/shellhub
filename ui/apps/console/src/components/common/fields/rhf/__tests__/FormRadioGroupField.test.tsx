@@ -26,7 +26,9 @@ function PlanForm({
   labelledBy?: string;
   errorMessage?: string;
 }) {
-  const { control, setError } = useForm<PlanFormValues>({ defaultValues: { plan: defaultValue } });
+  const { control, setError } = useForm<PlanFormValues>({
+    defaultValues: { plan: defaultValue },
+  });
 
   useEffect(() => {
     if (errorMessage) setError("plan", { message: errorMessage });

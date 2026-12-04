@@ -105,7 +105,9 @@ describe("MfaRecover", () => {
   });
 
   it("shows loading state during submission", async () => {
-    server.use(http.post("*/api/user/mfa/recover", () => new Promise(() => {})));
+    server.use(
+      http.post("*/api/user/mfa/recover", () => new Promise(() => {})),
+    );
     renderRecover();
 
     const user = await typeRecoveryCode("ABC-123-XYZ");

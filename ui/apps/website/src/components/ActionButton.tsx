@@ -44,7 +44,11 @@ export function ActionButton({
   const isPrimary = variant === "primary";
   const resolvedGlow = glow ?? (isPrimary ? true : undefined);
   const resolvedIconRight =
-    iconRight !== undefined ? iconRight : isPrimary ? <ArrowRight /> : undefined;
+    iconRight !== undefined ? (
+      iconRight
+    ) : isPrimary ? (
+      <ArrowRight />
+    ) : undefined;
 
   const shared = {
     variant,
@@ -97,7 +101,10 @@ export function ActionButtonGroup({
 }: ActionButtonGroupProps) {
   return (
     <div
-      className={cn("flex flex-col sm:flex-row items-center justify-center gap-3", className)}
+      className={cn(
+        "flex flex-col sm:flex-row items-center justify-center gap-3",
+        className,
+      )}
     >
       <ActionButton action={primaryAction} size={size} />
       <ActionButton action={secondaryAction} variant="outline" size={size} />

@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { apiErrorFields, apiErrorMessage, isSdkError, lockoutMessage } from "../errors";
+import {
+  apiErrorFields,
+  apiErrorMessage,
+  isSdkError,
+  lockoutMessage,
+} from "../errors";
 
 describe("isSdkError", () => {
   describe("returns true for valid SDK errors", () => {
@@ -17,7 +22,9 @@ describe("isSdkError", () => {
 
     it("returns true for enriched arrays (real SDK shape)", () => {
       expect(
-        isSdkError(Object.assign(["username"], { status: 400, headers: new Headers() })),
+        isSdkError(
+          Object.assign(["username"], { status: 400, headers: new Headers() }),
+        ),
       ).toBe(true);
     });
   });
@@ -66,11 +73,15 @@ describe("apiErrorMessage", () => {
   });
 
   it("falls back to a generic message for an unmapped status", () => {
-    expect(apiErrorMessage({ status: 418 })).toBe("Something went wrong. Please try again.");
+    expect(apiErrorMessage({ status: 418 })).toBe(
+      "Something went wrong. Please try again.",
+    );
   });
 
   it("falls back to a generic message for a value that is not an API error", () => {
-    expect(apiErrorMessage(new Error("boom"))).toBe("Something went wrong. Please try again.");
+    expect(apiErrorMessage(new Error("boom"))).toBe(
+      "Something went wrong. Please try again.",
+    );
   });
 
   it("never renders the server's own message", () => {
@@ -82,13 +93,17 @@ describe("apiErrorMessage", () => {
 
 describe("apiErrorFields", () => {
   it("returns the field map when the body carries one", () => {
-    expect(apiErrorFields({ status: 409, fields: { username: "duplicated" } })).toEqual({
+    expect(
+      apiErrorFields({ status: 409, fields: { username: "duplicated" } }),
+    ).toEqual({
       username: "duplicated",
     });
   });
 
   it("returns an empty map when the body carries no fields", () => {
-    expect(apiErrorFields({ status: 409, message: "user duplicated" })).toEqual({});
+    expect(apiErrorFields({ status: 409, message: "user duplicated" })).toEqual(
+      {},
+    );
   });
 
   it("returns an empty map for a value that is not an API error", () => {
@@ -97,7 +112,10 @@ describe("apiErrorFields", () => {
 
   it("drops members whose value is not a string", () => {
     expect(
-      apiErrorFields({ status: 400, fields: { username: "required", age: 42, email: null } }),
+      apiErrorFields({
+        status: 400,
+        fields: { username: "required", age: 42, email: null },
+      }),
     ).toEqual({ username: "required" });
   });
 
@@ -114,11 +132,26 @@ describe("lockoutMessage", () => {
   });
 
   it.each([
-    [String(now / 1000 + 4 * 60), "Too many wrong attempts. Try again in 4 minutes."],
-    [String(now / 1000 + 60), "Too many wrong attempts. Try again in 1 minute."],
-    [String(now / 1000 + 90), "Too many wrong attempts. Try again in 1 minute."],
-    [String(now / 1000 + 59.5), "Too many wrong attempts. Try again in 59 seconds."],
-    [String(now / 1000 + 30), "Too many wrong attempts. Try again in 30 seconds."],
+    [
+      String(now / 1000 + 4 * 60),
+      "Too many wrong attempts. Try again in 4 minutes.",
+    ],
+    [
+      String(now / 1000 + 60),
+      "Too many wrong attempts. Try again in 1 minute.",
+    ],
+    [
+      String(now / 1000 + 90),
+      "Too many wrong attempts. Try again in 1 minute.",
+    ],
+    [
+      String(now / 1000 + 59.5),
+      "Too many wrong attempts. Try again in 59 seconds.",
+    ],
+    [
+      String(now / 1000 + 30),
+      "Too many wrong attempts. Try again in 30 seconds.",
+    ],
     [String(now / 1000 + 1), "Too many wrong attempts. Try again in 1 second."],
   ])("names the time left until the lockout at %s ends", (until, expected) => {
     expect(lockoutMessage(lockedUntil(until), now)).toBe(expected);

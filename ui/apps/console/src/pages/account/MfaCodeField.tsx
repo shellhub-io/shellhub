@@ -6,7 +6,9 @@ import { MFA_CODE_HINT } from "@/pages/account/mfaCode";
  * The field for an authenticator or recovery code, bound to the mfaCode value of a form that asks
  * an account with MFA for one.
  */
-export default function MfaCodeField<T extends FieldValues & { mfaCode: string }>({
+export default function MfaCodeField<
+  T extends FieldValues & { mfaCode: string },
+>({
   control,
   id,
   onValueChange,

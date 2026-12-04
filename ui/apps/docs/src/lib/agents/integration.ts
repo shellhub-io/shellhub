@@ -42,13 +42,20 @@ const respondWithMarkdown = async (
 ) => {
   const path = pageOfMarkdown(new URL(req.url ?? "/", "http://dev").pathname);
   const listening = address();
-  if (!path || !isIndexable(path) || !listening || typeof listening === "string") {
+  if (
+    !path ||
+    !isIndexable(path) ||
+    !listening ||
+    typeof listening === "string"
+  ) {
     next();
     return;
   }
 
   const page = await fetch(`http://127.0.0.1:${listening.port}${path}`);
-  const rendered = page.ok ? renderPage(await page.text(), absoluteUrl(path)) : undefined;
+  const rendered = page.ok
+    ? renderPage(await page.text(), absoluteUrl(path))
+    : undefined;
   if (!rendered) {
     next();
     return;
@@ -60,7 +67,11 @@ const respondWithMarkdown = async (
 
 const serveMarkdown =
   (address: ListeningAddress) =>
-  (req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void) => {
+  (
+    req: IncomingMessage,
+    res: ServerResponse,
+    next: (error?: unknown) => void,
+  ) => {
     respondWithMarkdown(address, req, res, next).catch(next);
   };
 
@@ -84,7 +95,9 @@ export function agents({
     name: "@shellhub/docs:agents",
     hooks: {
       "astro:server:setup": ({ server }) => {
-        server.middlewares.use(serveMarkdown(() => server.httpServer?.address()));
+        server.middlewares.use(
+          serveMarkdown(() => server.httpServer?.address()),
+        );
       },
       "astro:build:done": ({ dir, pages, logger }) => {
         const root = fileURLToPath(dir);

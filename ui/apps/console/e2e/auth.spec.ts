@@ -67,7 +67,9 @@ test.describe("session ended on the server", () => {
 });
 
 test.describe("account lockout", () => {
-  test("locks out after 3 failed attempts and displays the server deadline", async ({ page }) => {
+  test("locks out after 3 failed attempts and displays the server deadline", async ({
+    page,
+  }) => {
     const user = createUser("lockout");
     createNamespace(
       user.username,
@@ -82,7 +84,9 @@ test.describe("account lockout", () => {
       const response = await resp;
       if (i === 2) {
         expect(response.status()).toBe(429);
-        expect(Number(response.headers()["x-account-lockout"])).toBeGreaterThan(Date.now() / 1000);
+        expect(Number(response.headers()["x-account-lockout"])).toBeGreaterThan(
+          Date.now() / 1000,
+        );
       }
     }
 

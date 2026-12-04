@@ -6,7 +6,11 @@ import {
   PencilSquareIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
-import { Button, Callout, IconButton } from "@shellhub/design-system/primitives";
+import {
+  Button,
+  Callout,
+  IconButton,
+} from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
 import { apiErrorMessage } from "@/api/errors";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
@@ -97,7 +101,13 @@ function ApiKeysTab() {
     onSortChange: () => setPage(1),
   });
   const {
-    params, setPage, rows: apiKeys, totalCount, totalPages, isLoading, error,
+    params,
+    setPage,
+    rows: apiKeys,
+    totalCount,
+    totalPages,
+    isLoading,
+    error,
   } = usePagedList({
     prefix: "key",
     defaults: API_KEY_LIST_DEFAULTS,
@@ -289,8 +299,8 @@ function ApiKeysTab() {
         title="Delete API key"
         description={
           <>
-            Integrations using <ObjectName>{deleteKey.target?.name}</ObjectName> stop
-            working on their next request.
+            Integrations using <ObjectName>{deleteKey.target?.name}</ObjectName>{" "}
+            stop working on their next request.
           </>
         }
         confirmLabel="Delete key"

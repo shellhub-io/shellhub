@@ -44,7 +44,7 @@ jobs:
               - 'ui/packages/**'
               - 'ui/package.json'
               - 'ui/package-lock.json'
-              - 'ui/eslint.config.js'
+              - 'ui/.oxlintrc.json'
               - 'openapi/spec/**'
               - '.github/workflows/validate-ui.yml'
               - '.github/actions/ui-setup/**'
@@ -55,7 +55,7 @@ jobs:
               - 'ui/packages/**'
               - 'ui/package.json'
               - 'ui/package-lock.json'
-              - 'ui/eslint.config.js'
+              - 'ui/.oxlintrc.json'
               - 'ui/scripts/install-vale.sh'
               - '.github/workflows/validate-ui.yml'
               - '.github/actions/ui-setup/**'
@@ -66,13 +66,16 @@ jobs:
               - 'ui/packages/**'
               - 'ui/package.json'
               - 'ui/package-lock.json'
-              - 'ui/eslint.config.js'
+              - 'ui/.oxlintrc.json'
               - '.github/workflows/validate-ui.yml'
               - '.github/actions/ui-setup/**'
               - '.github/actions/node-setup/**'
               - 'versions.env'
             design-system:
               - 'ui/packages/design-system/**'
+              - 'ui/package.json'
+              - 'ui/package-lock.json'
+              - 'ui/.oxlintrc.json'
               - '.github/workflows/validate-ui.yml'
               - '.github/actions/ui-setup/**'
               - '.github/actions/node-setup/**'
@@ -257,9 +260,29 @@ jobs:
         working-directory: ui
         run: npm run lint -w @shellhub/design-system
 
+  format:
+    name: format
+    needs: [changes]
+    if: needs.changes.outputs.ui == 'true'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up the UI workspace
+        uses: ./.github/actions/ui-setup
+
+      - name: Check the UI formatting
+        working-directory: ui
+        run: npm run format:check
+
   ui:
     name: ui
-    needs: [changes, console-test, console-lint, console-build, docs, website, design-system]
+    needs: [changes, console-test, console-lint, console-build, docs, website, design-system, format]
     if: ${{ !cancelled() && github.event.pull_request.draft == false }}
 
     runs-on: ubuntu-latest

@@ -24,10 +24,9 @@ beforeEach(() => {
 function renderDialog(open: boolean, onClose = vi.fn()) {
   return {
     onClose,
-    ...render(
-      <CreateNamespaceDialog open={open} onClose={onClose} />,
-      { wrapper: createTestWrapper({ initialEntries: ["/"] }) },
-    ),
+    ...render(<CreateNamespaceDialog open={open} onClose={onClose} />, {
+      wrapper: createTestWrapper({ initialEntries: ["/"] }),
+    }),
   };
 }
 

@@ -126,10 +126,7 @@ function SessionActions({
         </RestrictedAction>
       )}
       {hasTerminal && canPlay && (
-        <div
-          role="presentation"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div role="presentation" onClick={(e) => e.stopPropagation()}>
           <RecordingActionsMenu
             sessionUid={session.uid}
             recorded={session.recorded}
@@ -150,7 +147,10 @@ export default function Sessions() {
   const sectionTitle = useNavSectionTitle("/sessions");
   const principalName = usePrincipalName();
   const {
-    rows: sessions, isLoading, error, pagination,
+    rows: sessions,
+    isLoading,
+    error,
+    pagination,
   } = usePagedList({
     defaults: DEFAULTS,
     query: ({ page }: SessionsParams) =>

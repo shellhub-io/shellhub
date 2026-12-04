@@ -22,7 +22,9 @@ beforeEach(() => {
 });
 
 function renderTeam() {
-  render(<Team />, { wrapper: createTestWrapper({ initialEntries: ["/team"] }) });
+  render(<Team />, {
+    wrapper: createTestWrapper({ initialEntries: ["/team"] }),
+  });
 }
 
 describe("Team", () => {

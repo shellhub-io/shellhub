@@ -1,8 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import {
-  TrashIcon,
-} from "@heroicons/react/24/outline";
+import { TrashIcon } from "@heroicons/react/24/outline";
 import { isSdkError } from "@/api/errors";
 import { features } from "@/edition";
 import ConfirmDialog from "@/components/common/ConfirmDialog";

@@ -46,27 +46,47 @@ describe("parseListParams", () => {
     });
 
     it("parses a valid page integer", () => {
-      const result = parseListParams<TestParams>(params({ page: "3" }), DEFAULTS, {});
+      const result = parseListParams<TestParams>(
+        params({ page: "3" }),
+        DEFAULTS,
+        {},
+      );
       expect(result.page).toBe(3);
     });
 
     it("falls back to default when page is 0", () => {
-      const result = parseListParams<TestParams>(params({ page: "0" }), DEFAULTS, {});
+      const result = parseListParams<TestParams>(
+        params({ page: "0" }),
+        DEFAULTS,
+        {},
+      );
       expect(result.page).toBe(1);
     });
 
     it("falls back to default when page is negative", () => {
-      const result = parseListParams<TestParams>(params({ page: "-1" }), DEFAULTS, {});
+      const result = parseListParams<TestParams>(
+        params({ page: "-1" }),
+        DEFAULTS,
+        {},
+      );
       expect(result.page).toBe(1);
     });
 
     it("falls back to default when page is non-numeric", () => {
-      const result = parseListParams<TestParams>(params({ page: "abc" }), DEFAULTS, {});
+      const result = parseListParams<TestParams>(
+        params({ page: "abc" }),
+        DEFAULTS,
+        {},
+      );
       expect(result.page).toBe(1);
     });
 
     it("falls back to default when page is a float", () => {
-      const result = parseListParams<TestParams>(params({ page: "2.5" }), DEFAULTS, {});
+      const result = parseListParams<TestParams>(
+        params({ page: "2.5" }),
+        DEFAULTS,
+        {},
+      );
       expect(result.page).toBe(1);
     });
   });
@@ -80,33 +100,53 @@ describe("parseListParams", () => {
     });
 
     it("parses a valid perPage from the allowlist", () => {
-      const result = parseListParams<TestParams>(params({ perPage: "25" }), DEFAULTS, {
-        perPage: PER_PAGE_ALLOW,
-      });
+      const result = parseListParams<TestParams>(
+        params({ perPage: "25" }),
+        DEFAULTS,
+        {
+          perPage: PER_PAGE_ALLOW,
+        },
+      );
       expect(result.perPage).toBe(25);
     });
 
     it("falls back to default when perPage is not in the allowlist", () => {
-      const result = parseListParams<TestParams>(params({ perPage: "99" }), DEFAULTS, {
-        perPage: PER_PAGE_ALLOW,
-      });
+      const result = parseListParams<TestParams>(
+        params({ perPage: "99" }),
+        DEFAULTS,
+        {
+          perPage: PER_PAGE_ALLOW,
+        },
+      );
       expect(result.perPage).toBe(10);
     });
 
     it("falls back to default when perPage is non-numeric", () => {
-      const result = parseListParams<TestParams>(params({ perPage: "many" }), DEFAULTS, {
-        perPage: PER_PAGE_ALLOW,
-      });
+      const result = parseListParams<TestParams>(
+        params({ perPage: "many" }),
+        DEFAULTS,
+        {
+          perPage: PER_PAGE_ALLOW,
+        },
+      );
       expect(result.perPage).toBe(10);
     });
 
     it("returns the raw numeric value when no allowlist is provided", () => {
-      const result = parseListParams<TestParams>(params({ perPage: "50" }), DEFAULTS, {});
+      const result = parseListParams<TestParams>(
+        params({ perPage: "50" }),
+        DEFAULTS,
+        {},
+      );
       expect(result.perPage).toBe(50);
     });
 
     it("falls back to default when perPage is 0 and no allowlist", () => {
-      const result = parseListParams<TestParams>(params({ perPage: "0" }), DEFAULTS, {});
+      const result = parseListParams<TestParams>(
+        params({ perPage: "0" }),
+        DEFAULTS,
+        {},
+      );
       expect(result.perPage).toBe(10);
     });
   });
@@ -194,43 +234,64 @@ describe("parseListParams", () => {
 describe("serializeListParams", () => {
   describe("page", () => {
     it("omits page when equal to default", () => {
-      const sp = serializeListParams<TestParams>({ page: 1, perPage: 10, status: "accepted", tags: [] }, DEFAULTS);
+      const sp = serializeListParams<TestParams>(
+        { page: 1, perPage: 10, status: "accepted", tags: [] },
+        DEFAULTS,
+      );
       expect(sp.get("page")).toBeNull();
     });
 
     it("writes page when different from default", () => {
-      const sp = serializeListParams<TestParams>({ page: 3, perPage: 10, status: "accepted", tags: [] }, DEFAULTS);
+      const sp = serializeListParams<TestParams>(
+        { page: 3, perPage: 10, status: "accepted", tags: [] },
+        DEFAULTS,
+      );
       expect(sp.get("page")).toBe("3");
     });
   });
 
   describe("perPage", () => {
     it("omits perPage when equal to default", () => {
-      const sp = serializeListParams<TestParams>({ page: 1, perPage: 10, status: "accepted", tags: [] }, DEFAULTS);
+      const sp = serializeListParams<TestParams>(
+        { page: 1, perPage: 10, status: "accepted", tags: [] },
+        DEFAULTS,
+      );
       expect(sp.get("perPage")).toBeNull();
     });
 
     it("writes perPage when different from default", () => {
-      const sp = serializeListParams<TestParams>({ page: 1, perPage: 25, status: "accepted", tags: [] }, DEFAULTS);
+      const sp = serializeListParams<TestParams>(
+        { page: 1, perPage: 25, status: "accepted", tags: [] },
+        DEFAULTS,
+      );
       expect(sp.get("perPage")).toBe("25");
     });
   });
 
   describe("enum dimension (status)", () => {
     it("omits status when equal to default", () => {
-      const sp = serializeListParams<TestParams>({ page: 1, perPage: 10, status: "accepted", tags: [] }, DEFAULTS);
+      const sp = serializeListParams<TestParams>(
+        { page: 1, perPage: 10, status: "accepted", tags: [] },
+        DEFAULTS,
+      );
       expect(sp.get("status")).toBeNull();
     });
 
     it("writes status when different from default", () => {
-      const sp = serializeListParams<TestParams>({ page: 1, perPage: 10, status: "pending", tags: [] }, DEFAULTS);
+      const sp = serializeListParams<TestParams>(
+        { page: 1, perPage: 10, status: "pending", tags: [] },
+        DEFAULTS,
+      );
       expect(sp.get("status")).toBe("pending");
     });
   });
 
   describe("array dimension (tags)", () => {
     it("omits tags when equal to default (empty)", () => {
-      const sp = serializeListParams<TestParams>({ page: 1, perPage: 10, status: "accepted", tags: [] }, DEFAULTS);
+      const sp = serializeListParams<TestParams>(
+        { page: 1, perPage: 10, status: "accepted", tags: [] },
+        DEFAULTS,
+      );
       expect(sp.getAll("tags")).toEqual([]);
     });
 
@@ -243,7 +304,10 @@ describe("serializeListParams", () => {
     });
 
     it("omits tags when the array matches the default exactly", () => {
-      const defaultsWithTags: ListParamDefaults<TestParams> = { ...DEFAULTS, tags: ["web"] };
+      const defaultsWithTags: ListParamDefaults<TestParams> = {
+        ...DEFAULTS,
+        tags: ["web"],
+      };
       const sp = serializeListParams<TestParams>(
         { page: 1, perPage: 10, status: "accepted", tags: ["web"] },
         defaultsWithTags,

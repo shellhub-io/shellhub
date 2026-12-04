@@ -20,7 +20,9 @@ function TextareaForm({
   message?: string;
   error?: string;
 }) {
-  const { control, setError } = useForm<TextareaFormValues>({ defaultValues: { notes: defaultValue } });
+  const { control, setError } = useForm<TextareaFormValues>({
+    defaultValues: { notes: defaultValue },
+  });
 
   useEffect(() => {
     if (message) setError("notes", { message });
@@ -62,12 +64,7 @@ describe("FormTextareaField (RHF adapter contract)", () => {
     const fieldErrorMessage = "Field-state error";
     const errorOverride = "Override error";
 
-    render(
-      <TextareaForm
-        message={fieldErrorMessage}
-        error={errorOverride}
-      />,
-    );
+    render(<TextareaForm message={fieldErrorMessage} error={errorOverride} />);
 
     expect(screen.getByText("Override error")).toBeInTheDocument();
     expect(screen.queryByText("Field-state error")).not.toBeInTheDocument();

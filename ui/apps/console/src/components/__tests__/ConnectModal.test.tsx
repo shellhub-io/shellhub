@@ -59,7 +59,11 @@ async function pasteManualKey(user: UserEvent, pem: string) {
   await user.paste(pem);
 }
 
-async function submitManualKey(user: UserEvent, pem: string, passphrase: string) {
+async function submitManualKey(
+  user: UserEvent,
+  pem: string,
+  passphrase: string,
+) {
   await pasteManualKey(user, pem);
   await user.type(screen.getByLabelText("Passphrase"), passphrase);
   await user.click(screen.getByRole("button", { name: "Open in browser" }));

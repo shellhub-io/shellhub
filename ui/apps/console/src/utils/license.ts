@@ -26,8 +26,8 @@ export function formatRegions(regions: string[]): string {
 
 type Features = GetLicenseResponse["features"];
 
-type DisplayFeature
-  = { name: string; label: string; type: "boolean"; value: boolean }
+type DisplayFeature =
+  | { name: string; label: string; type: "boolean"; value: boolean }
   | { name: string; label: string; type: "number"; value: number };
 
 /**
@@ -36,10 +36,30 @@ type DisplayFeature
  */
 export function getDisplayFeatures(features: Features): DisplayFeature[] {
   return [
-    { name: "devices", label: "Devices", type: "number", value: features.devices },
-    { name: "session_recording", label: "Session recording", type: "boolean", value: features.session_recording },
-    { name: "firewall_rules", label: "Firewall rules", type: "boolean", value: features.firewall_rules },
-    { name: "billing", label: "Billing", type: "boolean", value: features.billing },
+    {
+      name: "devices",
+      label: "Devices",
+      type: "number",
+      value: features.devices,
+    },
+    {
+      name: "session_recording",
+      label: "Session recording",
+      type: "boolean",
+      value: features.session_recording,
+    },
+    {
+      name: "firewall_rules",
+      label: "Firewall rules",
+      type: "boolean",
+      value: features.firewall_rules,
+    },
+    {
+      name: "billing",
+      label: "Billing",
+      type: "boolean",
+      value: features.billing,
+    },
   ];
 }
 
@@ -49,7 +69,8 @@ export function getDisplayFeatures(features: Features): DisplayFeature[] {
  * .dat extension and the 32 KB limit are the console's own.
  */
 export function validateLicenseFile(file: File): string | null {
-  if (!file.name.toLowerCase().endsWith(".dat")) return "Only .dat files are allowed";
+  if (!file.name.toLowerCase().endsWith(".dat"))
+    return "Only .dat files are allowed";
   if (file.size >= 32 * 1024) return "File must be smaller than 32 KB";
   return null;
 }
@@ -70,7 +91,9 @@ interface AlertConfig {
  * grace period are separate flags, so an expired licence still inside its grace period warns
  * rather than errors — the instance is still working, and the message must not say otherwise.
  */
-export function getLicenseAlertConfig(license: LicenseFlags | null): AlertConfig | null {
+export function getLicenseAlertConfig(
+  license: LicenseFlags | null,
+): AlertConfig | null {
   if (!license) {
     return { variant: "info", message: "You do not have an installed license" };
   }
@@ -78,7 +101,11 @@ export function getLicenseAlertConfig(license: LicenseFlags | null): AlertConfig
     return { variant: "error", message: "Your license has expired!" };
   }
   if (license.expired && license.grace_period) {
-    return { variant: "warning", message: "Your license has expired, but you are still within the grace period." };
+    return {
+      variant: "warning",
+      message:
+        "Your license has expired, but you are still within the grace period.",
+    };
   }
   if (license.about_to_expire) {
     return { variant: "info", message: "Your license is about to expire!" };

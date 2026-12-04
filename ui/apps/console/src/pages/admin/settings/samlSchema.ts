@@ -8,7 +8,8 @@ import type {
  * The stored SAML configuration, taken from the generated response type so the form and the API
  * cannot drift.
  */
-export type SamlSettings = NonNullable<GetAuthenticationSettingsResponse>["saml"];
+export type SamlSettings =
+  NonNullable<GetAuthenticationSettingsResponse>["saml"];
 
 function isValidUrl(s: string): boolean {
   try {
@@ -56,7 +57,11 @@ export const samlSchema = z
   .superRefine((values, ctx) => {
     if (values.useMetadataUrl) {
       if (!values.metadataUrl || !isValidUrl(values.metadataUrl)) {
-        ctx.addIssue({ code: "custom", path: ["metadataUrl"], message: "Must be a valid URL" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["metadataUrl"],
+          message: "Must be a valid URL",
+        });
       }
       return;
     }
@@ -69,19 +74,35 @@ export const samlSchema = z
       });
     } else {
       if (values.postUrl && !isValidUrl(values.postUrl)) {
-        ctx.addIssue({ code: "custom", path: ["postUrl"], message: "Must be a valid URL" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["postUrl"],
+          message: "Must be a valid URL",
+        });
       }
       if (values.redirectUrl && !isValidUrl(values.redirectUrl)) {
-        ctx.addIssue({ code: "custom", path: ["redirectUrl"], message: "Must be a valid URL" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["redirectUrl"],
+          message: "Must be a valid URL",
+        });
       }
     }
 
     if (!values.entityId.trim()) {
-      ctx.addIssue({ code: "custom", path: ["entityId"], message: "Entity ID is required" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["entityId"],
+        message: "Entity ID is required",
+      });
     }
 
     if (!values.certificate.trim()) {
-      ctx.addIssue({ code: "custom", path: ["certificate"], message: "Certificate is required" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["certificate"],
+        message: "Certificate is required",
+      });
     } else if (!isCertValid(values.certificate)) {
       ctx.addIssue({
         code: "custom",

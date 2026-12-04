@@ -143,9 +143,7 @@ describe("useAdminLicense", () => {
 
       const { result } = renderHookWithClient(() => useAdminLicense());
 
-      await waitFor(() =>
-        expect(result.current.isExpired).toBe(false),
-      );
+      await waitFor(() => expect(result.current.isExpired).toBe(false));
     });
   });
 
@@ -173,9 +171,7 @@ describe("useAdminLicense", () => {
 
       const { result } = renderHookWithClient(() => useAdminLicense());
 
-      await waitFor(() =>
-        expect(result.current.isExpired).toBe(false),
-      );
+      await waitFor(() => expect(result.current.isExpired).toBe(false));
     });
   });
 });

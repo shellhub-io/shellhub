@@ -15,11 +15,7 @@ export default function TerminalSettingsDrawer({ open, onClose }: Props) {
   const [hasOpened, setHasOpened] = useState(open);
   if (open && !hasOpened) setHasOpened(true);
   return (
-    <Drawer
-      open={open}
-      onClose={onClose}
-      title="Terminal Settings"
-    >
+    <Drawer open={open} onClose={onClose} title="Terminal Settings">
       {hasOpened && <TerminalSettingsBody />}
     </Drawer>
   );

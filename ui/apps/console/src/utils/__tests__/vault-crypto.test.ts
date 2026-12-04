@@ -15,10 +15,7 @@ function randomSalt(): Uint8Array {
   return crypto.getRandomValues(new Uint8Array(16));
 }
 
-async function buildMeta(
-  password: string,
-  iterations = 1,
-): Promise<VaultMeta> {
+async function buildMeta(password: string, iterations = 1): Promise<VaultMeta> {
   const salt = randomSalt();
   const key = await deriveKey(password, salt, iterations);
 
@@ -35,7 +32,8 @@ async function buildMeta(
   function toBase64(buf: ArrayBuffer | Uint8Array): string {
     const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
     let s = "";
-    for (let i = 0; i < bytes.byteLength; i++) s += String.fromCharCode(bytes[i]);
+    for (let i = 0; i < bytes.byteLength; i++)
+      s += String.fromCharCode(bytes[i]);
     return btoa(s);
   }
 
@@ -116,8 +114,16 @@ describe("deriveKey", () => {
     const plaintext = new TextEncoder().encode("test");
     const iv = crypto.getRandomValues(new Uint8Array(12));
 
-    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key1, plaintext);
-    const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key2, ciphertext);
+    const ciphertext = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv },
+      key1,
+      plaintext,
+    );
+    const decrypted = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv },
+      key2,
+      ciphertext,
+    );
 
     expect(new TextDecoder().decode(decrypted)).toBe("test");
 
@@ -133,7 +139,11 @@ describe("deriveKey", () => {
     const plaintext = new TextEncoder().encode("hello");
     const iv = crypto.getRandomValues(new Uint8Array(12));
 
-    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key1, plaintext);
+    const ciphertext = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv },
+      key1,
+      plaintext,
+    );
 
     await expect(
       crypto.subtle.decrypt({ name: "AES-GCM", iv }, key2, ciphertext),
@@ -147,7 +157,11 @@ describe("deriveKey", () => {
     const plaintext = new TextEncoder().encode("hello");
     const iv = crypto.getRandomValues(new Uint8Array(12));
 
-    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key1, plaintext);
+    const ciphertext = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv },
+      key1,
+      plaintext,
+    );
 
     await expect(
       crypto.subtle.decrypt({ name: "AES-GCM", iv }, key2, ciphertext),
@@ -205,7 +219,9 @@ describe("encrypt and decrypt", () => {
 
     const tampered: VaultData = {
       ...data,
-      ciphertext: data.ciphertext.slice(0, -1) + (data.ciphertext.endsWith("A") ? "B" : "A"),
+      ciphertext:
+        data.ciphertext.slice(0, -1) +
+        (data.ciphertext.endsWith("A") ? "B" : "A"),
     };
 
     await expect(decrypt(key, tampered)).rejects.toThrow();
@@ -315,10 +331,13 @@ describe("verifyPassword", () => {
 
     const tampered: VaultMeta = {
       ...meta,
-      verifier: meta.verifier.slice(0, -1) + (meta.verifier.endsWith("A") ? "B" : "A"),
+      verifier:
+        meta.verifier.slice(0, -1) + (meta.verifier.endsWith("A") ? "B" : "A"),
     };
 
-    await expect(verifyPassword("correct-password", tampered)).rejects.toThrow();
+    await expect(
+      verifyPassword("correct-password", tampered),
+    ).rejects.toThrow();
   });
 
   it("throws when verifierIv is tampered", async () => {
@@ -326,10 +345,14 @@ describe("verifyPassword", () => {
 
     const tampered: VaultMeta = {
       ...meta,
-      verifierIv: meta.verifierIv.slice(0, -1) + (meta.verifierIv.endsWith("A") ? "B" : "A"),
+      verifierIv:
+        meta.verifierIv.slice(0, -1) +
+        (meta.verifierIv.endsWith("A") ? "B" : "A"),
     };
 
-    await expect(verifyPassword("correct-password", tampered)).rejects.toThrow();
+    await expect(
+      verifyPassword("correct-password", tampered),
+    ).rejects.toThrow();
   });
 
   it("throws when salt is replaced (wrong derived key)", async () => {
@@ -344,7 +367,9 @@ describe("verifyPassword", () => {
 
     const tampered: VaultMeta = { ...meta, salt: toBase64(newSalt) };
 
-    await expect(verifyPassword("correct-password", tampered)).rejects.toThrow();
+    await expect(
+      verifyPassword("correct-password", tampered),
+    ).rejects.toThrow();
   });
 
   it("respects the iterations field stored in meta", async () => {

@@ -5,10 +5,7 @@ import babel from "@rolldown/plugin-babel";
 import * as path from "node:path";
 
 export default defineConfig({
-  plugins: [
-    react(),
-    babel({ presets: [reactCompilerPreset()] }),
-  ],
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   base: "/",
   envPrefix: ["VITE_", "PUBLIC_"],
   server: {

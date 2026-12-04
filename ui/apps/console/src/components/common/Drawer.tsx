@@ -67,9 +67,7 @@ export default function Drawer({
             <XMarkIcon className="w-5 h-5" />
           </IconButton>
         </div>
-        <div className="flex-1 overflow-y-auto">
-          {children}
-        </div>
+        <div className="flex-1 overflow-y-auto">{children}</div>
       </div>
     </>
   );

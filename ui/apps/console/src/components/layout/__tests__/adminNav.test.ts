@@ -21,6 +21,8 @@ describe("adminNavSectionTitle", () => {
     setEdition("cloud");
 
     expect(adminNavSectionTitle("/admin/settings/telemetry")).toBe("Instance");
-    expect(adminNavSectionTitle("/admin/settings/authentication")).toBeUndefined();
+    expect(
+      adminNavSectionTitle("/admin/settings/authentication"),
+    ).toBeUndefined();
   });
 });

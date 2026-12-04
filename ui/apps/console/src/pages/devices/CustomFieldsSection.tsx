@@ -3,8 +3,14 @@ import { useState } from "react";
 import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { IconButton } from "@shellhub/design-system/primitives";
 import { useHasPermission } from "@/hooks/useHasPermission";
-import { setDeviceCustomFieldMutation, deleteDeviceCustomFieldMutation } from "@/client";
-import { useInvalidateByIds, DEVICE_ROW_QUERIES } from "@/hooks/useInvalidateQueries";
+import {
+  setDeviceCustomFieldMutation,
+  deleteDeviceCustomFieldMutation,
+} from "@/client";
+import {
+  useInvalidateByIds,
+  DEVICE_ROW_QUERIES,
+} from "@/hooks/useInvalidateQueries";
 
 const LABEL =
   "text-2xs font-mono font-semibold uppercase tracking-label text-text-muted";

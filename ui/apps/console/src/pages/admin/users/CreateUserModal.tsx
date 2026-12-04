@@ -1,8 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import {
-  PlusIcon,
-  UserPlusIcon,
-} from "@heroicons/react/24/outline";
+import { PlusIcon, UserPlusIcon } from "@heroicons/react/24/outline";
 import { isSdkError } from "@/api/errors";
 import FormModal from "@/components/common/FormModal";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
@@ -44,12 +41,15 @@ export default function CreateUserModal({
   const onValid = async (values: UserFormValues) => {
     clearErrors("root");
     try {
-      await createUser.mutateAsync({ body: buildUserPayload("create", values) });
+      await createUser.mutateAsync({
+        body: buildUserPayload("create", values),
+      });
       onClose();
     } catch (err) {
-      const message = isSdkError(err) && err.status === 409
-        ? "A user with this email or username already exists."
-        : "Failed to create user. Please try again.";
+      const message =
+        isSdkError(err) && err.status === 409
+          ? "A user with this email or username already exists."
+          : "Failed to create user. Please try again.";
 
       setError("root", { message });
     }

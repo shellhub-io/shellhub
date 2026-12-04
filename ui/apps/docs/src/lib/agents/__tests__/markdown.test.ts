@@ -1,4 +1,14 @@
-import type { Code, Image, InlineCode, Link, Nodes, Root, Table, TableCell, Text } from "mdast";
+import type {
+  Code,
+  Image,
+  InlineCode,
+  Link,
+  Nodes,
+  Root,
+  Table,
+  TableCell,
+  Text,
+} from "mdast";
 import { describe, expect, it } from "vitest";
 import { renderPage } from "@/lib/agents/markdown";
 import { nodesOf, parse } from "./mdast";
@@ -13,7 +23,8 @@ const page = (article: string, head = ""): string =>
 const markdownOf = (article: string): Root =>
   parse(renderPage(page(article), PAGE_URL)?.markdown ?? "");
 
-const textsOf = (tree: Nodes): string[] => nodesOf<Text>(tree, "text").map((node) => node.value);
+const textsOf = (tree: Nodes): string[] =>
+  nodesOf<Text>(tree, "text").map((node) => node.value);
 
 const cellText = (cell: TableCell): string =>
   [...nodesOf<Text>(cell, "text"), ...nodesOf<InlineCode>(cell, "inlineCode")]
@@ -22,12 +33,17 @@ const cellText = (cell: TableCell): string =>
 
 describe("renderPage", () => {
   it("returns nothing for a page outside the documentation layout", () => {
-    expect(renderPage("<html><body><main>Home</main></body></html>", PAGE_URL)).toBeUndefined();
+    expect(
+      renderPage("<html><body><main>Home</main></body></html>", PAGE_URL),
+    ).toBeUndefined();
   });
 
   it("reads the title from the article heading and the description from the meta tag", () => {
     const rendered = renderPage(
-      page("<h1>Connecting</h1><p>Body.</p>", '<meta name="description" content="How to connect.">'),
+      page(
+        "<h1>Connecting</h1><p>Body.</p>",
+        '<meta name="description" content="How to connect.">',
+      ),
       PAGE_URL,
     );
 
@@ -48,9 +64,9 @@ describe("renderPage", () => {
       "https://docs.shellhub.io/manage",
       "https://docs.shellhub.io/connect#here",
     ]);
-    expect(nodesOf<Image>(tree, "image").map((node) => [node.url, node.alt])).toEqual([
-      ["https://docs.shellhub.io/img/a.png", "The panel"],
-    ]);
+    expect(
+      nodesOf<Image>(tree, "image").map((node) => [node.url, node.alt]),
+    ).toEqual([["https://docs.shellhub.io/img/a.png", "The panel"]]);
     expect(textsOf(tree)).not.toContain("Sidebar");
     expect(textsOf(tree)).not.toContain("tracking()");
   });
@@ -62,7 +78,9 @@ describe("renderPage", () => {
         '<source src="/img/manual/mfa.mp4" type="video/mp4"></video></figure>',
     );
 
-    expect(nodesOf<Link>(tree, "link").map((node) => [textsOf(node), node.url])).toEqual([
+    expect(
+      nodesOf<Link>(tree, "link").map((node) => [textsOf(node), node.url]),
+    ).toEqual([
       [["Enabling MFA"], "https://docs.shellhub.io/img/manual/mfa.webm"],
     ]);
   });

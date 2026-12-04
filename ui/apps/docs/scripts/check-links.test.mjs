@@ -40,7 +40,8 @@ function site(files) {
 describe("checkLinks", () => {
   it("resolves extensionless links against pages built as files", () => {
     const root = site({
-      "connect.html": '<a href="/manage/devices#tags">Devices</a><a href="ssh-clients">Clients</a>',
+      "connect.html":
+        '<a href="/manage/devices#tags">Devices</a><a href="ssh-clients">Clients</a>',
       "manage/devices.html": '<h2 id="tags">Tags</h2>',
       "ssh-clients.html": "<h1>Clients</h1>",
     });
@@ -50,7 +51,8 @@ describe("checkLinks", () => {
 
   it("accepts local routes, fragments, assets, and external URLs", () => {
     const root = site({
-      "index.html": '<a href="/guide/#install">Guide</a><a href="https://example.com">External</a>',
+      "index.html":
+        '<a href="/guide/#install">Guide</a><a href="https://example.com">External</a>',
       "guide/index.html": '<h1 id="install">Install</h1><img src="/image.png">',
       "image.png": "image",
     });
@@ -60,8 +62,10 @@ describe("checkLinks", () => {
 
   it("reports missing routes, fragments, and assets", () => {
     const root = site({
-      "index.html": '<a href="/missing">Missing</a><a href="/guide/#missing">Fragment</a>',
-      "guide/index.html": '<h1 id="install">Install</h1><img src="/missing.png">',
+      "index.html":
+        '<a href="/missing">Missing</a><a href="/guide/#missing">Fragment</a>',
+      "guide/index.html":
+        '<h1 id="install">Install</h1><img src="/missing.png">',
     });
 
     expect(checkLinks(root)).toEqual([

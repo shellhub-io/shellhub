@@ -51,21 +51,21 @@ describe("radius", () => {
     { devices: 0, total: 0, px: 8 },
   ])("draws $devices of $total devices at $px px", ({ devices, total, px }) => {
     expect(
-      Number(drawn(radius("all", total), "circle-radius", { devices, online: 0 })),
+      Number(
+        drawn(radius("all", total), "circle-radius", { devices, online: 0 }),
+      ),
     ).toBeCloseTo(px, 5);
   });
 
   it("sizes a circle by the devices the mode counts", () => {
     const counts = { devices: 10, online: 1 };
 
-    expect(Number(drawn(radius("online", 10), "circle-radius", counts))).toBeCloseTo(
-      20.6491106,
-      5,
-    );
-    expect(Number(drawn(radius("offline", 10), "circle-radius", counts))).toBeCloseTo(
-      45.9473319,
-      5,
-    );
+    expect(
+      Number(drawn(radius("online", 10), "circle-radius", counts)),
+    ).toBeCloseTo(20.6491106, 5);
+    expect(
+      Number(drawn(radius("offline", 10), "circle-radius", counts)),
+    ).toBeCloseTo(45.9473319, 5);
   });
 });
 
@@ -79,7 +79,9 @@ describe("color", () => {
   ])("colours $online of 10 online as $rgba", ({ online, rgba }) => {
     const expression = color("all", palette) as ExpressionSpecification;
 
-    expect(drawn(expression, "circle-color", { devices: 10, online })).toBe(rgba);
+    expect(drawn(expression, "circle-color", { devices: 10, online })).toBe(
+      rgba,
+    );
   });
 
   it("draws one colour per state under online and offline", () => {
@@ -96,12 +98,17 @@ describe("label", () => {
     { devices: 1000, text: "1k" },
     { devices: 13_310, text: "13.3k" },
   ])("labels $devices devices as '$text'", ({ devices, text }) => {
-    expect(drawn(label("all"), "text-field", { devices, online: 0 })).toBe(text);
+    expect(drawn(label("all"), "text-field", { devices, online: 0 })).toBe(
+      text,
+    );
   });
 });
 
 describe("areaOf", () => {
-  const johannesburg = mockDeviceLocation({ longitude: 28.05, latitude: -26.2 });
+  const johannesburg = mockDeviceLocation({
+    longitude: 28.05,
+    latitude: -26.2,
+  });
   const pretoria = mockDeviceLocation({ longitude: 28.19, latitude: -25.75 });
   const TILE_DRIFT = 0.02;
 
@@ -136,7 +143,13 @@ describe("areaOf", () => {
     );
     const source = { getClusterLeaves: () => Promise.resolve(leaves) };
     const cluster = {
-      properties: { cluster: true, cluster_id: 7, point_count: 2, devices: 2, online: 2 },
+      properties: {
+        cluster: true,
+        cluster_id: 7,
+        point_count: 2,
+        devices: 2,
+        online: 2,
+      },
     };
 
     const area = await areaOf(source, cluster);

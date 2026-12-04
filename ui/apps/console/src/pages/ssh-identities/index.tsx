@@ -374,12 +374,13 @@ export default function SSHIdentities() {
             title="Revoke key"
             description={
               <>
-                <ObjectName>{revokeIdentity.target?.name}</ObjectName> is revoked.{" "}
+                <ObjectName>{revokeIdentity.target?.name}</ObjectName> is
+                revoked.{" "}
                 {
                   sshIdentitySource(
                     revokeIdentity.target?.source,
-                    !!revokeIdentity.target
-                      && isCurrentBrowser(revokeIdentity.target),
+                    !!revokeIdentity.target &&
+                      isCurrentBrowser(revokeIdentity.target),
                   ).revokeConsequence
                 }
               </>

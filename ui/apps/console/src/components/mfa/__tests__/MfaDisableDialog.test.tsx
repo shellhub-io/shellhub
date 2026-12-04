@@ -248,7 +248,11 @@ describe("MfaDisableDialog", () => {
             { message: "too many wrong attempts" },
             {
               status: 429,
-              headers: { "X-Account-Lockout": String(Math.floor(Date.now() / 1000) + 270) },
+              headers: {
+                "X-Account-Lockout": String(
+                  Math.floor(Date.now() / 1000) + 270,
+                ),
+              },
             },
           ),
         ),
@@ -260,7 +264,9 @@ describe("MfaDisableDialog", () => {
       await user.click(screen.getByRole("button", { name: /disable mfa/i }));
 
       expect(
-        await screen.findByText("Too many wrong attempts. Try again in 4 minutes."),
+        await screen.findByText(
+          "Too many wrong attempts. Try again in 4 minutes.",
+        ),
       ).toBeInTheDocument();
       expect(onSuccess).not.toHaveBeenCalled();
     });

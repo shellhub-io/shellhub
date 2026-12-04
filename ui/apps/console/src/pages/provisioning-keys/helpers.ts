@@ -39,7 +39,9 @@ export function provisioningKeyDisplayName(key: ProvisioningKey): string {
  * key to name; only the third does.
  */
 export type EnrollmentSource =
-  { kind: "legacy" } | { kind: "pairing" } | { kind: "key"; name: string };
+  | { kind: "legacy" }
+  | { kind: "pairing" }
+  | { kind: "key"; name: string };
 
 /**
  * Resolve a device's enrollment source by matching its `provisioning_key_id` digest

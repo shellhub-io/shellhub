@@ -31,13 +31,20 @@ export default function remarkLintDocsFrontmatter() {
 
     const frontmatter = document.toJS();
 
-    if (frontmatter === null || Array.isArray(frontmatter) || typeof frontmatter !== "object") {
+    if (
+      frontmatter === null ||
+      Array.isArray(frontmatter) ||
+      typeof frontmatter !== "object"
+    ) {
       report(file, "Expected frontmatter to be a mapping", node);
       return;
     }
 
     for (const field of fields) {
-      if (typeof frontmatter[field] !== "string" || frontmatter[field].trim() === "") {
+      if (
+        typeof frontmatter[field] !== "string" ||
+        frontmatter[field].trim() === ""
+      ) {
         report(file, `Expected a non-empty ${field} string`, node);
       }
     }
@@ -45,7 +52,11 @@ export default function remarkLintDocsFrontmatter() {
     for (const [field, value] of Object.entries(frontmatter)) {
       if (Object.hasOwn(optional, field)) {
         if (!optional[field].includes(value)) {
-          report(file, `Expected ${field} to be one of ${optional[field].join(", ")}`, node);
+          report(
+            file,
+            `Expected ${field} to be one of ${optional[field].join(", ")}`,
+            node,
+          );
         }
       } else if (!fields.includes(field)) {
         report(file, `Unexpected frontmatter field ${field}`, node);

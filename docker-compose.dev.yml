@@ -66,7 +66,7 @@ services:
         GOLANGCI_LINT_VERSION: ${GOLANGCI_LINT_VERSION}
         REDOCLY_VERSION: ${REDOCLY_VERSION}
         PRISM_VERSION: ${PRISM_VERSION}
-        PRETTIER_VERSION: ${PRETTIER_VERSION}
+        OXFMT_VERSION: ${OXFMT_VERSION}
     volumes:
       - ./openapi:/go/src/github.com/shellhub-io/shellhub/openapi
       - ./pkg:/go/src/github.com/shellhub-io/shellhub/pkg

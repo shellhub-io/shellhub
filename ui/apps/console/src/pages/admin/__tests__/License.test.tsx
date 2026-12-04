@@ -160,7 +160,12 @@ describe("AdminLicense", () => {
     });
 
     it("shows 'Not set' for -1 issue and start dates and 'Never' for a -1 expiry", async () => {
-      setLicense({ ...validLicense, issued_at: -1, starts_at: -1, expires_at: -1 });
+      setLicense({
+        ...validLicense,
+        issued_at: -1,
+        starts_at: -1,
+        expires_at: -1,
+      });
       renderPage();
       await screen.findByText("License Information");
       expect(screen.getAllByText("Not set")).toHaveLength(2);
@@ -268,7 +273,9 @@ describe("AdminLicense", () => {
       const { fileInput } = renderPage();
       await screen.findByText("You do not have an installed license");
       await userEvent.upload(fileInput(), datFile());
-      await userEvent.click(screen.getByRole("button", { name: /remove file/i }));
+      await userEvent.click(
+        screen.getByRole("button", { name: /remove file/i }),
+      );
       expect(
         screen.getByRole("button", { name: /upload license/i }),
       ).toBeDisabled();

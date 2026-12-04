@@ -47,7 +47,8 @@ export function mfaCodeErrorMessage(err: unknown): string {
  * invalid.
  */
 export function recoveryCodeErrorMessage(err: unknown): string {
-  if (err instanceof MfaTokenMissingError) return "Sign in with your password first.";
+  if (err instanceof MfaTokenMissingError)
+    return "Sign in with your password first.";
 
   return "Invalid recovery code";
 }

@@ -31,7 +31,9 @@ function referencedImages(outDir: string): Set<string> {
   for (const file of walk(outDir)) {
     if (!TEXT.has(extname(file))) continue;
 
-    for (const [path] of readFileSync(file, "utf-8").matchAll(/\/img\/[\w./-]+/g)) {
+    for (const [path] of readFileSync(file, "utf-8").matchAll(
+      /\/img\/[\w./-]+/g,
+    )) {
       found.add(path);
     }
   }
@@ -40,7 +42,10 @@ function referencedImages(outDir: string): Set<string> {
 }
 
 /** Files in the owned directories that the built site never asks for. */
-export function unreferencedImages(publicDir: string, outDir: string): string[] {
+export function unreferencedImages(
+  publicDir: string,
+  outDir: string,
+): string[] {
   const referenced = referencedImages(outDir);
 
   if (referenced.size === 0) return [];

@@ -55,9 +55,18 @@ export default function ManageTagsModal({
 }) {
   const { tags, isLoading } = useTags();
   const invalidateTagged = useInvalidateByIds(...DEVICE_ROW_QUERIES, "getTags");
-  const createTag = useMutation({ ...createTagMutation(), onSuccess: invalidateTagged });
-  const updateTag = useMutation({ ...updateTagMutation(), onSuccess: invalidateTagged });
-  const deleteTag = useMutation({ ...deleteTagMutation(), onSuccess: invalidateTagged });
+  const createTag = useMutation({
+    ...createTagMutation(),
+    onSuccess: invalidateTagged,
+  });
+  const updateTag = useMutation({
+    ...updateTagMutation(),
+    onSuccess: invalidateTagged,
+  });
+  const deleteTag = useMutation({
+    ...deleteTagMutation(),
+    onSuccess: invalidateTagged,
+  });
   const [newName, setNewName] = useState("");
   const [editingTag, setEditingTag] = useState<string | null>(null);
   const [editName, setEditName] = useState("");

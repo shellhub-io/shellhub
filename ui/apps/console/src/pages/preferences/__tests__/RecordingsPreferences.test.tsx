@@ -17,9 +17,8 @@ vi.mock("@/utils/recordings", async (importOriginal) => ({
 }));
 
 const { useRecordingsStore } = await import("@/stores/recordingsStore");
-const { default: RecordingsPreferences } = await import(
-  "../RecordingsPreferences",
-);
+const { default: RecordingsPreferences } =
+  await import("../RecordingsPreferences");
 
 function recording(id: string, size: number): RecordingMeta {
   return {
@@ -78,7 +77,9 @@ describe("RecordingsPreferences", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("The recording kept in this browser");
-    await user.click(within(dialog).getByRole("button", { name: "Delete all" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Delete all" }),
+    );
 
     expect(storage.cleared).toHaveBeenCalledOnce();
   });

@@ -185,7 +185,10 @@ describe("MfaLogin", () => {
         </MemoryRouter>,
         { wrapper: createTestWrapper() },
       );
-      await user.type(screen.getByPlaceholderText(/recovery code/i), "BAD-CODE");
+      await user.type(
+        screen.getByPlaceholderText(/recovery code/i),
+        "BAD-CODE",
+      );
       await user.click(screen.getByRole("button", { name: /recover/i }));
       await screen.findByText("Invalid recovery code");
       recover.unmount();

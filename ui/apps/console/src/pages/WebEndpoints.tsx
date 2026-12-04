@@ -822,7 +822,13 @@ function addressFilter(address: string): string {
 function WebEndpointsContent() {
   const sectionTitle = useNavSectionTitle("/web-endpoints");
   const {
-    params, appliedSearch: searchTerm, setSearch, rows: webEndpoints, totalCount, isLoading, error,
+    params,
+    appliedSearch: searchTerm,
+    setSearch,
+    rows: webEndpoints,
+    totalCount,
+    isLoading,
+    error,
     pagination,
   } = usePagedList({
     defaults: DEFAULTS,
@@ -976,10 +982,7 @@ function WebEndpointsContent() {
                 ))}
               </ul>
 
-              <Pagination
-                {...pagination}
-                itemLabel="endpoint"
-              />
+              <Pagination {...pagination} itemLabel="endpoint" />
             </>
           )}
         </>
@@ -997,7 +1000,8 @@ function WebEndpointsContent() {
           <>
             The endpoint for{" "}
             <ObjectName>
-              {deleteEndpoint.target?.device?.name || deleteEndpoint.target?.device_uid}
+              {deleteEndpoint.target?.device?.name ||
+                deleteEndpoint.target?.device_uid}
             </ObjectName>{" "}
             stops serving traffic. This can't be undone.
           </>

@@ -48,12 +48,14 @@ export const NAMESPACE_QUERIES = [
  * The operation id a generated query key was built from, or undefined for a key the generated
  * client did not make.
  */
-export function queryOperationId(queryKey: readonly unknown[]): string | undefined {
+export function queryOperationId(
+  queryKey: readonly unknown[],
+): string | undefined {
   const head = queryKey[0];
-  return typeof head === "object"
-    && head !== null
-    && "_id" in head
-    && typeof head._id === "string"
+  return typeof head === "object" &&
+    head !== null &&
+    "_id" in head &&
+    typeof head._id === "string"
     ? head._id
     : undefined;
 }
@@ -66,7 +68,8 @@ export function queryOperationId(queryKey: readonly unknown[]): string | undefin
 export function useInvalidateByIds(...ids: OperationId[]) {
   const queryClient = useQueryClient();
   const idSet = new Set<string>(ids);
-  return () => queryClient.invalidateQueries({
-    predicate: (query) => idSet.has(queryOperationId(query.queryKey) ?? ""),
-  });
+  return () =>
+    queryClient.invalidateQueries({
+      predicate: (query) => idSet.has(queryOperationId(query.queryKey) ?? ""),
+    });
 }

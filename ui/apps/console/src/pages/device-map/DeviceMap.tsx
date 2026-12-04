@@ -126,7 +126,9 @@ export default function DeviceMap() {
         onSelect={(selected) => {
           if (!selected && !searchParams.has("area")) return;
           void navigate(
-            { search: selected ? `?area=${formatBounds(selected.bounds)}` : "" },
+            {
+              search: selected ? `?area=${formatBounds(selected.bounds)}` : "",
+            },
             { replace: true },
           );
         }}

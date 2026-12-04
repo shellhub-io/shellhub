@@ -50,12 +50,7 @@ export default function TagsPopover({
   const tags = entityTags || [];
 
   const handleAdd = async (tag: string) => {
-    if (
-      tags.includes(tag) ||
-      tags.length >= 3 ||
-      tagNameProblem(tag)
-    )
-      return;
+    if (tags.includes(tag) || tags.length >= 3 || tagNameProblem(tag)) return;
     setLoading(true);
     setError(null);
     try {
@@ -120,10 +115,7 @@ export default function TagsPopover({
           </span>
         )}
         {canEditTags && (
-          <span
-            role="presentation"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <span role="presentation" onClick={(e) => e.stopPropagation()}>
             <Dropdown
               mode="content"
               portal

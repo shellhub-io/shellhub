@@ -428,7 +428,8 @@ function ReauthFactor({
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       const message = event.data as
-        { type?: string; confirmationCode?: string } | undefined;
+        | { type?: string; confirmationCode?: string }
+        | undefined;
       if (message?.type === "sso-reauth-ok") {
         onDone(message.confirmationCode ?? "");
       } else if (message?.type === "sso-reauth-error") {
@@ -513,12 +514,7 @@ function ReauthFactor({
           The login continues once you finish.
         </p>
       ) : mfaEnabled ? (
-        <OtpCells
-          otp={otp}
-          label="Verification Code"
-          centered
-          numeric
-        />
+        <OtpCells otp={otp} label="Verification Code" centered numeric />
       ) : (
         <InputField
           id="reauth-password"

@@ -17,7 +17,10 @@ describe("paginatedQueryFn", () => {
     const result = await queryFn();
 
     expect(result).toEqual({ data: devices, totalCount: 42 });
-    expect(sdkFn).toHaveBeenCalledWith({ query: { page: 1 }, throwOnError: true });
+    expect(sdkFn).toHaveBeenCalledWith({
+      query: { page: 1 },
+      throwOnError: true,
+    });
   });
 
   it("defaults totalCount to 0 when header is missing", async () => {
@@ -31,7 +34,9 @@ describe("paginatedQueryFn", () => {
   it("propagates SDK errors thrown with throwOnError", async () => {
     const sdkFn = vi.fn().mockRejectedValue(new Error("network failure"));
 
-    await expect(paginatedQueryFn(sdkFn, {})()).rejects.toThrow("network failure");
+    await expect(paginatedQueryFn(sdkFn, {})()).rejects.toThrow(
+      "network failure",
+    );
   });
 });
 

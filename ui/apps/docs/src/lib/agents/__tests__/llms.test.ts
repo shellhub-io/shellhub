@@ -13,13 +13,21 @@ const sections: SidebarSection[] = [
     icon: BookOpenIcon,
     items: [
       { label: "Connecting", href: "/connect" },
-      { label: "Group", href: "/group", items: [{ label: "Child", href: "/group/child" }] },
+      {
+        label: "Group",
+        href: "/group",
+        items: [{ label: "Child", href: "/group/child" }],
+      },
       { label: "Missing", href: "/missing" },
     ],
   },
 ];
 
-const rendered = (path: string, title: string, description = ""): [string, RenderedPage] => [
+const rendered = (
+  path: string,
+  title: string,
+  description = "",
+): [string, RenderedPage] => [
   path,
   {
     title,
@@ -36,7 +44,9 @@ const pages = new Map([
 ]);
 
 const textOf = (tree: Nodes): string =>
-  nodesOf<Text>(tree, "text").map((node) => node.value).join("");
+  nodesOf<Text>(tree, "text")
+    .map((node) => node.value)
+    .join("");
 
 const headings = (tree: Root, depth: number): string[] =>
   nodesOf<Heading>(tree, "heading")
@@ -55,11 +65,17 @@ describe("llmsTxt", () => {
     expect(first).toMatchObject({ type: "heading", depth: 1 });
     expect(textOf(first)).toBe("ShellHub");
     expect(second.type).toBe("blockquote");
-    expect(textOf(second)).toMatch(/^ShellHub is an open-source, centralized SSH gateway/);
+    expect(textOf(second)).toMatch(
+      /^ShellHub is an open-source, centralized SSH gateway/,
+    );
   });
 
   it("groups pages under their section, then the API specifications, then the optional file", () => {
-    expect(headings(tree, 2)).toEqual(["Connect", "API specifications", "Optional"]);
+    expect(headings(tree, 2)).toEqual([
+      "Connect",
+      "API specifications",
+      "Optional",
+    ]);
   });
 
   it("links every rendered page in navigation order to its Markdown copy, and nothing else", () => {
@@ -67,9 +83,18 @@ describe("llmsTxt", () => {
       ["Connecting to a Device", "https://docs.shellhub.io/connect.md"],
       ["Group Overview", "https://docs.shellhub.io/group.md"],
       ["Child Page", "https://docs.shellhub.io/group/child.md"],
-      ["OpenAPI specification, Community", "https://docs.shellhub.io/openapi/community-openapi.yaml"],
-      ["OpenAPI specification, Cloud", "https://docs.shellhub.io/openapi/cloud-openapi.yaml"],
-      ["OpenAPI specification, Enterprise", "https://docs.shellhub.io/openapi/enterprise-openapi.yaml"],
+      [
+        "OpenAPI specification, Community",
+        "https://docs.shellhub.io/openapi/community-openapi.yaml",
+      ],
+      [
+        "OpenAPI specification, Cloud",
+        "https://docs.shellhub.io/openapi/cloud-openapi.yaml",
+      ],
+      [
+        "OpenAPI specification, Enterprise",
+        "https://docs.shellhub.io/openapi/enterprise-openapi.yaml",
+      ],
       ["Complete documentation", "https://docs.shellhub.io/llms-full.txt"],
     ]);
   });
@@ -82,7 +107,12 @@ describe("llmsFullTxt", () => {
       .map((node) => textOf(node))
       .filter((text) => text.startsWith("Source: "));
 
-    expect(headings(tree, 1)).toEqual(["ShellHub", "Connecting to a Device", "Group Overview", "Child Page"]);
+    expect(headings(tree, 1)).toEqual([
+      "ShellHub",
+      "Connecting to a Device",
+      "Group Overview",
+      "Child Page",
+    ]);
     expect(sources).toEqual([
       "Source: https://docs.shellhub.io/connect",
       "Source: https://docs.shellhub.io/group",

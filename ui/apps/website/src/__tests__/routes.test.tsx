@@ -18,7 +18,10 @@ const pageHeadings = [
   ["/use-cases/edge-computing", "Edge Computing Access"],
   ["/use-cases/remote-support", "Remote Support & Troubleshooting"],
   ["/use-cases/devops-ci-cd", "DevOps & CI/CD Automation"],
-  ["/use-cases/container-management", "SSH into Docker containers without docker exec"],
+  [
+    "/use-cases/container-management",
+    "SSH into Docker containers without docker exec",
+  ],
 ];
 
 describe("routes smoke", () => {
@@ -35,6 +38,8 @@ describe("routes smoke", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: heading }),
+    ).toBeInTheDocument();
   });
 });

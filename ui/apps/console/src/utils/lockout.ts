@@ -15,9 +15,10 @@ export function lockoutEndFrom(headers: Headers | undefined): number | null {
  * below it, both rounded down, so every lockout message counts the same way.
  */
 export function formatTimeLeft(seconds: number): string {
-  const [count, unit] = seconds < 60
-    ? [Math.floor(seconds), "second"]
-    : [Math.floor(seconds / 60), "minute"];
+  const [count, unit] =
+    seconds < 60
+      ? [Math.floor(seconds), "second"]
+      : [Math.floor(seconds / 60), "minute"];
 
   return pluralize(count, unit);
 }

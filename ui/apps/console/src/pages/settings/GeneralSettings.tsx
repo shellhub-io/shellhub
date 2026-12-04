@@ -105,7 +105,15 @@ function RenameModal({
   );
 }
 
-function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+function Stat({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+}) {
   return (
     <div role="group" aria-label={label} className="min-w-0 px-5 py-3.5">
       <p className="text-2xs font-mono uppercase tracking-label text-text-muted">

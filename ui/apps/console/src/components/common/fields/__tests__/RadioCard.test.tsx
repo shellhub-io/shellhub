@@ -36,7 +36,11 @@ describe("RadioCard", () => {
     const onChange = vi.fn();
 
     render(
-      <RadioGroupField label="Add this key for" value="self" onChange={onChange}>
+      <RadioGroupField
+        label="Add this key for"
+        value="self"
+        onChange={onChange}
+      >
         <RadioCard
           value="self"
           icon={<UserIcon />}

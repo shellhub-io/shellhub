@@ -1,5 +1,8 @@
 import { Link } from "react-router-dom";
-import { ChevronDoubleRightIcon, CpuChipIcon } from "@heroicons/react/24/outline";
+import {
+  ChevronDoubleRightIcon,
+  CpuChipIcon,
+} from "@heroicons/react/24/outline";
 import { Button, StatusDot } from "@shellhub/design-system/primitives";
 import type { Device } from "@/client";
 import Modal from "@/components/common/Modal";
@@ -91,10 +94,7 @@ export default function DeviceBriefDialog({
           )}
         </InfoItem>
         <InfoItem label="Agent Version" value={device.info?.version} mono />
-        <InfoItem
-          label="Last Seen"
-          value={formatRelative(device.last_seen)}
-        />
+        <InfoItem label="Last Seen" value={formatRelative(device.last_seen)} />
         <InfoItem label="Tags">
           {tags.length > 0 && (
             <span className="flex flex-wrap gap-1">

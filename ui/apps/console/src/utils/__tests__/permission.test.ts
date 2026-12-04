@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { hasPermission, isValidRole, type Permission, type Role } from "../permission";
+import {
+  hasPermission,
+  isValidRole,
+  type Permission,
+  type Role,
+} from "../permission";
 import { rolePermissions } from "../permissions.generated";
 
 const roles = Object.keys(rolePermissions) as Role[];
@@ -12,12 +17,18 @@ describe("isValidRole", () => {
     expect(isValidRole(role)).toBe(true);
   });
 
-  it.each([null, "", "admin", "superuser", "OWNER", "constructor", "toString", "hasOwnProperty"])(
-    "rejects %j",
-    (role) => {
-      expect(isValidRole(role)).toBe(false);
-    },
-  );
+  it.each([
+    null,
+    "",
+    "admin",
+    "superuser",
+    "OWNER",
+    "constructor",
+    "toString",
+    "hasOwnProperty",
+  ])("rejects %j", (role) => {
+    expect(isValidRole(role)).toBe(false);
+  });
 });
 
 describe("hasPermission", () => {
@@ -45,6 +56,8 @@ describe("hasPermission", () => {
 
   it("requires every permission in a list", () => {
     expect(hasPermission("operator", ["TagCreate", "TagDelete"])).toBe(true);
-    expect(hasPermission("operator", ["TagCreate", "DeviceRemove"])).toBe(false);
+    expect(hasPermission("operator", ["TagCreate", "DeviceRemove"])).toBe(
+      false,
+    );
   });
 });

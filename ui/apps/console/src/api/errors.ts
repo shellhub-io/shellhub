@@ -39,10 +39,10 @@ export const INVALID_KEY_OR_PATTERN_MESSAGE = `The key or a pattern isn't valid.
  */
 export function isSdkError(err: unknown): err is SdkHttpError {
   return (
-    typeof err === "object"
-    && err !== null
-    && "status" in err
-    && typeof err.status === "number"
+    typeof err === "object" &&
+    err !== null &&
+    "status" in err &&
+    typeof err.status === "number"
   );
 }
 
@@ -83,11 +83,13 @@ export function apiErrorFields(err: unknown): Record<string, string> {
   if (!isSdkError(err)) return {};
 
   const { fields } = err;
-  if (typeof fields !== "object" || fields === null || Array.isArray(fields)) return {};
+  if (typeof fields !== "object" || fields === null || Array.isArray(fields))
+    return {};
 
   return Object.fromEntries(
-    Object.entries(fields as Record<string, unknown>)
-      .filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+    Object.entries(fields as Record<string, unknown>).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
   );
 }
 
@@ -98,7 +100,10 @@ export function apiErrorFields(err: unknown): Record<string, string> {
  * with status 429 gives undefined, so a caller falls back to its own message. now is the current
  * time in milliseconds.
  */
-export function lockoutMessage(err: unknown, now = Date.now()): string | undefined {
+export function lockoutMessage(
+  err: unknown,
+  now = Date.now(),
+): string | undefined {
   if (!isSdkError(err) || err.status !== 429) return undefined;
 
   const end = lockoutEndFrom(err.headers);

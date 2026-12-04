@@ -16,18 +16,34 @@ describe("TimelineCard", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Timeline" })).toBeInTheDocument();
-    expect(screen.getByRole("definition", { name: "Created" })).toHaveTextContent("Jan 15, 2026, 10:30");
-    expect(screen.getByRole("definition", { name: "Last Seen" })).toHaveTextContent("3 hours ago");
-    expect(screen.getByRole("definition", { name: "Last Seen" })).toHaveTextContent("Jun 20, 2026, 14:00");
-    expect(screen.getByRole("definition", { name: "Status Updated" })).toHaveTextContent("Mar 1, 2026, 08:00");
+    expect(
+      screen.getByRole("heading", { name: "Timeline" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("definition", { name: "Created" }),
+    ).toHaveTextContent("Jan 15, 2026, 10:30");
+    expect(
+      screen.getByRole("definition", { name: "Last Seen" }),
+    ).toHaveTextContent("3 hours ago");
+    expect(
+      screen.getByRole("definition", { name: "Last Seen" }),
+    ).toHaveTextContent("Jun 20, 2026, 14:00");
+    expect(
+      screen.getByRole("definition", { name: "Status Updated" }),
+    ).toHaveTextContent("Mar 1, 2026, 08:00");
   });
 
   it("marks each empty timestamp as absent", () => {
     render(<TimelineCard createdAt="" lastSeen="" statusUpdatedAt="" />);
 
-    expect(screen.getByRole("definition", { name: "Created" })).toHaveTextContent(/^—$/);
-    expect(screen.getByRole("definition", { name: "Last Seen" })).toHaveTextContent(/^—+$/);
-    expect(screen.getByRole("definition", { name: "Status Updated" })).toHaveTextContent(/^—$/);
+    expect(
+      screen.getByRole("definition", { name: "Created" }),
+    ).toHaveTextContent(/^—$/);
+    expect(
+      screen.getByRole("definition", { name: "Last Seen" }),
+    ).toHaveTextContent(/^—+$/);
+    expect(
+      screen.getByRole("definition", { name: "Status Updated" }),
+    ).toHaveTextContent(/^—$/);
   });
 });

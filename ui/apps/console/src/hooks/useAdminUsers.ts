@@ -24,7 +24,10 @@ import {
  * every user.
  */
 export type AdminUserSubset =
-  "" | "awaiting_approval" | "admin" | "not_confirmed";
+  | ""
+  | "awaiting_approval"
+  | "admin"
+  | "not_confirmed";
 
 const SUBSET_FILTERS = {
   awaiting_approval: propertyFilter("awaiting_approval", "bool", true),
@@ -44,7 +47,8 @@ function buildUsersFilter(
   search: string,
   subset: AdminUserSubset,
 ): string | undefined {
-  if (!search) return subset ? toBase64Json([SUBSET_FILTERS[subset]]) : undefined;
+  if (!search)
+    return subset ? toBase64Json([SUBSET_FILTERS[subset]]) : undefined;
 
   const matches = USERS_SEARCH_FIELDS.map((field) =>
     propertyFilter(field, "contains", search),
@@ -70,7 +74,12 @@ interface AdminUsersQueryParams {
  * 401 is never retried.
  */
 export function adminUsersQueryOptions(
-  { page = 1, perPage = PER_PAGE, search = "", subset = "" }: AdminUsersQueryParams,
+  {
+    page = 1,
+    perPage = PER_PAGE,
+    search = "",
+    subset = "",
+  }: AdminUsersQueryParams,
   isAdmin: boolean,
 ) {
   const query: GetUsersData["query"] = { page, per_page: perPage };

@@ -188,7 +188,6 @@ function Trigger({ children }: { children: ReactElement }) {
   const childRef = isValidElement(children)
     ? (children as ReactElement & { ref?: React.Ref<HTMLElement> }).ref
     : undefined;
-  // eslint-disable-next-line @typescript-eslint/unbound-method -- Floating UI callback ref setter, does not use `this`
   const mergedRef = useMergeRefs([refs.setReference, childRef].filter(Boolean));
 
   if (!isValidElement(children)) return null;
@@ -208,7 +207,7 @@ function Anchor({
 
   return (
     <div
-      // eslint-disable-next-line react-hooks/refs, @typescript-eslint/unbound-method -- Floating UI callback ref setter
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- Floating UI callback ref setter
       ref={refs.setPositionReference}
       className={className}
       {...props}
@@ -238,7 +237,7 @@ function Input({ onChange, ...props }: InputProps) {
 
   // eslint-disable-next-line react-hooks/refs -- Floating UI callback ref setter
   const inputProps = getReferenceProps({
-    ref: refs.setReference, // eslint-disable-line @typescript-eslint/unbound-method
+    ref: refs.setReference,
     ...props,
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
       onChange?.(e.target.value);
@@ -295,7 +294,6 @@ function Panel({ children, className, ...props }: PanelProps) {
 
   const panel = (
     <div
-      // eslint-disable-next-line react-hooks/refs, @typescript-eslint/unbound-method -- Floating UI callback ref setter
       ref={refs.setFloating}
       style={floatingStyles}
       className={cn(
@@ -404,7 +402,7 @@ function Item({
 }
 
 function Separator() {
-  return <div role="separator" className="my-1 h-px bg-border" />;
+  return <hr className="my-1 h-px border-0 bg-border" />;
 }
 
 /**

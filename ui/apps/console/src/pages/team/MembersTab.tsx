@@ -27,7 +27,10 @@ import {
   NAMESPACE_QUERIES,
 } from "@/hooks/useInvalidateQueries";
 import { useRowAction } from "@/hooks/useRowAction";
-import { invitationStatusFilter, isInvitationExpired } from "@/utils/invitations";
+import {
+  invitationStatusFilter,
+  isInvitationExpired,
+} from "@/utils/invitations";
 import { formatDateShort } from "@/utils/date";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import CopyButton from "@/components/common/CopyButton";
@@ -83,7 +86,11 @@ function MembersTab({ tenantId }: { tenantId: string }) {
       getNamespaceMembershipInvitationListQueryKey,
       {
         path: { tenant: tenantId },
-        query: { filter: invitationStatusFilter("pending"), page: 1, per_page: 100 },
+        query: {
+          filter: invitationStatusFilter("pending"),
+          page: 1,
+          per_page: 100,
+        },
       },
     ),
     enabled: !!tenantId,
@@ -388,8 +395,9 @@ function MembersTab({ tenantId }: { tenantId: string }) {
         title="Cancel invitation"
         description={
           <>
-            The link sent to <ObjectName>{cancelInvitation.target?.user.email}</ObjectName>{" "}
-            stops working.
+            The link sent to{" "}
+            <ObjectName>{cancelInvitation.target?.user.email}</ObjectName> stops
+            working.
           </>
         }
         confirmLabel="Cancel invitation"
@@ -406,8 +414,8 @@ function MembersTab({ tenantId }: { tenantId: string }) {
         title="Regenerate link"
         description={
           <>
-            <ObjectName>{regenerateLink.target?.user.email}</ObjectName> gets a new
-            invitation link, and the current one stops working.
+            <ObjectName>{regenerateLink.target?.user.email}</ObjectName> gets a
+            new invitation link, and the current one stops working.
           </>
         }
         confirmLabel="Regenerate link"

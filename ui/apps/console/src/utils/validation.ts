@@ -211,7 +211,9 @@ export function isGoRegex(pattern: string): boolean {
     if (char === "\\" && !inClass && pattern[i + 1] === "Q") {
       const end = pattern.indexOf("\\E", i + 2);
       const quoted = pattern.slice(i + 2, end === -1 ? undefined : end);
-      rewritten += quoted ? quoted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "(?:)";
+      rewritten += quoted
+        ? quoted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+        : "(?:)";
       i = end === -1 ? pattern.length : end + 1;
       continue;
     }
@@ -226,14 +228,19 @@ export function isGoRegex(pattern: string): boolean {
         i = end;
         continue;
       }
-      if (/[89]/.test(next) || (/[1-7]/.test(next) && !/[0-7]/.test(after))) return false;
-      rewritten += !inClass && /[bB]/.test(next) ? `(?:\\${next})` : char + next;
+      if (/[89]/.test(next) || (/[1-7]/.test(next) && !/[0-7]/.test(after)))
+        return false;
+      rewritten +=
+        !inClass && /[bB]/.test(next) ? `(?:\\${next})` : char + next;
       i++;
       continue;
     }
 
     if (inClass) {
-      const posixEnd = char === "[" && pattern[i + 1] === ":" ? pattern.indexOf(":]", i + 2) : -1;
+      const posixEnd =
+        char === "[" && pattern[i + 1] === ":"
+          ? pattern.indexOf(":]", i + 2)
+          : -1;
       if (posixEnd !== -1) {
         rewritten += "\\w";
         i = posixEnd + 1;

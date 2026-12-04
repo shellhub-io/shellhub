@@ -31,9 +31,7 @@ test.describe("accepting a device by its login code", () => {
     const device = await requestLoginCode(other);
 
     await signInAndOpen(page, owner.username, "/dashboard");
-    await expect(activeViewTab(page)).toHaveText(
-      new RegExp(`${namespace}$`),
-    );
+    await expect(activeViewTab(page)).toHaveText(new RegExp(`${namespace}$`));
 
     await page.goto(`/accept-device?code=${device.code}`);
     await expect(

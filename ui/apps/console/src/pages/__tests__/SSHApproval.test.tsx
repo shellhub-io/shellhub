@@ -201,12 +201,14 @@ describe("SSHApproval", () => {
     server.use(
       http.post("*/api/web-terminal/reauth", () =>
         HttpResponse.json(
-            { message: "too many wrong attempts" },
-            {
-              status: 429,
-              headers: { "X-Account-Lockout": String(Math.floor(Date.now() / 1000) + 270) },
+          { message: "too many wrong attempts" },
+          {
+            status: 429,
+            headers: {
+              "X-Account-Lockout": String(Math.floor(Date.now() / 1000) + 270),
             },
-          ),
+          },
+        ),
       ),
     );
     const user = userEvent.setup();
@@ -216,14 +218,13 @@ describe("SSHApproval", () => {
     await screen.findByText(/re-authenticate to continue/i);
     await user.click(screen.getByRole("button", { name: /continue/i }));
 
-    await user.type(
-      await screen.findByLabelText(/account password/i),
-      "wrong",
-    );
+    await user.type(await screen.findByLabelText(/account password/i), "wrong");
     await user.click(screen.getByRole("button", { name: /re-authenticate/i }));
 
     expect(
-      await screen.findByText("Too many wrong attempts. Try again in 4 minutes."),
+      await screen.findByText(
+        "Too many wrong attempts. Try again in 4 minutes.",
+      ),
     ).toBeInTheDocument();
   });
 

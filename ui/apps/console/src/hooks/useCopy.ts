@@ -22,7 +22,10 @@ export const ClipboardContext = createContext<ClipboardContextValue | null>(
  */
 export function useClipboardWarning(): () => void {
   const ctx = useContext(ClipboardContext);
-  if (!ctx) throw new Error("useClipboardWarning must be used within <ClipboardProvider>");
+  if (!ctx)
+    throw new Error(
+      "useClipboardWarning must be used within <ClipboardProvider>",
+    );
   return ctx.triggerWarning;
 }
 

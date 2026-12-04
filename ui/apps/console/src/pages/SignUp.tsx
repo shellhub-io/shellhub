@@ -247,7 +247,9 @@ export default function SignUp() {
                 type="submit"
                 loading={register.isPending}
                 disabled={
-                  register.isPending || !formState.isValid || hasServerFieldErrors
+                  register.isPending ||
+                  !formState.isValid ||
+                  hasServerFieldErrors
                 }
               >
                 {register.isPending ? "Creating account..." : "Create Account"}

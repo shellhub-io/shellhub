@@ -137,10 +137,7 @@ export default function AdminNavBar({ compact }: { compact: boolean }) {
               <span
                 key={to}
                 aria-disabled="true"
-                className={cn(
-                  itemBase,
-                  navDisabled,
-                )}
+                className={cn(itemBase, navDisabled)}
               >
                 <Icon aria-hidden="true" className="w-4 h-4 shrink-0" />
                 {label}

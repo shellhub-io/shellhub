@@ -50,27 +50,45 @@ export function keySchema(mode: KeyMode) {
 
     if (mode === "create") {
       if (!values.data.trim()) {
-        ctx.addIssue({ code: "custom", path: ["data"], message: "Public key data is required" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["data"],
+          message: "Public key data is required",
+        });
       } else if (!isPublicKeyValid(values.data)) {
-        ctx.addIssue({ code: "custom", path: ["data"], message: "This is not a valid public key" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["data"],
+          message: "This is not a valid public key",
+        });
       }
     }
 
     if (values.usernameOption === "username") {
       const message = validatePattern(values.username, "Username");
-      if (message) ctx.addIssue({ code: "custom", path: ["username"], message });
+      if (message)
+        ctx.addIssue({ code: "custom", path: ["username"], message });
     }
 
     if (values.filterOption === "hostname") {
       const message = validatePattern(values.hostname, "Hostname");
-      if (message) ctx.addIssue({ code: "custom", path: ["hostname"], message });
+      if (message)
+        ctx.addIssue({ code: "custom", path: ["hostname"], message });
     }
 
     if (values.filterOption === "tags") {
       if (values.tags.length === 0) {
-        ctx.addIssue({ code: "custom", path: ["tags"], message: "Select at least one tag" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["tags"],
+          message: "Select at least one tag",
+        });
       } else if (values.tags.length > 3) {
-        ctx.addIssue({ code: "custom", path: ["tags"], message: "You can select up to 3 tags" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["tags"],
+          message: "You can select up to 3 tags",
+        });
       }
     }
   });

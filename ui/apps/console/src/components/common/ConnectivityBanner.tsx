@@ -9,11 +9,7 @@ export default function ConnectivityBanner() {
   const apiReachable = useConnectivityStore((s) => s.apiReachable);
 
   return (
-    <NoticeBanner
-      visible={!apiReachable}
-      severity="error"
-      align="center"
-    >
+    <NoticeBanner visible={!apiReachable} severity="error" align="center">
       API unreachable — reconnecting automatically
     </NoticeBanner>
   );

@@ -1,7 +1,4 @@
-import type {
-  ExpressionSpecification,
-  StyleSpecification,
-} from "maplibre-gl";
+import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 import type {
   Feature,
   FeatureCollection,
@@ -23,7 +20,12 @@ import cities10m from "./cities-10m.json";
  */
 export const OUTLINE_FONT = ["IBM Plex Sans", "sans-serif"];
 
-type City = [longitude: number, latitude: number, name: string, minZoom: number];
+type City = [
+  longitude: number,
+  latitude: number,
+  name: string,
+  minZoom: number,
+];
 
 const NATURAL_EARTH_256_PX_TILE_ZOOM_OFFSET = 1;
 const COUNTRY_LABEL_BASE_ZOOM = 2;
@@ -35,8 +37,9 @@ const topology = countries110m as unknown as Topology<{
 }>;
 
 function antimeridianJumps(ring: Position[]): number {
-  return ring.filter((point, i) => i > 0 && Math.abs(point[0] - ring[i - 1][0]) > 180)
-    .length;
+  return ring.filter(
+    (point, i) => i > 0 && Math.abs(point[0] - ring[i - 1][0]) > 180,
+  ).length;
 }
 
 function unwrapRing(ring: Position[]): Position[] {
@@ -50,7 +53,9 @@ function unwrapRing(ring: Position[]): Position[] {
   ]);
 }
 
-function unwrapGeometry(geometry: Polygon | MultiPolygon): Polygon | MultiPolygon {
+function unwrapGeometry(
+  geometry: Polygon | MultiPolygon,
+): Polygon | MultiPolygon {
   if (geometry.type === "Polygon") {
     return { ...geometry, coordinates: geometry.coordinates.map(unwrapRing) };
   }
@@ -79,8 +84,12 @@ function labelPoint(geometry: Polygon | MultiPolygon) {
     geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
 
   return polygons
-    .map((rings) => polylabel(rings as [number, number][][], LABEL_POINT_PRECISION))
-    .reduce((widest, point) => (point.distance > widest.distance ? point : widest));
+    .map((rings) =>
+      polylabel(rings as [number, number][][], LABEL_POINT_PRECISION),
+    )
+    .reduce((widest, point) =>
+      point.distance > widest.distance ? point : widest,
+    );
 }
 
 const COUNTRY_LABELS: FeatureCollection<Point> = {
@@ -110,7 +119,11 @@ const CITIES: FeatureCollection<Point> = {
     ([longitude, latitude, name, minZoom], rank): Feature<Point> => ({
       type: "Feature",
       geometry: { type: "Point", coordinates: [longitude, latitude] },
-      properties: { name, min_zoom: minZoom - NATURAL_EARTH_256_PX_TILE_ZOOM_OFFSET, rank },
+      properties: {
+        name,
+        min_zoom: minZoom - NATURAL_EARTH_256_PX_TILE_ZOOM_OFFSET,
+        rank,
+      },
     }),
   ),
 };

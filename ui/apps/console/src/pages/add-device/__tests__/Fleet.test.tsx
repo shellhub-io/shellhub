@@ -10,14 +10,11 @@ import { fullText } from "@/tests/fullText";
 import Fleet from "../Fleet";
 
 function renderPage() {
-  return render(
-    <Fleet />,
-    {
-      wrapper: createTestWrapper({
-        initialEntries: ["/devices/add/fleet"],
-      }),
-    },
-  );
+  return render(<Fleet />, {
+    wrapper: createTestWrapper({
+      initialEntries: ["/devices/add/fleet"],
+    }),
+  });
 }
 
 async function keyRow(name: string) {
@@ -153,7 +150,9 @@ describe("Fleet", () => {
     await user.click(await screen.findByRole("row", { name: /auto-key/ }));
 
     expect(
-      await screen.findByText(/Could not load this key.*Reopen it to try again/),
+      await screen.findByText(
+        /Could not load this key.*Reopen it to try again/,
+      ),
     ).toBeInTheDocument();
   });
 

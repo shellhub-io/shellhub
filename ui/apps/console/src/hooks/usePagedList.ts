@@ -84,7 +84,8 @@ function useListState<T extends Record<string, unknown>>({
   return {
     params,
     setPage: (page: number) => update(() => ({ page })),
-    setSearch: (search: string) => update(() => ({ search, page: defaults.page })),
+    setSearch: (search: string) =>
+      update(() => ({ search, page: defaults.page })),
     setFilter: <K extends keyof T>(key: K, value: T[K]) =>
       update(() => ({ [key]: value, page: defaults.page })),
     mapArrayFilter: <K extends keyof T>(key: K, fn: (current: T[K]) => T[K]) =>
@@ -111,7 +112,8 @@ const SEARCH_DEBOUNCE_MS = 300;
 export function usePagedList<
   T extends Record<string, unknown> & { page: number },
   TQueryFnData,
-  TData extends PaginatedResult<unknown> = TQueryFnData & PaginatedResult<unknown>,
+  TData extends PaginatedResult<unknown> = TQueryFnData &
+    PaginatedResult<unknown>,
   TKey extends QueryKey = QueryKey,
 >({
   query,
@@ -125,7 +127,9 @@ export function usePagedList<
   const search = typeof params.search === "string" ? params.search.trim() : "";
   const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
   const queryParams =
-    "search" in config.defaults ? { ...params, search: debouncedSearch } : params;
+    "search" in config.defaults
+      ? { ...params, search: debouncedSearch }
+      : params;
 
   const result = useQuery(query(queryParams));
   const totalCount = result.data?.totalCount ?? 0;
@@ -143,7 +147,12 @@ export function usePagedList<
     rows: (result.data?.data ?? []) as TData["data"],
     totalCount,
     totalPages,
-    pagination: { page: params.page, totalPages, totalCount, onPageChange: setPage },
+    pagination: {
+      page: params.page,
+      totalPages,
+      totalCount,
+      onPageChange: setPage,
+    },
     isLoading: result.isLoading,
     error: result.error,
     refetch: result.refetch,

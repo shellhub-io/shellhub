@@ -35,7 +35,10 @@ describe("Footer", () => {
   it("renders the GitHub social link as external", () => {
     render(<Footer />);
     const link = screen.getByRole("link", { name: "GitHub" });
-    expect(link).toHaveAttribute("href", "https://github.com/shellhub-io/shellhub");
+    expect(link).toHaveAttribute(
+      "href",
+      "https://github.com/shellhub-io/shellhub",
+    );
     expect(link).toHaveAttribute("target", "_blank");
   });
 
@@ -62,9 +65,9 @@ describe("Footer", () => {
       "data-router",
       "true",
     );
-    expect(screen.getByRole("link", { name: "Documentation" })).not.toHaveAttribute(
-      "data-router",
-    );
+    expect(
+      screen.getByRole("link", { name: "Documentation" }),
+    ).not.toHaveAttribute("data-router");
   });
 
   it("renders the copyright text with the current year", () => {

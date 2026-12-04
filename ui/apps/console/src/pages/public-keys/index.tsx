@@ -32,7 +32,11 @@ import {
   getPublicKeysQueryKey,
   type PublicKeyResponse as PublicKey,
 } from "@/client";
-import { Button, Callout, IconButton } from "@shellhub/design-system/primitives";
+import {
+  Button,
+  Callout,
+  IconButton,
+} from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
 import { apiErrorMessage } from "@/api/errors";
 import { PER_PAGE } from "@/utils/pagination";
@@ -117,7 +121,13 @@ const DEFAULTS: PublicKeysParams = {
 export default function PublicKeys() {
   const sectionTitle = useNavSectionTitle("/sshkeys/public-keys");
   const {
-    params, appliedSearch: searchTerm, setSearch, rows: publicKeys, totalCount, isLoading, error,
+    params,
+    appliedSearch: searchTerm,
+    setSearch,
+    rows: publicKeys,
+    totalCount,
+    isLoading,
+    error,
     pagination,
   } = usePagedList({
     defaults: DEFAULTS,
@@ -309,7 +319,11 @@ export default function PublicKeys() {
         }
       />
 
-      <KeyModal open={modal.isOpen} editKey={modal.target} onClose={modal.close} />
+      <KeyModal
+        open={modal.isOpen}
+        editKey={modal.target}
+        onClose={modal.close}
+      />
 
       <ConfirmDialog
         open={!!deleteKey.target}
@@ -319,8 +333,8 @@ export default function PublicKeys() {
         title="Delete public key"
         description={
           <>
-            Whoever holds <ObjectName>{deleteKey.target?.name}</ObjectName> can no
-            longer connect with it. This can't be undone.
+            Whoever holds <ObjectName>{deleteKey.target?.name}</ObjectName> can
+            no longer connect with it. This can't be undone.
           </>
         }
         confirmLabel="Delete key"

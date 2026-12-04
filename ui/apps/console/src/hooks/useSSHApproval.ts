@@ -25,7 +25,12 @@ import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
  *  error     → the request could not be fetched (non-404)
  */
 export type ApprovalPhase =
-  "loading" | "pending" | "confirmed" | "rejected" | "expired" | "error";
+  | "loading"
+  | "pending"
+  | "confirmed"
+  | "rejected"
+  | "expired"
+  | "error";
 
 /** What confirming does. The whole screen branches on this. */
 export type ApprovalKind = "identity" | "reauth";

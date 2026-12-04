@@ -19,20 +19,14 @@ describe("readableOn", () => {
   const dark = "#1e1e1e";
 
   it("keeps the first candidate that reads", () => {
-    expect(readableOn(dark, ["#4e9a06", "#8ae234"], "#ffffff")).toBe(
-      "#4e9a06",
-    );
+    expect(readableOn(dark, ["#4e9a06", "#8ae234"], "#ffffff")).toBe("#4e9a06");
   });
 
   it("skips a candidate too close to the background", () => {
-    expect(readableOn(dark, ["#2a2a2a", "#8ae234"], "#ffffff")).toBe(
-      "#8ae234",
-    );
+    expect(readableOn(dark, ["#2a2a2a", "#8ae234"], "#ffffff")).toBe("#8ae234");
   });
 
   it("falls back when no candidate reads", () => {
-    expect(readableOn(dark, ["#222222", "#262626"], "#ffffff")).toBe(
-      "#ffffff",
-    );
+    expect(readableOn(dark, ["#222222", "#262626"], "#ffffff")).toBe("#ffffff");
   });
 });

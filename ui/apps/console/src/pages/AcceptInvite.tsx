@@ -42,7 +42,8 @@ type Branch =
   | "accept";
 
 type PostAction =
-  { kind: "pending-approval" } | { kind: "joined"; token?: string };
+  | { kind: "pending-approval" }
+  | { kind: "joined"; token?: string };
 
 /**
  * The page an invitation link lands on. It works signed out as well as in: an invitation may
@@ -73,7 +74,11 @@ export default function AcceptInvite() {
 
   const register = useMutation(registerUserMutation());
 
-  const { data: invitation, isLoading, isError } = useQuery({
+  const {
+    data: invitation,
+    isLoading,
+    isError,
+  } = useQuery({
     ...resolveInvitationOptions({ query: { invite } }),
     enabled: !!invite,
     retry: false,
