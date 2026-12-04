@@ -15,7 +15,7 @@ import {
   setPendingSsoLink,
 } from "@/utils/navigation";
 import AuthConnectorButtons from "@/components/auth/AuthConnectorButtons";
-import { useAuthConnectors } from "@/hooks/useAuthConnectors";
+import { useAuthConnectors } from "@/hooks/useAuthRequests";
 import PendingDeviceCallout from "@/components/auth/PendingDeviceCallout";
 import AuthActions from "@/components/auth/AuthActions";
 import SignInForm from "@/components/auth/SignInForm";
@@ -28,6 +28,7 @@ import {
   getSamlAuthUrl,
   redeemProviderSignIn,
   redeemSamlSignIn,
+  switchProviderAccount,
 } from "@/client";
 
 const SSO_RESTART_KEY = "shellhub.ssoRestart";
@@ -38,9 +39,11 @@ function restartedRecently() {
   return restartedAt > 0 && Date.now() - restartedAt < SSO_RESTART_WINDOW_MS;
 }
 
-function switchProviderAccount() {
+function leaveForAnotherAccount() {
   clearPendingSsoLink();
-  window.location.assign("/api/auth/switch-account");
+  void switchProviderAccount({ throwOnError: true })
+    .then(({ data }) => window.location.assign(data.url))
+    .catch(() => window.location.assign("/login?sso=switched&upstream=kept"));
 }
 
 function providerSignInFailure(code: string) {
@@ -262,7 +265,7 @@ export default function Login() {
           setConfirmed(true);
           setTokenLoading(true);
         }}
-        onSwitch={switchProviderAccount}
+        onSwitch={leaveForAnotherAccount}
       />
     );
   }
@@ -316,7 +319,7 @@ export default function Login() {
                 <button
                   type="button"
                   className="underline underline-offset-2"
-                  onClick={switchProviderAccount}
+                  onClick={leaveForAnotherAccount}
                 >
                   Not you? Use another account
                 </button>

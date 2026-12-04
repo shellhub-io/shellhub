@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { listAuthConnectorsOptions } from "@/client/@tanstack/react-query.gen";
+import { listAuthConnectorsOptions } from "@/client";
 
 /**
  * The identity providers the server offers for sign-in, fetched without a session. A failed fetch
@@ -15,8 +15,5 @@ export function useAuthConnectors(enabled = true) {
     refetchOnWindowFocus: false,
   });
 
-  return {
-    connectors: result.data ?? [],
-    isLoading: result.isLoading,
-  };
+  return { connectors: result.data ?? [] };
 }
