@@ -76,3 +76,13 @@ func VerifySignedInPassword(ctx context.Context, c cache.Cache, user *models.Use
 
 	return nil
 }
+
+// FreshSignInWindow is how long after signing in an account with no password counts as having
+// just proved itself, which is the only proof such an account has.
+const FreshSignInWindow = 10 * time.Minute
+
+// SignedInRecently reports whether user signed in, by any method, within [FreshSignInWindow] of
+// now.
+func SignedInRecently(user *models.User, now time.Time) bool {
+	return !user.LastLogin.IsZero() && now.Sub(user.LastLogin) <= FreshSignInWindow
+}
