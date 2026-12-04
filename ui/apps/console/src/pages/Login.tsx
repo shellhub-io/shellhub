@@ -21,8 +21,10 @@ import AuthActions from "@/components/auth/AuthActions";
 import SignInForm from "@/components/auth/SignInForm";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import { isTokenExpired } from "@/utils/authToken";
+import ProviderSignInConfirm from "@/components/auth/ProviderSignInConfirm";
 import {
   getInfo,
+  getPendingProviderSignIn,
   getSamlAuthUrl,
   redeemProviderSignIn,
   redeemSamlSignIn,
@@ -72,24 +74,25 @@ async function startSsoSignIn() {
 
 /**
  * The sign-in page. What it offers depends on the edition (SAML exists only on enterprise, the
- * identity providers the server brokers on enterprise and cloud, sign-up only on cloud) and on where
- * the user was going, which it returns them to afterwards. Reached with
- * `signOut: true` in the location state, it ends the current session itself and keeps the notice
- * beside it. Reached with `?sso=start`, where the server sends a sign-in the IdP started on its
- * own, it starts an SSO sign-in, and shows an error instead if it started one in this tab within
- * the last two minutes, which means the IdP keeps sending sign-ins it was not asked for. A session
- * whose token expired counts as signed out here, so it neither sends the page away nor blocks the
+ * identity providers the server brokers on enterprise and cloud, sign-up only on cloud) and on
+ * where the user was going, which it returns them to afterwards. Reached with `signOut: true` in
+ * the location state, it ends the current session itself and keeps the notice beside it. Reached
+ * with `?sso=start`, where the server sends a sign-in the IdP started on its own, it starts an
+ * SSO sign-in, and shows an error instead if it started one in this tab within the last two
+ * minutes, which means the IdP keeps sending sign-ins it was not asked for. A session whose
+ * token expired counts as signed out here, so it neither sends the page away nor blocks the
  * sign-in. Reached with `?sso=complete`, where the server sends a finished SSO sign-in, it
- * collects the session the server kept for this browser, once. Reached with `?sso=link`, where the
- * server sends an SSO sign-in whose email matched an existing account, it ends any session in
- * the tab, asks for that account's own sign-in, which then confirms the link, and drops the
- * parameter from the URL, so going back to the page later does not ask again. Both carry
- * `&via=provider` when the sign-in went through an identity provider rather than SAML, and
- * `?sso_error` reports a sign-in through one that failed. A link a provider left offers whoever
- * is not the account's owner to use another account, which signs the browser out of the provider;
- * `?sso=switched` is where that lands, with `&upstream=kept` when the provider has no sign-out
- * ShellHub can send the browser to. `?sso=signed_out` is where a sign-out that also signed the
- * browser out of its provider lands.
+ * collects the session the server kept for this browser, once; one through an identity provider
+ * first shows who it signs in as and waits for the person to continue or use another account.
+ * Reached with `?sso=link`, where the server sends an SSO sign-in whose email matched an
+ * existing account, it ends any session in the tab, asks for that account's own sign-in, which
+ * then confirms the link, and drops the parameter from the URL, so going back to the page later
+ * does not ask again. Both carry `&via=provider` when the sign-in went through an identity
+ * provider rather than SAML, and `?sso_error` reports a sign-in through one that failed. A link
+ * a provider left offers whoever is not the account's owner to use another account, which signs
+ * the browser out of the provider; `?sso=switched` is where that lands, with `&upstream=kept`
+ * when the provider has no sign-out ShellHub can send the browser to. `?sso=signed_out` is where
+ * a sign-out that also signed the browser out of its provider lands.
  */
 export default function Login() {
   const { selfService, instanceLicense, identityProviders } = features();
@@ -115,6 +118,13 @@ export default function Login() {
   const ssoRestart = searchParams.get("sso") === "start" && !signedIn;
   const [ssoRestartRefused] = useState(() => ssoRestart && restartedRecently());
   const [tokenLoading, setTokenLoading] = useState(!!queryToken || ssoComplete);
+  const confirmsProvider = ssoComplete && viaProvider;
+  const [pendingSignIn, setPendingSignIn] = useState<{
+    name: string;
+    email: string;
+    provider: string;
+  } | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [authentication, setAuthentication] = useState<{
     local?: boolean;
     saml?: boolean;
@@ -161,6 +171,7 @@ export default function Login() {
 
   useEffect(() => {
     if (!queryToken && !ssoComplete) return;
+    if (confirmsProvider && !confirmed) return;
 
     const signInWith = (sessionToken: string) => {
       const { logout, loginWithToken } = useAuthStore.getState();
@@ -189,7 +200,25 @@ export default function Login() {
             : "Failed to authenticate with the provided token.",
         );
       });
-  }, [queryToken, ssoComplete, viaProvider, navigate]);
+  }, [
+    queryToken,
+    ssoComplete,
+    viaProvider,
+    confirmsProvider,
+    confirmed,
+    navigate,
+  ]);
+
+  useEffect(() => {
+    if (!confirmsProvider) return;
+
+    getPendingProviderSignIn({ throwOnError: true })
+      .then(({ data }) => setPendingSignIn(data))
+      .catch(() =>
+        setError("Failed to complete the SSO sign-in. Please try again."),
+      )
+      .finally(() => setTokenLoading(false));
+  }, [confirmsProvider]);
 
   const failSsoStart = () => {
     sessionStorage.removeItem(SSO_RESTART_KEY);
@@ -223,6 +252,19 @@ export default function Login() {
 
   if (signedIn && !queryToken && !ssoComplete && !ssoLink && !signOut) {
     return <Navigate to="/" replace />;
+  }
+
+  if (pendingSignIn && !confirmed) {
+    return (
+      <ProviderSignInConfirm
+        {...pendingSignIn}
+        onContinue={() => {
+          setConfirmed(true);
+          setTokenLoading(true);
+        }}
+        onSwitch={switchProviderAccount}
+      />
+    );
   }
 
   if (tokenLoading) {

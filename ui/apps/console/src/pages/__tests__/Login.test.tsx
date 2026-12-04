@@ -656,9 +656,16 @@ describe("Login", () => {
         expect(useAuthStore.getState().token).toBe(VALID_JWT);
       });
 
-      it("collects a sign-in through an identity provider from the provider's endpoint", async () => {
+      it("shows who a provider sign-in is for and collects it once confirmed", async () => {
         const redeemed = vi.fn();
         server.use(
+          http.get("*/api/auth/pending", () =>
+            HttpResponse.json({
+              name: "Alice Martins",
+              email: "alice@acme.test",
+              provider: "Acme Corp",
+            }),
+          ),
           http.post("*/api/auth/redeem", () => {
             redeemed();
             return HttpResponse.json(mockUserAuth({ token: VALID_JWT }));
@@ -669,6 +676,16 @@ describe("Login", () => {
         );
         renderLogin("/login?sso=complete&via=provider");
 
+        expect(
+          await screen.findByText("Continue as Alice Martins?"),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText("Acme Corp signed you in as alice@acme.test."),
+        ).toBeInTheDocument();
+        expect(redeemed).not.toHaveBeenCalled();
+
+        await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+
         await waitFor(() =>
           expect(mockNavigate).toHaveBeenCalledWith("/dashboard", {
             replace: true,
@@ -676,6 +693,48 @@ describe("Login", () => {
         );
         expect(redeemed).toHaveBeenCalledOnce();
         expect(useAuthStore.getState().token).toBe(VALID_JWT);
+      });
+
+      it("lets whoever a provider sign-in is not for use another account", async () => {
+        const originalLocation = window.location;
+        Object.defineProperty(window, "location", {
+          writable: true,
+          value: { ...originalLocation, assign: vi.fn() },
+        });
+
+        try {
+          const redeemed = vi.fn();
+          server.use(
+            http.get("*/api/auth/pending", () =>
+              HttpResponse.json({
+                name: "Alice Martins",
+                email: "alice@acme.test",
+                provider: "Acme Corp",
+              }),
+            ),
+            http.post("*/api/auth/redeem", () => {
+              redeemed();
+              return HttpResponse.json(mockUserAuth({ token: VALID_JWT }));
+            }),
+          );
+          renderLogin("/login?sso=complete&via=provider");
+
+          await userEvent.click(
+            await screen.findByRole("button", {
+              name: /not you\? use another account/i,
+            }),
+          );
+
+          expect(window.location.assign).toHaveBeenCalledWith(
+            "/api/auth/switch-account",
+          );
+          expect(redeemed).not.toHaveBeenCalled();
+        } finally {
+          Object.defineProperty(window, "location", {
+            writable: true,
+            value: originalLocation,
+          });
+        }
       });
 
       it("asks the server again for a sign-in it already collected in this tab", async () => {
