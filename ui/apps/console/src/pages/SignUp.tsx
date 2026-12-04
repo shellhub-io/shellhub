@@ -20,7 +20,7 @@ import ScreenIntro from "@/components/layout/ScreenIntro";
 import { emailRefusalMessage } from "@/utils/emailRefusal";
 import AccountCreated from "@/components/auth/AccountCreated";
 import AuthConnectorButtons from "@/components/auth/AuthConnectorButtons";
-import { useAuthConnectors } from "@/hooks/useAuthConnectors";
+import { useAuthConnectors } from "@/hooks/useAuthRequests";
 import { signUpSchema, type SignUpFormValues } from "./setup/schemas";
 
 const SERVER_FIELD_MAP: Record<string, keyof SignUpFormValues> = {

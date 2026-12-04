@@ -81,6 +81,9 @@ describe("Login", () => {
         HttpResponse.json({ url: "https://idp.example.com/sso" }),
       ),
       http.get("*/api/auth/connectors", () => HttpResponse.json([])),
+      http.post("*/api/auth/switch-account", () =>
+        HttpResponse.json({ url: "http://idp.test/logout" }),
+      ),
     );
   });
 
@@ -483,8 +486,10 @@ describe("Login", () => {
           await screen.findByRole("button", { name: /not you\? use another account/i }),
         );
 
-        expect(window.location.assign).toHaveBeenCalledWith(
-          "/api/auth/switch-account",
+        await waitFor(() =>
+          expect(window.location.assign).toHaveBeenCalledWith(
+            "http://idp.test/logout",
+          ),
         );
       } finally {
         Object.defineProperty(window, "location", {
@@ -725,8 +730,10 @@ describe("Login", () => {
             }),
           );
 
-          expect(window.location.assign).toHaveBeenCalledWith(
-            "/api/auth/switch-account",
+          await waitFor(() =>
+            expect(window.location.assign).toHaveBeenCalledWith(
+              "http://idp.test/logout",
+            ),
           );
           expect(redeemed).not.toHaveBeenCalled();
         } finally {
