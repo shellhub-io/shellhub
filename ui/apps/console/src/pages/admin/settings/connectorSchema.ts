@@ -52,6 +52,23 @@ function isValidUrl(s: string): boolean {
 
 const bounded = (max: number) => z.string().max(max, `Up to ${max} characters`);
 
+const MAX_LISTED = 32;
+
+function splitList(value: string): string[] {
+  return value.split(/[\s,]+/).filter(Boolean);
+}
+
+function onGitLabDotCom(baseURL: string): boolean {
+  if (!baseURL.trim()) return true;
+  try {
+    return new URL(baseURL).hostname.toLowerCase() === "gitlab.com";
+  } catch {
+    return false;
+  }
+}
+
+const OPEN_MICROSOFT_TENANTS = ["common", "organizations", "consumers"];
+
 /**
  * Validates the connector form. Every type needs an id and a name; the rest depends on the type,
  * so only the fields of the chosen one are required.
@@ -66,6 +83,9 @@ export const connectorSchema = z
     clientSecret: bounded(1024),
     baseURL: bounded(512),
     tenant: bounded(128),
+    hostedDomains: bounded(2048),
+    orgs: bounded(2048),
+    groups: bounded(2048),
     host: bounded(256),
     insecureNoSSL: z.boolean(),
     bindDN: bounded(512),
@@ -122,6 +142,53 @@ export const connectorSchema = z
       });
     }
 
+    const restricted = (
+      path: "hostedDomains" | "orgs" | "groups",
+      message: string,
+    ) => {
+      const listed = splitList(values[path]);
+      if (listed.length === 0) {
+        ctx.addIssue({ code: "custom", path: [path], message });
+      } else if (listed.length > MAX_LISTED) {
+        ctx.addIssue({
+          code: "custom",
+          path: [path],
+          message: `Up to ${MAX_LISTED} entries`,
+        });
+      }
+    };
+
+    if (values.type === "google") {
+      restricted(
+        "hostedDomains",
+        "List at least one domain, or any Google account could sign in",
+      );
+    }
+    if (values.type === "github") {
+      restricted(
+        "orgs",
+        "List at least one organization, or any GitHub account could sign in",
+      );
+    }
+    if (values.type === "gitlab" && onGitLabDotCom(values.baseURL)) {
+      restricted(
+        "groups",
+        "List at least one group, or any gitlab.com account could sign in",
+      );
+    }
+    if (
+      values.type === "microsoft" &&
+      (!values.tenant.trim() ||
+        OPEN_MICROSOFT_TENANTS.includes(values.tenant.trim().toLowerCase()))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tenant"],
+        message:
+          "Set your directory's tenant, or any Microsoft account could sign in",
+      });
+    }
+
     if (values.type === "ldap") {
       required("host", "Host is required");
       required("baseDN", "Base DN is required");
@@ -140,6 +207,14 @@ export type ConnectorFormValues = z.infer<typeof connectorSchema>;
 const text = (config: Record<string, unknown>, key: string): string => {
   const value = config[key];
   return typeof value === "string" ? value : "";
+};
+
+const joined = (values: unknown[]): string =>
+  values.filter((v): v is string => typeof v === "string").join(", ");
+
+const list = (config: Record<string, unknown>, key: string): unknown[] => {
+  const value = config[key];
+  return Array.isArray(value) ? value : [];
 };
 
 /**
@@ -175,6 +250,15 @@ export function buildConnectorDefaults(
     clientSecret: text(config, "clientSecret"),
     baseURL: text(config, "baseURL"),
     tenant: text(config, "tenant"),
+    hostedDomains: joined(list(config, "hostedDomains")),
+    orgs: joined(
+      list(config, "orgs").map((org) =>
+        typeof org === "object" && org !== null
+          ? (org as Record<string, unknown>).name
+          : undefined,
+      ),
+    ),
+    groups: joined(list(config, "groups")),
     host: text(config, "host"),
     insecureNoSSL: config.insecureNoSSL === true,
     bindDN: text(config, "bindDN"),
@@ -214,21 +298,34 @@ export function buildConnectorConfig(
         clientSecret: values.clientSecret,
         scopes: ["openid", "profile", "email"],
       };
-    case "gitlab":
+    case "gitlab": {
+      const groups = splitList(values.groups);
       return withOptional(
-        { clientID: values.clientID.trim(), clientSecret: values.clientSecret },
+        {
+          clientID: values.clientID.trim(),
+          clientSecret: values.clientSecret,
+          ...(groups.length > 0 ? { groups } : {}),
+        },
         { baseURL: values.baseURL },
       );
+    }
     case "microsoft":
-      return withOptional(
-        { clientID: values.clientID.trim(), clientSecret: values.clientSecret },
-        { tenant: values.tenant },
-      );
+      return {
+        clientID: values.clientID.trim(),
+        clientSecret: values.clientSecret,
+        tenant: values.tenant.trim(),
+      };
     case "github":
+      return {
+        clientID: values.clientID.trim(),
+        clientSecret: values.clientSecret,
+        orgs: splitList(values.orgs).map((name) => ({ name })),
+      };
     case "google":
       return {
         clientID: values.clientID.trim(),
         clientSecret: values.clientSecret,
+        hostedDomains: splitList(values.hostedDomains),
       };
     case "ldap":
       return withOptional(

@@ -158,8 +158,41 @@ export default function ConnectorModal({
           control={control}
           id="connector-tenant"
           label="Tenant"
-          placeholder="common"
-          hint="Your directory's tenant ID or domain, to admit only its users. Leave empty to admit any Microsoft account."
+          placeholder="acme.onmicrosoft.com"
+          hint="Your directory's tenant ID or domain. Only its accounts sign in."
+        />
+      )}
+
+      {type === "google" && (
+        <FormInputField
+          name="hostedDomains"
+          control={control}
+          id="connector-hosted-domains"
+          label="Allowed domains"
+          placeholder="acme.com"
+          hint="Google Workspace domains whose accounts may sign in, separated by commas. Any other Google account is refused."
+        />
+      )}
+
+      {type === "github" && (
+        <FormInputField
+          name="orgs"
+          control={control}
+          id="connector-orgs"
+          label="Allowed organizations"
+          placeholder="acme"
+          hint="GitHub organizations whose members may sign in, separated by commas. Any other GitHub account is refused."
+        />
+      )}
+
+      {type === "gitlab" && (
+        <FormInputField
+          name="groups"
+          control={control}
+          id="connector-groups"
+          label="Allowed groups"
+          placeholder="acme"
+          hint="Groups whose members may sign in, separated by commas. Required on gitlab.com, where any account could sign in otherwise."
         />
       )}
 
