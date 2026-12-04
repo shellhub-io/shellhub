@@ -31,13 +31,13 @@ export const MCP_CLIENTS: McpClient[] = [
   {
     key: "claude-code",
     label: "Claude Code",
-    hint: "Install the ShellHub plugin from inside Claude Code 2.1.275 or later, then set these two variables in the shell Claude Code starts from. The plugin wires the MCP server and brings skills for diagnosing and finding devices.",
-    configFile: "Shell environment",
+    hint: "Install the ShellHub plugin from inside Claude Code 2.1.275 or later. It asks for your ShellHub address and this connection's key, and keeps the key in Claude Code's credential store. The plugin wires the MCP server and brings skills for diagnosing and finding devices.",
+    configFile: "When Claude Code asks",
     docsUrl: "https://github.com/shellhub-io/claude-plugin",
     config: (url, apiKey) =>
       [
-        `export SHELLHUB_SERVER=${JSON.stringify(new URL(url).origin)}`,
-        `export SHELLHUB_API_KEY=${JSON.stringify(apiKey)}`,
+        `ShellHub address    ${new URL(url).origin}`,
+        `MCP connection key  ${apiKey}`,
       ].join("\n"),
     command: () =>
       "/plugin install shellhub --marketplace shellhub-io/claude-plugin",

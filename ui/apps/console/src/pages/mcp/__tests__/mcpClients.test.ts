@@ -21,16 +21,17 @@ describe("MCP client configuration", () => {
     );
   });
 
-  it("sets Claude Code up through the plugin, with the key in the environment", () => {
+  it("sets Claude Code up through the plugin, giving what Claude Code asks for", () => {
     const claude = client("claude-code");
 
     expect(claude.command?.(URL, KEY)).toBe(
       "/plugin install shellhub --marketplace shellhub-io/claude-plugin",
     );
     expect(claude.config(URL, KEY).split("\n")).toEqual([
-      'export SHELLHUB_SERVER="https://shellhub.example.com"',
-      `export SHELLHUB_API_KEY="${KEY}"`,
+      "ShellHub address    https://shellhub.example.com",
+      `MCP connection key  ${KEY}`,
     ]);
+    expect(claude.configFile).toBe("When Claude Code asks");
   });
 
   it("offers no other command that would register a server without the key", () => {
