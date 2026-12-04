@@ -31,7 +31,7 @@ export const MCP_CLIENTS: McpClient[] = [
   {
     key: "claude-code",
     label: "Claude Code",
-    hint: "Install the ShellHub plugin from inside Claude Code 2.1.275 or later. It asks for your ShellHub address and this connection's key, and keeps the key in Claude Code's credential store. The plugin wires the MCP server and brings skills for diagnosing and finding devices.",
+    hint: "Install the ShellHub plugin from inside Claude Code 2.1.275 or later. It asks for your ShellHub address and this connection's key, and keeps the key in Claude Code's credential store. The plugin wires the MCP server and teaches Claude how ShellHub works: SSHIDs, ssh and scp, port forwarding, access policies, provisioning keys and web endpoints.",
     configFile: "When Claude Code asks",
     docsUrl: "https://github.com/shellhub-io/claude-plugin",
     config: (url, apiKey) =>
