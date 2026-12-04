@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRightStartOnRectangleIcon,
@@ -10,6 +10,8 @@ import { cn } from "@shellhub/design-system/cn";
 import { Spinner } from "@shellhub/design-system/primitives";
 import { ChatwootContext, type ChatwootHandle } from "@/hooks/useChatwoot";
 import { useAuthStore } from "@/stores/authStore";
+import { providerSignOut } from "@/utils/providerSignOut";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
 
 const itemClass =
@@ -108,6 +110,26 @@ export default function AccountMenuItems({
   const workspace = useWorkspaceTabs();
   const support = useContext(ChatwootContext);
   const logout = useAuthStore((s) => s.logout);
+  const [offer, setOffer] = useState<{ provider: string; url: string } | null>(
+    null,
+  );
+
+  const finishSignOut = (upstream: string) => {
+    setOffer(null);
+    onDone();
+    logout();
+    if (upstream) window.location.assign(upstream);
+    else void navigate("/login");
+  };
+
+  const signOut = () => {
+    void providerSignOut(useAuthStore.getState().providerSignIn).then(
+      (found) => {
+        if (found) setOffer(found);
+        else finishSignOut("");
+      },
+    );
+  };
 
   return (
     <>
@@ -146,11 +168,7 @@ export default function AccountMenuItems({
       <div className="p-1.5 border-t border-border">
         <button
           type="button"
-          onClick={() => {
-            onDone();
-            logout();
-            void navigate("/login");
-          }}
+          onClick={signOut}
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-left hover:bg-accent-red/5 transition-colors group"
         >
           <ArrowRightStartOnRectangleIcon className="w-4 h-4 text-text-muted group-hover:text-accent-red transition-colors" />
@@ -159,6 +177,17 @@ export default function AccountMenuItems({
           </span>
         </button>
       </div>
+
+      <ConfirmDialog
+        open={offer !== null}
+        onClose={() => finishSignOut("")}
+        onConfirm={() => finishSignOut(offer?.url ?? "")}
+        icon={<ArrowRightStartOnRectangleIcon className="w-5 h-5" />}
+        title={`Sign out of ${offer?.provider ?? "your identity provider"} too?`}
+        description={`You signed in to ShellHub through ${offer?.provider ?? "your identity provider"}. Signing out of it too makes the next sign-in ask for your credentials again, which matters on a shared computer.`}
+        confirmLabel="Sign out of both"
+        cancelLabel="Only ShellHub"
+      />
     </>
   );
 }

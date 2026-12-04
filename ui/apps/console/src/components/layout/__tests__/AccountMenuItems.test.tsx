@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { ChatwootContext, type ChatwootHandle } from "@/hooks/useChatwoot";
 import { createTestWrapper } from "@/tests/wrapper";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { useLocation } from "react-router-dom";
 import { useWorkspaceTabsStore } from "@/stores/workspaceTabsStore";
+import { useAuthStore } from "@/stores/authStore";
+import { seedAuthStore } from "@/tests/seedAuthStore";
 import AccountMenuItems from "../AccountMenuItems";
 
 function LocationProbe() {
@@ -111,5 +113,80 @@ describe("AccountMenuItems getting help", () => {
     await user.click(screen.getByRole("button", { name: "Getting Help" }));
 
     expect(openWidget).not.toHaveBeenCalled();
+  });
+});
+
+describe("AccountMenuItems logout", () => {
+  function offerSignOut() {
+    server.use(
+      http.get("*/api/auth/sign-out", () =>
+        HttpResponse.json({ provider: "Acme Corp", url: "http://idp.test/logout" }),
+      ),
+    );
+  }
+
+  it("offers a session that came through a provider to sign out of it too, and does", async () => {
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      writable: true,
+      value: { ...originalLocation, assign: vi.fn() },
+    });
+
+    try {
+      const user = userEvent.setup();
+      seedAuthStore({});
+      useAuthStore.setState({ providerSignIn: true });
+      offerSignOut();
+      renderItems(null);
+
+      await user.click(screen.getByRole("button", { name: "Logout" }));
+      expect(
+        await screen.findByText("Sign out of Acme Corp too?"),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Sign out of both" }));
+
+      expect(window.location.assign).toHaveBeenCalledWith(
+        "http://idp.test/logout",
+      );
+      expect(useAuthStore.getState().token).toBeNull();
+    } finally {
+      Object.defineProperty(window, "location", {
+        writable: true,
+        value: originalLocation,
+      });
+    }
+  });
+
+  it("signs out of ShellHub only when asked to", async () => {
+    const user = userEvent.setup();
+    seedAuthStore({});
+    useAuthStore.setState({ providerSignIn: true });
+    offerSignOut();
+    renderItems(null);
+
+    await user.click(screen.getByRole("button", { name: "Logout" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Only ShellHub" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).toHaveTextContent("/login"),
+    );
+    expect(useAuthStore.getState().token).toBeNull();
+  });
+
+  it("asks nothing of a session that came in by password", async () => {
+    const user = userEvent.setup();
+    seedAuthStore({});
+    useAuthStore.setState({ providerSignIn: false });
+    offerSignOut();
+    renderItems(null);
+
+    await user.click(screen.getByRole("button", { name: "Logout" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).toHaveTextContent("/login"),
+    );
+    expect(screen.queryByText(/too\?/)).not.toBeInTheDocument();
   });
 });
