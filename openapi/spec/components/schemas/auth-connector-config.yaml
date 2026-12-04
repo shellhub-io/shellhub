@@ -13,6 +13,7 @@ required:
 properties:
   id:
     type: string
+    maxLength: 64
     description: Stable identifier, used to start a login against this provider.
     example: acme-okta
   type:
@@ -27,10 +28,12 @@ properties:
     example: oidc
   name:
     type: string
+    maxLength: 64
     description: Display name, shown on the login button.
     example: Acme Okta
   config:
     type: object
+    maxProperties: 64
     additionalProperties: true
     description: Type-specific configuration. Write-only; never returned in a list.
     example:

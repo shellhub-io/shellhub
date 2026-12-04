@@ -34,9 +34,9 @@ type UserService interface {
 
 	// UpdateUser updates the user's data, such as email and username, and a password change revokes
 	// every token the user holds. Changing the password, the email or the recovery email requires
-	// req.CurrentPassword to match. An account with no password, one that signs in only through SAML
-	// or an identity provider, cannot change the password or the email here, and changes the
-	// recovery email without req.CurrentPassword only while [SignedInRecently] holds. With an [Hooks.MFACodeCheck] hook registered, an account with MFA
+	// req.CurrentPassword to match, so an account with no password cannot change them here, with one
+	// exception: an account an identity provider created changes its recovery email without
+	// req.CurrentPassword while [SignedInRecently] holds, since that sign-in is the only proof it has. With an [Hooks.MFACodeCheck] hook registered, an account with MFA
 	// enabled changes the password, the email or the recovery email only with req.MFACode accepted
 	// by every hook. The code is checked after every other check, a new email or username already
 	// taken included, right before the save, so a hook that uses a code up spends it only on a
@@ -431,7 +431,7 @@ func applyUserChanges(currentUser *models.User, req *requests.UpdateUser) *model
 func recoveryEmailByFreshSignIn(currentUser, updatedUser *models.User, req *requests.UpdateUser, now time.Time) bool {
 	onlyRecoveryEmail := req.Password == "" && updatedUser.Email == currentUser.Email
 
-	return onlyRecoveryEmail && currentUser.Password.Hash == "" && SignedInRecently(currentUser, now)
+	return onlyRecoveryEmail && currentUser.Origin == models.UserOriginExternal && SignedInRecently(currentUser, now)
 }
 
 func changesCredentials(currentUser, updatedUser *models.User, req *requests.UpdateUser) bool {
