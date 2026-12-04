@@ -9,10 +9,11 @@ type Server interface {
 	//
 	// It panics if the pattern is invalid. Batch tasks are specified in options.
 	HandleTask(pattern TaskPattern, cb TaskHandler, opts ...TaskOption)
-	// HandleCron executes the cronFunc every time the cron specification is met.
+	// HandleCron executes the cronFunc every time the cron specification is met. The name
+	// identifies the job in logs, such as when a run fails.
 	//
-	// It panics if the cron specification is invalid.
-	HandleCron(spec CronSpec, cronFunc CronHandler, opts ...CronjobOption)
+	// It panics if the cron specification is invalid or the name is empty.
+	HandleCron(name string, spec CronSpec, cronFunc CronHandler, opts ...CronjobOption)
 	// Start initializes and starts the worker in a non-blocking manner. The server is
 	// turned off whedn the context was done.
 	//

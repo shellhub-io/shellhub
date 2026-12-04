@@ -7,13 +7,18 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-func logTaskFailure(ctx context.Context, task *asynq.Task, err error) {
+func (s *server) logTaskFailure(ctx context.Context, task *asynq.Task, err error) {
 	retry, _ := asynq.GetRetryCount(ctx)
 	maxRetry, _ := asynq.GetMaxRetry(ctx)
 
+	name := task.Type()
+	if cronName, ok := s.cronNames[name]; ok {
+		name = cronName
+	}
+
 	entry := log.WithFields(log.Fields{
 		"component": "worker",
-		"task":      task.Type(),
+		"task":      name,
 		"retry":     retry,
 		"max_retry": maxRetry,
 	}).WithError(err)

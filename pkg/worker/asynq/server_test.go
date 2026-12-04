@@ -27,7 +27,7 @@ func TestServer(t *testing.T) {
 	})
 
 	cronCalled := make(chan struct{})
-	srv.HandleCron("* * * * *", func(_ context.Context) error {
+	srv.HandleCron("test-cron", "* * * * *", func(_ context.Context) error {
 		select {
 		case <-cronCalled:
 		default:
@@ -58,4 +58,14 @@ func TestServer(t *testing.T) {
 	case <-time.After(2 * time.Minute):
 		t.Fatal("cron did not fire within 2 minutes")
 	}
+}
+
+func TestServerHandleCronRejectsEmptyName(t *testing.T) {
+	t.Parallel()
+
+	srv := asynq.NewServer("redis://localhost:6379")
+
+	require.Panics(t, func() {
+		srv.HandleCron("", "* * * * *", func(context.Context) error { return nil })
+	})
 }

@@ -101,3 +101,26 @@ func TestServerLogsFailedTasks(t *testing.T) {
 		}
 	}
 }
+
+func TestServerLogsFailedCronByName(t *testing.T) {
+	hook := logtest.NewGlobal()
+	redisConnStr := startValkey(t)
+
+	srv := asynq.NewServer(redisConnStr)
+	t.Cleanup(srv.Shutdown)
+
+	srv.HandleCron("failing-cron", "* * * * *", func(context.Context) error {
+		return errors.New("cron failure")
+	})
+
+	require.NoError(t, srv.Start())
+
+	require.EventuallyWithT(t, func(tt *assert.CollectT) {
+		entries := entriesForTask(hook, "failing-cron")
+		if !assert.NotEmpty(tt, entries) {
+			return
+		}
+		cronErr, _ := entries[0].Data[logrus.ErrorKey].(error)
+		assert.EqualError(tt, cronErr, "cron failure")
+	}, 2*time.Minute, time.Second)
+}
