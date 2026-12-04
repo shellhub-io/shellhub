@@ -3,10 +3,7 @@ package app
 import (
 	"crypto/ed25519"
 	"crypto/rand"
-	"encoding/pem"
 	"net/http"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/labstack/echo/v5"
@@ -25,19 +22,16 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-func writeHostKey(t *testing.T) string {
+func newHostKey(t *testing.T) ssh.Signer {
 	t.Helper()
 
 	_, key, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
 
-	block, err := ssh.MarshalPrivateKey(key, "")
+	signer, err := ssh.NewSignerFromKey(key)
 	require.NoError(t, err)
 
-	path := filepath.Join(t.TempDir(), "host.key")
-	require.NoError(t, os.WriteFile(path, pem.EncodeToMemory(block), 0o600))
-
-	return path
+	return signer
 }
 
 func assembledRouter(t *testing.T, edition envs.Edition) *echo.Echo {
@@ -50,7 +44,7 @@ func assembledRouter(t *testing.T, edition envs.Edition) *echo.Echo {
 	require.NoError(t, err)
 
 	sshhttp.Register(router, authn, dialer.NewDialer(dialer.NewManager(clock.New()), nil, nil), service, session.NewRegistry(), &sshhttp.Config{})
-	require.NoError(t, web.NewSSHServerBridge(router, authn, service, webhandoff.NewStore(), &web.Config{HostKeyFile: writeHostKey(t)}))
+	require.NoError(t, web.NewSSHServerBridge(router, authn, service, webhandoff.NewStore(), &web.Config{HostKeys: []ssh.Signer{newHostKey(t)}}))
 
 	return router
 }
