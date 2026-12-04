@@ -16,6 +16,14 @@ get:
           schema:
             type: object
             properties:
+              public_url:
+                type: string
+                maxLength: 2048
+                description: |
+                  The base URL the instance gives identity providers. An administrator registers a
+                  connector's callback (`<public_url>/api/dex/callback`) and post-logout redirect
+                  URIs under it.
+                example: https://shellhub.example.com
               local:
                 type: object
                 properties:
