@@ -1,7 +1,12 @@
 get:
   operationId: getSamlAuthUrl
+  deprecated: true
   summary: Get SAML authentication URL
   description: |
+    **Deprecated.** SAML keeps working for the configurations that use it; set up new single
+    sign-on through an identity provider instead (OpenID Connect, which Okta, Entra ID and
+    Keycloak all speak).
+
     Retrieves the URL that starts a sign-in at the Identity Provider (IdP).
     After successful authentication, users are automatically redirected to the ShellHub dashboard.
 
@@ -47,8 +52,13 @@ get:
       description: SAML authentication is not enabled or instance is not running Enterprise edition
 post:
   operationId: authSamlUser
+  deprecated: true
   summary: Receive a SAML assertion
   description: |
+    **Deprecated.** SAML keeps working for the configurations that use it; set up new single
+    sign-on through an identity provider instead (OpenID Connect, which Okta, Entra ID and
+    Keycloak all speak).
+
     The assertion consumer service. The Identity Provider posts the user's signed
     assertion here through the browser.
 

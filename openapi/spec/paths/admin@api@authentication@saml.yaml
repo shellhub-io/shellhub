@@ -1,7 +1,12 @@
 put:
   operationId: configureSAMLAuthentication
+  deprecated: true
   summary: Configure SAML Authentication
   description: |
+    **Deprecated.** SAML keeps working for the configurations that use it; set up new single
+    sign-on through an identity provider instead (OpenID Connect, which Okta, Entra ID and
+    Keycloak all speak).
+
     Configure SAML authentication settings for the ShellHub instance.
 
     The NameID in the SAML assertion from the IdP must be configured to use

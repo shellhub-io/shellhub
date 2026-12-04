@@ -1,7 +1,12 @@
 get:
   operationId: getSamlAuthRequest
+  deprecated: true
   summary: Start a SAML authentication request from the browser
   description: |
+    **Deprecated.** SAML keeps working for the configurations that use it; set up new single
+    sign-on through an identity provider instead (OpenID Connect, which Okta, Entra ID and
+    Keycloak all speak).
+
     Starts a SAML authentication request for the browser that opens it. When
     the Identity Provider is configured for the HTTP-POST binding, it returns
     an HTML page that posts the request as soon as the browser loads it, and

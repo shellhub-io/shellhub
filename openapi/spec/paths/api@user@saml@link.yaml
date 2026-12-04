@@ -1,7 +1,12 @@
 post:
   operationId: linkSamlAccount
+  deprecated: true
   summary: Link an existing account to the SAML identity
   description: |
+    **Deprecated.** SAML keeps working for the configurations that use it; set up new single
+    sign-on through an identity provider instead (OpenID Connect, which Okta, Entra ID and
+    Keycloak all speak).
+
     Confirms the link a first SAML sign-in left waiting when its email matched
     an account not yet bound to an Identity Provider subject. The assertion
     consumer service does not sign that sign-in in: it redirects to
