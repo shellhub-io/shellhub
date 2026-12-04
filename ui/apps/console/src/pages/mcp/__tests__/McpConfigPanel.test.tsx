@@ -13,7 +13,7 @@ function renderPanel() {
 }
 
 describe("McpConfigPanel", () => {
-  it("sets Claude Code up through the plugin, typed inside Claude Code, with the key in the environment", () => {
+  it("sets Claude Code up through the plugin, with what to answer when it asks", () => {
     renderPanel();
 
     expect(
@@ -22,10 +22,11 @@ describe("McpConfigPanel", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Inside Claude Code")).toBeInTheDocument();
+    expect(screen.getByText("When Claude Code asks")).toBeInTheDocument();
     expect(
-      screen.getByText(/export SHELLHUB_API_KEY="<your-api-key>"/),
+      screen.getByText(/MCP connection key\s+<your-api-key>/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/export SHELLHUB_SERVER=/)).toBeInTheDocument();
+    expect(screen.queryByText(/export /)).not.toBeInTheDocument();
   });
 
   it("gives Codex its config file with the key placeholder and no plugin", async () => {
