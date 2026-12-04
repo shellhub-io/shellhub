@@ -50,6 +50,6 @@ type PublicKeyDelete struct {
 
 // PublicKeyAuth is the structure to represent the request data for public key auth endpoint.
 type PublicKeyAuth struct {
-	Fingerprint string `json:"fingerprint" validate:"required"`
-	Data        string `json:"data" validate:"required"`
+	Fingerprint string `json:"fingerprint" validate:"required,max=47"`
+	Data        string `json:"data" validate:"required,max=2048"`
 }
