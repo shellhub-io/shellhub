@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net"
-	"os"
 	"runtime/debug"
 	"time"
 
@@ -17,6 +16,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/banner"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/handshake"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/hostkeys"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/target"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
 	"github.com/shellhub-io/shellhub/server/ssh/server/auth"
@@ -53,11 +53,8 @@ func (c *finishingConn) Close() error {
 // from the environment here, so that tests can build a server without one.
 type Options struct {
 	ConnectTimeout time.Duration
-	// HostKeyFile is the path to the SSH host key. It is deliberately not read
-	// from PRIVATE_KEY: the API signs its JWTs with a key under that name, and
-	// silently adopting it would change the host key fingerprint of every
-	// existing installation.
-	HostKeyFile string
+	// HostKeys are the SSH host keys, at most one of each type, as [hostkeys.Load] returns them.
+	HostKeys []gossh.Signer
 	// Allows SSH to connect with an agent via a public key when the agent version is less than 0.6.0.
 	// Agents 0.5.x or earlier do not validate the public key request and may panic.
 	AllowPublickeyAccessBelow060 bool
@@ -241,8 +238,8 @@ func newServerConfigCallback(meter *handshake.Meter) func(ctx gliderssh.Context)
 
 // NewServer builds the SSH server, wiring the connection handlers to dialer, the session
 // bookkeeping to service, and the web terminal's credential handoff to handoff. It returns an
-// error when opts.ProxyTrustedIPs holds a malformed IP or CIDR range, when opts.HostKeyFile is
-// empty, or when the host key at opts.HostKeyFile cannot be read or loaded.
+// error when opts.ProxyTrustedIPs holds a malformed IP or CIDR range, and [hostkeys.ErrNoHostKey]
+// when opts.HostKeys is empty.
 func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *session.Registry, opts *Options) (*Server, error) {
 	meter := handshake.NewMeter()
 
@@ -296,16 +293,12 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 		},
 	}
 
-	if opts.HostKeyFile == "" {
-		return nil, errors.New("no ssh host key configured")
+	if len(opts.HostKeys) == 0 {
+		return nil, hostkeys.ErrNoHostKey
 	}
 
-	if _, err := os.Stat(opts.HostKeyFile); err != nil {
-		return nil, errors.Join(errors.New("failed to read the ssh host key"), err)
-	}
-
-	if err := server.sshd.SetOption(gliderssh.HostKeyFile(opts.HostKeyFile)); err != nil {
-		return nil, errors.Join(errors.New("failed to load the ssh host key"), err)
+	for _, signer := range opts.HostKeys {
+		server.sshd.AddHostKey(signer)
 	}
 
 	return server, nil

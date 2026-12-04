@@ -15,9 +15,9 @@ Nothing backs itself up. This page is short and you should act on it before you 
 **PostgreSQL.** Devices, identities, access policies, members, namespaces, sessions. This is the
 deployment — without it, the agents are still running out there and nothing knows what they are.
 
-**The secrets from `make keygen`.** The API key pair and the SSH host key. Losing the SSH host key
-means every client that has connected before refuses to connect, because the server's host key
-changed.
+**The secrets from `make keygen`.** The API key pair and the SSH host keys, `ssh_private_key` and
+`ssh_ed25519_key`. Losing a host key means every client that has connected before refuses to
+connect, because the server's host key changed.
 
 **Object storage, on Enterprise.** [Session recordings](/manage/sessions#recording) live in MinIO
 or whatever S3-compatible storage you configured, and that storage grows with session activity.
