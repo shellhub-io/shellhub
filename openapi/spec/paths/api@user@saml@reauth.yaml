@@ -1,7 +1,12 @@
 get:
   operationId: getSamlReauthUrl
+  deprecated: true
   summary: Get SAML re-authentication URL
   description: |
+    **Deprecated.** SAML keeps working for the configurations that use it; set up new single
+    sign-on through an identity provider instead (OpenID Connect, which Okta, Entra ID and
+    Keycloak all speak).
+
     Returns the URL that starts a ForceAuthn re-authentication of the
     logged-in SSO user at the Identity Provider during a web-terminal step-up
     approval.

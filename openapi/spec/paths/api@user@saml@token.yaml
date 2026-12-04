@@ -1,7 +1,12 @@
 post:
   operationId: redeemSamlSignIn
+  deprecated: true
   summary: Redeem a SAML sign-in
   description: |
+    **Deprecated.** SAML keeps working for the configurations that use it; set up new single
+    sign-on through an identity provider instead (OpenID Connect, which Okta, Entra ID and
+    Keycloak all speak).
+
     Collects the session the assertion consumer service signed in for this
     browser. The browser is named by the cookie `/api/user/saml/auth` and
     `/api/user/saml/request` set when they start a sign-in request,
