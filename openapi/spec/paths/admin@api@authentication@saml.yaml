@@ -27,6 +27,12 @@ put:
               description: |
                 Specifies whether to activate (`true`) or deactivate (`false`) SAML authentication.
                 If set to `false`, all other attributes will be ignored.
+            name:
+              type: string
+              maxLength: 64
+              description: |
+                The name the SAML button carries on the sign-in page, as in "Continue with <name>".
+                Defaults to `SAML` when empty.
             idp:
               type: object
               description: |
