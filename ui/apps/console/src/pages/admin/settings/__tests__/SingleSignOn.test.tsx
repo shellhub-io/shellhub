@@ -218,4 +218,60 @@ describe("SingleSignOn", () => {
       await screen.findByText("You cannot turn off every way to sign in."),
     ).toBeInTheDocument();
   });
+
+  it("refuses a GitHub provider that names no organization", async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(
+      await screen.findByRole("button", { name: /add provider/i }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "GitHub" }));
+    await user.type(screen.getByLabelText("ID"), "github");
+    await user.type(screen.getByLabelText("Name"), "GitHub");
+    await user.type(screen.getByLabelText("Client ID"), "id");
+    await user.type(screen.getByLabelText("Client secret"), "secret");
+    const orgs = screen.getByLabelText("Allowed organizations");
+    await user.type(orgs, "acme");
+    await user.clear(orgs);
+
+    expect(
+      await screen.findByText(
+        "List at least one organization, or any GitHub account could sign in",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Provider" })).toBeDisabled();
+  });
+
+  it("sends the organizations a GitHub provider admits", async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(
+      await screen.findByRole("button", { name: /add provider/i }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "GitHub" }));
+    await user.type(screen.getByLabelText("ID"), "github");
+    await user.type(screen.getByLabelText("Name"), "GitHub");
+    await user.type(
+      screen.getByLabelText("Allowed organizations"),
+      "acme, acme-labs",
+    );
+    await user.type(screen.getByLabelText("Client ID"), "id");
+    await user.type(screen.getByLabelText("Client secret"), "secret");
+    await user.click(screen.getByRole("button", { name: "Add Provider" }));
+
+    await waitFor(() =>
+      expect(created).toHaveBeenCalledWith({
+        id: "github",
+        type: "github",
+        name: "GitHub",
+        config: {
+          clientID: "id",
+          clientSecret: "secret",
+          orgs: [{ name: "acme" }, { name: "acme-labs" }],
+        },
+      }),
+    );
+  });
 });
