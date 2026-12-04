@@ -9,6 +9,7 @@ import {
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import {
+  Badge,
   Button,
   Callout,
   Dropdown,
@@ -52,11 +53,13 @@ interface Removal {
 function ProviderRow({
   icon,
   name,
+  badge,
   detail,
   actions,
 }: {
   icon: ReactNode;
   name: string;
+  badge?: ReactNode;
   detail: ReactNode;
   actions: ReactNode;
 }) {
@@ -65,9 +68,12 @@ function ProviderRow({
       <div className="flex items-center gap-3 min-w-0">
         <span className="shrink-0 text-text-muted">{icon}</span>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-text-primary truncate">
-            {name}
-          </p>
+          <div className="flex items-center gap-2 min-w-0">
+            <p className="text-sm font-medium text-text-primary truncate">
+              {name}
+            </p>
+            {badge}
+          </div>
           <p className="text-xs text-text-muted truncate">{detail}</p>
         </div>
       </div>
@@ -118,11 +124,6 @@ function AddProviderMenu({
         </Button>
       </Dropdown.Trigger>
       <Dropdown.Panel className="w-48 py-1">
-        {offerSaml && (
-          <Dropdown.Item label="SAML" onSelect={onSaml} className="px-3 py-2">
-            SAML
-          </Dropdown.Item>
-        )}
         {CONNECTOR_TYPES.map((option) => (
           <Dropdown.Item
             key={option.value}
@@ -133,6 +134,16 @@ function AddProviderMenu({
             {option.label}
           </Dropdown.Item>
         ))}
+        {offerSaml && (
+          <Dropdown.Item
+            label="SAML"
+            onSelect={onSaml}
+            className="px-3 py-2 justify-between"
+          >
+            SAML
+            <span className="text-2xs text-text-muted">Deprecated</span>
+          </Dropdown.Item>
+        )}
       </Dropdown.Panel>
     </Dropdown>
   );
@@ -146,10 +157,10 @@ const SAML_OFF = {
 
 /**
  * The single sign-on section: one list of every identity provider users may sign in through, each
- * a button on the sign-in page. SAML, when configured, comes first: the instance holds at most one,
- * so the add menu offers it only while it is off, and removing it turns it off. The rest are the
- * providers the embedded OIDC provider brokers, whose forms show the URLs to register at the
- * provider under publicUrl. Every change takes effect on the next sign-in. onSamlChanged runs
+ * a button on the sign-in page: the providers the embedded OIDC provider brokers, whose forms show
+ * the URLs to register at the provider under publicUrl, then SAML when configured. SAML is
+ * deprecated and labelled so; the instance holds at most one, so the add menu offers it, last,
+ * only while it is off, and removing it turns it off. Every change takes effect on the next sign-in. onSamlChanged runs
  * after SAML is configured or turned off. The API refuses a change that would leave no way to sign
  * in, and the section says so.
  */
@@ -237,38 +248,6 @@ export default function SingleSignOn({
       {error && <Callout variant="error">{error}</Callout>}
 
       <ul className="divide-y divide-border border border-border rounded-xl bg-card">
-        {samlEnabled && (
-          <ProviderRow
-            icon={<FingerPrintIcon className="w-4 h-4" />}
-            name={samlName}
-            detail={
-              <>
-                SAML
-                {saml?.idp?.entity_id && (
-                  <>
-                    <span aria-hidden="true"> · </span>
-                    <code className="font-mono">
-                      {hostOf(saml.idp.entity_id)}
-                    </code>
-                  </>
-                )}
-              </>
-            }
-            actions={
-              <EditRemoveActions
-                name={samlName}
-                onEdit={openSaml}
-                onRemove={() =>
-                  setRemoving({
-                    name: samlName,
-                    run: () => disableSaml.mutateAsync({ body: SAML_OFF }),
-                  })
-                }
-              />
-            }
-          />
-        )}
-
         {connectorsQuery.isLoading && (
           <li className="flex items-center gap-2 px-5 py-4 text-sm text-text-muted">
             <Spinner size="sm" tone="subtle" />
@@ -313,6 +292,43 @@ export default function SingleSignOn({
             }
           />
         ))}
+
+        {samlEnabled && (
+          <ProviderRow
+            icon={<FingerPrintIcon className="w-4 h-4" />}
+            name={samlName}
+            badge={
+              <Badge shape="pill" color="yellow">
+                Deprecated
+              </Badge>
+            }
+            detail={
+              <>
+                SAML
+                {saml?.idp?.entity_id && (
+                  <>
+                    <span aria-hidden="true"> · </span>
+                    <code className="font-mono">
+                      {hostOf(saml.idp.entity_id)}
+                    </code>
+                  </>
+                )}
+              </>
+            }
+            actions={
+              <EditRemoveActions
+                name={samlName}
+                onEdit={openSaml}
+                onRemove={() =>
+                  setRemoving({
+                    name: samlName,
+                    run: () => disableSaml.mutateAsync({ body: SAML_OFF }),
+                  })
+                }
+              />
+            }
+          />
+        )}
 
         {!samlEnabled &&
           connectorsQuery.isSuccess &&

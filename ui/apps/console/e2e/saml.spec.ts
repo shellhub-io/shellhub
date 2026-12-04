@@ -161,7 +161,7 @@ const samlDialog = (page: Page) =>
 
 async function openSamlDialog(page: Page) {
   await page.getByRole("button", { name: "Add provider" }).click();
-  await page.getByRole("menuitem", { name: "SAML" }).click();
+  await page.getByRole("menuitem", { name: /^SAML/ }).click();
   return samlDialog(page);
 }
 
