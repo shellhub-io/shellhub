@@ -3,6 +3,7 @@ import {
   KeyIcon,
   Cog6ToothIcon,
   UsersIcon,
+  SparklesIcon,
   CpuChipIcon,
   CommandLineIcon,
   LockClosedIcon,
@@ -163,6 +164,12 @@ function buildSections(
           to: "/team",
           label: "Team",
           icon: UsersIcon,
+        },
+        {
+          to: "/ai",
+          label: "MCP",
+          icon: SparklesIcon,
+          beta: true,
         },
         {
           to: "/settings",
