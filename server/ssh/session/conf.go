@@ -1,6 +1,10 @@
 package session
 
-import "time"
+import (
+	"time"
+
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/handshake"
+)
 
 // Config carries the settings the session package needs from the SSH server.
 type Config struct {
@@ -15,12 +19,15 @@ type Config struct {
 	// ConnectTimeout bounds the SSH handshake against the agent. Zero leaves it
 	// unbounded.
 	ConnectTimeout time.Duration
+
+	Handshakes *handshake.Meter
 }
 
 var sshconf = &Config{
 	AllowPublickeyAccessBelow060: false,
 	ConsoleURL:                   "http://localhost",
 	ConnectTimeout:               0,
+	Handshakes:                   nil,
 }
 
 // Configure installs the package settings. It is called once from the SSH
