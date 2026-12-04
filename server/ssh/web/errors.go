@@ -2,6 +2,7 @@ package web
 
 import (
 	"errors"
+	"fmt"
 )
 
 // Failures in setting up a web terminal session: resolving the device, authenticating to it,
@@ -75,10 +76,9 @@ var (
 	ErrGetOffset     = errors.New("failed to get a non-negative output offset")
 )
 
-// ErrCredentialsEncryptPassword is returned, joined with the cause, when the server cannot
-// encrypt a password before parking it. A password longer than the magic key's OAEP limit of
-// 190 bytes is the case a caller can trigger.
-var ErrCredentialsEncryptPassword = errors.New("failed to encrypt the credentials' password")
+// ErrCredentialsPasswordTooLong is returned for a web terminal password longer than
+// maxPasswordLength bytes.
+var ErrCredentialsPasswordTooLong = fmt.Errorf("the password is longer than %d bytes", maxPasswordLength)
 
 // Refusals the browser is shown, as opposed to internal failures.
 var (

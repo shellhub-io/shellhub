@@ -1,13 +1,11 @@
 package web
 
 import (
-	"crypto/rand"
-	"crypto/rsa"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"os"
 
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/magickey"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -52,22 +50,23 @@ func (c *Credentials) owner() owner {
 	return owner{userID: c.UserID, tenantID: c.TenantID}
 }
 
-func (c *Credentials) encryptPassword(key *rsa.PrivateKey) error {
+const maxPasswordLength = 190
+
+func (c *Credentials) encryptPassword() error {
 	if c.Password == "" {
 		return nil
 	}
 
-	signed, err := rsa.EncryptOAEP(sha256.New(), rand.Reader, &key.PublicKey, []byte(c.Password), nil)
-	if err != nil {
-		return errors.Join(ErrCredentialsEncryptPassword, err)
+	if len(c.Password) > maxPasswordLength {
+		return ErrCredentialsPasswordTooLong
 	}
 
-	c.Password = hex.EncodeToString(signed)
+	c.Password = hex.EncodeToString(magickey.Seal([]byte(c.Password)))
 
 	return nil
 }
 
-func (c *Credentials) decryptPassword(key *rsa.PrivateKey) error {
+func (c *Credentials) decryptPassword() error {
 	if c.Password == "" {
 		return nil
 	}
@@ -77,7 +76,7 @@ func (c *Credentials) decryptPassword(key *rsa.PrivateKey) error {
 		return errors.Join(errors.New("failed to decode the session's password"), err)
 	}
 
-	decrypted, err := rsa.DecryptOAEP(sha256.New(), rand.Reader, key, decoded, nil)
+	decrypted, err := magickey.Open(decoded)
 	if err != nil {
 		return errors.Join(errors.New("failed to decrypt the session's password"), err)
 	}
