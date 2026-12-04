@@ -14,8 +14,10 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 	routesmiddleware "github.com/shellhub-io/shellhub/server/api/routes/middleware"
 	"github.com/shellhub-io/shellhub/server/api/services"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/hostkeys"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
 	log "github.com/sirupsen/logrus"
+	"golang.org/x/crypto/ssh"
 	"golang.org/x/net/websocket"
 )
 
@@ -118,9 +120,9 @@ func exitLogLevel(err error) log.Level {
 
 // Config is what the bridge needs to reach the SSH server it dials over the loopback.
 type Config struct {
-	// HostKeyFile is the path to that server's host key. The bridge pins its connection to
-	// the key's public half, so nothing else answering on the loopback port is accepted.
-	HostKeyFile string
+	// HostKeys are that server's host keys. The bridge pins its connection to their public
+	// halves, so nothing else answering on the loopback port is accepted.
+	HostKeys []ssh.Signer
 }
 
 // NewSSHServerBridge creates routes into a [echo.Router] to connect a webscoket to SSH using Shell session.
@@ -139,17 +141,18 @@ type Config struct {
 // replay starts from: its own offset when that falls within the last 100 KiB of output, and the
 // start of those 100 KiB when it does not, so the browser can count on from there.
 //
-// It fails when the SSH server's host key cannot be read, since without it the bridge has
+// It returns ErrBridgeNoHostKey when config has no host key, since without one the bridge has
 // nothing to pin its connection to.
 func NewSSHServerBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, service services.Service, handoff *webhandoff.Store, config *Config) error {
 	return mountBridge(router, authn, service, handoff, config, newTerminals(detachTimeout))
 }
 
 func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, service services.Service, handoff *webhandoff.Store, config *Config, open *terminals) error {
-	hostKey, err := readHostKey(config.HostKeyFile)
-	if err != nil {
-		return err
+	if len(config.HostKeys) == 0 {
+		return ErrBridgeNoHostKey
 	}
+
+	hostKey := hostkeys.Pin(config.HostKeys)
 
 	credentials := newManager[*Credentials](tokenTTL)
 	resumes := newManager[string](tokenTTL)

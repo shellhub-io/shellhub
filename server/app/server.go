@@ -36,6 +36,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/gateway"
 	sshhttp "github.com/shellhub-io/shellhub/server/ssh/http"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/hostkeys"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
 	sshserver "github.com/shellhub-io/shellhub/server/ssh/server"
 	"github.com/shellhub-io/shellhub/server/ssh/session"
@@ -203,10 +204,20 @@ func (e *Env) openAPISchema() (*url.URL, error) {
 type sshEnv struct {
 	ConnectTimeout               time.Duration      `env:"CONNECT_TIMEOUT,default=30s"`
 	HostKeyFile                  string             `env:"HOST_KEY_FILE"`
+	HostKeyFiles                 string             `env:"HOST_KEY_FILES"`
 	AllowPublickeyAccessBelow060 bool               `env:"ALLOW_PUBLIC_KEY_ACCESS_BELLOW_0_6_0,default=false"`
 	RequireAcceptedTunnel        bool               `env:"SHELLHUB_REQUIRE_ACCEPTED_TUNNEL,default=false"`
 	TunnelPingInterval           tunnelPingInterval `env:"SHELLHUB_TUNNEL_PING_INTERVAL"`
 	ProxyTrustedIPs              string             `env:"SHELLHUB_SSH_PROXY_TRUSTED_IPS"`
+}
+
+func (e *sshEnv) hostKeyFiles() []string {
+	files := make([]string, 0, 1)
+	if e.HostKeyFile != "" {
+		files = append(files, e.HostKeyFile)
+	}
+
+	return append(files, strings.Fields(e.HostKeyFiles)...)
 }
 
 type tunnelPingInterval time.Duration
@@ -453,6 +464,11 @@ func reconcileInstanceBinding(ctx context.Context, st store.Store) error {
 func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) error {
 	env := s.sshEnv
 
+	hostKeys, err := hostkeys.Load(env.hostKeyFiles())
+	if err != nil {
+		return err
+	}
+
 	d := dialer.NewDialer(tunnels, service, s.heartbeater)
 	s.tunnels = d.Manager
 	d.Manager.PingInterval = time.Duration(env.TunnelPingInterval)
@@ -471,7 +487,7 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 
 	handoff := webhandoff.NewStore()
 
-	config := &web.Config{HostKeyFile: env.HostKeyFile}
+	config := &web.Config{HostKeys: hostKeys}
 	if err := web.NewSSHServerBridge(s.router, s.authn, service, handoff, config); err != nil {
 		return err
 	}
@@ -489,12 +505,10 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 		pprof.Register(s.router)
 	}
 
-	var err error
-
 	s.ssh, err = sshserver.NewServer(d, service, handoff, sessions, &sshserver.Options{
 		ConnectTimeout:               env.ConnectTimeout,
 		AllowPublickeyAccessBelow060: env.AllowPublickeyAccessBelow060,
-		HostKeyFile:                  env.HostKeyFile,
+		HostKeys:                     hostKeys,
 		ConsoleURL:                   s.publicURL,
 		Edition:                      s.env.Edition,
 		Clock:                        s.clock,
