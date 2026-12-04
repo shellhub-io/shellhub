@@ -1,6 +1,10 @@
 import { useWatch } from "react-hook-form";
 import { GlobeAltIcon } from "@heroicons/react/24/outline";
-import { createSsoConnector, updateSsoConnector } from "@/client";
+import {
+  createSsoConnector,
+  updateSsoConnector,
+  type AuthConnectorConfig,
+} from "@/client";
 import { isSdkError } from "@/api/errors";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import FormModal from "@/components/common/FormModal";
@@ -18,15 +22,15 @@ import {
   redirectsToProvider,
   type ConnectorFormValues,
   type ConnectorType,
-  type StoredConnector,
 } from "./connectorSchema";
 
 interface Props {
   open: boolean;
   onClose: () => void;
   onSaved: () => void;
-  existing: StoredConnector | null;
+  existing: AuthConnectorConfig | null;
   newType: ConnectorType;
+  publicUrl: string;
 }
 
 function saveErrorMessage(err: unknown): string {
@@ -51,6 +55,7 @@ export default function ConnectorModal({
   onSaved,
   existing,
   newType,
+  publicUrl,
 }: Props) {
   const form = useDrawerForm(
     open,
@@ -60,7 +65,6 @@ export default function ConnectorModal({
   const { control, setError, clearErrors } = form;
   const type = useWatch({ control, name: "type" });
   const editing = existing !== null;
-  const origin = window.location.origin;
 
   const onSubmit = async (values: ConnectorFormValues) => {
     clearErrors("root");
@@ -256,14 +260,17 @@ export default function ConnectorModal({
             id="connector-callback-url"
             title="Callback URL"
             description="Register it at the provider as the redirect URI of this client."
-            url={`${origin}/api/dex/callback`}
+            urls={[`${publicUrl}/api/dex/callback`]}
           />
           {type === "oidc" && (
             <CopyableURL
               id="connector-post-logout-uri"
-              title="Post-logout redirect URI"
-              description="Register it at the provider so ShellHub can sign users out of it too, when they ask."
-              url={`${origin}/login*`}
+              title="Post-logout redirect URIs"
+              description="Register both at the provider so ShellHub can sign users out of it too: after signing out, and after switching accounts."
+              urls={[
+                `${publicUrl}/login?sso=signed_out`,
+                `${publicUrl}/login?sso=switched`,
+              ]}
             />
           )}
         </div>

@@ -209,7 +209,7 @@ export default function SamlConfigModal({
           id="saml-assertion-url"
           title="Assertion URL"
           description="Register it at the provider as the Assertion Consumer Service (ACS) URL."
-          url={existingConfig.assertion_url}
+          urls={[existingConfig.assertion_url]}
         />
       )}
 

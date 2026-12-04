@@ -1,36 +1,44 @@
 import { z } from "zod";
+import type { AuthConnectorConfig } from "@/client";
 
 /**
- * The identity provider types an administrator may configure, in the order the form offers them.
+ * A connector type the API accepts, read from the generated client. A type the API adds fails to
+ * compile here until the form gives it a label and says whether it redirects.
  */
-export const CONNECTOR_TYPES = [
-  { value: "oidc", label: "OpenID Connect" },
-  { value: "ldap", label: "LDAP" },
-  { value: "github", label: "GitHub" },
-  { value: "gitlab", label: "GitLab" },
-  { value: "google", label: "Google" },
-  { value: "microsoft", label: "Microsoft" },
-] as const;
+export type ConnectorType = AuthConnectorConfig["type"];
 
-/**
- * One of [CONNECTOR_TYPES]' values.
- */
-export type ConnectorType = (typeof CONNECTOR_TYPES)[number]["value"];
+const CONNECTOR_KINDS: Record<
+  ConnectorType,
+  { label: string; redirects: boolean }
+> = {
+  oidc: { label: "OpenID Connect", redirects: true },
+  ldap: { label: "LDAP", redirects: false },
+  github: { label: "GitHub", redirects: true },
+  gitlab: { label: "GitLab", redirects: true },
+  google: { label: "Google", redirects: true },
+  microsoft: { label: "Microsoft", redirects: true },
+};
 
-const OAUTH_TYPES: readonly ConnectorType[] = [
-  "oidc",
-  "github",
-  "gitlab",
-  "google",
-  "microsoft",
+const TYPE_VALUES = Object.keys(CONNECTOR_KINDS) as [
+  ConnectorType,
+  ...ConnectorType[],
 ];
+
+/**
+ * The identity provider types an administrator may configure, in the order the add menu offers
+ * them.
+ */
+export const CONNECTOR_TYPES = TYPE_VALUES.map((value) => ({
+  value,
+  label: CONNECTOR_KINDS[value].label,
+}));
 
 /**
  * Whether a type sends the browser to the provider and back, so the provider needs ShellHub's
  * callback URL registered and the connector a client ID and secret.
  */
 export function redirectsToProvider(type: ConnectorType): boolean {
-  return OAUTH_TYPES.includes(type);
+  return CONNECTOR_KINDS[type].redirects;
 }
 
 function isValidUrl(s: string): boolean {
@@ -50,7 +58,7 @@ const bounded = (max: number) => z.string().max(max, `Up to ${max} characters`);
  */
 export const connectorSchema = z
   .object({
-    type: z.enum(["oidc", "ldap", "github", "gitlab", "google", "microsoft"]),
+    type: z.enum(TYPE_VALUES),
     id: bounded(64),
     name: bounded(64),
     issuer: bounded(512),
@@ -124,19 +132,10 @@ export const connectorSchema = z
   });
 
 /**
- * The connector form's values, derived from the schema.
+ * The connector form's values. Every type's fields are present, blank unless the chosen type uses
+ * them, and buildConnectorConfig sends only the chosen type's.
  */
 export type ConnectorFormValues = z.infer<typeof connectorSchema>;
-
-/**
- * A connector as the admin API returns it, configuration included.
- */
-export interface StoredConnector {
-  id: string;
-  type: string;
-  name: string;
-  config?: Record<string, unknown>;
-}
 
 const text = (config: Record<string, unknown>, key: string): string => {
   const value = config[key];
@@ -147,7 +146,9 @@ const text = (config: Record<string, unknown>, key: string): string => {
  * The label CONNECTOR_TYPES gives a type, or the type itself for one the form does not offer.
  */
 export function connectorTypeLabel(type: string): string {
-  return CONNECTOR_TYPES.find((t) => t.value === type)?.label ?? type;
+  return Object.hasOwn(CONNECTOR_KINDS, type)
+    ? CONNECTOR_KINDS[type as ConnectorType].label
+    : type;
 }
 
 /**
@@ -155,7 +156,7 @@ export function connectorTypeLabel(type: string): string {
  * attribute names.
  */
 export function buildConnectorDefaults(
-  existing: StoredConnector | null | undefined,
+  existing: AuthConnectorConfig | null | undefined,
   newType: ConnectorType = "oidc",
 ): ConnectorFormValues {
   const config = existing?.config ?? {};
@@ -163,9 +164,7 @@ export function buildConnectorDefaults(
     typeof config.userSearch === "object" && config.userSearch !== null
       ? (config.userSearch as Record<string, unknown>)
       : {};
-  const type = CONNECTOR_TYPES.some((t) => t.value === existing?.type)
-    ? (existing?.type as ConnectorType)
-    : newType;
+  const type = existing?.type ?? newType;
 
   return {
     type,

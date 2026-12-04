@@ -120,7 +120,7 @@ export function buildSamlDefaults(
   }
 
   return {
-    name: existingConfig.name || "SAML",
+    name: existingConfig.name ?? "",
     useMetadataUrl: false,
     metadataUrl: "",
     postUrl: existingConfig.idp?.binding?.post ?? "",

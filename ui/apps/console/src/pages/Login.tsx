@@ -29,6 +29,7 @@ import {
   redeemProviderSignIn,
   redeemSamlSignIn,
   switchProviderAccount,
+  type Info,
 } from "@/client";
 
 const SSO_RESTART_KEY = "shellhub.ssoRestart";
@@ -128,11 +129,9 @@ export default function Login() {
     provider: string;
   } | null>(null);
   const [confirmed, setConfirmed] = useState(false);
-  const [authentication, setAuthentication] = useState<{
-    local?: boolean;
-    saml?: boolean;
-    saml_name?: string;
-  } | null>(null);
+  const [authentication, setAuthentication] = useState<
+    Info["authentication"] | null
+  >(null);
   const [ssoLoading, setSsoLoading] = useState(
     ssoRestart && !ssoRestartRefused,
   );
@@ -363,7 +362,7 @@ export default function Login() {
               data-testid="sso-btn"
               onClick={handleSsoLogin}
             >
-              {`Continue with ${authentication?.saml_name || "SAML"}`}
+              {`Continue with ${authentication?.saml_name ?? "SAML"}`}
             </Button>
           )}
 

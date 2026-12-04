@@ -19,7 +19,7 @@ function mockSettings({ localEnabled = true, samlEnabled = false } = {}) {
       ? {
           enabled: true,
           name: "Acme SSO",
-          auth_url: "http://localhost/api/user/saml/auth",
+          auth_url: "http://localhost/api/user/saml/request",
           assertion_url: "http://localhost/api/user/saml/auth",
           idp: { entity_id: "https://idp.example.com/entity" },
         }
@@ -127,19 +127,36 @@ describe("AdminAuthentication", () => {
       ).toBeInTheDocument();
     });
 
-    it("lists a configured SAML as a provider and leaves it out of the add menu", async () => {
+    it("lists a configured SAML by its name, type and entity ID host", async () => {
+      setSettings(mockSettings({ samlEnabled: true }));
+
+      renderPage();
+      await settlePendingLoad();
+
+      expect(screen.getByText("Acme SSO")).toBeInTheDocument();
+      expect(screen.getByText("idp.example.com")).toBeInTheDocument();
+    });
+
+    it("offers the SAML test sign-in in its form", async () => {
       const user = userEvent.setup();
       setSettings(mockSettings({ samlEnabled: true }));
 
       renderPage();
       await settlePendingLoad();
 
-      expect(screen.getByText("idp.example.com")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Edit Acme SSO" }));
       expect(
         await screen.findByRole("link", { name: "Test sign-in" }),
-      ).toHaveAttribute("href", "http://localhost/api/user/saml/auth");
-      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      ).toHaveAttribute("href", "http://localhost/api/user/saml/request");
+    });
+
+    it("leaves SAML out of the add menu once it is configured", async () => {
+      const user = userEvent.setup();
+      setSettings(mockSettings({ samlEnabled: true }));
+
+      renderPage();
+      await settlePendingLoad();
+
       await user.click(screen.getByRole("button", { name: /add provider/i }));
       expect(
         await screen.findByRole("menuitem", { name: "OpenID Connect" }),
@@ -187,7 +204,7 @@ describe("AdminAuthentication", () => {
 
       expect(
         await screen.findByText(
-          "You cannot disable all authentication methods.",
+          "You cannot turn off every way to sign in.",
         ),
       ).toBeInTheDocument();
     });
@@ -283,7 +300,7 @@ describe("AdminAuthentication", () => {
 
       expect(
         await screen.findByText(
-          "You cannot disable all authentication methods.",
+          "You cannot turn off every way to sign in.",
         ),
       ).toBeInTheDocument();
     });
