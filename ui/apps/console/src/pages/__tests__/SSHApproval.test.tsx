@@ -244,6 +244,26 @@ describe("SSHApproval", () => {
     expect(await screen.findByText(/re-authenticated/i)).toBeInTheDocument();
   });
 
+  it("sends a provider account without MFA to enable it instead of asking for a password", async () => {
+    const user = userEvent.setup();
+    seedAuthStore({ origin: "external", mfaEnabled: false });
+    setApproval({ kind: "reauth" });
+
+    renderAt("/ssh-identities/confirm/WXYZ2K7Q");
+    await screen.findByText(/re-authenticate to continue/i);
+    await user.click(screen.getByRole("button", { name: /continue/i }));
+
+    expect(
+      await screen.findByRole("link", { name: /enable mfa/i }),
+    ).toHaveAttribute("href", "/account/security");
+    expect(
+      screen.queryByLabelText(/account password/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /re-authenticate/i }),
+    ).toBeDisabled();
+  });
+
   it("tells a SAML user the provider failed, and opens a new popup on retry", async () => {
     const user = userEvent.setup();
     seedAuthStore({ origin: "saml" });
