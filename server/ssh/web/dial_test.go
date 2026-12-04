@@ -14,7 +14,7 @@ import (
 	gossh "golang.org/x/crypto/ssh"
 )
 
-func testHostKey(t *testing.T) gossh.PublicKey {
+func testHostKey(t *testing.T) gossh.HostKeyCallback {
 	t.Helper()
 
 	pub, _, err := ed25519.GenerateKey(rand.Reader)
@@ -23,7 +23,7 @@ func testHostKey(t *testing.T) gossh.PublicKey {
 	key, err := gossh.NewPublicKey(pub)
 	require.NoError(t, err)
 
-	return key
+	return gossh.FixedHostKey(key)
 }
 
 func TestDialDeviceStopsWhenItsContextEnds(t *testing.T) {

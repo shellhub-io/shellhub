@@ -16,8 +16,11 @@ api_public_key:
 ssh_private_key:
 	@$(KEYGEN) genpkey -algorithm RSA -out ssh_private_key -pkeyopt rsa_keygen_bits:2048
 
+ssh_ed25519_key:
+	@$(KEYGEN) genpkey -algorithm ED25519 -out ssh_ed25519_key
+
 .PHONY: keygen
-keygen: api_private_key api_public_key ssh_private_key
+keygen: api_private_key api_public_key ssh_private_key ssh_ed25519_key
 
 .PHONY: start
 start: keygen

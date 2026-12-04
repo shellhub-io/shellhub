@@ -3,10 +3,8 @@ package web
 import (
 	"encoding/hex"
 	"errors"
-	"os"
 
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/magickey"
-	"golang.org/x/crypto/ssh"
 )
 
 // Credentials is what the browser supplies to log in to a device. Exactly one of the password
@@ -110,18 +108,4 @@ type Dimensions struct {
 // which the browser cannot be trusted for and which the handler overrides.
 type Info struct {
 	IP string `json:"ip"`
-}
-
-func readHostKey(path string) (ssh.PublicKey, error) {
-	pem, err := os.ReadFile(path) //nolint:gosec // path comes from the server's own configuration, not user input.
-	if err != nil {
-		return nil, errors.Join(ErrBridgeReadHostKey, err)
-	}
-
-	signer, err := ssh.ParsePrivateKey(pem)
-	if err != nil {
-		return nil, errors.Join(ErrBridgeReadHostKey, err)
-	}
-
-	return signer.PublicKey(), nil
 }
