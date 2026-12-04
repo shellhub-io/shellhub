@@ -19,6 +19,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/pairingcode"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/handshake"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/host"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/target"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
@@ -131,6 +132,9 @@ type Session struct {
 
 	agent  *Agent
 	client *Client
+
+	handshakes        *handshake.Meter
+	deviceKeyExchange string
 
 	service  services.Service
 	dialer   dialer.TunnelDialer
@@ -284,8 +288,9 @@ func (s *seats) Delete(seat int) {
 // the session without registering, connecting to the agent, etc.
 //
 // It's designed to be used within New. The session reads clk to stamp its events and to check the
-// identity it authenticates with.
-func NewSession(ctx gliderssh.Context, dialer dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *Registry, edition envs.Edition, clk clock.Clock) (*Session, error) {
+// identity it authenticates with, and counts its handshake with the device on handshakes, which
+// may be nil.
+func NewSession(ctx gliderssh.Context, dialer dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *Registry, edition envs.Edition, clk clock.Clock, handshakes *handshake.Meter) (*Session, error) {
 	sshid := ctx.User()
 
 	hos, err := host.NewHost(ctx.RemoteAddr().String())
@@ -354,13 +359,14 @@ func NewSession(ctx gliderssh.Context, dialer dialer.TunnelDialer, service servi
 	}
 
 	session := &Session{
-		UID:      ctx.SessionID(),
-		service:  service,
-		dialer:   dialer,
-		sessions: sessions,
-		edition:  edition,
-		clock:    clk,
-		Events:   NewEvents(ctx.SessionID(), scope.MustBounded(namespace.TenantID), service),
+		UID:        ctx.SessionID(),
+		service:    service,
+		dialer:     dialer,
+		sessions:   sessions,
+		edition:    edition,
+		clock:      clk,
+		handshakes: handshakes,
+		Events:     NewEvents(ctx.SessionID(), scope.MustBounded(namespace.TenantID), service),
 		Data: Data{
 			IPAddress: hos.Host,
 			Target:    target,
@@ -487,9 +493,12 @@ func (s *Session) namespaceScope() scope.Scope {
 func (s *Session) authenticate(ctx context.Context) error {
 	value := true
 
-	return s.service.UpdateSession(ctx, s.namespaceScope(), models.UID(s.UID), models.SessionUpdate{ //nolint:exhaustruct
-		Authenticated: &value,
-	})
+	update := models.SessionUpdate{Authenticated: &value} //nolint:exhaustruct // the device key exchange is set below, when the handshake reported one
+	if s.deviceKeyExchange != "" {
+		update.DeviceKeyExchange = &s.deviceKeyExchange
+	}
+
+	return s.service.UpdateSession(ctx, s.namespaceScope(), models.UID(s.UID), update)
 }
 
 // Errors reported by [Session.Recorded] when the session was never going to be recorded. They

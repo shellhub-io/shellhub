@@ -66,13 +66,15 @@ func PublicKeyOffer(ctx gliderssh.Context, publicKey gliderssh.PublicKey) bool {
 //
 // It returns [session.ErrApprovalRequired] when the key is good but a person has
 // to decide, and the caller then asks the client over keyboard-interactive
-// rather than holding the connection open.
-func PublicKeyVerified(ctx gliderssh.Context, publicKey gliderssh.PublicKey) error {
+// rather than holding the connection open. signatureAlgorithm is the algorithm
+// of the client's signature, which the log lines carry.
+func PublicKeyVerified(ctx gliderssh.Context, publicKey gliderssh.PublicKey, signatureAlgorithm string) error {
 	logger := log.WithFields(
 		log.Fields{
-			"uid":   ctx.SessionID(),
-			"sshid": ctx.User(),
-			"key":   gossh.MarshalAuthorizedKey(publicKey),
+			"uid":       ctx.SessionID(),
+			"sshid":     ctx.User(),
+			"key":       gossh.MarshalAuthorizedKey(publicKey),
+			"algorithm": signatureAlgorithm,
 		})
 
 	sess, ok := session.AuthenticableSessionOrDrop(ctx)

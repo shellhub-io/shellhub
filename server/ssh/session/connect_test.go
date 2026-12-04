@@ -1,13 +1,23 @@
 package session
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/testutil"
+	"github.com/shellhub-io/shellhub/pkg/models"
+	servicemocks "github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer/dialertest"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/handshake"
+	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+	gossh "golang.org/x/crypto/ssh"
 )
 
 // TestConnectBoundsASilentAgent is the reason ConnectTimeout exists.
@@ -129,4 +139,57 @@ func TestConnectRefusesADeviceWithoutAUsableKey(t *testing.T) {
 			assert.Empty(t, agent.Dials(), "a device that cannot be verified must not be dialled")
 		})
 	}
+}
+
+func TestConnectLogsAndCountsTheAlgorithmsAgreedWithTheDevice(t *testing.T) {
+	meter := handshake.NewMeter()
+
+	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the handshake timeout matters to this test
+
+	hook := test.NewGlobal()
+	t.Cleanup(hook.Reset)
+
+	agent := dialertest.NewAgent(t)
+	sess := newTestSession(nil, agent)
+	sess.handshakes = meter
+
+	require.NoError(t, sess.connect(newStubContext(), credential{}))
+
+	var logged *logrus.Entry
+	for _, entry := range hook.AllEntries() {
+		if entry.Message == "connected to the device" && entry.Data["session"] == sess.UID {
+			logged = entry
+		}
+	}
+
+	require.NotNil(t, logged, "no log line names the connection to the device")
+	assert.Equal(t, gossh.KeyExchangeMLKEM768X25519, logged.Data["kex"])
+
+	expected := fmt.Sprintf(`
+# HELP shellhub_ssh_handshakes_total SSH key exchanges completed, by peer and by the algorithms they agreed on. Counted per server process; sum() across replicas for a fleet total.
+# TYPE shellhub_ssh_handshakes_total counter
+shellhub_ssh_handshakes_total{cipher=%q,host_key=%q,key_exchange="mlkem768x25519-sha256",mac=%q,peer="device"} 1
+`, logged.Data["cipher"], logged.Data["host_key"], logged.Data["mac"])
+
+	assert.NoError(t, testutil.CollectAndCompare(meter, strings.NewReader(expected), "shellhub_ssh_handshakes_total"))
+}
+
+func TestJoinRecordsTheKeyExchangeAgreedWithTheDeviceOnTheSession(t *testing.T) {
+	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the handshake timeout matters to this test
+
+	authenticated := true
+	keyExchange := gossh.KeyExchangeMLKEM768X25519
+
+	serviceMock := servicemocks.NewMockService(t)
+	serviceMock.EXPECT().
+		UpdateSession(mock.Anything, tenantScope, models.UID("test-uid"), models.SessionUpdate{
+			Authenticated:     &authenticated,
+			DeviceKeyExchange: &keyExchange,
+		}).
+		Return(nil).
+		Once()
+
+	sess := newTestSession(serviceMock, dialertest.NewAgent(t))
+
+	require.NoError(t, sess.join(newStubContext(), grant{})) //nolint:exhaustruct // the agent stub accepts any login
 }

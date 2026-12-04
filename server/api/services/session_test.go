@@ -20,6 +20,7 @@ import (
 	storemock "github.com/shellhub-io/shellhub/server/api/store/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
 func TestListSessions(t *testing.T) {
@@ -654,6 +655,23 @@ func TestUpdateSession(t *testing.T) {
 	}
 
 	mockStore.AssertExpectations(t)
+}
+
+func TestUpdateSessionRecordsTheDeviceKeyExchange(t *testing.T) {
+	mockStore := storemock.NewMockStore(t)
+	ctx := context.Background()
+	uid := models.UID("test-uid")
+	sc := scope.MustBounded("00000000-0000-4000-0000-000000000000")
+	keyExchange := "mlkem768x25519-sha256"
+
+	mockStore.On("SessionResolve", ctx, sc, store.SessionUIDResolver, string(uid)).
+		Return(&models.Session{UID: string(uid)}, nil).Once()
+	mockStore.On("SessionUpdate", ctx, sc, &models.Session{UID: string(uid), DeviceKeyExchange: keyExchange}).
+		Return(nil).Once()
+
+	service := NewService(store.Store(mockStore), privateKey, publicKey, storecache.NewNullCache())
+
+	require.NoError(t, service.UpdateSession(ctx, sc, uid, models.SessionUpdate{DeviceKeyExchange: &keyExchange}))
 }
 
 func TestDeactivateAndUpdateSessionRefuseAnUnboundedScopeBeforeTouchingTheStore(t *testing.T) {

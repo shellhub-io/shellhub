@@ -450,6 +450,28 @@ func (s *Suite) TestSessionUpdate(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("keeps the device key exchange across later updates", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		sessionUID := s.CreateSession(t, WithSessionUser("user3"))
+		sc := s.sessionScope(t, sessionUID)
+
+		require.NoError(t, st.SessionUpdate(ctx, sc, &models.Session{
+			UID:               string(sessionUID),
+			Authenticated:     true,
+			DeviceKeyExchange: "mlkem768x25519-sha256",
+		}))
+		require.NoError(t, st.SessionUpdate(ctx, sc, &models.Session{
+			UID:           string(sessionUID),
+			Authenticated: true,
+			Recorded:      true,
+		}))
+
+		session, err := st.SessionResolve(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.SessionUIDResolver, string(sessionUID))
+		require.NoError(t, err)
+		assert.Equal(t, "mlkem768x25519-sha256", session.DeviceKeyExchange)
+	})
+
 	t.Run("succeeds when updating Recorded flag", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
 
