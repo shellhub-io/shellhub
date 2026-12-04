@@ -133,7 +133,8 @@ type Session struct {
 	agent  *Agent
 	client *Client
 
-	handshakes *handshake.Meter
+	handshakes        *handshake.Meter
+	deviceKeyExchange string
 
 	service  services.Service
 	dialer   dialer.TunnelDialer
@@ -492,9 +493,12 @@ func (s *Session) namespaceScope() scope.Scope {
 func (s *Session) authenticate(ctx context.Context) error {
 	value := true
 
-	return s.service.UpdateSession(ctx, s.namespaceScope(), models.UID(s.UID), models.SessionUpdate{ //nolint:exhaustruct
-		Authenticated: &value,
-	})
+	update := models.SessionUpdate{Authenticated: &value} //nolint:exhaustruct // the device key exchange is set below, when the handshake reported one
+	if s.deviceKeyExchange != "" {
+		update.DeviceKeyExchange = &s.deviceKeyExchange
+	}
+
+	return s.service.UpdateSession(ctx, s.namespaceScope(), models.UID(s.UID), update)
 }
 
 // Errors reported by [Session.Recorded] when the session was never going to be recorded. They

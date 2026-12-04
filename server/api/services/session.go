@@ -165,6 +165,10 @@ func (s *service) UpdateSession(ctx context.Context, sc scope.Scope, uid models.
 		session.Recorded = *model.Recorded
 	}
 
+	if model.DeviceKeyExchange != nil {
+		session.DeviceKeyExchange = *model.DeviceKeyExchange
+	}
+
 	if session.Authenticated {
 		if err := s.store.ActiveSessionCreate(ctx, session); err != nil {
 			log.WithError(err).WithField("session_id", session.UID).Warn("failed to activate the session")

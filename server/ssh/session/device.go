@@ -186,6 +186,7 @@ func (s *Session) login(ctx gliderssh.Context, config *gossh.ClientConfig, cred 
 			Info("connected to the device")
 
 		s.handshakes.Record(handshake.PeerDevice, algorithms)
+		s.deviceKeyExchange = algorithms.KeyExchange
 	}
 
 	if config.Timeout > 0 {
