@@ -4,11 +4,8 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/json"
-	"encoding/pem"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -32,19 +29,16 @@ import (
 	"golang.org/x/net/websocket"
 )
 
-func writeHostKey(t *testing.T) string {
+func newHostKey(t *testing.T) ssh.Signer {
 	t.Helper()
 
 	_, key, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
 
-	block, err := ssh.MarshalPrivateKey(key, "")
+	signer, err := ssh.NewSignerFromKey(key)
 	require.NoError(t, err)
 
-	path := filepath.Join(t.TempDir(), "ssh.key")
-	require.NoError(t, os.WriteFile(path, pem.EncodeToMemory(block), 0o600))
-
-	return path
+	return signer
 }
 
 // TestExitLogLevel verifies that exitLogLevel returns logrus.WarnLevel for
@@ -142,7 +136,7 @@ func TestExitLogLevel(t *testing.T) {
 func TestNewSSHServerBridge_CredentialsNotFound(t *testing.T) {
 	e := echo.New()
 
-	require.NoError(t, NewSSHServerBridge(e, nil, nil, webhandoff.NewStore(), &Config{HostKeyFile: writeHostKey(t)}))
+	require.NoError(t, NewSSHServerBridge(e, nil, nil, webhandoff.NewStore(), &Config{HostKeys: []ssh.Signer{newHostKey(t)}}))
 
 	server := httptest.NewServer(e)
 	defer server.Close()
@@ -204,7 +198,7 @@ func TestWebSessionRouteRequiresTheConnectPermission(t *testing.T) {
 			e.HTTPErrorHandler = handlers.NewErrors(nil)
 			e.Use(gateway.WithContext())
 
-			require.NoError(t, NewSSHServerBridge(e, nil, service, webhandoff.NewStore(), &Config{HostKeyFile: writeHostKey(t)}))
+			require.NoError(t, NewSSHServerBridge(e, nil, service, webhandoff.NewStore(), &Config{HostKeys: []ssh.Signer{newHostKey(t)}}))
 
 			server := httptest.NewServer(identitytest.Serve(e, identity.Identity{
 				TenantID: tenantID,
@@ -349,7 +343,7 @@ func startBridgeAs(t *testing.T, service *servicemocks.MockService, resolved boo
 		})
 	}
 
-	require.NoError(t, mountBridge(e, nil, service, webhandoff.NewStore(), &Config{HostKeyFile: writeHostKey(t)}, open))
+	require.NoError(t, mountBridge(e, nil, service, webhandoff.NewStore(), &Config{HostKeys: []ssh.Signer{newHostKey(t)}}, open))
 
 	server := httptest.NewServer(identitytest.Serve(e, caller))
 	t.Cleanup(server.Close)
@@ -558,7 +552,7 @@ func TestWebSessionResumeTokenNeedsAnOffset(t *testing.T) {
 }
 
 func TestNewSSHServerBridge_MissingHostKey(t *testing.T) {
-	err := NewSSHServerBridge(echo.New(), nil, nil, webhandoff.NewStore(), &Config{HostKeyFile: filepath.Join(t.TempDir(), "absent.key")})
+	err := NewSSHServerBridge(echo.New(), nil, nil, webhandoff.NewStore(), &Config{HostKeys: nil})
 
-	assert.ErrorIs(t, err, ErrBridgeReadHostKey)
+	assert.ErrorIs(t, err, ErrBridgeNoHostKey)
 }
