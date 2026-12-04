@@ -55,6 +55,7 @@ const AddInteractive = lazy(() => import("./pages/add-device/Interactive"));
 const AddFleet = lazy(() => import("./pages/add-device/Fleet"));
 const Install = lazy(() => import("./pages/install"));
 const SSHApproval = lazy(() => import("./pages/SSHApproval"));
+const Mcp = lazy(() => import("./pages/mcp"));
 const Team = lazy(() => import("./pages/team"));
 const ProvisioningKeyHistory = lazy(
   () => import("./pages/provisioning-keys/ProvisioningKeyHistoryPage"),
@@ -348,6 +349,7 @@ export default function App() {
                           element={<AccountDangerZone />}
                         />
                       </Route>
+                      <Route path="/ai" element={<Mcp />} />
                     </Route>
                   </Route>
                 </Route>

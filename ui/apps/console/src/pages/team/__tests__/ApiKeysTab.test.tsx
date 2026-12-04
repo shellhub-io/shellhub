@@ -6,6 +6,7 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import ApiKeysTab from "../ApiKeysTab";
 import type { ApiKey } from "@/client";
 import { createTestWrapper } from "@/tests/wrapper";
+import { mockApiKey } from "@/tests/factories";
 import { LocationProbe } from "@/tests/LocationProbe";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -21,17 +22,16 @@ vi.mock("@/components/common/ConfirmDialog", async () => ({
   default: (await import("@/tests/mocks")).MockConfirmDialog,
 }));
 
-function mockApiKey(overrides: Partial<ApiKey> = {}): ApiKey {
-  return {
+function teamKey(overrides: Partial<ApiKey> = {}): ApiKey {
+  return mockApiKey({
     id: "key-1",
     tenant_id: "tenant-456",
     role: "administrator",
+    type: "api",
     name: "prod-key",
     expires_in: Math.floor(Date.now() / 1000) + 3600 * 24 * 30,
-    created_at: "2024-01-01T00:00:00Z",
-    updated_at: "2024-01-01T00:00:00Z",
     ...overrides,
-  };
+  });
 }
 
 let lastApiKeysUrl: URL | null;
@@ -48,7 +48,7 @@ function setApiKeys(keys: ApiKey[], total?: number) {
 beforeEach(() => {
   vi.clearAllMocks();
   lastApiKeysUrl = null;
-  setApiKeys([mockApiKey()]);
+  setApiKeys([teamKey()]);
   server.use(
     http.delete(
       "*/api/namespaces/api-key/:key",
@@ -90,7 +90,7 @@ describe("ApiKeysTab — pagination count display", () => {
 
   it("renders Prev/Next navigation buttons when there are more than PER_PAGE keys", async () => {
     const keys = Array.from({ length: 10 }, (_, i) =>
-      mockApiKey({ name: `key-${i}` }),
+      teamKey({ name: `key-${i}` }),
     );
     setApiKeys(keys, 25);
 
