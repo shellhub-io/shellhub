@@ -34,6 +34,11 @@ properties:
         description: Indicates if SAML-based single sign-on (SSO) is enabled.
         type: boolean
         example: false
+      saml_name:
+        description: The name the SAML button carries on the sign-in page. Present only while SAML is enabled.
+        type: string
+        maxLength: 64
+        example: Acme SSO
 required:
   - version
   - endpoints

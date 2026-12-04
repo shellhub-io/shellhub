@@ -28,6 +28,10 @@ get:
                   enabled:
                     type: boolean
                     description: Indicates whether SAML authentication is active.
+                  name:
+                    type: string
+                    maxLength: 64
+                    description: The name the SAML button carries on the sign-in page.
                   auth_url:
                     type: string
                     description: The URL used to authenticate the SAML user.
