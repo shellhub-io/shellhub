@@ -8,6 +8,7 @@ function resolve(
   overrides: Partial<SamlFormValues>,
 ): Partial<Record<keyof SamlFormValues, string>> {
   const defaults: SamlFormValues = {
+    name: "SAML",
     useMetadataUrl: false,
     metadataUrl: "",
     postUrl: "",

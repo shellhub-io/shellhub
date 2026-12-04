@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
-import { KeyIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
-import { Callout } from "@shellhub/design-system/primitives";
+import { KeyIcon, ChevronDownIcon, ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import { configureSamlAuthentication } from "@/client";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { cn } from "@shellhub/design-system/cn";
 import FormModal from "@/components/common/FormModal";
 import { FormCheckboxField, FormInputField, FormTextareaField } from "@/components/common/fields/rhf";
+import CopyableURL from "./CopyableURL";
 import {
   samlSchema,
   buildSamlDefaults,
@@ -78,6 +79,15 @@ export default function SamlConfigModal({
       description="Let users sign in to this instance through your SAML identity provider."
       submitLabel="Save Configuration"
     >
+      <FormInputField
+        name="name"
+        control={control}
+        id="saml-name"
+        label="Name"
+        placeholder="SAML"
+        hint={'Shown on the button: "Continue with <name>".'}
+      />
+
       <FormCheckboxField
         name="useMetadataUrl"
         control={control}
@@ -193,6 +203,29 @@ export default function SamlConfigModal({
           </div>
         )}
       </div>
+
+      {existingConfig?.assertion_url && (
+        <CopyableURL
+          id="saml-assertion-url"
+          title="Assertion URL"
+          description="Register it at the provider as the Assertion Consumer Service (ACS) URL."
+          url={existingConfig.assertion_url}
+        />
+      )}
+
+      {existingConfig?.auth_url && (
+        <Button
+          variant="outline"
+          as="a"
+          size="sm"
+          href={existingConfig.auth_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          icon={<ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" strokeWidth={2} />}
+        >
+          Test sign-in
+        </Button>
+      )}
     </FormModal>
   );
 }

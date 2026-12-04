@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { useQuery } from "@tanstack/react-query";
@@ -15,7 +15,15 @@ const samlSpy = vi.fn();
 function mockSettings({ localEnabled = true, samlEnabled = false } = {}) {
   return {
     local: { enabled: localEnabled },
-    saml: { enabled: samlEnabled },
+    saml: samlEnabled
+      ? {
+          enabled: true,
+          name: "Acme SSO",
+          auth_url: "http://localhost/api/user/saml/auth",
+          assertion_url: "http://localhost/api/user/saml/auth",
+          idp: { entity_id: "https://idp.example.com/entity" },
+        }
+      : { enabled: false },
   };
 }
 
@@ -49,26 +57,13 @@ beforeEach(() => {
       samlSpy({ body: await request.json() });
       return HttpResponse.json({});
     }),
+    http.get("*/admin/api/sso/connectors", () => HttpResponse.json([])),
   );
 });
 
 describe("AdminAuthentication", () => {
-  describe("DS Toggle usage", () => {
-    it("renders the local-auth and SAML rows as role='switch' toggles", async () => {
-      setSettings(mockSettings());
-
-      renderPage();
-      await settlePendingLoad();
-
-      expect(
-        screen.getByRole("switch", { name: "Toggle local authentication" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("switch", { name: "Toggle SAML authentication" }),
-      ).toBeInTheDocument();
-    });
-
-    it("clicking the local-auth toggle fires configureLocalAuthentication with the flipped value", async () => {
+  describe("local authentication", () => {
+    it("fires configureLocalAuthentication with the flipped value", async () => {
       const user = userEvent.setup();
       setSettings(mockSettings());
 
@@ -86,35 +81,17 @@ describe("AdminAuthentication", () => {
       });
     });
 
-    it("clicking the SAML toggle to turn it off fires configureSamlAuthentication with enable: false", async () => {
-      const user = userEvent.setup();
-      setSettings(mockSettings({ samlEnabled: true }));
-
-      renderPage();
-      await settlePendingLoad();
-
-      await user.click(
-        screen.getByRole("switch", { name: "Toggle SAML authentication" }),
-      );
-
-      await waitFor(() => {
-        expect(samlSpy).toHaveBeenCalledWith(
-          expect.objectContaining({
-            body: expect.objectContaining({ enable: false }),
-          }),
-        );
-      });
-    });
-
-    it("disables the local-auth toggle while the change is pending", async () => {
+    it("disables the toggle while the change is pending", async () => {
       const user = userEvent.setup();
       setSettings(mockSettings());
       let resolveLocal: (() => void) | undefined;
       server.use(
-        http.put("*/admin/api/authentication/local", () =>
-          new Promise<Response>((resolve) => {
-            resolveLocal = () => resolve(HttpResponse.json({}));
-          }),
+        http.put(
+          "*/admin/api/authentication/local",
+          () =>
+            new Promise<Response>((resolve) => {
+              resolveLocal = () => resolve(HttpResponse.json({}));
+            }),
         ),
       );
 
@@ -127,41 +104,92 @@ describe("AdminAuthentication", () => {
       await user.click(localToggle);
 
       expect(localToggle).toBeDisabled();
-      expect(
-        screen.getByRole("switch", { name: "Toggle SAML authentication" }),
-      ).not.toBeDisabled();
 
       resolveLocal?.();
       await waitFor(() => expect(localToggle).not.toBeDisabled());
     });
+  });
 
-    it("disables the SAML toggle while the change is pending", async () => {
+  describe("SAML", () => {
+    it("offers SAML in the add menu while it is off, and lists no SAML row", async () => {
+      const user = userEvent.setup();
+      setSettings(mockSettings());
+
+      renderPage();
+      await settlePendingLoad();
+
+      expect(
+        screen.queryByRole("button", { name: "Edit Acme SSO" }),
+      ).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /add provider/i }));
+      expect(
+        await screen.findByRole("menuitem", { name: "SAML" }),
+      ).toBeInTheDocument();
+    });
+
+    it("lists a configured SAML as a provider and leaves it out of the add menu", async () => {
       const user = userEvent.setup();
       setSettings(mockSettings({ samlEnabled: true }));
-      let resolveSaml: (() => void) | undefined;
+
+      renderPage();
+      await settlePendingLoad();
+
+      expect(screen.getByText("idp.example.com")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Edit Acme SSO" }));
+      expect(
+        await screen.findByRole("link", { name: "Test sign-in" }),
+      ).toHaveAttribute("href", "http://localhost/api/user/saml/auth");
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      await user.click(screen.getByRole("button", { name: /add provider/i }));
+      expect(
+        await screen.findByRole("menuitem", { name: "OpenID Connect" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("menuitem", { name: "SAML" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("turns SAML off when it is removed", async () => {
+      const user = userEvent.setup();
+      setSettings(mockSettings({ samlEnabled: true }));
+
+      renderPage();
+      await settlePendingLoad();
+
+      await user.click(screen.getByRole("button", { name: "Remove Acme SSO" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+
+      await waitFor(() => {
+        expect(samlSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            body: expect.objectContaining({ enable: false }),
+          }),
+        );
+      });
+    });
+
+    it("says every method cannot be turned off when the server refuses to remove SAML", async () => {
+      const user = userEvent.setup();
+      setSettings(mockSettings({ localEnabled: false, samlEnabled: true }));
       server.use(
         http.put("*/admin/api/authentication/saml", () =>
-          new Promise<Response>((resolve) => {
-            resolveSaml = () => resolve(HttpResponse.json({}));
-          }),
+          HttpResponse.json({}, { status: 400 }),
         ),
       );
 
       renderPage();
       await settlePendingLoad();
 
-      const samlToggle = screen.getByRole("switch", {
-        name: "Toggle SAML authentication",
-      });
-      await user.click(samlToggle);
+      await user.click(screen.getByRole("button", { name: "Remove Acme SSO" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
-      expect(samlToggle).toBeDisabled();
       expect(
-        screen.getByRole("switch", { name: "Toggle local authentication" }),
-      ).not.toBeDisabled();
-
-      resolveSaml?.();
-      await waitFor(() => expect(samlToggle).not.toBeDisabled());
+        await screen.findByText(
+          "You cannot disable all authentication methods.",
+        ),
+      ).toBeInTheDocument();
     });
   });
 
@@ -189,30 +217,7 @@ describe("AdminAuthentication", () => {
       return () => infoRequests;
     }
 
-    it.each([
-      {
-        method: "local",
-        settings: mockSettings(),
-        toggle: "Toggle local authentication",
-      },
-      {
-        method: "SAML",
-        settings: mockSettings({ samlEnabled: true }),
-        toggle: "Toggle SAML authentication",
-      },
-    ])("loads the server info again after turning $method off", async ({ settings, toggle }) => {
-      const user = userEvent.setup();
-      setSettings(settings);
-      const infoRequests = renderWithServerInfo();
-      await settlePendingLoad();
-      await waitFor(() => expect(infoRequests()).toBe(1));
-
-      await user.click(screen.getByRole("switch", { name: toggle }));
-
-      await waitFor(() => expect(infoRequests()).toBe(2));
-    });
-
-    it("loads the server info again after saving the SAML configuration", async () => {
+    it("loads the server info again after turning local off", async () => {
       const user = userEvent.setup();
       setSettings(mockSettings());
       const infoRequests = renderWithServerInfo();
@@ -220,8 +225,35 @@ describe("AdminAuthentication", () => {
       await waitFor(() => expect(infoRequests()).toBe(1));
 
       await user.click(
-        screen.getByRole("switch", { name: "Toggle SAML authentication" }),
+        screen.getByRole("switch", { name: "Toggle local authentication" }),
       );
+
+      await waitFor(() => expect(infoRequests()).toBe(2));
+    });
+
+    it("loads the server info again after removing SAML", async () => {
+      const user = userEvent.setup();
+      setSettings(mockSettings({ samlEnabled: true }));
+      const infoRequests = renderWithServerInfo();
+      await settlePendingLoad();
+      await waitFor(() => expect(infoRequests()).toBe(1));
+
+      await user.click(screen.getByRole("button", { name: "Remove Acme SSO" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+
+      await waitFor(() => expect(infoRequests()).toBe(2));
+    });
+
+    it("loads the server info again after configuring SAML", async () => {
+      const user = userEvent.setup();
+      setSettings(mockSettings());
+      const infoRequests = renderWithServerInfo();
+      await settlePendingLoad();
+      await waitFor(() => expect(infoRequests()).toBe(1));
+
+      await user.click(screen.getByRole("button", { name: /add provider/i }));
+      await user.click(await screen.findByRole("menuitem", { name: "SAML" }));
       await user.click(screen.getByLabelText(/use metadata url/i));
       await user.type(
         screen.getByLabelText(/idp metadata url/i),
@@ -250,7 +282,9 @@ describe("AdminAuthentication", () => {
       );
 
       expect(
-        await screen.findByText("You cannot disable all authentication methods."),
+        await screen.findByText(
+          "You cannot disable all authentication methods.",
+        ),
       ).toBeInTheDocument();
     });
   });

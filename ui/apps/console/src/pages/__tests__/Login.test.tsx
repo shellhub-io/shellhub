@@ -531,7 +531,11 @@ describe("Login", () => {
   });
 
   describe("SSO / SAML button", () => {
-    function setInfo(auth: { local: boolean; saml: boolean }) {
+    function setInfo(auth: {
+      local: boolean;
+      saml: boolean;
+      saml_name?: string;
+    }) {
       server.use(
         http.get("*/info", () =>
           HttpResponse.json(mockInfo({ authentication: auth })),
@@ -577,6 +581,17 @@ describe("Login", () => {
       await waitFor(() =>
         expect(screen.getByTestId("sso-btn")).toBeInTheDocument(),
       );
+    });
+
+    it("labels the SSO button with the name the administrator gave SAML", async () => {
+      setEdition("enterprise");
+      setInfo({ local: true, saml: true, saml_name: "Acme SSO" });
+
+      renderLogin();
+
+      expect(
+        await screen.findByRole("button", { name: "Continue with Acme SSO" }),
+      ).toBeInTheDocument();
     });
 
     it("redirects to SSO URL when SSO button is clicked", async () => {
