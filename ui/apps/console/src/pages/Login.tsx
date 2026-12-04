@@ -36,6 +36,11 @@ function restartedRecently() {
   return restartedAt > 0 && Date.now() - restartedAt < SSO_RESTART_WINDOW_MS;
 }
 
+function switchProviderAccount() {
+  clearPendingSsoLink();
+  window.location.assign("/api/auth/switch-account");
+}
+
 function providerSignInFailure(code: string) {
   switch (code) {
     case "invalid_state":
@@ -80,7 +85,10 @@ async function startSsoSignIn() {
  * the tab, asks for that account's own sign-in, which then confirms the link, and drops the
  * parameter from the URL, so going back to the page later does not ask again. Both carry
  * `&via=provider` when the sign-in went through an identity provider rather than SAML, and
- * `?sso_error` reports a sign-in through one that failed.
+ * `?sso_error` reports a sign-in through one that failed. A link a provider left offers whoever
+ * is not the account's owner to use another account, which signs the browser out of the provider;
+ * `?sso=switched` is where that lands, with `&upstream=kept` when the provider has no sign-out
+ * ShellHub can send the browser to.
  */
 export default function Login() {
   const { selfService, instanceLicense, identityProviders } = features();
@@ -97,6 +105,8 @@ export default function Login() {
   const [viaProvider] = useState(() => searchParams.get("via") === "provider");
   const missingAssertions = searchParams.get("missing_assertions");
   const ssoError = searchParams.get("sso_error");
+  const ssoSwitched = searchParams.get("sso") === "switched";
+  const upstreamKept = searchParams.get("upstream") === "kept";
   const { connectors } = useAuthConnectors(identityProviders);
   const token = useAuthStore((s) => s.token);
   const signedIn = token !== null && !isTokenExpired(token);
@@ -253,6 +263,25 @@ export default function Login() {
           <Callout variant="info">
             An account with your email already exists. Sign in to it with its
             password to link it to single sign-on.
+            {viaProvider && (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  className="underline underline-offset-2"
+                  onClick={switchProviderAccount}
+                >
+                  Not you? Use another account
+                </button>
+              </>
+            )}
+          </Callout>
+        )}
+        {ssoSwitched && (
+          <Callout variant="info">
+            {upstreamKept
+              ? "Sign out of your account at the identity provider in this browser, then sign in again with another one."
+              : "You signed out of your identity provider. Sign in again with another account."}
           </Callout>
         )}
         {ssoError && (
