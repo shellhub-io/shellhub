@@ -1,0 +1,61 @@
+get:
+  operationId: listWebSshSessions
+  summary: List kept web SSH sessions
+  description: |
+    List the web-terminal sessions the server keeps for the calling account, in every
+    namespace, oldest first. A session opened with `resumable` set is kept until it is
+    ended, its shell exits, or it has been detached for 24 hours. Only the sessions kept by
+    the server instance that answers are listed.
+  security:
+    - jwt: []
+  tags:
+    - community
+    - sessions
+  responses:
+    '200':
+      description: The kept web SSH sessions
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              type: object
+              required:
+                - session
+                - tenant_id
+                - device
+                - device_name
+                - username
+                - opened_at
+                - detached_at
+                - attached
+              properties:
+                session:
+                  type: string
+                  description: The UID of the session
+                tenant_id:
+                  type: string
+                  description: The namespace the session was opened from
+                device:
+                  type: string
+                  description: The UID of the device
+                device_name:
+                  type: string
+                  description: The device's name when the session opened
+                username:
+                  type: string
+                  description: The username on the device's OS
+                opened_at:
+                  type: string
+                  format: date-time
+                  description: When the session opened
+                detached_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: When the last browser detached, or null while one is attached
+                attached:
+                  type: boolean
+                  description: Whether a browser is attached to the session
+    '401':
+      $ref: '../components/responses/401.yaml'
