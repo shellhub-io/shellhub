@@ -3,7 +3,7 @@ post:
   summary: Resume a web SSH session
   description: |
     Return a single-use token that reattaches a browser to a web-terminal session
-    whose WebSocket dropped. The server keeps such a session for five minutes when it
+    whose WebSocket dropped. The server keeps such a session for 24 hours when it
     was opened with `resumable` set in `/ws/ssh/session`, and answers 404 for any other. Open
     the WebSocket bridge (`/ws/ssh`) with the token, the number of output bytes the
     browser already received as `offset`, and the terminal size as `cols` and

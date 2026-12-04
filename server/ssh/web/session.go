@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/shellhub-io/shellhub/pkg/api/identity"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
+	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 	"github.com/shellhub-io/shellhub/server/api/services"
@@ -286,7 +288,7 @@ func newSession(ctx context.Context, service services.Service, handoff *webhando
 		return err
 	}
 
-	return serveSession(conn, connection, dim, logger, open, creds.owner())
+	return serveSession(conn, connection, dim, logger, open, creds)
 }
 
 func dialDevice(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, info Info, hostKey ssh.PublicKey, gateway string, logger *log.Entry) (*ssh.Client, error) {
@@ -355,7 +357,9 @@ func dialDevice(ctx context.Context, service services.Service, handoff *webhando
 	return ssh.NewClient(sshConn, chans, reqs), nil
 }
 
-func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry, open *terminals, by owner) error {
+func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry, open *terminals, creds *Credentials) error {
+	by := creds.owner()
+
 	var uid string
 
 	if ok, reply, err := connection.SendRequest("session-uid@shellhub.io", true, nil); err == nil && ok {
@@ -364,6 +368,12 @@ func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *lo
 		if _, err := conn.WriteMessage(&Message{Kind: messageKindSession, Data: string(reply)}); err != nil {
 			logger.WithError(err).Debug("failed to send the session UID to the web client")
 		}
+	}
+
+	if by.resumable() && open.full(by.userID) {
+		connection.Close() //nolint:errcheck // the terminal is refused, so a failed close leaves nothing to undo
+
+		return ErrTerminalLimit
 	}
 
 	session, err := connection.NewSession()
@@ -382,8 +392,12 @@ func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *lo
 		return err
 	}
 
-	if by.resumable() {
-		open.add(uid, term)
+	term.device, term.deviceName, term.username, term.openedAt = creds.Device, creds.DeviceName, creds.Username, open.clock.Now()
+
+	if by.resumable() && !open.add(uid, term) {
+		connection.Close() //nolint:errcheck // the terminal is refused, so a failed close leaves nothing to undo
+
+		return ErrTerminalLimit
 	}
 
 	go func() {
@@ -396,31 +410,107 @@ func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *lo
 		term.end()
 	}()
 
-	term.serve(conn, logger, open.timeout)
+	term.serve(conn, logger, open)
 
 	return nil
 }
 
 const recentOutputSize = 100 * 1024
 
-const detachTimeout = 5 * time.Minute
+const detachTimeout = 24 * time.Hour
+
+const terminalsPerUser = 128
 
 type terminals struct {
 	timeout time.Duration
+	clock   clock.Clock
 
 	mu    sync.Mutex
 	byUID map[string]*terminal
 }
 
 func newTerminals(timeout time.Duration) *terminals {
-	return &terminals{timeout: timeout, byUID: make(map[string]*terminal)}
+	return &terminals{timeout: timeout, clock: clock.New(), byUID: make(map[string]*terminal)}
 }
 
-func (r *terminals) add(uid string, t *terminal) {
+func (r *terminals) add(uid string, t *terminal) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	if r.countLocked(t.owner.userID) >= terminalsPerUser {
+		return false
+	}
+
 	r.byUID[uid] = t
+
+	return true
+}
+
+func (r *terminals) full(userID string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	return r.countLocked(userID) >= terminalsPerUser
+}
+
+func (r *terminals) countLocked(userID string) int {
+	count := 0
+
+	for _, t := range r.byUID {
+		if t.owner.userID == userID {
+			count++
+		}
+	}
+
+	return count
+}
+
+type keptTerminal struct {
+	Session    string     `json:"session"`
+	TenantID   string     `json:"tenant_id"`
+	Device     string     `json:"device"`
+	DeviceName string     `json:"device_name"`
+	Username   string     `json:"username"`
+	OpenedAt   time.Time  `json:"opened_at"`
+	DetachedAt *time.Time `json:"detached_at"`
+	Attached   bool       `json:"attached"`
+}
+
+func (r *terminals) of(caller identity.Identity) []keptTerminal {
+	owned := make(map[string]*terminal)
+
+	r.mu.Lock()
+	for uid, t := range r.byUID {
+		if t.owner.openedBy(caller) {
+			owned[uid] = t
+		}
+	}
+	r.mu.Unlock()
+
+	kept := []keptTerminal{}
+
+	for uid, t := range owned {
+		listed := keptTerminal{
+			Session:    uid,
+			TenantID:   t.owner.tenantID,
+			Device:     t.device,
+			DeviceName: t.deviceName,
+			Username:   t.username,
+			OpenedAt:   t.openedAt,
+			DetachedAt: nil,
+			Attached:   true,
+		}
+
+		if detachedAt := t.detachedSince(); !detachedAt.IsZero() {
+			listed.DetachedAt, listed.Attached = &detachedAt, false
+		}
+
+		kept = append(kept, listed)
+	}
+
+	slices.SortFunc(kept, func(a, b keptTerminal) int { return a.OpenedAt.Compare(b.OpenedAt) })
+
+	return kept
 }
 
 func (r *terminals) remove(uid string) {
@@ -445,7 +535,7 @@ func (r *terminals) resume(uid string, conn *Conn, offset int64, dim Dimensions,
 		return ErrTerminalNotFound
 	}
 
-	term.serve(conn, logger, r.timeout)
+	term.serve(conn, logger, r)
 
 	return nil
 }
@@ -459,20 +549,29 @@ func (o owner) resumable() bool {
 	return o.userID != ""
 }
 
+func (o owner) openedBy(caller identity.Identity) bool {
+	return o.resumable() && caller.ID == o.userID
+}
+
 func (o owner) is(caller identity.Identity) bool {
-	return o.resumable() && caller.ID == o.userID && caller.TenantID == o.tenantID
+	return o.openedBy(caller) && caller.TenantID == o.tenantID
 }
 
 type terminal struct {
-	client  *ssh.Client
-	session *ssh.Session
-	stdin   io.Writer
-	owner   owner
+	client     *ssh.Client
+	session    *ssh.Session
+	stdin      io.Writer
+	owner      owner
+	device     string
+	deviceName string
+	username   string
+	openedAt   time.Time
 
-	writes sync.Mutex
-	conn   atomic.Pointer[Conn]
-	output *outputLog
-	expiry *time.Timer
+	writes     sync.Mutex
+	conn       atomic.Pointer[Conn]
+	output     *outputLog
+	expiry     *time.Timer
+	detachedAt time.Time
 
 	relays sync.WaitGroup
 	done   chan struct{}
@@ -489,7 +588,7 @@ func (t *terminal) write(data []byte) {
 	}
 }
 
-func (t *terminal) serve(conn *Conn, logger *log.Entry, timeout time.Duration) {
+func (t *terminal) serve(conn *Conn, logger *log.Entry, open *terminals) {
 	dropped := t.relayInput(conn, logger)
 
 	if t.conn.Load() != conn {
@@ -504,7 +603,7 @@ func (t *terminal) serve(conn *Conn, logger *log.Entry, timeout time.Duration) {
 		return
 	}
 
-	t.detach(conn, timeout)
+	t.detach(conn, open.timeout, open.clock.Now())
 }
 
 var replaced = &Message{Kind: messageKindError, Data: ErrTerminalReplaced.Error()}
@@ -537,6 +636,8 @@ func (t *terminal) replay(conn *Conn, offset int64) bool {
 		t.expiry.Stop()
 	}
 
+	t.detachedAt = time.Time{}
+
 	missed := t.output.since(offset)
 
 	conn.WriteMessage(&Message{Kind: messageKindOffset, Data: strconv.FormatInt(t.output.written-int64(len(missed)), 10)}) //nolint:errcheck // a browser that fails the replay has dropped again, and reading from it is what detaches it
@@ -552,7 +653,7 @@ func (t *terminal) replay(conn *Conn, offset int64) bool {
 	return true
 }
 
-func (t *terminal) detach(conn *Conn, timeout time.Duration) {
+func (t *terminal) detach(conn *Conn, timeout time.Duration, at time.Time) {
 	conn.Close() //nolint:errcheck // the socket already dropped; closing it fails a write stalled on it, which holds writes
 
 	t.writes.Lock()
@@ -568,9 +669,26 @@ func (t *terminal) detach(conn *Conn, timeout time.Duration) {
 		return
 	}
 
+	t.detachedAt = at
 	t.expiry = time.AfterFunc(timeout, func() {
 		t.session.Close() //nolint:errcheck // closing is what ends Wait; an error means the shell already ended
 	})
+}
+
+func (t *terminal) detachedSince() time.Time {
+	t.writes.Lock()
+	defer t.writes.Unlock()
+
+	return t.detachedAt
+}
+
+func (t *terminal) close(ctx context.Context) {
+	t.session.Close() //nolint:errcheck // closing is what ends Wait; an error means the shell already ended
+
+	select {
+	case <-t.done:
+	case <-ctx.Done():
+	}
 }
 
 func (t *terminal) end() {

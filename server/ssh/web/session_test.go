@@ -376,13 +376,15 @@ func echoShell(s gliderssh.Session) {
 	io.Copy(s, s) //nolint:errcheck // the copy ends on EOF or a closed session, and either way the shell is done
 }
 
-var theOwner = (&Credentials{UserID: "the-user", TenantID: tenantID, Resumable: true}).owner()
+var theCredentials = &Credentials{Device: "device-uid", DeviceName: "the-device", Username: "root", UserID: "the-user", TenantID: tenantID, Resumable: true}
+
+var theOwner = theCredentials.owner()
 
 func serveBrowser(t *testing.T, client *gossh.Client, open *terminals) (*websocket.Conn, <-chan capturedFrame, <-chan error) {
 	t.Helper()
 
 	return browse(t, func(conn *Conn) error {
-		return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theOwner)
+		return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theCredentials)
 	})
 }
 
@@ -628,7 +630,7 @@ func TestServeSessionEndsAShellNoOneCanResumeWhenTheBrowserDrops(t *testing.T) {
 			})
 
 			browser, output, served := browse(t, func(conn *Conn) error {
-				return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, test.opened.owner())
+				return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, &test.opened)
 			})
 
 			awaitOutput(t, output, "[80x24]")
@@ -663,7 +665,7 @@ func TestServeSessionKeepsTheShellWhenTheBrowserGoesSilent(t *testing.T) {
 	_, output, served := browse(t, func(conn *Conn) error {
 		conn.Socket.(*websocket.Conn).SetReadDeadline(time.Now().Add(200 * time.Millisecond)) //nolint:errcheck,forbidigo,forcetypeassert // a socket deadline is wall-clock time, browse serves a WebSocket, and a deadline that failed to set keeps the terminal serving, which awaitServed fails on
 
-		return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theOwner)
+		return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theCredentials)
 	})
 
 	go func() {
@@ -952,6 +954,87 @@ func TestResumeStopsTheDetachTimeout(t *testing.T) {
 
 	require.NoError(t, websocket.JSON.Send(resumed, Message{Kind: messageKindInput, Data: "past the timeout"}))
 	awaitOutput(t, resumedOutput, "past the timeout")
+}
+
+func TestResumeRestartsTheDetachTimeoutOnTheNextDrop(t *testing.T) {
+	ended := make(chan struct{})
+	open := newTerminals(time.Second)
+
+	browser, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		defer close(ended)
+
+		echoShell(s)
+	}), open)
+
+	awaitOutput(t, output, "[80x24]")
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+
+	time.Sleep(600 * time.Millisecond)
+
+	resumed, _, resumedServed := resumeBrowser(t, open, int64(len("[80x24]")), Dimensions{Cols: 80, Rows: 24})
+
+	time.Sleep(600 * time.Millisecond)
+	require.NoError(t, resumed.Close())
+	awaitServed(t, resumedServed)
+
+	select {
+	case <-ended:
+		t.Fatal("the second drop counted the time detached before the resume")
+	case <-time.After(600 * time.Millisecond):
+	}
+
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the second drop never timed out")
+	}
+}
+
+func keepTerminals(open *terminals, userID string, count int) {
+	tenants := []string{tenantID, anotherTenantID}
+
+	detachedAt := time.Date(2026, 12, 4, 9, 0, 0, 0, time.UTC)
+
+	for i := range count {
+		kept := &terminal{owner: owner{userID: userID, tenantID: tenants[i%len(tenants)]}}
+		if i%2 == 1 {
+			kept.detachedAt = detachedAt
+		}
+
+		open.add(fmt.Sprintf("%s-%d", userID, i), kept)
+	}
+}
+
+func TestServeSessionRefusesAResumableTerminalPastTheLimit(t *testing.T) {
+	open := newTerminals(time.Minute)
+	keepTerminals(open, theOwner.userID, terminalsPerUser)
+
+	_, _, served := serveBrowser(t, dialShell(t, echoShell), open)
+
+	select {
+	case err := <-served:
+		require.ErrorIs(t, err, ErrTerminalLimit)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the terminal past the limit kept serving")
+	}
+
+	_, kept := open.get(sessionUID)
+	assert.False(t, kept, "a terminal past the limit is kept")
+}
+
+func TestServeSessionKeepsATerminalThatDropsAtTheLimit(t *testing.T) {
+	open := newTerminals(time.Minute)
+	keepTerminals(open, theOwner.userID, terminalsPerUser-1)
+
+	browser, output, served := serveBrowser(t, dialShell(t, echoShell), open)
+
+	awaitOutput(t, output, "[80x24]")
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+
+	_, kept := open.get(sessionUID)
+	assert.True(t, kept, "a terminal that drops at the limit detaches like any other")
 }
 
 func TestResumeRefusesATerminalItDoesNotKeep(t *testing.T) {

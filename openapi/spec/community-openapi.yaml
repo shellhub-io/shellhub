@@ -235,3 +235,7 @@ paths:
     $ref: paths/ws@ssh@session.yaml
   /ws/ssh/session/resume:
     $ref: paths/ws@ssh@session@resume.yaml
+  /ws/ssh/session/end:
+    $ref: paths/ws@ssh@session@end.yaml
+  /ws/ssh/sessions:
+    $ref: paths/ws@ssh@sessions.yaml

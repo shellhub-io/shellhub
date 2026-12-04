@@ -1,0 +1,38 @@
+post:
+  operationId: endWebSshSession
+  summary: End a kept web SSH session
+  description: |
+    End the shell of a web-terminal session the calling account opened, in any
+    namespace, attached or detached. A browser attached to it is closed as when the
+    shell exits.
+  security:
+    - jwt: []
+  tags:
+    - community
+    - sessions
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - session
+          properties:
+            session:
+              type: string
+              maxLength: 128
+              description: The UID of the session
+  responses:
+    '204':
+      description: The session ended
+    '400':
+      $ref: '../components/responses/400.yaml'
+    '401':
+      $ref: '../components/responses/401.yaml'
+    '403':
+      $ref: '../components/responses/403.yaml'
+    '404':
+      $ref: '../components/responses/404.yaml'
+    '422':
+      description: UnprocessableEntity

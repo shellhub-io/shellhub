@@ -51,20 +51,25 @@ var (
 	// hold a password the server cannot decrypt, so the bridge ends before it tries to log in
 	// to the device.
 	ErrBridgeDecryptPassword = errors.New("failed to decrypt the credentials' password")
-	// ErrTerminalNotFound is returned when a resume names a terminal the bridge does not keep:
-	// one that never existed, one whose shell exited, one left detached past the timeout, or one
-	// opened without resumable or through an API key, which the bridge never keeps. A
-	// resume that lands while the shell is ending, because it exited or the timeout fired,
-	// attaches instead, and its socket is closed as soon as the shell has ended.
+	// ErrTerminalNotFound is returned when a resume or an end names a terminal the bridge does
+	// not keep: one that never existed, one whose shell exited, one left detached past the
+	// timeout, or one opened without resumable or through an API key, which the bridge never
+	// keeps. A resume that lands while the shell is ending, because it exited or the timeout
+	// fired, attaches instead, and its socket is closed as soon as the shell has ended.
 	ErrTerminalNotFound = errors.New("failed to find the terminal")
-	// ErrTerminalNotOwned is returned when a resume names a terminal another account opened, or
-	// one this account opened from another namespace. A caller without an account, an API key or
-	// an administrator outside a namespace, is always refused.
+	// ErrTerminalNotOwned is returned when a resume or an end names a terminal another account
+	// opened, or when a resume names one this account opened from another namespace, which an end
+	// accepts. A caller without an account, an API key or an administrator outside a namespace,
+	// is always refused.
 	ErrTerminalNotOwned = errors.New("the terminal belongs to another account")
 	// ErrTerminalReplaced is sent to a browser whose terminal another browser resumed, as the
 	// last message before its socket closes, so it stops instead of resuming the terminal back.
 	// A browser that stopped reading misses it and resumes as after a drop.
 	ErrTerminalReplaced = errors.New("the terminal was opened somewhere else")
+	// ErrTerminalLimit is returned when an account that already keeps 128 resumable terminals,
+	// attached or detached, across every namespace, opens another resumable one. The account has
+	// to end one of them first.
+	ErrTerminalLimit = errors.New("the account keeps as many terminals as it can")
 )
 
 // Failures in reading the parameters of a session request.
