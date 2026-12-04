@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	resty "github.com/go-resty/resty/v2"
@@ -47,6 +48,8 @@ type client struct {
 	logFields func() log.Fields
 	retryWait func() time.Duration
 	reverser  reverser.Reverser
+
+	tunnelTLSGroup atomic.Pointer[string]
 }
 
 // ErrParseAddress is returned by NewClient when the server address is not a URL carrying scheme,
@@ -227,4 +230,20 @@ func answer(r *resty.Response) error {
 	}
 
 	return fmt.Errorf("the server answered %s: %s", r.Status(), body)
+}
+
+func (c *client) recordTunnelTLSGroup(group string) {
+	c.tunnelTLSGroup.Store(&group)
+}
+
+func (c *client) withTunnelTLSGroup(req *models.DeviceAuthRequest) *models.DeviceAuthRequest {
+	group := c.tunnelTLSGroup.Load()
+	if group == nil || req == nil {
+		return req
+	}
+
+	reported := *req
+	reported.TunnelTLSGroup = *group
+
+	return &reported
 }

@@ -164,3 +164,47 @@ func (_c *MockReverser_NewListener_Call) RunAndReturn(run func() (*revdial.Liste
 	_c.Call.Return(run)
 	return _c
 }
+
+// TLSGroup provides a mock function for the type MockReverser
+func (_mock *MockReverser) TLSGroup() string {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for TLSGroup")
+	}
+
+	var r0 string
+	if returnFunc, ok := ret.Get(0).(func() string); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	return r0
+}
+
+// MockReverser_TLSGroup_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TLSGroup'
+type MockReverser_TLSGroup_Call struct {
+	*mock.Call
+}
+
+// TLSGroup is a helper method to define mock.On call
+func (_e *MockReverser_Expecter) TLSGroup() *MockReverser_TLSGroup_Call {
+	return &MockReverser_TLSGroup_Call{Call: _e.mock.On("TLSGroup")}
+}
+
+func (_c *MockReverser_TLSGroup_Call) Run(run func()) *MockReverser_TLSGroup_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockReverser_TLSGroup_Call) Return(s string) *MockReverser_TLSGroup_Call {
+	_c.Call.Return(s)
+	return _c
+}
+
+func (_c *MockReverser_TLSGroup_Call) RunAndReturn(run func() string) *MockReverser_TLSGroup_Call {
+	_c.Call.Return(run)
+	return _c
+}

@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net/http"
@@ -48,6 +49,20 @@ func useWebSocketScheme(u *url.URL) {
 	if rest, ok := strings.CutPrefix(u.Scheme, "http"); ok {
 		u.Scheme = "ws" + rest
 	}
+}
+
+func tlsGroupOf(conn *websocket.Conn) string {
+	secure, ok := conn.NetConn().(*tls.Conn)
+	if !ok {
+		return ""
+	}
+
+	group := secure.ConnectionState().CurveID
+	if group == 0 {
+		return ""
+	}
+
+	return group.String()
 }
 
 // DialContext creates a websocket connection to ShellHub's SSH server, sending header on the handshake.

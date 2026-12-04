@@ -175,4 +175,5 @@ type DeviceAuth struct {
 	ProvisioningKey string          `json:"provisioning_key,omitempty"`
 	Challenge       string          `json:"challenge,omitempty" validate:"omitempty,max=128"`
 	Signature       string          `json:"signature,omitempty" validate:"omitempty,max=4096"`
+	TunnelTLSGroup  string          `json:"tunnel_tls_group,omitempty" validate:"max=32" hash:"-"`
 }
