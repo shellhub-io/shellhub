@@ -4,11 +4,13 @@ import (
 	"context"
 	stderrors "errors"
 	"testing"
+	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	storecache "github.com/shellhub-io/shellhub/pkg/cache"
 	cachemock "github.com/shellhub-io/shellhub/pkg/cache/mocks"
+	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/errors"
 	"github.com/shellhub-io/shellhub/pkg/hash"
 	hashmock "github.com/shellhub-io/shellhub/pkg/hash/mocks"
@@ -738,4 +740,64 @@ func TestDeleteUser(t *testing.T) {
 
 		require.NoError(t, NewService(store.Store(storeMock), privateKey, publicKey, cacheMock).DeleteUser(ctx, userID))
 	})
+}
+
+func TestUpdateUser_recoveryEmailOfAccountWithoutPassword(t *testing.T) {
+	now := time.Date(2026, time.December, 4, 12, 0, 0, 0, time.UTC)
+	passwordless := func(lastLogin time.Time) *models.User {
+		return &models.User{
+			ID:        "000000000000000000000000",
+			Origin:    models.UserOriginExternal,
+			UserData:  models.UserData{Name: "John Doe", Username: "", Email: "john.doe@test.com"},
+			LastLogin: lastLogin,
+		}
+	}
+
+	cases := []struct {
+		description string
+		user        *models.User
+		req         *requests.UpdateUser
+		saved       bool
+		err         error
+	}{
+		{
+			description: "sets the recovery email without a password right after signing in",
+			user:        passwordless(now.Add(-FreshSignInWindow)),
+			req:         &requests.UpdateUser{UserID: "000000000000000000000000", RecoveryEmail: "recovery@test.com"},
+			saved:       true,
+		},
+		{
+			description: "asks for the password once the sign-in is no longer fresh",
+			user:        passwordless(now.Add(-FreshSignInWindow - time.Second)),
+			req:         &requests.UpdateUser{UserID: "000000000000000000000000", RecoveryEmail: "recovery@test.com"},
+			err:         NewErrUserPasswordNotMatch(nil),
+		},
+		{
+			description: "asks for the password to change the email, however fresh the sign-in",
+			user:        passwordless(now),
+			req:         &requests.UpdateUser{UserID: "000000000000000000000000", Email: "other@test.com"},
+			err:         NewErrUserPasswordNotMatch(nil),
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			ctx := context.Background()
+			storeMock := mocks.NewMockStore(t)
+			storeMock.On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").Return(tc.user, nil).Once()
+
+			if tc.saved {
+				storeMock.
+					On("UserUpdate", ctx, "000000000000000000000000", mock.MatchedBy(func(changes *models.UserChanges) bool {
+						return changes.RecoveryEmail != nil && *changes.RecoveryEmail == "recovery@test.com"
+					})).
+					Return(nil).
+					Once()
+			}
+
+			service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache(), WithClock(clock.NewFixed(now)))
+
+			require.Equal(t, tc.err, service.UpdateUser(ctx, tc.req))
+		})
+	}
 }
