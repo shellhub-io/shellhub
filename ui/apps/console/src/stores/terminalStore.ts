@@ -82,6 +82,7 @@ interface TerminalState {
   showPendingRestore: (id: string) => boolean;
   open: (
     params: Omit<TerminalSession, "id" | "state" | "connectionStatus" | "owner">,
+    id?: string,
   ) => void;
   minimizeAll: () => void;
   restore: (id: string) => void;
@@ -238,8 +239,7 @@ export const useTerminalStore = create<TerminalState>()(
         return true;
       },
 
-      open: (params) => {
-        const id = generateRandomUUID();
+      open: (params, id = generateRandomUUID()) => {
         useRecentDevicesStore
           .getState()
           .record(params.deviceUid, params.deviceName);

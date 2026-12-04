@@ -98,6 +98,7 @@ describe("openTerminalConnection", () => {
 
     it.each([
       ["accessDenied", 403],
+      ["limit", 409],
       ["startFailed", 500],
     ])(
       "ends as %s when the server answers the session request with %i",
@@ -347,6 +348,48 @@ describe("openTerminalConnection", () => {
       expect(ws.wire).toEqual(["close"]);
     });
 
+    it("ends the shell through the server when closed on purpose while resuming", async () => {
+      const { connection, ws } = await opened();
+      startSession(ws, SESSION_UID);
+      resumeAnswers(() => HttpResponse.error());
+      const ended: unknown[] = [];
+      server.use(
+        http.post("*/ws/ssh/session/end", async ({ request }) => {
+          ended.push(await request.json());
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+      drop(ws);
+
+      connection.close(true);
+
+      await vi.waitFor(() => expect(ended).toEqual([{ session: SESSION_UID }]));
+    });
+
+    it("leaves the shell to the browser that took it over when closed on purpose", async () => {
+      const { connection: replaced, ws } = await opened();
+      startSession(ws, SESSION_UID);
+      const ended: unknown[] = [];
+      server.use(
+        http.post("*/ws/ssh/session/end", async ({ request }) => {
+          ended.push(await request.json());
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+      receive(ws, WS_KIND.ERROR, "the terminal was opened somewhere else");
+      drop(ws);
+      replaced.close(true);
+
+      const { connection: dropped } = connect();
+      const other = await vi.waitUntil(() => FakeWebSocket.opened[1]);
+      startSession(other, "other-uid");
+      resumeAnswers(() => HttpResponse.error());
+      drop(other);
+      dropped.close(true);
+
+      await vi.waitFor(() => expect(ended).toEqual([{ session: "other-uid" }]));
+    });
+
     it("neither resumes nor ends once closed", async () => {
       const { on, connection, ws } = await opened();
       startSession(ws, SESSION_UID);
@@ -392,18 +435,19 @@ describe("openTerminalConnection", () => {
       expect(on.end).not.toHaveBeenCalled();
     });
 
-    it.each([404, 401])(
-      "ends when the server answers the resume with %i",
-      async (status) => {
+    it.each([
+      ["ended", 404],
+      ["closed", 401],
+    ])(
+      "ends as %s when the server answers the resume with %i",
+      async (reason, status) => {
         const { on, ws } = await opened();
         startSession(ws, SESSION_UID);
         resumeAnswers(() => HttpResponse.json(null, { status }));
 
         drop(ws);
 
-        await vi.waitFor(() =>
-          expect(on.end).toHaveBeenCalledWith({ reason: "closed" }),
-        );
+        await vi.waitFor(() => expect(on.end).toHaveBeenCalledWith({ reason }));
       },
     );
 
@@ -495,7 +539,7 @@ describe("openTerminalConnection", () => {
       await vi.waitUntil(() => FakeWebSocket.opened[2], { timeout: 500 });
     });
 
-    it("backs off and gives up while the server refuses every resumed socket", async () => {
+    it("backs off and keeps trying while the server refuses every resumed socket", async () => {
       const { on, ws } = await opened();
       startSession(ws, SESSION_UID);
       resumeAnswers(() => HttpResponse.json({ token: "resumed" }));
@@ -509,30 +553,37 @@ describe("openTerminalConnection", () => {
 
       vi.useRealTimers();
       expect(openedInTheFirstMinute).toBeLessThan(10);
-      await vi.waitFor(() =>
-        expect(on.end).toHaveBeenCalledWith({ reason: "reconnectFailed" }),
+      const atLeastOneTryPerMinute = 10;
+      expect(FakeWebSocket.opened.length).toBeGreaterThanOrEqual(
+        openedInTheFirstMinute + atLeastOneTryPerMinute,
       );
+      expect(on.end).not.toHaveBeenCalled();
     });
 
-    it("keeps trying while the server may still keep the terminal, then gives up", async () => {
+    it("keeps trying while the network is down, and attaches on the first try that gets through", async () => {
       const { on, ws } = await opened();
       startSession(ws, SESSION_UID);
-      const requests = resumeAnswers(() => HttpResponse.error());
-      server.use(http.get("*/info", () => HttpResponse.error()));
+      let networkDown = true;
+      const requests = resumeAnswers(() =>
+        networkDown
+          ? HttpResponse.error()
+          : HttpResponse.json({ token: "resumed" }),
+      );
       vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
 
       drop(ws);
-      await vi.advanceTimersByTimeAsync(60_000);
-      expect(requests.length).toBeGreaterThan(3);
-      await vi.advanceTimersByTimeAsync(4 * 60_000 + 20_000);
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      expect(requests.length).toBeGreaterThan(100);
       expect(on.end).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(5 * 60_000);
+
+      networkDown = false;
+      await vi.advanceTimersByTimeAsync(30_000);
       vi.useRealTimers();
 
-      await vi.waitFor(() =>
-        expect(on.end).toHaveBeenCalledWith({ reason: "reconnectFailed" }),
-      );
-      expect(FakeWebSocket.opened).toHaveLength(1);
+      const resumed = await vi.waitUntil(() => FakeWebSocket.opened[1]);
+      attach(resumed, 0);
+      expect(on.status).toHaveBeenLastCalledWith("connected");
+      expect(on.end).not.toHaveBeenCalled();
     });
 
     it("leaves the shell alone when it reattaches after a dropped socket", async () => {
@@ -581,17 +632,15 @@ describe("openTerminalConnection", () => {
       ]);
     });
 
-    it.each([404, 401])(
-      "ends as closed when the server answers with %i",
-      async (status) => {
-        resumeAnswers(() => HttpResponse.json(null, { status }));
+    it.each([
+      ["ended", 404],
+      ["closed", 401],
+    ])("ends as %s when the server answers with %i", async (reason, status) => {
+      resumeAnswers(() => HttpResponse.json(null, { status }));
 
-        const { on } = connect({ sessionUid: "kept-uid" });
+      const { on } = connect({ sessionUid: "kept-uid" });
 
-        await vi.waitFor(() =>
-          expect(on.end).toHaveBeenCalledWith({ reason: "closed" }),
-        );
-      },
-    );
+      await vi.waitFor(() => expect(on.end).toHaveBeenCalledWith({ reason }));
+    });
   });
 });

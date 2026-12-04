@@ -235,11 +235,26 @@ describe("endError", () => {
   it.each([
     ["accessDenied", "Your role cannot connect"],
     ["startFailed", "Connection failed"],
+    ["limit", "Too many terminals"],
     ["closed", "Disconnected"],
+    ["ended", "Shell ended"],
     ["network", "Connection error"],
-    ["reconnectFailed", "Connection lost"],
   ] as const)("titles a terminal that ended as %s", (reason, title) => {
     expect(endError({ reason }, "uid-1", false).title).toBe(title);
+  });
+
+  it("points to the Resume dialog when the bridge refuses a terminal past the limit", () => {
+    const error = endError(
+      {
+        reason: "server",
+        message: "the account keeps as many terminals as it can",
+      },
+      "uid-1",
+      false,
+    );
+
+    expect(error.title).toBe("Too many terminals");
+    expect(error.resume).toBe(true);
   });
 
   it("reads a server error through resolveError", () => {

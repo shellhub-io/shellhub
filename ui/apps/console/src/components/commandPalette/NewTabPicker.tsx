@@ -43,7 +43,7 @@ function NewTabList() {
     openTabTenants: workspace.tabs.flatMap((t) =>
       t.kind === "namespace" ? [t.tenant] : [],
     ),
-    showConnect: !adminContext,
+    showTerminalActions: !adminContext,
     showAdmin: canEnterAdmin,
     canCreateNamespace: canCreateNamespace(userInfo),
     openNamespace: (namespaceTenant, name) => {
@@ -51,6 +51,7 @@ function NewTabList() {
       void workspace.openNamespace(namespaceTenant, name);
     },
     connect: () => show("connect"),
+    resume: () => show("resume"),
     openAdmin: () => {
       close();
       void workspace.openAdmin();
@@ -144,8 +145,9 @@ function NewTabList() {
 
 /**
  * The tab strip's "+": a picker anchored under it for what opens as a tab. Namespaces lead, in
- * buildNewTabItems order, then the actions buildNewTabItems allows: "Connect to a device" outside
- * the admin console, which hands over to the device palette's connect view; "Create namespace"
+ * buildNewTabItems order, then the actions buildNewTabItems allows: "Connect to a device" and
+ * "Resume a terminal" outside the admin console, which hand over to the device palette's connect
+ * view and to the Resume dialog; "Create namespace"
  * where canCreateNamespace allows it, which is never on community; and the admin console for an
  * instance admin on enterprise or cloud. Escape or a click outside closes it, and every open starts from an empty filter.
  */
