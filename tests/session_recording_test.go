@@ -135,6 +135,27 @@ func testWhichSessionsAreRecorded(t *testing.T, fixture *recordingFixture) {
 				"no terminal output was kept")
 		})
 	}
+
+	t.Run("the session list filters by recording", func(t *testing.T) {
+		recorded := fixture.record(t, "filtered")
+		unrecorded := fixture.finish(t, func(t *testing.T, conn *ssh.Client, _ string) {
+			t.Helper()
+
+			sess, err := conn.NewSession()
+			require.NoError(t, err)
+
+			_, err = sess.CombinedOutput("true")
+			require.NoError(t, err)
+		})
+
+		withRecording := listSessionUIDs(t, compose.R(t.Context()), propertyFilter(t, "recorded", "bool", true))
+		assert.Contains(t, withRecording, recorded)
+		assert.NotContains(t, withRecording, unrecorded)
+
+		withoutRecording := listSessionUIDs(t, compose.R(t.Context()), propertyFilter(t, "recorded", "bool", false))
+		assert.Contains(t, withoutRecording, unrecorded)
+		assert.NotContains(t, withoutRecording, recorded)
+	})
 }
 
 func testRecordingPlayback(t *testing.T, fixture *recordingFixture) {

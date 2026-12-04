@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"net"
 	"net/url"
 	"strings"
 	"testing"
@@ -198,25 +197,9 @@ func TestSessionLifecycle(t *testing.T) {
 	})
 
 	t.Run("a password the device refuses leaves the session unauthenticated", func(t *testing.T) {
-		before := currentSessions(t, ctx, compose)
+		refused := refuseLogin(t, ctx, compose, device, ShellHubAgentUsername)
 
-		refused := sessionAfter(t, ctx, compose, before, func() {
-			dialer := net.Dialer{} //nolint:exhaustruct // the zero dialer is what ssh.Dial uses
-
-			conn, err := dialer.DialContext(ctx, "tcp", compose.SSHAddress())
-			require.NoError(t, err)
-
-			defer conn.Close() //nolint:errcheck // the handshake failed, so nothing is left to flush
-
-			_, _, _, err = ssh.NewClientConn(conn, compose.SSHAddress(), &ssh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
-				User:            deviceSSHID(device),
-				Auth:            []ssh.AuthMethod{ssh.Password("not-the-password")},
-				HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
-			})
-			require.Error(t, err)
-		})
-
-		session := getSession(t, ctx, compose, refused.UID)
+		session := getSession(t, ctx, compose, refused)
 		assert.False(t, session.Authenticated, "the device never accepted the credential")
 		assert.False(t, session.Active, "a session the device refused never went live")
 	})
