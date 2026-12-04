@@ -53,6 +53,8 @@ function providerSignInFailure(code: string) {
       return "That sign-in did not start in this browser, or it expired. Please try again.";
     case "unverified_email":
       return "Your identity provider did not confirm your email address, so ShellHub cannot sign you in with it.";
+    case "email_bound":
+      return "An account with this email already signs in another way. Use that sign-in, or ask your administrator.";
     default:
       return "Sign-in through your identity provider failed. Please try again or contact your administrator.";
   }

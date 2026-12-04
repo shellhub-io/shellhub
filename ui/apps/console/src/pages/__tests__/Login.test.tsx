@@ -519,6 +519,16 @@ describe("Login", () => {
       ).toBeInTheDocument();
     });
 
+    it("explains an email that already belongs to an account signing in another way", async () => {
+      setEdition("enterprise");
+
+      renderLogin("/?sso_error=email_bound");
+
+      expect(
+        await screen.findByText(/already signs in another way/i),
+      ).toBeInTheDocument();
+    });
+
     it("explains a sign-in the provider sent back from another browser", async () => {
       setEdition("enterprise");
 
