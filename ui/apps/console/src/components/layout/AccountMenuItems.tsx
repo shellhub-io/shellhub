@@ -12,6 +12,7 @@ import { ChatwootContext, type ChatwootHandle } from "@/hooks/useChatwoot";
 import { useAuthStore } from "@/stores/authStore";
 import { providerSignOut } from "@/utils/providerSignOut";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import CheckboxField from "@/components/common/fields/CheckboxField";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
 
 const itemClass =
@@ -113,6 +114,7 @@ export default function AccountMenuItems({
   const [offer, setOffer] = useState<{ provider: string; url: string } | null>(
     null,
   );
+  const [alsoProvider, setAlsoProvider] = useState(false);
 
   const finishSignOut = (upstream: string) => {
     setOffer(null);
@@ -125,8 +127,10 @@ export default function AccountMenuItems({
   const signOut = () => {
     void providerSignOut(useAuthStore.getState().providerSignIn).then(
       (found) => {
-        if (found) setOffer(found);
-        else finishSignOut("");
+        if (found) {
+          setAlsoProvider(false);
+          setOffer(found);
+        } else finishSignOut("");
       },
     );
   };
@@ -180,14 +184,23 @@ export default function AccountMenuItems({
 
       <ConfirmDialog
         open={offer !== null}
-        onClose={() => finishSignOut("")}
-        onConfirm={() => finishSignOut(offer?.url ?? "")}
+        onClose={() => setOffer(null)}
+        onConfirm={() => finishSignOut(alsoProvider ? (offer?.url ?? "") : "")}
+        variant="primary"
         icon={<ArrowRightStartOnRectangleIcon className="w-5 h-5" />}
-        title={`Sign out of ${offer?.provider ?? "your identity provider"} too?`}
-        description={`You signed in to ShellHub through ${offer?.provider ?? "your identity provider"}. Signing out of it too makes the next sign-in ask for your credentials again, which matters on a shared computer.`}
-        confirmLabel="Sign out of both"
-        cancelLabel="Only ShellHub"
-      />
+        title="Sign out of ShellHub?"
+        description={`You signed in through ${offer?.provider ?? "an identity provider"}.`}
+        confirmLabel="Sign out"
+      >
+        <CheckboxField
+          id="sign-out-provider"
+          checked={alsoProvider}
+          onChange={setAlsoProvider}
+          labelSize="sm"
+          label={`Also sign out of ${offer?.provider ?? "the identity provider"} in this browser`}
+          description="The next sign-in will ask for your credentials again. Useful on a shared computer."
+        />
+      </ConfirmDialog>
     </>
   );
 }

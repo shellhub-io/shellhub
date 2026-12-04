@@ -120,12 +120,41 @@ describe("AccountMenuItems logout", () => {
   function offerSignOut() {
     server.use(
       http.get("*/api/auth/sign-out", () =>
-        HttpResponse.json({ provider: "Acme Corp", url: "http://idp.test/logout" }),
+        HttpResponse.json({
+          provider: "Acme Corp",
+          url: "http://idp.test/logout",
+        }),
       ),
     );
   }
 
-  it("offers a session that came through a provider to sign out of it too, and does", async () => {
+  function providerSession() {
+    seedAuthStore({});
+    useAuthStore.setState({ providerSignIn: true });
+    offerSignOut();
+  }
+
+  it("signs a provider session out of ShellHub only, unless asked for more", async () => {
+    const user = userEvent.setup();
+    providerSession();
+    renderItems(null);
+
+    await user.click(screen.getByRole("button", { name: "Logout" }));
+    expect(
+      await screen.findByText("Sign out of ShellHub?"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: /also sign out of acme corp/i }),
+    ).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).toHaveTextContent("/login"),
+    );
+    expect(useAuthStore.getState().token).toBeNull();
+  });
+
+  it("signs out of the provider too when the box is ticked", async () => {
     const originalLocation = window.location;
     Object.defineProperty(window, "location", {
       writable: true,
@@ -134,16 +163,16 @@ describe("AccountMenuItems logout", () => {
 
     try {
       const user = userEvent.setup();
-      seedAuthStore({});
-      useAuthStore.setState({ providerSignIn: true });
-      offerSignOut();
+      providerSession();
       renderItems(null);
 
       await user.click(screen.getByRole("button", { name: "Logout" }));
-      expect(
-        await screen.findByText("Sign out of Acme Corp too?"),
-      ).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Sign out of both" }));
+      await user.click(
+        await screen.findByRole("checkbox", {
+          name: /also sign out of acme corp/i,
+        }),
+      );
+      await user.click(screen.getByRole("button", { name: "Sign out" }));
 
       expect(window.location.assign).toHaveBeenCalledWith(
         "http://idp.test/logout",
@@ -157,22 +186,21 @@ describe("AccountMenuItems logout", () => {
     }
   });
 
-  it("signs out of ShellHub only when asked to", async () => {
+  it("cancels the sign-out when the dialog is dismissed", async () => {
     const user = userEvent.setup();
-    seedAuthStore({});
-    useAuthStore.setState({ providerSignIn: true });
-    offerSignOut();
+    providerSession();
     renderItems(null);
 
     await user.click(screen.getByRole("button", { name: "Logout" }));
-    await user.click(
-      await screen.findByRole("button", { name: "Only ShellHub" }),
-    );
+    await screen.findByText("Sign out of ShellHub?");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() =>
-      expect(screen.getByTestId("location")).toHaveTextContent("/login"),
+      expect(
+        screen.queryByText("Sign out of ShellHub?"),
+      ).not.toBeInTheDocument(),
     );
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(useAuthStore.getState().token).not.toBeNull();
   });
 
   it("asks nothing of a session that came in by password", async () => {
@@ -187,6 +215,6 @@ describe("AccountMenuItems logout", () => {
     await waitFor(() =>
       expect(screen.getByTestId("location")).toHaveTextContent("/login"),
     );
-    expect(screen.queryByText(/too\?/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Sign out of ShellHub?")).not.toBeInTheDocument();
   });
 });
