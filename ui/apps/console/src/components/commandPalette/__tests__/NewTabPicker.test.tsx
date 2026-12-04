@@ -75,6 +75,7 @@ describe("NewTabPicker", () => {
       "alpha",
       "beta",
       "Connect to a device",
+      "Resume a terminal",
     ]);
     expect(within(options[0]).getByText("Current")).toBeInTheDocument();
   });
@@ -126,6 +127,15 @@ describe("NewTabPicker", () => {
     expect(useCommandPaletteStore.getState().view).toBe("connect");
   });
 
+  it("hands over to the Resume dialog from Resume a terminal", async () => {
+    renderPicker();
+    const { user, picker } = await openPicker();
+
+    await user.click(within(picker).getByText("Resume a terminal"));
+
+    expect(useCommandPaletteStore.getState().view).toBe("resume");
+  });
+
   it("runs the highlighted row on Enter", async () => {
     renderPicker();
     const { user, picker } = await openPicker();
@@ -141,6 +151,9 @@ describe("NewTabPicker", () => {
 
     expect(
       within(picker).queryByText("Connect to a device"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(picker).queryByText("Resume a terminal"),
     ).not.toBeInTheDocument();
   });
 

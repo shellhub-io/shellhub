@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ExclamationCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { Button, IconButton } from "@shellhub/design-system/primitives";
 import { useTerminalStore } from "@/stores/terminalStore";
+import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
 import type { TerminalError } from "./terminalErrors";
 
 interface TerminalErrorBannerProps {
@@ -10,8 +11,9 @@ interface TerminalErrorBannerProps {
 }
 
 /**
- * Explains why a terminal failed, and offers the way out — reconnecting where that can help,
- * and the relevant page where it cannot.
+ * Explains why a terminal failed, and offers the way out: opening it again where that can help,
+ * under the error's own label when "Retry" would not say what it does, the Resume dialog when
+ * the account keeps too many terminals, and the relevant page where neither helps.
  */
 export default function TerminalErrorBanner({
   error,
@@ -38,7 +40,7 @@ export default function TerminalErrorBanner({
             {error.hints.join(" ")}
           </p>
         )}
-        {(error.links.length > 0 || error.reconnect) && (
+        {(error.links.length > 0 || error.reconnect || error.resume) && (
           <div className="flex items-center gap-3">
             {error.links.map((link) => (
               <Link
@@ -60,7 +62,15 @@ export default function TerminalErrorBanner({
                   useTerminalStore.getState().closeAndReconnect(sessionId);
                 }}
               >
-                Retry
+                {error.reconnectLabel ?? "Retry"}
+              </Button>
+            )}
+            {error.resume && (
+              <Button
+                size="sm"
+                onClick={() => useCommandPaletteStore.getState().show("resume")}
+              >
+                Resume a terminal
               </Button>
             )}
           </div>

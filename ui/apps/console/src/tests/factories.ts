@@ -9,6 +9,7 @@ import type {
   GetStatusDevicesResponse,
   GetTelemetryResponse,
   Info,
+  ListWebSshSessionsResponse,
   MembershipInvitation,
   ProvisioningKey,
   ProvisioningKeyEvent,
@@ -551,6 +552,26 @@ export function mockMapPalette(
     land: "rgb(30, 30, 30)",
     border: "rgb(60, 60, 60)",
     label: "rgb(150, 150, 150)",
+    ...overrides,
+  };
+}
+
+/**
+ * Builds a web terminal the server keeps for a test: detached, in the seeded namespace, opened an
+ * hour before it detached, so a case names only what it is about.
+ */
+export function mockKeptTerminal(
+  overrides: Partial<ListWebSshSessionsResponse[number]> = {},
+): ListWebSshSessionsResponse[number] {
+  return {
+    session: "uid-1",
+    tenant_id: "tenant-456",
+    device: "device-1",
+    device_name: "web-01",
+    username: "root",
+    opened_at: "2026-12-04T08:00:00Z",
+    detached_at: "2026-12-04T09:00:00Z",
+    attached: false,
     ...overrides,
   };
 }

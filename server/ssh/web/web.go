@@ -32,7 +32,13 @@ const (
 	// namespace it is the only permission check a browser terminal meets. A body
 	// with resumable set asks the bridge to keep the terminal after its socket
 	// drops, for WebSessionResumeRoute. Without it, or from an API key, which no
-	// account could resume through, closing the socket ends the shell.
+	// account could resume through, closing the socket ends the shell. A resumable
+	// body from an account that already keeps 128 terminals, across every
+	// namespace, is refused with 409 and ErrTerminalLimit before any shell starts.
+	// Tokens minted at once below the limit can still overrun it: the socket then
+	// refuses with ErrTerminalLimit, before the device session opens when the
+	// limit was reached by then, or right after the shell starts when terminals
+	// started together reach it.
 	WebSessionRoute = "/ws/ssh/session"
 	// WebSessionResumeRoute mints a token that reattaches a browser to a web terminal kept
 	// after its socket dropped, and that WebsocketSSHBridgeRoute accepts once within 30 seconds.
@@ -46,7 +52,48 @@ const (
 	// not found here: one opened without it, and one opened through an API key, since no one
 	// could resume it.
 	WebSessionResumeRoute = "/ws/ssh/session/resume"
+	// WebSessionsRoute lists the terminals the bridge keeps for the calling account, in every
+	// namespace, oldest first, attached or detached. It is authenticated (401 without a
+	// credential) and asks for no permission, since a terminal outlives the caller's role in the
+	// namespace it was opened from. A caller without an account, such as an API key, keeps none
+	// and is answered with an empty list. Only this instance's terminals are listed.
+	WebSessionsRoute = "/ws/ssh/sessions"
+	// WebSessionEndRoute ends the shell of a terminal the calling account opened, in any
+	// namespace, attached or detached, and answers 204 once it has ended, or once the request
+	// is cancelled, while the shell may still be ending; an attached browser is closed as when
+	// the shell exits. It is authenticated (401 without a credential) and asks
+	// for no permission. It answers 422 on a body that fails to bind; 400 on one that names no
+	// session or one longer than 128 characters; 404 with ErrTerminalNotFound for a terminal
+	// this instance does not keep; and 403 with ErrTerminalNotOwned for another account's.
+	WebSessionEndRoute = "/ws/ssh/session/end"
 )
+
+type sessionRequest struct {
+	Session string `json:"session" validate:"required,max=128"`
+}
+
+func requestedTerminal(c *echo.Context, open *terminals, allowed func(owner, identity.Identity) bool) (*terminal, string, error) {
+	var request sessionRequest
+
+	if err := c.Bind(&request); err != nil {
+		return nil, "", err
+	}
+
+	if err := c.Validate(&request); err != nil {
+		return nil, "", err
+	}
+
+	term, ok := open.get(request.Session)
+	if !ok {
+		return nil, "", echo.NewHTTPError(http.StatusNotFound, ErrTerminalNotFound.Error())
+	}
+
+	if caller, _ := identity.FromContext(c.Request().Context()); !allowed(term.owner, caller) {
+		return nil, "", echo.NewHTTPError(http.StatusForbidden, ErrTerminalNotOwned.Error())
+	}
+
+	return term, request.Session, nil
+}
 
 const tokenTTL = 30 * time.Second
 
@@ -155,11 +202,20 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 				return
 			}
 
-			if _, err := service.GetDevice(req.Context(), sc, models.UID(request.Device)); err != nil {
+			if request.owner().resumable() && open.full(request.UserID) {
+				response(res, http.StatusConflict, Fail{Error: ErrTerminalLimit.Error()})
+
+				return
+			}
+
+			device, err := service.GetDevice(req.Context(), sc, models.UID(request.Device))
+			if err != nil {
 				response(res, http.StatusForbidden, Fail{Error: err.Error()})
 
 				return
 			}
+
+			request.DeviceName = device.Name
 
 			key := magickey.GetReference()
 
@@ -189,25 +245,9 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 	)
 
 	router.Add(http.MethodPost, WebSessionResumeRoute, func(c *echo.Context) error {
-		var request struct {
-			Session string `json:"session" validate:"required,max=128"`
-		}
-
-		if err := c.Bind(&request); err != nil {
+		_, uid, err := requestedTerminal(c, open, owner.is)
+		if err != nil {
 			return err
-		}
-
-		if err := c.Validate(&request); err != nil {
-			return err
-		}
-
-		term, ok := open.get(request.Session)
-		if !ok {
-			return echo.NewHTTPError(http.StatusNotFound, ErrTerminalNotFound.Error())
-		}
-
-		if caller, _ := identity.FromContext(c.Request().Context()); !term.owner.is(caller) {
-			return echo.NewHTTPError(http.StatusForbidden, ErrTerminalNotOwned.Error())
 		}
 
 		token, err := token.NewToken(config.Issuer)
@@ -215,10 +255,27 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 			return err
 		}
 
-		resumes.save(token.ID, request.Session)
+		resumes.save(token.ID, uid)
 
 		return c.JSON(http.StatusOK, map[string]string{"token": token.ID})
 	}, routesmiddleware.RequiresAnyPermission(authorizer.DeviceConnect))
+
+	router.Add(http.MethodGet, WebSessionsRoute, func(c *echo.Context) error {
+		caller, _ := identity.FromContext(c.Request().Context())
+
+		return c.JSON(http.StatusOK, open.of(caller))
+	})
+
+	router.Add(http.MethodPost, WebSessionEndRoute, func(c *echo.Context) error {
+		term, _, err := requestedTerminal(c, open, owner.openedBy)
+		if err != nil {
+			return err
+		}
+
+		term.close(c.Request().Context())
+
+		return c.NoContent(http.StatusNoContent)
+	})
 
 	router.Add(http.MethodGet, WebsocketSSHBridgeRoute, echo.WrapHandler(websocket.Handler(func(wsconn *websocket.Conn) {
 		conn := NewConn(wsconn)
