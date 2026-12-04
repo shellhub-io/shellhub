@@ -24,10 +24,9 @@ describe("MCP client configuration", () => {
   it("sets Claude Code up through the plugin, with the key in the environment", () => {
     const claude = client("claude-code");
 
-    expect(claude.command?.(URL, KEY).split("\n")).toEqual([
-      "/plugin marketplace add shellhub-io/claude-plugin",
-      "/plugin install shellhub",
-    ]);
+    expect(claude.command?.(URL, KEY)).toBe(
+      "/plugin install shellhub --marketplace shellhub-io/claude-plugin",
+    );
     expect(claude.config(URL, KEY).split("\n")).toEqual([
       'export SHELLHUB_SERVER="https://shellhub.example.com"',
       `export SHELLHUB_API_KEY="${KEY}"`,

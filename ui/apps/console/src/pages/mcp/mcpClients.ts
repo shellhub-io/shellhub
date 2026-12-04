@@ -31,7 +31,7 @@ export const MCP_CLIENTS: McpClient[] = [
   {
     key: "claude-code",
     label: "Claude Code",
-    hint: "Install the ShellHub plugin from inside Claude Code, then set these two variables in the shell Claude Code starts from. The plugin wires the MCP server and brings skills for diagnosing and finding devices.",
+    hint: "Install the ShellHub plugin from inside Claude Code 2.1.275 or later, then set these two variables in the shell Claude Code starts from. The plugin wires the MCP server and brings skills for diagnosing and finding devices.",
     configFile: "Shell environment",
     docsUrl: "https://github.com/shellhub-io/claude-plugin",
     config: (url, apiKey) =>
@@ -40,10 +40,7 @@ export const MCP_CLIENTS: McpClient[] = [
         `export SHELLHUB_API_KEY=${JSON.stringify(apiKey)}`,
       ].join("\n"),
     command: () =>
-      [
-        "/plugin marketplace add shellhub-io/claude-plugin",
-        "/plugin install shellhub",
-      ].join("\n"),
+      "/plugin install shellhub --marketplace shellhub-io/claude-plugin",
     commandLabel: "Inside Claude Code",
   },
   {
