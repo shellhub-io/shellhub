@@ -10,11 +10,13 @@ import (
 
 	gliderssh "github.com/gliderlabs/ssh"
 	"github.com/pires/go-proxyproto"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/banner"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/handshake"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/target"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
 	"github.com/shellhub-io/shellhub/server/ssh/server/auth"
@@ -96,6 +98,7 @@ type Server struct {
 	opts   *Options
 	proxy  proxyproto.ConnPolicyFunc
 	dialer dialer.TunnelDialer
+	meter  *handshake.Meter
 }
 
 type bannerDeps struct {
@@ -103,17 +106,17 @@ type bannerDeps struct {
 	evaluate   func(sess *session.Session, ctx gliderssh.Context) error
 }
 
-func defaultBannerDeps(clk clock.Clock) bannerDeps {
+func defaultBannerDeps(clk clock.Clock, meter *handshake.Meter) bannerDeps {
 	return bannerDeps{
 		newSession: func(ctx gliderssh.Context, d dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *session.Registry, edition envs.Edition) (*session.Session, error) {
-			return session.NewSession(ctx, d, service, handoff, sessions, edition, clk)
+			return session.NewSession(ctx, d, service, handoff, sessions, edition, clk, meter)
 		},
 		evaluate: (*session.Session).Evaluate,
 	}
 }
 
-func newBannerHandler(d dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *session.Registry, edition envs.Edition, clk clock.Clock) gliderssh.BannerHandler {
-	return newBannerHandlerWithDeps(d, service, handoff, sessions, edition, defaultBannerDeps(clk))
+func newBannerHandler(d dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *session.Registry, edition envs.Edition, clk clock.Clock, meter *handshake.Meter) gliderssh.BannerHandler {
+	return newBannerHandlerWithDeps(d, service, handoff, sessions, edition, defaultBannerDeps(clk, meter))
 }
 
 func newBannerHandlerWithDeps(d dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *session.Registry, edition envs.Edition, deps bannerDeps) gliderssh.BannerHandler {
@@ -124,6 +127,10 @@ func newBannerHandlerWithDeps(d dialer.TunnelDialer, service services.Service, h
 				"sshid":  ctx.User(),
 				"client": ctx.ClientVersion(),
 			})
+
+		if algorithms, ok := ctx.Value(algorithmsCtxKey{}).(handshake.Algorithms); ok {
+			logger = logger.WithFields(algorithms.Fields())
+		}
 
 		defer func() {
 			if r := recover(); r != nil {
@@ -181,41 +188,54 @@ var (
 	errPermissionDenied    = errors.New("ssh: permission denied")
 )
 
-func newServerConfigCallback(ctx gliderssh.Context) *gossh.ServerConfig {
-	return &gossh.ServerConfig{ //nolint:exhaustruct
-		NoClientAuth: true,
-		VerifiedPublicKeyCallback: func(_ gossh.ConnMetadata, key gossh.PublicKey, _ *gossh.Permissions, _ string) (*gossh.Permissions, error) {
-			err := auth.PublicKeyVerified(ctx, key)
+type algorithmsCtxKey struct{}
 
-			switch {
-			case err == nil:
-				return ctx.Permissions().Permissions, nil
-			case errors.Is(err, session.ErrApprovalRequired):
+func newServerConfigCallback(meter *handshake.Meter) func(ctx gliderssh.Context) *gossh.ServerConfig {
+	return func(ctx gliderssh.Context) *gossh.ServerConfig {
+		return &gossh.ServerConfig{ //nolint:exhaustruct
+			NoClientAuth: true,
+			VerifiedPublicKeyCallback: func(_ gossh.ConnMetadata, key gossh.PublicKey, _ *gossh.Permissions, signatureAlgorithm string) (*gossh.Permissions, error) {
+				err := auth.PublicKeyVerified(ctx, key, signatureAlgorithm)
+
+				switch {
+				case err == nil:
+					meter.RecordPublicKey(signatureAlgorithm)
+
+					return ctx.Permissions().Permissions, nil
+				case errors.Is(err, session.ErrApprovalRequired):
+					meter.RecordPublicKey(signatureAlgorithm)
+
+					return nil, &gossh.PartialSuccessError{
+						Next: gossh.ServerAuthCallbacks{ //nolint:exhaustruct
+							KeyboardInteractiveCallback: auth.ApprovalChallenge(ctx, auth.PublicKeyOfferCallback(ctx)),
+						},
+					}
+				default:
+					return nil, errPermissionDenied
+				}
+			},
+			PreAuthConnCallback: func(conn gossh.ServerPreAuthConn) {
+				session.StorePreAuthConn(ctx, conn)
+
+				if algorithms, ok := handshake.FromConn(conn); ok {
+					ctx.SetValue(algorithmsCtxKey{}, algorithms)
+					meter.Record(handshake.PeerClient, algorithms)
+				}
+			},
+			NoClientAuthCallback: func(gossh.ConnMetadata) (*gossh.Permissions, error) {
+				sess, state := session.ObtainSession(ctx)
+				if !state.Evaluated() || sess.Web || sess.IsLegacy() {
+					return nil, errNoneAuthUnsupported
+				}
+
 				return nil, &gossh.PartialSuccessError{
 					Next: gossh.ServerAuthCallbacks{ //nolint:exhaustruct
+						PublicKeyCallback:           auth.PublicKeyOfferCallback(ctx),
 						KeyboardInteractiveCallback: auth.ApprovalChallenge(ctx, auth.PublicKeyOfferCallback(ctx)),
 					},
 				}
-			default:
-				return nil, errPermissionDenied
-			}
-		},
-		PreAuthConnCallback: func(conn gossh.ServerPreAuthConn) {
-			session.StorePreAuthConn(ctx, conn)
-		},
-		NoClientAuthCallback: func(gossh.ConnMetadata) (*gossh.Permissions, error) {
-			sess, state := session.ObtainSession(ctx)
-			if !state.Evaluated() || sess.Web || sess.IsLegacy() {
-				return nil, errNoneAuthUnsupported
-			}
-
-			return nil, &gossh.PartialSuccessError{
-				Next: gossh.ServerAuthCallbacks{ //nolint:exhaustruct
-					PublicKeyCallback:           auth.PublicKeyOfferCallback(ctx),
-					KeyboardInteractiveCallback: auth.ApprovalChallenge(ctx, auth.PublicKeyOfferCallback(ctx)),
-				},
-			}
-		},
+			},
+		}
 	}
 }
 
@@ -224,6 +244,8 @@ func newServerConfigCallback(ctx gliderssh.Context) *gossh.ServerConfig {
 // error when opts.ProxyTrustedIPs holds a malformed IP or CIDR range, when opts.HostKeyFile is
 // empty, or when the host key at opts.HostKeyFile cannot be read or loaded.
 func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *session.Registry, opts *Options) (*Server, error) {
+	meter := handshake.NewMeter()
+
 	session.Configure(session.Config{
 		AllowPublickeyAccessBelow060: opts.AllowPublickeyAccessBelow060,
 		ConsoleURL:                   opts.ConsoleURL,
@@ -239,6 +261,7 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 		opts:   opts,
 		dialer: dialer,
 		proxy:  proxyPolicy,
+		meter:  meter,
 	}
 
 	server.sshd = &gliderssh.Server{ //nolint:exhaustruct
@@ -252,8 +275,8 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 			return wrapped
 		},
 		ConnectionFailedCallback: logRejectedProxyHeader,
-		ServerConfigCallback:     newServerConfigCallback,
-		BannerHandler:            newBannerHandler(dialer, service, handoff, sessions, opts.Edition, opts.clock()),
+		ServerConfigCallback:     newServerConfigCallback(server.meter),
+		BannerHandler:            newBannerHandler(dialer, service, handoff, sessions, opts.Edition, opts.clock(), server.meter),
 		PasswordHandler:          auth.PasswordHandler,
 		PublicKeyHandler:         auth.PublicKeyOffer,
 		ChannelHandlers: map[string]gliderssh.ChannelHandler{
@@ -321,6 +344,12 @@ func logRejectedProxyHeader(conn net.Conn, err error) {
 		log.WithField("peer", conn.RemoteAddr().String()).
 			Warn("closed an ssh connection whose PROXY protocol header came from an untrusted peer")
 	}
+}
+
+// Collector returns the Prometheus collector that counts the algorithms of the server's SSH
+// key exchanges and of the public-key authentications it accepted.
+func (s *Server) Collector() prometheus.Collector {
+	return s.meter
 }
 
 // Close stops the SSH server and drops every connection it is holding.
