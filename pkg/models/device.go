@@ -64,6 +64,7 @@ type Device struct { //nolint:recvcheck // MarshalJSON takes a value so a Device
 	Status          DeviceStatus    `json:"status" validate:"oneof=accepted rejected pending unused"`
 	StatusUpdatedAt time.Time       `json:"status_updated_at"`
 	RemoteAddr      string          `json:"remote_addr"`
+	TunnelTLSGroup  string          `json:"-"`
 	Position        *DevicePosition `json:"position"`
 	Acceptable      bool            `json:"acceptable"`
 
@@ -134,10 +135,11 @@ func (d *Device) EnrollWith(key *ProvisioningKey) {
 // DeviceAuthRequest is what an agent sends to enroll or to re-authenticate. It repeats on every
 // agent restart, so handling it must be idempotent.
 type DeviceAuthRequest struct {
-	Info      *DeviceInfo `json:"info"`
-	Sessions  []string    `json:"sessions,omitempty"`
-	Challenge string      `json:"challenge,omitempty"`
-	Signature string      `json:"signature,omitempty"`
+	Info           *DeviceInfo `json:"info"`
+	Sessions       []string    `json:"sessions,omitempty"`
+	Challenge      string      `json:"challenge,omitempty"`
+	Signature      string      `json:"signature,omitempty"`
+	TunnelTLSGroup string      `json:"tunnel_tls_group,omitempty"`
 	*DeviceAuth
 }
 
@@ -275,12 +277,11 @@ type DeviceIdentity struct {
 // DeviceInfo is what the agent reports about the operating system it runs on. It is descriptive
 // only: nothing authorizes on it, and the agent is free to change it between authentications.
 type DeviceInfo struct {
-	ID             string `json:"id"`
-	PrettyName     string `json:"pretty_name"`
-	Version        string `json:"version"`
-	Arch           string `json:"arch"`
-	Platform       string `json:"platform"`
-	TunnelTLSGroup string `json:"tunnel_tls_group,omitempty"`
+	ID         string `json:"id"`
+	PrettyName string `json:"pretty_name"`
+	Version    string `json:"version"`
+	Arch       string `json:"arch"`
+	Platform   string `json:"platform"`
 }
 
 // DevicePosition is the device's geolocation, resolved from the address it connected from. It is

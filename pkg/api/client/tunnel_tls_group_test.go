@@ -72,9 +72,7 @@ func newTunnelServer(t *testing.T, reported *reportedGroups) string {
 		}
 
 		var body struct {
-			Info struct {
-				TunnelTLSGroup *string `json:"tunnel_tls_group"`
-			} `json:"info"`
+			TunnelTLSGroup *string `json:"tunnel_tls_group"`
 		}
 		if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
@@ -83,8 +81,8 @@ func newTunnelServer(t *testing.T, reported *reportedGroups) string {
 		}
 
 		group := "<absent>"
-		if body.Info.TunnelTLSGroup != nil {
-			group = *body.Info.TunnelTLSGroup
+		if body.TunnelTLSGroup != nil {
+			group = *body.TunnelTLSGroup
 		}
 		reported.add(group)
 
@@ -127,24 +125,21 @@ func TestAuthDeviceReportsTheTLSGroupOfTheLastTunnel(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
 
-			info := &models.DeviceInfo{ID: "ubuntu"} //nolint:exhaustruct // the server reads only the tunnel group
-			request := func() *models.DeviceAuthRequest {
-				return &models.DeviceAuthRequest{Info: info, DeviceAuth: &models.DeviceAuth{TenantID: "tenant"}} //nolint:exhaustruct // the server reads only the tunnel group
-			}
+			request := &models.DeviceAuthRequest{Info: &models.DeviceInfo{ID: "ubuntu"}, DeviceAuth: &models.DeviceAuth{TenantID: "tenant"}} //nolint:exhaustruct // the server reads only the tunnel group
 
-			_, err = cli.AuthDevice(ctx, request(), nil)
+			_, err = cli.AuthDevice(ctx, request, nil)
 			require.NoError(t, err)
 
 			listener, err := listen(ctx, cli)
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = listener.Close() })
 
-			_, err = cli.AuthDevice(ctx, request(), nil)
+			_, err = cli.AuthDevice(ctx, request, nil)
 			require.NoError(t, err)
 
 			assert.Equal(t, []string{"<absent>", "X25519MLKEM768"}, reported.all(),
 				"the first authentication has no tunnel yet; the next one reports the group the tunnel negotiated")
-			assert.Empty(t, info.TunnelTLSGroup, "the caller's device info must not change")
+			assert.Empty(t, request.TunnelTLSGroup, "the caller's request must not change")
 
 			require.NotEmpty(t, reported.allOffered())
 			for _, offered := range reported.allOffered() {

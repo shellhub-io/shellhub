@@ -36,13 +36,13 @@ func TestDeviceFromModel(t *testing.T) {
 				Identity:        &models.DeviceIdentity{MAC: "00:11:22:33:44:55"},
 				Position:        &models.DevicePosition{Longitude: 1.23, Latitude: 4.56},
 				Info: &models.DeviceInfo{
-					ID:             "device-info-id",
-					PrettyName:     "My Device",
-					Version:        "1.0.0",
-					Arch:           "amd64",
-					Platform:       "linux",
-					TunnelTLSGroup: "X25519MLKEM768",
+					ID:         "device-info-id",
+					PrettyName: "My Device",
+					Version:    "1.0.0",
+					Arch:       "amd64",
+					Platform:   "linux",
 				},
+				TunnelTLSGroup: "X25519MLKEM768",
 			},
 			check: func(t *testing.T, result *Device) {
 				t.Helper()
@@ -231,7 +231,7 @@ func TestDeviceToModel(t *testing.T) {
 				assert.Equal(t, "1.0.0", result.Info.Version)
 				assert.Equal(t, "amd64", result.Info.Arch)
 				assert.Equal(t, "linux", result.Info.Platform)
-				assert.Equal(t, "X25519MLKEM768", result.Info.TunnelTLSGroup)
+				assert.Equal(t, "X25519MLKEM768", result.TunnelTLSGroup)
 				require.NotNil(t, result.Identity)
 				assert.Equal(t, "00:11:22:33:44:55", result.Identity.MAC)
 				require.Len(t, result.Tags, 1)

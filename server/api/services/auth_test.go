@@ -590,8 +590,9 @@ func TestAuthDevice(t *testing.T) {
 					Arch:       "x86_64",
 					Platform:   "linux",
 				},
-				PublicKey: "public-key",
-				Sessions:  []string{"session_1", "session_2"},
+				PublicKey:      "public-key",
+				Sessions:       []string{"session_1", "session_2"},
+				TunnelTLSGroup: "X25519MLKEM768",
 			},
 			requiredMocks: func(ctx context.Context) {
 				uid := toUID("00000000-0000-4000-0000-000000000000", "new-device", "aa:bb:cc:dd:ee:ff", "public-key")
@@ -625,6 +626,7 @@ func TestAuthDevice(t *testing.T) {
 							RemoteAddr:      "127.0.0.1",
 							Taggable:        models.Taggable{TagIDs: []string{}},
 							Position:        &models.DevicePosition{Longitude: 0., Latitude: 0.},
+							TunnelTLSGroup:  "X25519MLKEM768",
 							Info: &models.DeviceInfo{
 								ID:         "device-id",
 								PrettyName: "My Device",
@@ -3309,28 +3311,33 @@ func TestAuthDevice_WritesAnExistingDeviceOnlyWhenTheAuthenticationChangesIt(t *
 	uidSHA := sha256.Sum256(structhash.Dump(auth, 1))
 	uid := hex.EncodeToString(uidSHA[:])
 
-	reported := models.DeviceInfo{ID: "test", PrettyName: "Test", Version: "v0.20.0", Arch: "arch64", Platform: "native", TunnelTLSGroup: "X25519MLKEM768"}
+	reported := models.DeviceInfo{ID: "test", PrettyName: "Test", Version: "v0.20.0", Arch: "arch64", Platform: "native"}
+
+	const group = "X25519MLKEM768"
 
 	stored := func(status models.DeviceStatus, remoteAddr string, info *models.DeviceInfo) *models.Device {
-		return &models.Device{UID: uid, TenantID: tenantID, Name: "hostname", Status: status, RemoteAddr: remoteAddr, Info: info}
+		return &models.Device{UID: uid, TenantID: tenantID, Name: "hostname", Status: status, RemoteAddr: remoteAddr, Info: info, TunnelTLSGroup: group}
 	}
 
 	cases := []struct {
-		description string
-		device      *models.Device
-		write       string
-		written     func(device models.Device) models.Device
+		description    string
+		device         *models.Device
+		tunnelTLSGroup string
+		write          string
+		written        func(device models.Device) models.Device
 	}{
 		{
-			description: "checks without writing an accepted device it leaves unchanged",
-			device:      stored(models.DeviceStatusAccepted, "127.0.0.1", &reported),
-			write:       "DeviceAssertNotRemoved",
-			written:     func(device models.Device) models.Device { return device },
+			description:    "checks without writing an accepted device it leaves unchanged",
+			tunnelTLSGroup: group,
+			device:         stored(models.DeviceStatusAccepted, "127.0.0.1", &reported),
+			write:          "DeviceAssertNotRemoved",
+			written:        func(device models.Device) models.Device { return device },
 		},
 		{
-			description: "writes an accepted device whose address changed",
-			device:      stored(models.DeviceStatusAccepted, "10.0.0.1", &reported),
-			write:       "DeviceUpdateUnlessRemoved",
+			description:    "writes an accepted device whose address changed",
+			tunnelTLSGroup: group,
+			device:         stored(models.DeviceStatusAccepted, "10.0.0.1", &reported),
+			write:          "DeviceUpdateUnlessRemoved",
 			written: func(device models.Device) models.Device {
 				device.RemoteAddr = "127.0.0.1"
 
@@ -3338,9 +3345,10 @@ func TestAuthDevice_WritesAnExistingDeviceOnlyWhenTheAuthenticationChangesIt(t *
 			},
 		},
 		{
-			description: "writes an accepted device whose information changed",
-			device:      stored(models.DeviceStatusAccepted, "127.0.0.1", &models.DeviceInfo{ID: "test", PrettyName: "Test", Version: "v0.19.0", Arch: "arch64", Platform: "native"}),
-			write:       "DeviceUpdateUnlessRemoved",
+			description:    "writes an accepted device whose information changed",
+			tunnelTLSGroup: group,
+			device:         stored(models.DeviceStatusAccepted, "127.0.0.1", &models.DeviceInfo{ID: "test", PrettyName: "Test", Version: "v0.19.0", Arch: "arch64", Platform: "native"}),
+			write:          "DeviceUpdateUnlessRemoved",
 			written: func(device models.Device) models.Device {
 				info := reported
 				device.Info = &info
@@ -3349,32 +3357,45 @@ func TestAuthDevice_WritesAnExistingDeviceOnlyWhenTheAuthenticationChangesIt(t *
 			},
 		},
 		{
-			description: "writes an accepted device whose tunnel negotiated another TLS group",
-			device:      stored(models.DeviceStatusAccepted, "127.0.0.1", &models.DeviceInfo{ID: "test", PrettyName: "Test", Version: "v0.20.0", Arch: "arch64", Platform: "native", TunnelTLSGroup: "X25519"}),
-			write:       "DeviceUpdateUnlessRemoved",
+			description:    "writes an accepted device whose tunnel negotiated another TLS group",
+			tunnelTLSGroup: group,
+			device: func() *models.Device {
+				device := stored(models.DeviceStatusAccepted, "127.0.0.1", &reported)
+				device.TunnelTLSGroup = "X25519"
+
+				return device
+			}(),
+			write: "DeviceUpdateUnlessRemoved",
 			written: func(device models.Device) models.Device {
-				info := reported
-				device.Info = &info
+				device.TunnelTLSGroup = group
 
 				return device
 			},
 		},
 		{
-			description: "writes an accepted device that had no information",
-			device:      stored(models.DeviceStatusAccepted, "127.0.0.1", nil),
-			write:       "DeviceUpdateUnlessRemoved",
-			written: func(device models.Device) models.Device {
-				info := reported
-				device.Info = &info
-
-				return device
-			},
-		},
-		{
-			description: "writes a device that is not accepted even when nothing changed",
-			device:      stored(models.DeviceStatusRejected, "127.0.0.1", &reported),
-			write:       "DeviceUpdateUnlessRemoved",
+			description: "keeps the stored TLS group of an agent that has no tunnel yet",
+			device:      stored(models.DeviceStatusAccepted, "127.0.0.1", &reported),
+			write:       "DeviceAssertNotRemoved",
 			written:     func(device models.Device) models.Device { return device },
+		},
+		{
+			description:    "writes an accepted device that had no information",
+			tunnelTLSGroup: group,
+			device:         stored(models.DeviceStatusAccepted, "127.0.0.1", nil),
+			write:          "DeviceUpdateUnlessRemoved",
+			written: func(device models.Device) models.Device {
+				info := reported
+				device.Info = &info
+
+				return device
+			},
+		},
+		{
+			description:    "writes a device that is not accepted even when nothing changed",
+			tunnelTLSGroup: group,
+			device:         stored(models.DeviceStatusRejected, "127.0.0.1", &reported),
+			write:          "DeviceUpdateUnlessRemoved",
+			written:        func(device models.Device) models.Device { return device },
 		},
 	}
 
@@ -3409,13 +3430,14 @@ func TestAuthDevice_WritesAnExistingDeviceOnlyWhenTheAuthenticationChangesIt(t *
 
 			svc := NewService(store.Store(storeMock), privateKey, &privateKey.PublicKey, cacheMock, WithIssuer(testIssuer), WithClock(clk))
 
-			info := requests.DeviceInfo{ID: reported.ID, PrettyName: reported.PrettyName, Version: reported.Version, Arch: reported.Arch, Platform: reported.Platform, TunnelTLSGroup: reported.TunnelTLSGroup}
+			info := requests.DeviceInfo{ID: reported.ID, PrettyName: reported.PrettyName, Version: reported.Version, Arch: reported.Arch, Platform: reported.Platform}
 			res, err := svc.AuthDevice(ctx, requests.DeviceAuth{
-				TenantID: tenantID,
-				Hostname: "hostname",
-				Identity: &requests.DeviceIdentity{MAC: ""},
-				Info:     &info,
-				Sessions: []string{},
+				TenantID:       tenantID,
+				Hostname:       "hostname",
+				Identity:       &requests.DeviceIdentity{MAC: ""},
+				Info:           &info,
+				Sessions:       []string{},
+				TunnelTLSGroup: tc.tunnelTLSGroup,
 			}, "127.0.0.1", "")
 
 			require.NoError(t, err)
