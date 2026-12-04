@@ -44,6 +44,7 @@ interface AuthState {
   mfaRecoveryExpiry: number | null;
   onboardingSurvey: UserOnboardingSurvey | null;
   impersonated: boolean;
+  providerSignIn: boolean;
   signOutHandedOver: boolean;
   login: (username: string, password: string) => Promise<void>;
   loginWithToken: (token: string) => Promise<void>;
@@ -95,13 +96,15 @@ const initialState = {
   mfaRecoveryExpiry: null,
   onboardingSurvey: null,
   impersonated: false,
+  providerSignIn: false,
   signOutHandedOver: false,
 };
 
 /**
  * Who is signed in, and the transitions in and out of that state — sign-in, MFA, namespace
  * switching, sign-out. Persisted, so a reload does not sign the user out; the token is the
- * part that matters and everything else is derived from it.
+ * part that matters and everything else is derived from it, except providerSignIn, which the
+ * sign-in page sets when the session came through an identity provider and sign-out resets.
  *
  * Every request is from an abandoned session from the moment its sign-out is handed over to the
  * sign-in page until logout, or until the hand-over is withdrawn. Otherwise, only a request that
@@ -303,6 +306,7 @@ export const useAuthStore = create<AuthState>()(
         mfaEnabled: state.mfaEnabled,
         onboardingSurvey: state.onboardingSurvey,
         impersonated: state.impersonated,
+        providerSignIn: state.providerSignIn,
       }),
     },
   ),

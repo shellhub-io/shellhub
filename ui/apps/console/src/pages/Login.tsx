@@ -88,7 +88,8 @@ async function startSsoSignIn() {
  * `?sso_error` reports a sign-in through one that failed. A link a provider left offers whoever
  * is not the account's owner to use another account, which signs the browser out of the provider;
  * `?sso=switched` is where that lands, with `&upstream=kept` when the provider has no sign-out
- * ShellHub can send the browser to.
+ * ShellHub can send the browser to. `?sso=signed_out` is where a sign-out that also signed the
+ * browser out of its provider lands.
  */
 export default function Login() {
   const { selfService, instanceLicense, identityProviders } = features();
@@ -106,6 +107,7 @@ export default function Login() {
   const missingAssertions = searchParams.get("missing_assertions");
   const ssoError = searchParams.get("sso_error");
   const ssoSwitched = searchParams.get("sso") === "switched";
+  const ssoSignedOut = searchParams.get("sso") === "signed_out";
   const upstreamKept = searchParams.get("upstream") === "kept";
   const { connectors } = useAuthConnectors(identityProviders);
   const token = useAuthStore((s) => s.token);
@@ -173,6 +175,9 @@ export default function Login() {
 
     signedIn
       .then(() => {
+        if (ssoComplete && viaProvider) {
+          useAuthStore.setState({ providerSignIn: true });
+        }
         sessionStorage.removeItem(SSO_RESTART_KEY);
         void navigate("/dashboard", { replace: true });
       })
@@ -275,6 +280,11 @@ export default function Login() {
                 </button>
               </>
             )}
+          </Callout>
+        )}
+        {ssoSignedOut && (
+          <Callout variant="info">
+            You signed out of ShellHub and of your identity provider.
           </Callout>
         )}
         {ssoSwitched && (
