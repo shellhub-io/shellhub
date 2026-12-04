@@ -3,7 +3,6 @@ package web
 import (
 	"crypto/ed25519"
 	"crypto/rand"
-	"crypto/rsa"
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
@@ -308,17 +307,19 @@ func TestNewSSHServerBridge_FailedOpenSpendsTheToken(t *testing.T) {
 	}
 }
 
-func TestWebSessionRouteRefusesAPasswordItCannotEncrypt(t *testing.T) {
+func TestWebSessionRouteBoundsThePasswordAt190Bytes(t *testing.T) {
 	service := servicemocks.NewMockService(t)
 	service.On("GetDevice", mock.Anything, mock.Anything, models.UID("device-uid")).
-		Return(deviceInNamespace(true)).Once()
+		Return(deviceInNamespace(true)).Twice()
 
 	server := startBridge(t, service)
 
+	status, _ := postSession(t, server.URL, `{"device":"device-uid","username":"root","password":"`+strings.Repeat("a", 190)+`"}`)
+	assert.Equal(t, http.StatusOK, status)
+
 	status, reply := postSession(t, server.URL, `{"device":"device-uid","username":"root","password":"`+strings.Repeat("a", 191)+`"}`)
 	assert.Equal(t, http.StatusBadRequest, status)
-	assert.Contains(t, reply.Error, ErrCredentialsEncryptPassword.Error())
-	assert.Contains(t, reply.Error, rsa.ErrMessageTooLong.Error())
+	assert.Contains(t, reply.Error, ErrCredentialsPasswordTooLong.Error())
 }
 
 func startBridge(t *testing.T, service *servicemocks.MockService) *httptest.Server {
