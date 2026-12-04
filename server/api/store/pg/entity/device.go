@@ -101,13 +101,14 @@ func DeviceFromModel(model *models.Device) *Device {
 		device.Latitude = model.Position.Latitude
 	}
 
+	device.TunnelTLSGroup = model.TunnelTLSGroup
+
 	if model.Info != nil {
 		device.Identifier = model.Info.ID
 		device.PrettyName = model.Info.PrettyName
 		device.Version = model.Info.Version
 		device.Arch = model.Info.Arch
 		device.Platform = model.Info.Platform
-		device.TunnelTLSGroup = model.Info.TunnelTLSGroup
 	}
 
 	if len(model.Tags) > 0 {
@@ -159,13 +160,13 @@ func DeviceToModel(entity *Device) *models.Device {
 			Latitude:  entity.Latitude,
 		},
 		Info: &models.DeviceInfo{
-			ID:             entity.Identifier,
-			PrettyName:     entity.PrettyName,
-			Version:        entity.Version,
-			Arch:           entity.Arch,
-			Platform:       entity.Platform,
-			TunnelTLSGroup: entity.TunnelTLSGroup,
+			ID:         entity.Identifier,
+			PrettyName: entity.PrettyName,
+			Version:    entity.Version,
+			Arch:       entity.Arch,
+			Platform:   entity.Platform,
 		},
+		TunnelTLSGroup: entity.TunnelTLSGroup,
 		Identity: &models.DeviceIdentity{
 			MAC: entity.MAC,
 		},

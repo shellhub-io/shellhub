@@ -238,15 +238,12 @@ func (c *client) recordTunnelTLSGroup(group string) {
 
 func (c *client) withTunnelTLSGroup(req *models.DeviceAuthRequest) *models.DeviceAuthRequest {
 	group := c.tunnelTLSGroup.Load()
-	if group == nil || req == nil || req.Info == nil {
+	if group == nil || req == nil {
 		return req
 	}
 
-	info := *req.Info
-	info.TunnelTLSGroup = *group
-
 	reported := *req
-	reported.Info = &info
+	reported.TunnelTLSGroup = *group
 
 	return &reported
 }

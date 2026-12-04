@@ -13,7 +13,7 @@ func TestDeviceTunnelTLSGroupMigration(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 64)
+	provider, err := pgprovider.NewProviderAt(ctx, 65)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close(t) })
 
@@ -29,7 +29,7 @@ func TestDeviceTunnelTLSGroupMigration(t *testing.T) {
 	seedNamespace(t, ctx, db, tenant, "ns", ownerID, fixtureTime)
 	seedDevice(t, ctx, db, device, tenant, "device", "00:11:22:33:44:55", "accepted", fixtureTime)
 
-	require.NoError(t, provider.ApplyNext(ctx), "065 must apply cleanly")
+	require.NoError(t, provider.ApplyNext(ctx), "066 must apply cleanly")
 
 	var group string
 	require.NoError(t, db.NewRaw("SELECT tunnel_tls_group FROM devices WHERE id = ?", device).Scan(ctx, &group))

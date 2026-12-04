@@ -37,8 +37,8 @@ func (c *client) GetInfo(agentVersion string) (*models.Info, error) {
 // error, the server's refusal of the challenge, ErrEmptyResponse for a challenge answered without
 // a body, or the error from a key that cannot sign.
 //
-// Once the client has opened a tunnel, the request reports that tunnel's TLS key exchange group in
-// a copy of req.Info; req itself is never changed.
+// Once the client has opened a tunnel, a copy of req reports that tunnel's TLS key exchange group;
+// req itself is never changed.
 //
 // Of the refusals the server can answer with, it retries 404 for a namespace that does not exist
 // yet and 402 or 403, which cover both a device limit that has been reached and a key

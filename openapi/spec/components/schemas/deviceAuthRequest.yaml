@@ -37,6 +37,13 @@ properties:
       provisioning key and the public key, in that order, each empty when the request omits it.
     type: string
     maxLength: 4096
+  tunnel_tls_group:
+    description: |
+      TLS key exchange group that the agent's tunnel negotiated, in Go's name for it. Absent for
+      an agent that does not report it and before the agent's first tunnel.
+    type: string
+    maxLength: 32
+    example: X25519MLKEM768
 required:
   - info
   - public_key

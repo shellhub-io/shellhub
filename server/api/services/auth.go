@@ -581,6 +581,7 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 		}
 
 		device.Info = deviceInfoFromRequest(req.Info)
+		device.TunnelTLSGroup = req.TunnelTLSGroup
 
 		if _, err := s.store.DeviceCreate(ctx, sc, device); err != nil {
 			return nil, NewErrDeviceCreate(models.Device{}, err)
@@ -664,6 +665,11 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 			info := deviceInfoFromRequest(req.Info)
 			unchanged = unchanged && device.Info != nil && *device.Info == *info
 			device.Info = info
+		}
+
+		if req.TunnelTLSGroup != "" {
+			unchanged = unchanged && device.TunnelTLSGroup == req.TunnelTLSGroup
+			device.TunnelTLSGroup = req.TunnelTLSGroup
 		}
 
 		var update func(context.Context, scope.Scope, *models.Device) error
