@@ -29,9 +29,7 @@ function mockSettings({ localEnabled = true, samlEnabled = false } = {}) {
 
 function setSettings(settings: ReturnType<typeof mockSettings>) {
   server.use(
-    http.get("*/admin/api/authentication", () =>
-      HttpResponse.json(settings),
-    ),
+    http.get("*/admin/api/authentication", () => HttpResponse.json(settings)),
   );
 }
 
@@ -123,7 +121,7 @@ describe("AdminAuthentication", () => {
       ).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: /add provider/i }));
       expect(
-        await screen.findByRole("menuitem", { name: "SAML" }),
+        await screen.findByRole("menuitem", { name: /^SAML/ }),
       ).toBeInTheDocument();
     });
 
@@ -162,7 +160,7 @@ describe("AdminAuthentication", () => {
         await screen.findByRole("menuitem", { name: "OpenID Connect" }),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole("menuitem", { name: "SAML" }),
+        screen.queryByRole("menuitem", { name: /^SAML/ }),
       ).not.toBeInTheDocument();
     });
 
@@ -203,9 +201,7 @@ describe("AdminAuthentication", () => {
       await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
       expect(
-        await screen.findByText(
-          "You cannot turn off every way to sign in.",
-        ),
+        await screen.findByText("You cannot turn off every way to sign in."),
       ).toBeInTheDocument();
     });
   });
@@ -270,7 +266,7 @@ describe("AdminAuthentication", () => {
       await waitFor(() => expect(infoRequests()).toBe(1));
 
       await user.click(screen.getByRole("button", { name: /add provider/i }));
-      await user.click(await screen.findByRole("menuitem", { name: "SAML" }));
+      await user.click(await screen.findByRole("menuitem", { name: /^SAML/ }));
       await user.click(screen.getByLabelText(/use metadata url/i));
       await user.type(
         screen.getByLabelText(/idp metadata url/i),
@@ -299,9 +295,7 @@ describe("AdminAuthentication", () => {
       );
 
       expect(
-        await screen.findByText(
-          "You cannot turn off every way to sign in.",
-        ),
+        await screen.findByText("You cannot turn off every way to sign in."),
       ).toBeInTheDocument();
     });
   });

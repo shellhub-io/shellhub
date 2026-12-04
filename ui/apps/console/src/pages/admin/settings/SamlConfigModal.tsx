@@ -1,13 +1,21 @@
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
-import { KeyIcon, ChevronDownIcon, ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
+import {
+  KeyIcon,
+  ChevronDownIcon,
+  ArrowTopRightOnSquareIcon,
+} from "@heroicons/react/24/outline";
 import { Button, Callout } from "@shellhub/design-system/primitives";
 import { configureSamlAuthentication } from "@/client";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { cn } from "@shellhub/design-system/cn";
 import FormModal from "@/components/common/FormModal";
-import { FormCheckboxField, FormInputField, FormTextareaField } from "@/components/common/fields/rhf";
+import {
+  FormCheckboxField,
+  FormInputField,
+  FormTextareaField,
+} from "@/components/common/fields/rhf";
 import CopyableURL from "./CopyableURL";
 import {
   samlSchema,
@@ -35,7 +43,11 @@ export default function SamlConfigModal({
 }: Props) {
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const form = useDrawerForm(open, samlSchema, buildSamlDefaults(existingConfig));
+  const form = useDrawerForm(
+    open,
+    samlSchema,
+    buildSamlDefaults(existingConfig),
+  );
   const { control, setError, clearErrors } = form;
 
   const useMetadataUrl = useWatch({ control, name: "useMetadataUrl" });
@@ -46,7 +58,10 @@ export default function SamlConfigModal({
 
   useResetOnOpen(open, () =>
     setShowAdvanced(
-      !!(existingConfig?.idp?.mappings?.email || existingConfig?.idp?.mappings?.name),
+      !!(
+        existingConfig?.idp?.mappings?.email ||
+        existingConfig?.idp?.mappings?.name
+      ),
     ),
   );
 
@@ -79,6 +94,12 @@ export default function SamlConfigModal({
       description="Let users sign in to this instance through your SAML identity provider."
       submitLabel="Save Configuration"
     >
+      <Callout variant="info">
+        SAML is deprecated. It keeps working, but set up new single sign-on
+        through an OpenID Connect provider instead: Okta, Entra ID, Google
+        Workspace and Keycloak all support it.
+      </Callout>
+
       <FormInputField
         name="name"
         control={control}
@@ -109,7 +130,7 @@ export default function SamlConfigModal({
       ) : (
         <div className="space-y-4">
           {noUrlProvided && (
-            <Callout variant="warning">
+            <Callout variant="info">
               Please provide at least one Sign-On URL (POST or Redirect)
             </Callout>
           )}
@@ -166,7 +187,10 @@ export default function SamlConfigModal({
         >
           <span>Advanced Settings</span>
           <ChevronDownIcon
-            className={cn("w-4 h-4 transition-transform duration-200", showAdvanced && "rotate-180")}
+            className={cn(
+              "w-4 h-4 transition-transform duration-200",
+              showAdvanced && "rotate-180",
+            )}
             strokeWidth={2}
           />
         </button>
@@ -221,7 +245,12 @@ export default function SamlConfigModal({
           href={existingConfig.auth_url}
           target="_blank"
           rel="noopener noreferrer"
-          icon={<ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" strokeWidth={2} />}
+          icon={
+            <ArrowTopRightOnSquareIcon
+              className="w-3.5 h-3.5"
+              strokeWidth={2}
+            />
+          }
         >
           Test sign-in
         </Button>
