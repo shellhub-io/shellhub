@@ -275,11 +275,12 @@ type DeviceIdentity struct {
 // DeviceInfo is what the agent reports about the operating system it runs on. It is descriptive
 // only: nothing authorizes on it, and the agent is free to change it between authentications.
 type DeviceInfo struct {
-	ID         string `json:"id"`
-	PrettyName string `json:"pretty_name"`
-	Version    string `json:"version"`
-	Arch       string `json:"arch"`
-	Platform   string `json:"platform"`
+	ID             string `json:"id"`
+	PrettyName     string `json:"pretty_name"`
+	Version        string `json:"version"`
+	Arch           string `json:"arch"`
+	Platform       string `json:"platform"`
+	TunnelTLSGroup string `json:"tunnel_tls_group,omitempty"`
 }
 
 // DevicePosition is the device's geolocation, resolved from the address it connected from. It is

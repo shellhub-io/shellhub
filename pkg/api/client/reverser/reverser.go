@@ -12,4 +12,7 @@ import (
 type Reverser interface {
 	Auth(ctx context.Context, token string, connPath string) error
 	NewListener() (*revdial.Listener, error)
+	// TLSGroup returns the TLS key exchange group of the connection that Auth opened. It is empty
+	// before Auth and for a connection without TLS.
+	TLSGroup() string
 }

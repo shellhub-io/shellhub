@@ -37,6 +37,9 @@ func (c *client) GetInfo(agentVersion string) (*models.Info, error) {
 // error, the server's refusal of the challenge, ErrEmptyResponse for a challenge answered without
 // a body, or the error from a key that cannot sign.
 //
+// Once the client has opened a tunnel, the request reports that tunnel's TLS key exchange group in
+// a copy of req.Info; req itself is never changed.
+//
 // Of the refusals the server can answer with, it retries 404 for a namespace that does not exist
 // yet and 402 or 403, which cover both a device limit that has been reached and a key
 // verification the device failed; retrying the latter signs a fresh challenge, so a stale or
@@ -50,6 +53,8 @@ func (c *client) GetInfo(agentVersion string) (*models.Info, error) {
 // error.
 func (c *client) AuthDevice(ctx context.Context, req *models.DeviceAuthRequest, key crypto.Signer) (*models.DeviceAuthResponse, error) {
 	var res *models.DeviceAuthResponse
+
+	req = c.withTunnelTLSGroup(req)
 
 	var body any = req
 	if key != nil {
@@ -193,6 +198,8 @@ func (c *client) NewReverseListenerV1(ctx context.Context, token string, path st
 		return nil, err
 	}
 
+	c.recordTunnelTLSGroup(c.reverser.TLSGroup())
+
 	return c.reverser.NewListener()
 }
 
@@ -323,6 +330,8 @@ func (c *client) NewReverseListenerV2(ctx context.Context, token string, path st
 	if err != nil {
 		return nil, err
 	}
+
+	c.recordTunnelTLSGroup(tlsGroupOf(wsconn))
 
 	var listener *yamux.Session
 

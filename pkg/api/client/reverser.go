@@ -19,6 +19,15 @@ type Reverser struct {
 	host string
 }
 
+// TLSGroup implements [reverser.Reverser].
+func (r *Reverser) TLSGroup() string {
+	if r.conn == nil {
+		return ""
+	}
+
+	return tlsGroupOf(r.conn)
+}
+
 var _ reverser.Reverser = new(Reverser)
 
 // NewReverser returns a Reverser pointed at a server address. Nothing is dialed until Auth.

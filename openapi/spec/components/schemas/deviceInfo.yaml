@@ -31,6 +31,13 @@ properties:
       - bundle
       - connector
     example: docker
+  tunnel_tls_group:
+    description: |
+      TLS key exchange group that the agent's tunnel negotiated, in Go's name for it. Absent for
+      an agent that does not report it and before the agent's first tunnel.
+    type: string
+    maxLength: 32
+    example: X25519MLKEM768
 required:
   - id
   - pretty_name

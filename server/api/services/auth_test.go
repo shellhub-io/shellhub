@@ -3309,7 +3309,7 @@ func TestAuthDevice_WritesAnExistingDeviceOnlyWhenTheAuthenticationChangesIt(t *
 	uidSHA := sha256.Sum256(structhash.Dump(auth, 1))
 	uid := hex.EncodeToString(uidSHA[:])
 
-	reported := models.DeviceInfo{ID: "test", PrettyName: "Test", Version: "v0.20.0", Arch: "arch64", Platform: "native"}
+	reported := models.DeviceInfo{ID: "test", PrettyName: "Test", Version: "v0.20.0", Arch: "arch64", Platform: "native", TunnelTLSGroup: "X25519MLKEM768"}
 
 	stored := func(status models.DeviceStatus, remoteAddr string, info *models.DeviceInfo) *models.Device {
 		return &models.Device{UID: uid, TenantID: tenantID, Name: "hostname", Status: status, RemoteAddr: remoteAddr, Info: info}
@@ -3340,6 +3340,17 @@ func TestAuthDevice_WritesAnExistingDeviceOnlyWhenTheAuthenticationChangesIt(t *
 		{
 			description: "writes an accepted device whose information changed",
 			device:      stored(models.DeviceStatusAccepted, "127.0.0.1", &models.DeviceInfo{ID: "test", PrettyName: "Test", Version: "v0.19.0", Arch: "arch64", Platform: "native"}),
+			write:       "DeviceUpdateUnlessRemoved",
+			written: func(device models.Device) models.Device {
+				info := reported
+				device.Info = &info
+
+				return device
+			},
+		},
+		{
+			description: "writes an accepted device whose tunnel negotiated another TLS group",
+			device:      stored(models.DeviceStatusAccepted, "127.0.0.1", &models.DeviceInfo{ID: "test", PrettyName: "Test", Version: "v0.20.0", Arch: "arch64", Platform: "native", TunnelTLSGroup: "X25519"}),
 			write:       "DeviceUpdateUnlessRemoved",
 			written: func(device models.Device) models.Device {
 				info := reported
@@ -3398,7 +3409,7 @@ func TestAuthDevice_WritesAnExistingDeviceOnlyWhenTheAuthenticationChangesIt(t *
 
 			svc := NewService(store.Store(storeMock), privateKey, &privateKey.PublicKey, cacheMock, WithIssuer(testIssuer), WithClock(clk))
 
-			info := requests.DeviceInfo{ID: reported.ID, PrettyName: reported.PrettyName, Version: reported.Version, Arch: reported.Arch, Platform: reported.Platform}
+			info := requests.DeviceInfo{ID: reported.ID, PrettyName: reported.PrettyName, Version: reported.Version, Arch: reported.Arch, Platform: reported.Platform, TunnelTLSGroup: reported.TunnelTLSGroup}
 			res, err := svc.AuthDevice(ctx, requests.DeviceAuth{
 				TenantID: tenantID,
 				Hostname: "hostname",
