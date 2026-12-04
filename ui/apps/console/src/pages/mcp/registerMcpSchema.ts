@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { validateKeyName } from "@/utils/validation";
-import type { AccessPolicyRequest, ApiKeyCreate } from "@/client";
+import { isPublicKeyValid } from "@/utils/sshKeys";
+import type {
+  AccessPolicyRequest,
+  ApiKeyCreate,
+  ApiKeySshIdentityRequest,
+} from "@/client";
 import { connectionRole } from "./connectionAbilities";
 
 function parseLogins(value: string): string[] {
@@ -11,8 +16,9 @@ function parseLogins(value: string): string[] {
 }
 
 /**
- * Validates the register-connection form. A connection that runs commands needs at least one login,
- * and one reaching tagged devices needs at least one tag, or its policy would reach nothing.
+ * Validates the register-connection form. A connection that runs commands needs an OpenSSH public
+ * key to sign in with and at least one login, and one reaching tagged devices needs at least one
+ * tag, or its policy would reach nothing.
  */
 export const registerMcpSchema = z
   .object({
@@ -25,6 +31,7 @@ export const registerMcpSchema = z
     reach: z.enum(["all", "tags"]),
     tags: z.array(z.string()),
     logins: z.string(),
+    publicKey: z.string(),
     expiresIn: z.string(),
   })
   .superRefine((values, ctx) => {
@@ -34,6 +41,13 @@ export const registerMcpSchema = z
         code: "custom",
         path: ["logins"],
         message: "Name at least one login.",
+      });
+    }
+    if (!isPublicKeyValid(values.publicKey)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["publicKey"],
+        message: "Paste an OpenSSH public key, such as the contents of ~/.ssh/id_ed25519.pub.",
       });
     }
     if (values.reach === "tags" && values.tags.length === 0) {
@@ -60,6 +74,7 @@ export const REGISTER_MCP_DEFAULTS: RegisterMcpFormValues = {
   reach: "all",
   tags: [],
   logins: "",
+  publicKey: "",
   expiresIn: "365",
 };
 
@@ -75,6 +90,24 @@ export function buildRegisterMcpKeyBody(
     role: connectionRole(values.run, values.manage),
     expires_at: Number(values.expiresIn) as ApiKeyCreate["expires_at"],
     type: "mcp",
+  };
+}
+
+/**
+ * Builds the request that enrolls the pasted public key as the key's SSH identity, expiring with
+ * the key, or null for a connection that does not run commands.
+ */
+export function buildRegisterMcpIdentityBody(
+  values: RegisterMcpFormValues,
+): ApiKeySshIdentityRequest | null {
+  if (!values.run) return null;
+
+  const days = Number(values.expiresIn);
+
+  return {
+    name: values.name.trim(),
+    data: values.publicKey.trim(),
+    ...(days > 0 ? { expires_in: days } : {}),
   };
 }
 
