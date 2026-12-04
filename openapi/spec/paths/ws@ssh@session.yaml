@@ -28,9 +28,11 @@ post:
             resumable:
               type: boolean
               description: |
-                Keep the terminal for five minutes after its WebSocket closes, so the
+                Keep the terminal for 24 hours after its WebSocket closes, so the
                 account that opened it can resume it through `/ws/ssh/session/resume`.
-                Without it, closing the WebSocket ends the shell.
+                Without it, closing the WebSocket ends the shell. An account keeps at most
+                128 such terminals across every namespace, and a request past that is
+                answered with 409.
           oneOf:
             - required:
                 - password
@@ -76,6 +78,18 @@ post:
                   error:
                     type: string
                     description: Error description
+    '409':
+      description: The account already keeps 128 resumable terminals
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: string
+                description: Error description
     '400':
       description: Invalid request body or credential error
       content:

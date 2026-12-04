@@ -16,6 +16,9 @@ import (
 type Credentials struct {
 	// Device is the device what the session is open.
 	Device string `json:"device"`
+	// DeviceName is the device's name when the terminal opened, taken from the device the
+	// request resolved, never from the request body. A kept terminal is listed with it.
+	DeviceName string `json:"-"`
 	// Username is the username in the device's OS.
 	Username string `json:"username"`
 	// Password is the password in the device's OS.
@@ -38,9 +41,9 @@ type Credentials struct {
 	// identity. Only that account, in that namespace, can resume the terminal, when Resumable is
 	// set.
 	TenantID string `json:"-"`
-	// Resumable asks the bridge to keep the terminal for five minutes after its socket drops, so
-	// the account that opened it can resume it. Without it, or through an API key, a dropped
-	// socket ends the shell.
+	// Resumable asks the bridge to keep the terminal for 24 hours after its socket drops, so the
+	// account that opened it can resume it, from any browser. Without it, or through an API key,
+	// a dropped socket ends the shell.
 	Resumable bool `json:"resumable"`
 }
 
