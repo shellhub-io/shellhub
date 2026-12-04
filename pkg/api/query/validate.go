@@ -3,6 +3,7 @@ package query
 import (
 	"math"
 	"strconv"
+	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 )
@@ -61,6 +62,7 @@ type FieldConstraints struct {
 	values       map[string]FieldSet
 	uuids        FieldSet
 	numbers      FieldSet
+	times        FieldSet
 }
 
 // NewFieldConstraints returns a FieldConstraints initialized with the given
@@ -141,6 +143,17 @@ func (c FieldConstraints) WithNumbers(names ...string) FieldConstraints {
 	return c
 }
 
+// WithTimes returns a copy of the constraints where each named field accepts only an RFC 3339
+// timestamp string at or after 0001-01-01T00:00:00Z under gt and lt. Declare it, or
+// [FieldConstraints.WithNumbers], for every field allowed under gt or lt: a field with neither
+// passes any value to the store, which answers a 500 for one its column cannot compare. A field
+// declared with both accepts no value.
+func (c FieldConstraints) WithTimes(names ...string) FieldConstraints {
+	c.times = NewFieldSet(names...)
+
+	return c
+}
+
 // AllowsValue reports whether value is comparable against the given field. It is true for a field
 // that declares no values, so a field carrying free text is unaffected.
 func (c FieldConstraints) AllowsValue(name, value string) bool {
@@ -177,8 +190,11 @@ func ValidateSorter(sorter *Sorter, allowed FieldSet) error {
 // evaluates, or if any property, at the top level or inside a group, references a (field, operator)
 // pair not in constraints, compares a field against a value it does not declare (see
 // [FieldConstraints.WithValues]), compares a number field under gt or lt against anything but a
-// finite number (see [FieldConstraints.WithNumbers]), carries a non-primitive Value, or exceeds the
-// configured size limits. Operator filters (and/or) are left to the store to parse.
+// finite number (see [FieldConstraints.WithNumbers]), compares a timestamp field under gt or lt
+// against anything but an RFC 3339 string at or after 0001-01-01T00:00:00Z (see
+// [FieldConstraints.WithTimes]), compares under bool a value that is not bool-convertible, carries
+// a non-primitive Value, or exceeds the configured size limits. Operator filters (and/or) are left
+// to the store to parse.
 //
 // The shape is invalid when the filter holds more than [MaxFilterItems] nodes, counting each group
 // and every node inside it, when a node has an unknown type or Params of the wrong shape, when a
@@ -267,6 +283,10 @@ func (c FieldConstraints) allowsProperty(prop *FilterProperty) bool {
 		return false
 	}
 
+	if (prop.Operator == "gt" || prop.Operator == "lt") && c.times.Allows(prop.Name) && !isTimestamp(prop.Value) {
+		return false
+	}
+
 	if prop.Operator != "eq" && prop.Operator != "ne" {
 		return true
 	}
@@ -318,6 +338,17 @@ func isFiniteNumber(v any) bool {
 	}
 
 	return !math.IsNaN(number) && !math.IsInf(number, 0)
+}
+
+func isTimestamp(v any) bool {
+	s, ok := v.(string)
+	if !ok {
+		return false
+	}
+
+	at, err := time.Parse(time.RFC3339, s)
+
+	return err == nil && at.UTC().Year() >= 1
 }
 
 func isBoolConvertible(v any) bool {

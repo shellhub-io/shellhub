@@ -551,6 +551,51 @@ func TestValidateFiltersRejectsANonNumberOnANumberField(t *testing.T) {
 	}
 }
 
+func TestValidateFiltersRejectsANonTimestampOnATimestampField(t *testing.T) {
+	allowed := NewFieldConstraints(map[string][]string{
+		"started_at": {"gt", "lt"},
+		"latitude":   {"gt", "lt"},
+		"version":    {"gt", "lt"},
+	}).WithNumbers("latitude").WithTimes("started_at")
+
+	property := func(name, operator string, value any) *Filters {
+		return &Filters{Data: []Filter{{
+			Type:   FilterTypeProperty,
+			Params: &FilterProperty{Name: name, Operator: operator, Value: value},
+		}}}
+	}
+
+	cases := []struct {
+		name    string
+		filters *Filters
+		wantErr error
+	}{
+		{"utc timestamp with gt", property("started_at", "gt", "2026-11-27T00:00:00Z"), nil},
+		{"offset timestamp with lt", property("started_at", "lt", "2026-11-27T09:30:00-03:00"), nil},
+		{"fractional seconds", property("started_at", "gt", "2026-11-27T00:00:00.123456Z"), nil},
+		{"year zero", property("started_at", "gt", "0000-06-01T00:00:00Z"), ErrFilterPropertyInvalid},
+		{"year zero offset into year one", property("started_at", "gt", "0000-12-31T23:00:00-01:00"), nil},
+		{"first instant of year one", property("started_at", "gt", "0001-01-01T00:00:00Z"), nil},
+		{"year one offset into year zero", property("started_at", "gt", "0001-01-01T00:30:00+01:00"), ErrFilterPropertyInvalid},
+		{"date without time", property("started_at", "gt", "2026-11-27"), ErrFilterPropertyInvalid},
+		{"word", property("started_at", "gt", "yesterday"), ErrFilterPropertyInvalid},
+		{"empty string", property("started_at", "lt", ""), ErrFilterPropertyInvalid},
+		{"number", property("started_at", "gt", 1795737600.0), ErrFilterPropertyInvalid},
+		{"numeric string", property("started_at", "gt", "1795737600"), ErrFilterPropertyInvalid},
+		{"bool", property("started_at", "lt", true), ErrFilterPropertyInvalid},
+		{"number field keeps taking numbers", property("latitude", "gt", 47.3), nil},
+		{"number field still refuses a timestamp", property("latitude", "gt", "2026-11-27T00:00:00Z"), ErrFilterPropertyInvalid},
+		{"field without a kind takes a word", property("version", "gt", "yesterday"), nil},
+		{"field without a kind takes a number", property("version", "lt", 3.0), nil},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.wantErr, ValidateFilters(tc.filters, allowed))
+		})
+	}
+}
+
 func groupedFilter(items int) []Filter {
 	inner := make(FilterGroup, items-1)
 	for i := range inner {
