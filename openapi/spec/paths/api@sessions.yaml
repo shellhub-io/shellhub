@@ -1,7 +1,24 @@
 get:
   operationId: getSessions
   summary: List sessions
-  description: List sessions.
+  description: |-
+    List sessions, newest started first.
+
+    **Filtering.** The `filter` parameter accepts these fields:
+
+    | Field | Operators | Value |
+    |-------|-----------|-------|
+    | `device_uid` | `eq`, `ne` | the device UID |
+    | `username` | `eq`, `ne` | the account the session logged in as on the device, such as `root` |
+    | `authenticated` | `bool` | a boolean: whether the device accepted the login |
+    | `recorded` | `bool` | a boolean: whether the screen was recorded |
+    | `closed` | `bool` | a boolean |
+    | `active` | `bool` | a boolean |
+    | `started_at` | `gt`, `lt` | an RFC 3339 timestamp at or after `0001-01-01T00:00:00Z`, such as `2026-11-27T00:00:00Z`; both bounds are exclusive |
+
+    Any other field, operator or value shape is a bad request. Join `started_at`
+    `gt` and `lt` with `and` to read the sessions inside a time window.
+    `X-Total-Count` counts only the sessions the filter matches.
   tags:
     - community
     - sessions

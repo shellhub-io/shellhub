@@ -84,9 +84,9 @@ func TestGetSessionList(t *testing.T) {
 					{
 						Type: query.FilterTypeProperty,
 						Params: &query.FilterProperty{
-							Name:     "username",
+							Name:     "ip_address",
 							Operator: "eq",
-							Value:    "johndoe",
+							Value:    "192.0.2.1",
 						},
 					},
 				}
