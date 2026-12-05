@@ -10,6 +10,7 @@ cloudapp
 Cyberduck
 defconfig
 deinstall
+diffie
 Dockerfile
 extractably
 FileZilla
@@ -28,6 +29,7 @@ keepalives
 LDFLAGS
 libxcrypt
 MAXMIND
+nistp
 MCP
 menuconfig
 multistream

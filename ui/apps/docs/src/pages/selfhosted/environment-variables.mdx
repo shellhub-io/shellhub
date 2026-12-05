@@ -68,6 +68,7 @@ install command or the agent, accepting that risk. See
 | `SHELLHUB_PROXY` | `false` | Accept the PROXY protocol from a Layer 4 balancer |
 | `SHELLHUB_PROXY_TRUSTED_IPS` | *(empty)* | Space-separated CIDRs of the proxies and balancers allowed to declare a client address. Required when `SHELLHUB_PROXY=true` |
 | `SHELLHUB_SSH_PROXY_TRUSTED_IPS` | *(empty)* | Space-separated CIDRs allowed to send a PROXY protocol header to the SSH port, besides loopback |
+| `SHELLHUB_SSH_LEGACY_ALGORITHMS` | `true` | Accept the older SSH algorithms: `diffie-hellman-group14-sha256`, `diffie-hellman-group14-sha1` and `ecdh-sha2-nistp521` key exchanges, `aes*-ctr` ciphers, MACs without encrypt-then-MAC, and `ssh-rsa` signatures with SHA-1. Set `false` to refuse clients that offer only these |
 | `SHELLHUB_PUBLIC_URL` | built from `SHELLHUB_DOMAIN` and `SHELLHUB_AUTO_SSL` | URL users reach ShellHub at, such as `https://shellhub.example.com`. An `http` or `https` origin with no path |
 | `SHELLHUB_TUNNEL_PING_INTERVAL` | *(empty)* | How often the server pings each device's tunnel, as a duration such as `15s`. Empty keeps each transport's default, 30s on v1 tunnels and 35s on v2 tunnels |
 
