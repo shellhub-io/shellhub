@@ -15,12 +15,17 @@ type Config struct {
 	// ConnectTimeout bounds the SSH handshake against the agent. Zero leaves it
 	// unbounded.
 	ConnectTimeout time.Duration
+
+	// DeviceKeyExchanges is the key exchange list, in order of preference, offered to the
+	// device. Nil offers the x/crypto defaults.
+	DeviceKeyExchanges []string
 }
 
 var sshconf = &Config{
 	AllowPublickeyAccessBelow060: false,
 	ConsoleURL:                   "http://localhost",
 	ConnectTimeout:               0,
+	DeviceKeyExchanges:           nil,
 }
 
 // Configure installs the package settings. It is called once from the SSH
