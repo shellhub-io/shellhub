@@ -709,7 +709,7 @@ func TestDeleteSSHIdentity(t *testing.T) {
 	}{
 		{
 			description: "deletes the caller's own identity",
-			req:         &requests.SSHIdentityDelete{SSHIdentityIDParam: requests.SSHIdentityIDParam{ID: idOwn}, TenantID: tenantID, UserID: userID, Manage: false},
+			req:         &requests.SSHIdentityDelete{ID: idOwn, TenantID: tenantID, UserID: userID, Manage: false},
 			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
 				storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityIDResolver, idOwn).
 					Return(&models.SSHIdentity{ID: idOwn, PrincipalID: userID, TenantID: tenantID}, nil).Once()
@@ -719,7 +719,7 @@ func TestDeleteSSHIdentity(t *testing.T) {
 		},
 		{
 			description: "forbids deleting another member's identity without manage",
-			req:         &requests.SSHIdentityDelete{SSHIdentityIDParam: requests.SSHIdentityIDParam{ID: idOther}, TenantID: tenantID, UserID: userID, Manage: false},
+			req:         &requests.SSHIdentityDelete{ID: idOther, TenantID: tenantID, UserID: userID, Manage: false},
 			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
 				storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityIDResolver, idOther).
 					Return(&models.SSHIdentity{ID: idOther, PrincipalID: "someone-else", TenantID: tenantID}, nil).Once()
@@ -728,7 +728,7 @@ func TestDeleteSSHIdentity(t *testing.T) {
 		},
 		{
 			description: "allows deleting another member's identity with manage",
-			req:         &requests.SSHIdentityDelete{SSHIdentityIDParam: requests.SSHIdentityIDParam{ID: idOther}, TenantID: tenantID, UserID: userID, Manage: true},
+			req:         &requests.SSHIdentityDelete{ID: idOther, TenantID: tenantID, UserID: userID, Manage: true},
 			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
 				storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityIDResolver, idOther).
 					Return(&models.SSHIdentity{ID: idOther, PrincipalID: "someone-else", TenantID: tenantID}, nil).Once()
@@ -738,7 +738,7 @@ func TestDeleteSSHIdentity(t *testing.T) {
 		},
 		{
 			description: "reports not found when a parallel request deletes the identity first",
-			req:         &requests.SSHIdentityDelete{SSHIdentityIDParam: requests.SSHIdentityIDParam{ID: idOwn}, TenantID: tenantID, UserID: userID, Manage: false},
+			req:         &requests.SSHIdentityDelete{ID: idOwn, TenantID: tenantID, UserID: userID, Manage: false},
 			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
 				storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityIDResolver, idOwn).
 					Return(&models.SSHIdentity{ID: idOwn, PrincipalID: userID, TenantID: tenantID}, nil).Once()
@@ -783,10 +783,10 @@ func TestRenameSSHIdentityReportsAnIdentityDeletedMidway(t *testing.T) {
 	service := NewService(storeMock, privateKey, publicKey, nil)
 
 	_, err := service.RenameSSHIdentity(ctx, &requests.SSHIdentityUpdate{
-		SSHIdentityIDParam: requests.SSHIdentityIDParam{ID: id},
-		TenantID:           tenantID,
-		UserID:             userID,
-		Name:               "laptop",
+		ID:       id,
+		TenantID: tenantID,
+		UserID:   userID,
+		Name:     "laptop",
 	})
 	require.Equal(t, NewErrSSHIdentityNotFound(id, store.ErrNoDocuments), err)
 }

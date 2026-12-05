@@ -135,10 +135,8 @@ func (s *Suite) TestPublicKeyCreate(t *testing.T) {
 			Data:        []byte("ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC..."),
 			Fingerprint: fingerprint,
 			TenantID:    tenantID,
-			PublicKeyFields: models.PublicKeyFields{
-				Name:   "key-with-a-gone-tag",
-				Filter: models.PublicKeyFilter{Taggable: models.Taggable{TagIDs: []string{tagID}}},
-			},
+			Name:        "key-with-a-gone-tag",
+			Filter:      models.PublicKeyFilter{Taggable: models.Taggable{TagIDs: []string{tagID}}},
 		})
 		require.Error(t, err)
 

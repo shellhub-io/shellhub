@@ -129,7 +129,9 @@ func TestService_RegisterUser(t *testing.T) {
 				storeMock.On("SystemGet", ctx).Return(localSignInOn(), nil).Twice()
 				storeMock.On("UserResolve", ctx, store.UserIDResolver, "invitee").
 					Return(&models.User{
-						ID: "invitee", Status: models.UserStatusConfirmed, UserData: models.UserData{Username: "alice"},
+						ID:          "invitee",
+						Status:      models.UserStatusConfirmed,
+						Username:    "alice",
 						Preferences: models.UserPreferences{AuthMethods: []models.UserAuthMethod{models.UserAuthMethodLocal}},
 					}, nil).Once()
 				storeMock.On("NamespaceGetPreferred", ctx, "invitee").
@@ -438,7 +440,9 @@ func TestService_RegisterUser_accountDefaults(t *testing.T) {
 					assert.Equal(t, &models.User{
 						ID:             tc.expectedID,
 						Origin:         models.UserOriginLocal,
-						UserData:       models.UserData{Name: "Alice", Email: tc.expectedEmail, Username: "alice"},
+						Name:           "Alice",
+						Email:          tc.expectedEmail,
+						Username:       "alice",
 						Password:       models.UserPassword{Plain: "secret123", Hash: "hashed-password"},
 						CreatedAt:      now,
 						MaxNamespaces:  1,

@@ -28,10 +28,9 @@ func TestConnectionLogAndCounterCarryTheNegotiatedAlgorithms(t *testing.T) {
 	_, _, _, err = gossh.NewClientConn(conn, lis.Addr().String(), &gossh.ClientConfig{ //nolint:exhaustruct // the client sets only what the negotiation reads
 		User:            "not-an-sshid",
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the negotiation, not the host
-		Config: gossh.Config{ //nolint:exhaustruct // the unset algorithm lists keep the x/crypto defaults
-			KeyExchanges: []string{gossh.KeyExchangeMLKEM768X25519},
-			Ciphers:      []string{gossh.CipherChaCha20Poly1305},
-		},
+		//nolint:exhaustruct // the unset algorithm lists keep the x/crypto defaults
+		KeyExchanges: []string{gossh.KeyExchangeMLKEM768X25519},
+		Ciphers:      []string{gossh.CipherChaCha20Poly1305},
 	})
 	require.Error(t, err)
 

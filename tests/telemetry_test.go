@@ -183,15 +183,13 @@ func buildTelemetryCollector(t *testing.T) string {
 	defer telemetryCollectorBuild.Unlock()
 
 	image, err := provider.BuildImage(t.Context(), &testcontainers.ContainerRequest{
-		FromDockerfile: testcontainers.FromDockerfile{
-			Repo:      "telemetry-collector",
-			Tag:       "test",
-			Context:   "cmd/telemetry-collector",
-			KeepImage: true,
-			BuildArgs: buildArgs,
-			BuildOptionsModifier: func(options *client.ImageBuildOptions) {
-				options.Labels = map[string]string{testrun.RunLabel: run.ID()}
-			},
+		Repo:      "telemetry-collector",
+		Tag:       "test",
+		Context:   "cmd/telemetry-collector",
+		KeepImage: true,
+		BuildArgs: buildArgs,
+		BuildOptionsModifier: func(options *client.ImageBuildOptions) {
+			options.Labels = map[string]string{testrun.RunLabel: run.ID()}
 		},
 	})
 	require.NoError(t, err)

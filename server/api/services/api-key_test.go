@@ -461,9 +461,11 @@ func TestListAPIKey(t *testing.T) {
 		{
 			description: "fails",
 			req: &requests.ListAPIKey{
-				TenantID:  "00000000-0000-4000-0000-000000000000",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Sorter:    query.Sorter{By: "expires_in", Order: query.OrderAsc},
+				TenantID: "00000000-0000-4000-0000-000000000000",
+				Page:     1,
+				PerPage:  10,
+				By:       "expires_in",
+				Order:    query.OrderAsc,
 			},
 			requiredMocks: func(ctx context.Context) {
 				queryOptionsMock.
@@ -488,9 +490,10 @@ func TestListAPIKey(t *testing.T) {
 		{
 			description: "sorts by creation date when the request names no field",
 			req: &requests.ListAPIKey{
-				TenantID:  "00000000-0000-4000-0000-000000000000",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Sorter:    query.Sorter{Order: query.OrderAsc},
+				TenantID: "00000000-0000-4000-0000-000000000000",
+				Page:     1,
+				PerPage:  10,
+				Order:    query.OrderAsc,
 			},
 			requiredMocks: func(ctx context.Context) {
 				queryOptionsMock.
@@ -515,9 +518,11 @@ func TestListAPIKey(t *testing.T) {
 		{
 			description: "lists a key stored as owner with the administrator role it authenticates with",
 			req: &requests.ListAPIKey{
-				TenantID:  "00000000-0000-4000-0000-000000000000",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Sorter:    query.Sorter{By: "expires_in", Order: query.OrderAsc},
+				TenantID: "00000000-0000-4000-0000-000000000000",
+				Page:     1,
+				PerPage:  10,
+				By:       "expires_in",
+				Order:    query.OrderAsc,
 			},
 			requiredMocks: func(ctx context.Context) {
 				queryOptionsMock.

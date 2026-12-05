@@ -177,7 +177,7 @@ func (e *enrollmentE2E) deviceAuthRequest(t *testing.T, key *rsa.PrivateKey, mac
 func (e *enrollmentE2E) requireVerifiedDeviceKey(t *testing.T, required bool) {
 	t.Helper()
 
-	req := &requests.NamespaceEdit{TenantParam: requests.TenantParam{Tenant: e.tenantID}}
+	req := &requests.NamespaceEdit{Tenant: e.tenantID}
 	req.Settings.RequireVerifiedDeviceKey = &required
 
 	namespace, err := e.svc.EditNamespace(context.Background(), scope.MustBounded(e.tenantID), req)
@@ -189,8 +189,9 @@ func (e *enrollmentE2E) tenantRegistrations(t *testing.T) []models.ProvisioningK
 	t.Helper()
 
 	events, _, err := e.svc.ListTenantRegistrations(context.Background(), &requests.ListTenantRegistrations{
-		TenantID:  e.tenantID,
-		Paginator: query.Paginator{Page: 1, PerPage: 100},
+		TenantID: e.tenantID,
+		Page:     1,
+		PerPage:  100,
 	})
 	require.NoError(t, err)
 
@@ -394,12 +395,13 @@ func TestListDevicesByKeyVerification(t *testing.T) {
 		t.Helper()
 
 		devices, count, err := e.svc.ListDevices(ctx, scope.MustBounded(e.tenantID), &requests.DeviceList{
-			TenantID:  e.tenantID,
-			Paginator: query.Paginator{Page: 1, PerPage: 100},
-			Filters: query.Filters{Data: []query.Filter{{
+			TenantID: e.tenantID,
+			Page:     1,
+			PerPage:  100,
+			Data: []query.Filter{{
 				Type:   query.FilterTypeProperty,
 				Params: &query.FilterProperty{Name: "key_verified", Operator: "bool", Value: verified},
-			}}},
+			}},
 		})
 		require.NoError(t, err)
 		require.Equal(t, int64(len(devices)), count)

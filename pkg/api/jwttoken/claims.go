@@ -94,12 +94,10 @@ func EncodeDeviceClaims(claims authorizer.DeviceClaims, issuer string, privateKe
 	jwtClaims := deviceClaims{
 		Kind:         kindDeviceClaims,
 		DeviceClaims: claims,
-		RegisteredClaims: jwt.RegisteredClaims{
-			ID:        uuid.Generate(),
-			Issuer:    issuer,
-			IssuedAt:  jwt.NewNumericDate(now),
-			NotBefore: jwt.NewNumericDate(now),
-		},
+		ID:           uuid.Generate(),
+		Issuer:       issuer,
+		IssuedAt:     jwt.NewNumericDate(now),
+		NotBefore:    jwt.NewNumericDate(now),
 	}
 
 	token, err := encodeClaims(jwtClaims, privateKey)
@@ -118,13 +116,11 @@ func EncodeEnrollmentDecisionClaims(claims EnrollmentDecisionClaims, ttl time.Du
 	jwtClaims := enrollmentDecisionClaims{
 		Kind:                     kindEnrollmentDecisionClaims,
 		EnrollmentDecisionClaims: claims,
-		RegisteredClaims: jwt.RegisteredClaims{
-			ID:        uuid.Generate(),
-			Issuer:    issuer,
-			IssuedAt:  jwt.NewNumericDate(now),
-			NotBefore: jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
-		},
+		ID:                       uuid.Generate(),
+		Issuer:                   issuer,
+		IssuedAt:                 jwt.NewNumericDate(now),
+		NotBefore:                jwt.NewNumericDate(now),
+		ExpiresAt:                jwt.NewNumericDate(now.Add(ttl)),
 	}
 
 	return encodeClaims(jwtClaims, privateKey)
