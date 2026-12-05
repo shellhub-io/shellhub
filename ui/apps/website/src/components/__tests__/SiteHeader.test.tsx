@@ -1,15 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import { SiteHeader } from "@/components/SiteHeader";
 
 function renderSiteHeader() {
-  return render(
-    <MemoryRouter>
-      <SiteHeader />
-    </MemoryRouter>,
-  );
+  return render(<SiteHeader />);
 }
 
 describe("SiteHeader", () => {
@@ -17,10 +12,10 @@ describe("SiteHeader", () => {
     renderSiteHeader();
     const nav = screen.getByTestId("desktop-nav");
     const solutions = within(nav).getByRole("button", {
-      name: /solutions/i,
+      name: /use cases/i,
     });
     const resources = within(nav).getByRole("button", {
-      name: /resources/i,
+      name: /product/i,
     });
 
     await userEvent.click(solutions);
@@ -35,7 +30,7 @@ describe("SiteHeader", () => {
     renderSiteHeader();
     const nav = screen.getByTestId("desktop-nav");
     const solutions = within(nav).getByRole("button", {
-      name: /solutions/i,
+      name: /use cases/i,
     });
 
     await userEvent.click(solutions);
@@ -64,19 +59,21 @@ describe("SiteHeader", () => {
 
     const mobileNav = screen.getByTestId("mobile-nav");
     const solutionsBtn = within(mobileNav).getByRole("button", {
-      name: /^solutions$/i,
+      name: /^use cases$/i,
     });
 
     expect(
-      within(mobileNav).queryByText("IoT & Embedded"),
+      within(mobileNav).queryByText("Reach your homelab"),
     ).not.toBeInTheDocument();
 
     await userEvent.click(solutionsBtn);
-    expect(within(mobileNav).getByText("IoT & Embedded")).toBeInTheDocument();
+    expect(
+      within(mobileNav).getByText("Reach your homelab"),
+    ).toBeInTheDocument();
 
     await userEvent.click(solutionsBtn);
     expect(
-      within(mobileNav).queryByText("IoT & Embedded"),
+      within(mobileNav).queryByText("Reach your homelab"),
     ).not.toBeInTheDocument();
   });
 });

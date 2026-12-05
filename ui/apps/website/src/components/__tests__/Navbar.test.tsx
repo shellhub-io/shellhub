@@ -1,16 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { routes } from "@/routes";
 
 function renderNavbar() {
-  return render(
-    <MemoryRouter>
-      <Navbar />
-    </MemoryRouter>,
-  );
+  return render(<Navbar />);
 }
 
 function nav() {
@@ -18,17 +13,14 @@ function nav() {
 }
 
 describe("Navbar", () => {
-  it.each(["Enterprise", "Pricing"])(
-    "renders %s as a top-level link",
-    (label) => {
-      renderNavbar();
-      expect(
-        within(nav()).getByRole("link", { name: label }),
-      ).toBeInTheDocument();
-    },
-  );
+  it.each(["Pricing", "Docs"])("renders %s as a top-level link", (label) => {
+    renderNavbar();
+    expect(
+      within(nav()).getByRole("link", { name: label }),
+    ).toBeInTheDocument();
+  });
 
-  it.each(["Product", "Solutions", "Resources"])(
+  it.each(["Product", "Use cases"])(
     "renders %s as a dropdown trigger",
     (label) => {
       renderNavbar();
@@ -41,21 +33,17 @@ describe("Navbar", () => {
   it.each([
     {
       dropdown: "Product",
-      items: ["Features", "How It Works", "Integrations", "Getting Started"],
+      items: ["Connect", "Control", "Record", "Automate"],
     },
     {
-      dropdown: "Solutions",
+      dropdown: "Use cases",
       items: [
-        "IoT & Embedded",
-        "Edge Computing",
-        "Container Management",
-        "Remote Support",
-        "DevOps & CI/CD",
+        "Connect device fleets",
+        "Reach services behind a device",
+        "Put a device's web interface on a URL",
+        "Connect AI agents to your fleet",
+        "Reach your homelab",
       ],
-    },
-    {
-      dropdown: "Resources",
-      items: ["Documentation", "GitHub", "Changelog", "Forum"],
     },
   ])("shows $dropdown items when open", async ({ dropdown, items }) => {
     renderNavbar();
@@ -73,7 +61,7 @@ describe("Navbar", () => {
     const routePaths = new Set(routes.map((r) => r.path));
     const hrefs = new Set<string>();
 
-    for (const dropdown of ["Product", "Solutions", "Resources"] as const) {
+    for (const dropdown of ["Product", "Use cases"] as const) {
       renderNavbar();
 
       await userEvent.click(
@@ -90,7 +78,7 @@ describe("Navbar", () => {
 
     const deadLinks = [...hrefs]
       .filter((href) => href.startsWith("/"))
-      .filter((href) => !routePaths.has(href));
+      .filter((href) => !routePaths.has(href.split("#")[0]));
 
     expect(deadLinks, `Dead nav links: ${deadLinks.join(", ")}`).toHaveLength(
       0,

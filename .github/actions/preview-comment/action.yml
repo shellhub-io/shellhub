@@ -1,0 +1,42 @@
+name: Preview comment
+description: >-
+  Link a pull request to its preview deployment in one bot comment that opens with marker. The
+  comment is edited on each later deploy, and posted only when the pull request has none. Does
+  nothing when url is empty, as on a fork, whose deploy step is skipped.
+
+inputs:
+  url:
+    description: The preview deployment's URL.
+    required: true
+  marker:
+    description: The words the comment opens with, which find it again on the next deploy.
+    required: true
+  note:
+    description: A paragraph under the link.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Post or update the preview comment
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      env:
+        PREVIEW_URL: ${{ inputs.url }}
+        PREVIEW_MARKER: ${{ inputs.marker }}
+        PREVIEW_NOTE: ${{ inputs.note }}
+      with:
+        script: |
+          const { PREVIEW_URL: url, PREVIEW_MARKER: marker, PREVIEW_NOTE: note } = process.env;
+          if (!url) return;
+
+          const { owner, repo } = context.repo;
+          const issue_number = context.issue.number;
+          const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+          const previous = comments.findLast((c) => c.user?.type === 'Bot' && c.body?.startsWith(marker));
+          const body = note ? `${marker} ${url}\n\n${note}` : `${marker} ${url}`;
+          if (previous) {
+            await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+          } else {
+            await github.rest.issues.createComment({ owner, repo, issue_number, body });
+          }

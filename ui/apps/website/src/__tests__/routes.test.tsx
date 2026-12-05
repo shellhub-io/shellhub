@@ -1,27 +1,22 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, cleanup, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { routes } from "@/routes";
 import App from "@/App";
 
 afterEach(cleanup);
 
 const pageHeadings = [
-  ["/", "All your devices. One gateway."],
+  ["/", "One gateway between your team and every device in the field"],
   ["/getting-started", "Get started with ShellHub"],
-  ["/enterprise", "Device management built for scale and control"],
-  ["/pricing", "Simple, transparent pricing"],
-  ["/features", "Everything you need to manage remote devices"],
-  ["/how-it-works", "From anywhere to any device"],
-  ["/integrations", "Works with your existing tools"],
-  ["/use-cases/iot-embedded", "IoT & Embedded Device Management"],
-  ["/use-cases/edge-computing", "Edge Computing Access"],
-  ["/use-cases/remote-support", "Remote Support & Troubleshooting"],
-  ["/use-cases/devops-ci-cd", "DevOps & CI/CD Automation"],
-  ["/use-cases/container-management", "SSH into Docker containers without docker exec"],
+  ["/enterprise", "ShellHub on infrastructure you decide."],
+  ["/pricing", "Start free. Pay per device as the fleet grows."],
+  ["/product", "An SSH gateway for devices you cannot reach directly."],
+  ["/use-cases", "Connect to devices behind networks you do not control."],
+  ["/demo", "Request a demo"],
+  ["/demo/watch", "ShellHub in 10 short videos"],
 ];
 
-describe("routes smoke", () => {
+describe("routes", () => {
   it("covers every declared route once", () => {
     const paths = routes.map((r) => r.path);
     expect(new Set(paths).size).toBe(paths.length);
@@ -29,12 +24,19 @@ describe("routes smoke", () => {
   });
 
   it.each(pageHeadings)("%s shows its page", (path, heading) => {
-    render(
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>,
-    );
+    render(<App path={path} />);
 
-    expect(screen.getByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: heading }),
+    ).toBeInTheDocument();
   });
+
+  it.each(routes.map((r) => [r.path, r] as const))(
+    "%s has a title and a description for its head",
+    (_path, route) => {
+      expect(route.title).not.toBe("");
+      expect(route.description.length).toBeGreaterThan(50);
+      expect(route.description.length).toBeLessThanOrEqual(160);
+    },
+  );
 });

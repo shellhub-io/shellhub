@@ -12,7 +12,8 @@ import CommandPalette from "../components/CommandPalette.astro";
 import UnreleasedBanner from "../components/UnreleasedBanner.astro";
 import SeoHead from "../components/SeoHead.astro";
 import AiTools from "../components/AiTools.astro";
-import { isIndexable, normalizePath, pageGraph, pageTitle } from "../lib/seo";
+import { normalizePath } from "@shellhub/agents/paths";
+import { isIndexable, pageGraph, pageTitle } from "../lib/seo";
 
 interface Page {
   title: string;

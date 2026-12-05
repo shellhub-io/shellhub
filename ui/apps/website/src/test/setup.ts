@@ -1,8 +1,19 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 
 afterEach(cleanup);
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 class IntersectionObserverShim {
   observe() {}

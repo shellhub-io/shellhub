@@ -1,68 +1,27 @@
-import {
-  appendFileSync,
-  existsSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
-import type { IncomingMessage, ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
+import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 import type { SidebarSection } from "@/data/sidebar";
-import {
-  absoluteUrl,
-  isIndexable,
-  isStableChannel,
-  markdownPath,
-  normalizePath,
-  pageOfMarkdown,
-} from "../seo";
+import { absoluteUrl, isIndexable, isStableChannel } from "../seo";
 import { withFaqSchema } from "./faq";
 import { llmsFullTxt, llmsTxt } from "./llms";
-import { renderPage, type RenderedPage } from "./markdown";
+import { renderPage } from "@shellhub/agents/markdown";
+import {
+  markdownMiddleware,
+  writeMarkdownCopies,
+  type MarkdownSite,
+} from "@shellhub/agents/build";
 
 const NOINDEX_HEADERS = `
 /*
   x-robots-tag: noindex
 `;
 
-const builtFile = (root: string, path: string): string | undefined => {
-  const file = join(root, path === "/" ? "index.html" : `${path}.html`);
-  return existsSync(file) ? file : undefined;
+const docs: MarkdownSite = {
+  accept: isIndexable,
+  render: (html, path) => renderPage(html, absoluteUrl(path)),
 };
-
-type ListeningAddress = () => AddressInfo | string | null | undefined;
-
-const respondWithMarkdown = async (
-  address: ListeningAddress,
-  req: IncomingMessage,
-  res: ServerResponse,
-  next: () => void,
-) => {
-  const path = pageOfMarkdown(new URL(req.url ?? "/", "http://dev").pathname);
-  const listening = address();
-  if (!path || !isIndexable(path) || !listening || typeof listening === "string") {
-    next();
-    return;
-  }
-
-  const page = await fetch(`http://127.0.0.1:${listening.port}${path}`);
-  const rendered = page.ok ? renderPage(await page.text(), absoluteUrl(path)) : undefined;
-  if (!rendered) {
-    next();
-    return;
-  }
-
-  res.setHeader("content-type", "text/markdown; charset=utf-8");
-  res.end(rendered.markdown);
-};
-
-const serveMarkdown =
-  (address: ListeningAddress) =>
-  (req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void) => {
-    respondWithMarkdown(address, req, res, next).catch(next);
-  };
 
 /**
  * The Astro integration that makes the built site readable by agents. After the build it writes a
@@ -84,27 +43,17 @@ export function agents({
     name: "@shellhub/docs:agents",
     hooks: {
       "astro:server:setup": ({ server }) => {
-        server.middlewares.use(serveMarkdown(() => server.httpServer?.address()));
+        server.middlewares.use(
+          markdownMiddleware(docs, () => server.httpServer?.address()),
+        );
       },
       "astro:build:done": ({ dir, pages, logger }) => {
         const root = fileURLToPath(dir);
-        const rendered = new Map<string, RenderedPage>();
-
-        for (const { pathname } of pages) {
-          const path = normalizePath(`/${pathname}`);
-          const file = builtFile(root, path);
-          if (!isIndexable(path) || !file) continue;
-
-          const html = readFileSync(file, "utf-8");
-          const withSchema = withFaqSchema(html, path);
-          if (withSchema !== html) writeFileSync(file, withSchema);
-
-          const page = renderPage(html, absoluteUrl(path));
-          if (!page) continue;
-
-          writeFileSync(join(root, markdownPath(path)), page.markdown);
-          rendered.set(path, page);
-        }
+        const rendered = writeMarkdownCopies(
+          { ...docs, before: withFaqSchema },
+          root,
+          pages.map((p) => p.pathname),
+        );
 
         writeFileSync(join(root, "llms.txt"), llmsTxt(sections, rendered));
         writeFileSync(

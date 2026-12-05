@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { cn } from "@shellhub/design-system/cn";
 import { Dropdown } from "@shellhub/design-system/primitives";
 import {
   ArrowTopRightOnSquareIcon,
   ChevronDownIcon,
 } from "@heroicons/react/24/outline";
+import { useCurrentPath } from "@/components/CurrentPath";
+import { NavAnchor } from "@/components/NavAnchor";
+import { isExternal } from "@/links";
 import { navEntries, type DropdownItem } from "./navData";
 
 interface DropdownGroupProps {
   label: string;
   items: DropdownItem[];
+  overview?: DropdownItem;
 }
 
 function ItemLink({
@@ -41,34 +44,32 @@ function ItemLink({
     </>
   );
 
-  return item.href.startsWith("/") ? (
-    <Link to={item.href} className={classes} onClick={onClick}>
+  return (
+    <NavAnchor href={item.href} className={classes} onClick={onClick}>
       {content}
-    </Link>
-  ) : (
-    <a
-      href={item.href}
-      className={classes}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={onClick}
-    >
-      {content}
-      <ArrowTopRightOnSquareIcon className="ml-auto size-4 text-text-muted group-hover:text-text-primary" />
-    </a>
+      {isExternal(item.href) && (
+        <ArrowTopRightOnSquareIcon className="ml-auto size-4 text-text-muted group-hover:text-text-primary" />
+      )}
+    </NavAnchor>
   );
 }
 
-function DesktopDropdown({ label, items }: DropdownGroupProps) {
+function DesktopDropdown({ label, items, overview }: DropdownGroupProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <Dropdown mode="content" placement="bottom-start" open={open} onOpenChange={setOpen}>
+    <Dropdown
+      mode="content"
+      portal
+      placement="bottom-start"
+      open={open}
+      onOpenChange={setOpen}
+    >
       <Dropdown.Trigger>
         <button
           type="button"
           className={cn(
-            "flex items-center gap-1 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors",
+            "flex items-center gap-1 rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition-colors hover:text-text-primary",
             open ? "bg-hover-strong text-text-primary" : "text-text-secondary",
           )}
         >
@@ -80,14 +81,23 @@ function DesktopDropdown({ label, items }: DropdownGroupProps) {
         </button>
       </Dropdown.Trigger>
 
-      <Dropdown.Panel className="w-80 p-1.5">
-        {items.map((item) => (
-          <ItemLink
-            key={item.label}
-            item={item}
-            onClick={() => setOpen(false)}
-          />
-        ))}
+      <Dropdown.Panel className="flex overflow-hidden bg-background/70 p-0 shadow-2xl backdrop-blur-md">
+        <div className={cn("p-1.5", items.length > 4 ? "w-[40rem]" : "w-80")}>
+          {overview && (
+            <div className="mb-1 border-b border-white/10 pb-1">
+              <ItemLink item={overview} onClick={() => setOpen(false)} />
+            </div>
+          )}
+          <div className={cn(items.length > 4 && "grid grid-cols-2 gap-x-1")}>
+            {items.map((item) => (
+              <ItemLink
+                key={item.label}
+                item={item}
+                onClick={() => setOpen(false)}
+              />
+            ))}
+          </div>
+        </div>
       </Dropdown.Panel>
     </Dropdown>
   );
@@ -95,11 +105,12 @@ function DesktopDropdown({ label, items }: DropdownGroupProps) {
 
 /**
  * A collapsible group inside the mobile menu. onNavigate is called after a child link is taken,
- * which is how the sheet closes — the router does not unmount it on a same-page navigation.
+ * which is how the sheet closes when the link is an anchor on the same page and nothing reloads.
  */
 export function MobileDropdown({
   label,
   items,
+  overview,
   onNavigate,
 }: DropdownGroupProps & { onNavigate?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -121,6 +132,13 @@ export function MobileDropdown({
 
       {open && (
         <div className="mb-1 ml-2 mt-1 space-y-0.5 border-l border-border pl-2">
+          {overview && (
+            <ItemLink
+              item={overview}
+              className="px-3 py-2"
+              onClick={onNavigate}
+            />
+          )}
           {items.map((item) => (
             <ItemLink
               key={item.label}
@@ -136,10 +154,13 @@ export function MobileDropdown({
 }
 
 /**
- * The desktop navigation. Hidden below the lg breakpoint, where SiteHeader shows the mobile
- * menu instead; both render from the same navEntries, so a link is added in one place.
+ * Navbar is the desktop navigation. A plain link whose href is the current path is marked as the
+ * current page; a dropdown is never marked, so on /product and /use-cases nothing is. Hidden below
+ * the lg breakpoint, where SiteHeader shows the mobile menu instead; both render from the same
+ * navEntries, so a link is added in one place.
  */
 export function Navbar() {
+  const current = useCurrentPath();
   return (
     <nav
       data-testid="desktop-nav"
@@ -147,18 +168,25 @@ export function Navbar() {
     >
       {navEntries.map((entry) =>
         entry.kind === "link" ? (
-          <Link
+          <NavAnchor
             key={entry.label}
-            to={entry.href}
-            className="rounded-lg px-3 py-1.5 text-[13px] font-medium text-text-secondary transition-colors hover:text-text-primary"
+            href={entry.href}
+            aria-current={current === entry.href ? "page" : undefined}
+            className={cn(
+              "rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition-colors hover:text-text-primary",
+              current === entry.href
+                ? "bg-hover-strong text-text-primary"
+                : "text-text-secondary",
+            )}
           >
             {entry.label}
-          </Link>
+          </NavAnchor>
         ) : (
           <DesktopDropdown
             key={entry.label}
             label={entry.label}
             items={entry.items}
+            overview={entry.overview}
           />
         ),
       )}

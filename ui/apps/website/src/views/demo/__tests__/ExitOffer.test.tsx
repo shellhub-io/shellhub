@@ -1,0 +1,119 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ExitOffer } from "../ExitOffer";
+
+function leaveThroughTop() {
+  fireEvent.mouseLeave(document.documentElement, { clientY: -1 });
+}
+
+afterEach(() => {
+  window.localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+describe("ExitOffer", () => {
+  it("offers the recorded demo when the pointer leaves through the top", () => {
+    render(<ExitOffer />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    leaveThroughTop();
+
+    expect(
+      screen.getByRole("dialog", { name: "Not ready for a call?" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Watch the demo" }),
+    ).toHaveAttribute("href", "/demo/watch?from=demo-exit");
+  });
+
+  it("stays shut when the pointer leaves through a side or the bottom", () => {
+    render(<ExitOffer />);
+
+    fireEvent.mouseLeave(document.documentElement, { clientY: 300 });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("offers it once per browser", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<ExitOffer />);
+    leaveThroughTop();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    unmount();
+
+    render(<ExitOffer />);
+    leaveThroughTop();
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("offers it once even when the browser refuses storage", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    render(<ExitOffer />);
+    leaveThroughTop();
+    expect(
+      screen.getByRole("dialog", { name: "Not ready for a call?" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    leaveThroughTop();
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps Tab inside the offer and gives focus back on closing", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Send</button>
+        <ExitOffer />
+      </>,
+    );
+    screen.getByRole("button", { name: "Send" }).focus();
+    leaveThroughTop();
+    const dialog = screen.getByRole("dialog", {
+      name: "Not ready for a call?",
+    });
+
+    for (let i = 0; i < 4; i++) {
+      await user.tab();
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    }
+    await user.keyboard("{Escape}");
+
+    expect(screen.getByRole("button", { name: "Send" })).toHaveFocus();
+  });
+
+  it("brings Tab back into the offer once focus has left it", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <a href="/pricing">Pricing</a>
+        <ExitOffer />
+      </>,
+    );
+    leaveThroughTop();
+    const dialog = screen.getByRole("dialog", {
+      name: "Not ready for a call?",
+    });
+    (document.activeElement as HTMLElement).blur();
+
+    await user.tab();
+
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it("never opens while disabled", () => {
+    render(<ExitOffer disabled />);
+
+    leaveThroughTop();
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

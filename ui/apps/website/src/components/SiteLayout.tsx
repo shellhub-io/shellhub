@@ -1,46 +1,39 @@
-import { Link } from "react-router-dom";
 import { cn } from "@shellhub/design-system/cn";
 import { SiteHeader } from "@/components/SiteHeader";
 import { docsUrl, websiteUrl } from "@/links";
 import { Footer } from "@shellhub/design-system/components";
-
-function RouterLink({
-  href,
-  className,
-  children,
-}: {
-  href: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link to={href} className={className}>
-      {children}
-    </Link>
-  );
-}
+import { footerColumns, footerTagline } from "@/components/navData";
 
 /**
  * Page shell for every marketing route — full-height background, base type, and overflow-x
  * clipped so a decorative element that overhangs the viewport cannot scroll the page sideways.
+ * className styles the shell and mainClassName the main element around children, so a page that
+ * makes the shell a flex column can make main grow to fill it.
  */
 export function SiteLayout({
   children,
   className,
+  mainClassName,
 }: {
   children: React.ReactNode;
   className?: string;
+  mainClassName?: string;
 }) {
   return (
     <div
       className={cn(
-        "min-h-screen overflow-x-hidden bg-background font-sans text-text-primary antialiased",
+        "min-h-screen overflow-x-clip bg-background font-sans text-text-primary antialiased",
         className,
       )}
     >
       <SiteHeader />
-      {children}
-      <Footer linkComponent={RouterLink} websiteUrl={websiteUrl} docsUrl={docsUrl} />
+      <main className={mainClassName}>{children}</main>
+      <Footer
+        websiteUrl={websiteUrl}
+        docsUrl={docsUrl}
+        columns={footerColumns}
+        tagline={footerTagline}
+      />
     </div>
   );
 }

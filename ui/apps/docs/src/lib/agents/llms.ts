@@ -1,6 +1,7 @@
 import { flattenItems, type SidebarSection } from "@/data/sidebar";
-import { SITE, markdownPath, normalizePath } from "../seo";
-import type { RenderedPage } from "./markdown";
+import { markdownPath, normalizePath } from "@shellhub/agents/paths";
+import { SITE } from "../seo";
+import type { RenderedPage } from "@shellhub/agents/markdown";
 
 const SUMMARY = `# ShellHub
 
