@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/pem"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -157,4 +158,32 @@ func TestProxyHeaderFromTrustedPeerSetsClientAddress(t *testing.T) {
 	dialWithForgedHeader(t, lis.Addr().String(), ip)
 
 	assert.Equal(t, forgedClient, <-client)
+}
+
+func TestTheServerSendsItsVersionBeforeTheClientSpeaks(t *testing.T) {
+	peers := map[string]func(*testing.T) net.IP{
+		"trusted loopback peer": func(*testing.T) net.IP { return net.IPv4(127, 0, 0, 1) },
+		"untrusted peer":        nonLoopbackIPv4,
+	}
+
+	for name, peer := range peers {
+		t.Run(name, func(t *testing.T) {
+			ip := peer(t)
+
+			srv := newTestServer(t, nil)
+			lis := listenOn(t, ip)
+			go func() { _ = srv.sshd.Serve(newProxyListener(lis, srv.proxy)) }()
+
+			conn, err := new(net.Dialer).DialContext(t.Context(), "tcp", lis.Addr().String())
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = conn.Close() })
+
+			require.NoError(t, conn.SetReadDeadline(clock.New().Now().Add(2*time.Second)))
+
+			version := make([]byte, len("SSH-2.0-"))
+			_, err = io.ReadFull(conn, version)
+			require.NoError(t, err)
+			assert.Equal(t, "SSH-2.0-", string(version))
+		})
+	}
 }
