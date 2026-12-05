@@ -23,4 +23,7 @@ const MessageMinSize = 20
 type Message struct {
 	Kind messageKind `json:"kind"`
 	Data any         `json:"data"`
+	// Algorithm is the SSH signature algorithm a signature request asks the browser to sign with,
+	// such as rsa-sha2-512. Other messages leave it empty.
+	Algorithm string `json:"algorithm,omitempty"`
 }

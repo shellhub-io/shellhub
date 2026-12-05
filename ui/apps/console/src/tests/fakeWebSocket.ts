@@ -69,10 +69,16 @@ export class FakeWebSocket {
 }
 
 /**
- * Delivers a protocol message to the socket, as the server sends one.
+ * Delivers a protocol message to the socket, as the server sends one, with any extra fields
+ * the message carries, such as a signature request's algorithm.
  */
-export function receive(ws: FakeWebSocket, kind: number, data: string) {
-  ws.onmessage?.({ data: JSON.stringify({ kind, data }) });
+export function receive(
+  ws: FakeWebSocket,
+  kind: number,
+  data: string,
+  fields: Record<string, unknown> = {},
+) {
+  ws.onmessage?.({ data: JSON.stringify({ kind, data, ...fields }) });
 }
 
 /**
