@@ -309,11 +309,36 @@ func newProxyPolicy(trusted []string) (proxyproto.ConnPolicyFunc, error) {
 	return proxyproto.PolicyFromRanges(append([]string{"127.0.0.0/8", "::1/128"}, trusted...), proxyproto.USE, proxyproto.REJECT)
 }
 
-func newProxyListener(lis net.Listener, policy proxyproto.ConnPolicyFunc) *proxyproto.Listener {
-	return &proxyproto.Listener{ //nolint:exhaustruct
+func newProxyListener(lis net.Listener, policy proxyproto.ConnPolicyFunc) net.Listener {
+	return bannerFirstListener{&proxyproto.Listener{ //nolint:exhaustruct
 		Listener:   lis,
 		ConnPolicy: policy,
+	}}
+}
+
+type bannerFirstListener struct {
+	*proxyproto.Listener
+}
+
+func (l bannerFirstListener) Accept() (net.Conn, error) {
+	conn, err := l.Listener.Accept()
+	if err != nil {
+		return nil, err
 	}
+
+	if proxied, ok := conn.(*proxyproto.Conn); ok {
+		return bannerFirstConn{proxied}, nil
+	}
+
+	return conn, nil
+}
+
+type bannerFirstConn struct {
+	*proxyproto.Conn
+}
+
+func (c bannerFirstConn) Write(b []byte) (int, error) {
+	return c.Raw().Write(b)
 }
 
 func logRejectedProxyHeader(conn net.Conn, err error) {

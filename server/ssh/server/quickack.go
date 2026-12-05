@@ -6,7 +6,6 @@ import (
 	"syscall"
 
 	gliderssh "github.com/gliderlabs/ssh"
-	"github.com/pires/go-proxyproto"
 	"github.com/shellhub-io/shellhub/server/ssh/session"
 )
 
@@ -16,7 +15,7 @@ type quickAcks struct {
 }
 
 func newQuickAcks(conn net.Conn) *quickAcks {
-	if proxied, ok := conn.(*proxyproto.Conn); ok {
+	if proxied, ok := conn.(interface{ Raw() net.Conn }); ok {
 		conn = proxied.Raw()
 	}
 
