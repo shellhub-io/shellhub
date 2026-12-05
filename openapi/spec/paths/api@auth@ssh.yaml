@@ -17,9 +17,9 @@ post:
             fingerprint:
               $ref: ../components/schemas/publickKeyFingerprint.yaml
             data:
-              description: Public key's data in PEM format.
+              description: The statement the device signer signs, a JSON object with the user and the device.
               type: string
-              format: byte
+              maxLength: 2048
           required:
             - fingerprint
             - data
