@@ -39,10 +39,11 @@ need a different one.
 $ make keygen
 ```
 
-This creates three secrets — the API key pair and the SSH host key — which are mounted as Docker
-secrets.
+This creates four secrets, which are mounted as Docker secrets: the API key pair and two SSH host
+keys, RSA in `ssh_private_key` and Ed25519 in `ssh_ed25519_key`. New clients use the Ed25519 key,
+and clients that already know the RSA key keep using it.
 
-**Back these up.** Regenerating the SSH host key changes the server's host key, and every SSH
+**Back these up.** Regenerating an SSH host key changes the server's host key, and every SSH
 client that has connected before will refuse to connect until its known-hosts entry is cleared.
 
 ## 3. Configure

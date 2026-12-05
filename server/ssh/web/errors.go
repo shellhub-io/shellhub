@@ -45,9 +45,9 @@ var (
 	// ErrBridgeCredentialsNotFound is returned when the SSH bridge finds no parked credentials
 	// for the connection, which means the handoff expired or was already consumed.
 	ErrBridgeCredentialsNotFound = errors.New("failed to find the credentials")
-	// ErrBridgeReadHostKey is returned when the SSH server's host key cannot be read, leaving
-	// the bridge nothing to pin its loopback connection to.
-	ErrBridgeReadHostKey = errors.New("failed to read the SSH server's host key")
+	// ErrBridgeNoHostKey is returned when the bridge is given no host key of the SSH server,
+	// leaving it nothing to pin its loopback connection to.
+	ErrBridgeNoHostKey = errors.New("no host key of the SSH server to pin")
 	// ErrBridgeDecryptPassword is returned, joined with the cause, when the parked credentials
 	// hold a password the server cannot decrypt, so the bridge ends before it tries to log in
 	// to the device.

@@ -268,7 +268,7 @@ func (s *Signer) Sign(rand io.Reader, data []byte) (*ssh.Signature, error) {
 
 const gatewayAddress = "localhost:2222"
 
-func newSession(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, dim Dimensions, info Info, hostKey ssh.PublicKey, open *terminals) error {
+func newSession(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, dim Dimensions, info Info, hostKey ssh.HostKeyCallback, open *terminals) error {
 	logger := log.WithFields(log.Fields{
 		"user":   creds.Username,
 		"device": creds.Device,
@@ -289,7 +289,7 @@ func newSession(ctx context.Context, service services.Service, handoff *webhando
 	return serveSession(conn, connection, dim, logger, open, creds.owner())
 }
 
-func dialDevice(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, info Info, hostKey ssh.PublicKey, gateway string, logger *log.Entry) (*ssh.Client, error) {
+func dialDevice(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, info Info, hostKey ssh.HostKeyCallback, gateway string, logger *log.Entry) (*ssh.Client, error) {
 	uuid := uuid.Generate()
 
 	user := fmt.Sprintf("%s@%s", creds.Username, uuid)
@@ -323,7 +323,7 @@ func dialDevice(ctx context.Context, service services.Service, handoff *webhando
 	sshConn, chans, reqs, err := ssh.NewClientConn(raw, gateway, &ssh.ClientConfig{ //nolint:exhaustruct
 		User:            user,
 		Auth:            auth,
-		HostKeyCallback: ssh.FixedHostKey(hostKey),
+		HostKeyCallback: hostKey,
 		BannerCallback:  bannerCallback(),
 	})
 	if err != nil {

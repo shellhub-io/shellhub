@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/clock"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/hostkeys"
 	"github.com/shellhub-io/shellhub/server/ssh/session"
 	"github.com/sirupsen/logrus"
 	"github.com/sirupsen/logrus/hooks/test"
@@ -40,7 +41,7 @@ func nonLoopbackIPv4(t *testing.T) net.IP {
 	return nil
 }
 
-func newTestServer(t *testing.T, trusted []string) *Server {
+func writeEd25519HostKey(t *testing.T) string {
 	t.Helper()
 
 	_, key, err := ed25519.GenerateKey(rand.Reader)
@@ -52,7 +53,22 @@ func newTestServer(t *testing.T, trusted []string) *Server {
 	path := filepath.Join(t.TempDir(), "ssh.key")
 	require.NoError(t, os.WriteFile(path, pem.EncodeToMemory(block), 0o600))
 
-	srv, err := NewServer(nil, nil, nil, session.NewRegistry(), &Options{HostKeyFile: path, ProxyTrustedIPs: trusted}) //nolint:exhaustruct // the listener needs only a host key and its trusted ranges
+	return path
+}
+
+func loadHostKeys(t *testing.T, paths ...string) []gossh.Signer {
+	t.Helper()
+
+	signers, err := hostkeys.Load(paths)
+	require.NoError(t, err)
+
+	return signers
+}
+
+func newTestServer(t *testing.T, trusted []string) *Server {
+	t.Helper()
+
+	srv, err := NewServer(nil, nil, nil, session.NewRegistry(), &Options{HostKeys: loadHostKeys(t, writeEd25519HostKey(t)), ProxyTrustedIPs: trusted})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = srv.Close() })
 
