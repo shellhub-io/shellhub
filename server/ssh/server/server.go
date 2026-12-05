@@ -13,6 +13,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	"github.com/shellhub-io/shellhub/server/api/services"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/algorithms"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/banner"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/handshake"
@@ -69,6 +70,9 @@ type Options struct {
 	// ProxyTrustedIPs lists the CIDRs, besides loopback, whose PROXY protocol header the
 	// listener reads the client address from. A header from any other peer closes the connection.
 	ProxyTrustedIPs []string
+	// Algorithms is the policy for the algorithms the server accepts from clients and offers to
+	// devices.
+	Algorithms algorithms.Policy
 }
 
 func (o *Options) clock() clock.Clock {
@@ -187,9 +191,9 @@ var (
 
 type algorithmsCtxKey struct{}
 
-func newServerConfigCallback(meter *handshake.Meter) func(ctx gliderssh.Context) *gossh.ServerConfig {
+func newServerConfigCallback(meter *handshake.Meter, policy algorithms.Policy) func(ctx gliderssh.Context) *gossh.ServerConfig {
 	return func(ctx gliderssh.Context) *gossh.ServerConfig {
-		return &gossh.ServerConfig{ //nolint:exhaustruct
+		config := &gossh.ServerConfig{
 			NoClientAuth: true,
 			VerifiedPublicKeyCallback: func(_ gossh.ConnMetadata, key gossh.PublicKey, _ *gossh.Permissions, signatureAlgorithm string) (*gossh.Permissions, error) {
 				err := auth.PublicKeyVerified(ctx, key, signatureAlgorithm)
@@ -233,13 +237,18 @@ func newServerConfigCallback(meter *handshake.Meter) func(ctx gliderssh.Context)
 				}
 			},
 		}
+
+		policy.Apply(config)
+
+		return config
 	}
 }
 
 // NewServer builds the SSH server, wiring the connection handlers to dialer, the session
 // bookkeeping to service, and the web terminal's credential handoff to handoff. It returns an
-// error when opts.ProxyTrustedIPs holds a malformed IP or CIDR range, and [hostkeys.ErrNoHostKey]
-// when opts.HostKeys is empty.
+// error when opts.ProxyTrustedIPs holds a malformed IP or CIDR range, [hostkeys.ErrNoHostKey]
+// when opts.HostKeys is empty, and [algorithms.ErrRSASigner] for an RSA host key that cannot
+// sign with rsa-sha2.
 func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *session.Registry, opts *Options) (*Server, error) {
 	meter := handshake.NewMeter()
 
@@ -247,6 +256,7 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 		AllowPublickeyAccessBelow060: opts.AllowPublickeyAccessBelow060,
 		ConsoleURL:                   opts.ConsoleURL,
 		ConnectTimeout:               opts.ConnectTimeout,
+		DeviceKeyExchanges:           opts.Algorithms.DeviceKeyExchanges(),
 	})
 
 	proxyPolicy, err := newProxyPolicy(opts.ProxyTrustedIPs)
@@ -277,7 +287,7 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 			return wrapped
 		},
 		ConnectionFailedCallback: logRejectedProxyHeader,
-		ServerConfigCallback:     newServerConfigCallback(server.meter),
+		ServerConfigCallback:     newServerConfigCallback(server.meter, opts.Algorithms),
 		BannerHandler:            newBannerHandler(dialer, service, handoff, sessions, opts.Edition, opts.clock(), server.meter),
 		PasswordHandler:          auth.PasswordHandler,
 		PublicKeyHandler:         auth.PublicKeyOffer,
@@ -300,7 +310,12 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 	}
 
 	for _, signer := range opts.HostKeys {
-		server.sshd.AddHostKey(signer)
+		presented, err := opts.Algorithms.HostKey(signer)
+		if err != nil {
+			return nil, err
+		}
+
+		server.sshd.AddHostKey(presented)
 	}
 
 	return server, nil

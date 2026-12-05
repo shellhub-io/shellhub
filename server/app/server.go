@@ -36,6 +36,7 @@ import (
 	pgoptions "github.com/shellhub-io/shellhub/server/api/store/pg/options"
 	"github.com/shellhub-io/shellhub/server/gateway"
 	sshhttp "github.com/shellhub-io/shellhub/server/ssh/http"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/algorithms"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/hostkeys"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
@@ -209,6 +210,7 @@ type sshEnv struct {
 	RequireAcceptedTunnel        bool               `env:"SHELLHUB_REQUIRE_ACCEPTED_TUNNEL,default=false"`
 	TunnelPingInterval           tunnelPingInterval `env:"SHELLHUB_TUNNEL_PING_INTERVAL"`
 	ProxyTrustedIPs              string             `env:"SHELLHUB_SSH_PROXY_TRUSTED_IPS"`
+	LegacyAlgorithms             bool               `env:"SHELLHUB_SSH_LEGACY_ALGORITHMS,default=true"`
 }
 
 func (e *sshEnv) hostKeyFiles() []string {
@@ -515,6 +517,7 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 		Edition:                      s.env.Edition,
 		Clock:                        s.clock,
 		ProxyTrustedIPs:              strings.Fields(env.ProxyTrustedIPs),
+		Algorithms:                   algorithms.Policy{Legacy: env.LegacyAlgorithms},
 	})
 	if err != nil {
 		return err
