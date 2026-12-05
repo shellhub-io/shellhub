@@ -83,7 +83,7 @@ func (s *Suite) TestAccessPolicyAllDevicesRoundTrip(t *testing.T) {
 	assert.True(t, stored.Filter.All)
 	assert.Empty(t, stored.Filter.Tags)
 
-	policy.Filter = models.AccessPolicyFilter{Taggable: models.Taggable{TagIDs: []string{production}}}
+	policy.Filter = models.AccessPolicyFilter{TagIDs: []string{production}}
 	require.NoError(t, st.AccessPolicyUpdate(ctx, policy))
 
 	stored, err = st.AccessPolicyResolve(ctx, sc, store.AccessPolicyIDResolver, id)

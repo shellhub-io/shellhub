@@ -62,17 +62,15 @@ func startOpenSSHClient(t *testing.T, compose *environment.DockerCompose, client
 	server := compose.Service(environment.ServiceServer).GetContainerID()
 
 	c, err := testcontainers.GenericContainer(t.Context(), testcontainers.GenericContainerRequest{
-		ContainerRequest: testcontainers.ContainerRequest{
-			Image:  client.image,
-			Labels: run.Labels(),
-			Cmd:    []string{"sh", "-c", client.install + " && echo ready && exec sleep infinity"},
-			HostConfigModifier: func(hc *container.HostConfig) {
-				hc.NetworkMode = container.NetworkMode("container:" + server)
-			},
-			WaitingFor: wait.ForLog("ready").WithStartupTimeout(5 * time.Minute),
+		Image:  client.image,
+		Labels: run.Labels(),
+		Cmd:    []string{"sh", "-c", client.install + " && echo ready && exec sleep infinity"},
+		HostConfigModifier: func(hc *container.HostConfig) {
+			hc.NetworkMode = container.NetworkMode("container:" + server)
 		},
-		Started: true,
-		Logger:  log.New(io.Discard, "", log.LstdFlags),
+		WaitingFor: wait.ForLog("ready").WithStartupTimeout(5 * time.Minute),
+		Started:    true,
+		Logger:     log.New(io.Discard, "", log.LstdFlags),
 	})
 	require.NoError(t, err)
 

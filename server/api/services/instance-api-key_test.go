@@ -135,7 +135,7 @@ func TestCreateInstanceAPIKey(t *testing.T) {
 			requiredMocks: func(ctx context.Context) {
 				storeMock.
 					On("UserResolve", ctx, store.UserIDResolver, "user-1").
-					Return(&models.User{ID: "user-1", UserData: models.UserData{Username: ""}, Admin: true}, nil).
+					Return(&models.User{ID: "user-1", Username: "", Admin: true}, nil).
 					Once()
 
 				uuid.Fix(t, "cdfd3cb0-c44e-4e54-b931-6d57713ad159")
@@ -318,8 +318,10 @@ func TestListInstanceAPIKeys(t *testing.T) {
 		Once()
 
 	apiKeys, count, err := s.ListInstanceAPIKeys(ctx, &requests.ListInstanceAPIKey{
-		Paginator: query.Paginator{Page: 1, PerPage: 10},
-		Sorter:    query.Sorter{By: "created_at", Order: query.OrderAsc},
+		Page:    1,
+		PerPage: 10,
+		By:      "created_at",
+		Order:   query.OrderAsc,
 	})
 
 	require.NoError(t, err)

@@ -37,7 +37,9 @@ func (e *invitationE2E) user(t *testing.T, name string) string {
 	id, err := e.st.UserCreate(context.Background(), &models.User{
 		Origin:   models.UserOriginLocal,
 		Status:   models.UserStatusConfirmed,
-		UserData: models.UserData{Name: name, Email: name + "@example.com", Username: name},
+		Name:     name,
+		Email:    name + "@example.com",
+		Username: name,
 		Password: models.UserPassword{Hash: "hash"},
 	})
 	require.NoError(t, err)

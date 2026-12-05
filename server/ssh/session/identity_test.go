@@ -30,21 +30,19 @@ func newIdentitySession(service services.Service, legacy bool) *Session {
 	tgt, _ := target.NewTarget("user@namespace.device")
 
 	return &Session{
-		UID:      "test-uid",
-		service:  service,
-		sessions: NewRegistry(),
-		clock:    clock.NewFixed(identityNow),
-		Data: Data{
-			Target:       tgt,
-			IPAddress:    "127.0.0.1",
-			SSHID:        "user@namespace.device",
-			ApprovalCode: "WXYZ2K7Q",
-			Device:       &models.Device{UID: "device-uid", Name: "device", TenantID: "tenant-id"},
-			Namespace: &models.Namespace{
-				Name:     "namespace",
-				TenantID: "tenant-id",
-				Settings: &models.NamespaceSettings{Legacy: legacy},
-			},
+		UID:          "test-uid",
+		service:      service,
+		sessions:     NewRegistry(),
+		clock:        clock.NewFixed(identityNow),
+		Target:       tgt,
+		IPAddress:    "127.0.0.1",
+		SSHID:        "user@namespace.device",
+		ApprovalCode: "WXYZ2K7Q",
+		Device:       &models.Device{UID: "device-uid", Name: "device", TenantID: "tenant-id"},
+		Namespace: &models.Namespace{
+			Name:     "namespace",
+			TenantID: "tenant-id",
+			Settings: &models.NamespaceSettings{Legacy: legacy},
 		},
 		once:   new(sync.Once),
 		seats:  newSeats(),

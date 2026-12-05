@@ -42,7 +42,7 @@ func TestGetPublicKeys(t *testing.T) {
 			caller:      identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner},
 			requiredMocks: func() {
 				mock.
-					On("ListPublicKeys", gomock.Anything, &requests.ListPublicKeys{Paginator: query.Paginator{Page: 1, PerPage: 10}, TenantID: "00000000-0000-4000-0000-000000000000"}).
+					On("ListPublicKeys", gomock.Anything, &requests.ListPublicKeys{Page: 1, PerPage: 10, TenantID: "00000000-0000-4000-0000-000000000000"}).
 					Return([]models.PublicKey{}, int64(1), nil).
 					Once()
 			},
