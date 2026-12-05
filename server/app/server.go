@@ -471,7 +471,7 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 
 	handoff := webhandoff.NewStore()
 
-	config := &web.Config{HostKeyFile: env.HostKeyFile, Issuer: s.publicURL}
+	config := &web.Config{HostKeyFile: env.HostKeyFile}
 	if err := web.NewSSHServerBridge(s.router, s.authn, service, handoff, config); err != nil {
 		return err
 	}
