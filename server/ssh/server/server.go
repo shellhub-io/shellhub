@@ -254,6 +254,10 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 		return nil, errors.Join(errors.New("invalid ssh proxy trusted ips"), err)
 	}
 
+	if len(opts.HostKeys) == 0 {
+		return nil, hostkeys.ErrNoHostKey
+	}
+
 	server := &Server{ //nolint:exhaustruct
 		opts:   opts,
 		dialer: dialer,
@@ -268,6 +272,7 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 			wrapped := &finishingConn{Conn: conn, ctx: ctx, acks: newQuickAcks(conn)}
 
 			session.StoreConn(ctx, wrapped)
+			startHostKeysAdvert(ctx)
 
 			return wrapped
 		},
@@ -277,13 +282,14 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 		PasswordHandler:          auth.PasswordHandler,
 		PublicKeyHandler:         auth.PublicKeyOffer,
 		ChannelHandlers: map[string]gliderssh.ChannelHandler{
-			channels.SessionChannel:     recoverChannel(channels.SessionChannel, channels.DefaultSessionHandler()),
-			channels.DirectTCPIPChannel: recoverChannel(channels.DirectTCPIPChannel, channels.DefaultDirectTCPIPHandler),
+			channels.SessionChannel:     advertiseHostKeys(opts.HostKeys, recoverChannel(channels.SessionChannel, channels.DefaultSessionHandler())),
+			channels.DirectTCPIPChannel: advertiseHostKeys(opts.HostKeys, recoverChannel(channels.DirectTCPIPChannel, channels.DefaultDirectTCPIPHandler)),
 		},
 		RequestHandlers: map[string]gliderssh.RequestHandler{
 			"session-uid@shellhub.io": func(ctx gliderssh.Context, _ *gliderssh.Server, _ *gossh.Request) (bool, []byte) {
 				return true, []byte(ctx.SessionID())
 			},
+			hostkeys.ProveRequest: proveHostKeys(opts.HostKeys),
 		},
 		LocalPortForwardingCallback: func(_ gliderssh.Context, _ string, _ uint32) bool {
 			return true
@@ -291,10 +297,6 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 		ReversePortForwardingCallback: func(_ gliderssh.Context, _ string, _ uint32) bool {
 			return false
 		},
-	}
-
-	if len(opts.HostKeys) == 0 {
-		return nil, hostkeys.ErrNoHostKey
 	}
 
 	for _, signer := range opts.HostKeys {
