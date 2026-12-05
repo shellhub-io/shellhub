@@ -104,7 +104,7 @@ func (s *Session) clientConfig() (*gossh.ClientConfig, error) {
 	}
 
 	return &gossh.ClientConfig{
-		Config:          gossh.Config{KeyExchanges: sshconf.DeviceKeyExchanges},
+		KeyExchanges:    sshconf.DeviceKeyExchanges,
 		User:            s.Target.Username,
 		HostKeyCallback: deviceHostKey(hostKey),
 		Timeout:         sshconf.ConnectTimeout,

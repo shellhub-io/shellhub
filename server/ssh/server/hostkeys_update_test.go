@@ -115,7 +115,7 @@ func (refusedNewChannel) ChannelType() string { return channels.SessionChannel }
 func (refusedNewChannel) ExtraData() []byte { return nil }
 
 func newValuesContext() *valuesContext {
-	return &valuesContext{stubContext: stubContext{Context: context.Background()}, values: map[any]any{}}
+	return &valuesContext{Context: context.Background(), values: map[any]any{}}
 }
 
 func adverts(reqs <-chan *gossh.Request, wait time.Duration) int {

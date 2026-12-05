@@ -136,11 +136,9 @@ func TestSetup(t *testing.T) {
 					Origin:    models.UserOriginLocal,
 					Status:    models.UserStatusConfirmed,
 					CreatedAt: now,
-					UserData: models.UserData{
-						Name:     "userteste",
-						Email:    "teste@google.com",
-						Username: "userteste",
-					},
+					Name:      "userteste",
+					Email:     "teste@google.com",
+					Username:  "userteste",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -185,11 +183,9 @@ func TestSetup(t *testing.T) {
 					Origin:    models.UserOriginLocal,
 					Status:    models.UserStatusConfirmed,
 					CreatedAt: now,
-					UserData: models.UserData{
-						Name:     "userteste",
-						Email:    "teste@google.com",
-						Username: "userteste",
-					},
+					Name:      "userteste",
+					Email:     "teste@google.com",
+					Username:  "userteste",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -230,11 +226,9 @@ func TestSetup(t *testing.T) {
 					Origin:    models.UserOriginLocal,
 					Status:    models.UserStatusConfirmed,
 					CreatedAt: now,
-					UserData: models.UserData{
-						Name:     "userteste",
-						Email:    "teste@google.com",
-						Username: "userteste",
-					},
+					Name:      "userteste",
+					Email:     "teste@google.com",
+					Username:  "userteste",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -266,11 +260,9 @@ func TestSetup(t *testing.T) {
 					Origin:    models.UserOriginLocal,
 					Status:    models.UserStatusConfirmed,
 					CreatedAt: now,
-					UserData: models.UserData{
-						Name:     "userteste",
-						Email:    "teste@google.com",
-						Username: "userteste",
-					},
+					Name:      "userteste",
+					Email:     "teste@google.com",
+					Username:  "userteste",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -326,11 +318,9 @@ func TestSetup(t *testing.T) {
 					Origin:    models.UserOriginLocal,
 					Status:    models.UserStatusConfirmed,
 					CreatedAt: now,
-					UserData: models.UserData{
-						Name:     "userteste",
-						Email:    "teste@google.com",
-						Username: "userteste",
-					},
+					Name:      "userteste",
+					Email:     "teste@google.com",
+					Username:  "userteste",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -395,11 +385,9 @@ func TestSetup(t *testing.T) {
 					Origin:    models.UserOriginLocal,
 					Status:    models.UserStatusConfirmed,
 					CreatedAt: now,
-					UserData: models.UserData{
-						Name:     "userteste",
-						Email:    "teste@google.com",
-						Username: "userteste",
-					},
+					Name:      "userteste",
+					Email:     "teste@google.com",
+					Username:  "userteste",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -429,15 +417,13 @@ func TestSetup(t *testing.T) {
 				storeMock.On("SystemSet", ctx, finalSystem).Return(nil).Once()
 
 				createdUser := &models.User{
-					ID:        "000000000000000000000000",
-					Origin:    models.UserOriginLocal,
-					Status:    models.UserStatusConfirmed,
-					CreatedAt: now,
-					UserData: models.UserData{
-						Name:     "userteste",
-						Email:    "teste@google.com",
-						Username: "userteste",
-					},
+					ID:            "000000000000000000000000",
+					Origin:        models.UserOriginLocal,
+					Status:        models.UserStatusConfirmed,
+					CreatedAt:     now,
+					Name:          "userteste",
+					Email:         "teste@google.com",
+					Username:      "userteste",
 					MaxNamespaces: -1,
 					Preferences: models.UserPreferences{
 						AuthMethods: []models.UserAuthMethod{models.UserAuthMethodLocal},

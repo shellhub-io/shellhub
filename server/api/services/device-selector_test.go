@@ -72,7 +72,7 @@ func TestDeviceTagLinkFollowsTheRulesSelectingByTheTag(t *testing.T) {
 		{
 			description: "an operator does not move a tag a public key selects by",
 			role:        authorizer.RoleOperator,
-			publicKeys:  []models.PublicKey{{PublicKeyFields: models.PublicKeyFields{Name: "deploy", Filter: models.PublicKeyFilter{Taggable: byTag}}}},
+			publicKeys:  []models.PublicKey{{Name: "deploy", Filter: models.PublicKeyFilter{Taggable: byTag}}},
 		},
 		{
 			description: "an operator does not move a tag a registered rule selects by",
@@ -83,7 +83,7 @@ func TestDeviceTagLinkFollowsTheRulesSelectingByTheTag(t *testing.T) {
 			description: "an administrator moves a tag every rule it may edit selects by",
 			role:        authorizer.RoleAdministrator,
 			policies:    []models.AccessPolicy{{Name: "production", Filter: models.AccessPolicyFilter{Taggable: byTag}}},
-			publicKeys:  []models.PublicKey{{PublicKeyFields: models.PublicKeyFields{Name: "deploy", Filter: models.PublicKeyFilter{Taggable: byTag}}}},
+			publicKeys:  []models.PublicKey{{Name: "deploy", Filter: models.PublicKeyFilter{Taggable: byTag}}},
 			extra:       []DeviceSelector{{Name: `firewall rule "rule1"`, TagIDs: []string{selectorTagID}}},
 			linked:      true,
 		},
@@ -137,7 +137,7 @@ func TestDeviceTagLinkFollowsTheRulesSelectingByTheTag(t *testing.T) {
 }
 
 func TestDeviceRenameFollowsTheRulesSelectingByName(t *testing.T) {
-	webKey := models.PublicKey{PublicKeyFields: models.PublicKeyFields{Name: "web", Filter: models.PublicKeyFilter{Hostname: "web-.*"}}}
+	webKey := models.PublicKey{Name: "web", Filter: models.PublicKeyFilter{Hostname: "web-.*"}}
 
 	cases := []struct {
 		description string

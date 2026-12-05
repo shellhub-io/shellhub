@@ -52,8 +52,10 @@ func TestListDevices(t *testing.T) {
 			req: &requests.DeviceList{
 				TenantID:     "00000000-0000-4000-0000-000000000000",
 				DeviceStatus: models.DeviceStatusAccepted,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "created_at", Order: "asc"},
+				Page:         1,
+				PerPage:      10,
+				By:           "created_at",
+				Order:        "asc",
 				Filters:      query.Filters{},
 			},
 			requiredMocks: func(ctx context.Context) {
@@ -98,8 +100,10 @@ func TestListDevices(t *testing.T) {
 			req: &requests.DeviceList{
 				TenantID:     "00000000-0000-4000-0000-000000000000",
 				DeviceStatus: models.DeviceStatusAccepted,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "created_at", Order: "asc"},
+				Page:         1,
+				PerPage:      10,
+				By:           "created_at",
+				Order:        "asc",
 				Filters:      query.Filters{},
 			},
 			requiredMocks: func(ctx context.Context) {
@@ -143,8 +147,10 @@ func TestListDevices(t *testing.T) {
 			sc:          scope.NewUnbounded("admin"),
 			req: &requests.DeviceList{
 				DeviceStatus: models.DeviceStatusAccepted,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "created_at", Order: "asc"},
+				Page:         1,
+				PerPage:      10,
+				By:           "created_at",
+				Order:        "asc",
 				Filters:      query.Filters{},
 			},
 			requiredMocks: func(ctx context.Context) {
@@ -204,8 +210,10 @@ func TestListDevices_namespaceFromRequestContext(t *testing.T) {
 	req := &requests.DeviceList{
 		TenantID:     tenantID,
 		DeviceStatus: models.DeviceStatusAccepted,
-		Paginator:    query.Paginator{Page: 1, PerPage: 10},
-		Sorter:       query.Sorter{By: "created_at", Order: "asc"},
+		Page:         1,
+		PerPage:      10,
+		By:           "created_at",
+		Order:        "asc",
 		Filters:      query.Filters{},
 	}
 
@@ -311,8 +319,10 @@ func TestListDevices_status_removed(t *testing.T) {
 			req: &requests.DeviceList{
 				TenantID:     "00000000-0000-4000-0000-000000000000",
 				DeviceStatus: models.DeviceStatusRemoved,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "created_at", Order: "asc"},
+				Page:         1,
+				PerPage:      10,
+				By:           "created_at",
+				Order:        "asc",
 				Filters:      query.Filters{},
 			},
 			requiredMocks: func(ctx context.Context) {
@@ -353,8 +363,10 @@ func TestListDevices_status_removed(t *testing.T) {
 			req: &requests.DeviceList{
 				TenantID:     "00000000-0000-4000-0000-000000000000",
 				DeviceStatus: models.DeviceStatusRemoved,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "created_at", Order: "asc"},
+				Page:         1,
+				PerPage:      10,
+				By:           "created_at",
+				Order:        "asc",
 				Filters:      query.Filters{},
 			},
 			requiredMocks: func(ctx context.Context) {
@@ -435,8 +447,10 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 			req: &requests.DeviceList{
 				TenantID:     "00000000-0000-4000-0000-000000000000",
 				DeviceStatus: models.DeviceStatusAccepted,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "created_at", Order: "asc"},
+				Page:         1,
+				PerPage:      10,
+				By:           "created_at",
+				Order:        "asc",
 				Filters:      query.Filters{},
 			},
 			requiredMocks: func(ctx context.Context) {
@@ -478,8 +492,10 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 			req: &requests.DeviceList{
 				TenantID:     "00000000-0000-4000-0000-000000000000",
 				DeviceStatus: models.DeviceStatusAccepted,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "created_at", Order: "asc"},
+				Page:         1,
+				PerPage:      10,
+				By:           "created_at",
+				Order:        "asc",
 				Filters:      query.Filters{},
 			},
 			requiredMocks: func(ctx context.Context) {
@@ -525,8 +541,10 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 			req: &requests.DeviceList{
 				TenantID:     "00000000-0000-4000-0000-000000000000",
 				DeviceStatus: models.DeviceStatusAccepted,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "created_at", Order: "asc"},
+				Page:         1,
+				PerPage:      10,
+				By:           "created_at",
+				Order:        "asc",
 				Filters:      query.Filters{},
 			},
 			requiredMocks: func(ctx context.Context) {
@@ -572,8 +590,10 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 			req: &requests.DeviceList{
 				TenantID:     "00000000-0000-4000-0000-000000000000",
 				DeviceStatus: models.DeviceStatusAccepted,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "created_at", Order: "asc"},
+				Page:         1,
+				PerPage:      10,
+				By:           "created_at",
+				Order:        "asc",
 				Filters:      query.Filters{},
 			},
 			requiredMocks: func(ctx context.Context) {
@@ -619,8 +639,10 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 			req: &requests.DeviceList{
 				TenantID:     "00000000-0000-4000-0000-000000000000",
 				DeviceStatus: models.DeviceStatusAccepted,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "created_at", Order: "asc"},
+				Page:         1,
+				PerPage:      10,
+				By:           "created_at",
+				Order:        "asc",
 				Filters:      query.Filters{},
 			},
 			requiredMocks: func(ctx context.Context) {
@@ -2849,10 +2871,10 @@ func TestSetDeviceCustomField(t *testing.T) {
 		{
 			description: "fails when device cannot be resolved",
 			req: &requests.DeviceSetCustomField{
-				TenantID:    "00000000-0000-0000-0000-000000000000",
-				DeviceParam: requests.DeviceParam{UID: "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"},
-				Key:         "env",
-				Value:       "prod",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				Key:      "env",
+				Value:    "prod",
 			},
 			requiredMocks: func(ctx context.Context) {
 				storeMock.
@@ -2865,10 +2887,10 @@ func TestSetDeviceCustomField(t *testing.T) {
 		{
 			description: "returns ctx's error when ctx passes its deadline during the resolve",
 			req: &requests.DeviceSetCustomField{
-				TenantID:    "00000000-0000-0000-0000-000000000000",
-				DeviceParam: requests.DeviceParam{UID: "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"},
-				Key:         "env",
-				Value:       "prod",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				Key:      "env",
+				Value:    "prod",
 			},
 			requiredMocks: func(ctx context.Context) {
 				storeMock.
@@ -2881,10 +2903,10 @@ func TestSetDeviceCustomField(t *testing.T) {
 		{
 			description: "returns ctx's error when ctx is cancelled during the resolve",
 			req: &requests.DeviceSetCustomField{
-				TenantID:    "00000000-0000-0000-0000-000000000000",
-				DeviceParam: requests.DeviceParam{UID: "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"},
-				Key:         "env",
-				Value:       "prod",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				Key:      "env",
+				Value:    "prod",
 			},
 			requiredMocks: func(ctx context.Context) {
 				storeMock.
@@ -2897,10 +2919,10 @@ func TestSetDeviceCustomField(t *testing.T) {
 		{
 			description: "fails when adding a new key exceeds the per-device limit",
 			req: &requests.DeviceSetCustomField{
-				TenantID:    "00000000-0000-0000-0000-000000000000",
-				DeviceParam: requests.DeviceParam{UID: "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"},
-				Key:         "new",
-				Value:       "v",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				Key:      "new",
+				Value:    "v",
 			},
 			requiredMocks: func(ctx context.Context) {
 				full := make(map[string]string, maxCustomFieldsPerDevice)
@@ -2921,10 +2943,10 @@ func TestSetDeviceCustomField(t *testing.T) {
 		{
 			description: "fails when the store returns an error",
 			req: &requests.DeviceSetCustomField{
-				TenantID:    "00000000-0000-0000-0000-000000000000",
-				DeviceParam: requests.DeviceParam{UID: "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"},
-				Key:         "env",
-				Value:       "prod",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				Key:      "env",
+				Value:    "prod",
 			},
 			requiredMocks: func(ctx context.Context) {
 				device := &models.Device{
@@ -2945,10 +2967,10 @@ func TestSetDeviceCustomField(t *testing.T) {
 		{
 			description: "succeeds when adding a new key under the limit",
 			req: &requests.DeviceSetCustomField{
-				TenantID:    "00000000-0000-0000-0000-000000000000",
-				DeviceParam: requests.DeviceParam{UID: "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"},
-				Key:         "env",
-				Value:       "prod",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				Key:      "env",
+				Value:    "prod",
 			},
 			requiredMocks: func(ctx context.Context) {
 				device := &models.Device{
@@ -2969,10 +2991,10 @@ func TestSetDeviceCustomField(t *testing.T) {
 		{
 			description: "succeeds when updating an existing key at the limit",
 			req: &requests.DeviceSetCustomField{
-				TenantID:    "00000000-0000-0000-0000-000000000000",
-				DeviceParam: requests.DeviceParam{UID: "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"},
-				Key:         "a",
-				Value:       "updated",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				Key:      "a",
+				Value:    "updated",
 			},
 			requiredMocks: func(ctx context.Context) {
 				full := make(map[string]string, maxCustomFieldsPerDevice)
@@ -3028,9 +3050,9 @@ func TestDeleteDeviceCustomField(t *testing.T) {
 		{
 			description: "fails when the namespace holds no such device",
 			req: &requests.DeviceDeleteCustomField{
-				TenantID:    "00000000-0000-0000-0000-000000000000",
-				DeviceParam: requests.DeviceParam{UID: "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"},
-				Key:         "env",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				Key:      "env",
 			},
 			requiredMocks: func(ctx context.Context) {
 				storeMock.
@@ -3043,9 +3065,9 @@ func TestDeleteDeviceCustomField(t *testing.T) {
 		{
 			description: "fails when the store returns an error",
 			req: &requests.DeviceDeleteCustomField{
-				TenantID:    "00000000-0000-0000-0000-000000000000",
-				DeviceParam: requests.DeviceParam{UID: "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"},
-				Key:         "env",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				Key:      "env",
 			},
 			requiredMocks: func(ctx context.Context) {
 				storeMock.
@@ -3058,9 +3080,9 @@ func TestDeleteDeviceCustomField(t *testing.T) {
 		{
 			description: "succeeds when deleting an existing key",
 			req: &requests.DeviceDeleteCustomField{
-				TenantID:    "00000000-0000-0000-0000-000000000000",
-				DeviceParam: requests.DeviceParam{UID: "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"},
-				Key:         "env",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				Key:      "env",
 			},
 			requiredMocks: func(ctx context.Context) {
 				storeMock.

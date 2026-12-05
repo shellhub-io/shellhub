@@ -152,9 +152,7 @@ func DeviceToModel(entity *Device) *models.Device {
 		LastEnrollmentAttemptAt: entity.LastEnrollmentAttemptAt,
 		KeyVerifiedAt:           entity.KeyVerifiedAt,
 
-		Taggable: models.Taggable{
-			Tags: []models.Tag{},
-		},
+		Tags: []models.Tag{},
 		Position: &models.DevicePosition{
 			Longitude: entity.Longitude,
 			Latitude:  entity.Latitude,

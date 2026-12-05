@@ -17,7 +17,7 @@ import (
 // package. Neither catches a mismatch alone: one asserts what is sent, the other
 // what is read.
 func TestWebChallengeCarriesTheCodeInTheQuestion(t *testing.T) {
-	web := &session.Session{Data: session.Data{Web: true, ApprovalCode: "WXYZ2K7Q"}} //nolint:exhaustruct // only the fields the challenge reads
+	web := &session.Session{Web: true, ApprovalCode: "WXYZ2K7Q"} //nolint:exhaustruct // only the fields the challenge reads
 
 	assert.Equal(t, "WXYZ2K7Q", question(web), "the bridge reads the question, so the code travels there")
 	assert.Empty(t, instruction(web, models.SSHApprovalReauth), "a program has no use for prose written for a person")
@@ -27,7 +27,7 @@ func TestWebChallengeCarriesTheCodeInTheQuestion(t *testing.T) {
 // branch: a terminal gets a label to type under and the text explaining where
 // the code comes from.
 func TestTerminalChallengeAsksAPersonForTheCode(t *testing.T) {
-	terminal := &session.Session{Data: session.Data{Web: false, ApprovalCode: "WXYZ2K7Q"}} //nolint:exhaustruct // only the fields the challenge reads
+	terminal := &session.Session{Web: false, ApprovalCode: "WXYZ2K7Q"} //nolint:exhaustruct // only the fields the challenge reads
 
 	assert.Equal(t, "Confirmation code: ", question(terminal))
 	assert.Contains(t, instruction(terminal, models.SSHApprovalIdentity), "WXYZ2K7Q",

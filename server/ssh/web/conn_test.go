@@ -49,7 +49,7 @@ func TestConnReadMessage_input(t *testing.T) {
 		{
 			description: "fail when data read is not a JSON object",
 			requiredMocks: func() {
-				socket.On("Read", mock.AnythingOfType("[]uint8")).Return(512, nil).Once()
+				socket.On("Read", mock.AnythingOfType("[]uint8")).Return(8, nil).Once()
 			},
 			expect: Expected{
 				message: &Message{Data: new(json.RawMessage)},
@@ -174,7 +174,7 @@ func TestConnReadMessage_resize(t *testing.T) {
 		{
 			description: "fail when data read is not a JSON object",
 			requiredMocks: func() {
-				socket.On("Read", mock.AnythingOfType("[]uint8")).Return(512, nil).Once()
+				socket.On("Read", mock.AnythingOfType("[]uint8")).Return(8, nil).Once()
 			},
 			expect: Expected{
 				message: &Message{Data: new(json.RawMessage)},

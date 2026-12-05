@@ -27,12 +27,10 @@ func TestUserFromModel(t *testing.T) {
 				CreatedAt:      now,
 				LastLogin:      now.Add(-time.Hour),
 				EmailMarketing: true,
-				UserData: models.UserData{
-					Name:          "John Doe",
-					Username:      "johndoe",
-					Email:         "john@example.com",
-					RecoveryEmail: "recovery@example.com",
-				},
+				Name:           "John Doe",
+				Username:       "johndoe",
+				Email:          "john@example.com",
+				RecoveryEmail:  "recovery@example.com",
 				Password: models.UserPassword{
 					Hash: "hashed-password-123",
 				},
@@ -161,12 +159,10 @@ func TestUserToModel(t *testing.T) {
 				LastLogin:      now.Add(-time.Hour),
 				EmailMarketing: true,
 				Admin:          true,
-				UserData: models.UserData{
-					Name:          "John Doe",
-					Username:      "johndoe",
-					Email:         "john@example.com",
-					RecoveryEmail: "recovery@example.com",
-				},
+				Name:           "John Doe",
+				Username:       "johndoe",
+				Email:          "john@example.com",
+				RecoveryEmail:  "recovery@example.com",
 				Password: models.UserPassword{
 					Hash: "hashed-password-123",
 				},

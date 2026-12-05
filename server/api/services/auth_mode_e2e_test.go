@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
@@ -221,9 +220,10 @@ func TestProvisioningKeysInLegacyNamespace(t *testing.T) { //nolint:tparallel //
 		require.NoError(t, err)
 
 		events, count, err := e.svc.ListProvisioningKeyEvents(ctx, &requests.ListProvisioningKeyEvents{
-			TenantID:  e.tenantID,
-			ID:        legacy.ID,
-			Paginator: query.Paginator{Page: 1, PerPage: 10},
+			TenantID: e.tenantID,
+			ID:       legacy.ID,
+			Page:     1,
+			PerPage:  10,
 		})
 		require.NoError(t, err)
 		require.Equal(t, int64(1), count)

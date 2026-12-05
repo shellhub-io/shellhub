@@ -84,12 +84,10 @@ func TestUserCreate(t *testing.T) {
 					Once()
 
 				user := &models.User{
-					Origin: models.UserOriginLocal,
-					UserData: models.UserData{
-						Name:     "john_doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					Origin:   models.UserOriginLocal,
+					Name:     "john_doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -122,12 +120,10 @@ func TestUserCreate(t *testing.T) {
 					Once()
 
 				user := &models.User{
-					Origin: models.UserOriginLocal,
-					UserData: models.UserData{
-						Name:     "john_doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					Origin:   models.UserOriginLocal,
+					Name:     "john_doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -160,12 +156,10 @@ func TestUserCreate(t *testing.T) {
 					Once()
 
 				user := &models.User{
-					Origin: models.UserOriginLocal,
-					UserData: models.UserData{
-						Name:     "john_doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					Origin:   models.UserOriginLocal,
+					Name:     "john_doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -200,12 +194,10 @@ func TestUserCreate(t *testing.T) {
 					Once()
 
 				user := &models.User{
-					Origin: models.UserOriginLocal,
-					UserData: models.UserData{
-						Name:     "john_doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					Origin:   models.UserOriginLocal,
+					Name:     "john_doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -240,12 +232,10 @@ func TestUserCreate(t *testing.T) {
 					Once()
 
 				user := &models.User{
-					Origin: models.UserOriginLocal,
-					UserData: models.UserData{
-						Name:     "john_doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					Origin:   models.UserOriginLocal,
+					Name:     "john_doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -280,12 +270,10 @@ func TestUserCreate(t *testing.T) {
 					Once()
 
 				user := &models.User{
-					Origin: models.UserOriginLocal,
-					UserData: models.UserData{
-						Name:     "john_doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					Origin:   models.UserOriginLocal,
+					Name:     "john_doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -304,12 +292,10 @@ func TestUserCreate(t *testing.T) {
 				mock.On("SystemSet", ctx, &models.System{Setup: true}).Return(nil).Once()
 			},
 			expected: Expected{&models.User{
-				Origin: models.UserOriginLocal,
-				UserData: models.UserData{
-					Name:     "john_doe",
-					Email:    "john.doe@test.com",
-					Username: "john_doe",
-				},
+				Origin:   models.UserOriginLocal,
+				Name:     "john_doe",
+				Email:    "john.doe@test.com",
+				Username: "john_doe",
 				Password: models.UserPassword{
 					Plain: "secret",
 					Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -340,12 +326,10 @@ func TestUserCreate(t *testing.T) {
 					Once()
 
 				user := &models.User{
-					Origin: models.UserOriginLocal,
-					UserData: models.UserData{
-						Name:     "john_doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					Origin:   models.UserOriginLocal,
+					Name:     "john_doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 					Password: models.UserPassword{
 						Plain: "secret",
 						Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -370,12 +354,10 @@ func TestUserCreate(t *testing.T) {
 					Once()
 			},
 			expected: Expected{&models.User{
-				Origin: models.UserOriginLocal,
-				UserData: models.UserData{
-					Name:     "john_doe",
-					Email:    "john.doe@test.com",
-					Username: "john_doe",
-				},
+				Origin:   models.UserOriginLocal,
+				Name:     "john_doe",
+				Email:    "john.doe@test.com",
+				Username: "john_doe",
 				Password: models.UserPassword{
 					Plain: "secret",
 					Hash:  "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi",
@@ -435,12 +417,10 @@ func TestUserDelete(t *testing.T) {
 			username:    "john_doe",
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				mock.On("UserGetInfo", ctx, "507f191e810c19729de860ea").Return(nil, errors.New("error")).Once()
@@ -451,7 +431,7 @@ func TestUserDelete(t *testing.T) {
 			description: "fails without deleting when an owned namespace's devices cannot be listed",
 			username:    "john_doe",
 			requiredMocks: func() {
-				user := &models.User{ID: "507f191e810c19729de860ea", UserData: models.UserData{Username: "john_doe"}}
+				user := &models.User{ID: "507f191e810c19729de860ea", Username: "john_doe"}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				mock.On("UserGetInfo", ctx, "507f191e810c19729de860ea").Return(&models.UserInfo{
 					OwnedNamespaces: []models.Namespace{{TenantID: "10000000-0000-0000-0000-000000000000"}},
@@ -466,7 +446,7 @@ func TestUserDelete(t *testing.T) {
 			description: "deletes the user when evicting a device's authorization fails",
 			username:    "john_doe",
 			requiredMocks: func() {
-				user := &models.User{ID: "507f191e810c19729de860ea", UserData: models.UserData{Username: "john_doe"}}
+				user := &models.User{ID: "507f191e810c19729de860ea", Username: "john_doe"}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				mock.On("UserGetInfo", ctx, "507f191e810c19729de860ea").Return(&models.UserInfo{
 					OwnedNamespaces: []models.Namespace{{TenantID: "10000000-0000-0000-0000-000000000000"}},
@@ -488,12 +468,10 @@ func TestUserDelete(t *testing.T) {
 			username:    "john_doe",
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 
@@ -679,20 +657,16 @@ func TestUserList(t *testing.T) {
 
 	users := []models.User{
 		{
-			ID: "507f191e810c19729de860ea",
-			UserData: models.UserData{
-				Name:     "John Doe",
-				Email:    "john.doe@test.com",
-				Username: "john_doe",
-			},
+			ID:       "507f191e810c19729de860ea",
+			Name:     "John Doe",
+			Email:    "john.doe@test.com",
+			Username: "john_doe",
 		},
 		{
-			ID: "507f191e810c19729de860eb",
-			UserData: models.UserData{
-				Name:     "Jane Doe",
-				Email:    "jane.doe@test.com",
-				Username: "jane_doe",
-			},
+			ID:       "507f191e810c19729de860eb",
+			Name:     "Jane Doe",
+			Email:    "jane.doe@test.com",
+			Username: "jane_doe",
 		},
 	}
 

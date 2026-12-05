@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
-	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	storecache "github.com/shellhub-io/shellhub/pkg/cache"
@@ -85,9 +84,9 @@ func TestService_ResolveInvitation(t *testing.T) {
 					Return(&models.MembershipInvitation{TenantID: "tenant", UserID: "user"}, nil).Once()
 				storeMock.On("UserResolve", ctx, store.UserIDResolver, "user").
 					Return(&models.User{
-						ID:       "user",
-						Status:   models.UserStatusConfirmed,
-						UserData: models.UserData{Email: "real@test.com"},
+						ID:     "user",
+						Status: models.UserStatusConfirmed,
+						Email:  "real@test.com",
 					}, nil).Once()
 			},
 			expected: Expected{
@@ -502,8 +501,9 @@ func TestService_UserMembershipInvitationList(t *testing.T) {
 	ctx := context.TODO()
 
 	req := &requests.UserMembershipInvitationList{
-		UserID:    "user",
-		Paginator: query.Paginator{Page: 1, PerPage: 10},
+		UserID:  "user",
+		Page:    1,
+		PerPage: 10,
 	}
 
 	type Expected struct {
@@ -573,9 +573,10 @@ func TestService_NamespaceMembershipInvitationList(t *testing.T) {
 	ctx := context.TODO()
 
 	req := &requests.NamespaceMembershipInvitationList{
-		TenantID:  "tenant",
-		UserID:    "owner",
-		Paginator: query.Paginator{Page: 1, PerPage: 10},
+		TenantID: "tenant",
+		UserID:   "owner",
+		Page:     1,
+		PerPage:  10,
 	}
 
 	adminNamespace := &models.Namespace{

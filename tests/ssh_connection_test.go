@@ -41,7 +41,7 @@ func TestSSHConnectionBehaviour(t *testing.T) {
 					User:            deviceSSHID(device),
 					Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
 					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
-					Config:          ssh.Config{Ciphers: []string{cipher}},
+					Ciphers:         []string{cipher},
 				})
 				defer conn.Close() //nolint:errcheck // the test is over once the command answered
 
@@ -59,7 +59,7 @@ func TestSSHConnectionBehaviour(t *testing.T) {
 			User:            deviceSSHID(device),
 			Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
 			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
-			Config:          ssh.Config{Ciphers: []string{"aes128-cbc"}},
+			Ciphers:         []string{"aes128-cbc"},
 		})
 		require.ErrorContains(t, err, "ssh: no common algorithm for client to server cipher")
 	})
