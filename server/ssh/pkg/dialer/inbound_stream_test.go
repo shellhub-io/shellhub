@@ -3,6 +3,7 @@ package dialer
 import (
 	"context"
 	"encoding/binary"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -13,6 +14,8 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/wsconnadapter"
 	"github.com/shellhub-io/shellhub/pkg/wsconnadapter/wsconnadaptertest"
+	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -34,14 +37,22 @@ func TestManagerBindClosesATunnelWhoseDeviceOpensAStream(t *testing.T) {
 
 		require.NoError(t, m.Bind("tenant", "uid", server))
 
-		stream, err := agent.Open()
-		require.NoError(t, err)
+		hook := test.NewGlobal()
+		t.Cleanup(hook.Reset)
 
-		_, _ = stream.Write([]byte("data"))
+		stream, err := agent.Open()
+		if err == nil {
+			_, _ = stream.Write([]byte("data"))
+		} else {
+			require.ErrorIs(t, err, yamux.ErrSessionShutdown)
+		}
 
 		synctest.Wait()
 
 		assert.True(t, agent.IsClosed(), "the tunnel stayed open after its device opened a stream")
+		assert.True(t, slices.ContainsFunc(hook.AllEntries(), func(entry *logrus.Entry) bool {
+			return entry.Level == logrus.WarnLevel && entry.Message == "closing a tunnel whose device opened a stream toward the server"
+		}), "the tunnel was not closed for the stream its device opened")
 
 		_, _, err = m.Dial(context.Background(), NewKey("tenant", "uid"))
 		require.ErrorIs(t, err, ErrNoConnection)
