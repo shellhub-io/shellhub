@@ -9,38 +9,15 @@ import {
   ed25519PublicKeyLine,
   sha256Fingerprint,
 } from "../sshKeys";
-import { DSA_ENCRYPTED_KEY, DSA_PRIVATE_KEY } from "@/tests/sshKeyFixtures";
+import {
+  DSA_ENCRYPTED_KEY,
+  DSA_PRIVATE_KEY,
+  RSA_PRIVATE_KEY,
+} from "@/tests/sshKeyFixtures";
+import { verifies as verifySignature } from "@/tests/sshSignatures";
 
 // Real keys generated with ssh-keygen for test purposes.
 // These keys are not used anywhere — they are test fixtures only.
-
-const RSA_PRIVATE_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
-b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAABFwAAAAdzc2gtcn
-NhAAAAAwEAAQAAAQEAyhBNwbjqaHDTBXC+Oib7K3CM1Wr2Y14m5hCaBPvnNnuPuVLEPBG3
-kc9pe9/pYdCA3t5MCI+xJcz1d2rk/REsP3f3kkwCpUZR1AAfhuB9J2sPb1oj+MnEyhu6vr
-oGus8vY8VmyEyAd+CFeheudfRRnFe083NKYzPJIsIskae+whvTrr8FTC/3n543I8eigL4G
-45xzi2KadH+jpdWh3j6vrxo2cimJ0d53xfhZcSOFoeJ5FYNheIff/Tohx56+YkUWVHa849
-7SOVSiRV8vID0aCMM139Epip6P/lwevnkT5t64hpd1oLtt2pKUqmHXGuUTWX6Uj51hagdd
-csi8/deVJQAAA8gocJc1KHCXNQAAAAdzc2gtcnNhAAABAQDKEE3BuOpocNMFcL46JvsrcI
-zVavZjXibmEJoE++c2e4+5UsQ8EbeRz2l73+lh0IDe3kwIj7ElzPV3auT9ESw/d/eSTAKl
-RlHUAB+G4H0naw9vWiP4ycTKG7q+uga6zy9jxWbITIB34IV6F6519FGcV7Tzc0pjM8kiwi
-yRp77CG9OuvwVML/efnjcjx6KAvgbjnHOLYpp0f6Ol1aHePq+vGjZyKYnR3nfF+FlxI4Wh
-4nkVg2F4h9/9OiHHnr5iRRZUdrzj3tI5VKJFXy8gPRoIwzXf0SmKno/+XB6+eRPm3riGl3
-Wgu23akpSqYdca5RNZfpSPnWFqB11yyLz915UlAAAAAwEAAQAAAQBA9Cq6qkGX3yTGa+6K
-bPtyhFSRSjf3y00/yXhpP7ycc+3IigWQtbVHxt/GtTyld8vlWJoiamZsm00Q3SjM/Nc3c8
-3+ljaHgGpPdtarmcBBipXEmrpTgDClM3K9WrlNFcrLDKq0mnr1jhP6ImCvhCEz27HMTHRO
-HVh7tuVy0PRuGsdSYcA6NR40jL4UawlFQ2yQGZgCRKWPLwXsUbSCpM2KcYR7F93oFyRV8n
-aIeIk16uWOWspSy1rxQTOLkB7sgns0ywo6QdhhQfWRpuOx7m8xtDNJxEwBHHy3ScGlSejR
-q6ZkCIc4eRqPQlxGjGy8pDwwg2NwueQn+J7SdOIH+wHFAAAAgHkWfOPO7WEWy+vvJAN+OZ
-hstL6VcswMi0WUy0CxQmJcb9Ooj+6L5IRLU8rccsaDhM6V0Z3/w+sdfX58OoSx8NISCjyb
-1uJXkasUxEM80cRUNUkk0ZGgBraBlHgpE/aP8O9OOdDPhMCrZmoI6SyNd4E/MhnCWDQBWn
-PRabecsScQAAAAgQDyqqLBwueLgaroErwFLZaEDTfasG9pElTwiQ0Ai0SvVaUgJZsn4lUd
-+EUtZ89GFhvpgGVZlx656PhrOi2kzMzqJluV0T2yBXj7+AjzaL7yaos13Ye7rtHomnMKzH
-7Ow+6TSMr+02XM6eRGfPS0nj688jXJAEgWZsC6pJ6KYTMQOwAAAIEA1SqLnVmbiPT/831H
-ekaRolDw5j0wRPx5Z6ukyOLGq5m3AtMYfJjYfVu7QlwkYvNX47fFD1WlTYpbfUKURfEsZe
-Kd3kfKz4B4a79sdFupKHqodtQm31m+8udZh9XjZjTU8v95O+P+VJYp7ir8yemNvphh45UZ
-6LglBt+quGp9+h8AAAAQbHVpemhmNDJAYXNwaXJlNQECAw==
------END OPENSSH PRIVATE KEY-----`;
 
 const ED25519_PRIVATE_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
 b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
@@ -333,34 +310,12 @@ describe("generateSignature", () => {
     ]);
   };
 
-  const verifies = async (
+  const verifies = (
     pem: string,
     algorithm: RsaHashedImportParams | EcKeyImportParams | Algorithm,
     signature: Buffer,
     passphrase?: string,
-  ) => {
-    const spkiPem = sshpk
-      .parsePrivateKey(pem, "auto", { passphrase })
-      .toPublic()
-      .toString("pkcs8");
-    const spki = Buffer.from(
-      spkiPem.replace(/-----[^-]+-----|\s/g, ""),
-      "base64",
-    );
-    const publicKey = await crypto.subtle.importKey(
-      "spki",
-      spki,
-      algorithm,
-      false,
-      ["verify"],
-    );
-    return crypto.subtle.verify(
-      algorithm,
-      publicKey,
-      new Uint8Array(signature),
-      CHALLENGE,
-    );
-  };
+  ) => verifySignature(pem, algorithm, signature, CHALLENGE, passphrase);
 
   describe("RSA keys", () => {
     it("signs in PKCS#1 SHA-1, which its public key verifies", async () => {
@@ -373,6 +328,28 @@ describe("generateSignature", () => {
         ),
       ).toBe(true);
     });
+
+    it.each([
+      ["rsa-sha2-256", "SHA-256"],
+      ["rsa-sha2-512", "SHA-512"],
+    ])(
+      "signs in PKCS#1 with the hash that %s names",
+      async (algorithm, hash) => {
+        const sig = generateSignature(
+          RSA_PRIVATE_KEY,
+          CHALLENGE,
+          undefined,
+          algorithm,
+        );
+        expect(
+          await verifies(
+            RSA_PRIVATE_KEY,
+            { name: "RSASSA-PKCS1-v1_5", hash },
+            Buffer.from(sig, "base64"),
+          ),
+        ).toBe(true);
+      },
+    );
 
     it("produces the same signature for the same key and challenge", () => {
       const sig1 = generateSignature(RSA_PRIVATE_KEY, CHALLENGE);

@@ -126,3 +126,15 @@ func TestRouterOptionsRefuseAMalformedTrustedProxyList(t *testing.T) {
 	_, err := s.routerOptions(t.Context(), "")
 	require.ErrorIs(t, err, origin.ErrInvalidTrust)
 }
+
+func TestLegacyAlgorithmsDefaultsToOn(t *testing.T) {
+	parse := func(values map[string]string) bool {
+		env, err := envs.ParseWithPrefix[sshEnv](envs.Map(values), "SSH_")
+		require.NoError(t, err)
+
+		return env.LegacyAlgorithms
+	}
+
+	assert.True(t, parse(map[string]string{}))
+	assert.False(t, parse(map[string]string{"SHELLHUB_SSH_LEGACY_ALGORITHMS": "false"}))
+}
