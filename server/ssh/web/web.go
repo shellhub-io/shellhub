@@ -2,7 +2,6 @@ package web
 
 import (
 	"context"
-	"crypto/rsa"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -12,11 +11,11 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/identity"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/pkg/uuid"
 	routesmiddleware "github.com/shellhub-io/shellhub/server/api/routes/middleware"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/magickey"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
-	"github.com/shellhub-io/shellhub/server/ssh/web/pkg/token"
 	log "github.com/sirupsen/logrus"
 	"golang.org/x/net/websocket"
 )
@@ -32,7 +31,8 @@ const (
 	// namespace it is the only permission check a browser terminal meets. A body
 	// with resumable set asks the bridge to keep the terminal after its socket
 	// drops, for WebSessionResumeRoute. Without it, or from an API key, which no
-	// account could resume through, closing the socket ends the shell.
+	// account could resume through, closing the socket ends the shell. A password
+	// too long is refused with 400 and ErrCredentialsPasswordTooLong.
 	WebSessionRoute = "/ws/ssh/session"
 	// WebSessionResumeRoute mints a token that reattaches a browser to a web terminal kept
 	// after its socket dropped, and that WebsocketSSHBridgeRoute accepts once within 30 seconds.
@@ -41,10 +41,9 @@ const (
 	// XML body); 400 on a body it cannot read, or one that names no session or a session longer
 	// than 128 characters; 404 with ErrTerminalNotFound for a terminal the bridge does not keep;
 	// 403 with ErrTerminalNotOwned unless the caller is the account that opened the terminal, in
-	// the namespace it opened it from; and 500 when the token cannot be created. Only a terminal
-	// an account opened with resumable set is kept. Any other ends when its socket closes and is
-	// not found here: one opened without it, and one opened through an API key, since no one
-	// could resume it.
+	// the namespace it opened it from. Only a terminal an account opened with resumable set is
+	// kept. Any other ends when its socket closes and is not found here: one opened without it,
+	// and one opened through an API key, since no one could resume it.
 	WebSessionResumeRoute = "/ws/ssh/session/resume"
 )
 
@@ -71,14 +70,11 @@ func exitLogLevel(err error) log.Level {
 	}
 }
 
-// Config is what the bridge needs: how to reach the SSH server it dials over the loopback, and
-// how to name this instance in the tokens it signs.
+// Config is what the bridge needs to reach the SSH server it dials over the loopback.
 type Config struct {
 	// HostKeyFile is the path to that server's host key. The bridge pins its connection to
 	// the key's public half, so nothing else answering on the loopback port is accepted.
 	HostKeyFile string
-	// Issuer names the instance signing web session tokens; it is written to their iss claim.
-	Issuer string
 }
 
 // NewSSHServerBridge creates routes into a [echo.Router] to connect a webscoket to SSH using Shell session.
@@ -161,29 +157,17 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 				return
 			}
 
-			key := magickey.GetReference()
-
-			token, err := token.NewToken(config.Issuer)
-			if err != nil {
+			if err := request.encryptPassword(magickey.AEAD()); err != nil {
 				response(res, http.StatusBadRequest, Fail{Error: err.Error()})
 
 				return
 			}
 
-			if err := request.encryptPassword(key); err != nil {
-				status := http.StatusInternalServerError
-				if errors.Is(err, rsa.ErrMessageTooLong) {
-					status = http.StatusBadRequest
-				}
+			token := uuid.Generate()
 
-				response(res, status, Fail{Error: err.Error()})
+			credentials.save(token, &request)
 
-				return
-			}
-
-			credentials.save(token.ID, &request)
-
-			response(res, http.StatusOK, Success{Token: token.ID})
+			response(res, http.StatusOK, Success{Token: token})
 		})),
 		routesmiddleware.RequiresAnyPermission(authorizer.DeviceConnect),
 	)
@@ -210,14 +194,11 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 			return echo.NewHTTPError(http.StatusForbidden, ErrTerminalNotOwned.Error())
 		}
 
-		token, err := token.NewToken(config.Issuer)
-		if err != nil {
-			return err
-		}
+		token := uuid.Generate()
 
-		resumes.save(token.ID, request.Session)
+		resumes.save(token, request.Session)
 
-		return c.JSON(http.StatusOK, map[string]string{"token": token.ID})
+		return c.JSON(http.StatusOK, map[string]string{"token": token})
 	}, routesmiddleware.RequiresAnyPermission(authorizer.DeviceConnect))
 
 	router.Add(http.MethodGet, WebsocketSSHBridgeRoute, echo.WrapHandler(websocket.Handler(func(wsconn *websocket.Conn) {
@@ -295,7 +276,7 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 		ctx, cancel := whileBrowserAnswers(wsconn.Request().Context(), conn)
 		defer cancel()
 
-		if err := creds.decryptPassword(magickey.GetReference()); err != nil {
+		if err := creds.decryptPassword(magickey.AEAD()); err != nil {
 			exit(errors.Join(ErrBridgeDecryptPassword, err))
 
 			return
