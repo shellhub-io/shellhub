@@ -41,7 +41,8 @@ $ make keygen
 
 This creates four secrets, which are mounted as Docker secrets: the API key pair and two SSH host
 keys, RSA in `ssh_private_key` and Ed25519 in `ssh_ed25519_key`. New clients use the Ed25519 key,
-and clients that already know the RSA key keep using it.
+and clients that already know the RSA key keep using it. OpenSSH 8.5 and later then add the
+Ed25519 key to the client's known-hosts file on their own, through the `UpdateHostKeys` option.
 
 **Back these up.** Regenerating an SSH host key changes the server's host key, and every SSH
 client that has connected before will refuse to connect until its known-hosts entry is cleared.
