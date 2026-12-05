@@ -1,6 +1,6 @@
 module github.com/shellhub-io/shellhub/tests
 
-go 1.26.11
+go 1.27.4
 
 require (
 	github.com/bramvdbogaerde/go-scp v1.6.1
