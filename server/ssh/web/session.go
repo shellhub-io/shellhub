@@ -238,10 +238,22 @@ func (s *Signer) PublicKey() ssh.PublicKey {
 	return *s.publicKey
 }
 
-// Sign asks the browser to sign data and waits for the answer, implementing [ssh.Signer].
+// Sign asks the browser to sign data with the key's own algorithm, implementing [ssh.Signer].
 func (s *Signer) Sign(rand io.Reader, data []byte) (*ssh.Signature, error) {
+	return s.SignWithAlgorithm(rand, data, s.PublicKey().Type())
+}
+
+// SignWithAlgorithm asks the browser to sign data with algorithm and waits for the answer,
+// implementing [ssh.AlgorithmSigner]. For an RSA key the browser hashes with the SHA-2 function
+// that rsa-sha2-256 or rsa-sha2-512 names, so the login works when the server refuses ssh-rsa.
+// It returns an error when the browser cannot be asked or its answer is not a base64 string.
+func (s *Signer) SignWithAlgorithm(_ io.Reader, data []byte, algorithm string) (*ssh.Signature, error) {
+	if algorithm == "" {
+		algorithm = s.PublicKey().Type()
+	}
+
 	dataB64 := base64.StdEncoding.EncodeToString(data)
-	if _, err := s.conn.WriteMessage(&Message{Kind: messageKindSignature, Data: dataB64}); err != nil {
+	if _, err := s.conn.WriteMessage(&Message{Kind: messageKindSignature, Data: dataB64, Algorithm: algorithm}); err != nil {
 		return nil, err
 	}
 
@@ -261,7 +273,7 @@ func (s *Signer) Sign(rand io.Reader, data []byte) (*ssh.Signature, error) {
 	}
 
 	return &ssh.Signature{
-		Format: s.PublicKey().Type(),
+		Format: algorithm,
 		Blob:   blob,
 	}, nil
 }

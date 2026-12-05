@@ -110,17 +110,26 @@ type Credentials = Pick<
   | "sessionUid"
 >;
 
-function parseMessage(data: string): { kind: number; data: string } | null {
+function parseMessage(
+  data: string,
+): { kind: number; data: string; algorithm?: string } | null {
   try {
     const msg: unknown = JSON.parse(data);
-    return typeof msg === "object" &&
-      msg !== null &&
-      "kind" in msg &&
-      "data" in msg &&
-      typeof msg.kind === "number" &&
-      typeof msg.data === "string"
-      ? { kind: msg.kind, data: msg.data }
-      : null;
+    if (
+      typeof msg !== "object" ||
+      msg === null ||
+      !("kind" in msg) ||
+      !("data" in msg) ||
+      typeof msg.kind !== "number" ||
+      typeof msg.data !== "string"
+    ) {
+      return null;
+    }
+    const algorithm =
+      "algorithm" in msg && typeof msg.algorithm === "string"
+        ? msg.algorithm
+        : undefined;
+    return { kind: msg.kind, data: msg.data, algorithm };
   } catch {
     return null;
   }
@@ -184,14 +193,14 @@ export function openTerminalConnection(
     send({ kind: WS_KIND.RESIZE, data: { cols, rows } });
   }
 
-  async function sign(socket: WebSocket, challenge: string) {
+  async function sign(socket: WebSocket, challenge: string, algorithm?: string) {
     const key = credentials.browserKey ?? privateKey;
     if (!key) return;
     try {
       const bytes = Buffer.from(challenge, "base64");
       const signature =
         typeof key === "string"
-          ? generateSignature(key, bytes, passphrase)
+          ? generateSignature(key, bytes, passphrase, algorithm)
           : Buffer.from(
               await crypto.subtle.sign({ name: "Ed25519" }, key, bytes),
             ).toString("base64");
@@ -230,7 +239,7 @@ export function openTerminalConnection(
 
     switch (msg.kind) {
       case WS_KIND.SIGNATURE:
-        void sign(socket, msg.data);
+        void sign(socket, msg.data, msg.algorithm);
         break;
       case WS_KIND.ERROR:
         if (resuming && msg.data === CREDENTIALS_NOT_FOUND) break;

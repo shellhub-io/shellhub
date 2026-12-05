@@ -100,29 +100,44 @@ export function getAlgorithm(pem: string, passphrase?: string): string {
   }
 }
 
+function rsaSigningScheme(algorithm?: string) {
+  switch (algorithm) {
+    case "rsa-sha2-512":
+      return "pkcs1-sha512";
+    case "rsa-sha2-256":
+      return "pkcs1-sha256";
+    default:
+      return "pkcs1-sha1";
+  }
+}
+
 function generateRsaKeySignature(
   privateKeyPem: string,
   challenge: Buffer,
+  algorithm?: string,
 ): string {
   const key = new NodeRSA(privateKeyPem);
-  key.setOptions({ signingScheme: "pkcs1-sha1" });
+  key.setOptions({ signingScheme: rsaSigningScheme(algorithm) });
   return key.sign(challenge, "base64");
 }
 
 /**
  * Signs a login challenge with a private key. RSA is decrypted to PEM and signed through the
  * separate RSA path, because the server verifies RSA signatures in a format sshpk does not
- * produce directly. Throws as getFingerprint does.
+ * produce directly. An RSA key hashes with SHA-512 or SHA-256 when algorithm is rsa-sha2-512 or
+ * rsa-sha2-256, and with SHA-1 otherwise; other keys ignore algorithm. Throws as getFingerprint
+ * does.
  */
 export function generateSignature(
   privateKey: string,
   challenge: Buffer,
   passphrase?: string,
+  algorithm?: string,
 ): string {
   const parsedKey = parseSignableKey(privateKey, passphrase);
   if (parsedKey.type === "rsa") {
     const decryptedPem = parsedKey.toString("pem");
-    return generateRsaKeySignature(decryptedPem, challenge);
+    return generateRsaKeySignature(decryptedPem, challenge, algorithm);
   }
 
   let hashAlgo: sshpk.AlgorithmHashType = "sha512"; // ed25519 uses sha512

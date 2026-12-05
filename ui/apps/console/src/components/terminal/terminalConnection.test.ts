@@ -13,11 +13,15 @@ import {
   startSession,
 } from "@/tests/fakeWebSocket";
 import type { TerminalSession } from "@/stores/terminalStore";
+import { RSA_PRIVATE_KEY } from "@/tests/sshKeyFixtures";
+import { verifies } from "@/tests/sshSignatures";
 import {
   CREDENTIALS_NOT_FOUND,
   openTerminalConnection,
   WS_KIND,
 } from "./terminalConnection";
+
+vi.mock("buffer", () => ({ Buffer: globalThis.Buffer }));
 
 const SESSION_UID = "session-uid";
 
@@ -265,6 +269,26 @@ describe("openTerminalConnection", () => {
         ),
       ).toBe(true);
       expect(on.credentialsUsed).toHaveBeenCalledOnce();
+    });
+
+    it("signs an RSA challenge with the algorithm the server asks for", async () => {
+      const { ws } = await opened({ privateKey: RSA_PRIVATE_KEY });
+      const challenge = Buffer.from("challenge");
+
+      receive(ws, WS_KIND.SIGNATURE, challenge.toString("base64"), {
+        algorithm: "rsa-sha2-512",
+      });
+
+      await vi.waitFor(() => expect(ws.wire).toHaveLength(1));
+      const [sent] = ws.wire as Array<{ kind: number; data: string }>;
+      expect(
+        await verifies(
+          RSA_PRIVATE_KEY,
+          { name: "RSASSA-PKCS1-v1_5", hash: "SHA-512" },
+          Buffer.from(sent.data, "base64"),
+          challenge,
+        ),
+      ).toBe(true);
     });
 
     it("lets go of the key when the terminal ends while it signs", async () => {
