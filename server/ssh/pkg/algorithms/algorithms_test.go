@@ -123,11 +123,9 @@ func connect(t *testing.T, policy Policy, hostKey gossh.Signer, o offer) (gossh.
 	}
 
 	return handshake(t, server, &gossh.ClientConfig{
-		Config: gossh.Config{
-			KeyExchanges: o.keyExchanges,
-			Ciphers:      o.ciphers,
-			MACs:         o.macs,
-		},
+		KeyExchanges:      o.keyExchanges,
+		Ciphers:           o.ciphers,
+		MACs:              o.macs,
 		User:              "user",
 		Auth:              []gossh.AuthMethod{gossh.PublicKeys(userKey)},
 		HostKeyAlgorithms: o.hostKeys,
@@ -232,7 +230,7 @@ func TestTheServerOffersDevicesItsKeyExchangesInOrder(t *testing.T) {
 
 			client := func(policy Policy) *gossh.ClientConfig {
 				return &gossh.ClientConfig{
-					Config:          gossh.Config{KeyExchanges: policy.DeviceKeyExchanges()},
+					KeyExchanges:    policy.DeviceKeyExchanges(),
 					User:            "user",
 					HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks negotiation, not the host
 				}

@@ -26,14 +26,12 @@ type requestedEmailChange struct {
 
 func emailChangeUser() *models.User {
 	return &models.User{
-		ID: "000000000000000000000000",
-		UserData: models.UserData{
-			Name:          "James Smith",
-			Username:      "james_smith",
-			Email:         "james@shellhub.test",
-			RecoveryEmail: "recovery@shellhub.test",
-		},
-		Password: models.UserPassword{Hash: emailChangeHash},
+		ID:            "000000000000000000000000",
+		Name:          "James Smith",
+		Username:      "james_smith",
+		Email:         "james@shellhub.test",
+		RecoveryEmail: "recovery@shellhub.test",
+		Password:      models.UserPassword{Hash: emailChangeHash},
 	}
 }
 

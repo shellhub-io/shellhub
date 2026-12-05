@@ -126,15 +126,13 @@ func startIdleContainer(t *testing.T, ctx context.Context, name string, extraLab
 	maps.Copy(labels, extraLabels)
 
 	c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
-		ContainerRequest: testcontainers.ContainerRequest{
-			Image:      image,
-			Name:       name,
-			Labels:     labels,
-			Entrypoint: []string{"sleep"},
-			Cmd:        []string{"infinity"},
-		},
-		Started: true,
-		Logger:  log.New(io.Discard, "", log.LstdFlags),
+		Image:      image,
+		Name:       name,
+		Labels:     labels,
+		Entrypoint: []string{"sleep"},
+		Cmd:        []string{"infinity"},
+		Started:    true,
+		Logger:     log.New(io.Discard, "", log.LstdFlags),
 	})
 	require.NoError(t, err)
 
@@ -167,19 +165,17 @@ func startConnectorWithEnv(t *testing.T, ctx context.Context, compose *environme
 	relay := compose.Service(environment.ServiceRelay).GetContainerID()
 
 	c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
-		ContainerRequest: testcontainers.ContainerRequest{
-			Image:  image,
-			Cmd:    []string{"connector"},
-			Env:    env,
-			Labels: run.Labels(),
-			HostConfigModifier: func(hc *container.HostConfig) {
-				hc.NetworkMode = container.NetworkMode("container:" + relay)
-				hc.Mounts = append(hc.Mounts, mount.Mount{
-					Type:   mount.TypeBind,
-					Source: testcontainers.MustExtractDockerSocket(ctx),
-					Target: "/var/run/docker.sock",
-				})
-			},
+		Image:  image,
+		Cmd:    []string{"connector"},
+		Env:    env,
+		Labels: run.Labels(),
+		HostConfigModifier: func(hc *container.HostConfig) {
+			hc.NetworkMode = container.NetworkMode("container:" + relay)
+			hc.Mounts = append(hc.Mounts, mount.Mount{
+				Type:   mount.TypeBind,
+				Source: testcontainers.MustExtractDockerSocket(ctx),
+				Target: "/var/run/docker.sock",
+			})
 		},
 		Started: true,
 		Logger:  log.New(io.Discard, "", log.LstdFlags),

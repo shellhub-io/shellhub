@@ -35,14 +35,12 @@ type Registry struct {
 // Close removes it.
 func StartRegistry(ctx context.Context, run *Run) (*Registry, error) {
 	container, err := tc.GenericContainer(ctx, tc.GenericContainerRequest{
-		ContainerRequest: tc.ContainerRequest{
-			Image:        testimage.DockerHub(registryImage),
-			ExposedPorts: []string{registryPort},
-			Labels:       run.Labels(),
-			WaitingFor:   wait.ForHTTP("/v2/").WithPort(registryPort),
-		},
-		Started: true,
-		Logger:  log.New(io.Discard, "", log.LstdFlags),
+		Image:        testimage.DockerHub(registryImage),
+		ExposedPorts: []string{registryPort},
+		Labels:       run.Labels(),
+		WaitingFor:   wait.ForHTTP("/v2/").WithPort(registryPort),
+		Started:      true,
+		Logger:       log.New(io.Discard, "", log.LstdFlags),
 	})
 	if err != nil {
 		if container != nil {

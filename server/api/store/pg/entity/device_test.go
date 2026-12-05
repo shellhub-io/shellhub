@@ -108,11 +108,9 @@ func TestDeviceFromModel(t *testing.T) {
 			model: &models.Device{
 				UID:    "device-uid-4",
 				Status: models.DeviceStatusAccepted,
-				Taggable: models.Taggable{
-					Tags: []models.Tag{
-						{ID: "tag-1", Name: "prod", TenantID: "t1"},
-						{ID: "tag-2", Name: "staging", TenantID: "t1"},
-					},
+				Tags: []models.Tag{
+					{ID: "tag-1", Name: "prod", TenantID: "t1"},
+					{ID: "tag-2", Name: "staging", TenantID: "t1"},
 				},
 			},
 			check: func(t *testing.T, result *Device) {
@@ -129,9 +127,7 @@ func TestDeviceFromModel(t *testing.T) {
 			model: &models.Device{
 				UID:    "device-uid-5",
 				Status: models.DeviceStatusAccepted,
-				Taggable: models.Taggable{
-					TagIDs: []string{"tag-1", "tag-2"},
-				},
+				TagIDs: []string{"tag-1", "tag-2"},
 			},
 			check: func(t *testing.T, result *Device) {
 				t.Helper()

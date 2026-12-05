@@ -782,13 +782,11 @@ func startDeviceHTTP(t *testing.T, service deviceService, listenHost string, pla
 	require.NoError(t, err)
 
 	req := testcontainers.ContainerRequest{
-		FromDockerfile: testcontainers.FromDockerfile{
-			Repo:      "device-http",
-			Tag:       "test",
-			Context:   "cmd/device-http",
-			KeepImage: true,
-			BuildArgs: buildArgs,
-		},
+		Repo:      "device-http",
+		Tag:       "test",
+		Context:   "cmd/device-http",
+		KeepImage: true,
+		BuildArgs: buildArgs,
 		Env: map[string]string{
 			"NAME":         service.name,
 			"HTTP_ADDRESS": listenHost + ":" + strconv.Itoa(service.httpPort),

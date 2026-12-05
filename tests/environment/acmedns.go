@@ -117,20 +117,18 @@ logformat = "text"
 
 func registerACMEDNSAccount(ctx context.Context, run *Run, dir string) (acmeDNSAccount, error) {
 	server, err := tc.GenericContainer(ctx, tc.GenericContainerRequest{
-		ContainerRequest: tc.ContainerRequest{
-			Image:  testimage.DockerHub(acmeDNSImage),
-			Labels: run.Labels(),
-			HostConfigModifier: func(hc *container.HostConfig) {
-				hc.NetworkMode = "none"
-				hc.Binds = []string{
-					filepath.Join(dir, acmeDNSConfigFile) + ":/etc/acme-dns/config.cfg:ro",
-					filepath.Join(dir, acmeDNSDataDir) + ":/var/lib/acme-dns",
-				}
-			},
-			WaitingFor: wait.ForLog("Listening HTTP"),
+		Image:  testimage.DockerHub(acmeDNSImage),
+		Labels: run.Labels(),
+		HostConfigModifier: func(hc *container.HostConfig) {
+			hc.NetworkMode = "none"
+			hc.Binds = []string{
+				filepath.Join(dir, acmeDNSConfigFile) + ":/etc/acme-dns/config.cfg:ro",
+				filepath.Join(dir, acmeDNSDataDir) + ":/var/lib/acme-dns",
+			}
 		},
-		Started: true,
-		Logger:  log.New(io.Discard, "", log.LstdFlags),
+		WaitingFor: wait.ForLog("Listening HTTP"),
+		Started:    true,
+		Logger:     log.New(io.Discard, "", log.LstdFlags),
 	})
 	if server != nil {
 		defer server.Terminate(context.WithoutCancel(ctx)) //nolint:errcheck // the account is in the data directory; a container left behind is the run's to sweep

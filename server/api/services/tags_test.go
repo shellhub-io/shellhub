@@ -440,10 +440,8 @@ func TestService_ListTags(t *testing.T) {
 			description: "fails when namespace not found",
 			req: &requests.ListTags{
 				TenantID: "tenant1",
-				Paginator: query.Paginator{
-					Page:    1,
-					PerPage: 10,
-				},
+				Page:     1,
+				PerPage:  10,
 			},
 			requiredMocks: func() {
 				storeMock.
@@ -460,8 +458,9 @@ func TestService_ListTags(t *testing.T) {
 		{
 			description: "fails when tag list fails",
 			req: &requests.ListTags{
-				TenantID:  "tenant1",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
+				TenantID: "tenant1",
+				Page:     1,
+				PerPage:  10,
 			},
 			requiredMocks: func() {
 				storeMock.
@@ -495,10 +494,8 @@ func TestService_ListTags(t *testing.T) {
 			description: "succeeds listing tags",
 			req: &requests.ListTags{
 				TenantID: "tenant1",
-				Paginator: query.Paginator{
-					Page:    1,
-					PerPage: 10,
-				},
+				Page:     1,
+				PerPage:  10,
 			},
 			requiredMocks: func() {
 				storeMock.
@@ -955,8 +952,8 @@ func TestService_DeleteTag(t *testing.T) {
 				storeMock.
 					On("PublicKeyList", ctx, mock.Anything).
 					Return([]models.PublicKey{
-						{PublicKeyFields: models.PublicKeyFields{Name: "deploy", Filter: models.PublicKeyFilter{Taggable: models.Taggable{TagIDs: []string{"tag_other", tag.ID}}}}},
-						{PublicKeyFields: models.PublicKeyFields{Name: "untagged"}},
+						{Name: "deploy", Filter: models.PublicKeyFilter{Taggable: models.Taggable{TagIDs: []string{"tag_other", tag.ID}}}},
+						{Name: "untagged"},
 					}, int64(2), nil).
 					Once()
 				storeMock.
@@ -1145,7 +1142,7 @@ func TestService_DeleteTag(t *testing.T) {
 
 				storeMock.
 					On("PublicKeyList", ctx, mock.Anything).
-					Return([]models.PublicKey{{PublicKeyFields: models.PublicKeyFields{Name: "untagged"}}}, int64(1), nil).
+					Return([]models.PublicKey{{Name: "untagged"}}, int64(1), nil).
 					Once()
 				storeMock.
 					On("AccessPolicyList", ctx, mock.Anything).
@@ -1187,7 +1184,7 @@ func TestService_DeleteTag(t *testing.T) {
 
 				storeMock.
 					On("PublicKeyList", ctx, mock.Anything).
-					Return([]models.PublicKey{{PublicKeyFields: models.PublicKeyFields{Name: "untagged"}}}, int64(1), nil).
+					Return([]models.PublicKey{{Name: "untagged"}}, int64(1), nil).
 					Once()
 				storeMock.
 					On("AccessPolicyList", ctx, mock.Anything).
@@ -1232,7 +1229,7 @@ func TestService_DeleteTag(t *testing.T) {
 
 				storeMock.
 					On("PublicKeyList", ctx, mock.Anything).
-					Return([]models.PublicKey{{PublicKeyFields: models.PublicKeyFields{Name: "untagged"}}}, int64(1), nil).
+					Return([]models.PublicKey{{Name: "untagged"}}, int64(1), nil).
 					Once()
 				storeMock.
 					On("AccessPolicyList", ctx, mock.Anything).
@@ -1319,7 +1316,7 @@ func TestService_DeleteTag_TagHolder(t *testing.T) {
 		{
 			description: "fails naming every holder when the tag holder reports the tag held",
 			publicKeys: []models.PublicKey{
-				{PublicKeyFields: models.PublicKeyFields{Name: "deploy", Filter: models.PublicKeyFilter{Taggable: models.Taggable{TagIDs: []string{tag.ID}}}}},
+				{Name: "deploy", Filter: models.PublicKeyFilter{Taggable: models.Taggable{TagIDs: []string{tag.ID}}}},
 			},
 			held:     []string{`firewall rule "rule1"`},
 			expected: NewErrTagInUse([]string{`public key "deploy"`, `firewall rule "rule1"`}),

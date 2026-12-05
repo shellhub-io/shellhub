@@ -50,10 +50,8 @@ func TestEvaluateKeyFilter(t *testing.T) {
 		{
 			description: "fail to evaluate when filter hostname no match",
 			key: &models.PublicKey{
-				PublicKeyFields: models.PublicKeyFields{
-					Filter: models.PublicKeyFilter{
-						Hostname: "roo.*",
-					},
+				Filter: models.PublicKeyFilter{
+					Hostname: "roo.*",
 				},
 			},
 			device: models.Device{
@@ -66,10 +64,8 @@ func TestEvaluateKeyFilter(t *testing.T) {
 		{
 			description: "success to evaluate filter hostname",
 			key: &models.PublicKey{
-				PublicKeyFields: models.PublicKeyFields{
-					Filter: models.PublicKeyFilter{
-						Hostname: ".*",
-					},
+				Filter: models.PublicKeyFilter{
+					Hostname: ".*",
 				},
 			},
 			device: models.Device{
@@ -83,10 +79,8 @@ func TestEvaluateKeyFilter(t *testing.T) {
 			description: "fail to evaluate filter tags when DeviceResolve fails",
 			key: &models.PublicKey{
 				TenantID: keyTenant,
-				PublicKeyFields: models.PublicKeyFields{
-					Filter: models.PublicKeyFilter{
-						Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
-					},
+				Filter: models.PublicKeyFilter{
+					Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
 				},
 			},
 			device: models.Device{UID: "uid"},
@@ -102,17 +96,15 @@ func TestEvaluateKeyFilter(t *testing.T) {
 			description: "fail to evaluate filter tags when tag does not exist in device",
 			key: &models.PublicKey{
 				TenantID: keyTenant,
-				PublicKeyFields: models.PublicKeyFields{
-					Filter: models.PublicKeyFilter{
-						Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
-					},
+				Filter: models.PublicKeyFilter{
+					Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
 				},
 			},
 			device: models.Device{UID: "uid"},
 			requiredMocks: func() {
 				storeMock.
 					On("DeviceResolve", ctx, scope.MustBounded(keyTenant), store.DeviceUIDResolver, "uid").
-					Return(&models.Device{UID: "uid", Taggable: models.Taggable{TagIDs: []string{"nonexistent_id"}}}, nil).
+					Return(&models.Device{UID: "uid", TagIDs: []string{"nonexistent_id"}}, nil).
 					Once()
 			},
 			expected: Expected{false, nil},
@@ -121,17 +113,15 @@ func TestEvaluateKeyFilter(t *testing.T) {
 			description: "success to evaluate filter tags",
 			key: &models.PublicKey{
 				TenantID: keyTenant,
-				PublicKeyFields: models.PublicKeyFields{
-					Filter: models.PublicKeyFilter{
-						Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
-					},
+				Filter: models.PublicKeyFilter{
+					Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
 				},
 			},
 			device: models.Device{UID: "uid"},
 			requiredMocks: func() {
 				storeMock.
 					On("DeviceResolve", ctx, scope.MustBounded(keyTenant), store.DeviceUIDResolver, "uid").
-					Return(&models.Device{UID: "uid", Taggable: models.Taggable{TagIDs: []string{"tag1_id"}}}, nil).
+					Return(&models.Device{UID: "uid", TagIDs: []string{"tag1_id"}}, nil).
 					Once()
 			},
 			expected: Expected{true, nil},
@@ -139,10 +129,8 @@ func TestEvaluateKeyFilter(t *testing.T) {
 		{
 			description: "refuses a tag filter on a key carrying no namespace",
 			key: &models.PublicKey{
-				PublicKeyFields: models.PublicKeyFields{
-					Filter: models.PublicKeyFilter{
-						Taggable: models.Taggable{TagIDs: []string{"tag1_id"}},
-					},
+				Filter: models.PublicKeyFilter{
+					Taggable: models.Taggable{TagIDs: []string{"tag1_id"}},
 				},
 			},
 			device:        models.Device{UID: "uid"},
@@ -152,9 +140,7 @@ func TestEvaluateKeyFilter(t *testing.T) {
 		{
 			description: "success to evaluate when key has no filter",
 			key: &models.PublicKey{
-				PublicKeyFields: models.PublicKeyFields{
-					Filter: models.PublicKeyFilter{},
-				},
+				Filter: models.PublicKeyFilter{},
 			},
 			device: models.Device{},
 			requiredMocks: func() {
@@ -234,7 +220,7 @@ func TestEvaluateKeyUsername(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.description, func(t *testing.T) {
-			key := &models.PublicKey{PublicKeyFields: models.PublicKeyFields{Username: tc.username}}
+			key := &models.PublicKey{Username: tc.username}
 
 			ok, err := service.EvaluateKeyUsername(ctx, key, tc.login)
 			require.NoError(t, err)
@@ -255,8 +241,8 @@ func TestListPublicKeys(t *testing.T) {
 	ctx := context.TODO()
 
 	keys := []models.PublicKey{
-		{Data: []byte("teste"), Fingerprint: "fingerprint", CreatedAt: clk.Now(), TenantID: "tenant1", PublicKeyFields: models.PublicKeyFields{Name: "teste"}},
-		{Data: []byte("teste2"), Fingerprint: "fingerprint2", CreatedAt: clk.Now(), TenantID: "tenant2", PublicKeyFields: models.PublicKeyFields{Name: "teste2"}},
+		{Data: []byte("teste"), Fingerprint: "fingerprint", CreatedAt: clk.Now(), TenantID: "tenant1", Name: "teste"},
+		{Data: []byte("teste2"), Fingerprint: "fingerprint2", CreatedAt: clk.Now(), TenantID: "tenant2", Name: "teste2"},
 	}
 
 	type Expected struct {
@@ -275,8 +261,9 @@ func TestListPublicKeys(t *testing.T) {
 		{
 			description: "Fails when the query is invalid",
 			req: &requests.ListPublicKeys{
-				TenantID:  "00000000-0000-4000-0000-000000000000",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
+				TenantID: "00000000-0000-4000-0000-000000000000",
+				Page:     1,
+				PerPage:  10,
 			},
 			requiredMocks: func() {
 				queryOptionsMock.
@@ -298,8 +285,9 @@ func TestListPublicKeys(t *testing.T) {
 			description: "Successful list the keys",
 			keys:        keys,
 			req: &requests.ListPublicKeys{
-				TenantID:  "00000000-0000-4000-0000-000000000000",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
+				TenantID: "00000000-0000-4000-0000-000000000000",
+				Page:     1,
+				PerPage:  10,
 			},
 			requiredMocks: func() {
 				queryOptionsMock.
@@ -398,13 +386,21 @@ func TestGetPublicKeys(t *testing.T) {
 			requiredMocks: func() {
 				namespace := models.Namespace{TenantID: "tenant1"}
 				key := models.PublicKey{
-					Data: []byte("teste"), Fingerprint: "fingerprint", CreatedAt: clk.Now(), TenantID: "tenant1", PublicKeyFields: models.PublicKeyFields{Name: "teste"},
+					Data:        []byte("teste"),
+					Fingerprint: "fingerprint",
+					CreatedAt:   clk.Now(),
+					TenantID:    "tenant1",
+					Name:        "teste",
 				}
 				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, namespace.TenantID).Return(&namespace, nil).Once()
 				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, "fingerprint").Return(&key, nil).Once()
 			},
 			expected: Expected{&models.PublicKey{
-				Data: []byte("teste"), Fingerprint: "fingerprint", CreatedAt: clk.Now(), TenantID: "tenant1", PublicKeyFields: models.PublicKeyFields{Name: "teste"},
+				Data:        []byte("teste"),
+				Fingerprint: "fingerprint",
+				CreatedAt:   clk.Now(),
+				TenantID:    "tenant1",
+				Name:        "teste",
 			}, nil},
 		},
 	}
@@ -511,9 +507,7 @@ func TestUpdatePublicKeys(t *testing.T) {
 				existingKey := &models.PublicKey{
 					Fingerprint: "fingerprint",
 					TenantID:    "tenant",
-					PublicKeyFields: models.PublicKeyFields{
-						Filter: models.PublicKeyFilter{},
-					},
+					Filter:      models.PublicKeyFilter{},
 				}
 				tags := []models.Tag{
 					{ID: "tag1_id", Name: "tag1", TenantID: "tenant"},
@@ -543,9 +537,7 @@ func TestUpdatePublicKeys(t *testing.T) {
 				existingKey := &models.PublicKey{
 					Fingerprint: "fingerprint",
 					TenantID:    "tenant",
-					PublicKeyFields: models.PublicKeyFields{
-						Filter: models.PublicKeyFilter{},
-					},
+					Filter:      models.PublicKeyFilter{},
 				}
 				tags := []models.Tag{
 					{ID: "tag1_id", Name: "tag1", TenantID: "tenant"},
@@ -559,10 +551,8 @@ func TestUpdatePublicKeys(t *testing.T) {
 				updatedKey := &models.PublicKey{
 					Fingerprint: "fingerprint",
 					TenantID:    "tenant",
-					PublicKeyFields: models.PublicKeyFields{
-						Filter: models.PublicKeyFilter{
-							Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
-						},
+					Filter: models.PublicKeyFilter{
+						Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
 					},
 				}
 
@@ -574,10 +564,8 @@ func TestUpdatePublicKeys(t *testing.T) {
 			expected: Expected{&models.PublicKey{
 				Fingerprint: "fingerprint",
 				TenantID:    "tenant",
-				PublicKeyFields: models.PublicKeyFields{
-					Filter: models.PublicKeyFilter{
-						Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
-					},
+				Filter: models.PublicKeyFilter{
+					Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
 				},
 			}, nil},
 		},
@@ -594,9 +582,7 @@ func TestUpdatePublicKeys(t *testing.T) {
 				existingKey := &models.PublicKey{
 					Fingerprint: "fingerprint",
 					TenantID:    "tenant",
-					PublicKeyFields: models.PublicKeyFields{
-						Filter: models.PublicKeyFilter{},
-					},
+					Filter:      models.PublicKeyFilter{},
 				}
 
 				expectedKey := *existingKey
@@ -607,10 +593,8 @@ func TestUpdatePublicKeys(t *testing.T) {
 				updatedKey := &models.PublicKey{
 					Fingerprint: "fingerprint",
 					TenantID:    "tenant",
-					PublicKeyFields: models.PublicKeyFields{
-						Filter: models.PublicKeyFilter{
-							Hostname: ".*",
-						},
+					Filter: models.PublicKeyFilter{
+						Hostname: ".*",
 					},
 				}
 
@@ -621,10 +605,8 @@ func TestUpdatePublicKeys(t *testing.T) {
 			expected: Expected{&models.PublicKey{
 				Fingerprint: "fingerprint",
 				TenantID:    "tenant",
-				PublicKeyFields: models.PublicKeyFields{
-					Filter: models.PublicKeyFilter{
-						Hostname: ".*",
-					},
+				Filter: models.PublicKeyFilter{
+					Hostname: ".*",
 				},
 			}, nil},
 		},
@@ -724,11 +706,11 @@ func TestDeletePublicKeys(t *testing.T) {
 			requiredMocks: func() {
 				namespace := &models.Namespace{TenantID: "tenant1"}
 				publicKey := &models.PublicKey{
-					Data:            []byte("teste"),
-					Fingerprint:     "fingerprint",
-					CreatedAt:       clk.Now(),
-					TenantID:        "tenant1",
-					PublicKeyFields: models.PublicKeyFields{Name: "teste"},
+					Data:        []byte("teste"),
+					Fingerprint: "fingerprint",
+					CreatedAt:   clk.Now(),
+					TenantID:    "tenant1",
+					Name:        "teste",
 				}
 
 				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, namespace.TenantID).Return(namespace, nil).Once()
@@ -747,11 +729,11 @@ func TestDeletePublicKeys(t *testing.T) {
 			requiredMocks: func() {
 				namespace := &models.Namespace{TenantID: "tenant1"}
 				publicKey := &models.PublicKey{
-					Data:            []byte("teste"),
-					Fingerprint:     "fingerprint",
-					CreatedAt:       clk.Now(),
-					TenantID:        "tenant1",
-					PublicKeyFields: models.PublicKeyFields{Name: "teste"},
+					Data:        []byte("teste"),
+					Fingerprint: "fingerprint",
+					CreatedAt:   clk.Now(),
+					TenantID:    "tenant1",
+					Name:        "teste",
 				}
 
 				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, namespace.TenantID).Return(namespace, nil).Once()
@@ -932,10 +914,8 @@ func TestCreatePublicKeys(t *testing.T) {
 					Fingerprint: ssh.FingerprintLegacyMD5(pubKey),
 					CreatedAt:   clk.Now(),
 					TenantID:    "tenant",
-					PublicKeyFields: models.PublicKeyFields{
-						Filter: models.PublicKeyFilter{
-							Hostname: ".*",
-						},
+					Filter: models.PublicKeyFilter{
+						Hostname: ".*",
 					},
 				}
 
@@ -960,11 +940,9 @@ func TestCreatePublicKeys(t *testing.T) {
 					Fingerprint: ssh.FingerprintLegacyMD5(pubKey),
 					CreatedAt:   clk.Now(),
 					TenantID:    "tenant",
-					PublicKeyFields: models.PublicKeyFields{
-						Filter: models.PublicKeyFilter{
-							Hostname: ".*",
-							Taggable: models.Taggable{TagIDs: []string{}, Tags: nil},
-						},
+					Filter: models.PublicKeyFilter{
+						Hostname: ".*",
+						Taggable: models.Taggable{TagIDs: []string{}, Tags: nil},
 					},
 				}
 
@@ -999,11 +977,9 @@ func TestCreatePublicKeys(t *testing.T) {
 					Fingerprint: ssh.FingerprintLegacyMD5(pubKey),
 					CreatedAt:   clk.Now(),
 					TenantID:    "tenant",
-					PublicKeyFields: models.PublicKeyFields{
-						Filter: models.PublicKeyFilter{
-							Hostname: ".*",
-							Taggable: models.Taggable{TagIDs: []string{}, Tags: nil},
-						},
+					Filter: models.PublicKeyFilter{
+						Hostname: ".*",
+						Taggable: models.Taggable{TagIDs: []string{}, Tags: nil},
 					},
 				}
 
@@ -1062,10 +1038,8 @@ func TestCreatePublicKeys(t *testing.T) {
 					Fingerprint: ssh.FingerprintLegacyMD5(pubKey),
 					CreatedAt:   clk.Now(),
 					TenantID:    "tenant",
-					PublicKeyFields: models.PublicKeyFields{
-						Filter: models.PublicKeyFilter{
-							Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}, Tags: nil},
-						},
+					Filter: models.PublicKeyFilter{
+						Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}, Tags: nil},
 					},
 				}
 
@@ -1106,10 +1080,8 @@ func TestCreatePublicKeys(t *testing.T) {
 					Fingerprint: ssh.FingerprintLegacyMD5(pubKey),
 					CreatedAt:   clk.Now(),
 					TenantID:    "tenant",
-					PublicKeyFields: models.PublicKeyFields{
-						Filter: models.PublicKeyFilter{
-							Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}, Tags: nil},
-						},
+					Filter: models.PublicKeyFilter{
+						Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}, Tags: nil},
 					},
 				}
 

@@ -39,7 +39,9 @@ func TestProvidersDoNotShareRows(t *testing.T) {
 	_, err = first.Store().UserCreate(ctx, &models.User{
 		Origin:   models.UserOriginLocal,
 		Status:   models.UserStatusConfirmed,
-		UserData: models.UserData{Name: "isolated", Email: "isolated@example.com", Username: "isolated"},
+		Name:     "isolated",
+		Email:    "isolated@example.com",
+		Username: "isolated",
 		Password: models.UserPassword{Hash: "hash"},
 	})
 	require.NoError(t, err)
