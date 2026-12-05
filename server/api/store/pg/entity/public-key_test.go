@@ -24,15 +24,13 @@ func TestPublicKeyFromModel(t *testing.T) {
 				Fingerprint: "SHA256:abc123",
 				Data:        []byte("ssh-rsa AAAA..."),
 				CreatedAt:   now,
-				PublicKeyFields: models.PublicKeyFields{
-					Name: "my-key",
-					Filter: models.PublicKeyFilter{
-						Hostname: "*.example.com",
-						Taggable: models.Taggable{
-							Tags: []models.Tag{
-								{ID: "tag-1", Name: "prod", TenantID: "t1"},
-								{ID: "tag-2", Name: "staging", TenantID: "t1"},
-							},
+				Name:        "my-key",
+				Filter: models.PublicKeyFilter{
+					Hostname: "*.example.com",
+					Taggable: models.Taggable{
+						Tags: []models.Tag{
+							{ID: "tag-1", Name: "prod", TenantID: "t1"},
+							{ID: "tag-2", Name: "staging", TenantID: "t1"},
 						},
 					},
 				},
@@ -56,13 +54,11 @@ func TestPublicKeyFromModel(t *testing.T) {
 			name: "Tags from TagIDs",
 			model: &models.PublicKey{
 				Fingerprint: "SHA256:def456",
-				PublicKeyFields: models.PublicKeyFields{
-					Name: "id-key",
-					Filter: models.PublicKeyFilter{
-						Hostname: "host",
-						Taggable: models.Taggable{
-							TagIDs: []string{"tag-1", "tag-2"},
-						},
+				Name:        "id-key",
+				Filter: models.PublicKeyFilter{
+					Hostname: "host",
+					Taggable: models.Taggable{
+						TagIDs: []string{"tag-1", "tag-2"},
 					},
 				},
 			},
@@ -78,11 +74,9 @@ func TestPublicKeyFromModel(t *testing.T) {
 			name: "no tags",
 			model: &models.PublicKey{
 				Fingerprint: "SHA256:ghi789",
-				PublicKeyFields: models.PublicKeyFields{
-					Name: "no-tag-key",
-					Filter: models.PublicKeyFilter{
-						Hostname: "host",
-					},
+				Name:        "no-tag-key",
+				Filter: models.PublicKeyFilter{
+					Hostname: "host",
 				},
 			},
 			check: func(t *testing.T, result *PublicKey) {
@@ -96,10 +90,8 @@ func TestPublicKeyFromModel(t *testing.T) {
 			model: &models.PublicKey{
 				Fingerprint: "SHA256:jkl012",
 				Data:        []byte{0x00, 0x01, 0x02},
-				PublicKeyFields: models.PublicKeyFields{
-					Name:   "binary-key",
-					Filter: models.PublicKeyFilter{},
-				},
+				Name:        "binary-key",
+				Filter:      models.PublicKeyFilter{},
 			},
 			check: func(t *testing.T, result *PublicKey) {
 				t.Helper()

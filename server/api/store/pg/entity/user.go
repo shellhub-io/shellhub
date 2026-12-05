@@ -101,12 +101,10 @@ func UserToModel(entity *User) *models.User {
 		Admin:            entity.Admin,
 		AwaitingApproval: entity.AwaitingApproval,
 		TokenVersion:     entity.TokenVersion,
-		UserData: models.UserData{
-			Name:          entity.Name,
-			Username:      entity.Username,
-			Email:         entity.Email,
-			RecoveryEmail: entity.Preferences.SecurityEmail,
-		},
+		Name:             entity.Name,
+		Username:         entity.Username,
+		Email:            entity.Email,
+		RecoveryEmail:    entity.Preferences.SecurityEmail,
 		Password: models.UserPassword{
 			Hash: entity.PasswordDigest,
 		},

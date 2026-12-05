@@ -56,7 +56,7 @@ func TestGetDeviceHandler(t *testing.T) {
 			handler := NewHandler(service)
 
 			device, err := handler.GetDevice(t.Context(), tc.sc, gateway.Principal{UserID: "user-id"},
-				&requests.DeviceGet{DeviceParam: requests.DeviceParam{UID: tc.uid}})
+				&requests.DeviceGet{UID: tc.uid})
 
 			require.Equal(t, tc.expectedErr, err)
 			require.Equal(t, tc.expectedDevice, device)

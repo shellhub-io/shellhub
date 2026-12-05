@@ -30,10 +30,10 @@ func TestSetDeviceCustomFieldConcurrentCallsRespectTheLimit(t *testing.T) {
 
 	set := func(key string) error {
 		return e.svc.SetDeviceCustomField(ctx, &requests.DeviceSetCustomField{
-			TenantID:    e.tenantID,
-			DeviceParam: requests.DeviceParam{UID: uid},
-			Key:         key,
-			Value:       "v",
+			TenantID: e.tenantID,
+			UID:      uid,
+			Key:      key,
+			Value:    "v",
 		})
 	}
 

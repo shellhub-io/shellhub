@@ -71,25 +71,23 @@ func newTestSession(service services.Service, tunnel dialer.TunnelDialer) *Sessi
 	}
 
 	return &Session{
-		clock:    clock.New(),
-		UID:      "test-uid",
-		service:  service,
-		dialer:   tunnel,
-		sessions: NewRegistry(),
-		Data: Data{
-			Target:    tgt,
-			IPAddress: "127.0.0.1",
-			SSHID:     "user@namespace.device",
-			Device: &models.Device{
-				UID:       "device-uid",
-				Name:      "device",
-				TenantID:  "tenant-id",
-				PublicKey: hostKey,
-			},
-			Namespace: &models.Namespace{
-				Name:     "namespace",
-				TenantID: "tenant-id",
-			},
+		clock:     clock.New(),
+		UID:       "test-uid",
+		service:   service,
+		dialer:    tunnel,
+		sessions:  NewRegistry(),
+		Target:    tgt,
+		IPAddress: "127.0.0.1",
+		SSHID:     "user@namespace.device",
+		Device: &models.Device{
+			UID:       "device-uid",
+			Name:      "device",
+			TenantID:  "tenant-id",
+			PublicKey: hostKey,
+		},
+		Namespace: &models.Namespace{
+			Name:     "namespace",
+			TenantID: "tenant-id",
 		},
 		once:  new(sync.Once),
 		seats: newSeats(),

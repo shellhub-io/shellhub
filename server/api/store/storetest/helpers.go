@@ -88,10 +88,8 @@ func (s *Suite) CreateUser(t *testing.T, opts ...UserOption) string {
 	st := s.provider.Store()
 
 	user := &models.User{
-		UserData: models.UserData{
-			Username: "user_" + uniqueHex(t, 16),
-			Email:    "user_" + uniqueHex(t, 16) + "@test.com",
-		},
+		Username:      "user_" + uniqueHex(t, 16),
+		Email:         "user_" + uniqueHex(t, 16) + "@test.com",
 		Password:      models.UserPassword{Hash: "hashedpassword"},
 		Status:        models.UserStatusConfirmed,
 		MaxNamespaces: 3,
@@ -599,13 +597,11 @@ func (s *Suite) CreatePublicKey(t *testing.T, opts ...PublicKeyOption) string {
 		Fingerprint: fingerprint,
 		TenantID:    "", // Will be set below if not provided via options
 		CreatedAt:   s.Clock().Now(),
-		PublicKeyFields: models.PublicKeyFields{
-			Name:     "key_" + uniqueHex(t, 16),
-			Username: "",
-			Filter: models.PublicKeyFilter{
-				Hostname: ".*",
-				Taggable: models.Taggable{TagIDs: []string{}},
-			},
+		Name:        "key_" + uniqueHex(t, 16),
+		Username:    "",
+		Filter: models.PublicKeyFilter{
+			Hostname: ".*",
+			Taggable: models.Taggable{TagIDs: []string{}},
 		},
 	}
 

@@ -109,7 +109,7 @@ func loadHostKeyPair(t *testing.T) []gossh.Signer {
 }
 
 func newValuesContext() *valuesContext {
-	return &valuesContext{stubContext: stubContext{Context: context.Background()}, values: map[any]any{}} //nolint:exhaustruct // the handlers read only the values
+	return &valuesContext{Context: context.Background(), values: map[any]any{}} //nolint:exhaustruct // the handlers read only the values
 }
 
 func adverts(reqs <-chan *gossh.Request, wait time.Duration) int {

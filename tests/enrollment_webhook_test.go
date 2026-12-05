@@ -323,26 +323,22 @@ func startEnrollmentWebhook(t *testing.T, compose *environment.DockerCompose) *e
 	require.NoError(t, err)
 
 	c, err := testcontainers.GenericContainer(t.Context(), testcontainers.GenericContainerRequest{
-		ContainerRequest: testcontainers.ContainerRequest{
-			FromDockerfile: testcontainers.FromDockerfile{
-				Repo:      "enrollment-webhook",
-				Tag:       "test",
-				Context:   "cmd/enrollment-webhook",
-				KeepImage: true,
-				BuildArgs: buildArgs,
-				BuildOptionsModifier: func(options *client.ImageBuildOptions) {
-					options.Labels = map[string]string{testrun.RunLabel: run.ID()}
-				},
-			},
-			Labels: run.Labels(),
-			Env:    map[string]string{"ADDRESS": ":" + enrollmentWebhookPort},
-			HostConfigModifier: func(hc *container.HostConfig) {
-				hc.NetworkMode = container.NetworkMode("container:" + server)
-			},
-			WaitingFor: wait.ForLog("listening"),
+		Repo:      "enrollment-webhook",
+		Tag:       "test",
+		Context:   "cmd/enrollment-webhook",
+		KeepImage: true,
+		BuildArgs: buildArgs,
+		BuildOptionsModifier: func(options *client.ImageBuildOptions) {
+			options.Labels = map[string]string{testrun.RunLabel: run.ID()}
 		},
-		Started: true,
-		Logger:  log.New(io.Discard, "", log.LstdFlags),
+		Labels: run.Labels(),
+		Env:    map[string]string{"ADDRESS": ":" + enrollmentWebhookPort},
+		HostConfigModifier: func(hc *container.HostConfig) {
+			hc.NetworkMode = container.NetworkMode("container:" + server)
+		},
+		WaitingFor: wait.ForLog("listening"),
+		Started:    true,
+		Logger:     log.New(io.Discard, "", log.LstdFlags),
 	})
 	require.NoError(t, err)
 
