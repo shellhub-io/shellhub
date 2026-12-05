@@ -18,6 +18,7 @@ docker-compose.override.yml
 api_private_key
 api_public_key
 ssh_private_key
+ssh_ed25519_key
 
 go.work
 go.work.sum

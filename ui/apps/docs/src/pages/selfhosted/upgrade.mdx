@@ -63,6 +63,10 @@ $ make stop
 $ make start
 ```
 
+`make start` runs `make keygen` first, which creates any key the new release needs and leaves the
+existing ones alone. Run `make keygen` yourself if you start the stack another way: from the
+release that adds the Ed25519 host key, Compose refuses to start without `ssh_ed25519_key`.
+
 ## Moving the certificates into the server
 
 From 0.29 to the release that runs the gateway inside the server, the certificates and the ACME
