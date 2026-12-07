@@ -1,4 +1,5 @@
 import type { ElementType, ComponentPropsWithoutRef, ReactNode } from "react";
+import { buttonInteraction } from "./buttonInteraction";
 import { Spinner } from "./Spinner";
 import { cn } from "./cn";
 
@@ -95,38 +96,12 @@ export function Button<T extends ElementType = "button">({
   children,
   ...rest
 }: ButtonProps<T>) {
-  const Component: ElementType = as ?? "button";
-  const isNativeButton = !as || as === "button";
-
-  const {
-    type: callerType,
-    disabled: callerDisabled,
-    ...restWithoutInteraction
-  } = rest as Record<string, unknown> & { type?: unknown; disabled?: unknown };
-
-  const isDisabled = loading || Boolean(callerDisabled);
-
-  const interactionProps = isNativeButton
-    ? {
-        type: (callerType as string | undefined) ?? "button",
-        disabled: isDisabled || undefined,
-        "aria-busy": loading ? ("true" as const) : undefined,
-      }
-    : {
-        "aria-disabled": isDisabled ? ("true" as const) : undefined,
-      };
-
-  const { type: _type, ...restWithoutType } = restWithoutInteraction;
-  const forwardedRest = isNativeButton
-    ? restWithoutInteraction
-    : restWithoutType;
+  const { Component, props, loadingClass } =
+    buttonInteraction(as, loading, rest);
 
   const glowClasses = glow
     ? "shadow-lg shadow-primary/30 scale-[1.02] hover:shadow-xl hover:shadow-primary/40"
     : undefined;
-
-  const loadingClasses =
-    !isNativeButton && loading ? "pointer-events-none" : undefined;
 
   const buttonClass = cn(
     BASE,
@@ -134,7 +109,7 @@ export function Button<T extends ElementType = "button">({
     SIZE[size],
     fullWidth && "w-full",
     glowClasses,
-    loadingClasses,
+    loadingClass,
     className,
   );
 
@@ -156,7 +131,7 @@ export function Button<T extends ElementType = "button">({
   );
 
   return (
-    <Component className={buttonClass} {...interactionProps} {...forwardedRest}>
+    <Component className={buttonClass} {...props}>
       {leadingIcon}
       {children}
       {iconRight}

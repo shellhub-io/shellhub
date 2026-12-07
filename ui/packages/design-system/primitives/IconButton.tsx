@@ -1,4 +1,5 @@
 import type { ElementType, ComponentPropsWithoutRef, ReactNode } from "react";
+import { buttonInteraction } from "./buttonInteraction";
 import { Spinner } from "./Spinner";
 import { cn } from "./cn";
 
@@ -60,45 +61,19 @@ export function IconButton<T extends ElementType = "button">({
   children,
   ...rest
 }: IconButtonProps<T>) {
-  const Component: ElementType = (as ?? "button");
-  const isNativeButton = !as || as === "button";
-
-  const {
-    type: callerType,
-    disabled: callerDisabled,
-    ...restWithoutInteraction
-  } = rest as Record<string, unknown> & { type?: unknown; disabled?: unknown };
-
-  const isDisabled = loading || Boolean(callerDisabled);
-
-  const interactionProps = isNativeButton
-    ? {
-        type: (callerType as string | undefined) ?? "button",
-        disabled: isDisabled || undefined,
-        "aria-busy": loading ? ("true" as const) : undefined,
-      }
-    : {
-        "aria-disabled": isDisabled ? ("true" as const) : undefined,
-      };
-
-  const { type: _type, ...restWithoutType } = restWithoutInteraction;
-  const forwardedRest = isNativeButton
-    ? restWithoutInteraction
-    : restWithoutType;
-
-  const loadingClasses =
-    !isNativeButton && loading ? "pointer-events-none" : undefined;
+  const { Component, props, loadingClass } =
+    buttonInteraction(as, loading, rest);
 
   const buttonClass = cn(
     BASE,
     VARIANT[variant],
     SIZE[size],
-    loadingClasses,
+    loadingClass,
     className,
   );
 
   return (
-    <Component className={buttonClass} {...interactionProps} {...forwardedRest}>
+    <Component className={buttonClass} {...props}>
       {loading ? (
         <Spinner
           size="sm"
