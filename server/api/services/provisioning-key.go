@@ -210,8 +210,9 @@ type ProvisioningKeyService interface {
 	UpdateProvisioningKey(ctx context.Context, req *requests.UpdateProvisioningKey) (err error)
 
 	// ListProvisioningKeyEvents pages the append-only enrollment history of the provisioning key whose
-	// digest is req.ID in the tenant's namespace, in the order req.Sorter names, newest first when it
-	// names none, keeping only the events req.Filters matches; the count is of those. It returns
+	// digest is req.ID in the tenant's namespace, in the order req.Sorter names with the event id as
+	// the tiebreak, and in no set order when req.Sorter.By is empty, keeping only the events
+	// req.Filters matches; the count is of those. It returns
 	// [ErrForbidden] for an empty tenant, [ErrProvisioningKeyNotFound] when the namespace has no key
 	// with that digest, and the store's error when the key or its history cannot be read.
 	ListProvisioningKeyEvents(ctx context.Context, req *requests.ListProvisioningKeyEvents) (events []models.ProvisioningKeyEvent, count int64, err error)
@@ -351,10 +352,6 @@ func (s *service) CreateProvisioningKey(ctx context.Context, req *requests.Creat
 }
 
 func (s *service) ListProvisioningKeys(ctx context.Context, req *requests.ListProvisioningKey) ([]models.ProvisioningKey, int64, error) {
-	if req.Sorter.By == "" {
-		req.Sorter.By = "created_at"
-	}
-
 	req.Sorter.Tiebreak = "key_digest"
 
 	sc, err := BoundTo(req.TenantID)
@@ -584,10 +581,6 @@ func (s *service) ListProvisioningKeyEvents(ctx context.Context, req *requests.L
 }
 
 func (s *service) listRegistrations(ctx context.Context, sc scope.Scope, keyID string, filters *query.Filters, sorter *query.Sorter, paginator *query.Paginator) ([]models.ProvisioningKeyEvent, int64, error) {
-	if sorter.By == "" {
-		sorter.By = "created_at"
-	}
-
 	sorter.Tiebreak = "id"
 
 	return s.store.ProvisioningKeyEventList(ctx, sc, keyID, s.store.Options().Match(filters), s.store.Options().Sort(sorter), s.store.Options().Paginate(paginator))

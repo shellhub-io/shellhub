@@ -202,7 +202,10 @@ func TestProvisioningKeysInLegacyNamespace(t *testing.T) { //nolint:tparallel //
 	})
 
 	t.Run("list serves the system keys", func(t *testing.T) {
-		keys, count, err := e.svc.ListProvisioningKeys(ctx, &requests.ListProvisioningKey{TenantID: e.tenantID})
+		keys, count, err := e.svc.ListProvisioningKeys(ctx, &requests.ListProvisioningKey{
+			TenantID: e.tenantID,
+			Sorter:   query.Sorter{By: "created_at", Order: query.OrderDesc},
+		})
 		require.NoError(t, err)
 		require.Equal(t, int64(2), count)
 
@@ -224,6 +227,7 @@ func TestProvisioningKeysInLegacyNamespace(t *testing.T) { //nolint:tparallel //
 			TenantID:  e.tenantID,
 			ID:        legacy.ID,
 			Paginator: query.Paginator{Page: 1, PerPage: 10},
+			Sorter:    query.Sorter{By: "created_at", Order: query.OrderDesc},
 		})
 		require.NoError(t, err)
 		require.Equal(t, int64(1), count)

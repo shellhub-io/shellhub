@@ -87,10 +87,6 @@ func (s *service) CreateInstanceAPIKey(ctx context.Context, req *requests.Create
 }
 
 func (s *service) ListInstanceAPIKeys(ctx context.Context, req *requests.ListInstanceAPIKey) ([]models.InstanceAPIKey, int64, error) {
-	if req.Sorter.By == "" {
-		req.Sorter.By = "created_at"
-	}
-
 	req.Sorter.Tiebreak = "key_digest"
 
 	return s.store.InstanceAPIKeyList(

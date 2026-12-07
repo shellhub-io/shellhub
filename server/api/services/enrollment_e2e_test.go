@@ -174,6 +174,7 @@ func (e *enrollmentE2E) events(t *testing.T, keyName string) []models.Provisioni
 		TenantID:  e.tenantID,
 		ID:        key.ID,
 		Paginator: query.Paginator{Page: 1, PerPage: 100},
+		Sorter:    query.Sorter{By: "created_at", Order: query.OrderDesc},
 	})
 	require.NoError(t, err)
 

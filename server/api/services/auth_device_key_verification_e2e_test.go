@@ -191,6 +191,7 @@ func (e *enrollmentE2E) tenantRegistrations(t *testing.T) []models.ProvisioningK
 	events, _, err := e.svc.ListTenantRegistrations(context.Background(), &requests.ListTenantRegistrations{
 		TenantID:  e.tenantID,
 		Paginator: query.Paginator{Page: 1, PerPage: 100},
+		Sorter:    query.Sorter{By: "created_at", Order: query.OrderDesc},
 	})
 	require.NoError(t, err)
 
