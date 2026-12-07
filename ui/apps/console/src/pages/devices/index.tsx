@@ -37,6 +37,7 @@ import RestrictedAction from "@/components/common/RestrictedAction";
 import RenameableName from "@/components/common/RenameableName";
 import { apiErrorMessage } from "@/api/errors";
 import { PER_PAGE } from "@/utils/pagination";
+import { tagFilterActions } from "@/utils/tagFilter";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 import WaitingForApproval from "./WaitingForApproval";
 import DeviceFilters from "./DeviceFilters";
@@ -75,7 +76,6 @@ export default function Devices() {
     isLoading,
     error,
     refetch,
-    setFilter,
     pagination,
   } = usePagedList({
     defaults: DEFAULTS,
@@ -105,19 +105,7 @@ export default function Devices() {
 
   const nsName = currentNamespace?.name ?? "";
 
-  const addFilterTag = (tag: string) => {
-    mapArrayFilter("tags", (tags) =>
-      tags.includes(tag) ? tags : [...tags, tag],
-    );
-  };
-
-  const removeFilterTag = (tag: string) => {
-    mapArrayFilter("tags", (tags) => tags.filter((t) => t !== tag));
-  };
-
-  const clearFilterTags = () => {
-    setFilter("tags", []);
-  };
+  const tagFilter = tagFilterActions((fn) => mapArrayFilter("tags", fn));
 
   const columns = ((): Column<NormalizedDevice>[] => {
     const [hostnameColumn, ...detailColumns]: Column<NormalizedDevice>[] = [
@@ -159,7 +147,7 @@ export default function Devices() {
             tags={device.tags}
             addTag={addDeviceTag.mutateAsync}
             removeTag={removeDeviceTag.mutateAsync}
-            onFilterTag={addFilterTag}
+            onFilterTag={tagFilter.add}
           />
         ),
       },
@@ -253,9 +241,9 @@ export default function Devices() {
         <div className="flex items-center gap-2">
           <DeviceFilters
             filterTags={params.tags}
-            onAdd={addFilterTag}
-            onRemove={removeFilterTag}
-            onClearAll={clearFilterTags}
+            onAdd={tagFilter.add}
+            onRemove={tagFilter.remove}
+            onClearAll={tagFilter.clear}
             onManageTags={() => setManageTagsOpen(true)}
           />
 
@@ -287,13 +275,13 @@ export default function Devices() {
               <IconButton
                 size="sm"
                 aria-label={`Remove the ${tag} filter`}
-                onClick={() => removeFilterTag(tag)}
+                onClick={() => tagFilter.remove(tag)}
               >
                 <XMarkIcon className="w-3 h-3" strokeWidth={2.5} />
               </IconButton>
             </span>
           ))}
-          <Button variant="ghost" size="sm" onClick={clearFilterTags}>
+          <Button variant="ghost" size="sm" onClick={tagFilter.clear}>
             Clear all
           </Button>
         </div>
@@ -346,14 +334,8 @@ export default function Devices() {
           setManageTagsOpen(false);
           void refetch();
         }}
-        onTagRenamed={(oldName, newName) => {
-          mapArrayFilter("tags", (tags) =>
-            tags.map((t) => (t === oldName ? newName : t)),
-          );
-        }}
-        onTagDeleted={(name) => {
-          mapArrayFilter("tags", (tags) => tags.filter((t) => t !== name));
-        }}
+        onTagRenamed={tagFilter.rename}
+        onTagDeleted={tagFilter.remove}
       />
     </div>
   );
