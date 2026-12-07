@@ -45,9 +45,9 @@ func TestListNamespaces(t *testing.T) {
 		{
 			description: "fail when could not get the namespace list",
 			req: &requests.NamespaceList{
-				IsAdmin:   true,
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Filters:   query.Filters{},
+				IsAdmin: true,
+				Page:    1, PerPage: 10,
+				Filters: query.Filters{},
 			},
 			ctx: ctx,
 			requiredMocks: func() {
@@ -73,9 +73,9 @@ func TestListNamespaces(t *testing.T) {
 		{
 			description: "success to get the namespace list",
 			req: &requests.NamespaceList{
-				IsAdmin:   true,
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Filters:   query.Filters{},
+				IsAdmin: true,
+				Page:    1, PerPage: 10,
+				Filters: query.Filters{},
 			},
 			ctx: ctx,
 			requiredMocks: func() {
@@ -205,9 +205,9 @@ func TestListNamespaces(t *testing.T) {
 		{
 			description: "success to get the namespace list with user filter",
 			req: &requests.NamespaceList{
-				UserID:    "66ffe0745a82ba5c4fe842ac",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Filters:   query.Filters{},
+				UserID: "66ffe0745a82ba5c4fe842ac",
+				Page:   1, PerPage: 10,
+				Filters: query.Filters{},
 			},
 			ctx: ctx,
 			requiredMocks: func() {
@@ -269,9 +269,9 @@ func TestListNamespaces(t *testing.T) {
 		{
 			description: "api key caller is scoped to its own tenant",
 			req: &requests.NamespaceList{
-				TenantID:  "a736a52b-5777-4f92-b0b8-e359bf484713",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Filters:   query.Filters{},
+				TenantID: "a736a52b-5777-4f92-b0b8-e359bf484713",
+				Page:     1, PerPage: 10,
+				Filters: query.Filters{},
 			},
 			ctx: ctx,
 			requiredMocks: func() {
@@ -289,8 +289,8 @@ func TestListNamespaces(t *testing.T) {
 		{
 			description: "api key caller without tenant id returns empty list",
 			req: &requests.NamespaceList{
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Filters:   query.Filters{},
+				Page: 1, PerPage: 10,
+				Filters: query.Filters{},
 			},
 			ctx:           ctx,
 			requiredMocks: func() {},
@@ -1155,8 +1155,8 @@ func TestEditNamespace(t *testing.T) {
 			service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
 
 			req := &requests.NamespaceEdit{
-				TenantParam: requests.TenantParam{Tenant: tc.tenantID},
-				Name:        tc.namespaceName,
+				Tenant: tc.tenantID,
+				Name:   tc.namespaceName,
 			}
 			namespace, err := service.EditNamespace(ctx, scope.MustBounded(tc.tenantID), req)
 
@@ -1676,7 +1676,7 @@ func TestNamespaceServicesRefuseATenantOutsideTheirScope(t *testing.T) {
 			return s.DeleteNamespace(ctx, sc, tenantID)
 		},
 		"EditNamespace": func(s Service, sc scope.Scope) error {
-			_, err := s.EditNamespace(ctx, sc, &requests.NamespaceEdit{TenantParam: requests.TenantParam{Tenant: tenantID}, Name: "renamed"})
+			_, err := s.EditNamespace(ctx, sc, &requests.NamespaceEdit{Tenant: tenantID, Name: "renamed"})
 
 			return err
 		},

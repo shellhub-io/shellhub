@@ -70,8 +70,8 @@ func createOwnedNamespace(t *testing.T, st store.Store, username, namespace stri
 		Origin:        models.UserOriginLocal,
 		Status:        models.UserStatusConfirmed,
 		MaxNamespaces: -1,
-		UserData:      models.UserData{Name: username, Email: username + "@example.com", Username: username},
-		Password:      models.UserPassword{Hash: "hash"},
+		Name:          username, Email: username + "@example.com", Username: username,
+		Password: models.UserPassword{Hash: "hash"},
 	})
 	require.NoError(t, err)
 
@@ -171,10 +171,10 @@ func (e *enrollmentE2E) events(t *testing.T, keyName string) []models.Provisioni
 	require.NoError(t, err)
 
 	events, _, err := e.svc.ListProvisioningKeyEvents(context.Background(), &requests.ListProvisioningKeyEvents{
-		TenantID:  e.tenantID,
-		ID:        key.ID,
-		Paginator: query.Paginator{Page: 1, PerPage: 100},
-		Sorter:    query.Sorter{By: "created_at", Order: query.OrderDesc},
+		TenantID: e.tenantID,
+		ID:       key.ID,
+		Page:     1, PerPage: 100,
+		By: "created_at", Order: query.OrderDesc,
 	})
 	require.NoError(t, err)
 
@@ -186,7 +186,7 @@ func (e *enrollmentE2E) pendingCount(t *testing.T) int64 {
 	_, count, err := e.svc.ListDevices(context.Background(), scope.MustBounded(e.tenantID), &requests.DeviceList{
 		TenantID:     e.tenantID,
 		DeviceStatus: models.DeviceStatusPending,
-		Paginator:    query.Paginator{Page: 1, PerPage: 100},
+		Page:         1, PerPage: 100,
 	})
 	require.NoError(t, err)
 

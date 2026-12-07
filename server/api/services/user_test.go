@@ -69,13 +69,11 @@ func TestUpdateUser(t *testing.T) {
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
 					Return(
 						&models.User{
-							ID: "000000000000000000000000",
-							UserData: models.UserData{
-								Name:          "James Smith",
-								Username:      "james_smith",
-								Email:         "james.smith@test.com",
-								RecoveryEmail: "recover@test.com",
-							},
+							ID:            "000000000000000000000000",
+							Name:          "James Smith",
+							Username:      "james_smith",
+							Email:         "james.smith@test.com",
+							RecoveryEmail: "recover@test.com",
 						},
 						nil,
 					).
@@ -102,13 +100,11 @@ func TestUpdateUser(t *testing.T) {
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
 					Return(
 						&models.User{
-							ID: "000000000000000000000000",
-							UserData: models.UserData{
-								Name:          "James Smith",
-								Username:      "james_smith",
-								Email:         "james.smith@test.com",
-								RecoveryEmail: "recover@test.com",
-							},
+							ID:            "000000000000000000000000",
+							Name:          "James Smith",
+							Username:      "james_smith",
+							Email:         "james.smith@test.com",
+							RecoveryEmail: "recover@test.com",
 						},
 						nil,
 					).
@@ -137,13 +133,11 @@ func TestUpdateUser(t *testing.T) {
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
 					Return(
 						&models.User{
-							ID: "000000000000000000000000",
-							UserData: models.UserData{
-								Name:          "James Smith",
-								Username:      "james_smith",
-								Email:         "james.smith@shellhub.io",
-								RecoveryEmail: "recover@test.com",
-							},
+							ID:            "000000000000000000000000",
+							Name:          "James Smith",
+							Username:      "james_smith",
+							Email:         "james.smith@shellhub.io",
+							RecoveryEmail: "recover@test.com",
 							Password: models.UserPassword{
 								Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 							},
@@ -172,14 +166,12 @@ func TestUpdateUser(t *testing.T) {
 			},
 			requiredMocks: func(ctx context.Context) {
 				user := &models.User{
-					ID: "000000000000000000000000",
-					UserData: models.UserData{
-						Name:          "James Smith",
-						Username:      "james_smith",
-						Email:         "james.smith@shellhub.io",
-						RecoveryEmail: "recover@test.com",
-					},
-					Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
+					ID:            "000000000000000000000000",
+					Name:          "James Smith",
+					Username:      "james_smith",
+					Email:         "james.smith@shellhub.io",
+					RecoveryEmail: "recover@test.com",
+					Password:      models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
 				}
 				storeMock.
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
@@ -202,14 +194,12 @@ func TestUpdateUser(t *testing.T) {
 			expected: Expected{
 				err: NewErrUserUpdate(
 					&models.User{
-						ID: "000000000000000000000000",
-						UserData: models.UserData{
-							Name:          "James Smith",
-							Username:      "james_smith",
-							Email:         "james.smith@shellhub.io",
-							RecoveryEmail: "recover@test.com",
-						},
-						Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
+						ID:            "000000000000000000000000",
+						Name:          "James Smith",
+						Username:      "james_smith",
+						Email:         "james.smith@shellhub.io",
+						RecoveryEmail: "recover@test.com",
+						Password:      models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
 					},
 					errors.New("error", "", 0),
 				),
@@ -227,14 +217,12 @@ func TestUpdateUser(t *testing.T) {
 			},
 			requiredMocks: func(ctx context.Context) {
 				user := &models.User{
-					ID: "000000000000000000000000",
-					UserData: models.UserData{
-						Name:          "James Smith",
-						Username:      "james_smith",
-						Email:         "james.smith@shellhub.io",
-						RecoveryEmail: "recover@test.com",
-					},
-					Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
+					ID:            "000000000000000000000000",
+					Name:          "James Smith",
+					Username:      "james_smith",
+					Email:         "james.smith@shellhub.io",
+					RecoveryEmail: "recover@test.com",
+					Password:      models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
 				}
 				storeMock.
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
@@ -270,14 +258,12 @@ func TestUpdateUser(t *testing.T) {
 			},
 			requiredMocks: func(ctx context.Context) {
 				user := &models.User{
-					ID: "000000000000000000000000",
-					UserData: models.UserData{
-						Name:          "James Smith",
-						Username:      "james_smith",
-						Email:         "james.smith@shellhub.io",
-						RecoveryEmail: "recover@test.com",
-					},
-					Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
+					ID:            "000000000000000000000000",
+					Name:          "James Smith",
+					Username:      "james_smith",
+					Email:         "james.smith@shellhub.io",
+					RecoveryEmail: "recover@test.com",
+					Password:      models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
 				}
 				storeMock.
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
@@ -313,14 +299,12 @@ func TestUpdateUser(t *testing.T) {
 			},
 			requiredMocks: func(ctx context.Context) {
 				user := &models.User{
-					ID: "000000000000000000000000",
-					UserData: models.UserData{
-						Name:          "James Smith",
-						Username:      "james_smith",
-						Email:         "james.smith@shellhub.io",
-						RecoveryEmail: "recover@test.com",
-					},
-					Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
+					ID:            "000000000000000000000000",
+					Name:          "James Smith",
+					Username:      "james_smith",
+					Email:         "james.smith@shellhub.io",
+					RecoveryEmail: "recover@test.com",
+					Password:      models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
 				}
 				storeMock.
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
@@ -353,13 +337,11 @@ func TestUpdateUser(t *testing.T) {
 			},
 			requiredMocks: func(ctx context.Context) {
 				user := &models.User{
-					ID: "000000000000000000000000",
-					UserData: models.UserData{
-						Name:          "James Smith",
-						Username:      "james_smith",
-						Email:         "james.smith@shellhub.io",
-						RecoveryEmail: "recover@test.com",
-					},
+					ID:            "000000000000000000000000",
+					Name:          "James Smith",
+					Username:      "james_smith",
+					Email:         "james.smith@shellhub.io",
+					RecoveryEmail: "recover@test.com",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -398,13 +380,11 @@ func TestUpdateUser(t *testing.T) {
 			},
 			requiredMocks: func(ctx context.Context) {
 				user := &models.User{
-					ID: "000000000000000000000000",
-					UserData: models.UserData{
-						Name:          "James Smith",
-						Username:      "james_smith",
-						Email:         "james.smith@shellhub.io",
-						RecoveryEmail: "recover@test.com",
-					},
+					ID:            "000000000000000000000000",
+					Name:          "James Smith",
+					Username:      "james_smith",
+					Email:         "james.smith@shellhub.io",
+					RecoveryEmail: "recover@test.com",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -431,7 +411,7 @@ func TestUpdateUser(t *testing.T) {
 					Once()
 			},
 			expected: Expected{
-				err: NewErrUserUpdate(&models.User{ID: "000000000000000000000000", UserData: models.UserData{Name: "James Smith", Username: "james_smith", Email: "james.smith@shellhub.io", RecoveryEmail: "recover@test.com"}, Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"}}, errors.New("error", "", 0)),
+				err: NewErrUserUpdate(&models.User{ID: "000000000000000000000000", Name: "James Smith", Username: "james_smith", Email: "james.smith@shellhub.io", RecoveryEmail: "recover@test.com", Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"}}, errors.New("error", "", 0)),
 			},
 		},
 		{
@@ -479,7 +459,7 @@ func TestUpdateUser(t *testing.T) {
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
 					Return(&models.User{
 						ID:       "000000000000000000000000",
-						UserData: models.UserData{Email: "james.smith@shellhub.io"},
+						Email:    "james.smith@shellhub.io",
 						Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
 					}, nil).
 					Once()
@@ -503,7 +483,7 @@ func TestUpdateUser(t *testing.T) {
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
 					Return(&models.User{
 						ID:       "000000000000000000000000",
-						UserData: models.UserData{Email: "james.smith@shellhub.io"},
+						Email:    "james.smith@shellhub.io",
 						Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
 					}, nil).
 					Once()
@@ -522,8 +502,8 @@ func TestUpdateUser(t *testing.T) {
 				storeMock.
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
 					Return(&models.User{
-						ID:       "000000000000000000000000",
-						UserData: models.UserData{Email: "james.smith@shellhub.io", RecoveryEmail: "recover@test.com"},
+						ID:    "000000000000000000000000",
+						Email: "james.smith@shellhub.io", RecoveryEmail: "recover@test.com",
 						Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
 					}, nil).
 					Once()
@@ -543,8 +523,8 @@ func TestUpdateUser(t *testing.T) {
 				storeMock.
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
 					Return(&models.User{
-						ID:       "000000000000000000000000",
-						UserData: models.UserData{Name: "James Smith", Email: "james.smith@shellhub.io"},
+						ID:   "000000000000000000000000",
+						Name: "James Smith", Email: "james.smith@shellhub.io",
 					}, nil).
 					Once()
 				storeMock.
@@ -568,14 +548,12 @@ func TestUpdateUser(t *testing.T) {
 			},
 			requiredMocks: func(ctx context.Context) {
 				user := &models.User{
-					ID: "000000000000000000000000",
-					UserData: models.UserData{
-						Name:          "James Smith",
-						Username:      "james_smith",
-						Email:         "james.smith@shellhub.io",
-						RecoveryEmail: "recover@test.com",
-					},
-					Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
+					ID:            "000000000000000000000000",
+					Name:          "James Smith",
+					Username:      "james_smith",
+					Email:         "james.smith@shellhub.io",
+					RecoveryEmail: "recover@test.com",
+					Password:      models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
 				}
 				storeMock.
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").

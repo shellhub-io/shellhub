@@ -63,12 +63,10 @@ func TestNamespaceCreate(t *testing.T) {
 			edition:       envs.Community,
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				namespace := &models.Namespace{
@@ -96,12 +94,10 @@ func TestNamespaceCreate(t *testing.T) {
 			edition:       envs.Community,
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				namespace := &models.Namespace{
@@ -130,12 +126,10 @@ func TestNamespaceCreate(t *testing.T) {
 			edition:       envs.Community,
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				namespace := &models.Namespace{
@@ -174,12 +168,10 @@ func TestNamespaceCreate(t *testing.T) {
 			edition:       envs.Community,
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				namespace := &models.Namespace{
@@ -218,12 +210,10 @@ func TestNamespaceCreate(t *testing.T) {
 			edition:       envs.Cloud,
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				namespace := &models.Namespace{
@@ -262,12 +252,10 @@ func TestNamespaceCreate(t *testing.T) {
 			edition:       envs.Cloud,
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				namespace := &models.Namespace{
@@ -306,12 +294,10 @@ func TestNamespaceCreate(t *testing.T) {
 			edition:       envs.Enterprise,
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				namespace := &models.Namespace{
@@ -350,12 +336,10 @@ func TestNamespaceCreate(t *testing.T) {
 			edition:       envs.Enterprise,
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				namespace := &models.Namespace{
@@ -459,12 +443,10 @@ func TestNamespaceAddMember(t *testing.T) {
 			role:        authorizer.RoleObserver,
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john").Return(user, nil).Once()
 				mock.On("NamespaceResolve", ctx, store.NamespaceNameResolver, "invalid_namespace").Return(nil, errors.New("error")).Once()
@@ -478,12 +460,10 @@ func TestNamespaceAddMember(t *testing.T) {
 			role:        authorizer.RoleObserver,
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john").Return(user, nil).Once()
 				namespace := &models.Namespace{
@@ -562,12 +542,10 @@ func TestNamespaceRemoveMember(t *testing.T) {
 			namespace:   "namespace",
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				mock.On("NamespaceResolve", ctx, store.NamespaceNameResolver, "namespace").Return(nil, errors.New("error")).Once()
@@ -580,12 +558,10 @@ func TestNamespaceRemoveMember(t *testing.T) {
 			namespace:   "namespace",
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				namespace := &models.Namespace{
@@ -612,12 +588,10 @@ func TestNamespaceRemoveMember(t *testing.T) {
 			namespace:   "namespace",
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				namespace := &models.Namespace{
@@ -640,12 +614,10 @@ func TestNamespaceRemoveMember(t *testing.T) {
 			namespace:   "namespace",
 			requiredMocks: func() {
 				user := &models.User{
-					ID: "507f191e810c19729de860ea",
-					UserData: models.UserData{
-						Name:     "John Doe",
-						Email:    "john.doe@test.com",
-						Username: "john_doe",
-					},
+					ID:       "507f191e810c19729de860ea",
+					Name:     "John Doe",
+					Email:    "john.doe@test.com",
+					Username: "john_doe",
 				}
 				mock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").Return(user, nil).Once()
 				namespace := &models.Namespace{

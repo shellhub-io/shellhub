@@ -570,8 +570,8 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 			Identity:        &models.DeviceIdentity{MAC: req.Identity.MAC},
 			PublicKey:       req.PublicKey,
 			RemoteAddr:      remoteAddr,
-			Taggable:        models.Taggable{TagIDs: []string{}, Tags: nil},
-			Position:        &position,
+			TagIDs:          []string{}, Tags: nil,
+			Position: &position,
 		}
 
 		device.EnrollWith(provisioningKey)

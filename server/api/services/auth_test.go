@@ -558,7 +558,7 @@ func TestAuthDevice(t *testing.T) {
 							Identity:        &models.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:ff"},
 							PublicKey:       "public-key",
 							RemoteAddr:      "127.0.0.1",
-							Taggable:        models.Taggable{TagIDs: []string{}},
+							TagIDs:          []string{},
 							Position:        &models.DevicePosition{Longitude: 0., Latitude: 0.},
 							Info: &models.DeviceInfo{
 								ID:         "device-id",
@@ -623,7 +623,7 @@ func TestAuthDevice(t *testing.T) {
 							Identity:        &models.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:ff"},
 							PublicKey:       "public-key",
 							RemoteAddr:      "127.0.0.1",
-							Taggable:        models.Taggable{TagIDs: []string{}},
+							TagIDs:          []string{},
 							Position:        &models.DevicePosition{Longitude: 0., Latitude: 0.},
 							Info: &models.DeviceInfo{
 								ID:         "device-id",
@@ -703,7 +703,7 @@ func TestAuthDevice(t *testing.T) {
 							Identity:        &models.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:ff"},
 							PublicKey:       "public-key",
 							RemoteAddr:      "127.0.0.1",
-							Taggable:        models.Taggable{TagIDs: []string{}},
+							TagIDs:          []string{},
 							Position:        &models.DevicePosition{Longitude: 0., Latitude: 0.},
 							Info: &models.DeviceInfo{
 								ID:         "device-id",
@@ -779,7 +779,7 @@ func TestAuthDevice(t *testing.T) {
 							Identity:        &models.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:ff"},
 							PublicKey:       "public-key",
 							RemoteAddr:      "127.0.0.1",
-							Taggable:        models.Taggable{TagIDs: []string{}},
+							TagIDs:          []string{},
 							Position:        &models.DevicePosition{Longitude: 0., Latitude: 0.},
 							Info: &models.DeviceInfo{
 								ID:         "device-id",
@@ -849,7 +849,7 @@ func TestAuthDevice(t *testing.T) {
 							Identity:        &models.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:ff"},
 							PublicKey:       "public-key",
 							RemoteAddr:      "127.0.0.1",
-							Taggable:        models.Taggable{TagIDs: []string{}},
+							TagIDs:          []string{},
 							Position:        &models.DevicePosition{Longitude: 0., Latitude: 0.},
 							Info:            nil,
 						},
@@ -1066,10 +1066,8 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
 					Password: models.UserPassword{
 						Hash: "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
 					},
@@ -1120,10 +1118,8 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1186,10 +1182,8 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1253,10 +1247,8 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1320,10 +1312,8 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1386,10 +1376,8 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1444,10 +1432,8 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1510,10 +1496,8 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: true,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1568,10 +1552,8 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1630,10 +1612,8 @@ func TestService_AuthLocalUser(t *testing.T) {
 						Origin:    models.UserOriginLocal,
 						Status:    models.UserStatusConfirmed,
 						LastLogin: now,
-						UserData: models.UserData{
-							Username: "john_doe",
-							Email:    "john.doe@test.com",
-						},
+						Username:  "john_doe",
+						Email:     "john.doe@test.com",
 						Password: models.UserPassword{
 							Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 						},
@@ -1661,11 +1641,9 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-						Name:     "john doe",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
+					Name:     "john doe",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1750,11 +1728,9 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john.doe@personal.test",
-						Email:    "john.doe@test.com",
-						Name:     "john doe",
-					},
+					Username: "john.doe@personal.test",
+					Email:    "john.doe@test.com",
+					Name:     "john doe",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1843,11 +1819,9 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-						Name:     "john doe",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
+					Name:     "john doe",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1945,11 +1919,9 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-						Name:     "john doe",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
+					Name:     "john doe",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -2052,7 +2024,7 @@ func TestService_AuthLocalUser(t *testing.T) {
 					Return(&models.User{
 						ID:       "65fdd16b5f62f93184ec8a39",
 						Status:   models.UserStatusConfirmed,
-						UserData: models.UserData{Username: "john_doe"},
+						Username: "john_doe",
 						Password: models.UserPassword{Hash: "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b"},
 						Preferences: models.UserPreferences{
 							AuthMethods: []models.UserAuthMethod{models.UserAuthMethodLocal},
@@ -2086,7 +2058,7 @@ func TestService_AuthLocalUser(t *testing.T) {
 				err: NewErrUserUpdate(&models.User{
 					ID:       "65fdd16b5f62f93184ec8a39",
 					Status:   models.UserStatusConfirmed,
-					UserData: models.UserData{Username: "john_doe"},
+					Username: "john_doe",
 					Password: models.UserPassword{Hash: "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b"},
 					Preferences: models.UserPreferences{
 						AuthMethods: []models.UserAuthMethod{models.UserAuthMethodLocal},
@@ -2110,11 +2082,9 @@ func TestService_AuthLocalUser(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-						Name:     "john doe",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
+					Name:     "john doe",
 					Password: models.UserPassword{
 						Hash: "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
 					},
@@ -2263,11 +2233,9 @@ func TestRenewUserToken(t *testing.T) {
 							MFA: models.UserMFA{
 								Enabled: false,
 							},
-							UserData: models.UserData{
-								Username: "john_doe",
-								Email:    "john.doe@test.com",
-								Name:     "john doe",
-							},
+							Username: "john_doe",
+							Email:    "john.doe@test.com",
+							Name:     "john doe",
 							Password: models.UserPassword{
 								Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 							},
@@ -2303,11 +2271,9 @@ func TestRenewUserToken(t *testing.T) {
 							MFA: models.UserMFA{
 								Enabled: false,
 							},
-							UserData: models.UserData{
-								Username: "john_doe",
-								Email:    "john.doe@test.com",
-								Name:     "john doe",
-							},
+							Username: "john_doe",
+							Email:    "john.doe@test.com",
+							Name:     "john doe",
 							Password: models.UserPassword{
 								Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 							},
@@ -2346,11 +2312,9 @@ func TestRenewUserToken(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-						Name:     "john doe",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
+					Name:     "john doe",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -2416,11 +2380,9 @@ func TestRenewUserToken(t *testing.T) {
 							MFA: models.UserMFA{
 								Enabled: false,
 							},
-							UserData: models.UserData{
-								Username: "john_doe",
-								Email:    "john.doe@test.com",
-								Name:     "john doe",
-							},
+							Username: "john_doe",
+							Email:    "john.doe@test.com",
+							Name:     "john doe",
 							Password: models.UserPassword{
 								Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 							},
@@ -2480,11 +2442,9 @@ func TestRenewUserToken(t *testing.T) {
 							MFA: models.UserMFA{
 								Enabled: false,
 							},
-							UserData: models.UserData{
-								Username: "john_doe",
-								Email:    "john.doe@test.com",
-								Name:     "john doe",
-							},
+							Username: "john_doe",
+							Email:    "john.doe@test.com",
+							Name:     "john doe",
 							Password: models.UserPassword{
 								Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 							},
@@ -3168,7 +3128,7 @@ func TestAuthDevice_RemoteAddr(t *testing.T) {
 					Identity:        &models.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:ff"},
 					PublicKey:       "public-key",
 					RemoteAddr:      "",
-					Taggable:        models.Taggable{TagIDs: []string{}},
+					TagIDs:          []string{},
 					Position:        &models.DevicePosition{Longitude: 0., Latitude: 0.},
 				},
 			).

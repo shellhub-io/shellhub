@@ -1526,11 +1526,9 @@ func TestService_LeaveNamespace(t *testing.T) {
 					MFA: models.UserMFA{
 						Enabled: false,
 					},
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-						Name:     "john doe",
-					},
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
+					Name:     "john doe",
 					Password: models.UserPassword{
 						Hash: "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi",
 					},
@@ -1611,14 +1609,12 @@ func TestService_LeaveNamespace(t *testing.T) {
 			},
 			requiredMocks: func(ctx context.Context) {
 				user := &models.User{
-					ID:     "000000000000000000000000",
-					Status: models.UserStatusConfirmed,
-					Origin: models.UserOriginLocal,
-					UserData: models.UserData{
-						Username: "john_doe",
-						Email:    "john.doe@test.com",
-						Name:     "john doe",
-					},
+					ID:       "000000000000000000000000",
+					Status:   models.UserStatusConfirmed,
+					Origin:   models.UserOriginLocal,
+					Username: "john_doe",
+					Email:    "john.doe@test.com",
+					Name:     "john doe",
 					Preferences: models.UserPreferences{
 						AuthMethods: []models.UserAuthMethod{models.UserAuthMethodLocal},
 					},
@@ -1750,7 +1746,7 @@ func TestService_AddNamespaceMember_FiresNotification(t *testing.T) {
 	storeMock.On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
 		Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
 	storeMock.On("UserResolve", ctx, store.UserEmailResolver, "invitee@test.com").
-		Return(&models.User{ID: "invitee", UserData: models.UserData{Name: "Invitee Person", Email: "invitee@test.com"}}, nil).Once()
+		Return(&models.User{ID: "invitee", Name: "Invitee Person", Email: "invitee@test.com"}, nil).Once()
 	storeMock.On("MembershipInvitationResolve", ctx, scope.MustBounded(ns.TenantID), "invitee").Return(nil, store.ErrNoDocuments).Once()
 
 	var created *models.MembershipInvitation

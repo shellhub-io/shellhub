@@ -139,13 +139,11 @@ func (s *service) CreatePublicKey(ctx context.Context, req requests.PublicKeyCre
 		Fingerprint: req.Fingerprint,
 		CreatedAt:   s.clock.Now(),
 		TenantID:    req.TenantID,
-		PublicKeyFields: models.PublicKeyFields{
-			Name:     req.Name,
-			Username: req.Username,
-			Filter: models.PublicKeyFilter{
-				Hostname: req.Filter.Hostname,
-				Taggable: models.Taggable{TagIDs: tagIDs, Tags: nil},
-			},
+		Name:        req.Name,
+		Username:    req.Username,
+		Filter: models.PublicKeyFilter{
+			Hostname: req.Filter.Hostname,
+			Taggable: models.Taggable{TagIDs: tagIDs, Tags: nil},
 		},
 	}
 

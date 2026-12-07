@@ -350,9 +350,9 @@ func TestListProvisioningKeys(t *testing.T) {
 	const tenant = "00000000-0000-4000-0000-000000000000"
 
 	req := &requests.ListProvisioningKey{
-		TenantID:  tenant,
-		Paginator: query.Paginator{Page: 1, PerPage: 10},
-		Sorter:    query.Sorter{By: "created_at", Order: query.OrderDesc},
+		TenantID: tenant,
+		Page:     1, PerPage: 10,
+		By: "created_at", Order: query.OrderDesc,
 	}
 
 	queryOptionsMock.On("Sort", &query.Sorter{By: "created_at", Order: query.OrderDesc, Tiebreak: "key_digest"}).Return(nil).Once()
@@ -779,11 +779,9 @@ func TestAppendProvisioningKeyEvent(t *testing.T) {
 	const tenant = "00000000-0000-4000-0000-000000000000"
 
 	req := deviceAuth{
-		DeviceAuth: requests.DeviceAuth{
-			TenantID: tenant,
-			Identity: &requests.DeviceIdentity{MAC: "00:1a:2b:3c:4d:5e"},
-			Info:     &requests.DeviceInfo{ID: "debian", PrettyName: "Debian GNU/Linux 12", Version: "v0.18.0", Arch: "amd64", Platform: "docker"},
-		},
+		TenantID: tenant,
+		Identity: &requests.DeviceIdentity{MAC: "00:1a:2b:3c:4d:5e"},
+		Info:     &requests.DeviceInfo{ID: "debian", PrettyName: "Debian GNU/Linux 12", Version: "v0.18.0", Arch: "amd64", Platform: "docker"},
 		clientIP: "203.0.113.7",
 	}
 	key := &models.ProvisioningKey{ID: "digest", Name: "ci", TenantID: tenant, Ephemeral: true}
@@ -838,7 +836,7 @@ func TestListProvisioningKeyEvents(t *testing.T) {
 	}{
 		{
 			description: "fails when the key does not exist",
-			req:         &requests.ListProvisioningKeyEvents{TenantID: tenant, ID: "hash", Paginator: query.Paginator{Page: 1, PerPage: 10}, Sorter: query.Sorter{By: "created_at", Order: query.OrderDesc}},
+			req:         &requests.ListProvisioningKeyEvents{TenantID: tenant, ID: "hash", Page: 1, PerPage: 10, By: "created_at", Order: query.OrderDesc},
 			requiredMocks: func(ctx context.Context) {
 				storeMock.On("ProvisioningKeyResolve", ctx, mock.Anything, store.ProvisioningKeyIDResolver, "hash").
 					Return(nil, store.ErrNoDocuments).Once()
@@ -849,7 +847,7 @@ func TestListProvisioningKeyEvents(t *testing.T) {
 		},
 		{
 			description: "lists the key's enrollment history in the requested order with an id tiebreak",
-			req:         &requests.ListProvisioningKeyEvents{TenantID: tenant, ID: "hash", Paginator: query.Paginator{Page: 1, PerPage: 10}, Sorter: query.Sorter{By: "created_at", Order: query.OrderDesc}},
+			req:         &requests.ListProvisioningKeyEvents{TenantID: tenant, ID: "hash", Page: 1, PerPage: 10, By: "created_at", Order: query.OrderDesc},
 			requiredMocks: func(ctx context.Context) {
 				key := &models.ProvisioningKey{ID: "hash", Name: "ci", TenantID: tenant}
 				storeMock.On("ProvisioningKeyResolve", ctx, mock.Anything, store.ProvisioningKeyIDResolver, "hash").
@@ -895,7 +893,7 @@ func TestListTenantRegistrations(t *testing.T) {
 	events := []models.ProvisioningKeyEvent{{ID: "e1", ProvisioningKeyID: "tenant-digest", TenantID: tenant, Hostname: "web-01"}}
 	errStore := errors.New("store failure")
 	page := func() *requests.ListTenantRegistrations {
-		return &requests.ListTenantRegistrations{TenantID: tenant, Paginator: query.Paginator{Page: 1, PerPage: 10}, Sorter: query.Sorter{By: "created_at", Order: query.OrderDesc}}
+		return &requests.ListTenantRegistrations{TenantID: tenant, Page: 1, PerPage: 10, By: "created_at", Order: query.OrderDesc}
 	}
 
 	cases := []struct {
