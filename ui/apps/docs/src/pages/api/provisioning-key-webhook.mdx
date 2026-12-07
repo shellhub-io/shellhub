@@ -87,6 +87,11 @@ The URL carries a signed, expiring token scoped to that one device. It is valid 
 default, **24 hours** at most, and it is **single use**: a second POST with the same URL is
 refused, so a replay cannot flip a decision.
 
+The callback decides a pending device only. If someone in the console accepted or rejected the
+device first, even one accepted and later removed, the callback answers `409 Conflict`, uses up
+the token and leaves the device as it is. A pending device removed in the console is deleted, so
+the callback answers `404 Not Found`.
+
 An `accept` arriving through the callback is checked again on the way in. The key is re-resolved
 and revalidated, because it may have been revoked, disabled, expired or exhausted since the token
 was minted, and a use is reserved against its limit. A deferred accept is bound by the same rules
