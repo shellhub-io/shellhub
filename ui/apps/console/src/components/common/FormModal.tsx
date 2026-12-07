@@ -16,6 +16,7 @@ interface FormModalProps<T extends FieldValues> {
   onClose: () => void;
   title: string;
   submitLabel: string;
+  submittingLabel?: string;
   submitIcon?: ReactNode;
   requireDirty?: boolean;
   submitDisabled?: boolean;
@@ -24,6 +25,7 @@ interface FormModalProps<T extends FieldValues> {
   size?: ModalProps["size"];
   bodyClassName?: string;
   footerStart?: ReactNode;
+  successContent?: ReactNode;
   children: ReactNode;
 }
 
@@ -33,7 +35,8 @@ interface FormModalProps<T extends FieldValues> {
  * invalid/submitting), and the `root` error rendering. Callers only provide the
  * form object, the submit handler, and the fields as `children`, so no modal,
  * submit, or error boilerplate is re-implemented per form. Closing a dirty form
- * asks first, through useDiscardGuard.
+ * asks first, through useDiscardGuard. While `successContent` is set, the modal shows it in place
+ * of the form, with a Done button that closes without asking.
  */
 export default function FormModal<T extends FieldValues>({
   form,
@@ -42,6 +45,7 @@ export default function FormModal<T extends FieldValues>({
   onClose,
   title,
   submitLabel,
+  submittingLabel = "Saving...",
   submitIcon,
   requireDirty = false,
   submitDisabled = false,
@@ -50,6 +54,7 @@ export default function FormModal<T extends FieldValues>({
   size,
   bodyClassName,
   footerStart,
+  successContent,
   children,
 }: FormModalProps<T>) {
   const {
@@ -59,7 +64,7 @@ export default function FormModal<T extends FieldValues>({
 
   const { requestClose, prompt } = useDiscardGuard({
     open,
-    dirty: isDirty && !isSubmitting,
+    dirty: isDirty && !isSubmitting && !successContent,
     onClose,
   });
 
@@ -78,29 +83,39 @@ export default function FormModal<T extends FieldValues>({
         bodyClassName={bodyClassName}
         footerStart={footerStart}
         footer={
-          <>
-            <Button variant="ghost" onClick={requestClose}>
-              Cancel
+          successContent ? (
+            <Button variant="primary" onClick={onClose}>
+              Done
             </Button>
-            <Button
-              variant="primary"
-              onClick={() => void handleSubmit(onSubmit)()}
-              disabled={isSubmitDisabled}
-              loading={isSubmitting}
-              icon={submitIcon}
-            >
-              {isSubmitting ? "Saving..." : submitLabel}
-            </Button>
-          </>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={requestClose}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => void handleSubmit(onSubmit)()}
+                disabled={isSubmitDisabled}
+                loading={isSubmitting}
+                icon={submitIcon}
+              >
+                {isSubmitting ? submittingLabel : submitLabel}
+              </Button>
+            </>
+          )
         }
       >
-        <form
-          onSubmit={(e) => void handleSubmit(onSubmit)(e)}
-          className="space-y-5"
-        >
-          {children}
-          <FormRootError message={errors.root?.message} />
-        </form>
+        {successContent ? (
+          <div className="space-y-5">{successContent}</div>
+        ) : (
+          <form
+            onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+            className="space-y-5"
+          >
+            {children}
+            <FormRootError message={errors.root?.message} />
+          </form>
+        )}
       </Modal>
       {prompt}
     </>
