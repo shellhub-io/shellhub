@@ -65,8 +65,6 @@ func (s *service) DeviceCleanup() worker.CronHandler {
 
 		_, totalCount, err := s.store.DeviceList(ctx, sc, store.DeviceAcceptableAsFalse, s.store.Options().Match(filter))
 		if err != nil {
-			log.WithError(err).Error("Failed to get total count of removed devices")
-
 			return err
 		}
 
@@ -92,8 +90,6 @@ func (s *service) DeviceCleanup() worker.CronHandler {
 
 			devices, _, err := s.store.DeviceList(ctx, sc, store.DeviceAcceptableAsFalse, opts...)
 			if err != nil {
-				log.WithFields(log.Fields{"page": page, "error": err}).Error("Failed to list removed devices for page")
-
 				return err
 			}
 
@@ -111,10 +107,6 @@ func (s *service) DeviceCleanup() worker.CronHandler {
 
 			deleted, err := s.store.DeviceDeleteMany(ctx, sc, uids)
 			if err != nil {
-				log.WithField("page", page+1).
-					WithError(err).
-					Info("Failed to delete devices")
-
 				return err
 			}
 
@@ -146,8 +138,6 @@ func (s *service) EphemeralCleanup() worker.CronHandler {
 
 		devices, err := s.store.DeviceListExpiredEphemeral(ctx, sc)
 		if err != nil {
-			log.WithError(err).Error("Failed to list offline ephemeral devices")
-
 			return err
 		}
 
@@ -166,8 +156,6 @@ func (s *service) EphemeralCleanup() worker.CronHandler {
 
 		deleted, err := s.store.DeviceDeleteMany(ctx, sc, uids)
 		if err != nil {
-			log.WithError(err).Error("Failed to delete offline ephemeral devices")
-
 			return err
 		}
 
@@ -194,8 +182,6 @@ func (s *service) DevicePresenceSweep() worker.CronHandler {
 		for batches < devicePresenceSweepMaxBatches {
 			stamped, err := s.store.DeviceSweepStalePresence(ctx, sc, staleBefore, devicePresenceSweepBatchSize)
 			if err != nil {
-				log.WithError(err).WithField("stamped", total).Error("failed to sweep stale device presence")
-
 				return err
 			}
 
@@ -288,8 +274,6 @@ func (s *service) sessionCleanup(ctx context.Context, retention, pause time.Dura
 	for batches < sessionCleanupMaxBatches {
 		sessions, err := s.store.SessionListExpired(ctx, cutoff, sessionCleanupBatchSize)
 		if err != nil {
-			log.WithError(err).WithField("deleted", total).Error("failed to list expired sessions")
-
 			return err
 		}
 
@@ -299,8 +283,6 @@ func (s *service) sessionCleanup(ctx context.Context, retention, pause time.Dura
 
 		deletable, err := s.pruneRecordings(ctx, sessions)
 		if err != nil {
-			log.WithError(err).WithField("deleted", total).Error("failed to prune recordings of expired sessions")
-
 			return err
 		}
 
@@ -313,8 +295,6 @@ func (s *service) sessionCleanup(ctx context.Context, retention, pause time.Dura
 
 		deleted, err := s.store.SessionDeleteMany(ctx, deletable)
 		if err != nil {
-			log.WithError(err).WithField("deleted", total).Error("failed to prune expired sessions")
-
 			return err
 		}
 
