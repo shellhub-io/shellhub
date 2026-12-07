@@ -26,6 +26,7 @@ import (
 
 func plaintextFor(b byte) string { return fmt.Sprintf("provisioning-key-%02x", b) }
 func digest(b byte) string       { return hashProvisioningKey(plaintextFor(b)) }
+func macFor(b byte) string       { return fmt.Sprintf("aa:bb:cc:dd:ee:%02x", b) }
 
 type enrollmentE2E struct {
 	clock    *clock.Fixed
@@ -147,6 +148,35 @@ func (e *enrollmentE2E) enrollAs(t *testing.T, hostname, mac, publicKey, provisi
 	return res.UID
 }
 
+func (e *enrollmentE2E) enrollDeferred(t *testing.T, keyByte byte, opts ...func(*models.ProvisioningKey)) (string, string) {
+	t.Helper()
+	var callbackURL string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload struct {
+			CallbackURL string `json:"callback_url"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&payload)
+		callbackURL = payload.CallbackURL
+		_ = json.NewEncoder(w).Encode(map[string]string{"decision": "defer"})
+	}))
+	defer srv.Close()
+
+	e.provisioningKey(t, digest(keyByte), fmt.Sprintf("webhook-%02x", keyByte), models.ProvisioningKeyModeWebhook, models.ProvisioningKeyTypeUser, func(k *models.ProvisioningKey) {
+		k.WebhookURL = srv.URL
+		k.WebhookSecret = "s3cr3t"
+		clearSecret(k)
+		for _, opt := range opts {
+			opt(k)
+		}
+	})
+
+	uid := e.enroll(t, macFor(keyByte), plaintextFor(keyByte))
+	require.Equal(t, models.DeviceStatusPending, e.status(t, uid))
+	require.NotEmpty(t, callbackURL)
+
+	return uid, callbackURL[strings.LastIndex(callbackURL, "/")+1:]
+}
+
 func (e *enrollmentE2E) status(t *testing.T, uid string) models.DeviceStatus {
 	t.Helper()
 	device, err := e.st.DeviceResolve(context.Background(), scope.NewUnbounded("test: exercising the query itself, not its namespace bound"), store.DeviceUIDResolver, uid)
@@ -164,6 +194,8 @@ func (e *enrollmentE2E) usedTimes(t *testing.T, keyDigest string) int {
 }
 
 func clearSecret(k *models.ProvisioningKey) { k.KeyEncrypted, k.KeyHint = "", "" }
+
+func usageLimitOne(k *models.ProvisioningKey) { k.UsageLimit = 1 }
 
 func (e *enrollmentE2E) events(t *testing.T, keyName string) []models.ProvisioningKeyEvent {
 	t.Helper()
@@ -420,6 +452,86 @@ func TestEnrollmentE2E_CallbackSingleUse(t *testing.T) {
 	require.Equal(t, models.DeviceStatusRejected, e.status(t, uid))
 }
 
+func TestEnrollmentE2E_CallbackDecidesPendingOnly(t *testing.T) { //nolint:tparallel // the subtests run in order against the one database this test sets up
+	t.Parallel()
+	e := setupEnrollmentE2E(t)
+	ctx := context.Background()
+
+	setStatus := func(t *testing.T, uid string, status models.DeviceStatus) {
+		t.Helper()
+		require.NoError(t, e.svc.UpdateDeviceStatus(ctx, &requests.DeviceUpdateStatus{TenantID: e.tenantID, UID: uid, Status: string(status)}))
+	}
+
+	t.Run("an accept does not overturn an admin reject", func(t *testing.T) {
+		uid, token := e.enrollDeferred(t, 0x70)
+		setStatus(t, uid, models.DeviceStatusRejected)
+
+		err := e.svc.ResolveEnrollmentCallback(ctx, &requests.EnrollmentCallback{Token: token, Decision: "accept"})
+		require.ErrorIs(t, err, ErrDeviceNotPending)
+		require.Equal(t, models.DeviceStatusRejected, e.status(t, uid))
+
+		err = e.svc.ResolveEnrollmentCallback(ctx, &requests.EnrollmentCallback{Token: token, Decision: "accept"})
+		require.ErrorIs(t, err, ErrAuthUnathorized, "a refused callback spends its token")
+	})
+
+	t.Run("an accept does not bring back a device an admin removed", func(t *testing.T) {
+		uid, token := e.enrollDeferred(t, 0x71)
+		setStatus(t, uid, models.DeviceStatusAccepted)
+		require.NoError(t, e.svc.DeleteDevice(ctx, models.UID(uid), e.tenantID))
+		require.Equal(t, models.DeviceStatusRemoved, e.status(t, uid))
+
+		err := e.svc.ResolveEnrollmentCallback(ctx, &requests.EnrollmentCallback{Token: token, Decision: "accept"})
+		require.ErrorIs(t, err, ErrDeviceNotPending)
+		require.Equal(t, models.DeviceStatusRemoved, e.status(t, uid))
+	})
+
+	for _, tc := range []struct {
+		name     string
+		keyByte  byte
+		opts     []func(*models.ProvisioningKey)
+		admin    models.DeviceStatus
+		decision string
+	}{
+		{name: "a reject does not overturn an admin accept", keyByte: 0x72, admin: models.DeviceStatusAccepted, decision: "reject"},
+		{name: "a reject does not repeat an admin reject", keyByte: 0x73, admin: models.DeviceStatusRejected, decision: "reject"},
+		{name: "an accept does not repeat an admin accept that spent the key's last use", keyByte: 0x74, opts: []func(*models.ProvisioningKey){usageLimitOne}, admin: models.DeviceStatusAccepted, decision: "accept"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			uid, token := e.enrollDeferred(t, tc.keyByte, tc.opts...)
+			setStatus(t, uid, tc.admin)
+
+			err := e.svc.ResolveEnrollmentCallback(ctx, &requests.EnrollmentCallback{Token: token, Decision: tc.decision})
+			require.ErrorIs(t, err, ErrDeviceNotPending)
+			require.Equal(t, tc.admin, e.status(t, uid))
+		})
+	}
+}
+
+func TestEnrollmentE2E_UpdateDeviceStatusRequirePending(t *testing.T) { //nolint:tparallel // the subtests run in order against the one database this test sets up
+	t.Parallel()
+	e := setupEnrollmentE2E(t)
+	ctx := context.Background()
+
+	for _, tc := range []struct {
+		keyByte   byte
+		current   models.DeviceStatus
+		requested models.DeviceStatus
+	}{
+		{keyByte: 0x75, current: models.DeviceStatusRejected, requested: models.DeviceStatusAccepted},
+		{keyByte: 0x76, current: models.DeviceStatusRejected, requested: models.DeviceStatusRejected},
+		{keyByte: 0x77, current: models.DeviceStatusAccepted, requested: models.DeviceStatusRejected},
+	} {
+		t.Run(string(tc.requested)+" request on a "+string(tc.current)+" device", func(t *testing.T) {
+			uid, _ := e.enrollDeferred(t, tc.keyByte)
+			require.NoError(t, e.svc.UpdateDeviceStatus(ctx, &requests.DeviceUpdateStatus{TenantID: e.tenantID, UID: uid, Status: string(tc.current)}))
+
+			err := e.svc.UpdateDeviceStatus(ctx, &requests.DeviceUpdateStatus{TenantID: e.tenantID, UID: uid, Status: string(tc.requested), RequirePending: true})
+			require.ErrorIs(t, err, ErrDeviceNotPending)
+			require.Equal(t, tc.current, e.status(t, uid))
+		})
+	}
+}
+
 // TestEnrollmentE2E_CallbackHonorsKeyState proves the deferred-callback accept path mirrors the
 // synchronous accept: it spends a use against the key's limit and refuses once the key is no longer
 // valid, so an outstanding token can't bypass the usage cap or accept with a key revoked after mint.
@@ -427,35 +539,8 @@ func TestEnrollmentE2E_CallbackHonorsKeyState(t *testing.T) { //nolint:tparallel
 	t.Parallel()
 	e := setupEnrollmentE2E(t)
 
-	enrollDeferred := func(keyByte byte, name, mac string) (string, string) {
-		t.Helper()
-		var callbackURL string
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			var payload struct {
-				CallbackURL string `json:"callback_url"`
-			}
-			_ = json.NewDecoder(r.Body).Decode(&payload)
-			callbackURL = payload.CallbackURL
-			_ = json.NewEncoder(w).Encode(map[string]string{"decision": "defer"})
-		}))
-		defer srv.Close()
-
-		e.provisioningKey(t, digest(keyByte), name, models.ProvisioningKeyModeWebhook, models.ProvisioningKeyTypeUser, func(k *models.ProvisioningKey) {
-			k.WebhookURL = srv.URL
-			k.WebhookSecret = "s3cr3t"
-			k.UsageLimit = 1
-			clearSecret(k)
-		})
-
-		uid := e.enroll(t, mac, plaintextFor(keyByte))
-		require.Equal(t, models.DeviceStatusPending, e.status(t, uid))
-		require.NotEmpty(t, callbackURL)
-
-		return uid, callbackURL[strings.LastIndex(callbackURL, "/")+1:]
-	}
-
 	t.Run("the callback accept spends a use against the key limit", func(t *testing.T) {
-		uid, token := enrollDeferred(0x62, "webhook-limit", "aa:bb:cc:dd:ee:62")
+		uid, token := e.enrollDeferred(t, 0x62, usageLimitOne)
 
 		require.NoError(t, e.svc.ResolveEnrollmentCallback(context.Background(), &requests.EnrollmentCallback{Token: token, Decision: "accept"}))
 		require.Equal(t, models.DeviceStatusAccepted, e.status(t, uid))
@@ -463,7 +548,7 @@ func TestEnrollmentE2E_CallbackHonorsKeyState(t *testing.T) { //nolint:tparallel
 	})
 
 	t.Run("a key revoked after the token is minted can't accept via callback", func(t *testing.T) {
-		uid, token := enrollDeferred(0x63, "webhook-revoked", "aa:bb:cc:dd:ee:63")
+		uid, token := e.enrollDeferred(t, 0x63, usageLimitOne)
 
 		key, err := e.st.ProvisioningKeyResolve(context.Background(), scope.MustBounded(e.tenantID), store.ProvisioningKeyIDResolver, digest(0x63))
 		require.NoError(t, err)
@@ -484,11 +569,10 @@ func TestEnrollmentE2E_CallbackHonorsKeyState(t *testing.T) { //nolint:tparallel
 		{decision: "reject", webhook: 0x66, own: 0x67},
 	} {
 		t.Run("a device that moved to another key can't be decided via the old key's callback: "+tc.decision, func(t *testing.T) {
-			mac := fmt.Sprintf("aa:bb:cc:dd:ee:%02x", tc.webhook)
-			uid, token := enrollDeferred(tc.webhook, "webhook-left-"+tc.decision, mac)
+			uid, token := e.enrollDeferred(t, tc.webhook, usageLimitOne)
 
 			e.provisioningKey(t, digest(tc.own), "manual-review-"+tc.decision, models.ProvisioningKeyModeManual, models.ProvisioningKeyTypeUser, clearSecret)
-			e.enroll(t, mac, plaintextFor(tc.own))
+			e.enroll(t, macFor(tc.webhook), plaintextFor(tc.own))
 			require.Equal(t, digest(tc.own), e.device(t, uid).ProvisioningKeyID)
 
 			err := e.svc.ResolveEnrollmentCallback(context.Background(), &requests.EnrollmentCallback{Token: token, Decision: tc.decision})

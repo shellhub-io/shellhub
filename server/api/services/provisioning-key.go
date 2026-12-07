@@ -227,9 +227,14 @@ type ProvisioningKeyService interface {
 
 	// ResolveEnrollmentCallback applies a webhook integrator's deferred decision, authenticated solely
 	// by the signed callback token. It returns ErrAuthUnathorized for a token that does not verify or
-	// was already redeemed, the store's error when redeeming it fails, ErrDeviceNotFound when the
-	// device is gone, and ErrProvisioningKeyForbidden when the device is not the key's or the key is
-	// no longer valid. Otherwise it returns what UpdateDeviceStatus does, including
+	// was already redeemed, the store's error when redeeming it fails, ErrProvisioningKeyForbidden when
+	// the token names an invalid tenant, ErrDeviceNotFound when the device is gone,
+	// ErrProvisioningKeyForbidden when the device is not the key's, ErrDeviceNotPending when the
+	// device is no longer pending, and, for an accept, ErrProvisioningKeyForbidden when the key is no
+	// longer valid. A refusal leaves the device unchanged, and every error after the redeem leaves
+	// the token spent.
+	//
+	// Otherwise it returns what UpdateDeviceStatus does, including
 	// ErrDeviceReplaceForbidden when the key does not replace offline devices and an offline device
 	// reports the same identity or, when none does, is the only accepted device holding the same
 	// device key, leaving the device pending.
@@ -632,11 +637,16 @@ func (s *service) ResolveEnrollmentCallback(ctx context.Context, req *requests.E
 		return NewErrProvisioningKeyForbidden()
 	}
 
+	if device.Status != models.DeviceStatusPending {
+		return NewErrDeviceNotPending()
+	}
+
 	if req.Decision == "reject" {
 		return s.UpdateDeviceStatus(ctx, &requests.DeviceUpdateStatus{
-			TenantID: claims.TenantID,
-			UID:      claims.DeviceUID,
-			Status:   string(models.DeviceStatusRejected),
+			TenantID:       claims.TenantID,
+			UID:            claims.DeviceUID,
+			Status:         string(models.DeviceStatusRejected),
+			RequirePending: true,
 		})
 	}
 
@@ -646,9 +656,10 @@ func (s *service) ResolveEnrollmentCallback(ctx context.Context, req *requests.E
 	}
 
 	return s.UpdateDeviceStatus(ctx, &requests.DeviceUpdateStatus{
-		TenantID:      claims.TenantID,
-		UID:           claims.DeviceUID,
-		Status:        string(models.DeviceStatusAccepted),
-		ReplacePolicy: keyReplacePolicy(key),
+		TenantID:       claims.TenantID,
+		UID:            claims.DeviceUID,
+		Status:         string(models.DeviceStatusAccepted),
+		ReplacePolicy:  keyReplacePolicy(key),
+		RequirePending: true,
 	})
 }

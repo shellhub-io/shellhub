@@ -123,7 +123,11 @@ type DeviceService interface {
 	// is returned unchanged. A ctx cancelled or past its deadline fails the step it reaches, with
 	// ErrDeviceNotFound at the device lookup and with that step's error after it.
 	UpdateDevice(ctx context.Context, req *requests.DeviceUpdate) error
-	// UpdateDeviceStatus updates a device's status. Devices that are already accepted cannot change their status.
+	// UpdateDeviceStatus updates a device's status. It returns ErrNamespaceNotFound when the namespace cannot
+	// be resolved, ErrDeviceNotFound when the device cannot, and ErrDeviceStatusAccepted when the device is
+	// already accepted, which cannot change its status. When req.RequirePending is set, it returns
+	// ErrDeviceNotPending instead, changing nothing, unless the device is pending when its row is locked
+	// inside the transaction.
 	//
 	// When accepting, if a device with the same MAC address is already accepted within the same namespace, or,
 	// when none is, the only accepted device holding the same device key, the accept replaces it: it moves the old device's
@@ -594,6 +598,10 @@ func (s *service) updateDeviceStatus(req *requests.DeviceUpdateStatus, ownerID s
 		device, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, req.UID, s.store.Options().ForUpdate())
 		if err != nil {
 			return NewErrDeviceNotFound(models.UID(req.UID), err)
+		}
+
+		if req.RequirePending && device.Status != models.DeviceStatusPending {
+			return NewErrDeviceNotPending()
 		}
 
 		if device.Status == models.DeviceStatusAccepted {
