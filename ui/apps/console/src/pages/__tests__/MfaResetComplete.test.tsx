@@ -1,7 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/msw";
 import { useAuthStore } from "@/stores/authStore";
@@ -16,6 +22,20 @@ function LoginNotice() {
     <div>
       Login{state?.signOut ? " after sign-out" : ""}: {state?.notice}
     </div>
+  );
+}
+
+function HistoryButtons() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <button type="button" onClick={() => void navigate(-1)}>
+        Back
+      </button>
+      <button type="button" onClick={() => void navigate(1)}>
+        Forward
+      </button>
+    </>
   );
 }
 
@@ -87,5 +107,33 @@ describe("MfaResetComplete", () => {
       ),
     ).toBeInTheDocument();
     expect(useAuthStore.getState().mfaToken).toBeNull();
+  });
+
+  it("keeps the entered codes when history goes back to a link without an id and forward again", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter
+        initialEntries={["/reset-mfa", "/reset-mfa?id=user-1"]}
+        initialIndex={1}
+      >
+        <HistoryButtons />
+        <Routes>
+          <Route path="/reset-mfa" element={<MfaResetComplete />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: createTestWrapper() },
+    );
+
+    await fillCode(user, "Main Email Code", "ABCDE");
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByText("Invalid Reset Link")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Forward" }));
+
+    expect(
+      await screen.findByLabelText("Main Email Code character 5 of 5"),
+    ).toHaveValue("E");
+    expect(
+      screen.getByLabelText("Main Email Code character 1 of 5"),
+    ).toHaveValue("A");
   });
 });
