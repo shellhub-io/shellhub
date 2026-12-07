@@ -98,43 +98,34 @@ func (s *Suite) TestDeviceList(t *testing.T) {
 		assert.Len(t, devices, 2, "page 2 should have 2 items")
 	})
 
-	t.Run("succeeds when devices are found with order asc", func(t *testing.T) {
-		require.NoError(t, s.provider.CleanDatabase(t))
+	orderCases := []struct {
+		description string
+		order       string
+	}{
+		{description: "succeeds when devices are found with order asc", order: query.OrderAsc},
+		{description: "succeeds when devices are found with order desc", order: query.OrderDesc},
+	}
 
-		s.CreateDevice(t, WithDeviceName("device-1"))
-		s.advanceClock(t, 10*time.Millisecond)
-		s.CreateDevice(t, WithDeviceName("device-2"))
-		s.advanceClock(t, 10*time.Millisecond)
-		s.CreateDevice(t, WithDeviceName("device-3"))
+	for _, tc := range orderCases {
+		t.Run(tc.description, func(t *testing.T) {
+			require.NoError(t, s.provider.CleanDatabase(t))
 
-		devices, count, err := st.DeviceList(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.DeviceAcceptableIfNotAccepted,
-			st.Options().Match(&query.Filters{}),
-			st.Options().Sort(&query.Sorter{By: "last_seen", Order: query.OrderAsc}),
-			st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
+			s.CreateDevice(t, WithDeviceName("device-1"))
+			s.advanceClock(t, 10*time.Millisecond)
+			s.CreateDevice(t, WithDeviceName("device-2"))
+			s.advanceClock(t, 10*time.Millisecond)
+			s.CreateDevice(t, WithDeviceName("device-3"))
 
-		require.NoError(t, err)
-		assert.Equal(t, int64(3), count)
-		assert.Len(t, devices, 3)
-	})
+			devices, count, err := st.DeviceList(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.DeviceAcceptableIfNotAccepted,
+				st.Options().Match(&query.Filters{}),
+				st.Options().Sort(&query.Sorter{By: "last_seen", Order: tc.order}),
+				st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
 
-	t.Run("succeeds when devices are found with order desc", func(t *testing.T) {
-		require.NoError(t, s.provider.CleanDatabase(t))
-
-		s.CreateDevice(t, WithDeviceName("device-1"))
-		s.advanceClock(t, 10*time.Millisecond)
-		s.CreateDevice(t, WithDeviceName("device-2"))
-		s.advanceClock(t, 10*time.Millisecond)
-		s.CreateDevice(t, WithDeviceName("device-3"))
-
-		devices, count, err := st.DeviceList(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.DeviceAcceptableIfNotAccepted,
-			st.Options().Match(&query.Filters{}),
-			st.Options().Sort(&query.Sorter{By: "last_seen", Order: query.OrderDesc}),
-			st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
-
-		require.NoError(t, err)
-		assert.Equal(t, int64(3), count)
-		assert.Len(t, devices, 3)
-	})
+			require.NoError(t, err)
+			assert.Equal(t, int64(3), count)
+			assert.Len(t, devices, 3)
+		})
+	}
 
 	t.Run("succeeds when filtering by tags.name with contains array", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
@@ -282,49 +273,63 @@ func (s *Suite) TestDeviceList(t *testing.T) {
 		}
 	})
 
-	t.Run("succeeds with AND filter operator", func(t *testing.T) {
-		require.NoError(t, s.provider.CleanDatabase(t))
+	type deviceFixture struct {
+		name   string
+		status models.DeviceStatus
+	}
 
-		tenantID := s.CreateNamespace(t)
-		s.CreateDevice(t, WithDeviceName("alpha"), WithDeviceStatus(models.DeviceStatusAccepted), WithTenantID(tenantID))
-		s.CreateDevice(t, WithDeviceName("beta"), WithDeviceStatus(models.DeviceStatusAccepted), WithTenantID(tenantID))
-		s.CreateDevice(t, WithDeviceName("alpha-pending"), WithDeviceStatus(models.DeviceStatusPending), WithTenantID(tenantID))
-
-		devices, count, err := st.DeviceList(ctx, scope.MustBounded(tenantID), store.DeviceAcceptableIfNotAccepted,
-			st.Options().Match(&query.Filters{Data: []query.Filter{
+	filterOperatorCases := []struct {
+		description string
+		devices     []deviceFixture
+		filters     []query.Filter
+	}{
+		{
+			description: "succeeds with AND filter operator",
+			devices: []deviceFixture{
+				{name: "alpha", status: models.DeviceStatusAccepted},
+				{name: "beta", status: models.DeviceStatusAccepted},
+				{name: "alpha-pending", status: models.DeviceStatusPending},
+			},
+			filters: []query.Filter{
 				{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "status", Operator: "eq", Value: string(models.DeviceStatusAccepted)}},
 				{Type: query.FilterTypeOperator, Params: &query.FilterOperator{Name: "and"}},
 				{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "status", Operator: "ne", Value: string(models.DeviceStatusPending)}},
-			}}),
-			st.Options().Sort(&query.Sorter{By: "last_seen", Order: query.OrderAsc}),
-			st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
-
-		require.NoError(t, err)
-		assert.Equal(t, int64(2), count)
-		assert.Len(t, devices, 2)
-	})
-
-	t.Run("succeeds with OR filter operator", func(t *testing.T) {
-		require.NoError(t, s.provider.CleanDatabase(t))
-
-		tenantID := s.CreateNamespace(t)
-		s.CreateDevice(t, WithDeviceName("alpha"), WithDeviceStatus(models.DeviceStatusAccepted), WithTenantID(tenantID))
-		s.CreateDevice(t, WithDeviceName("beta"), WithDeviceStatus(models.DeviceStatusPending), WithTenantID(tenantID))
-		s.CreateDevice(t, WithDeviceName("gamma"), WithDeviceStatus(models.DeviceStatusRejected), WithTenantID(tenantID))
-
-		devices, count, err := st.DeviceList(ctx, scope.MustBounded(tenantID), store.DeviceAcceptableIfNotAccepted,
-			st.Options().Match(&query.Filters{Data: []query.Filter{
+			},
+		},
+		{
+			description: "succeeds with OR filter operator",
+			devices: []deviceFixture{
+				{name: "alpha", status: models.DeviceStatusAccepted},
+				{name: "beta", status: models.DeviceStatusPending},
+				{name: "gamma", status: models.DeviceStatusRejected},
+			},
+			filters: []query.Filter{
 				{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "status", Operator: "eq", Value: string(models.DeviceStatusAccepted)}},
 				{Type: query.FilterTypeOperator, Params: &query.FilterOperator{Name: "or"}},
 				{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "status", Operator: "eq", Value: string(models.DeviceStatusRejected)}},
-			}}),
-			st.Options().Sort(&query.Sorter{By: "last_seen", Order: query.OrderAsc}),
-			st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
+			},
+		},
+	}
 
-		require.NoError(t, err)
-		assert.Equal(t, int64(2), count)
-		assert.Len(t, devices, 2)
-	})
+	for _, tc := range filterOperatorCases {
+		t.Run(tc.description, func(t *testing.T) {
+			require.NoError(t, s.provider.CleanDatabase(t))
+
+			tenantID := s.CreateNamespace(t)
+			for _, d := range tc.devices {
+				s.CreateDevice(t, WithDeviceName(d.name), WithDeviceStatus(d.status), WithTenantID(tenantID))
+			}
+
+			devices, count, err := st.DeviceList(ctx, scope.MustBounded(tenantID), store.DeviceAcceptableIfNotAccepted,
+				st.Options().Match(&query.Filters{Data: tc.filters}),
+				st.Options().Sort(&query.Sorter{By: "last_seen", Order: query.OrderAsc}),
+				st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
+
+			require.NoError(t, err)
+			assert.Equal(t, int64(2), count)
+			assert.Len(t, devices, 2)
+		})
+	}
 
 	t.Run("succeeds when filtering by status", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))

@@ -192,129 +192,51 @@ func (s *Suite) TestSessionList(t *testing.T) {
 		}
 	})
 
-	t.Run("filters by closed bool true, meaning every session that is not running", func(t *testing.T) {
-		require.NoError(t, s.provider.CleanDatabase(t))
+	boolFilterCases := []struct {
+		description string
+		property    string
+		value       bool
+		wantActive  bool
+	}{
+		{description: "filters by closed bool true, meaning every session that is not running", property: "closed", value: true, wantActive: false},
+		{description: "filters by closed bool false, meaning only the sessions still running", property: "closed", value: false, wantActive: true},
+		{description: "filters by active bool true", property: "active", value: true, wantActive: true},
+		{description: "filters by active bool false", property: "active", value: false, wantActive: false},
+	}
 
-		device1 := s.CreateDevice(t)
-		device2 := s.CreateDevice(t)
+	for _, tc := range boolFilterCases {
+		t.Run(tc.description, func(t *testing.T) {
+			require.NoError(t, s.provider.CleanDatabase(t))
 
-		s.CreateSession(t, WithSessionDevice(device1), WithSessionActive(true))
-		sessB := s.CreateSession(t, WithSessionDevice(device1), WithSessionActive(true))
-		require.NoError(t, st.ActiveSessionDelete(ctx, s.sessionScope(t, sessB), sessB))
+			device1 := s.CreateDevice(t)
+			device2 := s.CreateDevice(t)
 
-		s.CreateSession(t, WithSessionDevice(device2), WithSessionActive(true))
-		s.CreateSession(t, WithSessionDevice(device2), WithSessionActive(false))
+			s.CreateSession(t, WithSessionDevice(device1), WithSessionActive(true))
+			sessB := s.CreateSession(t, WithSessionDevice(device1), WithSessionActive(true))
+			require.NoError(t, st.ActiveSessionDelete(ctx, s.sessionScope(t, sessB), sessB))
 
-		sessions, count, err := st.SessionList(ctx, scope.NewUnbounded(reasonTestQueryMechanics),
-			st.Options().Match(&query.Filters{Data: []query.Filter{
-				{Type: query.FilterTypeProperty, Params: &query.FilterProperty{
-					Name:     "closed",
-					Operator: "bool",
-					Value:    true,
-				}},
-			}}),
-			st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
-		require.NoError(t, err)
-		assert.Equal(t, int64(2), count)
-		assert.Len(t, sessions, 2)
-		for _, s := range sessions {
-			assert.False(t, s.Active)
-		}
-	})
+			s.CreateSession(t, WithSessionDevice(device2), WithSessionActive(true))
+			s.CreateSession(t, WithSessionDevice(device2), WithSessionActive(false))
 
-	t.Run("filters by closed bool false, meaning only the sessions still running", func(t *testing.T) {
-		require.NoError(t, s.provider.CleanDatabase(t))
-
-		device1 := s.CreateDevice(t)
-		device2 := s.CreateDevice(t)
-
-		s.CreateSession(t, WithSessionDevice(device1), WithSessionActive(true))
-		sessB := s.CreateSession(t, WithSessionDevice(device1), WithSessionActive(true))
-		require.NoError(t, st.ActiveSessionDelete(ctx, s.sessionScope(t, sessB), sessB))
-
-		s.CreateSession(t, WithSessionDevice(device2), WithSessionActive(true))
-		s.CreateSession(t, WithSessionDevice(device2), WithSessionActive(false))
-
-		sessions, count, err := st.SessionList(ctx, scope.NewUnbounded(reasonTestQueryMechanics),
-			st.Options().Match(&query.Filters{Data: []query.Filter{
-				{Type: query.FilterTypeProperty, Params: &query.FilterProperty{
-					Name:     "closed",
-					Operator: "bool",
-					Value:    false,
-				}},
-			}}),
-			st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
-		require.NoError(t, err)
-		assert.Equal(t, int64(2), count)
-		assert.Len(t, sessions, 2)
-		for _, s := range sessions {
-			assert.True(t, s.Active)
-		}
-	})
-
-	t.Run("filters by active bool true", func(t *testing.T) {
-		require.NoError(t, s.provider.CleanDatabase(t))
-
-		device1 := s.CreateDevice(t)
-		device2 := s.CreateDevice(t)
-
-		s.CreateSession(t, WithSessionDevice(device1), WithSessionActive(true))
-		sessB := s.CreateSession(t, WithSessionDevice(device1), WithSessionActive(true))
-		require.NoError(t, st.ActiveSessionDelete(ctx, s.sessionScope(t, sessB), sessB))
-
-		s.CreateSession(t, WithSessionDevice(device2), WithSessionActive(true))
-		s.CreateSession(t, WithSessionDevice(device2), WithSessionActive(false))
-
-		sessions, count, err := st.SessionList(ctx, scope.NewUnbounded(reasonTestQueryMechanics),
-			st.Options().Match(&query.Filters{Data: []query.Filter{
-				{Type: query.FilterTypeProperty, Params: &query.FilterProperty{
-					Name:     "active",
-					Operator: "bool",
-					Value:    true,
-				}},
-			}}),
-			st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
-		require.NoError(t, err)
-		assert.Positive(t, count)
-		assert.NotEmpty(t, sessions)
-		assert.Equal(t, int64(2), count)
-		assert.Len(t, sessions, 2)
-		for _, s := range sessions {
-			assert.True(t, s.Active)
-		}
-	})
-
-	t.Run("filters by active bool false", func(t *testing.T) {
-		require.NoError(t, s.provider.CleanDatabase(t))
-
-		device1 := s.CreateDevice(t)
-		device2 := s.CreateDevice(t)
-
-		s.CreateSession(t, WithSessionDevice(device1), WithSessionActive(true))
-		sessB := s.CreateSession(t, WithSessionDevice(device1), WithSessionActive(true))
-		require.NoError(t, st.ActiveSessionDelete(ctx, s.sessionScope(t, sessB), sessB))
-
-		s.CreateSession(t, WithSessionDevice(device2), WithSessionActive(true))
-		s.CreateSession(t, WithSessionDevice(device2), WithSessionActive(false))
-
-		sessions, count, err := st.SessionList(ctx, scope.NewUnbounded(reasonTestQueryMechanics),
-			st.Options().Match(&query.Filters{Data: []query.Filter{
-				{Type: query.FilterTypeProperty, Params: &query.FilterProperty{
-					Name:     "active",
-					Operator: "bool",
-					Value:    false,
-				}},
-			}}),
-			st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
-		require.NoError(t, err)
-		assert.Positive(t, count)
-		assert.NotEmpty(t, sessions)
-		assert.Equal(t, int64(2), count)
-		assert.Len(t, sessions, 2)
-		for _, s := range sessions {
-			assert.False(t, s.Active)
-		}
-	})
+			sessions, count, err := st.SessionList(ctx, scope.NewUnbounded(reasonTestQueryMechanics),
+				st.Options().Match(&query.Filters{Data: []query.Filter{
+					{Type: query.FilterTypeProperty, Params: &query.FilterProperty{
+						Name:     tc.property,
+						Operator: "bool",
+						Value:    tc.value,
+					}},
+				}}),
+				st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
+			require.NoError(t, err)
+			assert.Positive(t, count)
+			assert.NotEmpty(t, sessions)
+			assert.Equal(t, int64(2), count)
+			assert.Len(t, sessions, 2)
+			for _, s := range sessions {
+				assert.Equal(t, tc.wantActive, s.Active)
+			}
+		})
+	}
 }
 
 // TestSessionResolve tests session resolution by UID
