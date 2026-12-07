@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { NoSymbolIcon } from "@heroicons/react/24/outline";
-import { useDeleteUser } from "@/hooks/useAdminRequests";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ObjectName from "@/components/common/ObjectName";
+import UserDeletionDialog from "./UserDeletionDialog";
 
 interface RejectAccountDialogProps {
   open: boolean;
@@ -18,26 +16,11 @@ export default function RejectAccountDialog({
   onClose,
   user,
 }: RejectAccountDialogProps) {
-  const deleteUser = useDeleteUser();
-  const [error, setError] = useState("");
-
   return (
-    <ConfirmDialog
+    <UserDeletionDialog
       open={open}
-      onClose={() => {
-        setError("");
-        onClose();
-      }}
-      onConfirm={async () => {
-        if (!user) return;
-        setError("");
-        try {
-          await deleteUser.mutateAsync({ path: { id: user.id } });
-          onClose();
-        } catch {
-          setError("Failed to reject the account. Please try again.");
-        }
-      }}
+      onClose={onClose}
+      userId={user?.id}
       icon={<NoSymbolIcon />}
       title="Reject user"
       description={
@@ -46,8 +29,8 @@ export default function RejectAccountDialog({
           join the namespace that added them.
         </>
       }
-      errorMessage={error || null}
       confirmLabel="Reject"
+      failureMessage="Failed to reject the account. Please try again."
     />
   );
 }

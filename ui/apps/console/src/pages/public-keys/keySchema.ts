@@ -2,6 +2,11 @@ import { z } from "zod";
 import type { PublicKeyRequest, PublicKeyResponse } from "@/client";
 import { isPublicKeyValid } from "@/utils/sshKeys";
 import { validateName, validatePattern } from "@/utils/validation";
+import {
+  addDeviceFilterIssues,
+  buildDeviceFilter,
+  deviceFilterFields,
+} from "@/utils/deviceFilter";
 
 /**
  * Whether the key form is creating or editing, which decides if the key material is editable.
@@ -13,9 +18,7 @@ const keyFields = z.object({
   data: z.string(),
   usernameOption: z.enum(["all", "username"]),
   username: z.string(),
-  filterOption: z.enum(["all", "hostname", "tags"]),
-  hostname: z.string(),
-  tags: z.array(z.string()),
+  ...deviceFilterFields,
 });
 
 /**
@@ -61,18 +64,7 @@ export function keySchema(mode: KeyMode) {
       if (message) ctx.addIssue({ code: "custom", path: ["username"], message });
     }
 
-    if (values.filterOption === "hostname") {
-      const message = validatePattern(values.hostname, "Hostname");
-      if (message) ctx.addIssue({ code: "custom", path: ["hostname"], message });
-    }
-
-    if (values.filterOption === "tags") {
-      if (values.tags.length === 0) {
-        ctx.addIssue({ code: "custom", path: ["tags"], message: "Select at least one tag" });
-      } else if (values.tags.length > 3) {
-        ctx.addIssue({ code: "custom", path: ["tags"], message: "You can select up to 3 tags" });
-      }
-    }
+    addDeviceFilterIssues(values, ctx);
   });
 }
 
@@ -81,19 +73,12 @@ export function keySchema(mode: KeyMode) {
  * chosen.
  */
 export function buildKeyBody(values: KeyFormValues): PublicKeyRequest {
-  const filter: PublicKeyRequest["filter"] =
-    values.filterOption === "hostname"
-      ? { hostname: values.hostname.trim() }
-      : values.filterOption === "tags"
-        ? { tags: values.tags }
-        : { hostname: ".*" };
-
   return {
     name: values.name.trim(),
     data: btoa(values.data.trim()),
     username:
       values.usernameOption === "username" ? values.username.trim() : ".*",
-    filter,
+    filter: buildDeviceFilter(values),
   };
 }
 
