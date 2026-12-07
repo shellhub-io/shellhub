@@ -78,6 +78,19 @@ func (s *Suite) TestAPIKeyConflicts(t *testing.T) {
 		assert.True(t, has)
 		assert.Equal(t, []string{"digest"}, conflicts)
 	})
+
+	t.Run("conflicts detected with digest and name taken by different keys", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		tenantID := s.CreateNamespace(t)
+		keyID := s.CreateAPIKey(t, WithAPIKeyName("dev"), WithAPIKeyTenant(tenantID))
+		s.CreateAPIKey(t, WithAPIKeyName("prod"), WithAPIKeyTenant(tenantID))
+
+		conflicts, has, err := st.APIKeyConflicts(ctx, scope.MustBounded(tenantID), &models.APIKeyConflicts{Digest: keyID, Name: "prod"})
+		require.NoError(t, err)
+		assert.True(t, has)
+		assert.ElementsMatch(t, []string{"digest", "name"}, conflicts)
+	})
 }
 
 // TestAPIKeyResolve exercises APIKeyResolve against the store under test.

@@ -24,52 +24,7 @@ func (pg *Pg) APIKeyCreate(ctx context.Context, apiKey *models.APIKey) (string, 
 
 // APIKeyConflicts implements [store.APIKeyStore].
 func (pg *Pg) APIKeyConflicts(ctx context.Context, sc scope.Scope, target *models.APIKeyConflicts) ([]string, bool, error) {
-	db := pg.GetConnection(ctx)
-
-	if target.Digest == "" && target.Name == "" {
-		return []string{}, false, nil
-	}
-
-	apiKeys := make([]entity.APIKey, 0)
-	query := db.NewSelect().
-		Model(&apiKeys).
-		Column("key_digest", "name")
-
-	query, err := applyScopedOptions(ctx, query, sc)
-	if err != nil {
-		return nil, false, err
-	}
-
-	switch {
-	case target.Digest != "" && target.Name != "":
-		query = query.Where("key_digest = ? OR name = ?", target.Digest, target.Name)
-	case target.Digest != "":
-		query = query.Where("key_digest = ?", target.Digest)
-	case target.Name != "":
-		query = query.Where("name = ?", target.Name)
-	}
-
-	if err := query.Scan(ctx); err != nil {
-		return nil, false, fromSQLError(err)
-	}
-
-	seen := make(map[string]bool)
-	for _, apiKey := range apiKeys {
-		if target.Digest != "" && apiKey.KeyDigest == target.Digest {
-			seen["digest"] = true
-		}
-
-		if target.Name != "" && apiKey.Name == target.Name {
-			seen["name"] = true
-		}
-	}
-
-	conflicts := make([]string, 0, len(seen))
-	for field := range seen {
-		conflicts = append(conflicts, field)
-	}
-
-	return conflicts, len(conflicts) > 0, nil
+	return keyConflicts[entity.APIKey](ctx, pg.GetConnection(ctx), sc, target.Digest, target.Name, "digest")
 }
 
 // APIKeyList implements [store.APIKeyStore].
