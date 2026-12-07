@@ -61,13 +61,13 @@ func TestPublicKeyFilterMatches(t *testing.T) {
 		{
 			description:   "tag filter matches when the device shares a tag",
 			filter:        PublicKeyFilter{Taggable: Taggable{TagIDs: []string{"tag1", "tag2"}}},
-			device:        &Device{Taggable: Taggable{TagIDs: []string{"tag2"}}},
+			device:        &Device{TagIDs: []string{"tag2"}},
 			expectedMatch: true,
 		},
 		{
 			description:   "tag filter does not match when the device shares no tag",
 			filter:        PublicKeyFilter{Taggable: Taggable{TagIDs: []string{"tag1"}}},
-			device:        &Device{Taggable: Taggable{TagIDs: []string{"tag3"}}},
+			device:        &Device{TagIDs: []string{"tag3"}},
 			expectedMatch: false,
 		},
 		{

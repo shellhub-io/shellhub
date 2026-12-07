@@ -212,11 +212,9 @@ func newAgentSession(t *testing.T, version string) *Session {
 		clock: clock.New(),
 		seats: newSeats(),
 		agent: &Agent{channels: make(map[int]*AgentChannel)},
-		Data: Data{
-			Device: &models.Device{
-				UID:  "device-uid",
-				Info: &models.DeviceInfo{Version: version},
-			},
+		Device: &models.Device{
+			UID:  "device-uid",
+			Info: &models.DeviceInfo{Version: version},
 		},
 	}
 }

@@ -71,11 +71,9 @@ func TestEvaluateEnrollmentWebhook(t *testing.T) {
 		WithEnrollmentWebhookCIDRs(ParseEnrollmentWebhookCIDRs("127.0.0.0/8,::1/128")), WithClock(clk))
 
 	req := deviceAuth{
-		DeviceAuth: requests.DeviceAuth{
-			TenantID: "00000000-0000-4000-0000-000000000000",
-			Identity: &requests.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:ff"},
-			Info:     &requests.DeviceInfo{ID: "debian"},
-		},
+		TenantID: "00000000-0000-4000-0000-000000000000",
+		Identity: &requests.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:ff"},
+		Info:     &requests.DeviceInfo{ID: "debian"},
 		clientIP: "203.0.113.7",
 	}
 

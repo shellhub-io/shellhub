@@ -85,8 +85,8 @@ func TestListSessions(t *testing.T) {
 			description: "fails",
 			sc:          scope.MustBounded("00000000-0000-4000-0000-000000000000"),
 			req: &requests.ListSessions{
-				TenantID:  "00000000-0000-4000-0000-000000000000",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
+				TenantID: "00000000-0000-4000-0000-000000000000",
+				Page:     1, PerPage: 10,
 			},
 			requiredMocks: func() {
 				queryOptionsMock.
@@ -114,8 +114,8 @@ func TestListSessions(t *testing.T) {
 			description: "succeeds",
 			sc:          scope.MustBounded("00000000-0000-4000-0000-000000000000"),
 			req: &requests.ListSessions{
-				TenantID:  "00000000-0000-4000-0000-000000000000",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
+				TenantID: "00000000-0000-4000-0000-000000000000",
+				Page:     1, PerPage: 10,
 			},
 			requiredMocks: func() {
 				sessions := []models.Session{
@@ -152,9 +152,9 @@ func TestListSessions(t *testing.T) {
 			description: "succeeds with device_uid filter",
 			sc:          scope.MustBounded("00000000-0000-4000-0000-000000000000"),
 			req: &requests.ListSessions{
-				TenantID:  "00000000-0000-4000-0000-000000000000",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Filters:   query.Filters{Data: deviceUIDFilterData},
+				TenantID: "00000000-0000-4000-0000-000000000000",
+				Page:     1, PerPage: 10,
+				Data: deviceUIDFilterData,
 			},
 			requiredMocks: func() {
 				queryOptionsMock.
@@ -182,9 +182,9 @@ func TestListSessions(t *testing.T) {
 			description: "succeeds with closed filter",
 			sc:          scope.MustBounded("00000000-0000-4000-0000-000000000000"),
 			req: &requests.ListSessions{
-				TenantID:  "00000000-0000-4000-0000-000000000000",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Filters:   query.Filters{Data: closedFilterData},
+				TenantID: "00000000-0000-4000-0000-000000000000",
+				Page:     1, PerPage: 10,
+				Data: closedFilterData,
 			},
 			requiredMocks: func() {
 				queryOptionsMock.
@@ -212,9 +212,9 @@ func TestListSessions(t *testing.T) {
 			description: "succeeds with active filter",
 			sc:          scope.MustBounded("00000000-0000-4000-0000-000000000000"),
 			req: &requests.ListSessions{
-				TenantID:  "00000000-0000-4000-0000-000000000000",
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
-				Filters:   query.Filters{Data: activeFilterData},
+				TenantID: "00000000-0000-4000-0000-000000000000",
+				Page:     1, PerPage: 10,
+				Data: activeFilterData,
 			},
 			requiredMocks: func() {
 				queryOptionsMock.
@@ -242,7 +242,7 @@ func TestListSessions(t *testing.T) {
 			description: "succeeds with unbounded scope",
 			sc:          scope.NewUnbounded("admin"),
 			req: &requests.ListSessions{
-				Paginator: query.Paginator{Page: 1, PerPage: 10},
+				Page: 1, PerPage: 10,
 			},
 			requiredMocks: func() {
 				queryOptionsMock.
@@ -407,7 +407,7 @@ func TestGetSession(t *testing.T) {
 			tc.requiredMocks(storeMock)
 
 			service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
-			returnedSession, err := service.GetSession(ctx, tc.scope, requests.SessionGet{SessionIDParam: requests.SessionIDParam{UID: string(tc.uid)}, Timeline: tc.timeline})
+			returnedSession, err := service.GetSession(ctx, tc.scope, requests.SessionGet{UID: string(tc.uid), Timeline: tc.timeline})
 			assert.Equal(t, tc.expected, Expected{returnedSession, err})
 			storeMock.AssertExpectations(t)
 		})

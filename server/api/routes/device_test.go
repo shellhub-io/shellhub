@@ -434,9 +434,9 @@ func TestGetDeviceList(t *testing.T) {
 			req: &requests.DeviceList{
 				TenantID:     "00000000-0000-4000-0000-000000000000",
 				DeviceStatus: models.DeviceStatusAccepted,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "name", Order: "asc"},
-				Filters:      query.Filters{},
+				Page:         1, PerPage: 10,
+				By: "name", Order: "asc",
+				Filters: query.Filters{},
 			},
 			requiredMocks: func() {
 				mock.
@@ -454,9 +454,9 @@ func TestGetDeviceList(t *testing.T) {
 			req: &requests.DeviceList{
 				TenantID:     "00000000-0000-4000-0000-000000000000",
 				DeviceStatus: models.DeviceStatusAccepted,
-				Paginator:    query.Paginator{Page: 1, PerPage: 10},
-				Sorter:       query.Sorter{By: "name", Order: "asc"},
-				Filters:      query.Filters{},
+				Page:         1, PerPage: 10,
+				By: "name", Order: "asc",
+				Filters: query.Filters{},
 			},
 			requiredMocks: func() {
 				mock.

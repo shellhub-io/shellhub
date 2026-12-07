@@ -51,7 +51,7 @@ func TestGetSessionList(t *testing.T) {
 			caller:      identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner},
 			requiredMocks: func() {
 				mock.
-					On("ListSessions", gomock.Anything, gomock.Anything, &requests.ListSessions{Paginator: query.Paginator{Page: 1, PerPage: 10}, TenantID: "00000000-0000-4000-0000-000000000000"}).
+					On("ListSessions", gomock.Anything, gomock.Anything, &requests.ListSessions{Page: 1, PerPage: 10, TenantID: "00000000-0000-4000-0000-000000000000"}).
 					Return(nil, int64(0), svc.ErrNotFound).
 					Once()
 			},
@@ -66,7 +66,7 @@ func TestGetSessionList(t *testing.T) {
 			caller:      identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner},
 			requiredMocks: func() {
 				mock.
-					On("ListSessions", gomock.Anything, gomock.Anything, &requests.ListSessions{Paginator: query.Paginator{Page: 2, PerPage: 5}, TenantID: "00000000-0000-4000-0000-000000000000"}).
+					On("ListSessions", gomock.Anything, gomock.Anything, &requests.ListSessions{Page: 2, PerPage: 5, TenantID: "00000000-0000-4000-0000-000000000000"}).
 					Return([]models.Session{}, int64(1), nil).
 					Once()
 			},
@@ -311,7 +311,7 @@ func TestGetSession(t *testing.T) {
 }
 
 func sessionGet(uid string, timeline bool) requests.SessionGet {
-	return requests.SessionGet{SessionIDParam: requests.SessionIDParam{UID: uid}, Timeline: timeline}
+	return requests.SessionGet{UID: uid, Timeline: timeline}
 }
 
 func TestGetSessionGivesTheTimelineOnlyToCallersWhoMayReplay(t *testing.T) {

@@ -60,14 +60,12 @@ func PublicKeyToModel(entity *PublicKey) *models.PublicKey {
 		Fingerprint: entity.Fingerprint,
 		Data:        entity.Data,
 		CreatedAt:   entity.CreatedAt,
-		PublicKeyFields: models.PublicKeyFields{
-			Name:     entity.Name,
-			Username: entity.Username,
-			Filter: models.PublicKeyFilter{
-				Hostname: entity.FilterHostname,
-				Taggable: models.Taggable{
-					Tags: []models.Tag{},
-				},
+		Name:        entity.Name,
+		Username:    entity.Username,
+		Filter: models.PublicKeyFilter{
+			Hostname: entity.FilterHostname,
+			Taggable: models.Taggable{
+				Tags: []models.Tag{},
 			},
 		},
 	}

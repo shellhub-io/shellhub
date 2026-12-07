@@ -12,7 +12,6 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/identity"
 	"github.com/shellhub-io/shellhub/pkg/api/identity/identitytest"
-	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/responses"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
@@ -280,9 +279,9 @@ func TestListAPIKey(t *testing.T) {
 					"ListAPIKeys",
 					mock.Anything,
 					&requests.ListAPIKey{
-						TenantID:  "00000000-0000-4000-0000-000000000000",
-						Paginator: query.Paginator{Page: 1, PerPage: 10},
-						Sorter:    query.Sorter{By: "created_at", Order: "asc"},
+						TenantID: "00000000-0000-4000-0000-000000000000",
+						Page:     1, PerPage: 10,
+						By: "created_at", Order: "asc",
 					}).
 					Return(
 						[]models.APIKey{
@@ -333,9 +332,9 @@ func TestListAPIKey(t *testing.T) {
 					"ListAPIKeys",
 					mock.Anything,
 					&requests.ListAPIKey{
-						TenantID:  "00000000-0000-4000-0000-000000000000",
-						Paginator: query.Paginator{Page: 1, PerPage: 100},
-						Sorter:    query.Sorter{By: "created_at", Order: "asc"},
+						TenantID: "00000000-0000-4000-0000-000000000000",
+						Page:     1, PerPage: 100,
+						By: "created_at", Order: "asc",
 					}).
 					Return(
 						[]models.APIKey{
@@ -385,9 +384,9 @@ func TestListAPIKey(t *testing.T) {
 					"ListAPIKeys",
 					mock.Anything,
 					&requests.ListAPIKey{
-						TenantID:  "00000000-0000-4000-0000-000000000000",
-						Paginator: query.Paginator{Page: 1, PerPage: 10},
-						Sorter:    query.Sorter{By: "created_at", Order: "desc"},
+						TenantID: "00000000-0000-4000-0000-000000000000",
+						Page:     1, PerPage: 10,
+						By: "created_at", Order: "desc",
 					}).
 					Return(
 						[]models.APIKey{
@@ -436,9 +435,9 @@ func TestListAPIKey(t *testing.T) {
 					"ListAPIKeys",
 					mock.Anything,
 					&requests.ListAPIKey{
-						TenantID:  "00000000-0000-4000-0000-000000000000",
-						Paginator: query.Paginator{Page: 1, PerPage: 10},
-						Sorter:    query.Sorter{By: "expires_in", Order: "asc"},
+						TenantID: "00000000-0000-4000-0000-000000000000",
+						Page:     1, PerPage: 10,
+						By: "expires_in", Order: "asc",
 					}).
 					Return(
 						[]models.APIKey{

@@ -294,8 +294,8 @@ func TestUpdateUserLimitsCurrentPasswordGuesses(t *testing.T) {
 
 	user := func() *models.User {
 		return &models.User{
-			ID:       userID,
-			UserData: models.UserData{Name: "James Smith", Username: "james_smith", Email: "james@shellhub.test"},
+			ID:   userID,
+			Name: "James Smith", Username: "james_smith", Email: "james@shellhub.test",
 			Password: models.UserPassword{Hash: digest},
 		}
 	}

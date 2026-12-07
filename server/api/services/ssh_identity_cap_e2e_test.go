@@ -41,8 +41,8 @@ func setupSSHIdentityCapE2E(t *testing.T) *sshIdentityCapE2E {
 			Origin:        models.UserOriginLocal,
 			Status:        models.UserStatusConfirmed,
 			MaxNamespaces: -1,
-			UserData:      models.UserData{Name: username, Email: username + "@example.com", Username: username},
-			Password:      models.UserPassword{Hash: "hash"},
+			Name:          username, Email: username + "@example.com", Username: username,
+			Password: models.UserPassword{Hash: "hash"},
 		})
 		require.NoError(t, err)
 

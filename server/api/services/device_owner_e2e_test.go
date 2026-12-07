@@ -149,8 +149,8 @@ func (e *ownershipE2E) member(t *testing.T, name string, role authorizer.Role) s
 		Origin:        models.UserOriginLocal,
 		Status:        models.UserStatusConfirmed,
 		MaxNamespaces: -1,
-		UserData:      models.UserData{Name: name, Email: name + "@example.com", Username: name},
-		Password:      models.UserPassword{Hash: "hash"},
+		Name:          name, Email: name + "@example.com", Username: name,
+		Password: models.UserPassword{Hash: "hash"},
 	})
 	require.NoError(t, err)
 

@@ -161,14 +161,12 @@ func TestUpdateUserEmailCheck(t *testing.T) {
 
 	current := func() *models.User {
 		return &models.User{
-			ID: "000000000000000000000000",
-			UserData: models.UserData{
-				Name:          "James Smith",
-				Username:      "james_smith",
-				Email:         "james@shellhub.test",
-				RecoveryEmail: "recovery@shellhub.test",
-			},
-			Password: models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
+			ID:            "000000000000000000000000",
+			Name:          "James Smith",
+			Username:      "james_smith",
+			Email:         "james@shellhub.test",
+			RecoveryEmail: "recovery@shellhub.test",
+			Password:      models.UserPassword{Hash: "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"},
 		}
 	}
 
@@ -241,7 +239,7 @@ func TestUpdateUserEmailCheck(t *testing.T) {
 func TestNotifyEmailsChanged(t *testing.T) {
 	ctx := context.Background()
 
-	before := &models.User{UserData: models.UserData{Email: "james@shellhub.test", RecoveryEmail: "recovery@shellhub.test"}}
+	before := &models.User{Email: "james@shellhub.test", RecoveryEmail: "recovery@shellhub.test"}
 
 	cases := []struct {
 		description string
@@ -250,17 +248,17 @@ func TestNotifyEmailsChanged(t *testing.T) {
 	}{
 		{
 			description: "runs the hooks when the email changes",
-			after:       &models.User{UserData: models.UserData{Email: "james@example.test", RecoveryEmail: "recovery@shellhub.test"}},
+			after:       &models.User{Email: "james@example.test", RecoveryEmail: "recovery@shellhub.test"},
 			fired:       true,
 		},
 		{
 			description: "runs the hooks when the recovery email changes",
-			after:       &models.User{UserData: models.UserData{Email: "james@shellhub.test", RecoveryEmail: "backup@example.test"}},
+			after:       &models.User{Email: "james@shellhub.test", RecoveryEmail: "backup@example.test"},
 			fired:       true,
 		},
 		{
 			description: "runs no hook when neither address changes",
-			after:       &models.User{UserData: models.UserData{Email: "james@shellhub.test", RecoveryEmail: "recovery@shellhub.test"}},
+			after:       &models.User{Email: "james@shellhub.test", RecoveryEmail: "recovery@shellhub.test"},
 		},
 	}
 

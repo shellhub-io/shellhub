@@ -27,7 +27,7 @@ func TestAuthorize(t *testing.T) {
 		deviceID = "device1"
 	)
 
-	device := &models.Device{UID: deviceID, Name: "web-01", TenantID: tenantID, Taggable: models.Taggable{TagIDs: []string{"tag-web"}}}
+	device := &models.Device{UID: deviceID, Name: "web-01", TenantID: tenantID, TagIDs: []string{"tag-web"}}
 
 	namespaceWith := func(role authorizer.Role) *models.Namespace {
 		return &models.Namespace{
@@ -1070,12 +1070,12 @@ func TestUpdateAccessPolicyValidatesTheSubject(t *testing.T) {
 	service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
 
 	_, err := service.UpdateAccessPolicy(ctx, &requests.AccessPolicyUpdate{
-		AccessPolicyIDParam: requests.AccessPolicyIDParam{ID: policyID},
-		TenantID:            tenantID,
-		Name:                "rule",
-		Subject:             requests.AccessPolicySubject{Type: "user", Value: strangerID},
-		Filter:              requests.AccessPolicyFilter{All: true},
-		Logins:              []string{"root"},
+		ID:       policyID,
+		TenantID: tenantID,
+		Name:     "rule",
+		Subject:  requests.AccessPolicySubject{Type: "user", Value: strangerID},
+		Filter:   requests.AccessPolicyFilter{All: true},
+		Logins:   []string{"root"},
 	})
 
 	require.ErrorIs(t, err, ErrAccessPolicyInvalidField)
@@ -1091,12 +1091,12 @@ func TestUpdateAccessPolicyValidatesTheSubject(t *testing.T) {
 		service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
 
 		_, err := service.UpdateAccessPolicy(ctx, &requests.AccessPolicyUpdate{
-			AccessPolicyIDParam: requests.AccessPolicyIDParam{ID: policyID},
-			TenantID:            tenantID,
-			Name:                "rule",
-			Subject:             requests.AccessPolicySubject{Type: "role", Value: "observer"},
-			Filter:              requests.AccessPolicyFilter{All: true},
-			Logins:              []string{"root"},
+			ID:       policyID,
+			TenantID: tenantID,
+			Name:     "rule",
+			Subject:  requests.AccessPolicySubject{Type: "role", Value: "observer"},
+			Filter:   requests.AccessPolicyFilter{All: true},
+			Logins:   []string{"root"},
 		})
 
 		require.ErrorIs(t, err, ErrAccessPolicyInvalidField)
@@ -1118,12 +1118,12 @@ func TestUpdateAccessPolicyReportsAPolicyDeletedMidway(t *testing.T) {
 	}
 
 	req := &requests.AccessPolicyUpdate{
-		AccessPolicyIDParam: requests.AccessPolicyIDParam{ID: policyID},
-		TenantID:            tenantID,
-		Name:                "rule",
-		Subject:             requests.AccessPolicySubject{Type: "role", Value: authorizer.RoleOperator.String()},
-		Filter:              requests.AccessPolicyFilter{All: true},
-		Logins:              []string{"root"},
+		ID:       policyID,
+		TenantID: tenantID,
+		Name:     "rule",
+		Subject:  requests.AccessPolicySubject{Type: "role", Value: authorizer.RoleOperator.String()},
+		Filter:   requests.AccessPolicyFilter{All: true},
+		Logins:   []string{"root"},
 	}
 
 	newStoreMock := func(t *testing.T) *storemock.MockStore {
@@ -1179,8 +1179,8 @@ func TestDeleteAccessPolicyReportsAPolicyDeletedMidway(t *testing.T) {
 	service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
 
 	err := service.DeleteAccessPolicy(ctx, &requests.AccessPolicyDelete{
-		AccessPolicyIDParam: requests.AccessPolicyIDParam{ID: policyID},
-		TenantID:            tenantID,
+		ID:       policyID,
+		TenantID: tenantID,
 	})
 	require.Equal(t, NewErrAccessPolicyNotFound(policyID, store.ErrNoDocuments), err)
 }
@@ -1361,8 +1361,8 @@ func TestAccessPolicyReadPathsReportASubjectThatMatchesNobody(t *testing.T) {
 				storeMock.On("APIKeyList", ctx, mock.Anything).Return([]models.APIKey{}, int64(0), nil).Maybe()
 
 				return service.GetAccessPolicy(ctx, &requests.AccessPolicyGet{
-					AccessPolicyIDParam: requests.AccessPolicyIDParam{ID: policyID},
-					TenantID:            tenantID,
+					ID:       policyID,
+					TenantID: tenantID,
 				})
 			},
 		},
@@ -1398,12 +1398,12 @@ func TestAccessPolicyReadPathsReportASubjectThatMatchesNobody(t *testing.T) {
 				storeMock.On("AccessPolicyUpdate", ctx, mock.Anything).Return(nil).Once()
 
 				return service.UpdateAccessPolicy(ctx, &requests.AccessPolicyUpdate{
-					AccessPolicyIDParam: requests.AccessPolicyIDParam{ID: policyID},
-					TenantID:            tenantID,
-					Name:                "rule",
-					Subject:             requests.AccessPolicySubject{Type: "role", Value: role},
-					Filter:              requests.AccessPolicyFilter{All: true},
-					Logins:              []string{"root"},
+					ID:       policyID,
+					TenantID: tenantID,
+					Name:     "rule",
+					Subject:  requests.AccessPolicySubject{Type: "role", Value: role},
+					Filter:   requests.AccessPolicyFilter{All: true},
+					Logins:   []string{"root"},
 				})
 			},
 		},

@@ -22,11 +22,9 @@ func TestCreateNamespaceConcurrentCallsRespectOwnershipLimit(t *testing.T) {
 	t.Cleanup(func() { _ = provider.Close(t) })
 
 	userID, err := provider.Store().UserCreate(ctx, &models.User{
-		UserData: models.UserData{
-			Name:     "owner",
-			Username: "owner",
-			Email:    "owner@example.com",
-		},
+		Name:          "owner",
+		Username:      "owner",
+		Email:         "owner@example.com",
 		Password:      models.UserPassword{Hash: "hashedpassword"},
 		Status:        models.UserStatusConfirmed,
 		MaxNamespaces: 1,

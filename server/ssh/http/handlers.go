@@ -146,7 +146,7 @@ func (h *Handlers) HandleSSHClose(c *echo.Context) error {
 		return routeserrors.NewErrForbidden(err)
 	}
 
-	if _, err := h.Service.GetSession(ctx, sc, requests.SessionGet{SessionIDParam: requests.SessionIDParam{UID: data.UID}}); err != nil {
+	if _, err := h.Service.GetSession(ctx, sc, requests.SessionGet{UID: data.UID}); err != nil {
 		return err
 	}
 

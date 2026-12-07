@@ -140,11 +140,9 @@ func (s *Suite) TestUserCreatePasswordRoundTrip(t *testing.T) {
 		require.NoError(t, err)
 
 		user := &models.User{
-			UserData: models.UserData{
-				Name:     "roundtrip user",
-				Username: "roundtrip_user",
-				Email:    "roundtrip@test.com",
-			},
+			Name:     "roundtrip user",
+			Username: "roundtrip_user",
+			Email:    "roundtrip@test.com",
 			Password: password,
 		}
 
@@ -174,11 +172,9 @@ func (s *Suite) TestUserCreateDuplicate(t *testing.T) {
 		s.CreateUser(t, WithUsername("baseline_user"), WithEmail("shared@test.com"))
 
 		_, err := st.UserCreate(ctx, &models.User{
-			UserData: models.UserData{
-				Name:     "second user",
-				Username: "other_user",
-				Email:    "shared@test.com",
-			},
+			Name:     "second user",
+			Username: "other_user",
+			Email:    "shared@test.com",
 			Password: models.UserPassword{Hash: "somehash"},
 		})
 		require.ErrorIs(t, err, store.ErrDuplicate)
@@ -194,11 +190,9 @@ func (s *Suite) TestUserCreateDuplicate(t *testing.T) {
 		s.CreateUser(t, WithUsername("shared_name"), WithEmail("first@test.com"))
 
 		_, err := st.UserCreate(ctx, &models.User{
-			UserData: models.UserData{
-				Name:     "second user",
-				Username: "shared_name",
-				Email:    "second@test.com",
-			},
+			Name:     "second user",
+			Username: "shared_name",
+			Email:    "second@test.com",
 			Password: models.UserPassword{Hash: "somehash"},
 		})
 		require.ErrorIs(t, err, store.ErrDuplicate)

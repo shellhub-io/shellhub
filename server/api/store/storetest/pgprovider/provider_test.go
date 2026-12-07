@@ -37,9 +37,9 @@ func TestProvidersDoNotShareRows(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, second.Close(t)) })
 
 	_, err = first.Store().UserCreate(ctx, &models.User{
-		Origin:   models.UserOriginLocal,
-		Status:   models.UserStatusConfirmed,
-		UserData: models.UserData{Name: "isolated", Email: "isolated@example.com", Username: "isolated"},
+		Origin: models.UserOriginLocal,
+		Status: models.UserStatusConfirmed,
+		Name:   "isolated", Email: "isolated@example.com", Username: "isolated",
 		Password: models.UserPassword{Hash: "hash"},
 	})
 	require.NoError(t, err)

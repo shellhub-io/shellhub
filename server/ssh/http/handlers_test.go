@@ -114,7 +114,7 @@ func TestHandleSSHCloseRetiresASessionNobodyOwns(t *testing.T) {
 	c, rec := newCloseRequest(t, "administrator")
 
 	service := servicemocks.NewMockService(t)
-	service.On("GetSession", mock.Anything, scope.MustBounded("tenant-id"), requests.SessionGet{SessionIDParam: requests.SessionIDParam{UID: "session-uid"}}).
+	service.On("GetSession", mock.Anything, scope.MustBounded("tenant-id"), requests.SessionGet{UID: "session-uid"}).
 		Return(&models.Session{UID: "session-uid", TenantID: "tenant-id"}, nil).Once()
 	service.On("DeactivateSession", mock.Anything, scope.MustBounded("tenant-id"), models.UID("session-uid")).Return(nil).Once()
 
@@ -134,7 +134,7 @@ func TestHandleSSHCloseLeavesAnotherNamespacesSessionAlone(t *testing.T) {
 	c, rec := newCloseRequest(t, "administrator")
 
 	service := servicemocks.NewMockService(t)
-	service.On("GetSession", mock.Anything, scope.MustBounded("tenant-id"), requests.SessionGet{SessionIDParam: requests.SessionIDParam{UID: "session-uid"}}).
+	service.On("GetSession", mock.Anything, scope.MustBounded("tenant-id"), requests.SessionGet{UID: "session-uid"}).
 		Return(nil, services.NewErrSessionNotFound("session-uid", store.ErrNoDocuments)).Once()
 
 	h := &Handlers{ //nolint:exhaustruct // the close path reaches neither the tunnel registry nor the config
