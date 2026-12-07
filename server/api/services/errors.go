@@ -102,6 +102,7 @@ var (
 	ErrDeviceBillingBlocked            = errors.New("the namespace's subscription blocks new devices", ErrLayer, ErrCodePayment)
 	ErrDeviceLicenseLimit              = errors.New("device license limit reached", ErrLayer, ErrCodePayment)
 	ErrDeviceStatusAccepted            = errors.New("device status accepted", ErrLayer, ErrCodeInvalid)
+	ErrDeviceNotPending                = errors.New("device is no longer pending", ErrLayer, ErrCodeConflict)
 	ErrDeviceMACConnected              = errors.New("another device with this MAC address is connected", ErrLayer, ErrCodeDuplicated)
 	ErrDeviceKeyConnected              = errors.New("another device with this device key is connected", ErrLayer, ErrCodeDuplicated)
 	ErrDeviceReplaceForbidden          = errors.New("accepting the device replaces an offline device with the same identity, which needs permission to remove devices", ErrLayer, ErrCodeForbidden)
@@ -555,6 +556,12 @@ func NewErrDeviceReplaceForbidden() error {
 // the "replace" field, the request field that confirms it.
 func NewErrDeviceReplaceUnconfirmed(name string) error {
 	return NewErrInvalidFields(ErrDeviceReplaceUnconfirmed, map[string]string{"replace": name})
+}
+
+// NewErrDeviceNotPending returns ErrDeviceNotPending, a conflict for a decision that arrives after the
+// device left pending.
+func NewErrDeviceNotPending() error {
+	return errors.Wrap(ErrDeviceNotPending, nil)
 }
 
 // NewErrDeviceStatusAccepted returns an error to be used when the device's status is accepted.

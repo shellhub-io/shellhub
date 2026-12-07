@@ -87,6 +87,9 @@ type DeviceUpdateStatus struct {
 	// ReplacePolicy is set by the server, never bound from the request: what the accept does when it
 	// would replace an offline accepted device, matched by identity or by device key.
 	ReplacePolicy DeviceReplace `json:"-"`
+	// RequirePending is set by the server, never bound from the request: the change applies only
+	// while the device is still pending, so a deferred decision cannot overturn one already made.
+	RequirePending bool `json:"-"`
 }
 
 // DeviceReplace is what an accept does when it would replace an offline accepted device in the

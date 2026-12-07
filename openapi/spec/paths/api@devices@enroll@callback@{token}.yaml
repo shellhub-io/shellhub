@@ -3,8 +3,8 @@ post:
   description: |
     Redeems the signed callback token that ShellHub included in a webhook-mode enrollment request
     (`callback_url`). The token is the credential, not an API key or JWT, and is scoped to a single
-    device, single-use (it only acts while the device is pending), and expires. Used by an integrator
-    that answered `defer` to accept or reject the device later.
+    device, single-use, and expires. It decides a pending device only. Used by an integrator that
+    answered `defer` to accept or reject the device later.
   operationId: enrollmentCallback
   tags:
     - devices
@@ -39,5 +39,13 @@ post:
       $ref: ../components/responses/400.yaml
     '401':
       description: The callback token is invalid or expired.
+    '409':
+      description: The device was already accepted, rejected or removed. The token is spent.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiError.yaml
+          example:
+            message: device is no longer pending
     '500':
       $ref: ../components/responses/500.yaml
