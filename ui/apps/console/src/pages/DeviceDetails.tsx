@@ -19,6 +19,7 @@ import {
   provisioningKeyActivityPath,
   resolveEnrollmentSource,
 } from "@/pages/provisioning-keys/helpers";
+import StatusDecisionActions from "@/components/common/StatusDecisionActions";
 import { useAuthStore } from "../stores/authStore";
 import { useTerminalStore } from "../stores/terminalStore";
 import ActionDialog from "@/components/common/ActionDialog";
@@ -186,54 +187,10 @@ export default function DeviceDetails() {
               </RestrictedAction>
             </>
           )}
-          {device.status === "pending" && (
-            <>
-              <RestrictedAction permission="DeviceStatusUpdate">
-                <Button
-                  variant="success"
-                  onClick={() =>
-                    actionsController.requestAction(device, "accept")
-                  }
-                >
-                  Accept
-                </Button>
-              </RestrictedAction>
-              <RestrictedAction permission="DeviceStatusUpdate">
-                <Button
-                  variant="warning"
-                  onClick={() =>
-                    actionsController.requestAction(device, "reject")
-                  }
-                >
-                  Reject
-                </Button>
-              </RestrictedAction>
-            </>
-          )}
-          {device.status === "rejected" && (
-            <>
-              <RestrictedAction permission="DeviceStatusUpdate">
-                <Button
-                  variant="success"
-                  onClick={() =>
-                    actionsController.requestAction(device, "accept")
-                  }
-                >
-                  Accept
-                </Button>
-              </RestrictedAction>
-              <RestrictedAction permission="DeviceRemove">
-                <Button
-                  variant="destructive"
-                  onClick={() =>
-                    actionsController.requestAction(device, "remove")
-                  }
-                >
-                  Remove
-                </Button>
-              </RestrictedAction>
-            </>
-          )}
+          <StatusDecisionActions
+            status={device.status}
+            onRequest={(operation) => actionsController.requestAction(device, operation)}
+          />
         </div>
       </div>
 

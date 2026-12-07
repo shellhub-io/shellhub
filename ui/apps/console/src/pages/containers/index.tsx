@@ -48,6 +48,7 @@ import SegmentedTabs, {
 } from "@/components/common/SegmentedTabs";
 import { apiErrorMessage } from "@/api/errors";
 import { PER_PAGE } from "@/utils/pagination";
+import { tagFilterActions } from "@/utils/tagFilter";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 
 const VALID_STATUSES = ["accepted", "pending", "rejected"] as const;
@@ -141,19 +142,7 @@ export default function Containers() {
     setFilter("status", newStatus);
   };
 
-  const addFilterTag = (tag: string) => {
-    mapArrayFilter("tags", (tags) =>
-      tags.includes(tag) ? tags : [...tags, tag],
-    );
-  };
-
-  const removeFilterTag = (tag: string) => {
-    mapArrayFilter("tags", (tags) => tags.filter((t) => t !== tag));
-  };
-
-  const clearFilterTags = () => {
-    setFilter("tags", []);
-  };
+  const tagFilter = tagFilterActions((fn) => mapArrayFilter("tags", fn));
 
   const columns = ((): Column<TaggedDevice>[] => {
     const baseColumns: Column<TaggedDevice>[] = [
@@ -190,7 +179,7 @@ export default function Containers() {
             tags={container.tags}
             addTag={addContainerTag.mutateAsync}
             removeTag={removeContainerTag.mutateAsync}
-            onFilterTag={addFilterTag}
+            onFilterTag={tagFilter.add}
             editLabel="Manage container tags"
           />
         ),
@@ -370,9 +359,9 @@ export default function Containers() {
         <div className="flex items-center gap-2">
           <TagFilterDropdown
             filterTags={params.tags}
-            onAdd={addFilterTag}
-            onRemove={removeFilterTag}
-            onClearAll={clearFilterTags}
+            onAdd={tagFilter.add}
+            onRemove={tagFilter.remove}
+            onClearAll={tagFilter.clear}
             onManageTags={() => setManageTagsOpen(true)}
           />
 
@@ -402,13 +391,13 @@ export default function Containers() {
                   size="sm"
                   aria-label={`Remove ${tag} filter`}
                   className="ml-0.5"
-                  onClick={() => removeFilterTag(tag)}
+                  onClick={() => tagFilter.remove(tag)}
                 >
                   <XMarkIcon className="w-2.5 h-2.5" strokeWidth={2.5} />
                 </IconButton>
               </span>
             ))}
-            <Button variant="ghost" size="sm" onClick={clearFilterTags}>
+            <Button variant="ghost" size="sm" onClick={tagFilter.clear}>
               Clear all
             </Button>
           </div>
@@ -467,14 +456,8 @@ export default function Containers() {
           setManageTagsOpen(false);
           void refetch();
         }}
-        onTagRenamed={(oldName, newName) => {
-          mapArrayFilter("tags", (tags) =>
-            tags.map((t) => (t === oldName ? newName : t)),
-          );
-        }}
-        onTagDeleted={(name) => {
-          mapArrayFilter("tags", (tags) => tags.filter((t) => t !== name));
-        }}
+        onTagRenamed={tagFilter.rename}
+        onTagDeleted={tagFilter.remove}
       />
 
       <AddDockerConnectorModal

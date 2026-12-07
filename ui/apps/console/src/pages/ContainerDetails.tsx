@@ -15,6 +15,7 @@ import {
   useRemoveContainerTag,
 } from "@/hooks/useContainerRequests";
 import { normalizeDeviceTags } from "@/utils/deviceTags";
+import StatusDecisionActions from "@/components/common/StatusDecisionActions";
 import { useTerminalStore } from "../stores/terminalStore";
 import { useActionDialog } from "../hooks/useActionDialog";
 import ActionDialog from "@/components/common/ActionDialog";
@@ -182,54 +183,10 @@ export default function ContainerDetails() {
               </RestrictedAction>
             </>
           )}
-          {container.status === "pending" && (
-            <>
-              <RestrictedAction permission="DeviceStatusUpdate">
-                <Button
-                  variant="success"
-                  onClick={() =>
-                    containerActions.requestAction(container, "accept")
-                  }
-                >
-                  Accept
-                </Button>
-              </RestrictedAction>
-              <RestrictedAction permission="DeviceStatusUpdate">
-                <Button
-                  variant="warning"
-                  onClick={() =>
-                    containerActions.requestAction(container, "reject")
-                  }
-                >
-                  Reject
-                </Button>
-              </RestrictedAction>
-            </>
-          )}
-          {container.status === "rejected" && (
-            <>
-              <RestrictedAction permission="DeviceStatusUpdate">
-                <Button
-                  variant="success"
-                  onClick={() =>
-                    containerActions.requestAction(container, "accept")
-                  }
-                >
-                  Accept
-                </Button>
-              </RestrictedAction>
-              <RestrictedAction permission="DeviceRemove">
-                <Button
-                  variant="destructive"
-                  onClick={() =>
-                    containerActions.requestAction(container, "remove")
-                  }
-                >
-                  Remove
-                </Button>
-              </RestrictedAction>
-            </>
-          )}
+          <StatusDecisionActions
+            status={container.status}
+            onRequest={(operation) => containerActions.requestAction(container, operation)}
+          />
         </div>
       </div>
 
