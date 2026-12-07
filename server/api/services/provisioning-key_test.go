@@ -848,7 +848,7 @@ func TestListProvisioningKeyEvents(t *testing.T) {
 			expectedErr:    NewErrProvisioningKeyNotFound("hash", store.ErrNoDocuments),
 		},
 		{
-			description: "lists the key's enrollment history, defaulting the sort to created_at with an id tiebreak",
+			description: "lists the key's enrollment history in the requested order with an id tiebreak",
 			req:         &requests.ListProvisioningKeyEvents{TenantID: tenant, ID: "hash", Paginator: query.Paginator{Page: 1, PerPage: 10}, Sorter: query.Sorter{By: "created_at", Order: query.OrderDesc}},
 			requiredMocks: func(ctx context.Context) {
 				key := &models.ProvisioningKey{ID: "hash", Name: "ci", TenantID: tenant}
@@ -895,7 +895,7 @@ func TestListTenantRegistrations(t *testing.T) {
 	events := []models.ProvisioningKeyEvent{{ID: "e1", ProvisioningKeyID: "tenant-digest", TenantID: tenant, Hostname: "web-01"}}
 	errStore := errors.New("store failure")
 	page := func() *requests.ListTenantRegistrations {
-		return &requests.ListTenantRegistrations{TenantID: tenant, Paginator: query.Paginator{Page: 1, PerPage: 10}}
+		return &requests.ListTenantRegistrations{TenantID: tenant, Paginator: query.Paginator{Page: 1, PerPage: 10}, Sorter: query.Sorter{By: "created_at", Order: query.OrderDesc}}
 	}
 
 	cases := []struct {
@@ -931,13 +931,13 @@ func TestListTenantRegistrations(t *testing.T) {
 			expectedErr:    errStore,
 		},
 		{
-			description: "lists the tenant-only key's history, sorted by creation with an id tiebreak by default",
+			description: "lists the tenant-only key's history in the requested order with an id tiebreak",
 			req:         page(),
 			requiredMocks: func(ctx context.Context) {
 				storeMock.On("ProvisioningKeyResolveSystem", ctx, scope.MustBounded(tenant)).
 					Return(&models.ProvisioningKey{ID: "tenant-digest", TenantID: tenant, Type: models.ProvisioningKeyTypeLegacy}, nil).Once()
 				queryOptionsMock.On("Match", &query.Filters{}).Return(nil).Once()
-				queryOptionsMock.On("Sort", &query.Sorter{By: "created_at", Tiebreak: "id"}).Return(nil).Once()
+				queryOptionsMock.On("Sort", &query.Sorter{By: "created_at", Order: query.OrderDesc, Tiebreak: "id"}).Return(nil).Once()
 				queryOptionsMock.On("Paginate", &query.Paginator{Page: 1, PerPage: 10}).Return(nil).Once()
 				storeMock.On("ProvisioningKeyEventList", ctx, scope.MustBounded(tenant), "tenant-digest", mock.AnythingOfType("[]store.QueryOption")).
 					Return(events, int64(1), nil).Once()
