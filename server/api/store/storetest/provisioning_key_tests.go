@@ -12,6 +12,57 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestProvisioningKeyConflicts locks which fields ProvisioningKeyConflicts reports as already
+// taken, under the labels the service maps to its error.
+func (s *Suite) TestProvisioningKeyConflicts(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	require.NoError(t, s.provider.CleanDatabase(t))
+	tenantID := s.CreateNamespace(t)
+
+	digest := "6666666666666666666666666666666666666666666666666666666666666666"
+	_, err := st.ProvisioningKeyCreate(ctx, &models.ProvisioningKey{
+		ID:       digest,
+		Name:     "taken",
+		TenantID: tenantID,
+		Mode:     models.ProvisioningKeyModeAutomatic,
+		Reusable: true,
+	})
+	require.NoError(t, err)
+
+	_, err = st.ProvisioningKeyCreate(ctx, &models.ProvisioningKey{
+		ID:       "7777777777777777777777777777777777777777777777777777777777777777",
+		Name:     "other",
+		TenantID: tenantID,
+		Mode:     models.ProvisioningKeyModeAutomatic,
+		Reusable: true,
+	})
+	require.NoError(t, err)
+
+	cases := []struct {
+		description string
+		target      models.ProvisioningKeyConflicts
+		expected    []string
+	}{
+		{description: "empty target", target: models.ProvisioningKeyConflicts{}, expected: []string{}},
+		{description: "free id and name", target: models.ProvisioningKeyConflicts{ID: "free", Name: "free"}, expected: []string{}},
+		{description: "taken id", target: models.ProvisioningKeyConflicts{ID: digest}, expected: []string{"id"}},
+		{description: "taken name", target: models.ProvisioningKeyConflicts{Name: "taken"}, expected: []string{"name"}},
+		{description: "id and name taken by the same key", target: models.ProvisioningKeyConflicts{ID: digest, Name: "taken"}, expected: []string{"id", "name"}},
+		{description: "id and name taken by different keys", target: models.ProvisioningKeyConflicts{ID: digest, Name: "other"}, expected: []string{"id", "name"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			conflicts, has, err := st.ProvisioningKeyConflicts(ctx, scope.MustBounded(tenantID), &tc.target)
+			require.NoError(t, err)
+			assert.Equal(t, len(tc.expected) > 0, has)
+			assert.ElementsMatch(t, tc.expected, conflicts)
+		})
+	}
+}
+
 // TestProvisioningKeyModeRoundTrip verifies the enrollment-mode columns (mode, webhook_url,
 // webhook_secret, allowed_identities) persist and read back intact through the store.
 func (s *Suite) TestProvisioningKeyModeRoundTrip(t *testing.T) {

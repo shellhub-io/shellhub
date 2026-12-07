@@ -56,52 +56,7 @@ func (pg *Pg) provisioningKeyLinkTags(ctx context.Context, e *entity.Provisionin
 
 // ProvisioningKeyConflicts implements [store.ProvisioningKeyStore].
 func (pg *Pg) ProvisioningKeyConflicts(ctx context.Context, sc scope.Scope, target *models.ProvisioningKeyConflicts) ([]string, bool, error) {
-	db := pg.GetConnection(ctx)
-
-	if target.ID == "" && target.Name == "" {
-		return []string{}, false, nil
-	}
-
-	provisioningKeys := make([]entity.ProvisioningKey, 0)
-	query := db.NewSelect().
-		Model(&provisioningKeys).
-		Column("key_digest", "name")
-
-	query, err := applyScopedOptions(ctx, query, sc)
-	if err != nil {
-		return nil, false, err
-	}
-
-	switch {
-	case target.ID != "" && target.Name != "":
-		query = query.Where("key_digest = ? OR name = ?", target.ID, target.Name)
-	case target.ID != "":
-		query = query.Where("key_digest = ?", target.ID)
-	case target.Name != "":
-		query = query.Where("name = ?", target.Name)
-	}
-
-	if err := query.Scan(ctx); err != nil {
-		return nil, false, fromSQLError(err)
-	}
-
-	seen := make(map[string]bool)
-	for _, provisioningKey := range provisioningKeys {
-		if target.ID != "" && provisioningKey.KeyDigest == target.ID {
-			seen["id"] = true
-		}
-
-		if target.Name != "" && provisioningKey.Name == target.Name {
-			seen["name"] = true
-		}
-	}
-
-	conflicts := make([]string, 0, len(seen))
-	for field := range seen {
-		conflicts = append(conflicts, field)
-	}
-
-	return conflicts, len(conflicts) > 0, nil
+	return keyConflicts[entity.ProvisioningKey](ctx, pg.GetConnection(ctx), sc, target.ID, target.Name, "id")
 }
 
 const pendingDevicesExpr = `(

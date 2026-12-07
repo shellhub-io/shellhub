@@ -143,6 +143,7 @@ var Groups = []Group{
 		(*Suite).TestAccessPolicyGoesWithTheMembershipItNames,
 	}},
 	{Name: "ProvisioningKeyStore", Tests: []TestFunc{
+		(*Suite).TestProvisioningKeyConflicts,
 		(*Suite).TestProvisioningKeyModeRoundTrip,
 		(*Suite).TestProvisioningKeyResolveForUpdate,
 		(*Suite).TestProvisioningKeyTags,
