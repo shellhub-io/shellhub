@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { FirewallRulesRequest, FirewallRulesResponse } from "@/client";
 import { validatePattern } from "@/utils/validation";
+import {
+  addDeviceFilterIssues,
+  buildDeviceFilter,
+  deviceFilterFields,
+} from "@/utils/deviceFilter";
 
 /**
  * Validates the firewall rule form, including the parts that depend on each other: a rule
@@ -15,9 +20,7 @@ export const ruleSchema = z
     sourceIp: z.string(),
     usernameOption: z.enum(["all", "restrict"]),
     username: z.string(),
-    filterOption: z.enum(["all", "hostname", "tags"]),
-    hostname: z.string(),
-    tags: z.array(z.string()),
+    ...deviceFilterFields,
   })
   .superRefine((values, ctx) => {
     if (values.priority.trim() === "") {
@@ -50,26 +53,7 @@ export const ruleSchema = z
       if (message) ctx.addIssue({ code: "custom", path: ["username"], message });
     }
 
-    if (values.filterOption === "hostname") {
-      const message = validatePattern(values.hostname, "Hostname");
-      if (message) ctx.addIssue({ code: "custom", path: ["hostname"], message });
-    }
-
-    if (values.filterOption === "tags") {
-      if (values.tags.length === 0) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["tags"],
-          message: "Select at least one tag",
-        });
-      } else if (values.tags.length > 3) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["tags"],
-          message: "You can select up to 3 tags",
-        });
-      }
-    }
+    addDeviceFilterIssues(values, ctx);
   });
 
 /**
@@ -99,13 +83,6 @@ export const DEFAULT_VALUES: RuleFormValues = {
  * chosen — a hostname or a tag set, never both.
  */
 export function buildRuleBody(values: RuleFormValues): FirewallRulesRequest {
-  const filter: FirewallRulesRequest["filter"] =
-    values.filterOption === "hostname"
-      ? { hostname: values.hostname.trim() }
-      : values.filterOption === "tags"
-        ? { tags: values.tags }
-        : { hostname: ".*" };
-
   return {
     priority: parseInt(values.priority, 10),
     action: values.action,
@@ -114,7 +91,7 @@ export function buildRuleBody(values: RuleFormValues): FirewallRulesRequest {
       values.sourceIpOption === "restrict" ? values.sourceIp.trim() : ".*",
     username:
       values.usernameOption === "restrict" ? values.username.trim() : ".*",
-    filter,
+    filter: buildDeviceFilter(values),
   };
 }
 

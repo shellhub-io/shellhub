@@ -1,10 +1,6 @@
-import { useState } from "react";
-import {
-  TrashIcon,
-} from "@heroicons/react/24/outline";
-import { useDeleteUser } from "@/hooks/useAdminRequests";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { TrashIcon } from "@heroicons/react/24/outline";
 import ObjectName from "@/components/common/ObjectName";
+import UserDeletionDialog from "./UserDeletionDialog";
 
 interface DeleteUserDialogProps {
   open: boolean;
@@ -22,27 +18,12 @@ export default function DeleteUserDialog({
   user,
   onDeleted,
 }: DeleteUserDialogProps) {
-  const deleteUser = useDeleteUser();
-  const [error, setError] = useState("");
-
   return (
-    <ConfirmDialog
+    <UserDeletionDialog
       open={open}
-      onClose={() => {
-        setError("");
-        onClose();
-      }}
-      onConfirm={async () => {
-        if (!user) return;
-        setError("");
-        try {
-          await deleteUser.mutateAsync({ path: { id: user.id } });
-          onClose();
-          onDeleted?.();
-        } catch {
-          setError("Failed to delete user. Please try again.");
-        }
-      }}
+      onClose={onClose}
+      userId={user?.id}
+      onDeleted={onDeleted}
       icon={<TrashIcon />}
       title="Delete user"
       description={
@@ -51,8 +32,8 @@ export default function DeleteUserDialog({
           namespace data they own. This can't be undone.
         </>
       }
-      errorMessage={error || null}
       confirmLabel="Delete user"
+      failureMessage="Failed to delete user. Please try again."
     />
   );
 }

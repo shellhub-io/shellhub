@@ -1,8 +1,7 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { adminDeleteUserMutation, getStatsOptions } from "@/client";
+import { useQuery } from "@tanstack/react-query";
+import { getStatsOptions } from "@/client";
 import { useAuthStore } from "@/stores/authStore";
 import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 
 /**
  * Instance-wide counts for the admin dashboard and the device limit banner. Idle unless the
@@ -24,23 +23,4 @@ export function useAdminStats() {
     isError: result.isError,
     error: result.error,
   };
-}
-
-/**
- * Deletes a user as an admin, along with the namespaces they own, refreshing the user and
- * namespace lists, the user's own query, the instance counts and
- * the namespace details that listed them as a member.
- */
-export function useDeleteUser() {
-  const invalidate = useInvalidateByIds(
-    "getUsers",
-    "getUser",
-    "getStats",
-    "getNamespaceAdmin",
-    "getNamespacesAdmin",
-  );
-  return useMutation({
-    ...adminDeleteUserMutation(),
-    onSuccess: invalidate,
-  });
 }
