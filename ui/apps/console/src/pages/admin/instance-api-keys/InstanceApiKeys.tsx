@@ -5,9 +5,8 @@ import {
   TrashIcon,
   NoSymbolIcon,
 } from "@heroicons/react/24/outline";
-import { Button, Callout, IconButton } from "@shellhub/design-system/primitives";
+import { Button, IconButton } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import { apiErrorMessage } from "@/api/errors";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { useRowAction } from "@/hooks/useRowAction";
 import { paginatedQueryOptions } from "@/api/pagination";
@@ -21,7 +20,8 @@ import {
 import PageHeader from "@/components/common/PageHeader";
 import { adminNavSectionTitle } from "@/components/layout/adminNav";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
-import DataTable, { type Column } from "@/components/common/DataTable";
+import { type Column } from "@/components/common/DataTable";
+import ApiKeyList from "@/components/common/ApiKeyList";
 import { formatDateShort } from "@/utils/date";
 import { PER_PAGE } from "@/utils/pagination";
 import GenerateInstanceKeyModal from "./GenerateInstanceKeyModal";
@@ -137,41 +137,19 @@ function InstanceApiKeys() {
         </Button>
       </PageHeader>
 
-      <div className="flex items-center justify-between mb-5">
-        <p className="text-sm text-text-muted">
-          {totalCount} key{totalCount !== 1 ? "s" : ""}
-        </p>
-      </div>
-
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
-
-      <DataTable
+      <ApiKeyList
         columns={columns}
-        data={apiKeys}
-        rowKey={(key) => key.name}
+        keys={apiKeys}
+        totalCount={totalCount}
+        isExpired={(key) => hasExpired(key.expires_at)}
+        error={error}
         isLoading={isLoading}
         loadingMessage="Loading instance API keys..."
+        emptyTitle="No instance API keys yet"
+        emptyHint="Generate a key to automate the admin API"
         page={page}
         totalPages={totalPages}
         onPageChange={setPage}
-        rowClassName={(key) =>
-          hasExpired(key.expires_at)
-            ? "bg-accent-red/[0.03] border-l-2 border-l-accent-red/50"
-            : "border-l-2 border-l-transparent"
-        }
-        emptyState={
-          <div className="text-center">
-            <KeyIcon className="w-10 h-10 text-text-muted/30 mx-auto mb-3" />
-            <p className="text-sm text-text-muted">No instance API keys yet</p>
-            <p className="text-2xs text-text-muted/60 mt-1">
-              Generate a key to automate the admin API
-            </p>
-          </div>
-        }
       />
 
       <GenerateInstanceKeyModal

@@ -6,9 +6,8 @@ import {
   PencilSquareIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
-import { Button, Callout, IconButton } from "@shellhub/design-system/primitives";
+import { Button, IconButton } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import { apiErrorMessage } from "@/api/errors";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { useRowAction } from "@/hooks/useRowAction";
 import { paginatedQueryOptions } from "@/api/pagination";
@@ -22,7 +21,8 @@ import {
   type ApiKey,
 } from "@/client";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
-import DataTable, { type Column } from "@/components/common/DataTable";
+import { type Column } from "@/components/common/DataTable";
+import ApiKeyList from "@/components/common/ApiKeyList";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import { ExpiredBadge, RoleBadge } from "./constants";
 import { isExpired } from "./helpers";
@@ -217,52 +217,31 @@ function ApiKeysTab() {
 
   return (
     <div className="animate-fade-in">
-      <div className="flex items-center justify-between mb-5">
-        <p className="text-sm text-text-muted">
-          {totalCount} key
-          {totalCount !== 1 ? "s" : ""}
-        </p>
-        <RestrictedAction permission="APIKeyCreate">
-          <Button
-            onClick={() => setGenerateOpen(true)}
-            icon={<KeyIcon className="w-4 h-4" strokeWidth={2} />}
-          >
-            Generate Key
-          </Button>
-        </RestrictedAction>
-      </div>
-
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
-
-      <DataTable
+      <ApiKeyList
         columns={columns}
-        data={apiKeys}
-        rowKey={(key) => key.name}
+        keys={apiKeys}
+        totalCount={totalCount}
+        isExpired={(key) => isExpired(key.expires_in)}
+        error={error}
         isLoading={isLoading}
         loadingMessage="Loading API keys..."
+        emptyTitle="No API keys yet"
+        emptyHint="Generate a key to access the ShellHub API"
         page={page}
         totalPages={totalPages}
         onPageChange={setPage}
         sortField={sortBy}
         sortOrder={orderBy}
         onSort={handleSort}
-        rowClassName={(key) =>
-          isExpired(key.expires_in)
-            ? "bg-accent-red/[0.03] border-l-2 border-l-accent-red/50"
-            : "border-l-2 border-l-transparent"
-        }
-        emptyState={
-          <div className="text-center">
-            <KeyIcon className="w-10 h-10 text-text-muted/30 mx-auto mb-3" />
-            <p className="text-sm text-text-muted">No API keys yet</p>
-            <p className="text-2xs text-text-muted/60 mt-1">
-              Generate a key to access the ShellHub API
-            </p>
-          </div>
+        action={
+          <RestrictedAction permission="APIKeyCreate">
+            <Button
+              onClick={() => setGenerateOpen(true)}
+              icon={<KeyIcon className="w-4 h-4" strokeWidth={2} />}
+            >
+              Generate Key
+            </Button>
+          </RestrictedAction>
         }
       />
 
