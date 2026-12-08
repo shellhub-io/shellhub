@@ -61,11 +61,18 @@ type NamespaceService interface {
 	// error, also when a parallel request deletes it before the deletion;
 	// ErrBillingReportNamespaceDelete when billing refuses the deletion; a namespace delete
 	// hook's error; ErrNamespaceInstanceProtected for the instance's namespace; and the store's error
-	// when the namespace's devices cannot be listed or the namespace cannot be deleted. None of them
-	// evicts anything. The devices are listed before billing hears of the deletion and before the
-	// delete hooks run, so a failed listing leaves no side effect behind. ctx bounds the listing, the
-	// billing report, the hooks, the deletion and the evictions, so a ctx cancelled after the deletion
-	// leaves the cached authorizations to expire on their own.
+	// when the namespace's devices or, with a recording pruner, their sessions cannot be listed, or the
+	// namespace cannot be deleted. None of them evicts anything or calls the pruner. The devices and
+	// sessions are listed before billing hears of the deletion and before the delete hooks run, so a
+	// failed listing leaves no side effect behind. ctx bounds the listings, the billing report, the
+	// hooks, the deletion and the evictions, so a ctx cancelled after the deletion leaves the cached
+	// authorizations to expire on their own.
+	//
+	// With a recording pruner, the recordings of the namespace's sessions are deleted only once the
+	// namespace is, in a goroutine the call does not wait for. It outlives ctx's cancellation and
+	// gives up after an hour. A pruner error or panic, a timeout or a recording left behind is logged
+	// with the tenant and the session UIDs left and does not fail the call, so a namespace that still
+	// exists never loses its recordings.
 	DeleteNamespace(ctx context.Context, sc scope.Scope, tenantID string) error
 	// EditSessionRecordStatus turns session recording on or off in the namespace carrying tenantID. It
 	// returns ErrForbidden when sc was never constructed, ErrNamespaceNotFound when sc is bounded to
@@ -198,8 +205,19 @@ func (s *service) DeleteNamespace(ctx context.Context, sc scope.Scope, tenantID 
 		return err
 	}
 
-	err = DeleteNamespacesEndingDevices(ctx, s.store, s.cache, s.hooks.deviceRemoved, []string{n.TenantID}, func(ctx context.Context) error {
-		return s.deleteNamespace(ctx, n)
+	err = DeleteNamespacesEndingDevices(ctx, s.store, s.cache, s.hooks.deviceRemoved, []string{n.TenantID}, func(ctx context.Context, deviceUIDs []string) error {
+		sessionUIDs, err := s.sessionUIDsToPurge(ctx, scope.MustBounded(n.TenantID), deviceUIDs)
+		if err != nil {
+			return err
+		}
+
+		if err := s.deleteNamespace(ctx, n); err != nil {
+			return err
+		}
+
+		s.purgeNamespaceRecordingsInBackground(ctx, n.TenantID, sessionUIDs)
+
+		return nil
 	})
 	if errors.Is(err, store.ErrNamespaceInstanceProtected) {
 		return NewErrNamespaceInstanceProtected(err)

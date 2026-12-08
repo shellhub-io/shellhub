@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -17,6 +18,8 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	storemock "github.com/shellhub-io/shellhub/server/api/store/mocks"
+	"github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -1654,6 +1657,303 @@ func TestDeleteNamespaceEndsEachDeviceItHeld(t *testing.T) {
 
 	require.NoError(t, s.DeleteNamespace(ctx, scope.MustBounded(tenantID), tenantID))
 	assert.Equal(t, []string{"uid-1", "uid-2"}, removed)
+}
+
+func TestDeleteNamespacePurgesItsRecordingsAfterDeletingIt(t *testing.T) {
+	ctx := context.TODO()
+
+	const tenantID = "00000000-0000-4000-0000-000000000000"
+
+	namespace := &models.Namespace{TenantID: tenantID}
+	billed := &models.Namespace{
+		TenantID: tenantID,
+		Billing:  &models.Billing{CustomerID: "cus_1", Subscription: &models.BillingSubscription{}},
+	}
+	devices := []models.Device{{UID: "uid-1"}, {UID: "uid-2"}}
+	bounded := scope.MustBounded(tenantID)
+	sessions := map[string][]string{"uid-1": {"session-1", "session-2"}, "uid-2": {"session-3"}}
+	sessionUIDs := []string{"session-1", "session-2", "session-3"}
+	hookErr := errors.New("hook")
+
+	cases := []struct {
+		description   string
+		namespace     *models.Namespace
+		withoutPruner bool
+		options       []Option
+		requiredMocks func(storeMock *storemock.MockStore, pruner *mockSessionRecordingPruner, purged chan struct{})
+		waitForPurge  bool
+		loggedLeft    []string
+		logsNoErrors  bool
+		expected      error
+	}{
+		{
+			description:   "deletes the namespace without looking for sessions when no pruner is configured",
+			namespace:     namespace,
+			withoutPruner: true,
+			requiredMocks: func(storeMock *storemock.MockStore, _ *mockSessionRecordingPruner, _ chan struct{}) {
+				storeMock.On("NamespaceDelete", ctx, namespace).Return(nil).Once()
+			},
+			expected: nil,
+		},
+		{
+			description: "purges every recording once the namespace is deleted",
+			namespace:   namespace,
+			requiredMocks: func(storeMock *storemock.MockStore, pruner *mockSessionRecordingPruner, purged chan struct{}) {
+				storeMock.On("SessionUIDsByDevice", ctx, bounded, []string{"uid-1", "uid-2"}).Return(sessions, nil).Once()
+				deleted := storeMock.On("NamespaceDelete", ctx, namespace).Return(nil).Once()
+				pruner.On("DeleteRecordings", mock.Anything, sessionUIDs).
+					Return(sessionUIDs, nil).
+					Once().
+					NotBefore(deleted).
+					Run(func(mock.Arguments) { close(purged) })
+			},
+			waitForPurge: true,
+			logsNoErrors: true,
+			expected:     nil,
+		},
+		{
+			description: "deletes the namespace without calling the pruner when it has no session",
+			namespace:   namespace,
+			requiredMocks: func(storeMock *storemock.MockStore, _ *mockSessionRecordingPruner, _ chan struct{}) {
+				storeMock.On("SessionUIDsByDevice", ctx, bounded, []string{"uid-1", "uid-2"}).
+					Return(map[string][]string{}, nil).
+					Once()
+				storeMock.On("NamespaceDelete", ctx, namespace).Return(nil).Once()
+			},
+			expected: nil,
+		},
+		{
+			description: "succeeds when a recording is left behind",
+			namespace:   namespace,
+			requiredMocks: func(storeMock *storemock.MockStore, pruner *mockSessionRecordingPruner, purged chan struct{}) {
+				storeMock.On("SessionUIDsByDevice", ctx, bounded, []string{"uid-1", "uid-2"}).Return(sessions, nil).Once()
+				storeMock.On("NamespaceDelete", ctx, namespace).Return(nil).Once()
+				pruner.On("DeleteRecordings", mock.Anything, sessionUIDs).
+					Return([]string{"session-1"}, nil).
+					Once().
+					Run(func(mock.Arguments) { close(purged) })
+			},
+			waitForPurge: true,
+			loggedLeft:   []string{"session-2", "session-3"},
+			expected:     nil,
+		},
+		{
+			description: "succeeds when the pruner fails",
+			namespace:   namespace,
+			requiredMocks: func(storeMock *storemock.MockStore, pruner *mockSessionRecordingPruner, purged chan struct{}) {
+				storeMock.On("SessionUIDsByDevice", ctx, bounded, []string{"uid-1", "uid-2"}).Return(sessions, nil).Once()
+				storeMock.On("NamespaceDelete", ctx, namespace).Return(nil).Once()
+				pruner.On("DeleteRecordings", mock.Anything, sessionUIDs).
+					Return(nil, errors.New("bucket unreachable")).
+					Once().
+					Run(func(mock.Arguments) { close(purged) })
+			},
+			waitForPurge: true,
+			loggedLeft:   sessionUIDs,
+			expected:     nil,
+		},
+		{
+			description: "logs only the recordings left when the pruner stops partway",
+			namespace:   namespace,
+			requiredMocks: func(storeMock *storemock.MockStore, pruner *mockSessionRecordingPruner, purged chan struct{}) {
+				storeMock.On("SessionUIDsByDevice", ctx, bounded, []string{"uid-1", "uid-2"}).Return(sessions, nil).Once()
+				storeMock.On("NamespaceDelete", ctx, namespace).Return(nil).Once()
+				pruner.On("DeleteRecordings", mock.Anything, sessionUIDs).
+					Return([]string{"session-1"}, context.DeadlineExceeded).
+					Once().
+					Run(func(mock.Arguments) { close(purged) })
+			},
+			waitForPurge: true,
+			loggedLeft:   []string{"session-2", "session-3"},
+			expected:     nil,
+		},
+		{
+			description: "survives a panicking pruner and logs every recording as left",
+			namespace:   namespace,
+			requiredMocks: func(storeMock *storemock.MockStore, pruner *mockSessionRecordingPruner, purged chan struct{}) {
+				storeMock.On("SessionUIDsByDevice", ctx, bounded, []string{"uid-1", "uid-2"}).Return(sessions, nil).Once()
+				storeMock.On("NamespaceDelete", ctx, namespace).Return(nil).Once()
+				pruner.On("DeleteRecordings", mock.Anything, sessionUIDs).
+					Once().
+					Run(func(mock.Arguments) {
+						close(purged)
+						panic("pruner panicked")
+					})
+			},
+			waitForPurge: true,
+			loggedLeft:   sessionUIDs,
+			expected:     nil,
+		},
+		{
+			description: "keeps the namespace and its recordings when its sessions cannot be listed",
+			namespace:   namespace,
+			requiredMocks: func(storeMock *storemock.MockStore, _ *mockSessionRecordingPruner, _ chan struct{}) {
+				storeMock.On("SessionUIDsByDevice", ctx, bounded, []string{"uid-1", "uid-2"}).
+					Return(nil, errors.New("error")).
+					Once()
+			},
+			expected: errors.New("error"),
+		},
+		{
+			description: "keeps the recordings when billing refuses the deletion",
+			namespace:   billed,
+			options:     []Option{WithEdition(envs.Cloud)},
+			requiredMocks: func(storeMock *storemock.MockStore, _ *mockSessionRecordingPruner, _ chan struct{}) {
+				storeMock.On("SessionUIDsByDevice", ctx, bounded, []string{"uid-1", "uid-2"}).Return(sessions, nil).Once()
+			},
+			expected: NewErrBillingReportNamespaceDelete(ErrBillingNotAvailable),
+		},
+		{
+			description: "keeps the recordings when a delete hook fails",
+			namespace:   namespace,
+			options: []Option{WithHooks(Hooks{NamespaceDelete: []NamespaceDeleteHookFn{func(context.Context, *models.Namespace) error {
+				return hookErr
+			}}})},
+			requiredMocks: func(storeMock *storemock.MockStore, _ *mockSessionRecordingPruner, _ chan struct{}) {
+				storeMock.On("SessionUIDsByDevice", ctx, bounded, []string{"uid-1", "uid-2"}).Return(sessions, nil).Once()
+			},
+			expected: fmt.Errorf("namespace delete hook failed: %w", hookErr),
+		},
+		{
+			description: "keeps the recordings when the store cannot delete the namespace",
+			namespace:   namespace,
+			requiredMocks: func(storeMock *storemock.MockStore, _ *mockSessionRecordingPruner, _ chan struct{}) {
+				storeMock.On("SessionUIDsByDevice", ctx, bounded, []string{"uid-1", "uid-2"}).Return(sessions, nil).Once()
+				storeMock.On("NamespaceDelete", ctx, namespace).Return(errors.New("error")).Once()
+			},
+			expected: errors.New("error"),
+		},
+	}
+
+	hook := logtest.NewGlobal()
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			t.Cleanup(hook.Reset)
+
+			storeMock := storemock.NewMockStore(t)
+			storeMock.
+				On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
+				Return(tc.namespace, nil).
+				Once()
+			storeMock.
+				On("DeviceList", ctx, bounded, store.DeviceAcceptableAsFalse).
+				Return(devices, int64(len(devices)), nil).
+				Once()
+
+			pruner := new(mockSessionRecordingPruner)
+			t.Cleanup(func() { pruner.AssertExpectations(t) })
+			purged := make(chan struct{})
+			tc.requiredMocks(storeMock, pruner, purged)
+
+			opts := append([]Option{WithSessionRecordingPruner(pruner)}, tc.options...)
+			if tc.withoutPruner {
+				opts = tc.options
+			}
+
+			s := NewService(storeMock, privateKey, publicKey, storecache.NewNullCache(), withAll(opts...))
+
+			assert.Equal(t, tc.expected, s.DeleteNamespace(ctx, bounded, tenantID))
+
+			if tc.waitForPurge {
+				waitForPurge(t, purged)
+			}
+
+			switch {
+			case tc.loggedLeft != nil:
+				assert.EventuallyWithT(t, func(tt *assert.CollectT) {
+					assert.True(tt, loggedLeftRecordings(hook.AllEntries(), tenantID, tc.loggedLeft))
+				}, 5*time.Second, 10*time.Millisecond)
+			case tc.logsNoErrors:
+				assert.Never(t, func() bool {
+					return loggedAnError(hook.AllEntries())
+				}, 200*time.Millisecond, 10*time.Millisecond)
+			}
+		})
+	}
+}
+
+func TestDeleteNamespacePurgesItsRecordingsAfterTheRequestEnds(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	const tenantID = "00000000-0000-4000-0000-000000000000"
+
+	namespace := &models.Namespace{TenantID: tenantID}
+	bounded := scope.MustBounded(tenantID)
+
+	storeMock := storemock.NewMockStore(t)
+	storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).Return(namespace, nil).Once()
+	storeMock.On("DeviceList", ctx, bounded, store.DeviceAcceptableAsFalse).
+		Return([]models.Device{{UID: "uid-1"}}, int64(1), nil).
+		Once()
+	storeMock.On("SessionUIDsByDevice", ctx, bounded, []string{"uid-1"}).
+		Return(map[string][]string{"uid-1": {"session-1"}}, nil).
+		Once()
+	storeMock.On("NamespaceDelete", ctx, namespace).Return(nil).Once().Run(func(mock.Arguments) { cancel() })
+
+	release := make(chan struct{})
+	purged := make(chan struct{})
+	liveWithDeadline := func(c context.Context) bool {
+		_, hasDeadline := c.Deadline()
+
+		return c.Err() == nil && hasDeadline
+	}
+
+	pruner := new(mockSessionRecordingPruner)
+	pruner.On("DeleteRecordings", mock.MatchedBy(liveWithDeadline), []string{"session-1"}).
+		Return([]string{"session-1"}, nil).
+		Once().
+		Run(func(mock.Arguments) {
+			<-release
+			close(purged)
+		})
+
+	s := NewService(storeMock, privateKey, publicKey, storecache.NewNullCache(), WithSessionRecordingPruner(pruner))
+
+	returned := make(chan error, 1)
+	go func() { returned <- s.DeleteNamespace(ctx, bounded, tenantID) }()
+
+	select {
+	case err := <-returned:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("DeleteNamespace waited for the purge")
+	}
+
+	close(release)
+	waitForPurge(t, purged)
+	pruner.AssertExpectations(t)
+}
+
+func loggedLeftRecordings(entries []*logrus.Entry, tenantID string, left []string) bool {
+	for _, entry := range entries {
+		if entry.Level == logrus.ErrorLevel && entry.Data["tenant_id"] == tenantID && assert.ObjectsAreEqual(left, entry.Data["session_uids"]) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func loggedAnError(entries []*logrus.Entry) bool {
+	for _, entry := range entries {
+		if entry.Level == logrus.ErrorLevel {
+			return true
+		}
+	}
+
+	return false
+}
+
+func waitForPurge(t *testing.T, purged <-chan struct{}) {
+	t.Helper()
+
+	select {
+	case <-purged:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the pruner was not called")
+	}
 }
 
 func TestNamespaceServicesRefuseATenantOutsideTheirScope(t *testing.T) {

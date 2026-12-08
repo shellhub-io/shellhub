@@ -353,20 +353,21 @@ func endRemovedDevice(ctx context.Context, c cache.Cache, removed DeviceRemovedH
 	}
 }
 
-// DeleteNamespacesEndingDevices lists the devices of the namespaces of tenantIDs through st, runs
-// deleteNamespaces, which deletes those namespaces, and then ends every device listed as a device
-// removal does: it evicts from c the device's cached authorization, so its agent's next
-// authorization reads the database instead of getting a token for a namespace that is gone, and
-// calls removed, which closes the device's tunnel when this process holds it. A process
-// without tunnels, such as the admin CLI, passes a nil removed and leaves the tunnel to close
-// on its next beat. It returns ErrForbidden for a tenant ID
-// that is not a valid scope, and the store's error when a namespace's devices cannot be listed, both before
-// deleteNamespaces runs; deleteNamespaces's error is returned unchanged with nothing evicted. A
-// failed eviction is logged with the tenant and the device UID and does not fail the call. ctx
-// bounds the listing, is handed to deleteNamespaces and bounds the evictions, so a ctx cancelled
-// after the deletion leaves every entry to expire on its own.
-func DeleteNamespacesEndingDevices(ctx context.Context, st store.DeviceStore, c cache.Cache, removed DeviceRemovedHookFn, tenantIDs []string, deleteNamespaces func(context.Context) error) error {
+// DeleteNamespacesEndingDevices lists every device of the namespaces of tenantIDs through st, runs
+// deleteNamespaces with the UIDs of all of them, every tenant's in one slice, which deletes those
+// namespaces, and then ends every device listed as a device removal does: it evicts from c the
+// device's cached authorization, so its agent's next authorization reads the database instead of
+// getting a token for a namespace that is gone, and calls removed, which closes the device's tunnel
+// when this process holds it. A process without tunnels, such as the admin CLI, passes a nil
+// removed and leaves the tunnel to close on its next beat. It returns ErrForbidden for a tenant ID
+// that is not a valid scope, and the store's error when a namespace's devices cannot be listed,
+// both before deleteNamespaces runs; deleteNamespaces's error is returned unchanged with nothing
+// evicted. A failed eviction is logged with the tenant and the device UID and does not fail the
+// call. ctx bounds the listing, is handed to deleteNamespaces and bounds the evictions, so a ctx
+// cancelled after the deletion leaves every entry to expire on its own.
+func DeleteNamespacesEndingDevices(ctx context.Context, st store.DeviceStore, c cache.Cache, removed DeviceRemovedHookFn, tenantIDs []string, deleteNamespaces func(ctx context.Context, deviceUIDs []string) error) error {
 	devices := make(map[string][]models.Device, len(tenantIDs))
+	deviceUIDs := make([]string, 0)
 	for _, tenantID := range tenantIDs {
 		sc, err := BoundTo(tenantID)
 		if err != nil {
@@ -379,9 +380,12 @@ func DeleteNamespacesEndingDevices(ctx context.Context, st store.DeviceStore, c 
 		}
 
 		devices[tenantID] = held
+		for _, device := range held {
+			deviceUIDs = append(deviceUIDs, device.UID)
+		}
 	}
 
-	if err := deleteNamespaces(ctx); err != nil {
+	if err := deleteNamespaces(ctx, deviceUIDs); err != nil {
 		return err
 	}
 
