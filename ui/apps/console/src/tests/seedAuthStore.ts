@@ -29,6 +29,7 @@ type AuthData = Pick<
   | "isAdmin"
   | "onboardingSurvey"
   | "impersonated"
+  | "providerSignIn"
 >;
 
 /**
@@ -52,6 +53,7 @@ export function seedAuthStore(overrides: Partial<AuthData> = {}) {
     isAdmin: auth.admin,
     onboardingSurvey: auth.onboarding_survey,
     impersonated: auth.impersonated,
+    providerSignIn: false,
     ...overrides,
   });
 }

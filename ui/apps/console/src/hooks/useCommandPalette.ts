@@ -16,6 +16,7 @@ import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
 import { useCopy } from "@/hooks/useCopy";
+import { useSignOut } from "@/hooks/useSignOut";
 import { isAdminPath } from "@/utils/adminRoute";
 import {
   buildConnectionItems,
@@ -97,7 +98,7 @@ export function useCommandPalette(): CommandPaletteViewModel {
   const terminalSessions = windowIds.flatMap(
     (id) => openSessions.find((s) => s.id === id) ?? [],
   );
-  const logout = useAuthStore((s) => s.logout);
+  const { signOut } = useSignOut();
   const tenant = useAuthStore((s) => s.tenant);
   const canConnect = useHasPermission("DeviceConnect");
   const { namespace } = useCurrentNamespace();
@@ -143,8 +144,7 @@ export function useCommandPalette(): CommandPaletteViewModel {
 
   const onLogout = () => {
     close();
-    logout();
-    void navigate("/login");
+    signOut();
   };
 
   const rejectRow = (rowId: string, message: string) => {
