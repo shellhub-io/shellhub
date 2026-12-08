@@ -627,6 +627,11 @@ standalone_install() {
 }
 
 promote_staged_agent_binary() {
+  if $SUDO sh -c 'command -v restorecon' >/dev/null 2>&1; then
+    $SUDO restorecon "$INSTALL_BIN.new" ||
+      abort_staged_install "❌ Could not restore the SELinux label of $INSTALL_BIN.new."
+  fi
+
   $SUDO "$INSTALL_BIN.new" install --help >/dev/null 2>&1 ||
     abort_staged_install "❌ The agent binary cannot run its installer on this system. Check BINARY_ARCH, or that AGENT_BINARY was built with the installer tag."
 
