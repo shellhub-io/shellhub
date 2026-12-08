@@ -29,6 +29,7 @@ import { useOtpInput } from "@/hooks/useOtpInput";
 import { useSSHApproval, ApprovalDetails } from "@/hooks/useSSHApproval";
 import { useAuthStore } from "@/stores/authStore";
 import { profileManagedBy } from "@/pages/account/managedBy";
+import { useSignOut } from "@/hooks/useSignOut";
 import {
   useNamespaces,
   useSwitchNamespace,
@@ -613,18 +614,11 @@ function BindingCard({
   elsewhere: boolean;
   currentName: string;
 }) {
-  const { name, email, user, logout } = useAuthStore();
-  const navigate = useNavigate();
+  const { name, email, user } = useAuthStore();
   const { code = "" } = useParams<{ code: string }>();
+  const { signOut: switchAccount } = useSignOut(FLOWS.new.path(code));
 
   const displayName = name || user || email || "Your account";
-
-  const switchAccount = () => {
-    logout();
-    void navigate(
-      `/login?redirect=${encodeURIComponent(FLOWS.new.path(code))}`,
-    );
-  };
 
   return (
     <div className="rounded-xl border border-border-light overflow-hidden mb-4">

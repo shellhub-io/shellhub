@@ -7,7 +7,10 @@ import { Button } from "@shellhub/design-system/primitives";
 import { isSdkError } from "@/api/errors";
 import { useAuthStore } from "@/stores/authStore";
 import { useLockout } from "@/hooks/useLockout";
-import { landingAfterSignIn } from "@/utils/navigation";
+import {
+  landingAfterSignIn,
+  mfaLoginPath,
+} from "@/utils/navigation";
 import {
   FormInputField,
   FormPasswordField,
@@ -71,11 +74,7 @@ export default function SignInForm({
           setSecondFactor(true);
           return;
         }
-        const mfaPath =
-          redirect !== "/dashboard"
-            ? `/mfa-login?redirect=${encodeURIComponent(redirect)}`
-            : "/mfa-login";
-        void navigate(mfaPath);
+        void navigate(mfaLoginPath(redirect));
         return;
       }
 

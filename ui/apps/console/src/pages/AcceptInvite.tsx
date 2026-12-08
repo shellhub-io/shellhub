@@ -9,6 +9,7 @@ import {
   UserPlusIcon,
 } from "@heroicons/react/24/outline";
 import { useAuthStore } from "@/stores/authStore";
+import { useSignOut } from "@/hooks/useSignOut";
 import { useSwitchNamespace } from "@/hooks/useNamespaceRequests";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import {
@@ -56,7 +57,6 @@ export default function AcceptInvite() {
   const authToken = useAuthStore((s) => s.token);
   const authUserId = useAuthStore((s) => s.userId);
   const authEmail = useAuthStore((s) => s.email);
-  const logout = useAuthStore((s) => s.logout);
   const loginWithToken = useAuthStore((s) => s.loginWithToken);
 
   const invite = searchParams.get("invite") ?? "";
@@ -204,12 +204,9 @@ export default function AcceptInvite() {
     }
   };
 
-  const handleSignOut = () => {
-    logout();
-    void navigate(
-      `/login?redirect=${encodeURIComponent(`/accept-invite?${searchParams.toString()}`)}`,
-    );
-  };
+  const { signOut: handleSignOut } = useSignOut(
+    `/accept-invite?${searchParams.toString()}`,
+  );
 
   const messages: Partial<Record<Branch, InvitationMessageProps>> = {
     "missing-params": {

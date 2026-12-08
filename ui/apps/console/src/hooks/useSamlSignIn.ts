@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { getSamlAuthUrl } from "@/client";
-import { clearPendingSsoLink } from "@/utils/navigation";
+import { clearPendingSsoLink, clearSignInReturn } from "@/utils/navigation";
 
 /**
  * The sessionStorage key holding when this tab last started a SAML sign-in on the IdP's request.
@@ -15,6 +15,7 @@ function restartedRecently() {
 
 async function startSamlSignIn() {
   clearPendingSsoLink();
+  clearSignInReturn();
   const { data } = await getSamlAuthUrl({ throwOnError: true });
   window.location.replace(data.url);
 }

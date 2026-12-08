@@ -1,0 +1,98 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useLocation } from "react-router-dom";
+import { http, HttpResponse } from "msw";
+import { server } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { useSignOutStore } from "@/stores/signOutStore";
+import { SIGN_IN_RETURN_KEY } from "@/utils/navigation";
+import SignOutHost from "@/components/layout/SignOutHost";
+import { useSignOut } from "../useSignOut";
+
+const RETURN_TO = "/accept-invite?invite=abc&tenant-id=t1";
+
+function SwitchAccount() {
+  const { signOut } = useSignOut(RETURN_TO);
+  const location = useLocation();
+  return (
+    <>
+      <button type="button" onClick={signOut}>
+        Switch account
+      </button>
+      <div data-testid="location">{location.pathname + location.search}</div>
+    </>
+  );
+}
+
+function renderSwitch() {
+  return render(
+    <>
+      <SwitchAccount />
+      <SignOutHost />
+    </>,
+    { wrapper: createTestWrapper({ initialEntries: ["/accept-invite"] }) },
+  );
+}
+
+describe("useSignOut with a page to return to", () => {
+  beforeEach(() => {
+    useSignOutStore.setState({ offer: null, returnTo: null });
+    sessionStorage.removeItem(SIGN_IN_RETURN_KEY);
+  });
+
+  it("sends the sign-in back to the page", async () => {
+    const user = userEvent.setup();
+    seedAuthStore({ providerSignIn: false });
+    renderSwitch();
+
+    await user.click(screen.getByRole("button", { name: "Switch account" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).toHaveTextContent(
+        `/login?redirect=${encodeURIComponent(RETURN_TO)}`,
+      ),
+    );
+  });
+
+  it("offers a provider session the provider's sign-out, keeping the page for after it", async () => {
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      writable: true,
+      value: { ...originalLocation, assign: vi.fn() },
+    });
+
+    try {
+      const user = userEvent.setup();
+      seedAuthStore({ providerSignIn: true });
+      server.use(
+        http.get("*/api/auth/sign-out", () =>
+          HttpResponse.json({
+            provider: "Acme Corp",
+            url: "http://idp.test/logout",
+          }),
+        ),
+      );
+      renderSwitch();
+
+      await user.click(screen.getByRole("button", { name: "Switch account" }));
+      await user.click(
+        await screen.findByRole("checkbox", {
+          name: /also sign out of acme corp/i,
+        }),
+      );
+      await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+      expect(window.location.assign).toHaveBeenCalledWith(
+        "http://idp.test/logout",
+      );
+      expect(sessionStorage.getItem(SIGN_IN_RETURN_KEY)).toBe(RETURN_TO);
+    } finally {
+      Object.defineProperty(window, "location", {
+        writable: true,
+        value: originalLocation,
+      });
+    }
+  });
+});

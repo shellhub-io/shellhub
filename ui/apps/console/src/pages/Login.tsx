@@ -9,7 +9,11 @@ import { ArrowRightEndOnRectangleIcon } from "@heroicons/react/24/outline";
 import { Button, Spinner } from "@shellhub/design-system/primitives";
 import { useAuthStore } from "../stores/authStore";
 import { features } from "@/edition";
-import { getSafeRedirect, setPendingSsoLink } from "@/utils/navigation";
+import {
+  getSafeRedirect,
+  setPendingSsoLink,
+  consumeSignInReturn,
+} from "@/utils/navigation";
 import AuthConnectorButtons from "@/components/auth/AuthConnectorButtons";
 import { useAuthConnectors } from "@/hooks/useAuthRequests";
 import AuthActions from "@/components/auth/AuthActions";
@@ -45,7 +49,9 @@ import { getInfo, type Info } from "@/client";
  * a provider left offers whoever is not the account's owner to use another account, which signs
  * the browser out of the provider; `?sso=switched` is where that lands, with `&upstream=kept`
  * when the provider has no sign-out ShellHub can send the browser to. `?sso=signed_out` is where
- * a sign-out that also signed the browser out of its provider lands.
+ * a sign-out that also signed the browser out of its provider lands. It, `?sso=switched` and a
+ * provider sign-in that failed take back the page kept before the round trip, so the next
+ * sign-in returns there.
  */
 export default function Login() {
   const { selfService, instanceLicense, identityProviders } = features();
@@ -91,6 +97,22 @@ export default function Login() {
       useAuthStore.getState().logout();
     }
   }, [signOut]);
+
+  const failed = landing.error !== null || collection.error !== null;
+
+  useEffect(() => {
+    if (landing.step !== "signed_out" && landing.step !== "switched" && !failed) {
+      return;
+    }
+    const back = consumeSignInReturn();
+    if (back) {
+      const search = new URLSearchParams([
+        ...searchParams,
+        ["redirect", back],
+      ]);
+      void navigate({ search: `?${search.toString()}` }, { replace: true });
+    }
+  }, [landing.step, failed, searchParams, navigate]);
 
   useEffect(() => {
     if (linking) {
