@@ -5,17 +5,23 @@ import (
 	"io"
 	"net"
 
+	"github.com/docker/docker/api/types"
 	dockerclient "github.com/docker/docker/client"
 	"github.com/docker/docker/pkg/stdcopy"
 	gliderssh "github.com/gliderlabs/ssh"
 	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
 	"github.com/shellhub-io/shellhub/agent/server/modes"
 	log "github.com/sirupsen/logrus"
+	gossh "golang.org/x/crypto/ssh"
 )
 
 // ErrUserNotFound is returned when the session carries no authenticated user, which means
 // the authenticator did not run or did not store its result.
 var ErrUserNotFound = errors.New("user not found on context")
+
+// ErrServerConnNotFound is returned when the session context carries no SSH server connection, so
+// the session has no disconnect to watch and its command is never started.
+var ErrServerConnNotFound = errors.New("server connection not found on context")
 
 var _ modes.Sessioner = (*Sessioner)(nil)
 
@@ -68,6 +74,11 @@ func (s *Sessioner) Shell(session gliderssh.Session) error {
 }
 
 // Exec handles the SSH's server exec session when server is running in connector mode.
+//
+// When the client disconnects, Exec closes the attach connection and kills the command if it is
+// still running. It returns ErrUserNotFound when the session carries no authenticated user,
+// ErrServerConnNotFound when it carries no SSH server connection, and the Docker client's error
+// when the exec cannot be created or attached.
 func (s *Sessioner) Exec(session gliderssh.Session) error {
 	sspty, _, isPty := session.Pty()
 
@@ -78,11 +89,18 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 		return ErrUserNotFound
 	}
 
+	serverConn, err := sessionServerConn(session)
+	if err != nil {
+		return err
+	}
+
 	resp, id, err := attachExecToContainer(session.Context(), s.docker, container, user, isPty, session.RawCommand(), [2]int{sspty.Window.Height, sspty.Window.Width})
 	if err != nil {
 		return err
 	}
 	defer resp.Close()
+
+	go closeOnDisconnect(serverConn, resp)
 
 	go func() {
 		defer resp.CloseWrite() //nolint:errcheck
@@ -91,11 +109,11 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 	}()
 
 	if isPty {
-		if _, err := io.Copy(session, resp.Reader); err != nil && !errors.Is(err, io.EOF) {
+		if _, err := io.Copy(session, resp.Reader); copyFailed(err) {
 			log.WithError(err).Error("connector session I/O failed")
 		}
 	} else {
-		if _, err := stdcopy.StdCopy(session, session.Stderr(), resp.Reader); err != nil && !errors.Is(err, io.EOF) {
+		if _, err := stdcopy.StdCopy(session, session.Stderr(), resp.Reader); copyFailed(err) {
 			log.WithError(err).Error("connector session I/O failed")
 		}
 	}
@@ -106,6 +124,11 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 }
 
 // Heredoc handles the server's SSH heredoc session when server is running in connector mode.
+//
+// When the client disconnects, Heredoc closes the attach connection and kills the shell if it is
+// still running. It returns ErrUserNotFound when the session carries no authenticated user,
+// ErrServerConnNotFound when it carries no SSH server connection, and the Docker client's error
+// when the exec cannot be created or attached.
 //
 // heredoc is special block of code that contains multi-line strings that will be redirected to a stdin of a shell. It
 // request a shell, but doesn't allocate a pty.
@@ -119,11 +142,18 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 		return ErrUserNotFound
 	}
 
+	serverConn, err := sessionServerConn(session)
+	if err != nil {
+		return err
+	}
+
 	resp, id, err := attachHereDocToContainer(session.Context(), s.docker, container, user, [2]int{sspty.Window.Height, sspty.Window.Width})
 	if err != nil {
 		return err
 	}
 	defer resp.Close()
+
+	go closeOnDisconnect(serverConn, resp)
 
 	go func() {
 		defer resp.CloseWrite() //nolint:errcheck
@@ -131,13 +161,28 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 		copyInput(resp.Conn, session)
 	}()
 
-	if _, err := stdcopy.StdCopy(session, session.Stderr(), resp.Reader); err != nil && !errors.Is(err, io.EOF) {
+	if _, err := stdcopy.StdCopy(session, session.Stderr(), resp.Reader); copyFailed(err) {
 		log.WithError(err).Error("connector session I/O failed")
 	}
 
 	s.exit(session, id)
 
 	return nil
+}
+
+func sessionServerConn(session gliderssh.Session) (*gossh.ServerConn, error) {
+	serverConn, ok := session.Context().Value(gliderssh.ContextKeyConn).(*gossh.ServerConn)
+	if !ok {
+		return nil, ErrServerConnNotFound
+	}
+
+	return serverConn, nil
+}
+
+func closeOnDisconnect(serverConn *gossh.ServerConn, resp *types.HijackedResponse) {
+	serverConn.Wait() //nolint:errcheck // only the disconnect matters, not how the connection ended
+
+	resp.Close()
 }
 
 func (s *Sessioner) exit(session gliderssh.Session, id string) {
@@ -149,8 +194,12 @@ func (s *Sessioner) exit(session gliderssh.Session, id string) {
 	session.Exit(code) //nolint:errcheck
 }
 
+func copyFailed(err error) bool {
+	return err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed)
+}
+
 func copyInput(dst io.Writer, src io.Reader) {
-	if _, err := io.Copy(dst, src); err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed) {
+	if _, err := io.Copy(dst, src); copyFailed(err) {
 		log.WithError(err).Error("connector session I/O failed")
 	}
 }
