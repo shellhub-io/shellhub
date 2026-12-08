@@ -68,7 +68,8 @@ type SignInService interface {
 	//
 	// Unless req.Impersonated is set, the user must still be admitted to sign in: the account
 	// confirmed and approved, and at least one of the user's methods on for the instance, as
-	// [SignInService.SignIn] checks it.
+	// [SignInService.SignIn] checks it, and admitted by that method's [WithSignInAccount] check
+	// when one was registered.
 	//
 	// It returns [ErrUserNotFound] when the user cannot be resolved, and [ErrAuthUnathorized],
 	// wrapping the reason, when the user is no longer admitted to sign in. It returns the store's
@@ -97,6 +98,21 @@ func WithSignInMethod(method models.UserAuthMethod, enabled func(ctx context.Con
 		}
 
 		service.signInMethods[method] = enabled
+	}
+}
+
+// WithSignInAccount lets a renewal check, besides the instance allowing method, that user can
+// still sign in with it, as when the identity the account is bound to may have been removed.
+// admitted returns nil to keep the session, an error [ErrAuthMethodNotAllowed] wraps to refuse
+// it, or any other error, which fails the renewal without refusing. It is called with the
+// caller's ctx on each renewal of an account with method.
+func WithSignInAccount(method models.UserAuthMethod, admitted func(ctx context.Context, user *models.User) error) Option {
+	return func(service *APIService) {
+		if service.signInAccounts == nil {
+			service.signInAccounts = map[models.UserAuthMethod]func(ctx context.Context, user *models.User) error{}
+		}
+
+		service.signInAccounts[method] = admitted
 	}
 }
 
@@ -250,6 +266,10 @@ func (s *service) stillAdmitted(ctx context.Context, user *models.User) error {
 
 	for _, method := range user.Preferences.AuthMethods {
 		err := s.signInMethodEnabled(ctx, method)
+		if admitted, ok := s.signInAccounts[method]; ok && err == nil {
+			err = admitted(ctx, user)
+		}
+
 		if err == nil {
 			return nil
 		}
