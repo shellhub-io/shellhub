@@ -1,15 +1,15 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { CommandLineIcon } from "@heroicons/react/24/outline";
-import { Callout, Card } from "@shellhub/design-system/primitives";
+import { Card } from "@shellhub/design-system/primitives";
 import DataTable, { type Column } from "@/components/common/DataTable";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import {
   sessionColumns,
   sessionRowClassName,
 } from "@/components/sessions/sessionColumns";
 import { getSessions, getSessionsQueryKey, type Session } from "@/client";
 import { paginatedQueryOptions } from "@/api/pagination";
-import { apiErrorMessage } from "@/api/errors";
 
 /**
  * The five most recent sessions, for the dashboard.
@@ -33,11 +33,7 @@ export default function RecentSessionsTable() {
 
   return (
     <>
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
+      <ApiErrorCallout error={error} />
 
       <div className="mb-4 flex items-center justify-between">
         <p className="text-2xs font-mono font-semibold uppercase tracking-label text-text-muted">

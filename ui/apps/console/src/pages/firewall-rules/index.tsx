@@ -12,10 +12,8 @@ import {
 import {
   Badge,
   Button,
-  Callout,
   IconButton,
 } from "@shellhub/design-system/primitives";
-import { apiErrorMessage } from "@/api/errors";
 import {
   deleteFirewallRuleMutation,
   getFirewallRules,
@@ -36,6 +34,7 @@ import RestrictedAction from "@/components/common/RestrictedAction";
 import SearchField from "@/components/common/fields/SearchField";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useNavSectionTitle } from "@/components/layout/navSections";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import RuleModal from "./RuleModal";
 import { PER_PAGE } from "@/utils/pagination";
 import ObjectName from "@/components/common/ObjectName";
@@ -266,11 +265,7 @@ export default function FirewallRules() {
         aria-label="Search firewall rules by action, priority, IP, or username"
       />
 
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
+      <ApiErrorCallout error={error} />
 
       <DataTable
         columns={columns}

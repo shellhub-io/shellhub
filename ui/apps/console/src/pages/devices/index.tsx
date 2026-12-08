@@ -30,12 +30,11 @@ import {
 } from "@heroicons/react/24/outline";
 import {
   Button,
-  Callout,
   IconButton,
 } from "@shellhub/design-system/primitives";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import RenameableName from "@/components/common/RenameableName";
-import { apiErrorMessage } from "@/api/errors";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import { PER_PAGE } from "@/utils/pagination";
 import { tagFilterActions } from "@/utils/tagFilter";
 import { useNavSectionTitle } from "@/components/layout/navSections";
@@ -287,11 +286,7 @@ export default function Devices() {
         </div>
       )}
 
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
+      <ApiErrorCallout error={error} />
 
       <DataTable
         columns={columns}

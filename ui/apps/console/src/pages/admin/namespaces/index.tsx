@@ -13,12 +13,12 @@ import PageHeader from "@/components/common/PageHeader";
 import { adminNavSectionTitle } from "@/components/layout/adminNav";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import SearchField from "@/components/common/fields/SearchField";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import EditNamespaceModal from "./EditNamespaceModal";
 import DeleteNamespaceDialog from "./DeleteNamespaceDialog";
 import { formatDateShort } from "@/utils/date";
 import { formatMaxDevices } from "./utils";
-import { Callout, IconButton } from "@shellhub/design-system/primitives";
-import { apiErrorMessage } from "@/api/errors";
+import { IconButton } from "@shellhub/design-system/primitives";
 import { PER_PAGE } from "@/utils/pagination";
 
 type AdminNamespacesParams = {
@@ -146,11 +146,7 @@ export default function AdminNamespaces() {
         aria-label="Search namespaces by name"
       />
 
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
+      <ApiErrorCallout error={error} />
 
       <DataTable
         columns={columns}

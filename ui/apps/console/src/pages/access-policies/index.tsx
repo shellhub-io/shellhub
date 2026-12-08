@@ -19,12 +19,10 @@ import {
 } from "@heroicons/react/24/outline";
 import {
   Button,
-  Callout,
   Dropdown,
   IconButton,
 } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import { apiErrorMessage } from "@/api/errors";
 import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { useEditModal } from "@/hooks/useEditModal";
@@ -33,6 +31,7 @@ import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 import { useApiKeys } from "@/hooks/useApiKeyRequests";
 import { deleteAccessPolicyMutation, type AccessPolicy } from "@/client";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import { roleSubjectCount as countRoleSubject } from "./subjectCount";
 import PageHeader from "@/components/common/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
@@ -438,11 +437,7 @@ export default function AccessPolicies() {
         aria-label="Search access policies by name"
       />
 
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
+      <ApiErrorCallout error={error} />
 
       <DataTable
         columns={columns}

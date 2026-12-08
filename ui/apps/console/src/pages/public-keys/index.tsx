@@ -11,6 +11,7 @@ import ConfirmDialog from "@/components/common/ConfirmDialog";
 import CopyButton from "@/components/common/CopyButton";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import SearchField from "@/components/common/fields/SearchField";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import KeyModal from "./KeyModal";
 import { formatRelative } from "@/utils/date";
 import RestrictedAction from "@/components/common/RestrictedAction";
@@ -32,9 +33,8 @@ import {
   getPublicKeysQueryKey,
   type PublicKeyResponse as PublicKey,
 } from "@/client";
-import { Button, Callout, IconButton } from "@shellhub/design-system/primitives";
+import { Button, IconButton } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import { apiErrorMessage } from "@/api/errors";
 import { PER_PAGE } from "@/utils/pagination";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 import ObjectName from "@/components/common/ObjectName";
@@ -288,11 +288,7 @@ export default function PublicKeys() {
         aria-label="Search public keys by name or fingerprint"
       />
 
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
+      <ApiErrorCallout error={error} />
 
       <DataTable
         columns={columns}

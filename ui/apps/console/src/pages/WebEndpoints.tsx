@@ -1,6 +1,6 @@
 import { useState, FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { apiErrorMessage, isSdkError } from "@/api/errors";
+import { isSdkError } from "@/api/errors";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { usePagedList } from "@/hooks/usePagedList";
@@ -48,7 +48,6 @@ import Pagination from "@/components/common/Pagination";
 import {
   Badge,
   Button,
-  Callout,
   Dropdown,
   IconButton,
   Toggle,
@@ -57,6 +56,7 @@ import { cn } from "@shellhub/design-system/cn";
 import { PER_PAGE } from "@/utils/pagination";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 import ObjectName from "@/components/common/ObjectName";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 
 function neverExpires(expiresIn: string): boolean {
   return isUnsetTime(expiresIn);
@@ -941,11 +941,7 @@ function WebEndpointsContent() {
             aria-label="Search web endpoints by address"
           />
 
-          {error && (
-            <Callout variant="error" className="mb-4">
-              {apiErrorMessage(error)}
-            </Callout>
-          )}
+          <ApiErrorCallout error={error} />
 
           {isNoResults ? (
             <div

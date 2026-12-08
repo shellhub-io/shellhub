@@ -24,6 +24,7 @@ import PageHeader from "@/components/common/PageHeader";
 import { adminNavSectionTitle } from "@/components/layout/adminNav";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import SearchField from "@/components/common/fields/SearchField";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import UserStatusChip from "./UserStatusChip";
 import { userStatus } from "./userStatus";
 import CreateUserModal from "./CreateUserModal";
@@ -34,10 +35,8 @@ import RejectAccountDialog from "./RejectAccountDialog";
 import {
   Badge,
   Button,
-  Callout,
   IconButton,
 } from "@shellhub/design-system/primitives";
-import { apiErrorMessage } from "@/api/errors";
 import { PER_PAGE } from "@/utils/pagination";
 
 const subsetTabs: SegmentedTab<AdminUserSubset>[] = [
@@ -247,11 +246,7 @@ export default function AdminUsers() {
         />
       </div>
 
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
+      <ApiErrorCallout error={error} />
 
       <DataTable
         columns={columns}

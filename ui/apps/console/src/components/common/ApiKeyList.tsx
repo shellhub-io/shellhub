@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { KeyIcon } from "@heroicons/react/24/outline";
-import { Callout } from "@shellhub/design-system/primitives";
-import { apiErrorMessage } from "@/api/errors";
 import DataTable, { type Column } from "@/components/common/DataTable";
+import ApiErrorCallout from "./ApiErrorCallout";
 
 interface ApiKeyListProps<T extends { name: string }> {
   columns: Column<T>[];
@@ -55,11 +54,7 @@ export default function ApiKeyList<T extends { name: string }>({
         {action}
       </div>
 
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
+      <ApiErrorCallout error={error} />
 
       <DataTable
         columns={columns}

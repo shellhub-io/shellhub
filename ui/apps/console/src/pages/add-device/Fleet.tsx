@@ -7,7 +7,6 @@ import {
   WindowChrome,
 } from "@shellhub/design-system/primitives";
 import CopyButton from "@/components/common/CopyButton";
-import { apiErrorMessage } from "@/api/errors";
 import {
   provisioningKeyList,
   provisioningKeyListQueryKey,
@@ -17,6 +16,7 @@ import { paginatedQueryOptions } from "@/api/pagination";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
 import RadioPill from "@/components/common/fields/RadioPill";
 import RestrictedAction from "@/components/common/RestrictedAction";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useRevealProvisioningKey } from "@/hooks/useProvisioningKeyRequests";
@@ -138,9 +138,7 @@ export default function Fleet() {
           </RestrictedAction>
         </div>
 
-        {error && (
-          <Callout variant="error">{apiErrorMessage(error)}</Callout>
-        )}
+        <ApiErrorCallout error={error} className="mb-0" />
 
         {isLoading ? (
           <div className="flex justify-center py-24">

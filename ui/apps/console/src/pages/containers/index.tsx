@@ -29,6 +29,7 @@ import { useActionDialog } from "@/hooks/useActionDialog";
 import { useContainerActionRunner } from "@/hooks/useContainerActionRunner";
 import ActionDialog from "@/components/common/ActionDialog";
 
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import AddDockerConnectorModal from "./AddDockerConnectorModal";
 import {
   PlusIcon,
@@ -39,14 +40,12 @@ import {
 } from "@heroicons/react/24/outline";
 import {
   Button,
-  Callout,
   IconButton,
 } from "@shellhub/design-system/primitives";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import SegmentedTabs, {
   type SegmentedTab,
 } from "@/components/common/SegmentedTabs";
-import { apiErrorMessage } from "@/api/errors";
 import { PER_PAGE } from "@/utils/pagination";
 import { tagFilterActions } from "@/utils/tagFilter";
 import { useNavSectionTitle } from "@/components/layout/navSections";
@@ -404,11 +403,7 @@ export default function Containers() {
         </div>
       )}
 
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
+      <ApiErrorCallout error={error} />
 
       <DataTable
         columns={columns}

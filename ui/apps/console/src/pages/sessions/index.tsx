@@ -29,8 +29,8 @@ import { sessionHasTerminal } from "@/utils/session";
 import { usePrincipalName } from "@/hooks/usePrincipalName";
 import SessionPrincipal from "@/components/sessions/SessionPrincipal";
 import EmptyCell from "@/components/common/EmptyCell";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import { features } from "@/edition";
-import { apiErrorMessage } from "@/api/errors";
 import { PER_PAGE } from "@/utils/pagination";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 
@@ -249,11 +249,7 @@ export default function Sessions() {
         description="View and monitor all SSH connections to your devices"
       />
 
-      {error && (
-        <Callout variant="error" className="mb-4">
-          {apiErrorMessage(error)}
-        </Callout>
-      )}
+      <ApiErrorCallout error={error} />
 
       {logsError && (
         <Callout variant="error" className="mb-4">
