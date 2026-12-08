@@ -189,7 +189,7 @@ jobs:
           path: sbom-agent-*.cdx.json
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Sign agent image with cosign
         run: cosign sign --yes "$IMAGE_REF"
@@ -337,12 +337,12 @@ jobs:
         working-directory: release
         run: sha256sum -- * > checksums.txt
       - name: install cosign
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: sign checksums with cosign
         working-directory: release
         run: cosign sign-blob --yes --bundle checksums.txt.sigstore.json checksums.txt
       - name: release draft
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
           draft: true
           generate_release_notes: true
