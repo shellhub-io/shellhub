@@ -353,13 +353,8 @@ func (s *service) acceptPairingDevice(ctx context.Context, pairing *devicePairin
 	}
 
 	if pairing.Info != nil {
-		authReq.Info = &requests.DeviceInfo{
-			ID:         pairing.Info.ID,
-			PrettyName: pairing.Info.PrettyName,
-			Version:    pairing.Info.Version,
-			Arch:       pairing.Info.Arch,
-			Platform:   pairing.Info.Platform,
-		}
+		info := requests.DeviceInfo(*pairing.Info)
+		authReq.Info = &info
 	}
 
 	auth, err := s.authDevice(ctx, deviceAuth{DeviceAuth: authReq}, enrollmentOptions{paired: true, ownerID: ownerID, verification: keyNotAsked, replace: replace})
