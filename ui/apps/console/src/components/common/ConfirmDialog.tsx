@@ -1,7 +1,7 @@
 import { ReactNode, useId, useState } from "react";
-import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
 import {
   Button,
+  Callout,
   type ButtonVariant,
   type Palette,
 } from "@shellhub/design-system/primitives";
@@ -104,16 +104,7 @@ export default function ConfirmDialog({
         <div className="px-6 pb-6 space-y-4">
           {children}
           {errorMessage && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 bg-accent-red/[0.06] border border-accent-red/20 rounded-lg px-3 py-2.5 text-xs text-accent-red"
-            >
-              <ExclamationCircleIcon
-                className="w-4 h-4 shrink-0 mt-px"
-                strokeWidth={2}
-              />
-              <span>{errorMessage}</span>
-            </div>
+            <Callout variant="error">{errorMessage}</Callout>
           )}
         </div>
       )}

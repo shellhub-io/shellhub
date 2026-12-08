@@ -11,12 +11,11 @@ import { isSdkError, lockoutMessage } from "@/api/errors";
 import { features } from "@/edition";
 import {
   TrashIcon,
-  ExclamationTriangleIcon,
   CommandLineIcon,
   ArrowTopRightOnSquareIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
-import { Button } from "@shellhub/design-system/primitives";
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import SettingsSection from "@/components/settings/SettingsSection";
 import SettingsDangerCard from "@/components/settings/SettingsDangerCard";
 import DialogHeader from "@/components/common/DialogHeader";
@@ -78,16 +77,10 @@ function DeleteAccountDialog({
       errorMessage={error}
     >
       {isNamespaceOwner ? (
-        <div className="p-3 rounded-lg bg-accent-yellow/10 border border-accent-yellow/20 flex items-start gap-2 text-accent-yellow">
-          <ExclamationTriangleIcon
-            className="w-4 h-4 shrink-0 mt-0.5"
-            strokeWidth={2}
-          />
-          <span className="text-sm">
-            Please delete all your owned namespaces before attempting to delete
-            your account.
-          </span>
-        </div>
+        <Callout variant="warning">
+          Please delete all your owned namespaces before attempting to delete
+          your account.
+        </Callout>
       ) : isSsoUser ? (
         <p className="text-sm text-text-muted">
           Your account signs in through your identity provider, so it has no
@@ -188,17 +181,11 @@ function DeleteAccountWarningDialog({
                 </div>
               </div>
               {isNamespaceOwner && (
-                <div className="p-3 rounded-lg bg-accent-yellow/10 border border-accent-yellow/20 flex items-start gap-2 text-accent-yellow">
-                  <ExclamationTriangleIcon
-                    className="w-4 h-4 shrink-0 mt-0.5"
-                    strokeWidth={2}
-                  />
-                  <span className="text-2xs">
-                    <strong>Namespace owner:</strong> You own one or more
-                    namespaces. You must delete all owned namespaces before
-                    deleting your account.
-                  </span>
-                </div>
+                <Callout variant="warning">
+                  <strong>Namespace owner:</strong> You own one or more
+                  namespaces. You must delete all owned namespaces before
+                  deleting your account.
+                </Callout>
               )}
             </>
           ) : (

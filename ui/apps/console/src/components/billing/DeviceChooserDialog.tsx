@@ -3,7 +3,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
   CheckIcon,
-  ExclamationCircleIcon,
   XMarkIcon,
   ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
@@ -27,7 +26,7 @@ import { normalizeDeviceTags } from "@/utils/deviceTags";
 import { isSdkError } from "@/api/errors";
 import { FREE_TIER_DEVICE_LIMIT } from "./DeviceChooserTrigger";
 import { cn } from "@shellhub/design-system/cn";
-import { Button, IconButton } from "@shellhub/design-system/primitives";
+import { Button, Callout, IconButton } from "@shellhub/design-system/primitives";
 import { pageCount } from "@/utils/pagination";
 import DialogHeader from "@/components/common/DialogHeader";
 
@@ -220,19 +219,10 @@ export default function DeviceChooserDialog({
             className="py-4 space-y-3"
           >
             {suggestedError ? (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg bg-accent-red/[0.06] border border-accent-red/20 px-3 py-2.5 text-xs text-accent-red"
-              >
-                <ExclamationCircleIcon
-                  className="w-4 h-4 shrink-0 mt-px"
-                  strokeWidth={2}
-                />
-                <span>
-                  We couldn't load the suggested devices. Switch to All or try
-                  again.
-                </span>
-              </div>
+              <Callout variant="error">
+                We couldn't load the suggested devices. Switch to All or try
+                again.
+              </Callout>
             ) : null}
             <SuggestedTab devices={suggested} isLoading={suggestedLoading} />
           </section>
@@ -278,16 +268,9 @@ export default function DeviceChooserDialog({
       </main>
 
       {error && (
-        <div
-          role="alert"
-          className="mx-6 mt-3 flex items-start gap-2 rounded-lg bg-accent-red/[0.06] border border-accent-red/20 px-3 py-2.5 text-xs text-accent-red"
-        >
-          <ExclamationCircleIcon
-            className="w-4 h-4 shrink-0 mt-px"
-            strokeWidth={2}
-          />
-          <span>{error}</span>
-        </div>
+        <Callout variant="error" className="mx-6 mt-3">
+          {error}
+        </Callout>
       )}
 
       <footer className="px-6 py-4 mt-4 border-t border-border shrink-0 flex items-center justify-end gap-2">

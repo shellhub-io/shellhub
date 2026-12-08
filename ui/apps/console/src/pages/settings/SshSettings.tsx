@@ -12,7 +12,7 @@ import {
   ShieldCheckIcon,
   VideoCameraIcon,
 } from "@heroicons/react/24/outline";
-import { Button } from "@shellhub/design-system/primitives";
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
 import {
   useEditNamespace,
@@ -257,16 +257,11 @@ function UnsignedWarning({
   total: number;
 }) {
   return (
-    <p className="flex items-center gap-2 px-3 py-2 rounded-lg border border-accent-yellow/20 bg-accent-yellow/8 text-xs text-accent-yellow">
-      <ExclamationTriangleIcon
-        aria-hidden="true"
-        className="w-4 h-4 shrink-0"
-        strokeWidth={2}
-      />
+    <Callout variant="warning">
       {unsigned === 1
         ? `1 of your ${formatCount(total)} devices doesn't support signatures yet. Update it before you enforce them here.`
         : `${formatCount(unsigned)} of your ${formatCount(total)} devices don't support signatures yet. Update them before you enforce them here.`}
-    </p>
+    </Callout>
   );
 }
 
