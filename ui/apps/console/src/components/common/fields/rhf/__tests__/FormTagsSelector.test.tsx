@@ -13,11 +13,9 @@ interface TagsFormValues extends FieldValues {
 
 function TagsForm({
   defaultValue = [],
-  error,
   fieldErrorMessage,
 }: {
   defaultValue?: string[];
-  error?: string;
   fieldErrorMessage?: string;
 }) {
   const { control, setError } = useForm<TagsFormValues>({
@@ -34,7 +32,6 @@ function TagsForm({
       control={control}
       id="tags"
       label="Tags"
-      error={error}
     />
   );
 }
@@ -78,15 +75,5 @@ describe("FormTagsSelector (RHF adapter contract)", () => {
     renderForm({ fieldErrorMessage });
 
     expect(await screen.findByText(fieldErrorMessage)).toBeInTheDocument();
-  });
-
-  it("error override prop takes precedence over fieldState error", () => {
-    const fieldErrorMessage = "Field-state error";
-    const errorOverride = "Override error";
-
-    renderForm({ fieldErrorMessage, error: errorOverride });
-
-    expect(screen.getByText(errorOverride)).toBeInTheDocument();
-    expect(screen.queryByText(fieldErrorMessage)).not.toBeInTheDocument();
   });
 });

@@ -48,7 +48,7 @@ function ChoiceQuestion({
   return (
     <fieldset>
       <QuestionHeading id={headingId} question={question} />
-      <FormRadioGroupField<SurveyAnswers, string>
+      <FormRadioGroupField<SurveyAnswers>
         name={`choices.${question.id}`}
         control={control}
         labelledBy={headingId}

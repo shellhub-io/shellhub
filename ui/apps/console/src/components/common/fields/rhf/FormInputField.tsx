@@ -14,7 +14,8 @@ type Props<T extends FieldValues> = InputFieldProps & {
 };
 
 /**
- * InputField bound to react-hook-form.
+ * InputField bound to react-hook-form. An `error` passed in replaces the form's own error for the
+ * field, and an empty string hides it.
  */
 export default function FormInputField<T extends FieldValues>({
   name,

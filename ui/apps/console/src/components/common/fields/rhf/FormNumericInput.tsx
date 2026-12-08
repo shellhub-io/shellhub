@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 
 type NumericInputProps = Omit<
   ComponentProps<typeof NumericInput>,
-  "value" | "onChange"
+  "value" | "onChange" | "error"
 >;
 
 type Props<T extends FieldValues> = NumericInputProps & {
@@ -18,25 +18,20 @@ type Props<T extends FieldValues> = NumericInputProps & {
 export default function FormNumericInput<T extends FieldValues>({
   name,
   control,
-  error: errorOverride,
   ...rest
 }: Props<T>) {
   const {
     field,
-    fieldState: { error: fieldError },
+    fieldState: { error },
   } = useController({ name, control });
-
-  const resolvedError = errorOverride ?? fieldError?.message;
 
   return (
     <NumericInput
       {...rest}
       value={field.value}
-      onChange={(v) => {
-        field.onChange(v);
-      }}
+      onChange={field.onChange}
       onBlur={field.onBlur}
-      error={resolvedError}
+      error={error?.message}
     />
   );
 }

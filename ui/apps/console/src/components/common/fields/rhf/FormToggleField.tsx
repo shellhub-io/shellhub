@@ -13,10 +13,6 @@ type Props<T extends FieldValues> = {
   name: Path<T>;
   control: Control<T>;
   label: string;
-  id?: string;
-  activeLabel?: string;
-  inactiveLabel?: string;
-  error?: string;
 };
 
 /**
@@ -26,21 +22,16 @@ export default function FormToggleField<T extends FieldValues>({
   name,
   control,
   label,
-  id,
-  activeLabel = "Active",
-  inactiveLabel = "Inactive",
-  error: errorOverride,
 }: Props<T>) {
   const {
     field,
-    fieldState: { error: fieldError },
+    fieldState: { error },
   } = useController({ name, control });
 
   const checked = Boolean(field.value);
-  const resolvedError = errorOverride ?? fieldError?.message;
-  const baseId = id ?? String(name);
-  const labelId = `${baseId}-label`;
-  const errorId = `${baseId}-error`;
+  const errorMessage = error?.message;
+  const labelId = `${name}-label`;
+  const errorId = `${name}-error`;
 
   return (
     <div>
@@ -55,18 +46,17 @@ export default function FormToggleField<T extends FieldValues>({
         )}
       >
         <Toggle
-          id={id}
           enabled={checked}
-          onChange={(v) => field.onChange(v)}
+          onChange={field.onChange}
           onBlur={field.onBlur}
           aria-labelledby={labelId}
-          aria-invalid={resolvedError ? true : undefined}
-          aria-describedby={resolvedError ? errorId : undefined}
+          aria-invalid={errorMessage ? true : undefined}
+          aria-describedby={errorMessage ? errorId : undefined}
         />
-        {checked ? activeLabel : inactiveLabel}
+        {checked ? "Active" : "Inactive"}
       </div>
 
-      <FieldError id={errorId}>{resolvedError}</FieldError>
+      <FieldError id={errorId}>{errorMessage}</FieldError>
     </div>
   );
 }

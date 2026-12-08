@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 
 type PasswordFieldProps = Omit<
   ComponentProps<typeof PasswordField>,
-  "value" | "onChange"
+  "value" | "onChange" | "error"
 >;
 
 type Props<T extends FieldValues> = PasswordFieldProps & {
@@ -19,16 +19,13 @@ type Props<T extends FieldValues> = PasswordFieldProps & {
 export default function FormPasswordField<T extends FieldValues>({
   name,
   control,
-  error: errorOverride,
   onValueChange,
   ...rest
 }: Props<T>) {
   const {
     field,
-    fieldState: { error: fieldError },
+    fieldState: { error },
   } = useController({ name, control });
-
-  const resolvedError = errorOverride ?? fieldError?.message;
 
   return (
     <PasswordField
@@ -39,7 +36,7 @@ export default function FormPasswordField<T extends FieldValues>({
         onValueChange?.(v);
       }}
       onBlur={field.onBlur}
-      error={resolvedError}
+      error={error?.message}
     />
   );
 }

@@ -4,13 +4,12 @@ import type { ComponentProps } from "react";
 
 type CheckboxFieldProps = Omit<
   ComponentProps<typeof CheckboxField>,
-  "checked" | "onChange"
+  "checked" | "onChange" | "error"
 >;
 
 type Props<T extends FieldValues> = CheckboxFieldProps & {
   name: Path<T>;
   control: Control<T>;
-  onValueChange?: (value: boolean) => void;
 };
 
 /**
@@ -20,27 +19,20 @@ type Props<T extends FieldValues> = CheckboxFieldProps & {
 export default function FormCheckboxField<T extends FieldValues>({
   name,
   control,
-  error: errorOverride,
-  onValueChange,
   ...rest
 }: Props<T>) {
   const {
     field,
-    fieldState: { error: fieldError },
+    fieldState: { error },
   } = useController({ name, control });
-
-  const resolvedError = errorOverride ?? fieldError?.message;
 
   return (
     <CheckboxField
       {...rest}
       checked={field.value}
-      onChange={(v) => {
-        field.onChange(v);
-        onValueChange?.(v);
-      }}
+      onChange={field.onChange}
       onBlur={field.onBlur}
-      error={resolvedError}
+      error={error?.message}
     />
   );
 }

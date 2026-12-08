@@ -4,7 +4,7 @@ import TagsSelector from "@/components/common/fields/TagsSelector";
 
 type TagsSelectorProps = Omit<
   ComponentProps<typeof TagsSelector>,
-  "selected" | "onChange"
+  "selected" | "onChange" | "error"
 >;
 
 type Props<T extends FieldValues> = TagsSelectorProps & {
@@ -18,24 +18,19 @@ type Props<T extends FieldValues> = TagsSelectorProps & {
 export default function FormTagsSelector<T extends FieldValues>({
   name,
   control,
-  error: errorOverride,
   ...rest
 }: Props<T>) {
   const {
     field,
-    fieldState: { error: fieldError },
+    fieldState: { error },
   } = useController({ name, control });
-
-  const resolvedError = errorOverride ?? fieldError?.message;
 
   return (
     <TagsSelector
       {...rest}
       selected={field.value ?? []}
-      onChange={(tags) => {
-        field.onChange(tags);
-      }}
-      error={resolvedError}
+      onChange={field.onChange}
+      error={error?.message}
     />
   );
 }

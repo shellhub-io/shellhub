@@ -121,7 +121,7 @@ export default function RuleModal({
         hint="Lower values are evaluated first. Must be greater than 0."
       />
 
-      <FormRadioGroupField<RuleFormValues, "allow" | "deny">
+      <FormRadioGroupField<RuleFormValues>
         name="action"
         control={control}
         label="Policy"
@@ -141,7 +141,7 @@ export default function RuleModal({
       </FormRadioGroupField>
 
       <div>
-        <FormRadioGroupField<RuleFormValues, "all" | "restrict">
+        <FormRadioGroupField<RuleFormValues>
           name="sourceIpOption"
           control={control}
           label="Source IP"
@@ -175,7 +175,7 @@ export default function RuleModal({
       </div>
 
       <div>
-        <FormRadioGroupField<RuleFormValues, "all" | "restrict">
+        <FormRadioGroupField<RuleFormValues>
           name="usernameOption"
           control={control}
           label="Username"
@@ -209,7 +209,7 @@ export default function RuleModal({
       </div>
 
       <div>
-        <FormRadioGroupField<RuleFormValues, "all" | "hostname" | "tags">
+        <FormRadioGroupField<RuleFormValues>
           name="filterOption"
           control={control}
           label="Device filter"
