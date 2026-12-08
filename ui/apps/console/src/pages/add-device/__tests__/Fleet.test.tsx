@@ -98,7 +98,7 @@ describe("Fleet", () => {
     await user.click(await screen.findByRole("row", { name: /auto-key/ }));
 
     expect(
-      await screen.findByText(/PROVISIONING_KEY=secret-of-auto-key/),
+      await screen.findByText(/PROVISIONING_KEY='secret-of-auto-key'/),
     ).toBeInTheDocument();
   });
 
@@ -108,7 +108,7 @@ describe("Fleet", () => {
     const row = await screen.findByRole("row", { name: /auto-key/ });
 
     await user.click(row);
-    await screen.findByText(/PROVISIONING_KEY=secret-of-auto-key/);
+    await screen.findByText(/PROVISIONING_KEY='secret-of-auto-key'/);
     await user.click(row);
 
     expect(screen.queryByText(/PROVISIONING_KEY=/)).not.toBeInTheDocument();
@@ -121,7 +121,7 @@ describe("Fleet", () => {
     await user.click((await keyRow("auto-key")).getByTestId("install-chevron"));
 
     expect(
-      await screen.findByText(/PROVISIONING_KEY=secret-of-auto-key/),
+      await screen.findByText(/PROVISIONING_KEY='secret-of-auto-key'/),
     ).toBeInTheDocument();
   });
 

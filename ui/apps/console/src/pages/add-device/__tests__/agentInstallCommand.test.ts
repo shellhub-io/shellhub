@@ -10,18 +10,18 @@ describe("buildAgentInstallCommand", () => {
     );
   });
 
-  it("passes every option to install.sh", () => {
+  it("quotes every value, escaping an embedded single quote", () => {
     expect(
       buildAgentInstallCommand({
         origin,
         method: "docker",
         credential: { name: "TENANT_ID", value: "tenant" },
-        hostname: " mine ",
-        identity: "device",
+        hostname: "it's-mine",
+        identity: "$(id)",
         keepaliveInterval: 15,
       }),
     ).toBe(
-      "curl -sSf https://shellhub.example.com/install.sh | INSTALL_METHOD=docker TENANT_ID=tenant PREFERRED_HOSTNAME=mine PREFERRED_IDENTITY=device KEEPALIVE_INTERVAL=15 sh",
+      "curl -sSf https://shellhub.example.com/install.sh | INSTALL_METHOD='docker' TENANT_ID='tenant' PREFERRED_HOSTNAME='it'\\''s-mine' PREFERRED_IDENTITY='$(id)' KEEPALIVE_INTERVAL='15' sh",
     );
   });
 });
