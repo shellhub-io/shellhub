@@ -100,3 +100,27 @@ func TestPinAcceptsOnlyTheKeysOfTheSet(t *testing.T) {
 	assert.NoError(t, callback("127.0.0.1:2222", addr, signers[1].PublicKey()))
 	assert.Error(t, callback("127.0.0.1:2222", addr, stranger.PublicKey()))
 }
+
+func TestHasEd25519TellsWhetherTheSetServesAnEd25519Key(t *testing.T) {
+	rsaSigner, err := gossh.NewSignerFromKey(newRSA(t))
+	require.NoError(t, err)
+
+	ed25519Signer, err := gossh.NewSignerFromKey(newEd25519(t))
+	require.NoError(t, err)
+
+	cases := map[string]struct {
+		signers  []gossh.Signer
+		expected bool
+	}{
+		"no key":          {signers: nil, expected: false},
+		"RSA only":        {signers: []gossh.Signer{rsaSigner}, expected: false},
+		"RSA and Ed25519": {signers: []gossh.Signer{rsaSigner, ed25519Signer}, expected: true},
+		"Ed25519 only":    {signers: []gossh.Signer{ed25519Signer}, expected: true},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.expected, HasEd25519(tc.signers))
+		})
+	}
+}

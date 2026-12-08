@@ -68,7 +68,7 @@ func statCloudSource(cloudDir string) error {
 
 func (e Edition) composeFiles(cloudDir string) ([]string, error) {
 	profile := e.profile()
-	files := []string{"../docker-compose.yml"}
+	files := []string{"../docker-compose.yml", "../docker-compose.ed25519.yml"}
 
 	if profile.paid {
 		if err := statCloudSource(cloudDir); err != nil {

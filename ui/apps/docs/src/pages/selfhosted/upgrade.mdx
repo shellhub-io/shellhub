@@ -64,8 +64,9 @@ $ make start
 ```
 
 `make start` runs `make keygen` first, which creates any key the new release needs and leaves the
-existing ones alone. Run `make keygen` yourself if you start the stack another way: from the
-release that adds the Ed25519 host key, Compose refuses to start without `ssh_ed25519_key`.
+existing ones alone. `./bin/docker-compose up` creates the Ed25519 host key, `ssh_ed25519_key`,
+the same way when it is missing. Without `openssl` it cannot, and the server starts with its RSA
+host key only: install `openssl` and run `./bin/docker-compose up -d` again to add the Ed25519 key.
 
 ## Moving the certificates into the server
 

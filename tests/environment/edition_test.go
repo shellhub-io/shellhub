@@ -32,6 +32,7 @@ func TestEdition(t *testing.T) {
 			buildEdition: "community",
 			files: []string{
 				"../docker-compose.yml",
+				"../docker-compose.ed25519.yml",
 				"../docker-compose.test.yml",
 				"../docker-compose.postgres.test.yml",
 			},
@@ -43,6 +44,7 @@ func TestEdition(t *testing.T) {
 			buildEdition: "enterprise",
 			files: []string{
 				"../docker-compose.yml",
+				"../docker-compose.ed25519.yml",
 				"../docker-compose.enterprise.yml",
 				"../docker-compose.test.yml",
 				"../docker-compose.postgres.test.yml",
@@ -58,6 +60,7 @@ func TestEdition(t *testing.T) {
 			buildEdition: "enterprise",
 			files: []string{
 				"../docker-compose.yml",
+				"../docker-compose.ed25519.yml",
 				"../docker-compose.enterprise.yml",
 				cloudCompose,
 				"../docker-compose.test.yml",
