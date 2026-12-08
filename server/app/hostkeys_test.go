@@ -8,15 +8,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestHostKeyFilesPutsTheSingleFileFirst(t *testing.T) {
+func TestHostKeyFilesSplitsTheListInOrder(t *testing.T) {
 	cases := map[string]struct {
 		values   map[string]string
 		expected []string
 	}{
-		"only the single file": {values: map[string]string{"SSH_HOST_KEY_FILE": "/run/secrets/ssh_private_key"}, expected: []string{"/run/secrets/ssh_private_key"}},
-		"only the list":        {values: map[string]string{"SSH_HOST_KEY_FILES": "/a /b"}, expected: []string{"/a", "/b"}},
-		"both":                 {values: map[string]string{"SSH_HOST_KEY_FILE": "/rsa", "SSH_HOST_KEY_FILES": " /ed25519  "}, expected: []string{"/rsa", "/ed25519"}},
-		"neither":              {values: map[string]string{}, expected: []string{}},
+		"one file":      {values: map[string]string{"SSH_HOST_KEY_FILE": "/run/secrets/ssh_private_key"}, expected: []string{"/run/secrets/ssh_private_key"}},
+		"two files":     {values: map[string]string{"SSH_HOST_KEY_FILE": "/rsa:/ed25519"}, expected: []string{"/rsa", "/ed25519"}},
+		"empty entries": {values: map[string]string{"SSH_HOST_KEY_FILE": ":/rsa::/ed25519:"}, expected: []string{"/rsa", "/ed25519"}},
+		"unset":         {values: map[string]string{}, expected: []string{}},
 	}
 
 	for name, tc := range cases {

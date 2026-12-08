@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -204,7 +205,6 @@ func (e *Env) openAPISchema() (*url.URL, error) {
 type sshEnv struct {
 	ConnectTimeout               time.Duration      `env:"CONNECT_TIMEOUT,default=30s"`
 	HostKeyFile                  string             `env:"HOST_KEY_FILE"`
-	HostKeyFiles                 string             `env:"HOST_KEY_FILES"`
 	AllowPublickeyAccessBelow060 bool               `env:"ALLOW_PUBLIC_KEY_ACCESS_BELLOW_0_6_0,default=false"`
 	RequireAcceptedTunnel        bool               `env:"SHELLHUB_REQUIRE_ACCEPTED_TUNNEL,default=false"`
 	TunnelPingInterval           tunnelPingInterval `env:"SHELLHUB_TUNNEL_PING_INTERVAL"`
@@ -212,12 +212,14 @@ type sshEnv struct {
 }
 
 func (e *sshEnv) hostKeyFiles() []string {
-	files := make([]string, 0, 1)
-	if e.HostKeyFile != "" {
-		files = append(files, e.HostKeyFile)
+	files := make([]string, 0, 2)
+	for _, file := range filepath.SplitList(e.HostKeyFile) {
+		if file != "" {
+			files = append(files, file)
+		}
 	}
 
-	return append(files, strings.Fields(e.HostKeyFiles)...)
+	return files
 }
 
 type tunnelPingInterval time.Duration
