@@ -48,6 +48,7 @@ interface AuthState {
   signOutHandedOver: boolean;
   login: (username: string, password: string) => Promise<void>;
   loginWithToken: (token: string) => Promise<void>;
+  loginThroughProvider: (token: string) => Promise<void>;
   logout: () => void;
   leaveToLogin: () => void;
   fetchUser: () => Promise<void>;
@@ -103,8 +104,9 @@ const initialState = {
 /**
  * Who is signed in, and the transitions in and out of that state — sign-in, MFA, namespace
  * switching, sign-out. Persisted, so a reload does not sign the user out; the token is the
- * part that matters and everything else is derived from it, except providerSignIn, which the
- * sign-in page sets when the session came through an identity provider and sign-out resets.
+ * part that matters and everything else is derived from it, except providerSignIn, which
+ * loginThroughProvider sets for a session that came through an identity provider and sign-out
+ * resets.
  *
  * Every request is from an abandoned session from the moment its sign-out is handed over to the
  * sign-in page until logout, or until the hand-over is withdrawn. Otherwise, only a request that
@@ -114,7 +116,7 @@ const initialState = {
  * error, or the fetch failure when the request never got an answer, except when the account has
  * MFA on: then it resolves without a session and leaves mfaToken set, so a caller tells the two
  * apart by reading mfaToken afterwards. loginWithToken signs out and throws a generic error when
- * fetching the user with the token fails, for any reason. loginWithMfa and recoverWithCode throw
+ * fetching the user with the token fails, for any reason; loginThroughProvider does the same. loginWithMfa and recoverWithCode throw
  * MfaTokenMissingError without the password step's MFA token, and otherwise the API error or the
  * fetch failure unchanged; authErrors maps them to the text to show.
  */
@@ -161,6 +163,11 @@ export const useAuthStore = create<AuthState>()(
           get().logout();
           throw new Error("Token login failed");
         }
+      },
+
+      loginThroughProvider: async (token: string) => {
+        await get().loginWithToken(token);
+        set({ providerSignIn: true });
       },
 
       logout: () => {
