@@ -1,4 +1,3 @@
-type: object
 description: |
   An identity provider together with its configuration. The configuration is passed through to the
   embedded provider, so its shape depends on the type: an OIDC provider takes `issuer`, `clientID`
@@ -6,31 +5,18 @@ description: |
   type that sends the browser to the provider and back, ShellHub sets `redirectURI` to `<public
   URL>/api/dex/callback` itself, whatever the request carries. SAML is not configured here:
   ShellHub speaks it itself, under `/admin/api/authentication/saml`.
-required:
-  - id
-  - type
-  - name
-properties:
-  id:
-    type: string
-    maxLength: 64
-    description: Stable identifier, used to start a login against this provider.
-    example: acme-okta
-  type:
-    $ref: './auth-connector-type.yaml'
-  name:
-    type: string
-    maxLength: 64
-    description: Display name, shown on the login button.
-    example: Acme Okta
-  config:
-    type: object
-    maxProperties: 64
-    additionalProperties: true
-    description: |
-      Type-specific configuration. Reading a single provider returns it, secrets included, so an
-      administrator can edit it; the list of providers never carries it.
-    example:
-      issuer: https://acme.okta.com
-      clientID: 0oa1b2c3d4
-      clientSecret: s3cr3t
+allOf:
+  - $ref: './auth-connector.yaml'
+  - type: object
+    properties:
+      config:
+        type: object
+        maxProperties: 64
+        additionalProperties: true
+        description: |
+          Type-specific configuration. Reading a single provider returns it, secrets included, so an
+          administrator can edit it; the list of providers never carries it.
+        example:
+          issuer: https://acme.okta.com
+          clientID: 0oa1b2c3d4
+          clientSecret: s3cr3t
