@@ -4,25 +4,18 @@ import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
   InformationCircleIcon,
-  SparklesIcon,
-  ArrowRightIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { IconButton } from "./IconButton";
 import { cn } from "./cn";
 
 /**
- * What the callout is for. The four semantic variants each fix their own icon, role and
- * aria-live, so an error interrupts a screen reader and a success waits its turn; feature is
- * presentational and announces nothing.
+ * What the callout is for. Each variant fixes its own icon, role and aria-live, so an error
+ * interrupts a screen reader and a success waits its turn.
  */
-export type CalloutVariant =
-  "error" | "success" | "warning" | "info" | "feature";
+export type CalloutVariant = "error" | "success" | "warning" | "info";
 
-/** The semantic (non-feature) variants, which render through the SEMANTIC map. */
-type SemanticVariant = Exclude<CalloutVariant, "feature">;
-
-type SemanticConfig = {
+type VariantConfig = {
   bg: string;
   border: string;
   text: string;
@@ -31,7 +24,7 @@ type SemanticConfig = {
   ariaLive: "assertive" | "polite";
 };
 
-const SEMANTIC: Record<SemanticVariant, SemanticConfig> = {
+const VARIANTS: Record<CalloutVariant, VariantConfig> = {
   error: {
     bg: "bg-accent-red/8",
     border: "border-accent-red/20",
@@ -76,8 +69,6 @@ export interface CalloutProps {
 
   onDismiss?: () => void;
 
-  action?: { href: string; label: string };
-
   className?: string;
 }
 
@@ -89,62 +80,30 @@ export function Callout({
   variant,
   children,
   onDismiss,
-  action,
   className,
 }: CalloutProps) {
-  if (variant === "feature") {
-    return (
-      <div
-        role="note"
-        className={cn(
-          "relative overflow-hidden flex items-center justify-between gap-4 px-4 py-3 rounded-lg border border-primary/15 bg-gradient-to-br from-primary/5 to-primary/[0.01] font-sans before:content-[''] before:absolute before:top-0 before:inset-x-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/25 before:to-transparent",
-          className,
-        )}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <SparklesIcon className="w-4 h-4 text-primary shrink-0" />
-          <span className="text-sm leading-snug text-text-secondary [&_strong]:text-text-primary [&_strong]:font-medium">
-            {children}
-          </span>
-        </div>
-        {action && (
-          <a
-            href={action.href}
-            className="group/cta inline-flex items-center gap-1 text-xs text-primary no-underline whitespace-nowrap shrink-0 transition-colors duration-150 !border-b-0 hover:text-text-primary hover:!border-b-0"
-          >
-            {action.label}
-            <ArrowRightIcon
-              className="w-3 h-3 transition-transform duration-150 group-hover/cta:translate-x-0.5"
-              strokeWidth={2}
-            />
-          </a>
-        )}
-      </div>
-    );
-  }
-
-  const { bg, border, text, Icon, role, ariaLive } = SEMANTIC[variant];
+  const { bg, border, text, Icon, role, ariaLive } = VARIANTS[variant];
 
   return (
     <div
       role={role}
       aria-live={ariaLive}
       className={cn(
-        "flex items-center gap-2 border px-3.5 py-2.5 rounded-md text-xs font-sans animate-slide-down",
+        "flex items-start gap-2 border px-3.5 py-2.5 rounded-md text-xs font-sans animate-slide-down",
         bg,
         border,
         text,
         className,
       )}
     >
-      <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+      <Icon className="w-3.5 h-3.5 shrink-0 mt-px" strokeWidth={2} />
       <span className="flex-1 min-w-0">{children}</span>
       {onDismiss && (
         <IconButton
           size="sm"
           aria-label="Dismiss"
           onClick={onDismiss}
-          className="ml-1 shrink-0 -mr-0.5"
+          className="ml-1 shrink-0 -mr-0.5 -my-0.5"
         >
           <XMarkIcon className="w-3 h-3" strokeWidth={2} />
         </IconButton>
