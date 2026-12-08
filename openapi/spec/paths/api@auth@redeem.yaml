@@ -21,7 +21,19 @@ post:
           schema:
             $ref: ../components/schemas/userAuth.yaml
     '401':
-      $ref: ../components/responses/401.yaml
+      description: |
+        No sign-in is waiting for this browser, or the account owes its MFA
+        code, in which case `X-MFA-Token` carries the token for it.
+      headers:
+        X-MFA-Token:
+          schema:
+            type: string
+            description: The token to finish the sign-in with at `/api/user/mfa/auth`, empty when no code is owed.
+            example: ''
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiError.yaml
     '403':
       $ref: ../components/responses/403.yaml
     '500':
