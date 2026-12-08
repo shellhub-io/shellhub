@@ -10,7 +10,11 @@ import CopyButton from "@/components/common/CopyButton";
 import InputField from "@/components/common/fields/InputField";
 import NumericInput from "@/components/common/fields/NumericInput";
 import { METHODS, type Method } from "@/pages/install/methods";
-import { buildAgentInstallCommand } from "./agentInstallCommand";
+import {
+  buildAgentInstallCommand,
+  noProxyError,
+  proxyUrlError,
+} from "./agentInstallCommand";
 
 const OPTIONAL = (
   <span className="text-text-muted/50 normal-case tracking-normal text-2xs">
@@ -40,6 +44,10 @@ export default function InstallCommand({
     keepaliveInterval && parseInt(keepaliveInterval, 10) < 1
       ? "Interval must be a positive number"
       : "";
+  const [proxy, setProxy] = useState("");
+  const [noProxy, setNoProxy] = useState("");
+  const proxyError = proxyUrlError(proxy);
+  const noProxyListError = noProxyError(noProxy);
 
   const info = METHODS.find((m) => m.id === method)!;
 
@@ -90,6 +98,8 @@ export default function InstallCommand({
       keepaliveInterval.trim() && !keepaliveIntervalError
         ? parseInt(keepaliveInterval, 10)
         : undefined,
+    proxy: proxyError ? undefined : proxy,
+    noProxy: noProxyListError ? undefined : noProxy,
   });
 
   return (
@@ -150,6 +160,26 @@ export default function InstallCommand({
             placeholder="30"
             hint="Interval in seconds between keep-alive messages sent by the agent. Defaults to 30."
             error={keepaliveIntervalError || undefined}
+          />
+          <InputField
+            id="add-device-proxy"
+            label="Proxy URL"
+            labelAdornment={OPTIONAL}
+            value={proxy}
+            onChange={setProxy}
+            placeholder="http://proxy.example.com:3128"
+            hint="For a device that reaches the internet only through a proxy. Use http://, https://, socks5:// or socks5h://, with user:password@ when the proxy asks for credentials."
+            error={proxyError || undefined}
+          />
+          <InputField
+            id="add-device-no-proxy"
+            label="No proxy for"
+            labelAdornment={OPTIONAL}
+            value={noProxy}
+            onChange={setNoProxy}
+            placeholder="localhost,.internal,10.0.0.0/8"
+            hint="Comma-separated hosts, domains and CIDRs the device reaches directly."
+            error={noProxyListError || undefined}
           />
         </Card>
       )}
