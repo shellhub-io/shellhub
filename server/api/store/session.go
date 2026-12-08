@@ -100,6 +100,14 @@ type SessionStore interface {
 	// database while the row that names it still exists.
 	SessionListExpired(ctx context.Context, before time.Time, limit int64) ([]ExpiredSession, error)
 
+	// SessionUIDsByDevice returns the UIDs of the sessions of each device in deviceUIDs, keyed by
+	// device UID, so a caller can act on what those sessions own outside the database before
+	// deleting the devices. A device of no session, or of none in the namespace sc is bounded to, is
+	// absent from the map, and an empty deviceUIDs returns an empty map. It returns ErrInvalidScope
+	// for a scope of no known kind, ctx's error when ctx ends, and an error wrapping [ErrInternal]
+	// for any other database failure.
+	SessionUIDsByDevice(ctx context.Context, sc scope.Scope, deviceUIDs []string) (map[string][]string, error)
+
 	// SessionDeleteMany deletes the given sessions, cascading into their events. It returns the
 	// number deleted, which may be lower than the number asked for if a session went away in
 	// between. An empty slice is a no-op.

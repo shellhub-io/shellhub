@@ -1355,3 +1355,51 @@ func (s *Suite) TestDeviceSessionsSeen(t *testing.T) {
 		require.ErrorIs(t, err, store.ErrInvalidScope)
 	})
 }
+
+// TestSessionUIDsByDevice checks that SessionUIDsByDevice groups session UIDs by device, leaves
+// out devices with no sessions and refuses an invalid scope.
+func (s *Suite) TestSessionUIDsByDevice(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	t.Run("groups each device's sessions under its UID and leaves other devices out", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		first := s.CreateDevice(t)
+		second := s.CreateDevice(t)
+		other := s.CreateDevice(t)
+
+		a := s.CreateSession(t, WithSessionDevice(first), WithSessionActive(false))
+		b := s.CreateSession(t, WithSessionDevice(first), WithSessionActive(false))
+		c := s.CreateSession(t, WithSessionDevice(second))
+		s.CreateSession(t, WithSessionDevice(other), WithSessionActive(false))
+
+		got, err := st.SessionUIDsByDevice(ctx, scope.NewUnbounded(reasonTestQueryMechanics), []string{string(first), string(second)})
+		require.NoError(t, err)
+
+		assert.Len(t, got, 2)
+		assert.ElementsMatch(t, []string{string(a), string(b)}, got[string(first)])
+		assert.Equal(t, []string{string(c)}, got[string(second)])
+	})
+
+	t.Run("leaves out a device with no sessions", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		idle := s.CreateDevice(t)
+
+		got, err := st.SessionUIDsByDevice(ctx, scope.NewUnbounded(reasonTestQueryMechanics), []string{string(idle)})
+		require.NoError(t, err)
+		assert.Empty(t, got)
+	})
+
+	t.Run("returns nothing for no devices", func(t *testing.T) {
+		got, err := st.SessionUIDsByDevice(ctx, scope.NewUnbounded(reasonTestQueryMechanics), []string{})
+		require.NoError(t, err)
+		assert.Empty(t, got)
+	})
+
+	t.Run("refuses a scope of no known kind", func(t *testing.T) {
+		_, err := st.SessionUIDsByDevice(ctx, scope.Scope{}, []string{"device"})
+		require.ErrorIs(t, err, store.ErrInvalidScope)
+	})
+}

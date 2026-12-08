@@ -675,6 +675,27 @@ func (s *Suite) TestScopeIsolationSessionList(t *testing.T) {
 	assert.Empty(t, sessions)
 }
 
+// TestScopeIsolationSessionUIDsByDevice checks that SessionUIDsByDevice returns a device's sessions
+// only under the scope of the device's own namespace.
+func (s *Suite) TestScopeIsolationSessionUIDsByDevice(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+	require.NoError(t, s.provider.CleanDatabase(t))
+
+	owner := s.CreateNamespace(t)
+	other := s.CreateNamespace(t)
+	deviceUID := s.CreateDevice(t, WithTenantID(owner), WithDeviceName("dev"))
+	sessionUID := s.CreateSession(t, WithSessionDevice(deviceUID))
+
+	got, err := st.SessionUIDsByDevice(ctx, scope.MustBounded(owner), []string{string(deviceUID)})
+	require.NoError(t, err)
+	assert.Equal(t, map[string][]string{string(deviceUID): {string(sessionUID)}}, got)
+
+	got, err = st.SessionUIDsByDevice(ctx, scope.MustBounded(other), []string{string(deviceUID)})
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}
+
 // TestScopeIsolationAPIKeyResolve locks that APIKeyResolve answers within the owning namespace and returns
 // nothing when bounded to another.
 func (s *Suite) TestScopeIsolationAPIKeyResolve(t *testing.T) {
