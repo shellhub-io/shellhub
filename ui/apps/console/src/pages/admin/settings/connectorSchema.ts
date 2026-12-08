@@ -1,22 +1,183 @@
 import { z } from "zod";
 import type { AuthConnectorConfig, AuthConnectorType } from "@/client";
+import { isWebUrl } from "@/utils/webUrl";
 
 /**
  * A connector type the API accepts, read from the generated client. A type the API adds fails to
- * compile here until the form gives it a label and says whether it redirects.
+ * compile here until the form gives it a label, says whether it redirects and signs out, and says
+ * how to check its fields and build its configuration.
  */
 export type ConnectorType = AuthConnectorType;
 
-const CONNECTOR_KINDS: Record<
-  ConnectorType,
-  { label: string; redirects: boolean }
-> = {
-  oidc: { label: "OpenID Connect", redirects: true },
-  ldap: { label: "LDAP", redirects: false },
-  github: { label: "GitHub", redirects: true },
-  gitlab: { label: "GitLab", redirects: true },
-  google: { label: "Google", redirects: true },
-  microsoft: { label: "Microsoft", redirects: true },
+const bounded = (max: number) => z.string().max(max, `Up to ${max} characters`);
+
+const MAX_LISTED = 32;
+
+function splitList(value: string): string[] {
+  return value.split(/[\s,]+/).filter(Boolean);
+}
+
+const withOptional = (
+  base: Record<string, unknown>,
+  optional: Record<string, string>,
+): Record<string, unknown> => {
+  const config = { ...base };
+  for (const [key, value] of Object.entries(optional)) {
+    if (value.trim()) config[key] = value.trim();
+  }
+  return config;
+};
+
+const formShape = z.object({
+  type: z.string(),
+  id: bounded(64),
+  name: bounded(64),
+  issuer: bounded(512),
+  clientID: bounded(512),
+  clientSecret: bounded(1024),
+  baseURL: bounded(512),
+  tenant: bounded(128),
+  hostedDomains: bounded(2048),
+  orgs: bounded(2048),
+  groups: bounded(2048),
+  host: bounded(256),
+  insecureNoSSL: z.boolean(),
+  bindDN: bounded(512),
+  bindPW: bounded(1024),
+  baseDN: bounded(512),
+  filter: bounded(512),
+  usernameAttr: bounded(128),
+  idAttr: bounded(128),
+  emailAttr: bounded(128),
+  nameAttr: bounded(128),
+});
+
+type FormFields = Omit<z.infer<typeof formShape>, "type">;
+type TextField = {
+  [K in keyof FormFields]: FormFields[K] extends string ? K : never;
+}[keyof FormFields];
+
+interface FieldChecks {
+  required: (path: TextField, message: string) => void;
+  url: (path: TextField) => void;
+  listed: (path: "hostedDomains" | "orgs" | "groups", message: string) => void;
+}
+
+interface ConnectorKind {
+  label: string;
+  redirects: boolean;
+  signsOut: boolean;
+  check: (values: FormFields, checks: FieldChecks) => void;
+  toConfig: (values: FormFields) => Record<string, unknown>;
+}
+
+const clientCredentials = (values: FormFields) => ({
+  clientID: values.clientID.trim(),
+  clientSecret: values.clientSecret,
+});
+
+const CONNECTOR_KINDS: Record<ConnectorType, ConnectorKind> = {
+  oidc: {
+    label: "OpenID Connect",
+    redirects: true,
+    signsOut: true,
+    check: (_, { url }) => url("issuer"),
+    toConfig: (values) => ({
+      issuer: values.issuer.trim(),
+      ...clientCredentials(values),
+      scopes: ["openid", "profile", "email"],
+    }),
+  },
+  ldap: {
+    label: "LDAP",
+    redirects: false,
+    signsOut: false,
+    check: (_, { required }) => {
+      required("host", "Host is required");
+      required("baseDN", "Base DN is required");
+      required("usernameAttr", "Username attribute is required");
+      required("idAttr", "ID attribute is required");
+      required("emailAttr", "Email attribute is required");
+    },
+    toConfig: (values) =>
+      withOptional(
+        {
+          host: values.host.trim(),
+          insecureNoSSL: values.insecureNoSSL,
+          ...(values.bindPW ? { bindPW: values.bindPW } : {}),
+          userSearch: withOptional(
+            {
+              baseDN: values.baseDN.trim(),
+              username: values.usernameAttr.trim(),
+              idAttr: values.idAttr.trim(),
+              emailAttr: values.emailAttr.trim(),
+            },
+            { filter: values.filter, nameAttr: values.nameAttr },
+          ),
+        },
+        { bindDN: values.bindDN },
+      ),
+  },
+  github: {
+    label: "GitHub",
+    redirects: true,
+    signsOut: false,
+    check: (_, { listed }) =>
+      listed(
+        "orgs",
+        "List at least one organization, or any GitHub account could sign in",
+      ),
+    toConfig: (values) => ({
+      ...clientCredentials(values),
+      orgs: splitList(values.orgs).map((name) => ({ name })),
+    }),
+  },
+  gitlab: {
+    label: "GitLab",
+    redirects: true,
+    signsOut: false,
+    check: (values, { url }) => {
+      if (values.baseURL) url("baseURL");
+    },
+    toConfig: (values) => {
+      const groups = splitList(values.groups);
+      return withOptional(
+        {
+          ...clientCredentials(values),
+          ...(groups.length > 0 ? { groups } : {}),
+        },
+        { baseURL: values.baseURL },
+      );
+    },
+  },
+  google: {
+    label: "Google",
+    redirects: true,
+    signsOut: false,
+    check: (_, { listed }) =>
+      listed(
+        "hostedDomains",
+        "List at least one domain, or any Google account could sign in",
+      ),
+    toConfig: (values) => ({
+      ...clientCredentials(values),
+      hostedDomains: splitList(values.hostedDomains),
+    }),
+  },
+  microsoft: {
+    label: "Microsoft",
+    redirects: true,
+    signsOut: true,
+    check: (_, { required }) =>
+      required(
+        "tenant",
+        "Set your directory's tenant, or any Microsoft account could sign in",
+      ),
+    toConfig: (values) => ({
+      ...clientCredentials(values),
+      tenant: values.tenant.trim(),
+    }),
+  },
 };
 
 const TYPE_VALUES = Object.keys(CONNECTOR_KINDS) as [
@@ -41,21 +202,12 @@ export function redirectsToProvider(type: ConnectorType): boolean {
   return CONNECTOR_KINDS[type].redirects;
 }
 
-function isValidUrl(s: string): boolean {
-  try {
-    new URL(s);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const bounded = (max: number) => z.string().max(max, `Up to ${max} characters`);
-
-const MAX_LISTED = 32;
-
-function splitList(value: string): string[] {
-  return value.split(/[\s,]+/).filter(Boolean);
+/**
+ * Whether ShellHub can sign the browser out of a type's provider too, so the provider needs
+ * ShellHub's post-logout URLs registered.
+ */
+export function signsOutOfProvider(type: ConnectorType): boolean {
+  return CONNECTOR_KINDS[type].signsOut;
 }
 
 /**
@@ -64,119 +216,41 @@ function splitList(value: string): string[] {
  * a public provider, such as a gitlab.com provider without groups or Microsoft's common tenant, is
  * the server's to decide: it refuses one with a reason the form shows.
  */
-export const connectorSchema = z
-  .object({
-    type: z.enum(TYPE_VALUES),
-    id: bounded(64),
-    name: bounded(64),
-    issuer: bounded(512),
-    clientID: bounded(512),
-    clientSecret: bounded(1024),
-    baseURL: bounded(512),
-    tenant: bounded(128),
-    hostedDomains: bounded(2048),
-    orgs: bounded(2048),
-    groups: bounded(2048),
-    host: bounded(256),
-    insecureNoSSL: z.boolean(),
-    bindDN: bounded(512),
-    bindPW: bounded(1024),
-    baseDN: bounded(512),
-    filter: bounded(512),
-    usernameAttr: bounded(128),
-    idAttr: bounded(128),
-    emailAttr: bounded(128),
-    nameAttr: bounded(128),
-  })
+export const connectorSchema = formShape
+  .extend({ type: z.enum(TYPE_VALUES) })
   .superRefine((values, ctx) => {
-    const required = (path: keyof typeof values, message: string) => {
-      const value = values[path];
-      if (typeof value === "string" && !value.trim()) {
-        ctx.addIssue({ code: "custom", path: [path], message });
-      }
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: "custom", path: [path], message });
+
+    const checks: FieldChecks = {
+      required: (path, message) => {
+        if (!values[path].trim()) issue(path, message);
+      },
+      url: (path) => {
+        if (!isWebUrl(values[path])) issue(path, "Must be a valid URL");
+      },
+      listed: (path, message) => {
+        const listed = splitList(values[path]);
+        if (listed.length === 0) issue(path, message);
+        else if (listed.length > MAX_LISTED)
+          issue(path, `Up to ${MAX_LISTED} entries`);
+      },
     };
 
     if (!/^[a-z0-9][a-z0-9-]*$/.test(values.id)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["id"],
-        message:
-          "Lowercase letters, digits and hyphens, starting with a letter or digit",
-      });
+      issue(
+        "id",
+        "Lowercase letters, digits and hyphens, starting with a letter or digit",
+      );
     }
-    required("name", "Name is required");
+    checks.required("name", "Name is required");
 
     if (redirectsToProvider(values.type)) {
-      required("clientID", "Client ID is required");
-      required("clientSecret", "Client secret is required");
+      checks.required("clientID", "Client ID is required");
+      checks.required("clientSecret", "Client secret is required");
     }
 
-    if (values.type === "oidc") {
-      if (!isValidUrl(values.issuer)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["issuer"],
-          message: "Must be a valid URL",
-        });
-      }
-    }
-
-    if (
-      values.type === "gitlab" &&
-      values.baseURL &&
-      !isValidUrl(values.baseURL)
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["baseURL"],
-        message: "Must be a valid URL",
-      });
-    }
-
-    const restricted = (
-      path: "hostedDomains" | "orgs" | "groups",
-      message: string,
-    ) => {
-      const listed = splitList(values[path]);
-      if (listed.length === 0) {
-        ctx.addIssue({ code: "custom", path: [path], message });
-      } else if (listed.length > MAX_LISTED) {
-        ctx.addIssue({
-          code: "custom",
-          path: [path],
-          message: `Up to ${MAX_LISTED} entries`,
-        });
-      }
-    };
-
-    if (values.type === "google") {
-      restricted(
-        "hostedDomains",
-        "List at least one domain, or any Google account could sign in",
-      );
-    }
-    if (values.type === "github") {
-      restricted(
-        "orgs",
-        "List at least one organization, or any GitHub account could sign in",
-      );
-    }
-    if (values.type === "microsoft" && !values.tenant.trim()) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["tenant"],
-        message:
-          "Set your directory's tenant, or any Microsoft account could sign in",
-      });
-    }
-
-    if (values.type === "ldap") {
-      required("host", "Host is required");
-      required("baseDN", "Base DN is required");
-      required("usernameAttr", "Username attribute is required");
-      required("idAttr", "ID attribute is required");
-      required("emailAttr", "Email attribute is required");
-    }
+    CONNECTOR_KINDS[values.type].check(values, checks);
   });
 
 /**
@@ -253,17 +327,6 @@ export function buildConnectorDefaults(
   };
 }
 
-const withOptional = (
-  base: Record<string, unknown>,
-  optional: Record<string, string>,
-): Record<string, unknown> => {
-  const config = { ...base };
-  for (const [key, value] of Object.entries(optional)) {
-    if (value.trim()) config[key] = value.trim();
-  }
-  return config;
-};
-
 /**
  * Builds the type-specific configuration the provider expects from the form. ShellHub sets the
  * redirect URI itself, so the form never sends one.
@@ -271,60 +334,5 @@ const withOptional = (
 export function buildConnectorConfig(
   values: ConnectorFormValues,
 ): Record<string, unknown> {
-  switch (values.type) {
-    case "oidc":
-      return {
-        issuer: values.issuer.trim(),
-        clientID: values.clientID.trim(),
-        clientSecret: values.clientSecret,
-        scopes: ["openid", "profile", "email"],
-      };
-    case "gitlab": {
-      const groups = splitList(values.groups);
-      return withOptional(
-        {
-          clientID: values.clientID.trim(),
-          clientSecret: values.clientSecret,
-          ...(groups.length > 0 ? { groups } : {}),
-        },
-        { baseURL: values.baseURL },
-      );
-    }
-    case "microsoft":
-      return {
-        clientID: values.clientID.trim(),
-        clientSecret: values.clientSecret,
-        tenant: values.tenant.trim(),
-      };
-    case "github":
-      return {
-        clientID: values.clientID.trim(),
-        clientSecret: values.clientSecret,
-        orgs: splitList(values.orgs).map((name) => ({ name })),
-      };
-    case "google":
-      return {
-        clientID: values.clientID.trim(),
-        clientSecret: values.clientSecret,
-        hostedDomains: splitList(values.hostedDomains),
-      };
-    case "ldap":
-      return withOptional(
-        {
-          host: values.host.trim(),
-          insecureNoSSL: values.insecureNoSSL,
-          ...(values.bindPW ? { bindPW: values.bindPW } : {}),
-          userSearch: withOptional(
-            {
-              baseDN: values.baseDN.trim(),
-              username: values.usernameAttr.trim(),
-              idAttr: values.idAttr.trim(),
-              emailAttr: values.emailAttr.trim(),
-            },
-            { filter: values.filter, nameAttr: values.nameAttr },
-          ),
-        },
-        { bindDN: values.bindDN },
-      );
-  }
+  return CONNECTOR_KINDS[values.type].toConfig(values);
 }

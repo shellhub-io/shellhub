@@ -20,6 +20,7 @@ import {
   connectorSchema,
   connectorTypeLabel,
   redirectsToProvider,
+  signsOutOfProvider,
   type ConnectorFormValues,
   type ConnectorType,
 } from "./connectorSchema";
@@ -298,7 +299,7 @@ export default function ConnectorModal({
             description="Register it at the provider as the redirect URI of this client."
             urls={[`${publicUrl}/api/dex/callback`]}
           />
-          {type === "oidc" && (
+          {signsOutOfProvider(type) && (
             <CopyableURL
               id="connector-post-logout-uri"
               title="Post-logout redirect URIs"

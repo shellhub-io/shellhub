@@ -3,21 +3,13 @@ import type {
   ConfigureSamlAuthenticationData,
   GetAuthenticationSettingsResponse,
 } from "@/client";
+import { isWebUrl } from "@/utils/webUrl";
 
 /**
  * The stored SAML configuration, taken from the generated response type so the form and the API
  * cannot drift.
  */
 export type SamlSettings = NonNullable<GetAuthenticationSettingsResponse>["saml"];
-
-function isValidUrl(s: string): boolean {
-  try {
-    new URL(s);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function isCertValid(s: string): boolean {
   return (
@@ -56,7 +48,7 @@ export const samlSchema = z
   })
   .superRefine((values, ctx) => {
     if (values.useMetadataUrl) {
-      if (!values.metadataUrl || !isValidUrl(values.metadataUrl)) {
+      if (!values.metadataUrl || !isWebUrl(values.metadataUrl)) {
         ctx.addIssue({ code: "custom", path: ["metadataUrl"], message: "Must be a valid URL" });
       }
       return;
@@ -69,10 +61,10 @@ export const samlSchema = z
         message: "At least one Sign-On URL (POST or Redirect) is required",
       });
     } else {
-      if (values.postUrl && !isValidUrl(values.postUrl)) {
+      if (values.postUrl && !isWebUrl(values.postUrl)) {
         ctx.addIssue({ code: "custom", path: ["postUrl"], message: "Must be a valid URL" });
       }
-      if (values.redirectUrl && !isValidUrl(values.redirectUrl)) {
+      if (values.redirectUrl && !isWebUrl(values.redirectUrl)) {
         ctx.addIssue({ code: "custom", path: ["redirectUrl"], message: "Must be a valid URL" });
       }
     }
