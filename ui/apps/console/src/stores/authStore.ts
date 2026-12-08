@@ -49,6 +49,7 @@ interface AuthState {
   login: (username: string, password: string) => Promise<void>;
   loginWithToken: (token: string) => Promise<void>;
   loginThroughProvider: (token: string) => Promise<void>;
+  awaitMfaThroughProvider: (mfaToken: string, email: string | null) => void;
   logout: () => void;
   leaveToLogin: () => void;
   fetchUser: () => Promise<void>;
@@ -105,8 +106,8 @@ const initialState = {
  * Who is signed in, and the transitions in and out of that state — sign-in, MFA, namespace
  * switching, sign-out. Persisted, so a reload does not sign the user out; the token is the
  * part that matters and everything else is derived from it, except providerSignIn, which
- * loginThroughProvider sets for a session that came through an identity provider and sign-out
- * resets.
+ * loginThroughProvider and awaitMfaThroughProvider set for a session that came through an
+ * identity provider, and login and sign-out reset.
  *
  * Every request is from an abandoned session from the moment its sign-out is handed over to the
  * sign-in page until logout, or until the hand-over is withdrawn. Otherwise, only a request that
@@ -116,9 +117,13 @@ const initialState = {
  * error, or the fetch failure when the request never got an answer, except when the account has
  * MFA on: then it resolves without a session and leaves mfaToken set, so a caller tells the two
  * apart by reading mfaToken afterwards. loginWithToken signs out and throws a generic error when
- * fetching the user with the token fails, for any reason; loginThroughProvider does the same. loginWithMfa and recoverWithCode throw
- * MfaTokenMissingError without the password step's MFA token, and otherwise the API error or the
- * fetch failure unchanged; authErrors maps them to the text to show.
+ * fetching the user with the token fails, for any reason; loginThroughProvider does the same.
+ * awaitMfaThroughProvider signs out and keeps the MFA token a provider sign-in on a local account
+ * with MFA left, with the account's email as the user an MFA reset by email asks for, so the code
+ * step finishes it as a provider session. loginWithMfa and recoverWithCode throw
+ * MfaTokenMissingError when the store holds no MFA token, from either the password step or
+ * awaitMfaThroughProvider, and otherwise the API error or the fetch failure unchanged; authErrors
+ * maps them to the text to show.
  */
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -126,7 +131,7 @@ export const useAuthStore = create<AuthState>()(
       ...initialState,
 
       login: async (username: string, password: string) => {
-        set({ mfaToken: null });
+        set({ mfaToken: null, providerSignIn: false });
         try {
           const { data, response } = await loginSdk({
             body: { username, password },
@@ -168,6 +173,11 @@ export const useAuthStore = create<AuthState>()(
       loginThroughProvider: async (token: string) => {
         await get().loginWithToken(token);
         set({ providerSignIn: true });
+      },
+
+      awaitMfaThroughProvider: (mfaToken: string, email: string | null) => {
+        get().logout();
+        set({ mfaToken, mfaEnabled: true, providerSignIn: true, user: email });
       },
 
       logout: () => {
