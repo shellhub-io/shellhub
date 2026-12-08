@@ -20,6 +20,7 @@ import ScreenIntro from "@/components/layout/ScreenIntro";
 import { emailRefusalMessage } from "@/utils/emailRefusal";
 import AccountCreated from "@/components/auth/AccountCreated";
 import AuthConnectorButtons from "@/components/auth/AuthConnectorButtons";
+import OrDivider from "@/components/auth/OrDivider";
 import { useAuthConnectors } from "@/hooks/useAuthRequests";
 import { signUpSchema, type SignUpFormValues } from "./setup/schemas";
 
@@ -154,13 +155,7 @@ export default function SignUp() {
         <div className="flex flex-col gap-3 mb-2">
           <AuthConnectorButtons connectors={connectors} />
 
-          <div className="flex items-center gap-3 my-2">
-            <div className="flex-1 h-px bg-border" />
-            <span className="text-2xs font-mono text-text-muted uppercase tracking-label">
-              or
-            </span>
-            <div className="flex-1 h-px bg-border" />
-          </div>
+          <OrDivider />
         </div>
       )}
 
