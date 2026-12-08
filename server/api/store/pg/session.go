@@ -2,6 +2,7 @@ package pg
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
@@ -555,6 +556,44 @@ func (pg *Pg) SessionListExpired(ctx context.Context, before time.Time, limit in
 	}
 
 	return sessions, nil
+}
+
+// SessionUIDsByDevice implements [store.SessionStore].
+func (pg *Pg) SessionUIDsByDevice(ctx context.Context, sc scope.Scope, deviceUIDs []string) (map[string][]string, error) {
+	if !sc.IsValid() {
+		return nil, store.ErrInvalidScope
+	}
+
+	byDevice := map[string][]string{}
+
+	if len(deviceUIDs) == 0 {
+		return byDevice, nil
+	}
+
+	db := pg.GetConnection(ctx)
+
+	rows := []entity.Session{}
+	query, err := whereInScope(db.NewSelect().
+		Model(&rows).
+		Column("id", "device_id").
+		Where("device_id IN (?)", bun.List(deviceUIDs)), sc, "namespace_id")
+	if errors.Is(err, store.ErrNoDocuments) {
+		return byDevice, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	if err := query.Scan(ctx); err != nil {
+		return nil, fromSQLError(err)
+	}
+
+	for _, row := range rows {
+		byDevice[row.DeviceID] = append(byDevice[row.DeviceID], row.ID)
+	}
+
+	return byDevice, nil
 }
 
 // SessionDeleteMany implements [store.SessionStore].

@@ -8186,6 +8186,80 @@ func (_c *MockStore_SessionResolve_Call) RunAndReturn(run func(ctx context.Conte
 	return _c
 }
 
+// SessionUIDsByDevice provides a mock function for the type MockStore
+func (_mock *MockStore) SessionUIDsByDevice(ctx context.Context, sc scope.Scope, deviceUIDs []string) (map[string][]string, error) {
+	ret := _mock.Called(ctx, sc, deviceUIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SessionUIDsByDevice")
+	}
+
+	var r0 map[string][]string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, []string) (map[string][]string, error)); ok {
+		return returnFunc(ctx, sc, deviceUIDs)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, []string) map[string][]string); ok {
+		r0 = returnFunc(ctx, sc, deviceUIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[string][]string)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, []string) error); ok {
+		r1 = returnFunc(ctx, sc, deviceUIDs)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_SessionUIDsByDevice_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SessionUIDsByDevice'
+type MockStore_SessionUIDsByDevice_Call struct {
+	*mock.Call
+}
+
+// SessionUIDsByDevice is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - deviceUIDs []string
+func (_e *MockStore_Expecter) SessionUIDsByDevice(ctx any, sc any, deviceUIDs any) *MockStore_SessionUIDsByDevice_Call {
+	return &MockStore_SessionUIDsByDevice_Call{Call: _e.mock.On("SessionUIDsByDevice", ctx, sc, deviceUIDs)}
+}
+
+func (_c *MockStore_SessionUIDsByDevice_Call) Run(run func(ctx context.Context, sc scope.Scope, deviceUIDs []string)) *MockStore_SessionUIDsByDevice_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 []string
+		if args[2] != nil {
+			arg2 = args[2].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SessionUIDsByDevice_Call) Return(stringToStrings map[string][]string, err error) *MockStore_SessionUIDsByDevice_Call {
+	_c.Call.Return(stringToStrings, err)
+	return _c
+}
+
+func (_c *MockStore_SessionUIDsByDevice_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, deviceUIDs []string) (map[string][]string, error)) *MockStore_SessionUIDsByDevice_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SessionUpdate provides a mock function for the type MockStore
 func (_mock *MockStore) SessionUpdate(ctx context.Context, sc scope.Scope, session *models.Session) error {
 	ret := _mock.Called(ctx, sc, session)
