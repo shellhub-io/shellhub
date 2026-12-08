@@ -719,6 +719,41 @@ describe("Login", () => {
         expect(useAuthStore.getState().token).toBe(VALID_JWT);
       });
 
+      it("asks a local account with MFA for its code after the provider", async () => {
+        server.use(
+          http.get("*/api/auth/pending", () =>
+            HttpResponse.json({
+              name: "Alice Martins",
+              email: "alice@acme.test",
+              provider: "Acme Corp",
+            }),
+          ),
+          http.post("*/api/auth/redeem", () =>
+            HttpResponse.json(
+              { message: "unauthorized" },
+              { status: 401, headers: { "X-MFA-Token": "mfa-token" } },
+            ),
+          ),
+        );
+        renderLogin("/login?sso=complete&via=provider");
+
+        await userEvent.click(
+          await screen.findByRole("button", { name: "Continue" }),
+        );
+
+        await waitFor(() =>
+          expect(mockNavigate).toHaveBeenCalledWith("/mfa-login", {
+            replace: true,
+          }),
+        );
+        const { mfaToken, providerSignIn, token, user } =
+          useAuthStore.getState();
+        expect(mfaToken).toBe("mfa-token");
+        expect(providerSignIn).toBe(true);
+        expect(user).toBe("alice@acme.test");
+        expect(token).toBeNull();
+      });
+
       it("lets whoever a provider sign-in is not for use another account", async () => {
         const originalLocation = window.location;
         Object.defineProperty(window, "location", {

@@ -10,12 +10,19 @@ import {
 } from "@/client";
 import { SSO_RESTART_KEY } from "@/hooks/useSamlSignIn";
 
-let ssoRedemption: Promise<string> | null = null;
+type Collected = { token: string } | { mfaToken: string };
 
-function collectSsoSignIn(via: SsoLinkVia) {
+let ssoRedemption: Promise<Collected> | null = null;
+
+function collectSsoSignIn(via: SsoLinkVia): Promise<Collected> {
   const redeem = via === "provider" ? redeemProviderSignIn : redeemSamlSignIn;
-  ssoRedemption ??= redeem({ throwOnError: true })
-    .then(({ data }) => data.token)
+  ssoRedemption ??= redeem()
+    .then(({ data, response }): Collected => {
+      const mfaToken = response?.headers.get("x-mfa-token");
+      if (mfaToken) return { mfaToken };
+      if (!data) throw new Error("The single sign-on was not collected");
+      return { token: data.token };
+    })
     .finally(() => {
       ssoRedemption = null;
     });
@@ -27,8 +34,9 @@ function collectSsoSignIn(via: SsoLinkVia) {
  * finished single sign-on (complete) the server kept for this browser, collected once even when the
  * page mounts twice. One through an identity provider (via `provider`) first loads who it signs in as
  * into pending and waits for confirm, so the person can turn it down. On success it signs the
- * store in, marking a provider session as one, and goes to the dashboard; on failure it leaves the
- * reason in error.
+ * store in, marking a provider session as one, and goes to the dashboard. A local account with MFA
+ * on owes its code after the provider: the store keeps the MFA token, marked as a provider sign-in,
+ * and the page goes to the code step. On failure it leaves the reason in error.
  */
 export function useSsoCollection({
   queryToken,
@@ -52,6 +60,7 @@ export function useSsoCollection({
     refetchOnWindowFocus: false,
     retry: false,
   });
+  const pendingEmail = pendingSignIn.data?.email ?? null;
 
   useEffect(() => {
     if (!queryToken && !complete) return;
@@ -67,12 +76,21 @@ export function useSsoCollection({
     };
 
     if (complete) clearPendingSsoLink();
-    const signedIn = complete
-      ? collectSsoSignIn(via).then(signInWith)
-      : signInWith(queryToken ?? "");
+    const collected: Promise<Collected> = complete
+      ? collectSsoSignIn(via)
+      : Promise.resolve({ token: queryToken ?? "" });
 
-    signedIn
-      .then(() => {
+    collected
+      .then(async (session) => {
+        if ("mfaToken" in session) {
+          useAuthStore
+            .getState()
+            .awaitMfaThroughProvider(session.mfaToken, pendingEmail);
+          void navigate("/mfa-login", { replace: true });
+          return;
+        }
+
+        await signInWith(session.token);
         sessionStorage.removeItem(SSO_RESTART_KEY);
         void navigate("/dashboard", { replace: true });
       })
@@ -90,6 +108,7 @@ export function useSsoCollection({
     via,
     confirmsProvider,
     confirmed,
+    pendingEmail,
     navigate,
   ]);
 
