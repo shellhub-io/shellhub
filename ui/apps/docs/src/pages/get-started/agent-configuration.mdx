@@ -54,6 +54,99 @@ agent connects and logs a warning. To install over plain `http://`, pass it to t
 as in `curl -sSf http://shellhub.example.com/install.sh | SHELLHUB_ALLOW_INSECURE_SERVER=true sh`,
 and the script hands it to the agent. The snap install method cannot carry it.
 
+## Proxy
+
+A device on a network that reaches the internet only through a proxy needs the standard proxy
+variables. They have no `SHELLHUB_` prefix, because `curl`, `wget` and `podman` read the same
+names. One value then covers the download of `install.sh`, the download of the agent, and the
+agent.
+
+| Variable | Meaning |
+|---|---|
+| `HTTPS_PROXY` | The proxy for an `https://` server address |
+| `HTTP_PROXY` | The proxy for an `http://` server address, which also needs `SHELLHUB_ALLOW_INSECURE_SERVER` |
+| `NO_PROXY` | Comma-separated hosts, domains and CIDRs that the agent reaches directly |
+
+The agent also reads the lowercase names when the uppercase ones are not set. It accepts a proxy
+URL that starts with `http://`, `https://`, `socks5://` or `socks5h://`, the schemes that `curl`
+also accepts. A URL with no scheme is an `http://` proxy. The agent stops with an error on any
+other scheme. An `https://` proxy is reached over TLS, and its certificate must verify against the
+device's trust store; the default port is 443. A `socks5://` or `socks5h://` proxy gets the
+server's host name and resolves it. The agent never uses the proxy for a loopback server.
+
+When the proxy asks for credentials, put them in the URL, as in
+`http://user:password@proxy.example.com:3128`. The agent sends them as `Proxy-Authorization: Basic`
+to an `http://` or `https://` proxy and as username and password authentication to a SOCKS5
+proxy. Percent-encode a `/` or another reserved character in the user or password, as in `%2F`.
+
+### Install through a proxy
+
+In the console, open **Add Device**, expand **Advanced options** and fill in **Proxy URL** and,
+if necessary, **No proxy for**. The command then has the proxy on `curl` and on `sh`:
+
+```sh
+curl -sSf -x 'http://proxy.example.com:3128' https://shellhub.example.com/install.sh | \
+  HTTPS_PROXY='http://proxy.example.com:3128' HTTP_PROXY='http://proxy.example.com:3128' sh
+```
+
+`install.sh` gives the values to the agent. Where they go depends on the install method:
+
+| Install method | Where the proxy goes |
+|---|---|
+| Docker, Podman | The container's environment, as `-e HTTPS_PROXY=…`. A self-update keeps it |
+| Standalone, WSL | `/etc/shellhub-agent.env`, written by `shellhub-agent install --https-proxy=… --http-proxy=… --no-proxy=…` |
+| Snap | The snap keys `https-proxy`, `http-proxy` and `no-proxy`, as in `sudo snap set shellhub https-proxy=…` |
+
+Two downloads do not use the proxy that you give to `install.sh`:
+
+- **Docker image pull.** The Docker daemon pulls the image and reads only its own proxy settings.
+  `install.sh` shows a warning when the daemon has no proxy and the image is not on the device.
+  Configure the daemon as the [Docker documentation](https://docs.docker.com/engine/daemon/proxy/)
+  shows. Podman pulls in its client process, so it uses the proxy.
+- **Snap download.** snapd downloads the snap and reads only its own setting. Set it with
+  `sudo snap set system proxy.https=<proxy URL>`.
+
+A system image, such as a Yocto image, needs no ShellHub-specific setting: set `HTTPS_PROXY`,
+`HTTP_PROXY` and `NO_PROXY` in the environment of the agent's service.
+
+### What the proxy must allow
+
+The agent opens a `CONNECT` tunnel through an `http://` proxy for every connection to the server,
+also for an `http://` server address. The proxy must allow `CONNECT` to the server's port. Squid
+denies `CONNECT` to ports other than 443 by default.
+
+The proxy must pass the server's TLS through the tunnel. A proxy that inspects TLS and re-signs
+the server's certificate breaks the agent's certificate check. If the proxy re-signs, make the
+agent trust the proxy's CA:
+
+- **Container.** Mount a CA bundle that includes the proxy's CA over the image's bundle, as in
+  `-v /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro` on `docker run`,
+  after you add the CA to the host's trust store.
+- **Standalone.** Add the CA to the system trust store, for example with
+  `update-ca-certificates` on Debian and Ubuntu, then restart the agent with
+  `sudo systemctl restart shellhub-agent`.
+
+The agent sends a keepalive every 30 seconds. If the proxy closes idle tunnels sooner, set a lower
+`SHELLHUB_KEEPALIVE_INTERVAL`.
+
+### Credentials
+
+The proxy URL, with its password, can be read where the agent's configuration can be read: in
+`docker inspect` for a container, in the shell history of the install command, and in
+`/etc/shellhub-agent.env`, which only root can read. This is the same as for the provisioning key.
+The server does not store the proxy URL. Shell sessions on the device do not get the agent's
+environment.
+
+### Check the proxy
+
+At start, the agent logs the proxy it uses, with the password replaced by `xxxxx`, or
+`proxy=direct`. A wrong password or a proxy that refuses the tunnel shows in the log as "The proxy
+refused the connection", and comes back every tenth attempt. A proxy that does not answer shows as
+"Cannot reach the proxy".
+
+In the console, the device details show **Connection**: **Through a proxy** or **Direct**. An agent
+older than this field does not report it, and the item is not shown.
+
 ## Identification
 
 | Variable | Default | Meaning |
