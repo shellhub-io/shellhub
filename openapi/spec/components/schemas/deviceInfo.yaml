@@ -31,6 +31,10 @@ properties:
       - bundle
       - connector
     example: docker
+  proxied:
+    description: True when the agent connects to the server through a proxy; absent when the agent is older than this field.
+    type: boolean
+    example: false
 required:
   - id
   - pretty_name

@@ -280,6 +280,7 @@ type DeviceInfo struct {
 	Version    string `json:"version"`
 	Arch       string `json:"arch"`
 	Platform   string `json:"platform"`
+	Proxied    *bool  `json:"proxied,omitempty"`
 }
 
 // DevicePosition is the device's geolocation, resolved from the address it connected from. It is
