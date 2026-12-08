@@ -14,6 +14,7 @@ import { NamespaceModeProbe } from "@/tests/NamespaceModeProbe";
 import { setEdition } from "@/tests/edition";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { useAuthStore } from "@/stores/authStore";
+import { useSignOutStore } from "@/stores/signOutStore";
 import type { TerminalSession } from "@/stores/terminalStore";
 
 const { copyMock } = vi.hoisted(() => ({ copyMock: vi.fn() }));
@@ -23,6 +24,7 @@ vi.mock("@/hooks/useCopy", async (importOriginal) => ({
   useCopy: () => copyMock,
 }));
 
+import SignOutHost from "@/components/layout/SignOutHost";
 import CommandPalette from "@/components/commandPalette/CommandPalette";
 import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
 import { useTerminalStore } from "@/stores/terminalStore";
@@ -85,6 +87,7 @@ describe("CommandPalette", () => {
     setEdition("community");
     seedAuthStore();
     useAuthStore.setState({ logout: logoutSpy });
+    useSignOutStore.setState({ offer: null });
     server.use(
       http.get("*/api/devices", () => jsonWithTotal([device])),
       http.get("*/api/namespaces", () =>
@@ -220,6 +223,36 @@ describe("CommandPalette", () => {
     await user.click(screen.getByText("Logout"));
 
     expect(useCommandPaletteStore.getState().view).toBeNull();
+  });
+
+  it("asks a provider session about the provider's sign-out once the palette closes", async () => {
+    const user = userEvent.setup();
+    seedAuthStore({ providerSignIn: true });
+    useAuthStore.setState({ logout: logoutSpy });
+    server.use(
+      http.get("*/api/auth/sign-out", () =>
+        HttpResponse.json({
+          provider: "Acme Corp",
+          url: "https://idp.test/logout",
+        }),
+      ),
+    );
+    render(
+      <>
+        <CommandPalette />
+        <SignOutHost />
+      </>,
+      { wrapper: createTestWrapper({ initialEntries: ["/"] }) },
+    );
+
+    await user.type(await screen.findByRole("combobox"), ">");
+    await user.click(screen.getByText("Logout"));
+
+    expect(
+      await screen.findByText("Sign out of ShellHub?"),
+    ).toBeInTheDocument();
+    expect(useCommandPaletteStore.getState().view).toBeNull();
+    expect(logoutSpy).not.toHaveBeenCalled();
   });
 
   it("rejects connecting to an offline device and keeps the palette open", async () => {
@@ -743,7 +776,10 @@ describe("CommandPalette", () => {
       const base = mockNamespace({ name: "dev" });
       server.use(
         http.get("*/api/namespaces/:tenant", () =>
-          HttpResponse.json({ ...base, settings: { ...base.settings, legacy } }),
+          HttpResponse.json({
+            ...base,
+            settings: { ...base.settings, legacy },
+          }),
         ),
       );
     }
@@ -758,7 +794,12 @@ describe("CommandPalette", () => {
       {
         kind: "new",
         legacy: false,
-        shown: ["Containers", "Access Policies", "SSH Identities", "Claim a Device"],
+        shown: [
+          "Containers",
+          "Access Policies",
+          "SSH Identities",
+          "Claim a Device",
+        ],
         hidden: ["Public Keys"],
       },
     ])(

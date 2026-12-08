@@ -7,7 +7,7 @@ import {
   UserGroupIcon,
   CpuChipIcon,
 } from "@heroicons/react/24/outline";
-import { useAuthStore } from "@/stores/authStore";
+import { useSignOut } from "@/hooks/useSignOut";
 import EmptyState, {
   type EmptyStateFeature,
 } from "@/components/common/EmptyState";
@@ -39,13 +39,8 @@ const highlights: EmptyStateFeature[] = [
  * being signed in as the wrong account.
  */
 export default function AdminUnauthorized() {
-  const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    void navigate("/login");
-  };
+  const { signOut: handleLogout } = useSignOut();
 
   return (
     <EmptyState

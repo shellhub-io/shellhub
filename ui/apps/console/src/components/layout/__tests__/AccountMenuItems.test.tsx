@@ -8,8 +8,10 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import { useLocation } from "react-router-dom";
 import { useWorkspaceTabsStore } from "@/stores/workspaceTabsStore";
 import { useAuthStore } from "@/stores/authStore";
+import { useSignOutStore } from "@/stores/signOutStore";
 import { seedAuthStore } from "@/tests/seedAuthStore";
 import AccountMenuItems from "../AccountMenuItems";
+import SignOutHost from "../SignOutHost";
 
 function LocationProbe() {
   return <div data-testid="location">{useLocation().pathname}</div>;
@@ -25,6 +27,7 @@ function renderItems(
         onDone={vi.fn()}
         onHelpNeedsPlan={handlers.onHelpNeedsPlan}
       />
+      <SignOutHost />
       <LocationProbe />
     </>
   );
@@ -43,6 +46,8 @@ function renderItems(
 }
 
 beforeEach(() => {
+  seedAuthStore();
+  useSignOutStore.setState({ offer: null });
   server.use(http.get("*/api/namespaces", () => jsonWithTotal([])));
 });
 
@@ -129,8 +134,7 @@ describe("AccountMenuItems logout", () => {
   }
 
   function providerSession() {
-    seedAuthStore({});
-    useAuthStore.setState({ providerSignIn: true });
+    seedAuthStore({ providerSignIn: true });
     offerSignOut();
   }
 
@@ -186,6 +190,27 @@ describe("AccountMenuItems logout", () => {
     }
   });
 
+  it("signs straight out when the provider's sign-out is not a web URL", async () => {
+    const user = userEvent.setup();
+    seedAuthStore({ providerSignIn: true });
+    server.use(
+      http.get("*/api/auth/sign-out", () =>
+        HttpResponse.json({
+          provider: "Hostile",
+          url: "javascript:alert(1)//",
+        }),
+      ),
+    );
+    renderItems(null);
+
+    await user.click(screen.getByRole("button", { name: "Logout" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).toHaveTextContent("/login"),
+    );
+    expect(screen.queryByText("Sign out of ShellHub?")).not.toBeInTheDocument();
+  });
+
   it("cancels the sign-out when the dialog is dismissed", async () => {
     const user = userEvent.setup();
     providerSession();
@@ -205,8 +230,7 @@ describe("AccountMenuItems logout", () => {
 
   it("asks nothing of a session that came in by password", async () => {
     const user = userEvent.setup();
-    seedAuthStore({});
-    useAuthStore.setState({ providerSignIn: false });
+    seedAuthStore({ providerSignIn: false });
     offerSignOut();
     renderItems(null);
 

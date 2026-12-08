@@ -1,5 +1,4 @@
-import { useContext, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useContext } from "react";
 import {
   ArrowRightStartOnRectangleIcon,
   LifebuoyIcon,
@@ -9,11 +8,7 @@ import {
 import { cn } from "@shellhub/design-system/cn";
 import { Spinner } from "@shellhub/design-system/primitives";
 import { ChatwootContext, type ChatwootHandle } from "@/hooks/useChatwoot";
-import { useAuthStore } from "@/stores/authStore";
-import { providerSignOut } from "@/utils/providerSignOut";
-import type { GetProviderSignOutResponse } from "@/client";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
-import CheckboxField from "@/components/common/fields/CheckboxField";
+import { useSignOut } from "@/hooks/useSignOut";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
 
 const itemClass =
@@ -108,31 +103,9 @@ export default function AccountMenuItems({
   onDone: () => void;
   onHelpNeedsPlan?: () => void;
 }) {
-  const navigate = useNavigate();
   const workspace = useWorkspaceTabs();
   const support = useContext(ChatwootContext);
-  const logout = useAuthStore((s) => s.logout);
-  const [offer, setOffer] = useState<GetProviderSignOutResponse | null>(null);
-  const [alsoProvider, setAlsoProvider] = useState(false);
-
-  const finishSignOut = (upstream: string) => {
-    setOffer(null);
-    onDone();
-    logout();
-    if (upstream) window.location.assign(upstream);
-    else void navigate("/login");
-  };
-
-  const signOut = () => {
-    void providerSignOut(useAuthStore.getState().providerSignIn).then(
-      (found) => {
-        if (found) {
-          setAlsoProvider(false);
-          setOffer(found);
-        } else finishSignOut("");
-      },
-    );
-  };
+  const { signOut } = useSignOut();
 
   return (
     <>
@@ -171,7 +144,10 @@ export default function AccountMenuItems({
       <div className="p-1.5 border-t border-border">
         <button
           type="button"
-          onClick={signOut}
+          onClick={() => {
+            onDone();
+            signOut();
+          }}
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-left hover:bg-accent-red/5 transition-colors group"
         >
           <ArrowRightStartOnRectangleIcon className="w-4 h-4 text-text-muted group-hover:text-accent-red transition-colors" />
@@ -181,25 +157,6 @@ export default function AccountMenuItems({
         </button>
       </div>
 
-      <ConfirmDialog
-        open={offer !== null}
-        onClose={() => setOffer(null)}
-        onConfirm={() => finishSignOut(alsoProvider ? (offer?.url ?? "") : "")}
-        variant="primary"
-        icon={<ArrowRightStartOnRectangleIcon className="w-5 h-5" />}
-        title="Sign out of ShellHub?"
-        description={`You signed in through ${offer?.provider ?? "an identity provider"}.`}
-        confirmLabel="Sign out"
-      >
-        <CheckboxField
-          id="sign-out-provider"
-          checked={alsoProvider}
-          onChange={setAlsoProvider}
-          labelSize="sm"
-          label={`Also sign out of ${offer?.provider ?? "the identity provider"} in this browser`}
-          description="The next sign-in will ask for your credentials again. Useful on a shared computer."
-        />
-      </ConfirmDialog>
     </>
   );
 }
