@@ -11,6 +11,7 @@ import { Spinner } from "@shellhub/design-system/primitives";
 import { ChatwootContext, type ChatwootHandle } from "@/hooks/useChatwoot";
 import { useAuthStore } from "@/stores/authStore";
 import { providerSignOut } from "@/utils/providerSignOut";
+import type { GetProviderSignOutResponse } from "@/client";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import CheckboxField from "@/components/common/fields/CheckboxField";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
@@ -111,9 +112,7 @@ export default function AccountMenuItems({
   const workspace = useWorkspaceTabs();
   const support = useContext(ChatwootContext);
   const logout = useAuthStore((s) => s.logout);
-  const [offer, setOffer] = useState<{ provider: string; url: string } | null>(
-    null,
-  );
+  const [offer, setOffer] = useState<GetProviderSignOutResponse | null>(null);
   const [alsoProvider, setAlsoProvider] = useState(false);
 
   const finishSignOut = (upstream: string) => {
