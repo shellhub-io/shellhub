@@ -30,7 +30,10 @@ patch:
                 access to their account. It cannot be the same as the user's
                 primary email. Once defined, it cannot be updated to an empty
                 value. Changing it requires `current_password`, and `mfa_code`
-                when the account has MFA enabled. On Cloud the new address takes
+                when the account has MFA enabled. An account an identity
+                provider created has no password: it changes its recovery email
+                alone, with no `current_password`, within ten minutes of
+                signing in, and gets 403 after. On Cloud the new address takes
                 effect only after its owner opens the confirmation link mailed
                 to it; until then the account keeps the old one, and the
                 request still answers 200.
@@ -45,7 +48,9 @@ patch:
               description: |
                 The user's current password. It's required when changing the
                 password, the email or the recovery email, so an account that
-                signs in only through SSO cannot change them here. A wrong one
+                signs in only through SSO cannot change them here, except the
+                recovery email of an account an identity provider created,
+                which needs none within ten minutes of signing in. A wrong one
                 answers 403, and the third wrong one in a row starts a lockout
                 keyed on the account, separate from the sign-in one, during
                 which it is refused unchecked with 429.
