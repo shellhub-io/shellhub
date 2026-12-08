@@ -17,15 +17,7 @@ properties:
     description: Stable identifier, used to start a login against this provider.
     example: acme-okta
   type:
-    type: string
-    enum:
-      - oidc
-      - ldap
-      - github
-      - gitlab
-      - google
-      - microsoft
-    example: oidc
+    $ref: './auth-connector-type.yaml'
   name:
     type: string
     maxLength: 64

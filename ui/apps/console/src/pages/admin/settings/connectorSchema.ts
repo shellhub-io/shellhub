@@ -1,11 +1,11 @@
 import { z } from "zod";
-import type { AuthConnectorConfig } from "@/client";
+import type { AuthConnectorConfig, AuthConnectorType } from "@/client";
 
 /**
  * A connector type the API accepts, read from the generated client. A type the API adds fails to
  * compile here until the form gives it a label and says whether it redirects.
  */
-export type ConnectorType = AuthConnectorConfig["type"];
+export type ConnectorType = AuthConnectorType;
 
 const CONNECTOR_KINDS: Record<
   ConnectorType,
@@ -58,20 +58,11 @@ function splitList(value: string): string[] {
   return value.split(/[\s,]+/).filter(Boolean);
 }
 
-function onGitLabDotCom(baseURL: string): boolean {
-  if (!baseURL.trim()) return true;
-  try {
-    return new URL(baseURL).hostname.toLowerCase() === "gitlab.com";
-  } catch {
-    return false;
-  }
-}
-
-const OPEN_MICROSOFT_TENANTS = ["common", "organizations", "consumers"];
-
 /**
  * Validates the connector form. Every type needs an id and a name; the rest depends on the type,
- * so only the fields of the chosen one are required.
+ * so only the fields of the chosen one are required. Whether a configuration admits any account of
+ * a public provider, such as a gitlab.com provider without groups or Microsoft's common tenant, is
+ * the server's to decide: it refuses one with a reason the form shows.
  */
 export const connectorSchema = z
   .object({
@@ -170,17 +161,7 @@ export const connectorSchema = z
         "List at least one organization, or any GitHub account could sign in",
       );
     }
-    if (values.type === "gitlab" && onGitLabDotCom(values.baseURL)) {
-      restricted(
-        "groups",
-        "List at least one group, or any gitlab.com account could sign in",
-      );
-    }
-    if (
-      values.type === "microsoft" &&
-      (!values.tenant.trim() ||
-        OPEN_MICROSOFT_TENANTS.includes(values.tenant.trim().toLowerCase()))
-    ) {
+    if (values.type === "microsoft" && !values.tenant.trim()) {
       ctx.addIssue({
         code: "custom",
         path: ["tenant"],
