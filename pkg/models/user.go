@@ -183,12 +183,13 @@ type UserData struct {
 	RecoveryEmail string `json:"recovery_email" validate:"omitempty,email"`
 }
 
-// PendingMFASignIn is what a password check leaves for the second factor to finish the sign-in
-// with: the user, and the token version the password was checked against. Finishing it after that
-// version advanced must fail.
+// PendingMFASignIn is what a first factor leaves for the second to finish the sign-in with: the
+// user, the token version the first factor was checked against, and the method the sign-in counts
+// as, empty for a password check. Finishing it after that version advanced must fail.
 type PendingMFASignIn struct {
 	UserID       string
 	TokenVersion int
+	Method       UserAuthMethod
 }
 
 // UserMFA represents the attributes related to MFA for a user.

@@ -3,7 +3,9 @@ post:
   summary: Auth MFA
   description: |
     Authenticate a user who has MFA enabled. This endpoint should be called after the default authUser endpoint,
-    which generates an `X-MFA-Token` indicating that the user has already authenticated with a password.
+    which generates an `X-MFA-Token` indicating that the user has already authenticated with a password, or after
+    `/api/auth/redeem` hands one to a local account signing in through an identity provider; the session then
+    counts as that sign-in.
 
     The token logs in once only. An unknown, expired or already used token answers `401`, the same
     as a wrong code, and so does a code sent while another code for the same user is still being
