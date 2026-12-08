@@ -374,6 +374,129 @@ func TestService_EphemeralCleanup(t *testing.T) {
 	}
 }
 
+func TestDeviceCleanupsDeleteOnlyDevicesWhoseRecordingsAreGone(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2025, 1, 15, 12, 0, 0, 0, time.UTC)
+
+	devices := []models.Device{{UID: "device-1"}, {UID: "device-2"}, {UID: "device-3"}}
+	all := []string{"device-1", "device-2", "device-3"}
+
+	crons := map[string]struct {
+		list func(t *testing.T, storeMock *storemock.MockStore)
+		run  func(s *APIService) error
+	}{
+		"DeviceCleanup": {
+			list: func(t *testing.T, storeMock *storemock.MockStore) {
+				t.Helper()
+				queryOptionsMock := storemock.NewMockQueryOptions(t)
+				queryOptionsMock.On("Match", mock.Anything).Return(nil).Maybe()
+				queryOptionsMock.On("Sort", mock.Anything).Return(nil).Maybe()
+				queryOptionsMock.On("Paginate", mock.Anything).Return(nil).Maybe()
+				storeMock.On("Options").Return(queryOptionsMock).Maybe()
+				storeMock.
+					On("DeviceList", ctx, unboundedScope, store.DeviceAcceptableAsFalse, mock.MatchedBy(func(opts []store.QueryOption) bool { return len(opts) == 1 })).
+					Return([]models.Device{}, int64(len(devices)), nil).
+					Once()
+				storeMock.
+					On("DeviceList", ctx, unboundedScope, store.DeviceAcceptableAsFalse, mock.MatchedBy(func(opts []store.QueryOption) bool { return len(opts) == 3 })).
+					Return(devices, int64(len(devices)), nil).
+					Once()
+			},
+			run: func(s *APIService) error { return s.DeviceCleanup()(ctx) },
+		},
+		"EphemeralCleanup": {
+			list: func(_ *testing.T, storeMock *storemock.MockStore) {
+				storeMock.On("DeviceListExpiredEphemeral", ctx, unboundedScope).Return(devices, nil).Once()
+			},
+			run: func(s *APIService) error { return s.EphemeralCleanup()(ctx) },
+		},
+	}
+
+	cases := []struct {
+		description   string
+		requiredMocks func(storeMock *storemock.MockStore, pruner *mockSessionRecordingPruner)
+		expected      error
+	}{
+		{
+			description: "keeps a device whose recordings were not all purged",
+			requiredMocks: func(storeMock *storemock.MockStore, pruner *mockSessionRecordingPruner) {
+				storeMock.On("SessionUIDsByDevice", ctx, unboundedScope, all).
+					Return(map[string][]string{"device-1": {"session-1"}, "device-3": {"session-3", "session-4"}}, nil).
+					Once()
+				purge := pruner.On("DeleteRecordings", ctx, []string{"session-1", "session-3", "session-4"}).
+					Return([]string{"session-1", "session-4"}, nil).
+					Once()
+				storeMock.On("DeviceDeleteMany", ctx, unboundedScope, []string{"device-1", "device-2"}).
+					Return([]string{"device-1", "device-2"}, nil).
+					Once().
+					NotBefore(purge)
+			},
+			expected: nil,
+		},
+		{
+			description: "deletes devices that have no session without calling the pruner",
+			requiredMocks: func(storeMock *storemock.MockStore, _ *mockSessionRecordingPruner) {
+				storeMock.On("SessionUIDsByDevice", ctx, unboundedScope, all).
+					Return(map[string][]string{}, nil).
+					Once()
+				storeMock.On("DeviceDeleteMany", ctx, unboundedScope, all).
+					Return(all, nil).
+					Once()
+			},
+			expected: nil,
+		},
+		{
+			description: "deletes nothing when no device is clean",
+			requiredMocks: func(storeMock *storemock.MockStore, pruner *mockSessionRecordingPruner) {
+				storeMock.On("SessionUIDsByDevice", ctx, unboundedScope, all).
+					Return(map[string][]string{"device-1": {"session-1"}, "device-2": {"session-2"}, "device-3": {"session-3"}}, nil).
+					Once()
+				pruner.On("DeleteRecordings", ctx, []string{"session-1", "session-2", "session-3"}).
+					Return([]string{}, nil).
+					Once()
+			},
+			expected: nil,
+		},
+		{
+			description: "ends the run when the pruner fails",
+			requiredMocks: func(storeMock *storemock.MockStore, pruner *mockSessionRecordingPruner) {
+				storeMock.On("SessionUIDsByDevice", ctx, unboundedScope, all).
+					Return(map[string][]string{"device-1": {"session-1"}}, nil).
+					Once()
+				pruner.On("DeleteRecordings", ctx, []string{"session-1"}).
+					Return(nil, context.Canceled).
+					Once()
+			},
+			expected: context.Canceled,
+		},
+		{
+			description: "ends the run when the sessions cannot be listed",
+			requiredMocks: func(storeMock *storemock.MockStore, _ *mockSessionRecordingPruner) {
+				storeMock.On("SessionUIDsByDevice", ctx, unboundedScope, all).
+					Return(nil, errors.New("database error")).
+					Once()
+			},
+			expected: errors.New("database error"),
+		},
+	}
+
+	for name, cron := range crons {
+		for _, tc := range cases {
+			t.Run(name+"/"+tc.description, func(tt *testing.T) {
+				storeMock := storemock.NewMockStore(tt)
+				cron.list(tt, storeMock)
+
+				pruner := new(mockSessionRecordingPruner)
+				tt.Cleanup(func() { pruner.AssertExpectations(tt) })
+				tc.requiredMocks(storeMock, pruner)
+
+				s := NewService(storeMock, privateKey, publicKey, cache.NewNullCache(), WithClock(clock.NewFixed(now)), WithSessionRecordingPruner(pruner))
+				require.Equal(tt, tc.expected, cron.run(s))
+			})
+		}
+	}
+}
+
 func TestService_SessionCleanup(t *testing.T) {
 	now := time.Date(2026, 8, 11, 12, 0, 0, 0, time.UTC)
 	retention := 180 * 24 * time.Hour

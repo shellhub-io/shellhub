@@ -105,7 +105,7 @@ func (s *service) DeviceCleanup() worker.CronHandler {
 				uids[i] = device.UID
 			}
 
-			deleted, err := s.store.DeviceDeleteMany(ctx, sc, uids)
+			deleted, err := s.purgeRecordingsThenDeleteDevices(ctx, sc, uids)
 			if err != nil {
 				return err
 			}
@@ -128,8 +128,12 @@ func (s *service) DeviceCleanup() worker.CronHandler {
 }
 
 // EphemeralCleanup removes devices enrolled with an ephemeral provisioning key that have stayed offline
-// past their own per-device timeout. It runs on its own, more frequent schedule than the daily
-// removed-device cleanup.
+// past their own per-device timeout. With a recording pruner it deletes their session recordings
+// first, and a device whose recordings could not all be deleted stays for a later run. It runs on
+// its own, more frequent schedule than the daily removed-device cleanup. The handler passes its ctx
+// to every call and returns ctx's error when ctx ends, the [SessionRecordingPruner]'s error, or the
+// store error wrapping [store.ErrInternal] when listing devices or sessions, or deleting devices,
+// fails.
 func (s *service) EphemeralCleanup() worker.CronHandler {
 	return func(ctx context.Context) error {
 		log.Info("Starting cleanup for offline ephemeral devices")
@@ -154,7 +158,7 @@ func (s *service) EphemeralCleanup() worker.CronHandler {
 			uids[i] = device.UID
 		}
 
-		deleted, err := s.store.DeviceDeleteMany(ctx, sc, uids)
+		deleted, err := s.purgeRecordingsThenDeleteDevices(ctx, sc, uids)
 		if err != nil {
 			return err
 		}
