@@ -499,54 +499,38 @@ describe("Login", () => {
       }
     });
 
-    it("says to sign out of a provider ShellHub could not sign the browser out of", async () => {
+    it.each([
+      {
+        landing: "a provider ShellHub could not sign the browser out of",
+        query: "/?sso=switched&upstream=kept",
+        text: /sign out of your account at the identity provider/i,
+      },
+      {
+        landing: "an identity the provider sent without a confirmed email",
+        query: "/?sso_error=unverified_email",
+        text: /did not confirm your email address/i,
+      },
+      {
+        landing: "a sign-in started through a provider that is no longer set up",
+        query: "/?sso_error=unknown_provider",
+        text: /no longer set up/i,
+      },
+      {
+        landing: "an email that already belongs to an account signing in another way",
+        query: "/?sso_error=email_bound",
+        text: /already signs in another way/i,
+      },
+      {
+        landing: "a sign-in the provider sent back from another browser",
+        query: "/?sso_error=invalid_state",
+        text: /did not start in this browser/i,
+      },
+    ])("explains $landing", async ({ query, text }) => {
       setEdition("enterprise");
 
-      renderLogin("/?sso=switched&upstream=kept");
+      renderLogin(query);
 
-      expect(
-        await screen.findByText(/sign out of your account at the identity provider/i),
-      ).toBeInTheDocument();
-    });
-
-    it("explains an identity the provider sent without a confirmed email", async () => {
-      setEdition("enterprise");
-
-      renderLogin("/?sso_error=unverified_email");
-
-      expect(
-        await screen.findByText(/did not confirm your email address/i),
-      ).toBeInTheDocument();
-    });
-
-    it("explains a sign-in started through a provider that is no longer set up", async () => {
-      setEdition("enterprise");
-
-      renderLogin("/?sso_error=unknown_provider");
-
-      expect(
-        await screen.findByText(/no longer set up/i),
-      ).toBeInTheDocument();
-    });
-
-    it("explains an email that already belongs to an account signing in another way", async () => {
-      setEdition("enterprise");
-
-      renderLogin("/?sso_error=email_bound");
-
-      expect(
-        await screen.findByText(/already signs in another way/i),
-      ).toBeInTheDocument();
-    });
-
-    it("explains a sign-in the provider sent back from another browser", async () => {
-      setEdition("enterprise");
-
-      renderLogin("/?sso_error=invalid_state");
-
-      expect(
-        await screen.findByText(/did not start in this browser/i),
-      ).toBeInTheDocument();
+      expect(await screen.findByText(text)).toBeInTheDocument();
     });
   });
 
