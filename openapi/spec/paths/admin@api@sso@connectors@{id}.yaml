@@ -91,5 +91,7 @@ delete:
       description: Sign-in through identity providers is not available on this instance
     '404':
       description: No such provider
+    '409':
+      description: Another change to the sign-in methods is in progress; try again
     '500':
       $ref: '../components/responses/500.yaml'

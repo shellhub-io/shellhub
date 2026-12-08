@@ -27,6 +27,8 @@ put:
       $ref: '../components/responses/400.yaml'
     '401':
       $ref: '../components/responses/401.yaml'
+    '409':
+      description: Another change to the sign-in methods is in progress; try again
     '500':
       $ref: '../components/responses/500.yaml'
     '503':
