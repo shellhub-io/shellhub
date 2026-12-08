@@ -746,9 +746,9 @@ func TestUpdateUser_recoveryEmailOfAccountWithoutPassword(t *testing.T) {
 	now := time.Date(2026, time.December, 4, 12, 0, 0, 0, time.UTC)
 	passwordless := func(lastLogin time.Time) *models.User {
 		return &models.User{
-			ID:        "000000000000000000000000",
-			Origin:    models.UserOriginExternal,
-			UserData:  models.UserData{Name: "John Doe", Username: "", Email: "john.doe@test.com"},
+			ID:     "000000000000000000000000",
+			Origin: models.UserOriginExternal,
+			Name:   "John Doe", Username: "", Email: "john.doe@test.com",
 			LastLogin: lastLogin,
 		}
 	}
