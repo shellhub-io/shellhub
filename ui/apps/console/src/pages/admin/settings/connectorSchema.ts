@@ -4,8 +4,8 @@ import { isWebUrl } from "@/utils/webUrl";
 
 /**
  * A connector type the API accepts, read from the generated client. A type the API adds fails to
- * compile here until the form gives it a label, says whether it redirects and signs out, and says
- * how to check its fields and build its configuration.
+ * compile here until the form gives it a label, says whether it redirects and signs out, names the
+ * settings its form owns, and says how to check its fields and build its configuration.
  */
 export type ConnectorType = AuthConnectorType;
 
@@ -63,13 +63,36 @@ interface FieldChecks {
   listed: (path: "hostedDomains" | "orgs" | "groups", message: string) => void;
 }
 
+type Config = Record<string, unknown>;
+
 interface ConnectorKind {
   label: string;
   redirects: boolean;
   signsOut: boolean;
   check: (values: FormFields, checks: FieldChecks) => void;
-  toConfig: (values: FormFields) => Record<string, unknown>;
+  owns: readonly string[];
+  defaults?: Config;
+  toConfig: (values: FormFields, existing: Config) => Config;
 }
+
+const LDAP_SEARCH_FIELDS = [
+  "baseDN",
+  "username",
+  "idAttr",
+  "emailAttr",
+  "filter",
+  "nameAttr",
+] as const;
+
+const record = (value: unknown): Config =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Config)
+    : {};
+
+const without = (config: Config, keys: readonly string[]): Config =>
+  Object.fromEntries(
+    Object.entries(config).filter(([key]) => !keys.includes(key)),
+  );
 
 const clientCredentials = (values: FormFields) => ({
   clientID: values.clientID.trim(),
@@ -82,10 +105,11 @@ const CONNECTOR_KINDS: Record<ConnectorType, ConnectorKind> = {
     redirects: true,
     signsOut: true,
     check: (_, { url }) => url("issuer"),
+    owns: ["issuer", "clientID", "clientSecret"],
+    defaults: { scopes: ["openid", "profile", "email"] },
     toConfig: (values) => ({
       issuer: values.issuer.trim(),
       ...clientCredentials(values),
-      scopes: ["openid", "profile", "email"],
     }),
   },
   ldap: {
@@ -99,7 +123,8 @@ const CONNECTOR_KINDS: Record<ConnectorType, ConnectorKind> = {
       required("idAttr", "ID attribute is required");
       required("emailAttr", "Email attribute is required");
     },
-    toConfig: (values) =>
+    owns: ["host", "insecureNoSSL", "bindPW", "bindDN"],
+    toConfig: (values, existing) =>
       withOptional(
         {
           host: values.host.trim(),
@@ -107,6 +132,7 @@ const CONNECTOR_KINDS: Record<ConnectorType, ConnectorKind> = {
           ...(values.bindPW ? { bindPW: values.bindPW } : {}),
           userSearch: withOptional(
             {
+              ...without(record(existing.userSearch), LDAP_SEARCH_FIELDS),
               baseDN: values.baseDN.trim(),
               username: values.usernameAttr.trim(),
               idAttr: values.idAttr.trim(),
@@ -127,10 +153,21 @@ const CONNECTOR_KINDS: Record<ConnectorType, ConnectorKind> = {
         "orgs",
         "List at least one organization, or any GitHub account could sign in",
       ),
-    toConfig: (values) => ({
-      ...clientCredentials(values),
-      orgs: splitList(values.orgs).map((name) => ({ name })),
-    }),
+    owns: ["clientID", "clientSecret", "orgs"],
+    toConfig: (values, existing) => {
+      const stored = new Map(
+        list(existing, "orgs")
+          .map(record)
+          .map((org) => [org.name, org] as const),
+      );
+      return {
+        ...clientCredentials(values),
+        orgs: splitList(values.orgs).map((name) => ({
+          ...stored.get(name),
+          name,
+        })),
+      };
+    },
   },
   gitlab: {
     label: "GitLab",
@@ -139,6 +176,7 @@ const CONNECTOR_KINDS: Record<ConnectorType, ConnectorKind> = {
     check: (values, { url }) => {
       if (values.baseURL) url("baseURL");
     },
+    owns: ["clientID", "clientSecret", "groups", "baseURL"],
     toConfig: (values) => {
       const groups = splitList(values.groups);
       return withOptional(
@@ -159,6 +197,7 @@ const CONNECTOR_KINDS: Record<ConnectorType, ConnectorKind> = {
         "hostedDomains",
         "List at least one domain, or any Google account could sign in",
       ),
+    owns: ["clientID", "clientSecret", "hostedDomains"],
     toConfig: (values) => ({
       ...clientCredentials(values),
       hostedDomains: splitList(values.hostedDomains),
@@ -173,6 +212,7 @@ const CONNECTOR_KINDS: Record<ConnectorType, ConnectorKind> = {
         "tenant",
         "Set your directory's tenant, or any Microsoft account could sign in",
       ),
+    owns: ["clientID", "clientSecret", "tenant"],
     toConfig: (values) => ({
       ...clientCredentials(values),
       tenant: values.tenant.trim(),
@@ -290,10 +330,7 @@ export function buildConnectorDefaults(
   newType: ConnectorType = "oidc",
 ): ConnectorFormValues {
   const config = existing?.config ?? {};
-  const search =
-    typeof config.userSearch === "object" && config.userSearch !== null
-      ? (config.userSearch as Record<string, unknown>)
-      : {};
+  const search = record(config.userSearch);
   const type = existing?.type ?? newType;
 
   return {
@@ -306,13 +343,7 @@ export function buildConnectorDefaults(
     baseURL: text(config, "baseURL"),
     tenant: text(config, "tenant"),
     hostedDomains: joined(list(config, "hostedDomains")),
-    orgs: joined(
-      list(config, "orgs").map((org) =>
-        typeof org === "object" && org !== null
-          ? (org as Record<string, unknown>).name
-          : undefined,
-      ),
-    ),
+    orgs: joined(list(config, "orgs").map((org) => record(org).name)),
     groups: joined(list(config, "groups")),
     host: text(config, "host"),
     insecureNoSSL: config.insecureNoSSL === true,
@@ -329,10 +360,19 @@ export function buildConnectorDefaults(
 
 /**
  * Builds the type-specific configuration the provider expects from the form. ShellHub sets the
- * redirect URI itself, so the form never sends one.
+ * redirect URI itself, so the form never sends one. Editing starts from the stored configuration,
+ * existing, and replaces only the settings the form shows, so one set through the API, such as a
+ * GitHub organization's teams or an OIDC userIDKey, survives the edit.
  */
 export function buildConnectorConfig(
   values: ConnectorFormValues,
+  existing: Record<string, unknown> = {},
 ): Record<string, unknown> {
-  return CONNECTOR_KINDS[values.type].toConfig(values);
+  const kind = CONNECTOR_KINDS[values.type];
+
+  return {
+    ...kind.defaults,
+    ...without(existing, [...kind.owns, "redirectURI"]),
+    ...kind.toConfig(values, existing),
+  };
 }

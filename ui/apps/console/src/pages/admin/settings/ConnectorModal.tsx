@@ -76,7 +76,7 @@ export default function ConnectorModal({
       id: values.id,
       type: values.type,
       name: values.name.trim(),
-      config: buildConnectorConfig(values),
+      config: buildConnectorConfig(values, existing?.config ?? undefined),
     };
 
     try {
