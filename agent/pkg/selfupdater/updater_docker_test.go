@@ -136,7 +136,9 @@ func TestAllowInsecureServerForExistingHTTP(t *testing.T) {
 	}
 }
 
-func TestCompleteUpdateAllowsInsecureServerOnTheReplacement(t *testing.T) {
+func completeUpdateFrom(t *testing.T, parentEnv []string) containertypes.Config {
+	t.Helper()
+
 	const parentID = "parent"
 
 	t.Setenv("PARENT_CONTAINER", parentID)
@@ -155,7 +157,7 @@ func TestCompleteUpdateAllowsInsecureServerOnTheReplacement(t *testing.T) {
 				ContainerJSONBase: &containertypes.ContainerJSONBase{ID: parentID, Name: "/shellhub", HostConfig: &containertypes.HostConfig{}},
 				Config: &containertypes.Config{
 					Image: image,
-					Env:   []string{"SHELLHUB_SERVER_ADDRESS=http://192.0.2.10:8080"},
+					Env:   parentEnv,
 				},
 				NetworkSettings: &containertypes.NetworkSettings{Networks: map[string]*network.EndpointSettings{}},
 			})
@@ -179,5 +181,11 @@ func TestCompleteUpdateAllowsInsecureServerOnTheReplacement(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, (&dockerUpdater{api: api, containerID: func() (string, error) { return "replacement", nil }}).CompleteUpdate())
+
+	return created
+}
+
+func TestCompleteUpdateAllowsInsecureServerOnTheReplacement(t *testing.T) {
+	created := completeUpdateFrom(t, []string{"SHELLHUB_SERVER_ADDRESS=http://192.0.2.10:8080"})
 	assert.Contains(t, created.Env, "SHELLHUB_ALLOW_INSECURE_SERVER=true")
 }
