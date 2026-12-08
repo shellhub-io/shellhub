@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net"
+	"reflect"
 	"strings"
 	"time"
 
@@ -662,7 +663,7 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 
 		if req.Info != nil {
 			info := deviceInfoFromRequest(req.Info)
-			unchanged = unchanged && device.Info != nil && *device.Info == *info
+			unchanged = unchanged && device.Info != nil && reflect.DeepEqual(device.Info, info)
 			device.Info = info
 		}
 

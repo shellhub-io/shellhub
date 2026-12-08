@@ -10,11 +10,7 @@ func deviceInfoFromRequest(info *requests.DeviceInfo) *models.DeviceInfo {
 		return nil
 	}
 
-	return &models.DeviceInfo{
-		ID:         info.ID,
-		PrettyName: info.PrettyName,
-		Version:    info.Version,
-		Arch:       info.Arch,
-		Platform:   info.Platform,
-	}
+	converted := models.DeviceInfo(*info)
+
+	return &converted
 }
