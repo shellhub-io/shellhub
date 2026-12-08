@@ -60,7 +60,7 @@ export default function Login() {
   const queryToken = searchParams.get("token");
   const landing = readSsoLanding(searchParams);
   const [linking] = useState(() => landing.step === "link");
-  const [viaProvider] = useState(() => landing.viaProvider);
+  const [via] = useState(() => landing.via);
   const complete = landing.step === "complete";
 
   const { connectors } = useAuthConnectors(identityProviders);
@@ -70,7 +70,7 @@ export default function Login() {
     Info["authentication"] | null
   >(null);
 
-  const collection = useSsoCollection({ queryToken, complete, viaProvider });
+  const collection = useSsoCollection({ queryToken, complete, via });
   const saml = useSamlSignIn(landing.step === "start" && !signedIn);
 
   useEffect(() => {
@@ -95,10 +95,10 @@ export default function Login() {
   useEffect(() => {
     if (linking) {
       useAuthStore.getState().logout();
-      setPendingSsoLink(viaProvider ? "provider" : "saml");
+      setPendingSsoLink(via);
       void navigate({ search: "" }, { replace: true });
     }
-  }, [linking, viaProvider, navigate]);
+  }, [linking, via, navigate]);
 
   useEffect(() => {
     void getInfo()
@@ -144,7 +144,7 @@ export default function Login() {
 
       <LoginNotices
         notice={notice}
-        landing={{ ...landing, viaProvider }}
+        landing={{ ...landing, via }}
         linking={linking}
         localAllowed={authentication?.local !== false}
         restartRefused={saml.restartRefused}

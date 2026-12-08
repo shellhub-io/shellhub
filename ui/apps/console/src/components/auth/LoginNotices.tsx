@@ -52,7 +52,7 @@ export default function LoginNotices({
         <Callout variant="info">
           An account with your email already exists. Sign in to it with its
           password to link it to single sign-on.
-          {landing.viaProvider && (
+          {landing.via === "provider" && (
             <>
               {" "}
               <button

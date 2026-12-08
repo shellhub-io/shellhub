@@ -2,15 +2,18 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/authStore";
-import { clearPendingSsoLink } from "@/utils/navigation";
-import { redeemProviderSignIn, redeemSamlSignIn } from "@/client";
-import { getPendingProviderSignInOptions } from "@/client/@tanstack/react-query.gen";
+import { clearPendingSsoLink, type SsoLinkVia } from "@/utils/navigation";
+import {
+  getPendingProviderSignInOptions,
+  redeemProviderSignIn,
+  redeemSamlSignIn,
+} from "@/client";
 import { SSO_RESTART_KEY } from "@/hooks/useSamlSignIn";
 
 let ssoRedemption: Promise<string> | null = null;
 
-function collectSsoSignIn(viaProvider: boolean) {
-  const redeem = viaProvider ? redeemProviderSignIn : redeemSamlSignIn;
+function collectSsoSignIn(via: SsoLinkVia) {
+  const redeem = via === "provider" ? redeemProviderSignIn : redeemSamlSignIn;
   ssoRedemption ??= redeem({ throwOnError: true })
     .then(({ data }) => data.token)
     .finally(() => {
@@ -22,7 +25,7 @@ function collectSsoSignIn(viaProvider: boolean) {
 /**
  * The sign-in page's sign-in from a session the server handed it: a `?token=` in the URL, or a
  * finished single sign-on (complete) the server kept for this browser, collected once even when the
- * page mounts twice. One through an identity provider (viaProvider) first loads who it signs in as
+ * page mounts twice. One through an identity provider (via `provider`) first loads who it signs in as
  * into pending and waits for confirm, so the person can turn it down. On success it signs the
  * store in, marking a provider session as one, and goes to the dashboard; on failure it leaves the
  * reason in error.
@@ -30,16 +33,16 @@ function collectSsoSignIn(viaProvider: boolean) {
 export function useSsoCollection({
   queryToken,
   complete,
-  viaProvider,
+  via,
 }: {
   queryToken: string | null;
   complete: boolean;
-  viaProvider: boolean;
+  via: SsoLinkVia;
 }) {
   const navigate = useNavigate();
-  const confirmsProvider = complete && viaProvider;
+  const confirmsProvider = complete && via === "provider";
   const [collecting, setCollecting] = useState(
-    !!queryToken || (complete && !viaProvider),
+    !!queryToken || (complete && via !== "provider"),
   );
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +68,7 @@ export function useSsoCollection({
 
     if (complete) clearPendingSsoLink();
     const signedIn = complete
-      ? collectSsoSignIn(viaProvider).then(signInWith)
+      ? collectSsoSignIn(via).then(signInWith)
       : signInWith(queryToken ?? "");
 
     signedIn
@@ -84,7 +87,7 @@ export function useSsoCollection({
   }, [
     queryToken,
     complete,
-    viaProvider,
+    via,
     confirmsProvider,
     confirmed,
     navigate,
