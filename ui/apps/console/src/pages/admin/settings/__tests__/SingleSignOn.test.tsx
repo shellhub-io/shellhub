@@ -180,23 +180,38 @@ describe("SingleSignOn", () => {
     await waitFor(() => expect(deleted).toHaveBeenCalledOnce());
   });
 
-  it("shows the post-logout URIs to register under the public URL", async () => {
+  it.each(["OpenID Connect", "Microsoft"])(
+    "shows the post-logout URIs to register for %s under the public URL",
+    async (kind) => {
+      const user = userEvent.setup();
+      renderSection();
+
+      await user.click(
+        await screen.findByRole("button", { name: /add provider/i }),
+      );
+      await user.click(await screen.findByRole("menuitem", { name: kind }));
+
+      expect(
+        screen.getByText("https://shellhub.example.com/login?sso=signed_out"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("https://shellhub.example.com/login?sso=switched"),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("shows no post-logout URIs for a provider ShellHub cannot sign out of", async () => {
     const user = userEvent.setup();
     renderSection();
 
     await user.click(
       await screen.findByRole("button", { name: /add provider/i }),
     );
-    await user.click(
-      await screen.findByRole("menuitem", { name: "OpenID Connect" }),
-    );
+    await user.click(await screen.findByRole("menuitem", { name: "GitHub" }));
 
     expect(
-      screen.getByText("https://shellhub.example.com/login?sso=signed_out"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("https://shellhub.example.com/login?sso=switched"),
-    ).toBeInTheDocument();
+      screen.queryByText("https://shellhub.example.com/login?sso=signed_out"),
+    ).not.toBeInTheDocument();
   });
 
   it("says why removing the last way to sign in is refused", async () => {
