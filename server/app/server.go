@@ -473,6 +473,10 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 		return err
 	}
 
+	if !hostkeys.HasEd25519(hostKeys) {
+		log.Warn("the SSH server serves no Ed25519 host key; list one in SSH_HOST_KEY_FILE after a colon, or on Docker Compose run './bin/docker-compose up -d' with openssl installed, which creates it")
+	}
+
 	d := dialer.NewDialer(tunnels, service, s.heartbeater)
 	s.tunnels = d.Manager
 	d.Manager.PingInterval = time.Duration(env.TunnelPingInterval)

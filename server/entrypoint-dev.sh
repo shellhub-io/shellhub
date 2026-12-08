@@ -13,11 +13,6 @@ if [ ! -f /var/run/secrets/ssh_private_key ]; then
     openssl genpkey -algorithm RSA -out /var/run/secrets/ssh_private_key -pkeyopt rsa_keygen_bits:2048
 fi
 
-if [ ! -f /var/run/secrets/ssh_ed25519_key ]; then
-    echo "Generating SSH Ed25519 host key"
-    openssl genpkey -algorithm ED25519 -out /var/run/secrets/ssh_ed25519_key
-fi
-
 ln -sf /tmp/air/main /server
 
 rm -f go.work go.work.sum

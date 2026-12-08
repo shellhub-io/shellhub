@@ -61,6 +61,13 @@ func Load(paths []string) ([]gossh.Signer, error) {
 	return signers, nil
 }
 
+// HasEd25519 reports whether signers holds an Ed25519 key, and is false for an empty set.
+func HasEd25519(signers []gossh.Signer) bool {
+	return slices.ContainsFunc(signers, func(signer gossh.Signer) bool {
+		return signer.PublicKey().Type() == gossh.KeyAlgoED25519
+	})
+}
+
 // Pin returns a host key callback that accepts the public half of any of signers and refuses
 // every other key with ErrNotPinned.
 func Pin(signers []gossh.Signer) gossh.HostKeyCallback {

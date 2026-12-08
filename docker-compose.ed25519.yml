@@ -1,0 +1,10 @@
+services:
+  server:
+    environment:
+      - SSH_HOST_KEY_FILE=/run/secrets/ssh_private_key:/run/secrets/ssh_ed25519_key
+    secrets:
+      - ssh_ed25519_key
+
+secrets:
+  ssh_ed25519_key:
+    file: ./ssh_ed25519_key

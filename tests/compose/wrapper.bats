@@ -222,3 +222,105 @@ load helpers
     out=$(capture_with SHELLHUB_ENV=development)
     [[ "$out" == *"COMPOSE_FILE="* ]]
 }
+
+@test "ed25519 host key: a command that starts the stack generates a missing key" {
+    for command in up start create run; do
+        make_checkout
+        rm -f "$checkout/ssh_ed25519_key"
+        out=$(run_in_checkout "$command")
+        [ -f "$checkout/ssh_ed25519_key" ]
+        [[ "$out" == *"docker-compose.ed25519.yml"* ]]
+        [[ "$out" == *"Generated ssh_ed25519_key"* ]]
+    done
+}
+
+@test "ed25519 host key: the notice says when the server serves the new key" {
+    for command in up create; do
+        make_checkout
+        rm -f "$checkout/ssh_ed25519_key"
+        out=$(run_in_checkout "$command")
+        [[ "$out" == *"now also serves an Ed25519 host key"* ]]
+    done
+    for command in start run; do
+        make_checkout
+        rm -f "$checkout/ssh_ed25519_key"
+        out=$(run_in_checkout "$command")
+        [[ "$out" != *"now also serves"* ]]
+        [[ "$out" == *"./bin/docker-compose up -d"* ]]
+    done
+}
+
+@test "ed25519 host key: an existing key is kept and used" {
+    make_checkout
+    echo "existing key" > "$checkout/ssh_ed25519_key"
+    out=$(run_in_checkout up)
+    [ "$(cat "$checkout/ssh_ed25519_key")" = "existing key" ]
+    [[ "$out" == *"docker-compose.ed25519.yml"* ]]
+    [[ "$out" != *"Generated ssh_ed25519_key"* ]]
+}
+
+@test "ed25519 host key: a command that does not start the stack generates nothing" {
+    make_checkout
+    out=$(run_in_checkout ps)
+    [ ! -e "$checkout/ssh_ed25519_key" ]
+    [[ "$out" != *"docker-compose.ed25519.yml"* ]]
+}
+
+@test "ed25519 host key: a failed generation starts the stack with RSA and says how to fix it" {
+    make_checkout
+    export STUB_OPENSSL_FAILS=1
+    run run_in_checkout up
+    [ "$status" -eq 0 ]
+    [ ! -e "$checkout/ssh_ed25519_key" ]
+    [[ "$output" != *"docker-compose.ed25519.yml"* ]]
+    [[ "$output" != *"openssl: failed"* ]]
+    [[ "$output" == *"./bin/docker-compose up -d"* ]]
+}
+
+@test "ed25519 host key: global options before the command do not hide it" {
+    generates_the_key_for() {
+        make_checkout
+        rm -f "$checkout/ssh_ed25519_key"
+        out=$(run_in_checkout "$@")
+        [ -f "$checkout/ssh_ed25519_key" ]
+        [[ "$out" == *"docker-compose.ed25519.yml"* ]]
+    }
+    generates_the_key_for --profile billing up
+    generates_the_key_for -p shellhub up -d
+    generates_the_key_for --file docker-compose.yml start
+    generates_the_key_for --workdir . up
+}
+
+@test "ed25519 host key: without openssl the stack starts with RSA and says how to fix it" {
+    make_checkout
+    write_stubs
+    rm -f "$stub_dir/openssl"
+    tools="$BATS_TEST_TMPDIR/tools"
+    mkdir -p "$tools"
+    IFS=: read -ra dirs <<< "$PATH"
+    for dir in "${dirs[@]}"; do
+        for tool in "$dir"/*; do
+            name=${tool##*/}
+            if [ "$name" != openssl ] && [ -x "$tool" ] && [ ! -e "$tools/$name" ]; then
+                ln -s "$tool" "$tools/$name"
+            fi
+        done
+    done
+    PATH="$tools" run run_in_checkout up
+    [ "$status" -eq 0 ]
+    [ ! -e "$checkout/ssh_ed25519_key" ]
+    [[ "$output" != *"docker-compose.ed25519.yml"* ]]
+    [[ "$output" != *"ERROR"* ]]
+    [[ "$output" == *"openssl"* ]]
+    [[ "$output" == *"./bin/docker-compose up -d"* ]]
+}
+
+@test "ed25519 host key: a directory in the key's place is left alone and the stack starts" {
+    make_checkout
+    mkdir -p "$checkout/ssh_ed25519_key"
+    run run_in_checkout up
+    [ "$status" -eq 0 ]
+    [ -d "$checkout/ssh_ed25519_key" ]
+    [[ "$output" != *"Generated ssh_ed25519_key"* ]]
+    [[ "$output" != *"docker-compose.ed25519.yml"* ]]
+}

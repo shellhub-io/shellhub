@@ -73,7 +73,42 @@ COMPOSE_ENV_FILES="./.env,./versions.env"
 [ -f "$env_override" ] && COMPOSE_ENV_FILES="$COMPOSE_ENV_FILES,$env_override"
 export COMPOSE_ENV_FILES
 
+compose_command() {
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            -f|--file|-p|--project-name|--profile|--env-file|--project-directory|--workdir|--ansi|--progress|--parallel)
+                [ "$#" -ge 2 ] || return 0
+                shift 2
+                ;;
+            -*) shift ;;
+            *)
+                echo "$1"
+                return 0
+                ;;
+        esac
+    done
+}
+
+ed25519_host_key=ssh_ed25519_key
+subcommand=$(compose_command "$@")
+case "$subcommand" in
+    up|start|create|run)
+        if [ ! -e "$ed25519_host_key" ]; then
+            if ./bin/keygen genpkey -algorithm ED25519 -out "$ed25519_host_key" >/dev/null 2>&1; then
+                case "$subcommand" in
+                    up|create) echo "🔑 Generated $ed25519_host_key; the SSH server now also serves an Ed25519 host key." >&2 ;;
+                    *) echo "🔑 Generated $ed25519_host_key; run './bin/docker-compose up -d' to serve it as the SSH server's Ed25519 host key." >&2 ;;
+                esac
+            else
+                rm -f "$ed25519_host_key"
+                echo "⚠️ WARNING: could not generate $ed25519_host_key, so the SSH server starts with its RSA host key only. Make sure openssl is installed and supports Ed25519, then run './bin/docker-compose up -d' again to add the key." >&2
+            fi
+        fi
+        ;;
+esac
+
 COMPOSE_FILE="docker-compose.yml"
+[ -f "$ed25519_host_key" ] && COMPOSE_FILE="${COMPOSE_FILE}:docker-compose.ed25519.yml"
 [ "$SHELLHUB_AUTO_SSL" = "true" ] && COMPOSE_FILE="${COMPOSE_FILE}:docker-compose.autossl.yml"
 [ "$SHELLHUB_ENV" = "development" ] && COMPOSE_FILE="${COMPOSE_FILE}:docker-compose.dev.yml:docker-compose.agent.yml"
 [ "$SHELLHUB_EDITION" != "community" ] && [ "$SHELLHUB_ENV" != "development" ] && COMPOSE_FILE="${COMPOSE_FILE}:docker-compose.enterprise.yml"
