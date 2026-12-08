@@ -126,7 +126,9 @@ func WithFirewallEvaluator(fe FirewallEvaluator) Option {
 	}
 }
 
-// WithSessionRecordingPruner attaches the pruner that enforces recording retention.
+// WithSessionRecordingPruner attaches the pruner that removes session recordings before retention
+// removes their rows, and after a namespace delete removes them. Without it those deletes leave the
+// recordings in storage.
 func WithSessionRecordingPruner(rp SessionRecordingPruner) Option {
 	return func(service *APIService) {
 		service.recordingPruner = rp
