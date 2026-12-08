@@ -39,8 +39,7 @@ const (
 	// UserOriginSAML indicates that the user was created using a SAML method.
 	//
 	// NOTE: the stored value is lowercase, matching the user_origin enum; callers writing this
-	// to the database must lowercase it. New origins avoid the discrepancy by being declared
-	// exactly as the enum spells them.
+	// to the database must lowercase it.
 	UserOriginSAML UserOrigin = "SAML"
 
 	// UserOriginExternal indicates that the user was provisioned on first login through an
