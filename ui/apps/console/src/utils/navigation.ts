@@ -70,6 +70,53 @@ export function clearPendingSsoLink(): void {
 }
 
 /**
+ * Where the page the next sign-in returns to is kept across a round trip through an identity
+ * provider, which sends the browser back to the sign-in page with no redirect of its own: a
+ * sign-out through the provider, and a sign-in through one.
+ */
+export const SIGN_IN_RETURN_KEY = "shellhub:sign-in-return";
+
+/**
+ * Remembers path as where the next sign-in lands after a round trip through a provider.
+ */
+export function setSignInReturn(path: string): void {
+  sessionStorage.setItem(SIGN_IN_RETURN_KEY, path);
+}
+
+/**
+ * Forgets the path setSignInReturn kept, for a sign-in that should not land on it.
+ */
+export function clearSignInReturn(): void {
+  sessionStorage.removeItem(SIGN_IN_RETURN_KEY);
+}
+
+/**
+ * Takes the path setSignInReturn kept, forgetting it, or null when none is kept.
+ */
+export function consumeSignInReturn(): string | null {
+  const path = sessionStorage.getItem(SIGN_IN_RETURN_KEY);
+  sessionStorage.removeItem(SIGN_IN_RETURN_KEY);
+  return path;
+}
+
+/**
+ * The MFA step of a sign-in, sending it on to redirect when that is a page of its own rather than
+ * the dashboard.
+ */
+export function mfaLoginPath(redirect?: string | null): string {
+  return redirect && redirect !== "/dashboard"
+    ? `/mfa-login?redirect=${encodeURIComponent(redirect)}`
+    : "/mfa-login";
+}
+
+/**
+ * The sign-in page, sending the sign-in on to returnTo when given one.
+ */
+export function signInPath(returnTo?: string | null): string {
+  return returnTo ? `/login?redirect=${encodeURIComponent(returnTo)}` : "/login";
+}
+
+/**
  * Reads the redirect query parameter, returning it only if it is a path within this app.
  * Anything else — an absolute URL, a protocol-relative //host, or a backslash the browser may
  * normalize into one — falls back, because a redirect a caller controls is an open redirect.

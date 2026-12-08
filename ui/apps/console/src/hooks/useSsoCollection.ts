@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/authStore";
-import { clearPendingSsoLink, type SsoLinkVia } from "@/utils/navigation";
+import {
+  clearPendingSsoLink,
+  consumeSignInReturn,
+  mfaLoginPath,
+  resolvePostLoginRedirect,
+  type SsoLinkVia,
+} from "@/utils/navigation";
 import {
   getPendingProviderSignInOptions,
   redeemProviderSignIn,
@@ -34,9 +40,12 @@ function collectSsoSignIn(via: SsoLinkVia): Promise<Collected> {
  * finished single sign-on (complete) the server kept for this browser, collected once even when the
  * page mounts twice. One through an identity provider (via `provider`) first loads who it signs in as
  * into pending and waits for confirm, so the person can turn it down. On success it signs the
- * store in, marking a provider session as one, and goes to the dashboard. A local account with MFA
- * on owes its code after the provider: the store keeps the MFA token, marked as a provider sign-in,
- * and the page goes to the code step. On failure it leaves the reason in error.
+ * store in, marking a provider session as one, and lands as landingAfterSignIn decides: a pending
+ * SSO link first, then, for a provider sign-in, the page the sign-in page kept before the round
+ * trip, then a pending device code, then the dashboard. A local account with MFA on owes its code
+ * after the provider: the store keeps the MFA token, marked as a provider sign-in, and the page
+ * goes to the code step, carrying the kept page as its redirect. On failure it leaves the reason
+ * in error.
  */
 export function useSsoCollection({
   queryToken,
@@ -86,13 +95,20 @@ export function useSsoCollection({
           useAuthStore
             .getState()
             .awaitMfaThroughProvider(session.mfaToken, pendingEmail);
-          void navigate("/mfa-login", { replace: true });
+          const returnTo = confirmsProvider ? consumeSignInReturn() : null;
+          void navigate(mfaLoginPath(returnTo), { replace: true });
           return;
         }
 
         await signInWith(session.token);
         sessionStorage.removeItem(SSO_RESTART_KEY);
-        void navigate("/dashboard", { replace: true });
+        const returnTo = confirmsProvider ? consumeSignInReturn() : null;
+        void navigate(
+          resolvePostLoginRedirect(
+            new URLSearchParams({ redirect: returnTo ?? "" }),
+          ),
+          { replace: true },
+        );
       })
       .catch(() => {
         setCollecting(false);

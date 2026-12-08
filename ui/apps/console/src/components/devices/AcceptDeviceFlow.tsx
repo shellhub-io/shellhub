@@ -14,6 +14,7 @@ import { Button, Dropdown, Spinner } from "@shellhub/design-system/primitives";
 import StatusMessage from "@/components/common/StatusMessage";
 import type { Namespace, ResolveDeviceLoginCodeResponse } from "@/client";
 import { useAuthStore } from "@/stores/authStore";
+import { useSignOut } from "@/hooks/useSignOut";
 import {
   clearPendingDeviceCode,
   setPendingDeviceCode,
@@ -94,7 +95,6 @@ export default function AcceptDeviceFlow({
   const navigate = useNavigate();
   const authTenant = useAuthStore((s) => s.tenant);
   const signedIn = useAuthStore((s) => !!s.token);
-  const logout = useAuthStore((s) => s.logout);
 
   const [code, setCode] = useState(initialCode);
   const {
@@ -271,12 +271,7 @@ export default function AcceptDeviceFlow({
   const align = inDialog ? "center" : "start";
   const buttonSize = inDialog ? "md" : "lg";
 
-  const switchAccount = () => {
-    logout();
-    void navigate(
-      `/login?redirect=${encodeURIComponent(`/accept-device?code=${code}`)}`,
-    );
-  };
+  const { signOut: switchAccount } = useSignOut(`/accept-device?code=${code}`);
 
   const viewPairedDevice = (uid: string, tenantId: string) =>
     void switchNamespace.mutateAsync({

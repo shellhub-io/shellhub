@@ -5,7 +5,13 @@ import {
   GithubIcon,
   GoogleIcon,
 } from "@shellhub/design-system/primitives";
+import { useSearchParams } from "react-router-dom";
 import type { AuthConnector } from "@/client";
+import {
+  getSafeRedirect,
+  clearSignInReturn,
+  setSignInReturn,
+} from "@/utils/navigation";
 
 const connectorIcons: Record<string, ReactNode> = {
   google: <GoogleIcon className="w-4 h-4" />,
@@ -20,12 +26,16 @@ interface AuthConnectorButtonsProps {
 /**
  * One button per identity provider the server brokers, shared by the sign-in and sign-up pages.
  * A click navigates the whole page to the provider rather than fetching, because the browser has
- * to follow the provider's redirects.
+ * to follow the provider's redirects, and keeps the page's `redirect` for the sign-in it brings
+ * back, which arrives without one.
  */
 export default function AuthConnectorButtons({
   connectors,
   variant = "secondary",
 }: AuthConnectorButtonsProps) {
+  const [searchParams] = useSearchParams();
+  const returnTo = getSafeRedirect(searchParams, "");
+
   return (
     <>
       {connectors.map((connector) => (
@@ -40,6 +50,8 @@ export default function AuthConnectorButtons({
           }
           data-testid={`sso-connector-${connector.id}`}
           onClick={() => {
+            if (returnTo) setSignInReturn(returnTo);
+            else clearSignInReturn();
             window.location.assign(
               `/api/auth/sso/${encodeURIComponent(connector.id)}`,
             );

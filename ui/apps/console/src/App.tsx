@@ -14,6 +14,7 @@ const MfaResetComplete = lazy(() => import("./pages/MfaResetComplete"));
 import AuthLayout from "./components/layout/AuthLayout";
 import ConnectivityGuard from "./components/common/ConnectivityGuard";
 import ProtectedRoute from "./components/common/ProtectedRoute";
+import SignOutHost from "./components/layout/SignOutHost";
 import NamespaceGuard from "./components/common/NamespaceGuard";
 import FirstRunGate from "./components/firstRun/FirstRunGate";
 import OnboardingSurveyGate from "./components/firstRun/OnboardingSurveyGate";
@@ -120,7 +121,8 @@ const AdminTelemetry = lazy(() => import("./pages/admin/settings/Telemetry"));
  * Every route of the console. The nesting is the order of the checks, read outside in: connectivity,
  * then setup, then authentication, then a namespace, then the layout. A page added inside a
  * guard inherits it, which is why a new route belongs in the group that matches what it needs
- * rather than at the top.
+ * rather than at the top. The sign-out dialog sits beside them, for a sign-out started from any
+ * page, signed-in or not.
  */
 export default function App() {
   return (
@@ -355,6 +357,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <SignOutHost />
     </Suspense>
   );
 }

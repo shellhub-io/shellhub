@@ -7,6 +7,7 @@ import { server } from "@/tests/msw";
 import { useAuthStore } from "@/stores/authStore";
 import {
   PENDING_DEVICE_CODE_KEY,
+  SIGN_IN_RETURN_KEY,
   clearPendingSsoLink,
   hasPendingDeviceCode,
   setPendingDeviceCode,
@@ -455,6 +456,42 @@ describe("Login", () => {
       }
     });
 
+    it("keeps the page to return to for the sign-in the provider brings back", async () => {
+      const originalLocation = window.location;
+      Object.defineProperty(window, "location", {
+        writable: true,
+        value: { ...originalLocation, assign: vi.fn() },
+      });
+
+      try {
+        setEdition("enterprise");
+        sessionStorage.removeItem(SIGN_IN_RETURN_KEY);
+        setConnectors([{ id: "acme", type: "oidc", name: "Acme Okta" }]);
+
+        renderLogin(
+          `/login?redirect=${encodeURIComponent("/accept-device?code=ABC")}`,
+        );
+
+        await userEvent.click(
+          await screen.findByRole("button", {
+            name: /Continue with Acme Okta/i,
+          }),
+        );
+
+        expect(sessionStorage.getItem(SIGN_IN_RETURN_KEY)).toBe(
+          "/accept-device?code=ABC",
+        );
+        expect(window.location.assign).toHaveBeenCalledWith(
+          "/api/auth/sso/acme",
+        );
+      } finally {
+        Object.defineProperty(window, "location", {
+          writable: true,
+          value: originalLocation,
+        });
+      }
+    });
+
     it("keeps the local form usable when the provider list cannot be read", async () => {
       setEdition("enterprise");
       server.use(
@@ -497,6 +534,56 @@ describe("Login", () => {
           value: originalLocation,
         });
       }
+    });
+
+    it("takes back the page a switch of accounts started from after the provider's sign-out", async () => {
+      setEdition("enterprise");
+      sessionStorage.setItem(SIGN_IN_RETURN_KEY, "/accept-device?code=ABC");
+
+      renderLogin("/login?sso=signed_out");
+
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenCalledWith(
+          {
+            search: `?sso=signed_out&redirect=${encodeURIComponent("/accept-device?code=ABC")}`,
+          },
+          { replace: true },
+        ),
+      );
+      expect(sessionStorage.getItem(SIGN_IN_RETURN_KEY)).toBeNull();
+    });
+
+    it("takes back the page kept before a provider sign-in that failed", async () => {
+      setEdition("enterprise");
+      sessionStorage.setItem(SIGN_IN_RETURN_KEY, "/accept-invite?invite=abc");
+
+      renderLogin("/login?sso_error=unavailable");
+
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenCalledWith(
+          {
+            search: `?sso_error=unavailable&redirect=${encodeURIComponent("/accept-invite?invite=abc")}`,
+          },
+          { replace: true },
+        ),
+      );
+    });
+
+    it("takes back the page kept before switching to another account", async () => {
+      setEdition("enterprise");
+      sessionStorage.setItem(SIGN_IN_RETURN_KEY, "/accept-invite?invite=abc");
+
+      renderLogin("/login?sso=switched&upstream=kept");
+
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenCalledWith(
+          {
+            search: `?sso=switched&upstream=kept&redirect=${encodeURIComponent("/accept-invite?invite=abc")}`,
+          },
+          { replace: true },
+        ),
+      );
+      expect(sessionStorage.getItem(SIGN_IN_RETURN_KEY)).toBeNull();
     });
 
     it.each([
@@ -680,6 +767,25 @@ describe("Login", () => {
         expect(useAuthStore.getState().token).toBe(VALID_JWT);
       });
 
+      it("lands a SAML sign-in on the dashboard, ignoring a page a provider sign-in kept", async () => {
+        sessionStorage.setItem(SIGN_IN_RETURN_KEY, "/accept-device?code=ABC");
+        server.use(
+          http.post("*/api/user/saml/token", () =>
+            HttpResponse.json(mockUserAuth({ token: VALID_JWT })),
+          ),
+          http.get("*/api/auth/user", () =>
+            HttpResponse.json(mockUserAuth({ token: VALID_JWT })),
+          ),
+        );
+        renderLogin("/login?sso=complete");
+
+        await waitFor(() =>
+          expect(mockNavigate).toHaveBeenCalledWith("/dashboard", {
+            replace: true,
+          }),
+        );
+      });
+
       it("shows who a provider sign-in is for and collects it once confirmed", async () => {
         const redeemed = vi.fn();
         server.use(
@@ -717,6 +823,37 @@ describe("Login", () => {
         );
         expect(redeemed).toHaveBeenCalledOnce();
         expect(useAuthStore.getState().token).toBe(VALID_JWT);
+      });
+
+      it("lands a provider sign-in on the page the sign-in page kept", async () => {
+        sessionStorage.setItem(SIGN_IN_RETURN_KEY, "/accept-device?code=ABC");
+        server.use(
+          http.get("*/api/auth/pending", () =>
+            HttpResponse.json({
+              name: "Alice Martins",
+              email: "alice@acme.test",
+              provider: "Acme Corp",
+            }),
+          ),
+          http.post("*/api/auth/redeem", () =>
+            HttpResponse.json(mockUserAuth({ token: VALID_JWT })),
+          ),
+          http.get("*/api/auth/user", () =>
+            HttpResponse.json(mockUserAuth({ token: VALID_JWT })),
+          ),
+        );
+        renderLogin("/login?sso=complete&via=provider");
+
+        await userEvent.click(
+          await screen.findByRole("button", { name: "Continue" }),
+        );
+
+        await waitFor(() =>
+          expect(mockNavigate).toHaveBeenCalledWith("/accept-device?code=ABC", {
+            replace: true,
+          }),
+        );
+        expect(sessionStorage.getItem(SIGN_IN_RETURN_KEY)).toBeNull();
       });
 
       it("asks a local account with MFA for its code after the provider", async () => {
