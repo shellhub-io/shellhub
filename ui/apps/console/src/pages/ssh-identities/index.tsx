@@ -17,12 +17,10 @@ import {
 } from "@heroicons/react/24/outline";
 import {
   Button,
-  Callout,
   Dropdown,
   IconButton,
 } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import { apiErrorMessage } from "@/api/errors";
 import {
   useDeleteSSHIdentity,
   useSSHIdentities,
@@ -50,6 +48,7 @@ import {
   type IdentityStatusTone,
 } from "@/utils/sshIdentity";
 import { useNavSectionTitle } from "@/components/layout/navSections";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import IdentityModal from "./IdentityModal";
 import ObjectName from "@/components/common/ObjectName";
 
@@ -347,11 +346,7 @@ export default function SSHIdentities() {
             </div>
           )}
 
-          {error && (
-            <Callout variant="error" className="mb-4">
-              {apiErrorMessage(error)}
-            </Callout>
-          )}
+          <ApiErrorCallout error={error} />
 
           <DataTable
             columns={columns}
