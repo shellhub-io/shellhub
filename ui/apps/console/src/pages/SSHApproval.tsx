@@ -28,6 +28,7 @@ import { webTerminalReauth, getSamlReauthUrl } from "@/client";
 import { useOtpInput } from "@/hooks/useOtpInput";
 import { useSSHApproval, ApprovalDetails } from "@/hooks/useSSHApproval";
 import { useAuthStore } from "@/stores/authStore";
+import { profileManagedBy } from "@/pages/account/managedBy";
 import {
   useNamespaces,
   useSwitchNamespace,
@@ -413,7 +414,7 @@ function ReauthFactor({
   const mfaEnabled = useAuthStore((s) => s.mfaEnabled);
   const origin = useAuthStore((s) => s.origin);
   const isSso = origin === "saml";
-  const needsMfa = origin === "external" && !mfaEnabled;
+  const needsMfa = profileManagedBy(origin) === "provider" && !mfaEnabled;
   const otp = useOtpInput(6);
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);

@@ -6,13 +6,15 @@ import { MFA_CODE_REQUIRED_MESSAGE } from "./mfaCode";
 /**
  * The profile as it stands. The schema is built around it so a field can be validated only when
  * it has actually changed. mfaEnabled says whether a change that needs the current password also
- * takes an MFA code.
+ * takes an MFA code; passwordless marks an account an identity provider created, which has no
+ * password and proves itself by a recent sign-in instead.
  */
 export interface CurrentProfileValues {
   name: string;
   email: string;
   recoveryEmail: string;
   mfaEnabled?: boolean;
+  passwordless?: boolean;
 }
 
 const editProfileFields = z.object({
@@ -89,8 +91,8 @@ export function needsCurrentPassword(
  * The recovery email is checked whenever it is set, since it must differ from the email, and a
  * stored one cannot be cleared. A field counts as changed when its input differs from the stored
  * value at all, padding included. Changing either email to a valid address requires the current
- * password, and on an account with MFA enabled a code from the authenticator app or a recovery
- * code.
+ * password, unless the account is passwordless, and on an account with MFA enabled a code from
+ * the authenticator app or a recovery code.
  */
 export function editProfileSchema(current: CurrentProfileValues) {
   return editProfileFields.superRefine((values, ctx) => {
@@ -112,7 +114,7 @@ export function editProfileSchema(current: CurrentProfileValues) {
     }
 
     const passwordNeeded = needsCurrentPassword(values, current);
-    if (passwordNeeded && !values.currentPassword) {
+    if (passwordNeeded && !current.passwordless && !values.currentPassword) {
       ctx.addIssue({
         code: "custom",
         path: ["currentPassword"],

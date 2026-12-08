@@ -11,6 +11,7 @@ import { useHandOverSignOut } from "@/hooks/useHandOverSignOut";
 import { useOtpInput } from "@/hooks/useOtpInput";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { useAuthStore } from "@/stores/authStore";
+import { profileManagedBy } from "@/pages/account/managedBy";
 import {
   mfaResetCodesRejectedMessage,
   mfaResetRequestError,
@@ -50,6 +51,8 @@ export default function MfaDisableDialog({
   const otpMainEmail = useOtpInput(5, true);
   const otpRecoveryEmail = useOtpInput(5, true);
   const { user, username } = useAuthStore();
+  const passwordless =
+    useAuthStore((s) => profileManagedBy(s.origin)) === "provider";
   const handOverSignOut = useHandOverSignOut();
 
   useResetOnOpen(open, () => {
@@ -148,7 +151,11 @@ export default function MfaDisableDialog({
         icon={<ExclamationTriangleIcon />}
         iconColor="red"
         title="Disable MFA"
-        description="Your account goes back to signing in with a password alone."
+        description={
+          passwordless
+            ? "ShellHub will have no code to confirm it is you when it asks you to re-authenticate, such as to approve an SSH connection, until you turn MFA on again."
+            : "Your account goes back to signing in with a password alone."
+        }
         titleId={dialogTitleId}
         descriptionId={dialogDescriptionId}
         onClose={onClose}

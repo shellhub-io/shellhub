@@ -1,5 +1,6 @@
 import { useState, useId } from "react";
 import { useAuthStore } from "@/stores/authStore";
+import { profileManagedBy } from "@/pages/account/managedBy";
 import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import BaseDialog from "@/components/common/BaseDialog";
@@ -43,7 +44,9 @@ function DeleteAccountDialog({
   const deleteUser = useAuthStore((s) => s.deleteUser);
   const userId = useAuthStore((s) => s.userId);
   const mfaEnabled = useAuthStore((s) => s.mfaEnabled);
-  const isSsoUser = useAuthStore((s) => s.origin === "saml");
+  const managedElsewhere = useAuthStore(
+    (s) => profileManagedBy(s.origin) !== undefined,
+  );
   const { namespaces } = useNamespaces();
   const [factor, setFactor] = useState("");
   const [error, setError] = useState("");
@@ -73,7 +76,7 @@ function DeleteAccountDialog({
           : "Your account is deleted. This can't be undone."
       }
       confirmLabel="Delete account"
-      confirmDisabled={isNamespaceOwner || isSsoUser || factor === ""}
+      confirmDisabled={isNamespaceOwner || managedElsewhere || factor === ""}
       errorMessage={error}
     >
       {isNamespaceOwner ? (
@@ -81,11 +84,11 @@ function DeleteAccountDialog({
           Please delete all your owned namespaces before attempting to delete
           your account.
         </Callout>
-      ) : isSsoUser ? (
+      ) : managedElsewhere ? (
         <p className="text-sm text-text-muted">
-          Your account signs in through your identity provider, so it has no
-          password to confirm the deletion with. Ask an administrator to delete
-          it.
+          Your account signs in through your identity provider, so ShellHub
+          cannot confirm the deletion with a password. Ask an administrator to
+          delete it.
         </p>
       ) : mfaEnabled ? (
         <InputField
