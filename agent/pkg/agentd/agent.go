@@ -75,6 +75,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/connectivity"
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/pkg/proxy"
 	"github.com/shellhub-io/shellhub/pkg/tunnelproto"
 	"github.com/shellhub-io/shellhub/pkg/validator"
 	log "github.com/sirupsen/logrus"
@@ -494,6 +495,11 @@ func (a *Agent) Setup() error {
 		return errors.Wrap(err, "failed to create the HTTP client")
 	}
 
+	log.WithFields(log.Fields{
+		"server_address": a.config.ServerAddress,
+		"proxy":          proxy.Redact(a.cli.Proxy()),
+	}).Info("Connecting to the server")
+
 	if err := a.generateDeviceIdentity(); err != nil {
 		return errors.Wrap(err, "failed to generate device identity")
 	}
@@ -673,12 +679,15 @@ func (a *Agent) loadDeviceInfo() error {
 		return err
 	}
 
+	proxied := a.cli.Proxy() != nil
+
 	a.Info = &models.DeviceInfo{
 		ID:         info.ID,
 		PrettyName: info.Name,
 		Version:    a.config.Version,
 		Platform:   a.config.Platform,
 		Arch:       runtime.GOARCH,
+		Proxied:    &proxied,
 	}
 
 	return nil

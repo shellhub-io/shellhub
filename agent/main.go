@@ -22,6 +22,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	"github.com/shellhub-io/shellhub/pkg/loglevel"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/pkg/proxy"
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 )
@@ -211,6 +212,10 @@ func main() {
 			if err := agentd.ValidateServerAddress(cfg.ServerAddress, agentd.InsecureServerAllowed()); err != nil {
 				log.WithError(err).WithField("server_address", cfg.ServerAddress).
 					Fatal("Failed to create ShellHub Agent Connector")
+			}
+
+			if _, err := proxy.FromEnvironment(); err != nil {
+				log.WithError(err).Fatal("Failed to create ShellHub Agent Connector")
 			}
 
 			logger := log.WithFields(
