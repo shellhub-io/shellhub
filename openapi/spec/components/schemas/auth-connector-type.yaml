@@ -1,0 +1,10 @@
+type: string
+description: The upstream protocol or vendor an identity provider speaks.
+enum:
+  - oidc
+  - ldap
+  - github
+  - gitlab
+  - google
+  - microsoft
+example: oidc

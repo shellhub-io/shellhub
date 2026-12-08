@@ -10,16 +10,7 @@ properties:
     description: Stable identifier, used to start a login against this provider.
     example: acme-okta
   type:
-    type: string
-    description: The upstream protocol or vendor this provider speaks.
-    enum:
-      - oidc
-      - ldap
-      - github
-      - gitlab
-      - google
-      - microsoft
-    example: oidc
+    $ref: './auth-connector-type.yaml'
   name:
     type: string
     description: Display name, shown on the login button.

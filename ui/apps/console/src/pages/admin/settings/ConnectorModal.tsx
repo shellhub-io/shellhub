@@ -195,7 +195,7 @@ export default function ConnectorModal({
           id="connector-groups"
           label="Allowed groups"
           placeholder="acme"
-          hint="Groups whose members may sign in, separated by commas. Required on gitlab.com, where any account could sign in otherwise."
+          hint="Groups whose members may sign in, separated by commas. Required on gitlab.com, where any account could sign in otherwise; ShellHub refuses one without them."
         />
       )}
 
