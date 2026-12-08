@@ -5,6 +5,8 @@ load install.helpers
 setup() {
     setup_install_env
 
+    unset HTTPS_PROXY https_proxy HTTP_PROXY http_proxy NO_PROXY no_proxy
+
     stub_bin id 'echo 0'
     skip_enrollment_wait
 
@@ -226,16 +228,10 @@ discover_version() {
 
 @test "the installer stops before it contacts an http:// server" {
     export SERVER_ADDRESS="http://shellhub.example.com"
-    unset AGENT_VERSION
-    stub_bin curl 'echo "curl $*" >> "$CALLS"'
-    stub_bin wget 'echo "wget $*" >> "$CALLS"'
 
-    run_install
+    refused_install
 
-    [ "$status" -eq 1 ]
     assert_output_contains "plain http://"
-    refute_called "curl"
-    refute_called "wget"
 }
 
 @test "enrollment_summary reports a provisioning key ahead of a tenant" {
@@ -2024,4 +2020,267 @@ LOG
 
     [ "$status" -eq 1 ]
     assert_output_contains "Uninstall is not yet supported for 'snap' install method"
+}
+
+refused_install() {
+    unset AGENT_VERSION
+    stub_bin curl 'echo "curl $*" >> "$CALLS"'
+    stub_bin wget 'echo "wget $*" >> "$CALLS"'
+
+    run_install
+
+    [ "$status" -eq 1 ]
+    refute_called "curl"
+    refute_called "wget"
+}
+
+with_proxy() {
+    export HTTPS_PROXY="http://alice:s3cret@proxy.example:3128"
+    export HTTP_PROXY="socks5://proxy.example:1080"
+    export NO_PROXY="localhost,.internal"
+}
+
+@test "docker_install passes the proxy to the agent environment" {
+    with_proxy
+
+    container_install
+
+    [ "$status" -eq 0 ]
+    assert_called "-e HTTPS_PROXY=$HTTPS_PROXY"
+    assert_called "-e HTTP_PROXY=$HTTP_PROXY"
+    assert_called "-e NO_PROXY=$NO_PROXY"
+}
+
+@test "podman_install passes the proxy to the agent environment" {
+    use_podman
+    with_proxy
+
+    container_install
+
+    [ "$status" -eq 0 ]
+    assert_called "-e HTTPS_PROXY=$HTTPS_PROXY"
+    assert_called "-e HTTP_PROXY=$HTTP_PROXY"
+    assert_called "-e NO_PROXY=$NO_PROXY"
+}
+
+@test "docker_install passes only the proxy variables that are set" {
+    export HTTPS_PROXY="http://proxy.example:3128"
+
+    container_install
+
+    [ "$status" -eq 0 ]
+    assert_called "-e HTTPS_PROXY=http://proxy.example:3128"
+    refute_called "HTTP_PROXY="
+    refute_called "NO_PROXY="
+}
+
+@test "docker_install passes no proxy when none is set" {
+    container_install
+
+    [ "$status" -eq 0 ]
+    refute_called "PROXY"
+}
+
+@test "the installer reads the lowercase proxy variables when the uppercase ones are not set" {
+    export https_proxy="http://proxy.example:3128" no_proxy="localhost"
+    stub_runtime docker
+
+    call_install eval 'proxy_settings && docker_install'
+
+    [ "$status" -eq 0 ]
+    assert_called "-e HTTPS_PROXY=http://proxy.example:3128"
+    assert_called "-e NO_PROXY=localhost"
+}
+
+@test "podman_install pulls through env so sudo keeps the proxy" {
+    use_podman
+    with_proxy
+    stub_sudo
+    stub_bin id 'echo 1000'
+    stub_runtime podman
+
+    call_install eval 'SUDO=sudo podman_install'
+
+    [ "$status" -eq 0 ]
+    assert_called "sudo env HTTPS_PROXY=$HTTPS_PROXY HTTP_PROXY=$HTTP_PROXY NO_PROXY=$NO_PROXY podman pull"
+}
+
+@test "docker_install warns when the daemon has no proxy for a pull it must make" {
+    export HTTPS_PROXY="http://proxy.example:3128"
+    stub_runtime docker '[ "$1" = image ] && exit 1; [ "$1" = info ] && exit 0'
+
+    container_install
+
+    [ "$status" -eq 0 ]
+    assert_output_contains "Docker daemon has no proxy"
+    assert_output_contains "https://docs.docker.com/engine/daemon/proxy/"
+    assert_called "docker pull"
+}
+
+@test "docker_install does not warn when the image is already present" {
+    export HTTPS_PROXY="http://proxy.example:3128"
+    stub_runtime docker '[ "$1" = image ] && exit 0; [ "$1" = info ] && exit 0'
+
+    container_install
+
+    [ "$status" -eq 0 ]
+    refute_output_contains "Docker daemon has no proxy"
+}
+
+@test "docker_install does not warn when the daemon has a proxy" {
+    export HTTPS_PROXY="http://proxy.example:3128"
+    stub_runtime docker '[ "$1" = image ] && exit 1; [ "$1" = info ] && echo http://daemon-proxy:3128 && exit 0'
+
+    container_install
+
+    [ "$status" -eq 0 ]
+    refute_output_contains "Docker daemon has no proxy"
+}
+
+@test "docker_install does not warn without a proxy" {
+    stub_runtime docker '[ "$1" = image ] && exit 1; [ "$1" = info ] && exit 0'
+
+    container_install
+
+    [ "$status" -eq 0 ]
+    refute_output_contains "Docker daemon has no proxy"
+}
+
+@test "standalone_install passes the proxy to the agent service as flags" {
+    with_tenant
+    with_proxy
+    fake_agent_binary
+
+    call_install standalone_install
+
+    [ "$status" -eq 0 ]
+    assert_called "--https-proxy=$HTTPS_PROXY --http-proxy=$HTTP_PROXY --no-proxy=$NO_PROXY"
+}
+
+@test "standalone_install passes no proxy flag when none is set" {
+    with_tenant
+    fake_agent_binary
+
+    call_install standalone_install
+
+    [ "$status" -eq 0 ]
+    refute_called "proxy"
+}
+
+@test "snap_install sets the proxy keys that are set and unsets the others" {
+    with_tenant
+    export HTTPS_PROXY="http://proxy.example:3128"
+    stub_bin snap
+    stub_sudo
+
+    call_install snap_install
+
+    [ "$status" -eq 0 ]
+    assert_called "snap set shellhub https-proxy=http://proxy.example:3128"
+    assert_called "snap unset shellhub http-proxy"
+    assert_called "snap unset shellhub no-proxy"
+    assert_output_contains "snap set system proxy.https"
+}
+
+@test "snap_install unsets every proxy key without a proxy" {
+    with_tenant
+    stub_bin snap
+    stub_sudo
+
+    call_install snap_install
+
+    [ "$status" -eq 0 ]
+    assert_called "snap unset shellhub https-proxy"
+    assert_called "snap unset shellhub http-proxy"
+    assert_called "snap unset shellhub no-proxy"
+    refute_output_contains "proxy.https"
+}
+
+@test "the installer summary names the proxy without its password" {
+    with_tenant
+    with_proxy
+    export INSTALL_METHOD=docker
+    stub_runtime docker
+
+    run_install
+
+    [ "$status" -eq 0 ]
+    assert_output_contains "- Proxy: http://alice:xxxxx@proxy.example:3128"
+    refute_output_contains "s3cret"
+}
+
+@test "the installer stops on proxy credentials the agent cannot parse" {
+    for value in "http://user:pa^ss@proxy.example:3128" "http://user:50%@proxy.example:3128" "http://alice:pa/ss@proxy.example:3128"; do
+        export HTTPS_PROXY="$value"
+
+        refused_install
+
+        assert_output_contains "Percent-encode"
+        refute_output_contains "pa^ss"
+        refute_output_contains "pa/ss"
+    done
+}
+
+@test "the installer accepts percent-encoded proxy credentials" {
+    export HTTPS_PROXY="http://user:pa%5Ess%25@proxy.example:3128"
+
+    call_install require_supported_proxy
+
+    [ "$status" -eq 0 ]
+}
+
+@test "redact_proxy hides a password when the user or password has a /" {
+    call_install redact_proxy "http://alice:pa/ss@proxy.example:3128"
+    [ "$output" = "http://alice:xxxxx@proxy.example:3128" ]
+
+    call_install redact_proxy "http://corp/alice:s3cret@proxy.example:3128"
+    [ "$output" = "http://corp/alice:xxxxx@proxy.example:3128" ]
+
+    call_install redact_proxy "corp/alice:s3cret@proxy.example:3128"
+    [ "$output" = "corp/alice:xxxxx@proxy.example:3128" ]
+}
+
+@test "redact_proxy hides only the password" {
+    call_install redact_proxy "socks5://bob:p%40ss@proxy.example:1080"
+    [ "$output" = "socks5://bob:xxxxx@proxy.example:1080" ]
+
+    call_install redact_proxy "http://bob@proxy.example:3128"
+    [ "$output" = "http://bob@proxy.example:3128" ]
+
+    call_install redact_proxy "proxy.example:3128"
+    [ "$output" = "proxy.example:3128" ]
+}
+
+@test "the installer accepts https and socks5h proxies" {
+    for value in "https://proxy.example:3129" "socks5h://proxy.example:1080"; do
+        export HTTPS_PROXY="$value"
+
+        call_install require_supported_proxy
+
+        [ "$status" -eq 0 ]
+    done
+}
+
+@test "the installer stops on an unsupported proxy scheme before it downloads anything" {
+    export HTTPS_PROXY="ftp://proxy.example:21"
+
+    refused_install
+
+    assert_output_contains "http://, https://, socks5:// or socks5h://"
+}
+
+@test "the installer stops on a proxy value with a space" {
+    export NO_PROXY="localhost, .internal"
+
+    refused_install
+
+    assert_output_contains "NO_PROXY"
+}
+
+@test "the installer stops on a proxy value with a #" {
+    export HTTPS_PROXY="http://proxy.example:3128#x"
+
+    refused_install
+
+    assert_output_contains "HTTPS_PROXY has a #"
 }
