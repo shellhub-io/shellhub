@@ -60,6 +60,48 @@ beforeEach(() => {
 });
 
 describe("SingleSignOn", () => {
+  it("keeps the settings the form does not show when editing", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/admin/api/sso/connectors/acme", () =>
+        HttpResponse.json({
+          id: "acme",
+          type: "oidc",
+          name: "Acme Corp",
+          config: {
+            issuer: "https://idp.acme.test/realms/acme",
+            clientID: "shellhub",
+            clientSecret: "s3cret",
+            redirectURI: "http://localhost/api/dex/callback",
+            userIDKey: "oid",
+            scopes: ["openid", "email"],
+          },
+        }),
+      ),
+    );
+    renderSection();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Edit Acme Corp" }),
+    );
+    await screen.findByDisplayValue("https://idp.acme.test/realms/acme");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    await waitFor(() =>
+      expect(updated).toHaveBeenCalledWith(
+        expect.objectContaining({
+          config: {
+            issuer: "https://idp.acme.test/realms/acme",
+            clientID: "shellhub",
+            clientSecret: "s3cret",
+            userIDKey: "oid",
+            scopes: ["openid", "email"],
+          },
+        }),
+      ),
+    );
+  });
+
   it("lists each provider with its type and ID", async () => {
     renderSection();
 
