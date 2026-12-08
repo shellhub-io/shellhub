@@ -118,10 +118,24 @@ Picked when nothing above matched. Leaves a binary and a systemd unit that start
 That unit is the whole of it: no daemon, no container runtime, no snapd, which is what makes this
 the leanest way to run the agent.
 
+The binary is static and needs no other package. The host needs three things: Linux 3.2 or later,
+systemd, and root, directly or through `sudo`. A host without systemd, such as one that still
+boots with SysV init, cannot use this method.
+
 ```bash
 $ systemctl status shellhub-agent    # is it running
 $ journalctl -u shellhub-agent -f    # what it is doing
 $ sudo systemctl restart shellhub-agent   # restart it
+```
+
+On a host with SELinux, the script runs `restorecon` on the binary before it starts it. You do not
+need to run it yourself. If you set `INSTALL_DIR` to a directory under `/srv`, `/var` or `/home`,
+SELinux does not let systemd run the binary there, and the agent does not start. Add a file context
+rule for that directory before you install:
+
+```bash
+$ sudo semanage fcontext -a -t bin_t '/srv/shellhub(/.*)?'
+$ curl -sSf https://cloud.shellhub.io/install.sh | INSTALL_METHOD=standalone INSTALL_DIR=/srv/shellhub sh
 ```
 
 ## What it configures
