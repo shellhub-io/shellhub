@@ -122,4 +122,14 @@ describe("buildSamlDefaults", () => {
 
     expect(defaults.signRequests).toBe(true);
   });
+
+  it("names SAML as it was named before it was turned off", () => {
+    expect(buildSamlDefaults({ enabled: false, name: "Acme SSO" }).name).toBe(
+      "Acme SSO",
+    );
+  });
+
+  it("names a SAML that never had a name SAML", () => {
+    expect(buildSamlDefaults({ enabled: false }).name).toBe("SAML");
+  });
 });
