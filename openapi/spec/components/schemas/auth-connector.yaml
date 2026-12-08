@@ -7,11 +7,13 @@ required:
 properties:
   id:
     type: string
+    maxLength: 64
     description: Stable identifier, used to start a login against this provider.
     example: acme-okta
   type:
     $ref: './auth-connector-type.yaml'
   name:
     type: string
+    maxLength: 64
     description: Display name, shown on the login button.
     example: Acme Okta
