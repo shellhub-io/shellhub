@@ -189,3 +189,16 @@ func TestCompleteUpdateAllowsInsecureServerOnTheReplacement(t *testing.T) {
 	created := completeUpdateFrom(t, []string{"SHELLHUB_SERVER_ADDRESS=http://192.0.2.10:8080"})
 	assert.Contains(t, created.Env, "SHELLHUB_ALLOW_INSECURE_SERVER=true")
 }
+
+func TestCompleteUpdateKeepsTheProxyOnTheReplacement(t *testing.T) {
+	proxyEnv := []string{
+		"HTTPS_PROXY=http://alice:s3cret@proxy.example:3128",
+		"HTTP_PROXY=socks5://proxy.example:1080",
+		"NO_PROXY=localhost,.internal",
+	}
+
+	created := completeUpdateFrom(t, append([]string{"SHELLHUB_SERVER_ADDRESS=https://shellhub.example.com"}, proxyEnv...))
+	for _, variable := range proxyEnv {
+		assert.Contains(t, created.Env, variable)
+	}
+}

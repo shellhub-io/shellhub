@@ -95,6 +95,101 @@ enrollment_summary() {
   fi
 }
 
+proxy_settings() {
+  HTTPS_PROXY="${HTTPS_PROXY:-${https_proxy:-}}"
+  HTTP_PROXY="${HTTP_PROXY:-${http_proxy:-}}"
+  NO_PROXY="${NO_PROXY:-${no_proxy:-}}"
+
+  [ -n "$HTTPS_PROXY" ] && export HTTPS_PROXY https_proxy="$HTTPS_PROXY"
+  [ -n "$HTTP_PROXY" ] && export HTTP_PROXY http_proxy="$HTTP_PROXY"
+  [ -n "$NO_PROXY" ] && export NO_PROXY no_proxy="$NO_PROXY"
+
+  return 0
+}
+
+require_supported_proxy() {
+  for _VARIABLE in HTTPS_PROXY HTTP_PROXY NO_PROXY; do
+    eval "_VALUE=\${$_VARIABLE:-}"
+
+    case "$_VALUE" in
+    *[[:space:]]*)
+      echo "❌ ERROR: $_VARIABLE has a space or a line break. Remove it and run the installer again."
+      return 1
+      ;;
+    *#*)
+      echo "❌ ERROR: $_VARIABLE has a #. Remove it and run the installer again."
+      return 1
+      ;;
+    esac
+
+    [ "$_VARIABLE" = NO_PROXY ] && continue
+
+    _USERINFO="${_VALUE#*://}"
+    case "$_USERINFO" in
+    *@*)
+      if ! printf '%s' "${_USERINFO%@*}" | grep -Eq '^([A-Za-z0-9._~!$&'"'"'()*+,;=:@-]|%[0-9A-Fa-f]{2})*$'; then
+        echo "❌ ERROR: $_VARIABLE has a character the agent cannot read in its user or password."
+        echo "Percent-encode it, such as / as %2F and % as %25, and run the installer again."
+        return 1
+      fi
+      ;;
+    esac
+
+    case "$_VALUE" in
+    "" | [Hh][Tt][Tt][Pp]://* | [Hh][Tt][Tt][Pp][Ss]://* | [Ss][Oo][Cc][Kk][Ss]5://* | [Ss][Oo][Cc][Kk][Ss]5[Hh]://*) ;;
+    *://*)
+      echo "❌ ERROR: $_VARIABLE is $(redact_proxy "$_VALUE"), a proxy the agent does not support."
+      echo "Use a proxy URL that starts with http://, https://, socks5:// or socks5h://."
+      return 1
+      ;;
+    esac
+  done
+
+  return 0
+}
+
+redact_proxy() {
+  case "$1" in
+  *://*)
+    _SCHEME="${1%%://*}"
+    echo "$_SCHEME://$(echo "${1#*://}" | sed -E 's#^([^:@]*):.*@#\1:xxxxx@#')"
+    ;;
+  *) echo "$1" | sed -E 's#^([^:@]*):.*@#\1:xxxxx@#' ;;
+  esac
+}
+
+proxy_summary() {
+  _PROXY="${HTTPS_PROXY:-$HTTP_PROXY}"
+  [ -n "$_PROXY" ] && echo "- Proxy: $(redact_proxy "$_PROXY")"
+
+  return 0
+}
+
+proxy_env() {
+  _ENV=""
+  [ -n "${HTTPS_PROXY:-}" ] && _ENV="$_ENV HTTPS_PROXY=$HTTPS_PROXY"
+  [ -n "${HTTP_PROXY:-}" ] && _ENV="$_ENV HTTP_PROXY=$HTTP_PROXY"
+  [ -n "${NO_PROXY:-}" ] && _ENV="$_ENV NO_PROXY=$NO_PROXY"
+
+  echo "${_ENV# }"
+}
+
+proxy_container_args() {
+  for _ASSIGNMENT in $(proxy_env); do
+    ARGS="$ARGS -e $_ASSIGNMENT"
+  done
+}
+
+warn_docker_daemon_without_proxy() {
+  [ -n "${HTTPS_PROXY:-}${HTTP_PROXY:-}" ] || return 0
+  $SUDO docker image inspect "$AGENT_IMAGE" >/dev/null 2>&1 && return 0
+  [ -n "$($SUDO docker info --format '{{.HTTPSProxy}}' 2>/dev/null)" ] && return 0
+
+  echo "⚠️ WARNING: the Docker daemon has no proxy, so it may fail to pull $AGENT_IMAGE."
+  echo "The daemon pulls images itself and does not read the proxy given to this installer."
+  echo "Configure its proxy: https://docs.docker.com/engine/daemon/proxy/"
+}
+
 server_host() {
   _AUTHORITY=$(echo "$1" | sed -e 's|^[^:]*://||' -e 's|[/?#].*$||' -e 's|^.*@||')
 
@@ -322,6 +417,7 @@ podman_install() {
   [ -n "${PREFERRED_IDENTITY}" ] && ARGS="$ARGS -e SHELLHUB_PREFERRED_IDENTITY=$PREFERRED_IDENTITY"
   [ -n "${PROVISIONING_KEY}" ] && ARGS="$ARGS -e SHELLHUB_PROVISIONING_KEY=$PROVISIONING_KEY"
   [ -n "${TENANT_ID}" ] && ARGS="$ARGS -e SHELLHUB_TENANT_ID=$TENANT_ID"
+  proxy_container_args
 
   if [ -n "$AGENT_IMAGE_OVERRIDDEN" ]; then
     echo "📦 Using image $AGENT_IMAGE (skipping pull)..."
@@ -331,7 +427,8 @@ podman_install() {
     echo "📥 Downloading ShellHub container image..."
 
     {
-      $SUDO podman pull -q "$AGENT_IMAGE"
+      _PROXY_ENV=$(proxy_env)
+      $SUDO ${_PROXY_ENV:+env $_PROXY_ENV} podman pull -q "$AGENT_IMAGE"
     } || {
       echo "❌ Failed to download shellhub container image."
       exit 1
@@ -411,6 +508,7 @@ docker_install() {
   [ -n "${PREFERRED_IDENTITY}" ] && ARGS="$ARGS -e SHELLHUB_PREFERRED_IDENTITY=$PREFERRED_IDENTITY"
   [ -n "${PROVISIONING_KEY}" ] && ARGS="$ARGS -e SHELLHUB_PROVISIONING_KEY=$PROVISIONING_KEY"
   [ -n "${TENANT_ID}" ] && ARGS="$ARGS -e SHELLHUB_TENANT_ID=$TENANT_ID"
+  proxy_container_args
 
   if [ -n "$AGENT_IMAGE_OVERRIDDEN" ]; then
     echo "📦 Using image $AGENT_IMAGE (skipping pull)..."
@@ -418,6 +516,8 @@ docker_install() {
     require_release_version
 
     echo "📥 Downloading ShellHub container image..."
+
+    warn_docker_daemon_without_proxy
 
     {
       $SUDO docker pull -q "$AGENT_IMAGE"
@@ -513,6 +613,11 @@ snap_install() {
     exit 1
   fi
 
+  if [ -n "${HTTPS_PROXY:-}${HTTP_PROXY:-}" ]; then
+    echo "ℹ️ snapd downloads the snap itself and does not read the proxy given to this installer."
+    echo "   If the download fails, set its proxy with: sudo snap set system proxy.https=<proxy URL>"
+  fi
+
   echo "📥 Downloading ShellHub snap package..."
 
   {
@@ -537,6 +642,10 @@ snap_install() {
       sudo snap set shellhub keepalive-interval="${KEEPALIVE_INTERVAL}"
     fi
 
+    snap_set_or_unset https-proxy "${HTTPS_PROXY:-}"
+    snap_set_or_unset http-proxy "${HTTP_PROXY:-}"
+    snap_set_or_unset no-proxy "${NO_PROXY:-}"
+
     sudo snap set shellhub server-address="$SERVER_ADDRESS"
     sudo snap set shellhub tenant-id="$TENANT_ID"
     sudo snap set shellhub private-key="${PRIVATE_KEY:-/etc/shellhub.key}"
@@ -546,6 +655,14 @@ snap_install() {
     echo "❌ Failed to start ShellHub snap service."
     exit 1
   }
+}
+
+snap_set_or_unset() {
+  if [ -n "$2" ]; then
+    sudo snap set shellhub "$1=$2"
+  else
+    sudo snap unset shellhub "$1"
+  fi
 }
 
 standalone_install() {
@@ -607,6 +724,9 @@ standalone_install() {
   [ -n "${PREFERRED_HOSTNAME}" ] && INSTALL_ARGS="$INSTALL_ARGS --preferred-hostname=$PREFERRED_HOSTNAME"
   [ -n "${PREFERRED_IDENTITY}" ] && INSTALL_ARGS="$INSTALL_ARGS --preferred-identity=$PREFERRED_IDENTITY"
   [ -n "${KEEPALIVE_INTERVAL}" ] && INSTALL_ARGS="$INSTALL_ARGS --keepalive-interval=$KEEPALIVE_INTERVAL"
+  [ -n "${HTTPS_PROXY:-}" ] && INSTALL_ARGS="$INSTALL_ARGS --https-proxy=$HTTPS_PROXY"
+  [ -n "${HTTP_PROXY:-}" ] && INSTALL_ARGS="$INSTALL_ARGS --http-proxy=$HTTP_PROXY"
+  [ -n "${NO_PROXY:-}" ] && INSTALL_ARGS="$INSTALL_ARGS --no-proxy=$NO_PROXY"
 
   INSTALL_ENV=""
   insecure_server_allowed && INSTALL_ENV="env SHELLHUB_ALLOW_INSECURE_SERVER=true"
@@ -973,6 +1093,8 @@ main() {
 
   SERVER_ADDRESS="${SERVER_ADDRESS:-https://cloud.shellhub.io}"
   require_secure_server_address || exit 1
+  proxy_settings
+  require_supported_proxy || exit 1
   TENANT_ID="${TENANT_ID}"
   INSTALL_METHOD="$INSTALL_METHOD"
   AGENT_VERSION="${AGENT_VERSION:-$(http_get "$SERVER_ADDRESS/info" | sed -E 's/.*"version":\s?"?([^,"]*)"?.*/\1/')}"
@@ -1026,6 +1148,7 @@ main() {
   echo "- Agent version: $AGENT_VERSION"
   echo "- Architecture: $BINARY_ARCH"
   [ -n "$INSTALL_METHOD" ] && echo "- Install method: $INSTALL_METHOD"
+  proxy_summary
   echo
 
   detect_install_method
