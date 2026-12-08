@@ -13,6 +13,7 @@ deinstall
 diffie
 Dockerfile
 extractably
+fcontext
 FileZilla
 FreeBSD
 frontmatter
@@ -51,11 +52,13 @@ reflash
 reflashed
 reflashes
 rescoped
+restorecon
 revdial
 rksh
 rootfs
 rzsh
 selfhosted
+semanage
 ShellHub
 shellhubio
 sshkeys
