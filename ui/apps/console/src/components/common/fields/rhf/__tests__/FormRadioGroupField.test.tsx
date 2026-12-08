@@ -35,7 +35,7 @@ function PlanForm({
   const labelProps = labelledBy ? { labelledBy } : { label: "Choose a plan" };
 
   return (
-    <FormRadioGroupField<PlanFormValues, Plan>
+    <FormRadioGroupField<PlanFormValues>
       name="plan"
       control={control}
       {...labelProps}

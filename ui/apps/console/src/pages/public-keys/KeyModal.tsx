@@ -131,7 +131,7 @@ export default function KeyModal({
       />
 
       <div>
-        <FormRadioGroupField<KeyFormValues, "all" | "username">
+        <FormRadioGroupField<KeyFormValues>
           name="usernameOption"
           control={control}
           label="Username access"
@@ -165,7 +165,7 @@ export default function KeyModal({
       </div>
 
       <div>
-        <FormRadioGroupField<KeyFormValues, "all" | "hostname" | "tags">
+        <FormRadioGroupField<KeyFormValues>
           name="filterOption"
           control={control}
           label="Device access"

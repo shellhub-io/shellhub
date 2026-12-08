@@ -11,11 +11,9 @@ interface NumericFormValues extends FieldValues {
 
 function NumericForm({
   defaultValue = "",
-  error,
   fieldErrorMessage,
 }: {
   defaultValue?: string;
-  error?: string;
   fieldErrorMessage?: string;
 }) {
   const { control, setError } = useForm<NumericFormValues>({
@@ -32,7 +30,6 @@ function NumericForm({
       control={control}
       id="count"
       label="Count"
-      error={error}
     />
   );
 }
@@ -58,19 +55,5 @@ describe("FormNumericInput (RHF adapter contract)", () => {
     render(<NumericForm fieldErrorMessage="Must be a number" />);
 
     expect(await screen.findByText("Must be a number")).toBeInTheDocument();
-  });
-
-  it("error override prop takes precedence over fieldState error", () => {
-    const fieldErrorMessage = "Field-state error";
-
-    render(
-      <NumericForm
-        fieldErrorMessage={fieldErrorMessage}
-        error="Override error"
-      />,
-    );
-
-    expect(screen.getByText("Override error")).toBeInTheDocument();
-    expect(screen.queryByText(fieldErrorMessage)).not.toBeInTheDocument();
   });
 });

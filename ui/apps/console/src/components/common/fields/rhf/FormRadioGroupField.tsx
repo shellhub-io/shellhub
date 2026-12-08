@@ -2,13 +2,10 @@ import { type ReactNode } from "react";
 import { useController, type Control, type FieldValues, type Path } from "react-hook-form";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
 
-type Props<TFieldValues extends FieldValues, TOption extends string> = {
+type Props<TFieldValues extends FieldValues> = {
   name: Path<TFieldValues>;
   control: Control<TFieldValues>;
-  id?: string;
   containerClassName?: string;
-  error?: string;
-  onValueChange?: (value: TOption) => void;
   children: ReactNode;
 } & (
   | { label: string; labelledBy?: never }
@@ -18,36 +15,24 @@ type Props<TFieldValues extends FieldValues, TOption extends string> = {
 /**
  * RadioGroupField bound to react-hook-form.
  */
-export default function FormRadioGroupField<
-  TFieldValues extends FieldValues,
-  TOption extends string,
->({
+export default function FormRadioGroupField<TFieldValues extends FieldValues>({
   name,
   control,
-  id,
   containerClassName,
-  error: errorOverride,
-  onValueChange,
   children,
   ...labelProps
-}: Props<TFieldValues, TOption>) {
+}: Props<TFieldValues>) {
   const {
     field,
-    fieldState: { error: fieldError },
+    fieldState: { error },
   } = useController({ name, control });
 
-  const resolvedError = errorOverride ?? fieldError?.message;
-
   return (
-    <RadioGroupField<TOption>
-      id={id}
+    <RadioGroupField
       containerClassName={containerClassName}
       value={field.value}
-      onChange={(v) => {
-        field.onChange(v);
-        onValueChange?.(v);
-      }}
-      error={resolvedError}
+      onChange={field.onChange}
+      error={error?.message}
       {...labelProps}
     >
       {children}

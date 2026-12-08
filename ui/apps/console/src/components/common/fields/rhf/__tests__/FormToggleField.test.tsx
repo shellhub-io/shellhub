@@ -12,17 +12,11 @@ interface ToggleFormValues extends FieldValues {
 function ToggleForm({
   defaultValue = false,
   label = "Enable feature",
-  error,
   fieldError,
-  activeLabel,
-  inactiveLabel,
 }: {
   defaultValue?: boolean;
   label?: string;
-  error?: string;
   fieldError?: string;
-  activeLabel?: string;
-  inactiveLabel?: string;
 }) {
   const { control, setError } = useForm<ToggleFormValues>({
     defaultValues: { enabled: defaultValue },
@@ -37,10 +31,6 @@ function ToggleForm({
       name="enabled"
       control={control}
       label={label}
-      id="enabled-toggle"
-      error={error}
-      activeLabel={activeLabel}
-      inactiveLabel={inactiveLabel}
     />
   );
 }
@@ -98,14 +88,6 @@ describe("FormToggleField (RHF adapter)", () => {
     },
   );
 
-  it("supports custom active/inactive labels", () => {
-    render(
-      <ToggleForm defaultValue={true} activeLabel="On" inactiveLabel="Off" />,
-    );
-
-    expect(screen.getByText("On")).toBeInTheDocument();
-  });
-
   it("renders the field-level validation error and links it via aria-describedby", () => {
     render(<ToggleForm fieldError="Toggle is required" />);
 
@@ -115,12 +97,5 @@ describe("FormToggleField (RHF adapter)", () => {
     const toggle = screen.getByRole("switch");
     expect(toggle).toHaveAttribute("aria-invalid", "true");
     expect(toggle).toHaveAttribute("aria-describedby", message.id);
-  });
-
-  it("prefers an explicit error override over the field error", () => {
-    render(<ToggleForm error="Override error" fieldError="Field error" />);
-
-    expect(screen.getByText("Override error")).toBeInTheDocument();
-    expect(screen.queryByText("Field error")).not.toBeInTheDocument();
   });
 });

@@ -14,7 +14,6 @@ interface TextFormValues extends FieldValues {
 type TextFieldRenderer = (props: {
   control: Control<TextFormValues>;
   label: string;
-  error?: string;
   onValueChange?: (v: string) => void;
 }) => ReactElement;
 
@@ -22,13 +21,12 @@ const TEXT_CASES: { name: string; label: string; render: TextFieldRenderer }[] =
   {
     name: "FormInputField",
     label: "Username",
-    render: ({ control, label, error, onValueChange }) => (
+    render: ({ control, label, onValueChange }) => (
       <FormInputField<TextFormValues>
         name="value"
         control={control}
         id="value"
         label={label}
-        error={error}
         onValueChange={onValueChange}
       />
     ),
@@ -36,13 +34,12 @@ const TEXT_CASES: { name: string; label: string; render: TextFieldRenderer }[] =
   {
     name: "FormPasswordField",
     label: "Password",
-    render: ({ control, label, error, onValueChange }) => (
+    render: ({ control, label, onValueChange }) => (
       <FormPasswordField<TextFormValues>
         name="value"
         control={control}
         id="value"
         label={label}
-        error={error}
         onValueChange={onValueChange}
       />
     ),
@@ -71,12 +68,10 @@ function TextFormWithFieldError({
   render: renderField,
   label,
   message,
-  error,
 }: {
   render: TextFieldRenderer;
   label: string;
   message: string;
-  error?: string;
 }) {
   const { control, setError } = useForm<TextFormValues>({
     defaultValues: { value: "" },
@@ -86,7 +81,7 @@ function TextFormWithFieldError({
     setError("value", { message });
   }, [setError, message]);
 
-  return renderField({ control, label, error });
+  return renderField({ control, label });
 }
 
 describe.each(TEXT_CASES)("$name (RHF adapter contract)", ({ label, render: renderField }) => {
@@ -110,20 +105,6 @@ describe.each(TEXT_CASES)("$name (RHF adapter contract)", ({ label, render: rend
     ).toBeInTheDocument();
   });
 
-  it("error override prop takes precedence over fieldState error", () => {
-    render(
-      <TextFormWithFieldError
-        render={renderField}
-        label={label}
-        message="Field-state error"
-        error="Override error"
-      />,
-    );
-
-    expect(screen.getByText("Override error")).toBeInTheDocument();
-    expect(screen.queryByText("Field-state error")).not.toBeInTheDocument();
-  });
-
   it("calls onValueChange on each edit, forwarding the current field value", async () => {
     const onValueChange = vi.fn();
     const user = userEvent.setup();
@@ -140,19 +121,47 @@ describe.each(TEXT_CASES)("$name (RHF adapter contract)", ({ label, render: rend
   });
 });
 
+function InputFormWithErrorOverride({ error }: { error: string }) {
+  const { control, setError } = useForm<TextFormValues>({
+    defaultValues: { value: "" },
+  });
+
+  useEffect(() => {
+    setError("value", { message: "Field-state error" });
+  }, [setError]);
+
+  return (
+    <FormInputField<TextFormValues>
+      name="value"
+      control={control}
+      id="value"
+      label="Username"
+      error={error}
+    />
+  );
+}
+
+describe("FormInputField error override", () => {
+  it("takes precedence over the fieldState error", () => {
+    render(<InputFormWithErrorOverride error="Override error" />);
+
+    expect(screen.getByText("Override error")).toBeInTheDocument();
+    expect(screen.queryByText("Field-state error")).not.toBeInTheDocument();
+  });
+
+  it("hides the fieldState error when the override is an empty string", () => {
+    render(<InputFormWithErrorOverride error="" />);
+
+    expect(screen.queryByText("Field-state error")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Username")).not.toHaveAttribute("aria-invalid");
+  });
+});
+
 interface CheckboxFormValues extends FieldValues {
   agree: boolean;
 }
 
-function CheckboxForm({
-  defaultValue = false,
-  error,
-  onValueChange,
-}: {
-  defaultValue?: boolean;
-  error?: string;
-  onValueChange?: (v: boolean) => void;
-}) {
+function CheckboxForm({ defaultValue = false }: { defaultValue?: boolean }) {
   const { control } = useForm<CheckboxFormValues>({
     defaultValues: { agree: defaultValue },
   });
@@ -163,19 +172,11 @@ function CheckboxForm({
       control={control}
       id="agree"
       label="I agree"
-      error={error}
-      onValueChange={onValueChange}
     />
   );
 }
 
-function CheckboxFormWithFieldError({
-  message,
-  error,
-}: {
-  message: string;
-  error?: string;
-}) {
+function CheckboxFormWithFieldError({ message }: { message: string }) {
   const { control, setError } = useForm<CheckboxFormValues>({
     defaultValues: { agree: false },
   });
@@ -190,7 +191,6 @@ function CheckboxFormWithFieldError({
       control={control}
       id="agree"
       label="I agree"
-      error={error}
     />
   );
 }
@@ -222,34 +222,5 @@ describe("FormCheckboxField (RHF adapter contract)", () => {
     expect(
       await screen.findByText("You must agree to continue"),
     ).toBeInTheDocument();
-  });
-
-  it("error override prop takes precedence over fieldState error", () => {
-    render(
-      <CheckboxFormWithFieldError
-        message="Field-state error"
-        error="Override error"
-      />,
-    );
-
-    expect(screen.getByText("Override error")).toBeInTheDocument();
-    expect(screen.queryByText("Field-state error")).not.toBeInTheDocument();
-  });
-
-  it("calls onValueChange with the new boolean on each toggle", async () => {
-    const onValueChange = vi.fn();
-    const user = userEvent.setup();
-
-    render(<CheckboxForm onValueChange={onValueChange} />);
-
-    const checkbox = screen.getByLabelText("I agree");
-
-    await user.click(checkbox);
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).toHaveBeenNthCalledWith(1, true);
-
-    await user.click(checkbox);
-    expect(onValueChange).toHaveBeenCalledTimes(2);
-    expect(onValueChange).toHaveBeenNthCalledWith(2, false);
   });
 });

@@ -15,8 +15,6 @@ type Props<T extends FieldValues> = TextareaProps & {
   label: string;
   name: Path<T>;
   control: Control<T>;
-  error?: string;
-  onValueChange?: (value: string) => void;
 };
 
 /**
@@ -27,17 +25,15 @@ export default function FormTextareaField<T extends FieldValues>({
   label,
   name,
   control,
-  error: errorOverride,
-  onValueChange,
   className,
   ...rest
 }: Props<T>) {
   const {
     field,
-    fieldState: { error: fieldError },
+    fieldState: { error },
   } = useController({ name, control });
 
-  const resolvedError = errorOverride ?? fieldError?.message;
+  const errorMessage = error?.message;
   const errorId = `${id}-error`;
 
   return (
@@ -47,16 +43,13 @@ export default function FormTextareaField<T extends FieldValues>({
         {...rest}
         id={id}
         value={field.value}
-        onChange={(e) => {
-          field.onChange(e.target.value);
-          onValueChange?.(e.target.value);
-        }}
+        onChange={(e) => field.onChange(e.target.value)}
         onBlur={field.onBlur}
-        aria-invalid={resolvedError ? true : undefined}
-        aria-describedby={resolvedError ? errorId : undefined}
+        aria-invalid={errorMessage ? true : undefined}
+        aria-describedby={errorMessage ? errorId : undefined}
         className={cn(INPUT, className)}
       />
-      <FieldError id={errorId}>{resolvedError}</FieldError>
+      <FieldError id={errorId}>{errorMessage}</FieldError>
     </div>
   );
 }
