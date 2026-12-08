@@ -29,6 +29,7 @@ import {
   redeemProviderSignIn,
   redeemSamlSignIn,
   switchProviderAccount,
+  type GetPendingProviderSignInResponse,
   type Info,
 } from "@/client";
 
@@ -53,6 +54,10 @@ function providerSignInFailure(code: string) {
       return "That sign-in did not start in this browser, or it expired. Please try again.";
     case "unverified_email":
       return "Your identity provider did not confirm your email address, so ShellHub cannot sign you in with it.";
+    case "unknown_provider":
+      return "That identity provider is no longer set up. Choose another way to sign in.";
+    case "unavailable":
+      return "Sign-in through identity providers is not available right now. Please try again later.";
     case "email_bound":
       return "An account with this email already signs in another way. Use that sign-in, or ask your administrator.";
     default:
@@ -125,11 +130,8 @@ export default function Login() {
   const [ssoRestartRefused] = useState(() => ssoRestart && restartedRecently());
   const [tokenLoading, setTokenLoading] = useState(!!queryToken || ssoComplete);
   const confirmsProvider = ssoComplete && viaProvider;
-  const [pendingSignIn, setPendingSignIn] = useState<{
-    name: string;
-    email: string;
-    provider: string;
-  } | null>(null);
+  const [pendingSignIn, setPendingSignIn] =
+    useState<GetPendingProviderSignInResponse | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [authentication, setAuthentication] = useState<
     Info["authentication"] | null

@@ -274,4 +274,34 @@ describe("SingleSignOn", () => {
       }),
     );
   });
+
+  it("names the reason the server refused a configuration", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.put("*/admin/api/sso/connectors/acme", () =>
+        HttpResponse.json(
+          {
+            message: "invalid identity provider connector",
+            fields: {
+              config: "use the google type, which limits who signs in",
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    renderSection();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Edit Acme Corp" }),
+    );
+    await screen.findByLabelText("Name");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    expect(
+      await screen.findByText(
+        /use the google type, which limits who signs in/i,
+      ),
+    ).toBeInTheDocument();
+  });
 });

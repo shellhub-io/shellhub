@@ -519,6 +519,16 @@ describe("Login", () => {
       ).toBeInTheDocument();
     });
 
+    it("explains a sign-in started through a provider that is no longer set up", async () => {
+      setEdition("enterprise");
+
+      renderLogin("/?sso_error=unknown_provider");
+
+      expect(
+        await screen.findByText(/no longer set up/i),
+      ).toBeInTheDocument();
+    });
+
     it("explains an email that already belongs to an account signing in another way", async () => {
       setEdition("enterprise");
 

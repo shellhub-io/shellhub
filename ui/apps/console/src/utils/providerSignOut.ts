@@ -1,4 +1,4 @@
-import { getProviderSignOut } from "@/client";
+import { getProviderSignOut, type GetProviderSignOutResponse } from "@/client";
 
 /**
  * The identity provider a session that came through one can also be signed out of, with the URL
@@ -7,7 +7,7 @@ import { getProviderSignOut } from "@/client";
  */
 export async function providerSignOut(
   providerSignIn: boolean,
-): Promise<{ provider: string; url: string } | null> {
+): Promise<GetProviderSignOutResponse | null> {
   if (!providerSignIn) return null;
 
   try {

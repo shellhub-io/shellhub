@@ -5,7 +5,7 @@ import {
   updateSsoConnector,
   type AuthConnectorConfig,
 } from "@/client";
-import { isSdkError } from "@/api/errors";
+import { apiErrorFields, isSdkError } from "@/api/errors";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import FormModal from "@/components/common/FormModal";
 import {
@@ -38,7 +38,10 @@ function saveErrorMessage(err: unknown): string {
     return "A provider with this ID already exists.";
   }
   if (isSdkError(err) && err.status === 400) {
-    return "The provider refused this configuration. Check the issuer, the client and the secret, and that ShellHub can reach the provider.";
+    const reason = apiErrorFields(err).config;
+    return reason
+      ? `The provider refused this configuration: ${reason}.`
+      : "The provider refused this configuration. Check the issuer, the client and the secret, and that ShellHub can reach the provider.";
   }
   return "Failed to save the identity provider. Please try again.";
 }
