@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto"
 	"net"
+	"net/url"
 
 	"github.com/shellhub-io/shellhub/pkg/api/client"
 	"github.com/shellhub-io/shellhub/pkg/models"
@@ -664,6 +665,52 @@ func (_c *MockClient_NewReverseListenerV2_Call) Return(listener net.Listener, er
 }
 
 func (_c *MockClient_NewReverseListenerV2_Call) RunAndReturn(run func(ctx context.Context, token string, path string, cfg *client.ReverseListenerV2Config) (net.Listener, error)) *MockClient_NewReverseListenerV2_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Proxy provides a mock function for the type MockClient
+func (_mock *MockClient) Proxy() *url.URL {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Proxy")
+	}
+
+	var r0 *url.URL
+	if returnFunc, ok := ret.Get(0).(func() *url.URL); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*url.URL)
+		}
+	}
+	return r0
+}
+
+// MockClient_Proxy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Proxy'
+type MockClient_Proxy_Call struct {
+	*mock.Call
+}
+
+// Proxy is a helper method to define mock.On call
+func (_e *MockClient_Expecter) Proxy() *MockClient_Proxy_Call {
+	return &MockClient_Proxy_Call{Call: _e.mock.On("Proxy")}
+}
+
+func (_c *MockClient_Proxy_Call) Run(run func()) *MockClient_Proxy_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockClient_Proxy_Call) Return(uRL *url.URL) *MockClient_Proxy_Call {
+	_c.Call.Return(uRL)
+	return _c
+}
+
+func (_c *MockClient_Proxy_Call) RunAndReturn(run func() *url.URL) *MockClient_Proxy_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -10,9 +10,12 @@ import (
 
 	resty "github.com/go-resty/resty/v2"
 	"github.com/gorilla/websocket"
+	"github.com/shellhub-io/shellhub/pkg/proxy"
 )
 
 const maxRedirects = 3
+
+var newProxyDialer = proxy.NewDialer
 
 var (
 	errRedirectRefused   = errors.New("redirect refused")
@@ -52,13 +55,16 @@ func useWebSocketScheme(u *url.URL) {
 
 // DialContext creates a websocket connection to ShellHub's SSH server, sending header on the handshake.
 //
+// Each hop dials through the proxy selectProxy selects for it, or directly when selectProxy is nil or
+// selects none, so a failure on the proxy leg returns a *proxy.Error.
+//
 // It follows a [http.StatusTemporaryRedirect] or [http.StatusPermanentRedirect] at most three times, sending header
 // to every hop, and only while the target keeps the hostname of address and, when address is secure, a secure
 // scheme. It returns an error when address does not unescape or parse, when it refuses a redirect, naming the
 // rule that refused it, when a redirect has no Location header, returning [http.ErrNoLocation], and when a Location
 // header does not parse. Any other failure returns the dialer's error. The response is nil whenever the error is not.
 // ctx bounds every hop.
-func DialContext(ctx context.Context, address string, header http.Header) (*websocket.Conn, *http.Response, error) {
+func DialContext(ctx context.Context, selectProxy proxy.Func, address string, header http.Header) (*websocket.Conn, *http.Response, error) {
 	uri, err := url.QueryUnescape(address)
 	if err != nil {
 		return nil, nil, err
@@ -73,7 +79,11 @@ func DialContext(ctx context.Context, address string, header http.Header) (*webs
 
 	target := origin
 	for followed := 0; ; followed++ {
-		conn, res, err := websocket.DefaultDialer.DialContext(ctx, target.String(), header)
+		dialer := *websocket.DefaultDialer
+		dialer.Proxy = nil
+		dialer.NetDialContext = newProxyDialer(target.Scheme, selectProxy).DialContext
+
+		conn, res, err := dialer.DialContext(ctx, target.String(), header)
 		if err == nil {
 			return conn, res, nil
 		}
