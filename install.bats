@@ -1161,6 +1161,67 @@ esac"
     [ ! -e "$INSTALL_DIR/shellhub-agent.new" ]
 }
 
+@test "standalone_install restores the SELinux label of the binary before it runs it" {
+    with_tenant
+    as_non_root
+    fake_agent_binary
+    stub_bin restorecon
+
+    call_install standalone_install
+
+    [ "$status" -eq 0 ]
+    assert_called "sudo restorecon $INSTALL_DIR/shellhub-agent.new"
+    local labelled ran
+    labelled=$(grep -n -F "sudo restorecon" "$CALLS" | cut -d: -f1)
+    ran=$(grep -n -F "sudo $INSTALL_DIR/shellhub-agent.new install --help" "$CALLS" | cut -d: -f1)
+    [ "$labelled" -lt "$ran" ]
+}
+
+@test "standalone_install leaves the running agent alone when it cannot restore the SELinux label" {
+    with_tenant
+    fake_agent_binary
+    mkdir -p "$INSTALL_DIR"
+    echo "old agent" > "$INSTALL_DIR/shellhub-agent"
+    stub_bin restorecon 'exit 1'
+    stub_bin systemctl 'echo "systemctl $*" >> "$CALLS"; exit 0'
+
+    call_install standalone_install
+
+    [ "$status" -eq 1 ]
+    assert_output_contains "Could not restore the SELinux label"
+    refute_called "systemctl stop"
+    [ "$(cat "$INSTALL_DIR/shellhub-agent")" = "old agent" ]
+    [ ! -e "$INSTALL_DIR/shellhub-agent.new" ]
+}
+
+@test "standalone_install finds restorecon on the PATH that sudo gives it" {
+    with_tenant
+    fake_agent_binary
+    local sbin="$BATS_TEST_TMPDIR/sbin"
+    mkdir -p "$sbin"
+    printf '#!/bin/sh\necho "sbin restorecon $*" >> "$CALLS"\n' > "$sbin/restorecon"
+    chmod +x "$sbin/restorecon"
+    stub_bin id 'echo 1000'
+    stub_bin sudo "echo \"sudo \$*\" >> \"\$CALLS\"; PATH='$sbin':\$PATH exec \"\$@\""
+
+    call_install standalone_install
+
+    [ "$status" -eq 0 ]
+    assert_called "sbin restorecon $INSTALL_DIR/shellhub-agent.new"
+}
+
+@test "standalone_install skips the SELinux label on a host without restorecon" {
+    with_tenant
+    as_non_root
+    fake_agent_binary
+
+    call_install standalone_install
+
+    [ "$status" -eq 0 ]
+    refute_called "sudo restorecon"
+    [ -x "$INSTALL_DIR/shellhub-agent" ]
+}
+
 @test "standalone_install reports a local binary it cannot copy" {
     with_tenant
     fake_agent_binary
