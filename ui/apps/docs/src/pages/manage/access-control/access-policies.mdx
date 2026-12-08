@@ -39,8 +39,8 @@ allow, however specific.
 
 <Callout variant="warning">
 **All members means members.** An automation is an API key, not a member, so a broad
-`all-members` allow never sweeps one in and neither does a role subject. Grant an automation on
-purpose, by naming its key.
+`all-members` allow never sweeps one in and neither does a role subject. An `all-members` deny
+never covers one either. Grant or refuse an automation on purpose, by naming its key.
 </Callout>
 
 **Devices** — which devices are covered:
@@ -90,13 +90,14 @@ deploys.
 
 What this buys you:
 
-- The deny spans the namespace and needs no exception list. It beats all three allows without any
-  of them being rewritten.
+- The deny spans every member and needs no exception list. It beats both member allows without
+  either of them being rewritten.
 - Tagging a new device `production` grants operators and the pipeline at once. No policy is
   edited.
 - Adding somebody to the operator role grants them the fleet. No policy is edited.
-- `ci-bot` needs its own allow — the `all-members` deny still applies to it, but no `all-members`
-  *allow* would have covered it.
+- `ci-deploy` needs its own allow, because no `all-members` allow covers it. The `all-members` deny
+  does not cover it either. Here that is safe, because its allow names only `deploy`. To keep a
+  key off `root` everywhere, give it a deny of its own.
 
 ## Starting from scratch
 
