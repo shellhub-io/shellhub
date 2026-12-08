@@ -3,6 +3,7 @@ import { useWatch } from "react-hook-form";
 import { useHandOverSignOut } from "@/hooks/useHandOverSignOut";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { useAuthStore } from "@/stores/authStore";
+import { profileManagedBy } from "@/pages/account/managedBy";
 import FormModal from "@/components/common/FormModal";
 import { isSdkError, lockoutMessage } from "@/api/errors";
 
@@ -133,13 +134,26 @@ function ChangePasswordModal({
   );
 }
 
+function mfaDescription(paid: boolean, passwordless: boolean): string {
+  if (!paid) {
+    return "A code from an authenticator app on every sign-in. Available on paid editions.";
+  }
+
+  return passwordless
+    ? "A code from an authenticator app when ShellHub asks you to re-authenticate. Recovery codes are shown once, during setup."
+    : "A code from an authenticator app on every sign-in. Recovery codes are shown once, during setup.";
+}
+
 /**
- * The security section of the account: the password and multi-factor authentication, or a note
- * that the identity provider manages both for an SSO user.
+ * The security section of the account: the password and multi-factor authentication; for an
+ * account an identity provider created, a note that the password is set there, with MFA kept; or
+ * for a SAML user, a note that the identity provider manages both.
  */
 export default function AccountSecurity() {
   const { origin, mfaEnabled, recoveryEmail, fetchUser } = useAuthStore();
-  const isSsoUser = origin === "saml";
+  const managedBy = profileManagedBy(origin);
+  const samlUser = managedBy === "saml";
+  const passwordless = managedBy === "provider";
   const [pwModalOpen, setPwModalOpen] = useState(false);
   const [mfaEnableOpen, setMfaEnableOpen] = useState(false);
   const [mfaDisableOpen, setMfaDisableOpen] = useState(false);
@@ -150,7 +164,7 @@ export default function AccountSecurity() {
         title="Security"
         description="How you prove it's you when you sign in."
       >
-        {isSsoUser ? (
+        {samlUser ? (
           <SettingsField
             title="Managed by your identity provider"
             description="You sign in through SSO, so your password and multi-factor authentication are set with your identity provider, not in ShellHub."
@@ -161,27 +175,34 @@ export default function AccountSecurity() {
           </SettingsField>
         ) : (
           <>
-            <SettingsField
-              title="Password"
-              description="The password you sign in with."
-            >
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setPwModalOpen(true)}
+            {passwordless ? (
+              <SettingsField
+                title="Password"
+                description="You sign in through your identity provider, so your password is set there, not in ShellHub."
               >
-                Change Password
-              </Button>
-            </SettingsField>
+                <span className="px-1.5 py-0.5 text-2xs font-mono font-semibold uppercase tracking-wider rounded bg-primary/10 text-primary border border-primary/20">
+                  SSO
+                </span>
+              </SettingsField>
+            ) : (
+              <SettingsField
+                title="Password"
+                description="The password you sign in with."
+              >
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setPwModalOpen(true)}
+                >
+                  Change Password
+                </Button>
+              </SettingsField>
+            )}
 
             <SettingsSwitchCard
               icon={<ShieldCheckIcon />}
               title="Multi-factor authentication"
-              description={
-                features().paid
-                  ? "A code from an authenticator app on every sign-in. Recovery codes are shown once, during setup."
-                  : "A code from an authenticator app on every sign-in. Available on paid editions."
-              }
+              description={mfaDescription(features().paid, passwordless)}
               control={
                 !features().paid ? (
                   <Button

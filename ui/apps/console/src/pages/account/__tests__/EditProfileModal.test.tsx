@@ -446,10 +446,65 @@ describe("EditProfileModal", () => {
     });
   });
 
-  it("locks both emails of an account its identity provider manages", () => {
-    render(<EditProfileModal {...defaultProps} emailsManagedExternally />);
+  it("locks both emails of an account SAML manages", () => {
+    render(<EditProfileModal {...defaultProps} managedBy="saml" />);
 
     expect(screen.getByLabelText("Email")).toBeDisabled();
     expect(screen.getByLabelText("Recovery Email")).toBeDisabled();
+  });
+
+  describe("an account an identity provider created", () => {
+    const providerProps = { ...defaultProps, managedBy: "provider" as const };
+
+    it("locks the name and email the provider keeps, leaving the recovery email", () => {
+      render(<EditProfileModal {...providerProps} />);
+
+      expect(screen.getByLabelText("Name")).toBeDisabled();
+      expect(screen.getByLabelText("Email")).toBeDisabled();
+      expect(screen.getByLabelText("Recovery Email")).toBeEnabled();
+    });
+
+    it("changes the recovery email without a password", async () => {
+      const { user } = await changeField(
+        "Recovery Email",
+        "new-recovery@example.com",
+        providerProps,
+      );
+
+      expect(
+        screen.queryByLabelText("Current Password"),
+      ).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+      await waitFor(() =>
+        expect(useAuthStore.getState().updateProfile).toHaveBeenCalledWith({
+          recovery_email: "new-recovery@example.com",
+        }),
+      );
+    });
+
+    it("asks for a fresh sign-in when the server refuses one too old", async () => {
+      useAuthStore.setState({ updateProfile: realUpdateProfile } as Partial<
+        ReturnType<typeof useAuthStore.getState>
+      >);
+      server.use(
+        http.patch("*/api/users", () =>
+          HttpResponse.json({ message: "forbidden" }, { status: 403 }),
+        ),
+      );
+      const { user } = await changeField(
+        "Recovery Email",
+        "new-recovery@example.com",
+        providerProps,
+      );
+
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+      expect(
+        await screen.findByText(
+          /sign in again through your identity provider/i,
+        ),
+      ).toBeInTheDocument();
+    });
   });
 });

@@ -14,6 +14,10 @@ import {
 } from "@/pages/account/editProfileSchema";
 import { mfaCodeRefusal } from "@/pages/account/mfaCode";
 import MfaCodeField from "@/pages/account/MfaCodeField";
+import {
+  profileManagedBy,
+  type ProfileManagedBy,
+} from "@/pages/account/managedBy";
 
 import {
   FormInputField,
@@ -29,13 +33,17 @@ import PageLoader from "@/components/common/PageLoader";
 import SettingsSection from "@/components/settings/SettingsSection";
 import SettingsField from "@/components/settings/SettingsField";
 
+const STALE_SIGN_IN =
+  "Sign in again through your identity provider, then change the recovery email within ten minutes.";
+
 /**
  * Edits the signed-in user's own name and emails. Changing either email asks for the current
- * password, and with mfaEnabled a code from the authenticator app or a recovery code. Where the instance confirms a
- * new address by mail (Cloud), the account keeps the old one until the link sent to the new one is
- * opened, and onEmailPending or onRecoveryEmailPending receives the new address; on other editions
- * the change applies at once. An account whose emails its identity provider manages edits only
- * its name.
+ * password, and with mfaEnabled a code from the authenticator app or a recovery code. Where the
+ * instance confirms a new address by mail (Cloud), the account keeps the old one until the link
+ * sent to the new one is opened, and onEmailPending or onRecoveryEmailPending receives the new
+ * address; on other editions the change applies at once. An account managedBy SAML edits only its
+ * name; one managedBy a provider edits only its recovery email, with no password, which the server
+ * takes only shortly after a sign-in.
  */
 export function EditProfileModal({
   open,
@@ -43,7 +51,7 @@ export function EditProfileModal({
   currentName,
   currentEmail,
   currentRecoveryEmail,
-  emailsManagedExternally = false,
+  managedBy,
   mfaEnabled = false,
   onEmailPending,
   onRecoveryEmailPending,
@@ -53,18 +61,22 @@ export function EditProfileModal({
   currentName: string;
   currentEmail: string;
   currentRecoveryEmail: string;
-  emailsManagedExternally?: boolean;
+  managedBy?: ProfileManagedBy;
   mfaEnabled?: boolean;
   onEmailPending?: (email: string) => void;
   onRecoveryEmailPending?: (email: string) => void;
 }) {
   const updateProfile = useAuthStore((s) => s.updateProfile);
+  const passwordless = managedBy === "provider";
+  const emailManaged = managedBy !== undefined;
+  const providerHint = "Managed by your identity provider.";
 
   const current: CurrentProfileValues = {
     name: currentName,
     email: currentEmail,
     recoveryEmail: currentRecoveryEmail,
     mfaEnabled,
+    passwordless,
   };
   const schema = editProfileSchema(current);
 
@@ -99,7 +111,7 @@ export function EditProfileModal({
     if (dirty.email) data.email = values.email;
     if (dirty.recoveryEmail) data.recovery_email = values.recoveryEmail;
     if (changesAnAddress(values, current)) {
-      data.current_password = values.currentPassword;
+      if (!passwordless) data.current_password = values.currentPassword;
       if (mfaEnabled) data.mfa_code = values.mfaCode.trim();
     }
 
@@ -118,6 +130,11 @@ export function EditProfileModal({
       const lockout = lockoutMessage(err);
       if (lockout) {
         setError("currentPassword", { type: "server", message: lockout });
+        return;
+      }
+
+      if (passwordless && isSdkError(err) && err.status === 403) {
+        setError("root", { message: STALE_SIGN_IN });
         return;
       }
 
@@ -180,7 +197,8 @@ export function EditProfileModal({
         id="profile-name"
         label="Name"
         placeholder="Your name"
-        hint="1-64 characters"
+        disabled={passwordless}
+        hint={passwordless ? providerHint : "1-64 characters"}
         maxLength={64}
         onValueChange={() => clearErrors("root")}
       />
@@ -191,12 +209,8 @@ export function EditProfileModal({
         label="Email"
         type="email"
         placeholder="you@example.com"
-        disabled={emailsManagedExternally}
-        hint={
-          emailsManagedExternally
-            ? "Managed by your identity provider."
-            : undefined
-        }
+        disabled={emailManaged}
+        hint={emailManaged ? providerHint : undefined}
         onValueChange={() => {
           void trigger("recoveryEmail");
           clearErrors("root");
@@ -209,15 +223,15 @@ export function EditProfileModal({
         label="Recovery Email"
         type="email"
         placeholder="recovery@example.com"
-        disabled={emailsManagedExternally}
+        disabled={managedBy === "saml"}
         hint={
-          emailsManagedExternally
-            ? "Managed by your identity provider."
+          managedBy === "saml"
+            ? providerHint
             : `${currentRecoveryEmail ? "" : "Optional. "}Used for account recovery if you lose access.`
         }
         onValueChange={() => clearErrors("root")}
       />
-      {needsPassword && (
+      {needsPassword && !passwordless && (
         <FormPasswordField
           name="currentPassword"
           control={control}
@@ -319,7 +333,7 @@ export default function AccountProfile() {
         currentName={name ?? ""}
         currentEmail={email ?? ""}
         currentRecoveryEmail={recoveryEmail ?? ""}
-        emailsManagedExternally={origin === "saml"}
+        managedBy={profileManagedBy(origin)}
         mfaEnabled={mfaEnabled}
         onEmailPending={setPendingEmail}
         onRecoveryEmailPending={setPendingRecoveryEmail}

@@ -17,6 +17,7 @@ import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import OtpCells from "@/components/mfa/OtpCells";
 import { downloadRecoveryCodes } from "@/utils/recoveryCodes";
 import { useAuthStore } from "@/stores/authStore";
+import { profileManagedBy } from "@/pages/account/managedBy";
 
 interface MfaEnableModalProps {
   open: boolean;
@@ -48,7 +49,8 @@ export default function MfaEnableModal({
   const [step, setStep] = useState<Step>(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const passwordless = useAuthStore((s) => s.origin) === "external";
+  const passwordless =
+    useAuthStore((s) => profileManagedBy(s.origin)) === "provider";
 
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");

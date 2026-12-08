@@ -215,6 +215,15 @@ describe("editProfileSchema", () => {
         ).currentPassword,
       ).toBeUndefined();
     });
+
+    it("is not asked of a passwordless account changing its recovery email", () => {
+      expect(
+        resolve(
+          { ...unchanged, recoveryEmail: "other@example.com" },
+          { ...stored, passwordless: true },
+        ).currentPassword,
+      ).toBeUndefined();
+    });
   });
 
   describe("mfaCode", () => {

@@ -110,6 +110,19 @@ describe("Account", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("leaves an account a provider created its MFA, with no password to change", () => {
+      setEdition("cloud");
+      seedAuthStore({ origin: "external" });
+      renderAt("/account/security");
+
+      expect(
+        screen.queryByRole("button", { name: /^change password$/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^enable mfa$/i }),
+      ).toBeInTheDocument();
+    });
+
     it("shows the password control for local users", () => {
       seedAuthStore({ origin: "local" });
       renderAt("/account/security");
@@ -487,21 +500,24 @@ describe("Account", () => {
       ).toBeInTheDocument();
     });
 
-    it("refuses an SSO user, who has no factor to give, and sends nothing", async () => {
-      seedAuthStore({ origin: "saml" });
-      useAuthStore.setState({ deleteUser });
-      const user = await openDeleteDialog();
+    it.each(["saml", "external"] as const)(
+      "refuses a %s account, which the server lets only an administrator delete, and sends nothing",
+      async (origin) => {
+        seedAuthStore({ origin });
+        useAuthStore.setState({ deleteUser });
+        const user = await openDeleteDialog();
 
-      expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
-      expect(
-        screen.queryByLabelText("Verification code"),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.getByText(/ask an administrator to delete it/i),
-      ).toBeInTheDocument();
-      expect(getConfirmButton()).toBeDisabled();
-      await user.click(getConfirmButton());
-      expect(deleteUser).not.toHaveBeenCalled();
-    });
+        expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+        expect(
+          screen.queryByLabelText("Verification code"),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.getByText(/ask an administrator to delete it/i),
+        ).toBeInTheDocument();
+        expect(getConfirmButton()).toBeDisabled();
+        await user.click(getConfirmButton());
+        expect(deleteUser).not.toHaveBeenCalled();
+      },
+    );
   });
 });
