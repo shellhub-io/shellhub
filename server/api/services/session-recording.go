@@ -9,9 +9,9 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-// SessionRecordingPruner removes the stored recordings of sessions when retention or a namespace
-// delete deletes their rows: before the rows go for retention, and once the namespace is gone for a
-// namespace delete.
+// SessionRecordingPruner removes the stored recordings of sessions when retention, a namespace
+// delete or the removed-device and ephemeral-device cleanups delete their rows: before the rows go,
+// except for a namespace delete, which purges them once the namespace is gone.
 //
 // A recording is an object, not a row, and nothing in the schema points at it: it is found by
 // composing a key from the session's UID. Deleting the session row therefore does not delete the
@@ -25,10 +25,11 @@ type SessionRecordingPruner interface {
 	// Returning a subset rather than failing the batch is what keeps one unreachable object from
 	// halting retention: retention deletes the rows it names and leaves the rest, so a session
 	// whose recording cannot be removed holds up nothing but itself. A namespace delete logs the
-	// sessions missing from the subset, since its rows are already gone. The error is reserved for
-	// a failure that makes the rest of the batch moot, such as a cancelled context; the subset
-	// returned with it still names the sessions purged before the failure, which a namespace delete
-	// relies on to log only what it left behind.
+	// sessions missing from the subset, since its rows are already gone, and the device cleanups
+	// keep a device until all of its sessions are in it. The error is reserved for a failure that
+	// makes the rest of the batch moot, such as a cancelled context; the subset returned with it
+	// still names the sessions purged before the failure, which a namespace delete relies on to
+	// log only what it left behind.
 	DeleteRecordings(ctx context.Context, uids []string) ([]string, error)
 }
 
@@ -45,6 +46,41 @@ func (s *service) pruneRecordings(ctx context.Context, sessions []store.ExpiredS
 	}
 
 	return s.recordingPruner.DeleteRecordings(ctx, uids)
+}
+
+func (s *service) purgeDeviceRecordings(ctx context.Context, sc scope.Scope, deviceUIDs []string) (clean, remaining []string, err error) {
+	if s.recordingPruner == nil || len(deviceUIDs) == 0 {
+		return deviceUIDs, nil, nil
+	}
+
+	sessionsByDevice, err := s.store.SessionUIDsByDevice(ctx, sc, deviceUIDs)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	sessionUIDs := flattenSessionUIDs(deviceUIDs, sessionsByDevice)
+
+	if len(sessionUIDs) == 0 {
+		return deviceUIDs, nil, nil
+	}
+
+	purged, err := s.recordingPruner.DeleteRecordings(ctx, sessionUIDs)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	gone := uidSet(purged)
+	clean = make([]string, 0, len(deviceUIDs))
+	remaining = make([]string, 0)
+	for _, device := range deviceUIDs {
+		if allIn(sessionsByDevice[device], gone) {
+			clean = append(clean, device)
+		} else {
+			remaining = append(remaining, device)
+		}
+	}
+
+	return clean, remaining, nil
 }
 
 func (s *service) sessionUIDsToPurge(ctx context.Context, sc scope.Scope, deviceUIDs []string) ([]string, error) {
@@ -89,6 +125,34 @@ func (s *service) purgeNamespaceRecordingsInBackground(ctx context.Context, tena
 				Error("left session recordings of a deleted namespace in storage")
 		}
 	}()
+}
+
+func (s *service) purgeRecordingsThenDeleteDevices(ctx context.Context, sc scope.Scope, deviceUIDs []string) ([]string, error) {
+	clean, remaining, err := s.purgeDeviceRecordings(ctx, sc, deviceUIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(remaining) > 0 {
+		log.WithField("kept_device_uids", remaining).
+			Warn("keeping devices whose session recordings could not all be deleted; the next run retries them")
+	}
+
+	if len(clean) == 0 {
+		return []string{}, nil
+	}
+
+	return s.store.DeviceDeleteMany(ctx, sc, clean)
+}
+
+func allIn(uids []string, set map[string]struct{}) bool {
+	for _, uid := range uids {
+		if _, ok := set[uid]; !ok {
+			return false
+		}
+	}
+
+	return true
 }
 
 func flattenSessionUIDs(deviceUIDs []string, sessionsByDevice map[string][]string) []string {
