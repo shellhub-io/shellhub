@@ -2527,6 +2527,56 @@ func TestRenewUserTokenReturnsTheStoreErrorAsIs(t *testing.T) {
 	assert.Nil(t, res)
 }
 
+func TestRenewUserTokenAsksTheAccountCheck(t *testing.T) {
+	cases := []struct {
+		description string
+		admitted    error
+		expected    error
+	}{
+		{
+			description: "refuses an account its method no longer admits",
+			admitted:    NewErrAuthMethodNotAllowed(models.UserAuthMethodExternal.String()),
+			expected:    ErrAuthUnathorized,
+		},
+		{
+			description: "fails without refusing when the check cannot answer",
+			admitted:    errors.New("connector storage down", "", 0),
+			expected:    nil,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			storeMock := mocks.NewMockStore(t)
+			cacheMock := mockcache.NewMockCache(t)
+
+			privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+			require.NoError(t, err)
+
+			s := NewService(store.Store(storeMock), privateKey, &privateKey.PublicKey, cacheMock, WithIssuer(testIssuer),
+				WithSignInMethod(models.UserAuthMethodExternal, func(context.Context) error { return nil }),
+				WithSignInAccount(models.UserAuthMethodExternal, func(context.Context, *models.User) error { return tc.admitted }),
+			)
+
+			ctx := context.Background()
+			user := &models.User{
+				ID:          "000000000000000000000000",
+				Status:      models.UserStatusConfirmed,
+				Preferences: models.UserPreferences{AuthMethods: []models.UserAuthMethod{models.UserAuthMethodExternal}},
+			}
+			storeMock.On("UserResolve", ctx, store.UserIDResolver, user.ID).Return(user, nil).Once()
+
+			res, err := s.RenewUserToken(ctx, &requests.RenewUserToken{UserID: user.ID})
+			assert.Nil(t, res)
+			if tc.expected != nil {
+				require.ErrorIs(t, err, tc.expected)
+			} else {
+				require.Equal(t, tc.admitted, err)
+			}
+		})
+	}
+}
+
 func TestRenewUserTokenCarriesTheTokenVersion(t *testing.T) {
 	presented := 2
 

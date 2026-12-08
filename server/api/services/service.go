@@ -50,7 +50,8 @@ type service struct {
 	development  bool
 	webhookCIDRs []netip.Prefix
 
-	signInMethods map[models.UserAuthMethod]func(ctx context.Context) error
+	signInMethods  map[models.UserAuthMethod]func(ctx context.Context) error
+	signInAccounts map[models.UserAuthMethod]func(ctx context.Context, user *models.User) error
 
 	telemetry                      TelemetrySender
 	telemetryDisabledByEnvironment bool
