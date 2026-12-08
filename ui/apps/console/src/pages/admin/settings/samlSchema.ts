@@ -90,14 +90,15 @@ export const samlSchema = z
 export type SamlFormValues = z.infer<typeof samlSchema>;
 
 /**
- * Fills the SAML form from the stored configuration, or with blanks when there is none.
+ * Fills the SAML form from the stored configuration, or with blanks when there is none, keeping the
+ * name SAML had before it was turned off.
  */
 export function buildSamlDefaults(
   existingConfig: SamlSettings | null | undefined,
 ): SamlFormValues {
   if (!existingConfig?.enabled) {
     return {
-      name: "SAML",
+      name: existingConfig?.name || "SAML",
       useMetadataUrl: false,
       metadataUrl: "",
       postUrl: "",
