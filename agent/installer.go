@@ -4,13 +4,16 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"text/template"
 
 	"github.com/shellhub-io/shellhub/agent/pkg/agentd"
+	"github.com/shellhub-io/shellhub/pkg/proxy"
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 	"github.com/spf13/cobra"
 )
@@ -46,6 +49,53 @@ type installerConfig struct {
 	PreferredHostname   string
 	PreferredIdentity   string
 	KeepaliveInterval   uint
+	HTTPSProxy          string
+	HTTPProxy           string
+	NoProxy             string
+}
+
+const (
+	maxProxyLength   = 2048
+	maxNoProxyLength = 1024
+)
+
+var errInvalidProxyFlag = errors.New("invalid proxy flag")
+
+func checkEnvFileValue(flag, value string, maxLength int) error {
+	switch {
+	case len(value) > maxLength:
+		return fmt.Errorf("%w: --%s is longer than %d characters", errInvalidProxyFlag, flag, maxLength)
+	case strings.ContainsAny(value, "\r\n"):
+		return fmt.Errorf("%w: --%s has a line break", errInvalidProxyFlag, flag)
+	case strings.Contains(value, "#"):
+		return fmt.Errorf("%w: --%s has a #", errInvalidProxyFlag, flag)
+	default:
+		return nil
+	}
+}
+
+func checkInstallProxy(cfg installerConfig) error {
+	for _, proxyFlag := range []struct {
+		name  string
+		value string
+	}{
+		{"https-proxy", cfg.HTTPSProxy},
+		{"http-proxy", cfg.HTTPProxy},
+	} {
+		if proxyFlag.value == "" {
+			continue
+		}
+
+		if err := checkEnvFileValue(proxyFlag.name, proxyFlag.value, maxProxyLength); err != nil {
+			return err
+		}
+
+		if _, err := proxy.Parse(proxyFlag.value); err != nil {
+			return fmt.Errorf("--%s: %w", proxyFlag.name, err)
+		}
+	}
+
+	return checkEnvFileValue("no-proxy", cfg.NoProxy, maxNoProxyLength)
 }
 
 func registerInstallerCommands(rootCmd *cobra.Command) {
@@ -81,7 +131,11 @@ func registerInstallerCommands(rootCmd *cobra.Command) {
 				keepaliveInterval, _ = flags.GetUint("keepalive-interval")
 			}
 
-			if err := agentInstall(installerConfig{
+			httpsProxy, _ := flags.GetString("https-proxy")
+			httpProxy, _ := flags.GetString("http-proxy")
+			noProxy, _ := flags.GetString("no-proxy")
+
+			cfg := installerConfig{
 				ServerAddress:       serverAddress,
 				AllowInsecureServer: allowInsecureServer,
 				TenantID:            tenantID,
@@ -90,7 +144,16 @@ func registerInstallerCommands(rootCmd *cobra.Command) {
 				PreferredHostname:   preferredHostname,
 				PreferredIdentity:   preferredIdentity,
 				KeepaliveInterval:   keepaliveInterval,
-			}); err != nil {
+				HTTPSProxy:          httpsProxy,
+				HTTPProxy:           httpProxy,
+				NoProxy:             noProxy,
+			}
+
+			if err := checkInstallProxy(cfg); err != nil {
+				return err
+			}
+
+			if err := agentInstall(cfg); err != nil {
 				return fmt.Errorf("installation failed: %w", err)
 			}
 
@@ -111,6 +174,9 @@ func registerInstallerCommands(rootCmd *cobra.Command) {
 	installCmd.Flags().String("preferred-hostname", "", "Preferred device hostname")
 	installCmd.Flags().String("preferred-identity", "", "Preferred device identity")
 	installCmd.Flags().Uint("keepalive-interval", 30, "Keepalive interval in seconds")
+	installCmd.Flags().String("https-proxy", "", "Proxy for an https:// server, written as HTTPS_PROXY (http://, https://, socks5:// or socks5h://)")
+	installCmd.Flags().String("http-proxy", "", "Proxy for an http:// server, written as HTTP_PROXY (http://, https://, socks5:// or socks5h://)")
+	installCmd.Flags().String("no-proxy", "", "Hosts, domains and CIDRs that bypass the proxy, written as NO_PROXY")
 	installCmd.MarkFlagRequired("server-address") //nolint:errcheck
 	installCmd.MarkFlagsOneRequired("tenant-id", "provisioning-key")
 
@@ -214,6 +280,18 @@ func agentEnvFileContents(cfg installerConfig) []byte {
 
 	if cfg.KeepaliveInterval != 0 {
 		fmt.Fprintf(&buf, "SHELLHUB_KEEPALIVE_INTERVAL=%d\n", cfg.KeepaliveInterval)
+	}
+
+	if cfg.HTTPSProxy != "" {
+		fmt.Fprintf(&buf, "HTTPS_PROXY=%s\n", cfg.HTTPSProxy)
+	}
+
+	if cfg.HTTPProxy != "" {
+		fmt.Fprintf(&buf, "HTTP_PROXY=%s\n", cfg.HTTPProxy)
+	}
+
+	if cfg.NoProxy != "" {
+		fmt.Fprintf(&buf, "NO_PROXY=%s\n", cfg.NoProxy)
 	}
 
 	return buf.Bytes()

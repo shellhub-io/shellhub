@@ -3,9 +3,11 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/shellhub-io/shellhub/agent/pkg/agentd"
+	"github.com/shellhub-io/shellhub/pkg/proxy"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 )
@@ -64,4 +66,53 @@ func TestAgentEnvFileCarriesTheInsecureServerOptIn(t *testing.T) {
 		PrivateKey:    "/etc/shellhub.key",
 	}))
 	require.NotContains(t, refused, "SHELLHUB_ALLOW_INSECURE_SERVER")
+}
+
+func TestAgentEnvFileCarriesTheProxy(t *testing.T) {
+	withProxy := string(agentEnvFileContents(installerConfig{
+		ServerAddress: "https://shellhub.example.com",
+		PrivateKey:    "/etc/shellhub.key",
+		HTTPSProxy:    "http://alice:s3cret@proxy.example:3128", //nolint:gosec // a fixture password, the env file must carry it as given
+		HTTPProxy:     "socks5://proxy.example:1080",
+		NoProxy:       "localhost,.internal,10.0.0.0/8",
+	}))
+	require.Contains(t, withProxy, "HTTPS_PROXY=http://alice:s3cret@proxy.example:3128\n")
+	require.Contains(t, withProxy, "HTTP_PROXY=socks5://proxy.example:1080\n")
+	require.Contains(t, withProxy, "NO_PROXY=localhost,.internal,10.0.0.0/8\n")
+
+	withoutProxy := string(agentEnvFileContents(installerConfig{
+		ServerAddress: "https://shellhub.example.com",
+		PrivateKey:    "/etc/shellhub.key",
+	}))
+	require.NotContains(t, withoutProxy, "PROXY")
+}
+
+func TestInstallRefusesAProxyThatCannotWork(t *testing.T) {
+	tests := []struct {
+		description string
+		flags       []string
+		err         error
+	}{
+		{description: "a newline in the proxy", flags: []string{"--https-proxy", "http://proxy.example:3128\nSHELLHUB_TENANT_ID=x"}, err: errInvalidProxyFlag},
+		{description: "a # in the proxy", flags: []string{"--http-proxy", "http://proxy.example:3128#x"}, err: errInvalidProxyFlag},
+		{description: "a newline in no-proxy", flags: []string{"--no-proxy", "localhost\nX=y"}, err: errInvalidProxyFlag},
+		{description: "a # in no-proxy", flags: []string{"--no-proxy", "#localhost"}, err: errInvalidProxyFlag},
+		{description: "an ftp proxy", flags: []string{"--https-proxy", "ftp://proxy.example:21"}, err: proxy.ErrUnsupportedScheme},
+		{description: "an oversized proxy", flags: []string{"--https-proxy", "http://" + strings.Repeat("a", 2048) + ":3128"}, err: errInvalidProxyFlag},
+		{description: "an oversized no-proxy", flags: []string{"--no-proxy", strings.Repeat("a", 1025)}, err: errInvalidProxyFlag},
+	}
+
+	for _, test := range tests {
+		t.Run(test.description, func(t *testing.T) {
+			root := &cobra.Command{Use: "shellhub-agent"}
+			registerInstallerCommands(root)
+			root.SetArgs(append([]string{
+				"install",
+				"--server-address", "https://shellhub.example.com",
+				"--tenant-id", "00000000-0000-4000-0000-000000000000",
+			}, test.flags...))
+
+			require.ErrorIs(t, root.Execute(), test.err)
+		})
+	}
 }
