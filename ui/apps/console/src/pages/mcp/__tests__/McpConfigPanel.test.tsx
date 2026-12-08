@@ -19,19 +19,13 @@ function renderPanel() {
 }
 
 describe("McpConfigPanel", () => {
-  it("sets Claude Code up through the plugin, with what to answer when it asks", () => {
+  it("sets Claude Code up with one terminal command carrying the address and key", () => {
     renderPanel();
 
     expect(
-      screen.getByText(
-        "/plugin install shellhub --marketplace shellhub-io/claude-plugin",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Inside Claude Code")).toBeInTheDocument();
-    expect(screen.getByText("When Claude Code asks")).toBeInTheDocument();
-    expect(
-      screen.getByText(/MCP connection key\s+<your-api-key>/),
-    ).toBeInTheDocument();
+      screen.getByText(/^claude plugin install shellhub /),
+    ).toHaveTextContent("--config api_key=<your-api-key>");
+    expect(screen.getByText("Terminal")).toBeInTheDocument();
     expect(screen.queryByText(/export /)).not.toBeInTheDocument();
   });
 

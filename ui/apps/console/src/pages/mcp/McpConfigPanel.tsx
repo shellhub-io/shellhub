@@ -89,7 +89,7 @@ function McpConfigPanel({
   const key = apiKey ?? KEY_PLACEHOLDER;
   const url = mcpUrl();
 
-  const config = client.config(url, key);
+  const config = client.config?.(url, key);
   const command = client.command?.(url, key);
   const deepLink = hasKey ? client.deepLink?.(url, key) : undefined;
 
@@ -152,7 +152,7 @@ function McpConfigPanel({
           />
         )}
 
-        {client.configFile && (
+        {client.configFile && config && (
           <CodeBlock filename={client.configFile} value={config} />
         )}
       </div>
