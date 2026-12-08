@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/shellhub-io/shellhub/pkg/proxy"
 	"github.com/sirupsen/logrus"
 	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
@@ -158,35 +159,42 @@ func withTestTransport(t *testing.T, retries int) Opt {
 
 type transport struct {
 	name string
-	send func(t *testing.T, address string) error
+	send func(t *testing.T, address string, selectProxy proxy.Func) error
 }
 
 func transports() []transport {
 	return []transport{
 		{
 			name: "tunnel dial",
-			send: func(t *testing.T, address string) error {
+			send: func(t *testing.T, address string, selectProxy proxy.Func) error {
 				t.Helper()
 
 				trustTestCertificates(t)
 
-				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 				defer cancel()
 
-				conn, _, err := DialContext(ctx, address, http.Header{"Authorization": {deviceToken}}) //nolint:bodyclose // gorilla/websocket documents that the handshake response body need not be closed.
+				conn, _, err := DialContext(ctx, selectProxy, address, http.Header{"Authorization": {deviceToken}}) //nolint:bodyclose // gorilla/websocket documents that the handshake response body need not be closed.
 				if err != nil {
 					return err
 				}
 
-				return conn.Close()
+				_ = conn.Close()
+
+				return nil
 			},
 		},
 		{
 			name: "api client",
-			send: func(t *testing.T, address string) error {
+			send: func(t *testing.T, address string, selectProxy proxy.Func) error {
 				t.Helper()
 
-				cli, err := NewClient(address, withTestTransport(t, 0))
+				opts := []Opt{withTestTransport(t, 0)}
+				if selectProxy != nil {
+					opts = append(opts, WithProxy(selectProxy))
+				}
+
+				cli, err := NewClient(address, opts...)
 				require.NoError(t, err)
 
 				_, err = cli.GetDeviceAuthStatus("device-token")
@@ -254,7 +262,7 @@ func TestTheDeviceTokenGoesOnlyToTheHostTheAgentWasGiven(t *testing.T) {
 				}
 				redirect.answerWith(status, test.location(target))
 
-				err := via.send(t, redirect.server.URL)
+				err := via.send(t, redirect.server.URL, nil)
 				if test.reachesTarget {
 					require.NoError(t, err)
 					assert.Equal(t, []string{deviceToken}, recorder.tokens())
@@ -281,7 +289,7 @@ func TestTunnelDialReportsARedirectWithoutALocation(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	_, _, err := DialContext(ctx, redirect.server.URL, http.Header{"Authorization": {deviceToken}}) //nolint:bodyclose // gorilla/websocket documents that the handshake response body need not be closed.
+	_, _, err := DialContext(ctx, nil, redirect.server.URL, http.Header{"Authorization": {deviceToken}}) //nolint:bodyclose // gorilla/websocket documents that the handshake response body need not be closed.
 	require.ErrorIs(t, err, http.ErrNoLocation)
 	assert.Equal(t, int32(1), redirect.hits.Load())
 }
@@ -292,7 +300,7 @@ func TestRedirectsStopAfterThree(t *testing.T) {
 			redirect := newRedirector(t, false)
 			redirect.redirectTo(redirect.server.URL)
 
-			err := via.send(t, redirect.server.URL)
+			err := via.send(t, redirect.server.URL, nil)
 			require.ErrorIs(t, err, errTooManyRedirects)
 			assert.Equal(t, int32(4), redirect.hits.Load())
 		})

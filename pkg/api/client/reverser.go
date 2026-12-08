@@ -8,6 +8,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/shellhub-io/shellhub/pkg/api/client/reverser"
+	"github.com/shellhub-io/shellhub/pkg/proxy"
 	"github.com/shellhub-io/shellhub/pkg/revdial"
 	"github.com/shellhub-io/shellhub/pkg/wsconnadapter"
 )
@@ -15,16 +16,19 @@ import (
 // Reverser dials the SSH server over a websocket and serves the reverse tunnel the server reaches
 // the agent back through. It is the websocket implementation of reverser.Reverser.
 type Reverser struct {
-	conn *websocket.Conn
-	host string
+	conn  *websocket.Conn
+	host  string
+	proxy proxy.Func
 }
 
 var _ reverser.Reverser = new(Reverser)
 
-// NewReverser returns a Reverser pointed at a server address. Nothing is dialed until Auth.
-func NewReverser(host string) *Reverser {
+// NewReverser returns a Reverser pointed at a server address, dialing through the proxy
+// selectProxy selects. A nil selectProxy connects directly. Nothing is dialed until Auth.
+func NewReverser(host string, selectProxy proxy.Func) *Reverser {
 	return &Reverser{
-		host: host,
+		host:  host,
+		proxy: selectProxy,
 	}
 }
 
@@ -39,7 +43,7 @@ func (r *Reverser) Auth(ctx context.Context, token string, connPath string) erro
 		"Authorization": []string{"Bearer " + token},
 	}
 
-	conn, _, err := DialContext(ctx, uri, header) //nolint:bodyclose // gorilla/websocket documents that the handshake response body need not be closed.
+	conn, _, err := DialContext(ctx, r.proxy, uri, header) //nolint:bodyclose // gorilla/websocket documents that the handshake response body need not be closed.
 	if err != nil {
 		return err
 	}
@@ -65,6 +69,6 @@ func (r *Reverser) NewListener() (*revdial.Listener, error) {
 			return nil, nil, err
 		}
 
-		return DialContext(ctx, uri, nil)
+		return DialContext(ctx, r.proxy, uri, nil)
 	}), nil
 }

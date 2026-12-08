@@ -2,6 +2,7 @@ package client
 
 import (
 	"github.com/shellhub-io/shellhub/pkg/api/client/reverser"
+	"github.com/shellhub-io/shellhub/pkg/proxy"
 	"github.com/sirupsen/logrus"
 )
 
@@ -45,6 +46,17 @@ func WithReverser(reverser reverser.Reverser) Opt {
 func WithVersion(version string) Opt {
 	return func(c *client) error {
 		c.http.SetHeader("User-Agent", "shellhub-agent/"+version)
+
+		return nil
+	}
+}
+
+// WithProxy makes the client select its proxy with selectProxy instead of reading the
+// environment. A nil selectProxy, or one that returns a nil URL, connects directly.
+func WithProxy(selectProxy proxy.Func) Opt {
+	return func(c *client) error {
+		c.proxy = selectProxy
+		c.proxySet = true
 
 		return nil
 	}
