@@ -12,7 +12,7 @@ export interface McpClient {
   hint?: string;
   configFile?: string;
   docsUrl?: string;
-  config: (url: string, apiKey: string) => string;
+  config?: (url: string, apiKey: string) => string;
   command?: (url: string, apiKey: string) => string;
   commandLabel?: string;
   deepLink?: (url: string, apiKey: string) => string;
@@ -31,17 +31,14 @@ export const MCP_CLIENTS: McpClient[] = [
   {
     key: "claude-code",
     label: "Claude Code",
-    hint: "Install the ShellHub plugin from inside Claude Code 2.1.275 or later. It asks for your ShellHub address and this connection's key, and keeps the key in Claude Code's credential store. The plugin wires the MCP server and teaches Claude how ShellHub works: SSHIDs, ssh and scp, port forwarding, access policies, provisioning keys and web endpoints.",
-    configFile: "When Claude Code asks",
+    hint: "Run this in a terminal with Claude Code 2.1.275 or later. It installs the ShellHub plugin with this server's address and the connection's key, which Claude Code keeps in its credential store. The plugin wires the MCP server and teaches Claude how ShellHub works: SSHIDs, ssh and scp, port forwarding, access policies, provisioning keys and web endpoints.",
     docsUrl: "https://github.com/shellhub-io/claude-plugin",
-    config: (url, apiKey) =>
+    command: (url, apiKey) =>
       [
-        `ShellHub address    ${new URL(url).origin}`,
-        `MCP connection key  ${apiKey}`,
+        "claude plugin install shellhub --marketplace shellhub-io/claude-plugin \\",
+        `  --config server=${new URL(url).origin} \\`,
+        `  --config api_key=${apiKey}`,
       ].join("\n"),
-    command: () =>
-      "/plugin install shellhub --marketplace shellhub-io/claude-plugin",
-    commandLabel: "Inside Claude Code",
   },
   {
     key: "codex",

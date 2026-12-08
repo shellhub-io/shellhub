@@ -12,7 +12,7 @@ function client(key: string) {
 
 describe("MCP client configuration", () => {
   it("writes Codex's config as TOML carrying the key header", () => {
-    expect(client("codex").config(URL, KEY)).toBe(
+    expect(client("codex").config?.(URL, KEY)).toBe(
       [
         "[mcp_servers.shellhub]",
         `url = "${URL}"`,
@@ -21,35 +21,48 @@ describe("MCP client configuration", () => {
     );
   });
 
-  it("sets Claude Code up through the plugin, giving what Claude Code asks for", () => {
+  it("installs Claude Code's plugin with the address and key already filled in", () => {
     const claude = client("claude-code");
 
     expect(claude.command?.(URL, KEY)).toBe(
-      "/plugin install shellhub --marketplace shellhub-io/claude-plugin",
+      [
+        "claude plugin install shellhub --marketplace shellhub-io/claude-plugin \\",
+        "  --config server=https://shellhub.example.com \\",
+        `  --config api_key=${KEY}`,
+      ].join("\n"),
     );
-    expect(claude.config(URL, KEY).split("\n")).toEqual([
-      "ShellHub address    https://shellhub.example.com",
-      `MCP connection key  ${KEY}`,
-    ]);
-    expect(claude.configFile).toBe("When Claude Code asks");
+    expect(claude.configFile).toBeUndefined();
   });
 
-  it("offers no other command that would register a server without the key", () => {
-    for (const c of MCP_CLIENTS.filter((c) => c.key !== "claude-code")) {
-      const command = c.command?.(URL, KEY);
-      if (command) expect(command).toContain(KEY);
-    }
-  });
-
-  it.each(
-    MCP_CLIENTS.filter((c) => c.configFile?.endsWith(".json")).map((c) => [
-      c.label,
-      c,
-    ]),
-  )("writes %s's config as JSON carrying the key", (_, c) => {
-    const text = c.config(URL, KEY);
-
-    expect(() => JSON.parse(text) as unknown).not.toThrow();
-    expect(text).toContain(KEY);
+  it.each([
+    [
+      "cursor",
+      {
+        mcpServers: {
+          shellhub: { type: "http", url: URL, headers: { "X-Api-Key": KEY } },
+        },
+      },
+    ],
+    [
+      "vscode",
+      {
+        servers: {
+          shellhub: { type: "http", url: URL, headers: { "X-Api-Key": KEY } },
+        },
+      },
+    ],
+    [
+      "claude-desktop",
+      {
+        mcpServers: {
+          shellhub: {
+            command: "npx",
+            args: ["-y", "mcp-remote", URL, "--header", `X-Api-Key: ${KEY}`],
+          },
+        },
+      },
+    ],
+  ])("writes %s's config as JSON carrying the key header", (key, expected) => {
+    expect(JSON.parse(client(key).config?.(URL, KEY) ?? "")).toEqual(expected);
   });
 });
