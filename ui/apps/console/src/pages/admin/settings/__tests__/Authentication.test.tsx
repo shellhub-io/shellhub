@@ -23,7 +23,10 @@ function mockSettings({ localEnabled = true, samlEnabled = false } = {}) {
           assertion_url: "http://localhost/api/user/saml/auth",
           idp: { entity_id: "https://idp.example.com/entity" },
         }
-      : { enabled: false },
+      : {
+          enabled: false,
+          assertion_url: "http://localhost/api/user/saml/auth",
+        },
   };
 }
 
@@ -122,6 +125,21 @@ describe("AdminAuthentication", () => {
       await user.click(screen.getByRole("button", { name: /add provider/i }));
       expect(
         await screen.findByRole("menuitem", { name: /^SAML/ }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the assertion URL to register when SAML is added", async () => {
+      const user = userEvent.setup();
+      setSettings(mockSettings());
+
+      renderPage();
+      await settlePendingLoad();
+
+      await user.click(screen.getByRole("button", { name: /add provider/i }));
+      await user.click(await screen.findByRole("menuitem", { name: /^SAML/ }));
+
+      expect(
+        await screen.findByText("http://localhost/api/user/saml/auth"),
       ).toBeInTheDocument();
     });
 

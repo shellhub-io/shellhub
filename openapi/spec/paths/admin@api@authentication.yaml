@@ -45,7 +45,9 @@ get:
                     description: The URL used to authenticate the SAML user.
                   assertion_url:
                     type: string
-                    description: The URL where the IdP must permit redirects.
+                    description: |
+                      The Assertion Consumer Service URL to register at the IdP, given whether
+                      SAML is on or not.
                   idp:
                     type: object
                     properties:
