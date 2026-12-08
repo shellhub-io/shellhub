@@ -33,7 +33,7 @@
     "@xterm/xterm": "^6.0.0",
     "asciinema-player": "^3.19.0",
     "font-logos": "^1.4.0",
-    "maplibre-gl": "^6.19.0",
+    "maplibre-gl": "^6.20.0",
     "node-rsa": "^1.1.1",
     "polylabel": "^2.1.0",
     "react-day-picker": "^10.0.2",
@@ -54,7 +54,7 @@
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-specification": "^1.0.5",
     "@xmldom/xmldom": "^0.9.12",
-    "msw": "^3.0.7",
+    "msw": "^3.0.8",
     "xml-crypto": "^6.4.0"
   }
 }
