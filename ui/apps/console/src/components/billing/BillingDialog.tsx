@@ -12,7 +12,7 @@ import BillingPayment from "./BillingPayment";
 import BillingCheckout from "./BillingCheckout";
 import BillingSuccessful from "./BillingSuccessful";
 import { cn } from "@shellhub/design-system/cn";
-import { Button, IconButton } from "@shellhub/design-system/primitives";
+import { Button, Callout, IconButton } from "@shellhub/design-system/primitives";
 
 const STEPS = ["Overview", "Payment method", "Review", "Success"] as const;
 const TOTAL_STEPS = STEPS.length;
@@ -156,12 +156,9 @@ export default function BillingDialog({
       </main>
 
       {error && (
-        <div
-          role="alert"
-          className="mx-6 mt-3 px-3 py-2 rounded-lg bg-accent-red/10 border border-accent-red/20 text-xs text-accent-red"
-        >
+        <Callout variant="error" className="mx-6 mt-3">
           {error}
-        </div>
+        </Callout>
       )}
 
       <footer className="px-6 py-4 mt-4 border-t border-border shrink-0 flex items-center justify-between">

@@ -1,8 +1,6 @@
-import { useState, useRef, type ComponentType, type SVGProps } from "react";
+import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
-  InformationCircleIcon,
-  ExclamationTriangleIcon,
   ExclamationCircleIcon,
   CheckCircleIcon,
   XCircleIcon,
@@ -30,66 +28,12 @@ import {
 } from "@/utils/license";
 import { sendLicenseMutation, type GetLicenseResponse } from "@/client";
 import PageLoader from "@/components/common/PageLoader";
-import { Button, Card, IconButton } from "@shellhub/design-system/primitives";
-
-type HeroIcon = ComponentType<SVGProps<SVGSVGElement>>;
-
-const alertStyles: Record<
-  "info" | "warning" | "error",
-  {
-    container: string;
-    Icon: HeroIcon;
-    text: string;
-  }
-> = {
-  info: {
-    container: "bg-accent-blue/[0.06] border-accent-blue/10",
-    Icon: InformationCircleIcon,
-    text: "text-accent-blue",
-  },
-  warning: {
-    container: "bg-accent-yellow/[0.06] border-accent-yellow/10",
-    Icon: ExclamationTriangleIcon,
-    text: "text-accent-yellow",
-  },
-  error: {
-    container: "bg-accent-red/[0.06] border-accent-red/10",
-    Icon: ExclamationCircleIcon,
-    text: "text-accent-red",
-  },
-};
-
-function LicenseStatusAlert({
-  license,
-}: {
-  license: GetLicenseResponse | null;
-}) {
-  const config = getLicenseAlertConfig(
-    license
-      ? {
-          expired: license.expired,
-          about_to_expire: license.about_to_expire,
-          grace_period: license.grace_period,
-        }
-      : null,
-  );
-
-  if (!config) return null;
-
-  const s = alertStyles[config.variant];
-  const isUrgent = config.variant === "error" || config.variant === "warning";
-
-  return (
-    <div
-      role={isUrgent ? "alert" : "status"}
-      aria-live={isUrgent ? "assertive" : "polite"}
-      className={cn("flex items-center gap-3 px-4 py-3 rounded-lg border", s.container)}
-    >
-      <s.Icon className={cn("w-5 h-5 shrink-0", s.text)} />
-      <p className={cn("text-sm font-medium", s.text)}>{config.message}</p>
-    </div>
-  );
-}
+import {
+  Button,
+  Callout,
+  Card,
+  IconButton,
+} from "@shellhub/design-system/primitives";
 
 function DetailRow({
   label,
@@ -451,6 +395,7 @@ export default function AdminLicense() {
   }
 
   const installedLicense = data && "grace_period" in data ? data : null;
+  const licenseAlert = getLicenseAlertConfig(installedLicense);
 
   return (
     <div>
@@ -462,7 +407,11 @@ export default function AdminLicense() {
       />
 
       <div className="space-y-6 animate-fade-in">
-        <LicenseStatusAlert license={installedLicense} />
+        {licenseAlert && (
+          <Callout variant={licenseAlert.variant}>
+            {licenseAlert.message}
+          </Callout>
+        )}
 
         {installedLicense && (
           <Card className="p-6 space-y-6">
