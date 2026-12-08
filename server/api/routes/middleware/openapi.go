@@ -41,12 +41,13 @@ func (rw *capture) WriteHeader(statusCode int) {
 }
 
 // Unwrap lets http.ResponseController reach the underlying writer, which is how echo resolves
-// Hijack and Flush.
+// Hijack and Flush. gorilla/websocket hijacks through http.ResponseController too, so its
+// upgrades get through capture.
 //
-// It is not enough for the WebSocket routes: both libraries in use assert http.Hijacker on the
-// writer directly and never consult Unwrap, and capture cannot satisfy it because embedding the
-// http.ResponseWriter interface promotes only its three methods. Those routes are excluded from
-// validation instead; see openAPIValidationSkipper in the server package.
+// It is not enough for golang.org/x/net/websocket: it asserts http.Hijacker on the writer
+// directly and never consults Unwrap, and capture cannot satisfy it because embedding the
+// http.ResponseWriter interface promotes only its three methods. The WebSocket routes of both
+// libraries are excluded from validation; see openAPIValidationSkipper in the server package.
 func (rw *capture) Unwrap() http.ResponseWriter {
 	return rw.ResponseWriter
 }

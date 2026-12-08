@@ -64,14 +64,16 @@ func TestOpenAPIValidationAllowsWebSocketUpgrades(t *testing.T) {
 		tunnelproto.ConnectionV1Path,
 		tunnelproto.ConnectionV2Path,
 		tunnelproto.RevdialPath,
-		controlUpgradePath,
 	} {
 		e.GET(path, upgrade)
 	}
 
-	e.GET(web.WebsocketSSHBridgeRoute, echo.WrapHandler(xwebsocket.Handler(func(conn *xwebsocket.Conn) {
+	xupgrade := echo.WrapHandler(xwebsocket.Handler(func(conn *xwebsocket.Conn) {
 		conn.Close() //nolint:errcheck
-	})))
+	}))
+
+	e.GET(web.WebsocketSSHBridgeRoute, xupgrade)
+	e.GET(controlUpgradePath, xupgrade)
 
 	srv := httptest.NewServer(e)
 	t.Cleanup(srv.Close)
