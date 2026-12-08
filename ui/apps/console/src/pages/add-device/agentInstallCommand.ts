@@ -10,19 +10,27 @@ export interface AgentInstallOptions {
   keepaliveInterval?: number;
 }
 
-/** Builds the `curl … | sh` command that installs the agent. */
+function quote(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+/**
+ * Builds the `curl … | sh` command that installs the agent. Every variable value is single
+ * quoted.
+ */
 export function buildAgentInstallCommand(options: AgentInstallOptions): string {
   const env: string[] = [];
 
-  if (options.method !== "auto") env.push(`INSTALL_METHOD=${options.method}`);
+  if (options.method !== "auto")
+    env.push(`INSTALL_METHOD=${quote(options.method)}`);
   if (options.credential)
-    env.push(`${options.credential.name}=${options.credential.value}`);
+    env.push(`${options.credential.name}=${quote(options.credential.value)}`);
   if (options.hostname?.trim())
-    env.push(`PREFERRED_HOSTNAME=${options.hostname.trim()}`);
+    env.push(`PREFERRED_HOSTNAME=${quote(options.hostname.trim())}`);
   if (options.identity?.trim())
-    env.push(`PREFERRED_IDENTITY=${options.identity.trim()}`);
+    env.push(`PREFERRED_IDENTITY=${quote(options.identity.trim())}`);
   if (options.keepaliveInterval)
-    env.push(`KEEPALIVE_INTERVAL=${options.keepaliveInterval}`);
+    env.push(`KEEPALIVE_INTERVAL=${quote(String(options.keepaliveInterval))}`);
 
   return ["curl -sSf", `${options.origin}/install.sh`, "|", ...env, "sh"].join(
     " ",

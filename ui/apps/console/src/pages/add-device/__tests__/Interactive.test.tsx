@@ -110,7 +110,7 @@ describe("Interactive", () => {
       await pickMethod("Snap", user);
 
       expect(screen.getByText(/install\.sh/)).toHaveTextContent(
-        /INSTALL_METHOD=snap TENANT_ID=\S+/,
+        /INSTALL_METHOD='snap' TENANT_ID=\S+/,
       );
     });
 
@@ -121,7 +121,7 @@ describe("Interactive", () => {
       await screen.findByText("mode: legacy");
       await pickMethod("Snap", user);
       expect(screen.getByText(/install\.sh/)).toHaveTextContent(
-        /INSTALL_METHOD=snap/,
+        /INSTALL_METHOD='snap'/,
       );
 
       await act(async () => {
@@ -130,7 +130,7 @@ describe("Interactive", () => {
 
       await screen.findByText("mode: new");
       expect(screen.getByText(/install\.sh/)).not.toHaveTextContent(
-        /INSTALL_METHOD=snap/,
+        /INSTALL_METHOD=/,
       );
       expect(screen.getByRole("radio", { name: /Auto Detect/ })).toBeChecked();
     });
