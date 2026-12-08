@@ -35,7 +35,9 @@ properties:
     type: object
     maxProperties: 64
     additionalProperties: true
-    description: Type-specific configuration. Write-only; never returned in a list.
+    description: |
+      Type-specific configuration. Reading a single provider returns it, secrets included, so an
+      administrator can edit it; the list of providers never carries it.
     example:
       issuer: https://acme.okta.com
       clientID: 0oa1b2c3d4

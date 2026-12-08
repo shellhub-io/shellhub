@@ -9,8 +9,8 @@ get:
     the login page renders. Provider configuration, which carries client secrets and bind
     passwords, is never returned here.
 
-    It answers on any edition. Community and instances with no provider configured return an empty
-    list.
+    Enterprise and Cloud answer it; Community does not serve it. An instance with no provider
+    configured, or whose embedded provider is not running, returns an empty list.
   tags:
     - cloud
     - users
