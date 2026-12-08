@@ -4,6 +4,7 @@ parameters:
     required: true
     schema:
       type: string
+      maxLength: 64
     description: The provider's identifier.
 
 get:
@@ -25,6 +26,8 @@ get:
             $ref: '../components/schemas/auth-connector-config.yaml'
     '402':
       description: The instance has no valid license
+    '403':
+      description: Sign-in through identity providers is not available on this instance
     '404':
       description: No such provider
     '500':
@@ -34,8 +37,10 @@ put:
   operationId: updateSsoConnector
   summary: Reconfigure an identity provider
   description: |
-    Replaces the provider's type, name and configuration. The change takes effect on the next
-    login, without restarting the instance.
+    Replaces the provider's name and configuration. Its type cannot change, since the accounts
+    bound through it are bound to identities that type issued. The configuration is held to the
+    same rules as on creation. The change takes effect on the next login, without restarting the
+    instance.
   tags:
     - admin
   security:
@@ -50,13 +55,16 @@ put:
     '200':
       description: The provider was reconfigured
     '400':
-      description: The type is not supported, or the configuration was rejected
+      description: |
+        The id is reserved, the type differs from the stored one or is not supported, the
+        configuration would admit any account of a public provider, or it was rejected; the
+        response says which
     '402':
       description: The instance has no valid license
+    '403':
+      description: Sign-in through identity providers is not available on this instance
     '404':
       description: No such provider
-    '409':
-      description: The id is reserved
     '500':
       $ref: '../components/responses/500.yaml'
 
@@ -73,11 +81,15 @@ delete:
   responses:
     '200':
       description: The provider was removed
+    '400':
+      description: |
+        The id is reserved, or the provider is the last way to sign in, with local and SAML sign-in
+        both off
     '402':
       description: The instance has no valid license
+    '403':
+      description: Sign-in through identity providers is not available on this instance
     '404':
       description: No such provider
-    '409':
-      description: The id is reserved
     '500':
       $ref: '../components/responses/500.yaml'

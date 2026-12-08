@@ -18,6 +18,8 @@ get:
               $ref: '../components/schemas/auth-connector.yaml'
     '402':
       description: The instance has no valid license
+    '403':
+      description: Sign-in through identity providers is not available on this instance
     '500':
       $ref: '../components/responses/500.yaml'
 
@@ -44,10 +46,18 @@ post:
     '201':
       description: The provider was configured
     '400':
-      description: The type is not supported, or the configuration was rejected
+      description: |
+        The id is reserved, the type is not supported, the configuration would admit any account
+        of a public provider (Google without hosted domains, GitHub without organizations,
+        gitlab.com without groups, Microsoft without a tenant of its own, or a generic OIDC
+        provider whose issuer is one of those), it is past its bounds (4 levels deep, 64 keys an
+        object, 32 entries a list, 16 KiB a value), or the provider rejected it; the response says
+        which
     '402':
       description: The instance has no valid license
+    '403':
+      description: Sign-in through identity providers is not available on this instance
     '409':
-      description: A provider with this id already exists, or the id is reserved
+      description: A provider with this id already exists
     '500':
       $ref: '../components/responses/500.yaml'
