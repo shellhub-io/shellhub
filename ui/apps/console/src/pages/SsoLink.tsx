@@ -6,6 +6,7 @@ import { isSdkError } from "@/api/errors";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import { landingAfterSignIn } from "@/utils/navigation";
+import { readSsoVia } from "@/utils/ssoLanding";
 
 /**
  * Confirms the link an SSO sign-in left waiting when its email matched this account: a SAML one,
@@ -16,9 +17,9 @@ import { landingAfterSignIn } from "@/utils/navigation";
 export default function SsoLink() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const viaProvider = searchParams.get("via") === "provider";
   const link = useMutation(
-    viaProvider ? linkProviderAccountMutation() : linkSamlAccountMutation(),
+    readSsoVia(searchParams) === "provider"
+      ? linkProviderAccountMutation() : linkSamlAccountMutation(),
   );
 
   const failure = link.isError
