@@ -165,6 +165,7 @@ type DeviceInfo struct {
 	Version    string `json:"version" validate:"max=32"`
 	Arch       string `json:"arch" validate:"max=16"`
 	Platform   string `json:"platform" validate:"max=32"`
+	Proxied    *bool  `json:"proxied,omitempty"`
 }
 
 // DeviceAuth is the structure to represent the request data for device auth endpoint.
