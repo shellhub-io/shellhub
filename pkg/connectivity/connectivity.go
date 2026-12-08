@@ -9,8 +9,10 @@
 package connectivity
 
 import (
+	"errors"
 	"time"
 
+	"github.com/shellhub-io/shellhub/pkg/proxy"
 	"github.com/sirupsen/logrus"
 )
 
@@ -24,7 +26,15 @@ func level(attempt int) logrus.Level {
 
 // Lost reports one failed attempt to reach the server. The first attempt is logged at warn level
 // and every one after it at debug, so an outage costs one line however long it lasts.
+//
+// A *proxy.Error in err is reported as a proxy failure, with the proxy's redacted URL in the proxy
+// field. An unreachable proxy follows Lost's levels; a proxy that refused the tunnel follows
+// Refused's, because a refusal does not resolve on its own.
 func Lost(logger logrus.FieldLogger, attempt int, err error) {
+	if reportProxy(logger, attempt, err) {
+		return
+	}
+
 	logger.
 		WithError(err).
 		WithField("attempt", attempt).
@@ -63,11 +73,39 @@ func refusalLevel(attempt int) logrus.Level {
 // itself; a refusal may name a namespace that will never exist, and an operator reading the log
 // after the fact needs it to still be saying so. It is raised back to warn every tenth attempt and
 // logged at debug in between.
+//
+// A *proxy.Error in err is reported as Lost reports it.
 func Refused(logger logrus.FieldLogger, attempt int, err error) {
+	if reportProxy(logger, attempt, err) {
+		return
+	}
+
 	logger.
 		WithError(err).
 		WithField("attempt", attempt).
 		Log(refusalLevel(attempt), "Cannot authorize the device, retrying until the server accepts it")
+}
+
+func reportProxy(logger logrus.FieldLogger, attempt int, err error) bool {
+	proxyErr, ok := errors.AsType[*proxy.Error](err)
+	if !ok {
+		return false
+	}
+
+	entry := logger.
+		WithError(err).
+		WithFields(logrus.Fields{
+			"attempt": attempt,
+			"proxy":   proxy.Redact(proxyErr.Proxy),
+		})
+
+	if proxyErr.Kind == proxy.Refused {
+		entry.Log(refusalLevel(attempt), "The proxy refused the connection, retrying")
+	} else {
+		entry.Log(level(attempt), "Cannot reach the proxy, retrying until it answers")
+	}
+
+	return true
 }
 
 // Tracker counts consecutive failures for a caller whose retry loop has no attempt counter to pass
