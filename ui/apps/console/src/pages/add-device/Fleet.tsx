@@ -184,7 +184,10 @@ export default function Fleet() {
                   ) : (
                     <InstallCommand
                       method={method}
-                      credential={`PROVISIONING_KEY=${revealedKey || "…"}`}
+                      credential={{
+                        name: "PROVISIONING_KEY",
+                        value: revealedKey || "…",
+                      }}
                       outcome={
                         <>
                           Each machine that runs this command enrolls with{" "}

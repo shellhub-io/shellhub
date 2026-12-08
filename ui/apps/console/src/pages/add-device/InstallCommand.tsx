@@ -10,6 +10,7 @@ import CopyButton from "@/components/common/CopyButton";
 import InputField from "@/components/common/fields/InputField";
 import NumericInput from "@/components/common/fields/NumericInput";
 import { METHODS, type Method } from "@/pages/install/methods";
+import { buildAgentInstallCommand } from "./agentInstallCommand";
 
 const OPTIONAL = (
   <span className="text-text-muted/50 normal-case tracking-normal text-2xs">
@@ -28,7 +29,7 @@ export default function InstallCommand({
   outcome,
 }: {
   method: Method;
-  credential?: string;
+  credential?: { name: string; value: string };
   outcome: ReactNode;
 }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -79,15 +80,17 @@ export default function InstallCommand({
     );
   }
 
-  const parts = ["curl -sSf", `${window.location.origin}/install.sh`, "|"];
-  if (method !== "auto") parts.push(`INSTALL_METHOD=${method}`);
-  if (credential) parts.push(credential);
-  if (hostname.trim()) parts.push(`PREFERRED_HOSTNAME=${hostname.trim()}`);
-  if (identity.trim()) parts.push(`PREFERRED_IDENTITY=${identity.trim()}`);
-  if (keepaliveInterval.trim() && !keepaliveIntervalError)
-    parts.push(`KEEPALIVE_INTERVAL=${parseInt(keepaliveInterval, 10)}`);
-  parts.push("sh");
-  const command = parts.join(" ");
+  const command = buildAgentInstallCommand({
+    origin: window.location.origin,
+    method,
+    credential,
+    hostname,
+    identity,
+    keepaliveInterval:
+      keepaliveInterval.trim() && !keepaliveIntervalError
+        ? parseInt(keepaliveInterval, 10)
+        : undefined,
+  });
 
   return (
     <div className="space-y-3">

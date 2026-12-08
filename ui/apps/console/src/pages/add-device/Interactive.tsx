@@ -51,7 +51,9 @@ export default function Interactive() {
       >
         <InstallCommand
           method={selected}
-          credential={legacy ? `TENANT_ID=${tenant}` : undefined}
+          credential={
+            legacy ? { name: "TENANT_ID", value: tenant ?? "" } : undefined
+          }
           outcome={
             pairs ? (
               <>
