@@ -108,7 +108,6 @@ function isValidFQDN(domain: string): boolean {
 }
 
 const MAX_CUSTOM_TTL = 2147483647;
-const SEARCH_DEBOUNCE_MS = 300;
 
 function DeviceSelector({
   selected,
@@ -120,7 +119,7 @@ function DeviceSelector({
   error?: string;
 }) {
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS);
+  const debouncedSearch = useDebouncedValue(search.trim());
   const { devices, isLoading: loading } = useDevices({
     page: 1,
     perPage: 20,

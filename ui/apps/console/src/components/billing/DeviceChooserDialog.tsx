@@ -31,7 +31,6 @@ import { pageCount } from "@/utils/pagination";
 import DialogHeader from "@/components/common/DialogHeader";
 
 const DEVICES_PER_PAGE = 5;
-const SEARCH_DEBOUNCE_MS = 300;
 
 type TabId = "suggested" | "all";
 
@@ -96,7 +95,7 @@ export default function DeviceChooserDialog({
 
   const tab: TabId = suggestedEmpty ? "all" : (userTab ?? "suggested");
 
-  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+  const debouncedSearch = useDebouncedValue(search);
 
   const {
     devices: allDevices,
