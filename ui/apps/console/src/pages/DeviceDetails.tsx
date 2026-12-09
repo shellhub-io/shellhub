@@ -243,12 +243,6 @@ export default function DeviceDetails() {
               )}
             </InfoItem>
             <InfoItem label="Agent Version" value={device.info?.version} mono />
-            {device.info?.proxied !== undefined && (
-              <InfoItem
-                label="Connection"
-                value={device.info.proxied ? "Through a proxy" : "Direct"}
-              />
-            )}
           </dl>
         </Card>
 

@@ -33,7 +33,6 @@ type Device struct {
 	Version         string    `bun:"version"`
 	Arch            string    `bun:"arch"`
 	Platform        string    `bun:"platform"`
-	Proxied         *bool     `bun:"proxied"`
 	RemoteAddr      string    `bun:"remote_addr"`
 	Longitude       float64   `bun:"longitude,type:numeric"`
 	Latitude        float64   `bun:"latitude,type:numeric"`
@@ -107,7 +106,6 @@ func DeviceFromModel(model *models.Device) *Device {
 		device.Version = model.Info.Version
 		device.Arch = model.Info.Arch
 		device.Platform = model.Info.Platform
-		device.Proxied = model.Info.Proxied
 	}
 
 	if len(model.Tags) > 0 {
@@ -162,7 +160,6 @@ func DeviceToModel(entity *Device) *models.Device {
 			Version:    entity.Version,
 			Arch:       entity.Arch,
 			Platform:   entity.Platform,
-			Proxied:    entity.Proxied,
 		},
 		Identity: &models.DeviceIdentity{
 			MAC: entity.MAC,

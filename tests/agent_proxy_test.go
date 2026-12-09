@@ -92,7 +92,7 @@ func TestAgentThroughAProxy(t *testing.T) {
 
 	compose := newSSHEnvironment(t, t.Context(), legacyNamespace)
 
-	t.Run("the agent enrolls through the proxy and the server records it as proxied", func(t *testing.T) {
+	t.Run("the agent enrolls through the proxy", func(t *testing.T) {
 		isolated := isolatedNetwork(t)
 		startTinyproxy(t, compose, isolated, nil)
 
@@ -101,11 +101,7 @@ func TestAgentThroughAProxy(t *testing.T) {
 
 		environment.AwaitLogContains(t, agent, `proxy="http://proxy:8888"`)
 
-		device := acceptDeviceNamed(t, compose, "behind-proxy")
-
-		require.NotNil(t, device.Info)
-		require.NotNil(t, device.Info.Proxied)
-		assert.True(t, *device.Info.Proxied)
+		acceptDeviceNamed(t, compose, "behind-proxy")
 	})
 
 	t.Run("a wrong proxy password is logged as a proxy refusal and the right one enrolls", func(t *testing.T) {

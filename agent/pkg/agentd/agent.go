@@ -679,15 +679,12 @@ func (a *Agent) loadDeviceInfo() error {
 		return err
 	}
 
-	proxied := a.cli.Proxy() != nil
-
 	a.Info = &models.DeviceInfo{
 		ID:         info.ID,
 		PrettyName: info.Name,
 		Version:    a.config.Version,
 		Platform:   a.config.Platform,
 		Arch:       runtime.GOARCH,
-		Proxied:    &proxied,
 	}
 
 	return nil

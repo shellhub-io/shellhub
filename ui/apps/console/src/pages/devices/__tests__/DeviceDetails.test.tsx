@@ -230,33 +230,6 @@ describe("DeviceDetails", () => {
     });
   });
 
-  describe("connection", () => {
-    it.each([
-      { proxied: true, shown: "Through a proxy" },
-      { proxied: false, shown: "Direct" },
-    ])(
-      "shows $shown when the agent reports proxied: $proxied",
-      async ({ proxied, shown }) => {
-        const device = makeDevice();
-        setDevice({ ...device, info: { ...device.info!, proxied } });
-        renderPage();
-
-        const connection = await screen.findByRole("definition", {
-          name: "Connection",
-        });
-        expect(connection).toHaveTextContent(shown);
-      },
-    );
-
-    it("leaves the item out for an agent that does not report it", async () => {
-      setDevice(makeDevice());
-      renderPage();
-
-      await screen.findByRole("heading", { name: "my-device" });
-      expect(screen.queryByText("Connection")).not.toBeInTheDocument();
-    });
-  });
-
   describe("custom fields section", () => {
     it("renders key-value pairs when custom fields are present", async () => {
       setDevice(
