@@ -439,16 +439,16 @@ func (_c *MockStore_APIKeyResolve_Call) RunAndReturn(run func(ctx context.Contex
 }
 
 // APIKeyUpdate provides a mock function for the type MockStore
-func (_mock *MockStore) APIKeyUpdate(ctx context.Context, apiKey *models.APIKey) error {
-	ret := _mock.Called(ctx, apiKey)
+func (_mock *MockStore) APIKeyUpdate(ctx context.Context, tenantID string, digest string, changes *models.APIKeyChanges) error {
+	ret := _mock.Called(ctx, tenantID, digest, changes)
 
 	if len(ret) == 0 {
 		panic("no return value specified for APIKeyUpdate")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.APIKey) error); ok {
-		r0 = returnFunc(ctx, apiKey)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *models.APIKeyChanges) error); ok {
+		r0 = returnFunc(ctx, tenantID, digest, changes)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -462,24 +462,36 @@ type MockStore_APIKeyUpdate_Call struct {
 
 // APIKeyUpdate is a helper method to define mock.On call
 //   - ctx context.Context
-//   - apiKey *models.APIKey
-func (_e *MockStore_Expecter) APIKeyUpdate(ctx any, apiKey any) *MockStore_APIKeyUpdate_Call {
-	return &MockStore_APIKeyUpdate_Call{Call: _e.mock.On("APIKeyUpdate", ctx, apiKey)}
+//   - tenantID string
+//   - digest string
+//   - changes *models.APIKeyChanges
+func (_e *MockStore_Expecter) APIKeyUpdate(ctx any, tenantID any, digest any, changes any) *MockStore_APIKeyUpdate_Call {
+	return &MockStore_APIKeyUpdate_Call{Call: _e.mock.On("APIKeyUpdate", ctx, tenantID, digest, changes)}
 }
 
-func (_c *MockStore_APIKeyUpdate_Call) Run(run func(ctx context.Context, apiKey *models.APIKey)) *MockStore_APIKeyUpdate_Call {
+func (_c *MockStore_APIKeyUpdate_Call) Run(run func(ctx context.Context, tenantID string, digest string, changes *models.APIKeyChanges)) *MockStore_APIKeyUpdate_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *models.APIKey
+		var arg1 string
 		if args[1] != nil {
-			arg1 = args[1].(*models.APIKey)
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 *models.APIKeyChanges
+		if args[3] != nil {
+			arg3 = args[3].(*models.APIKeyChanges)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -490,7 +502,7 @@ func (_c *MockStore_APIKeyUpdate_Call) Return(err error) *MockStore_APIKeyUpdate
 	return _c
 }
 
-func (_c *MockStore_APIKeyUpdate_Call) RunAndReturn(run func(ctx context.Context, apiKey *models.APIKey) error) *MockStore_APIKeyUpdate_Call {
+func (_c *MockStore_APIKeyUpdate_Call) RunAndReturn(run func(ctx context.Context, tenantID string, digest string, changes *models.APIKeyChanges) error) *MockStore_APIKeyUpdate_Call {
 	_c.Call.Return(run)
 	return _c
 }
