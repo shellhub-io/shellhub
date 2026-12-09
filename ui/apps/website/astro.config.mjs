@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
+import sitemap from "@astrojs/sitemap";
 import { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import Icons from "unplugin-icons/vite";
@@ -12,7 +13,11 @@ export default defineConfig({
   build: { format: "file" },
   server: { port: 8082, host: true, allowedHosts: true },
   devToolbar: { enabled: false },
-  integrations: [react(), agents()],
+  integrations: [
+    react(),
+    sitemap({ filter: (page) => new URL(page).pathname !== "/404" }),
+    agents(),
+  ],
   vite: {
     plugins: [
       babel({ presets: [reactCompilerPreset()] }),

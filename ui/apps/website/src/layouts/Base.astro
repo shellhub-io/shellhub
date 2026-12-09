@@ -1,5 +1,7 @@
 ---
 import "../index.css";
+import { normalizePath } from "@shellhub/agents/paths";
+import { SITE } from "../lib/site";
 
 interface Props {
   title: string;
@@ -7,6 +9,9 @@ interface Props {
 }
 
 const { title, description } = Astro.props;
+
+const canonical = new URL(normalizePath(Astro.url.pathname), SITE).href;
+const ogImage = new URL("/og.png", SITE).href;
 
 const GTM_ID = "GTM-W2ZSR6X6";
 const CHATWOOT_URL = "https://chatwoot.infra.ossystems.io";
@@ -22,9 +27,24 @@ const published =
     <meta charset="UTF-8" />
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#18191B" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ShellHub" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ShellHub: one gateway between your team and every device in the field" />
+    <meta name="twitter:card" content="summary_large_image" />
     {
       published && (
         <script is:inline define:vars={{ GTM_ID }}>
