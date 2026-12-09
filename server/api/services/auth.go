@@ -70,8 +70,10 @@ type AuthService interface {
 	// [ErrNamespaceNotFound] when the tenant's namespace cannot be resolved,
 	// [ErrAuthDeviceNoIdentity] and [ErrAuthDeviceNoIdentityAndHostname] for a request that names no
 	// device, [ErrTokenSigned] when the token cannot be signed and [ErrDeviceCreate] when a new
-	// device cannot be stored. It returns the store's error when the device, the namespace's pairing
-	// or legacy key, or its counters cannot be read or written. Before any of that, it returns
+	// device cannot be stored. It returns [ErrDeviceNotFound] when a parallel request marks the
+	// device removed or deletes it between its lookup and its write, revived or not. It returns the
+	// store's error when the device, the namespace's pairing or legacy key, or its counters cannot be
+	// read or written. Before any of that, it returns
 	// [ErrLicenseHostNotAllowed] when the license does not let devices authenticate under host, the
 	// Host the request reached the server under, and the license evaluator's error when the license
 	// cannot be read.
@@ -473,6 +475,47 @@ func (s *service) enrolledByPairing(ctx context.Context, sc scope.Scope, device 
 	return pairing.ID == device.ProvisioningKeyID, nil
 }
 
+func (s *service) reviveDevice(ctx context.Context, sc scope.Scope, device *models.Device, key *models.ProvisioningKey) (*models.Device, error) {
+	revived := *device
+	revived.RemovedAt = nil
+	revived.Status = models.DeviceStatusPending
+	revived.StatusUpdatedAt = s.clock.Now()
+	revived.EnrollWith(key)
+
+	if err := s.store.DeviceRevive(ctx, sc, revived.UID, &models.DeviceRevival{
+		StatusUpdatedAt:   revived.StatusUpdatedAt,
+		ProvisioningKeyID: revived.ProvisioningKeyID,
+		Ephemeral:         revived.Ephemeral,
+		EphemeralTimeout:  revived.EphemeralTimeout,
+		KeyVerifiedAt:     revived.KeyVerifiedAt,
+	}); err != nil {
+		return nil, err
+	}
+
+	return &revived, nil
+}
+
+func (s *service) resolveAfterLostRevive(ctx context.Context, sc scope.Scope, uid string, verification keyVerification, verifiedAt *time.Time) (*models.Device, error) {
+	device, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, uid)
+	if err != nil {
+		return nil, deviceStoreError(models.UID(uid), err)
+	}
+
+	if verification.refusedFor(device.KeyVerifiedAt != nil) {
+		return nil, NewErrDeviceKeyVerificationRefused()
+	}
+
+	if device.KeyVerifiedAt == nil {
+		device.KeyVerifiedAt = verifiedAt
+	}
+
+	return device, nil
+}
+
+func enrollmentAttempted(before, after *time.Time) bool {
+	return after != nil && (before == nil || !after.Equal(*before))
+}
+
 func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enrollmentOptions) (*models.DeviceAuthResponse, error) {
 	if req.TenantID == "" && req.ProvisioningKey != "" {
 		tenantID, err := s.provisioningKeyTenant(ctx, req.ProvisioningKey)
@@ -594,6 +637,7 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 		device.Status = s.applyEnrollmentDecision(ctx, s.evaluateEnrollment(ctx, provisioningKey, req, uid, hostname, enrollment.paired), provisioningKey, req, device, hostname, enrollment, false, true)
 	} else {
 		unchanged := device.Status == models.DeviceStatusAccepted && device.RemovedAt == nil
+		refresh := &models.DeviceRefresh{}
 
 		if enrollment.verification.refusedFor(device.KeyVerifiedAt != nil) {
 			return nil, NewErrDeviceKeyVerificationRefused()
@@ -601,18 +645,17 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 
 		if enrollment.verification == keyVerified && device.KeyVerifiedAt == nil {
 			device.KeyVerifiedAt = &keyVerifiedAt
+			refresh.KeyVerifiedAt = &keyVerifiedAt
 			unchanged = false
 		}
 
-		revived := device.RemovedAt != nil
-
 		if ip := net.ParseIP(req.clientIP); ip != nil {
 			unchanged = unchanged && device.RemoteAddr == req.clientIP
-			device.RemoteAddr = req.clientIP
+			refresh.RemoteAddr = &req.clientIP
 
 			if position, ok := s.locate(req, ip); ok {
 				unchanged = unchanged && device.Position != nil && *device.Position == position
-				device.Position = &position
+				refresh.Position = &position
 			}
 		}
 
@@ -633,51 +676,59 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 				return nil, err
 			}
 
-			device.RemovedAt = nil
-			device.Status = models.DeviceStatusPending
-			device.StatusUpdatedAt = s.clock.Now()
-			device.EnrollWith(provisioningKey)
-
-			if provisioningKey != nil && len(provisioningKey.TagIDs) > 0 {
-				s.applyProvisioningKeyTags(ctx, uid, provisioningKey.TagIDs)
-			}
-
-			decision := s.evaluateEnrollment(ctx, provisioningKey, req, uid, hostname, enrollment.paired)
-
-			if decision == enrollAccept || decision == enrollReject {
-				if err := s.store.DeviceUpdate(ctx, sc, device); err != nil {
+			revived, err := s.reviveDevice(ctx, sc, device, provisioningKey)
+			switch {
+			case errors.Is(err, store.ErrNoDocuments):
+				device, err = s.resolveAfterLostRevive(ctx, sc, uid, enrollment.verification, refresh.KeyVerifiedAt)
+				if err != nil {
 					return nil, err
 				}
-			}
+			case err != nil:
+				return nil, err
+			default:
+				device = revived
 
-			status := s.applyEnrollmentDecision(ctx, decision, provisioningKey, req, device, hostname, enrollment, true, true)
-			if status != models.DeviceStatusPending {
-				device.Status = status
-				device.StatusUpdatedAt = s.clock.Now()
+				if provisioningKey != nil && len(provisioningKey.TagIDs) > 0 {
+					s.applyProvisioningKeyTags(ctx, uid, provisioningKey.TagIDs)
+				}
+
+				decision := s.evaluateEnrollment(ctx, provisioningKey, req, uid, hostname, enrollment.paired)
+
+				status := s.applyEnrollmentDecision(ctx, decision, provisioningKey, req, device, hostname, enrollment, true, true)
+				if status != models.DeviceStatusPending {
+					device.Status = status
+					device.StatusUpdatedAt = s.clock.Now()
+				}
 			}
 		} else if device.Status == models.DeviceStatusPending {
+			attempted := device.LastEnrollmentAttemptAt
+
 			if !s.adoptPresentedKey(ctx, device, req, uid, hostname) {
 				s.reconcileEnrollment(ctx, device, req, uid, hostname)
+			}
+
+			if enrollmentAttempted(attempted, device.LastEnrollmentAttemptAt) {
+				refresh.LastEnrollmentAttemptAt = device.LastEnrollmentAttemptAt
 			}
 		}
 
 		if req.Info != nil {
 			info := deviceInfoFromRequest(req.Info)
 			unchanged = unchanged && device.Info != nil && reflect.DeepEqual(device.Info, info)
-			device.Info = info
+			refresh.Info = info
 		}
 
-		var update func(context.Context, scope.Scope, *models.Device) error
-		switch {
-		case unchanged:
-			update = s.store.DeviceAssertNotRemoved
-		case revived:
-			update = s.store.DeviceUpdate
-		default:
-			update = s.store.DeviceUpdateUnlessRemoved
+		if unchanged {
+			err = s.store.DeviceAssertNotRemoved(ctx, sc, device)
+		} else {
+			err = s.store.DeviceRefresh(ctx, sc, uid, refresh)
 		}
 
-		if err := update(ctx, sc, device); err != nil {
+		if errors.Is(err, store.ErrNoDocuments) {
+			return nil, NewErrDeviceNotFound(models.UID(uid), err)
+		}
+
+		if err != nil {
 			log.WithError(err).Error("failed to update the authenticated device")
 
 			return nil, err

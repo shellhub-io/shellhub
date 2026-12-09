@@ -224,14 +224,14 @@ func (s *service) adoptPresentedKey(ctx context.Context, device *models.Device, 
 		return false
 	}
 
-	device.EnrollWith(key)
-
-	if err := s.store.DeviceUpdateUnlessRemoved(ctx, sc, device); err != nil {
+	if err := s.store.DeviceAdoptProvisioningKey(ctx, sc, uid, key); err != nil {
 		log.WithError(err).WithFields(log.Fields{"device_uid": uid, "provisioning_key": key.Name}).
 			Warn("failed to adopt the provisioning key a pending device presented")
 
 		return false
 	}
+
+	device.EnrollWith(key)
 
 	if len(key.TagIDs) > 0 {
 		s.applyProvisioningKeyTags(ctx, uid, key.TagIDs)

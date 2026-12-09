@@ -326,6 +326,63 @@ func TestAuthDevice_ProvisioningKeyWithoutTenant(t *testing.T) {
 			},
 		},
 		{
+			description: "a pending device adopts the key it presents and records the attempt",
+			req:         requests.DeviceAuth{Hostname: "fleet-d", Identity: &requests.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:04"}, Info: &requests.DeviceInfo{}, PublicKey: "pk", ProvisioningKey: "fleet-key"},
+			requiredMocks: func(ctx context.Context) {
+				uid := toUID("fleet-d", "aa:bb:cc:dd:ee:04", "pk")
+				key := &models.ProvisioningKey{ID: keyDigest, TenantID: tenant, Type: models.ProvisioningKeyTypeUser, Mode: models.ProvisioningKeyModeManual, Reusable: true}
+				pending := &models.Device{UID: uid, TenantID: tenant, Name: "fleet-d", Status: models.DeviceStatusPending}
+				storeMock.On("ProvisioningKeyResolve", ctx, unbounded, store.ProvisioningKeyIDResolver, keyDigest).Return(key, nil).Once()
+				storeMock.On("NamespaceGetWithoutMembers", ctx, tenant).Return(&models.Namespace{TenantID: tenant, Name: "test"}, nil).Once()
+				cacheMock.On("Get", ctx, "auth_device/"+uid, testifymock.Anything).Return(nil).Once()
+				storeMock.On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).Return(pending, nil).Once()
+				storeMock.On("ProvisioningKeyResolve", ctx, scope.MustBounded(tenant), store.ProvisioningKeyIDResolver, keyDigest).Return(key, nil).Once()
+				storeMock.On("DeviceAdoptProvisioningKey", ctx, scope.MustBounded(tenant), uid, key).Return(nil).Once()
+				storeMock.On("ProvisioningKeyEventCreate", ctx, testifymock.Anything).Return(nil).Once()
+				storeMock.On("DeviceRefresh", ctx, scope.MustBounded(tenant), uid, &models.DeviceRefresh{Info: &models.DeviceInfo{}, LastEnrollmentAttemptAt: &now}).Return(nil).Once()
+				cacheMock.On("Set", ctx, "auth_device/"+uid, map[string]string{"device_name": "fleet-d", "namespace_name": "test"}, time.Second*30).Return(nil).Once()
+			},
+			expected: Expected{
+				res: &models.DeviceAuthResponse{
+					UID:       toUID("fleet-d", "aa:bb:cc:dd:ee:04", "pk"),
+					Token:     toToken(toUID("fleet-d", "aa:bb:cc:dd:ee:04", "pk")),
+					Name:      "fleet-d",
+					Namespace: "test",
+					TenantID:  tenant,
+					Status:    models.DeviceStatusPending,
+				},
+				err: nil,
+			},
+		},
+		{
+			description: "a pending device a concurrent request accepted keeps its status and skips the enrollment decision",
+			req:         requests.DeviceAuth{Hostname: "fleet-e", Identity: &requests.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:05"}, Info: &requests.DeviceInfo{}, PublicKey: "pk", ProvisioningKey: "fleet-key"},
+			requiredMocks: func(ctx context.Context) {
+				uid := toUID("fleet-e", "aa:bb:cc:dd:ee:05", "pk")
+				key := &models.ProvisioningKey{ID: keyDigest, TenantID: tenant, Type: models.ProvisioningKeyTypeUser, Mode: models.ProvisioningKeyModeManual, Reusable: true}
+				pending := &models.Device{UID: uid, TenantID: tenant, Name: "fleet-e", Status: models.DeviceStatusPending}
+				storeMock.On("ProvisioningKeyResolve", ctx, unbounded, store.ProvisioningKeyIDResolver, keyDigest).Return(key, nil).Once()
+				storeMock.On("NamespaceGetWithoutMembers", ctx, tenant).Return(&models.Namespace{TenantID: tenant, Name: "test"}, nil).Once()
+				cacheMock.On("Get", ctx, "auth_device/"+uid, testifymock.Anything).Return(nil).Once()
+				storeMock.On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).Return(pending, nil).Once()
+				storeMock.On("ProvisioningKeyResolve", ctx, scope.MustBounded(tenant), store.ProvisioningKeyIDResolver, keyDigest).Return(key, nil).Once()
+				storeMock.On("DeviceAdoptProvisioningKey", ctx, scope.MustBounded(tenant), uid, key).Return(store.ErrNoDocuments).Once()
+				storeMock.On("DeviceRefresh", ctx, scope.MustBounded(tenant), uid, &models.DeviceRefresh{Info: &models.DeviceInfo{}}).Return(nil).Once()
+				cacheMock.On("Set", ctx, "auth_device/"+uid, map[string]string{"device_name": "fleet-e", "namespace_name": "test"}, time.Second*30).Return(nil).Once()
+			},
+			expected: Expected{
+				res: &models.DeviceAuthResponse{
+					UID:       toUID("fleet-e", "aa:bb:cc:dd:ee:05", "pk"),
+					Token:     toToken(toUID("fleet-e", "aa:bb:cc:dd:ee:05", "pk")),
+					Name:      "fleet-e",
+					Namespace: "test",
+					TenantID:  tenant,
+					Status:    models.DeviceStatusPending,
+				},
+				err: nil,
+			},
+		},
+		{
 			description: "refuses an unresolvable key without resolving a namespace",
 			req:         requests.DeviceAuth{Hostname: "fleet-b", Identity: &requests.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:02"}, Info: &requests.DeviceInfo{}, PublicKey: "pk", ProvisioningKey: "no-such-key"},
 			requiredMocks: func(ctx context.Context) {

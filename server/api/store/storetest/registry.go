@@ -62,6 +62,9 @@ var Groups = []Group{
 		(*Suite).TestDeviceUpdateDoesNotClobberHeartbeat,
 		(*Suite).TestDeviceRename,
 		(*Suite).TestDeviceMarkRemoved,
+		(*Suite).TestDeviceRefresh,
+		(*Suite).TestDeviceRevive,
+		(*Suite).TestDeviceAdoptProvisioningKey,
 		(*Suite).TestDeviceHeartbeat,
 		(*Suite).TestDeviceOffline,
 		(*Suite).TestDeviceSweepStalePresence,
@@ -75,7 +78,6 @@ var Groups = []Group{
 		(*Suite).TestDeviceListFiltersByOnline,
 		(*Suite).TestDeviceListFilterEvaluationOrder,
 		(*Suite).TestDeviceOwnerMustBeAMember,
-		(*Suite).TestDeviceUpdateUnlessRemoved,
 		(*Suite).TestDeviceAssertNotRemoved,
 	}},
 	{Name: "SessionStore", Tests: []TestFunc{

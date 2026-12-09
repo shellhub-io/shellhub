@@ -130,9 +130,7 @@ func TestAuthDeviceKeyVerification(t *testing.T) {
 		cacheMock.On("Get", ctx, deviceAuthCacheKey(uid), testifymock.Anything).Return(nil).Once()
 		storeMock.On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).Return(device, nil).Once()
 
-		pinned := *device
-		pinned.KeyVerifiedAt = &now
-		storeMock.On("DeviceUpdateUnlessRemoved", ctx, scope.MustBounded(pinned.TenantID), &pinned).Return(nil).Once()
+		storeMock.On("DeviceRefresh", ctx, scope.MustBounded(tenantID), uid, &models.DeviceRefresh{KeyVerifiedAt: &now}).Return(nil).Once()
 		cacheMock.On("Set", ctx, deviceAuthCacheKey(uid), map[string]string{"device_name": hostname, "namespace_name": "test", "key_verified": "true"}, 30*time.Second).
 			Return(nil).Once()
 
@@ -169,9 +167,7 @@ func TestAuthDeviceKeyVerification(t *testing.T) {
 			Return(nil).Once()
 		storeMock.On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).Return(device, nil).Once()
 
-		verified := *device
-		verified.KeyVerifiedAt = &now
-		storeMock.On("DeviceUpdateUnlessRemoved", ctx, scope.MustBounded(verified.TenantID), &verified).Return(nil).Once()
+		storeMock.On("DeviceRefresh", ctx, scope.MustBounded(tenantID), uid, &models.DeviceRefresh{KeyVerifiedAt: &now}).Return(nil).Once()
 		cacheMock.On("Set", ctx, deviceAuthCacheKey(uid), map[string]string{"device_name": hostname, "namespace_name": "test", "key_verified": "true"}, 30*time.Second).
 			Return(nil).Once()
 
@@ -180,6 +176,30 @@ func TestAuthDeviceKeyVerification(t *testing.T) {
 		res, err := service.AuthDevice(ctx, sign(t, deviceKey, challenge, tenantID), "", "")
 		require.NoError(t, err)
 		assert.Equal(t, uid, res.UID)
+	})
+
+	t.Run("a signature that brings a removed device back records the verification with the revive", func(t *testing.T) {
+		ctx := context.TODO()
+		storeMock := mocks.NewMockStore(t)
+		cacheMock := mockcache.NewMockCache(t)
+
+		removed := &models.Device{UID: uid, Name: hostname, TenantID: tenantID, Status: models.DeviceStatusRemoved, RemovedAt: &now}
+
+		storeMock.On("NamespaceGetWithoutMembers", ctx, tenantID).
+			Return(&models.Namespace{TenantID: tenantID, Name: "test", Settings: &models.NamespaceSettings{Legacy: true}}, nil).Once()
+		cacheMock.On("Get", ctx, deviceAuthCacheKey(uid), testifymock.Anything).Return(nil).Once()
+		storeMock.On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).Return(removed, nil).Once()
+		storeMock.On("ProvisioningKeyResolveSystem", ctx, scope.MustBounded(tenantID)).Return(nil, store.ErrNoDocuments).Maybe()
+		storeMock.On("DeviceRevive", ctx, scope.MustBounded(tenantID), uid, &models.DeviceRevival{StatusUpdatedAt: now, KeyVerifiedAt: &now}).Return(nil).Once()
+		storeMock.On("DeviceRefresh", ctx, scope.MustBounded(tenantID), uid, &models.DeviceRefresh{KeyVerifiedAt: &now}).Return(nil).Once()
+		cacheMock.On("Set", ctx, deviceAuthCacheKey(uid), map[string]string{"device_name": hostname, "namespace_name": "test", "key_verified": "true"}, 30*time.Second).
+			Return(nil).Once()
+
+		service := NewService(storeMock, privateKey, &privateKey.PublicKey, cacheMock, WithIssuer(testIssuer), WithClock(clock.NewFixed(now)))
+
+		res, err := service.AuthDevice(ctx, sign(t, deviceKey, challenge, tenantID), "", "")
+		require.NoError(t, err)
+		assert.Equal(t, models.DeviceStatusPending, res.Status)
 	})
 
 	t.Run("an unsigned request cannot obtain the token of a device that verified its key", func(t *testing.T) {

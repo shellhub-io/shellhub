@@ -184,9 +184,8 @@ func TestAuthDevice(t *testing.T) {
 					Return(device, nil).
 					Once()
 
-				expectedDevice := *device
-				expectedDevice.RemoteAddr = "127.0.0.1"
-				expectedDevice.Info = &models.DeviceInfo{
+				expectedRefresh := &models.DeviceRefresh{RemoteAddr: new("127.0.0.1")}
+				expectedRefresh.Info = &models.DeviceInfo{
 					ID:         "test",
 					PrettyName: "Test",
 					Version:    "v0.20.0",
@@ -195,7 +194,7 @@ func TestAuthDevice(t *testing.T) {
 				}
 
 				storeMock.
-					On("DeviceUpdateUnlessRemoved", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), &expectedDevice).
+					On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, expectedRefresh).
 					Return(errors.New("error", "store", 0)).
 					Once()
 			},
@@ -230,17 +229,51 @@ func TestAuthDevice(t *testing.T) {
 					Return(device, nil).
 					Once()
 
-				expectedDevice := *device
-				expectedDevice.RemoteAddr = "127.0.0.1"
+				expectedRefresh := &models.DeviceRefresh{RemoteAddr: new("127.0.0.1")}
 
 				storeMock.
-					On("DeviceUpdateUnlessRemoved", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), &expectedDevice).
+					On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, expectedRefresh).
 					Return(errors.New("error", "store", 0)).
 					Once()
 			},
 			expected: Expected{
 				res: nil,
 				err: errors.New("error", "store", 0),
+			},
+		},
+		{
+			description: "[device exists] fails with not found when the device was removed before the refresh",
+			req: requests.DeviceAuth{
+				TenantID:  "00000000-0000-4000-0000-000000000000",
+				Hostname:  "hostname",
+				Identity:  &requests.DeviceIdentity{MAC: ""},
+				Info:      nil,
+				PublicKey: "",
+			},
+			requiredMocks: func(ctx context.Context) {
+				uid := toUID("00000000-0000-4000-0000-000000000000", "hostname", "", "")
+				device := &models.Device{UID: uid, Name: "hostname"}
+
+				storeMock.
+					On("NamespaceGetWithoutMembers", ctx, "00000000-0000-4000-0000-000000000000").
+					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Name: "test", Settings: &models.NamespaceSettings{Legacy: true}}, nil).
+					Once()
+				cacheMock.
+					On("Get", ctx, "auth_device/"+uid, testifymock.Anything).
+					Return(nil).
+					Once()
+				storeMock.
+					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
+					Return(device, nil).
+					Once()
+				storeMock.
+					On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, &models.DeviceRefresh{RemoteAddr: new("127.0.0.1")}).
+					Return(store.ErrNoDocuments).
+					Once()
+			},
+			expected: Expected{
+				res: nil,
+				err: NewErrDeviceNotFound(models.UID(toUID("00000000-0000-4000-0000-000000000000", "hostname", "", "")), store.ErrNoDocuments),
 			},
 		},
 		{
@@ -270,11 +303,10 @@ func TestAuthDevice(t *testing.T) {
 					Return(device, nil).
 					Once()
 
-				expectedDevice := *device
-				expectedDevice.RemoteAddr = "127.0.0.1"
+				expectedRefresh := &models.DeviceRefresh{RemoteAddr: new("127.0.0.1")}
 
 				storeMock.
-					On("DeviceUpdateUnlessRemoved", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), &expectedDevice).
+					On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, expectedRefresh).
 					Return(nil).
 					Once()
 				cacheMock.
@@ -305,8 +337,7 @@ func TestAuthDevice(t *testing.T) {
 			requiredMocks: func(ctx context.Context) {
 				uid := toUID("00000000-0000-4000-0000-000000000000", "hostname", "", "")
 				device := &models.Device{UID: uid, Name: "hostname"}
-				expectedDevice := *device
-				expectedDevice.RemoteAddr = "127.0.0.1"
+				expectedRefresh := &models.DeviceRefresh{RemoteAddr: new("127.0.0.1")}
 
 				cacheMock.
 					On("Get", ctx, "auth_device/"+uid, testifymock.AnythingOfType("*map[string]string")).
@@ -321,7 +352,7 @@ func TestAuthDevice(t *testing.T) {
 					Return(device, nil).
 					Once()
 				storeMock.
-					On("DeviceUpdateUnlessRemoved", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), &expectedDevice).
+					On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, expectedRefresh).
 					Return(nil).
 					Once()
 				storeMock.
@@ -356,8 +387,7 @@ func TestAuthDevice(t *testing.T) {
 			requiredMocks: func(ctx context.Context) {
 				uid := toUID("00000000-0000-4000-0000-000000000000", "hostname", "", "")
 				device := &models.Device{UID: uid, Name: "hostname"}
-				expectedDevice := *device
-				expectedDevice.RemoteAddr = "127.0.0.1"
+				expectedRefresh := &models.DeviceRefresh{RemoteAddr: new("127.0.0.1")}
 
 				cacheMock.
 					On("Get", ctx, "auth_device/"+uid, testifymock.AnythingOfType("*map[string]string")).
@@ -372,7 +402,7 @@ func TestAuthDevice(t *testing.T) {
 					Return(device, nil).
 					Once()
 				storeMock.
-					On("DeviceUpdateUnlessRemoved", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), &expectedDevice).
+					On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, expectedRefresh).
 					Return(nil).
 					Once()
 				storeMock.
@@ -428,9 +458,8 @@ func TestAuthDevice(t *testing.T) {
 					Return(device, nil).
 					Once()
 
-				expectedDevice := *device
-				expectedDevice.RemoteAddr = "127.0.0.1"
-				expectedDevice.Info = &models.DeviceInfo{
+				expectedRefresh := &models.DeviceRefresh{RemoteAddr: new("127.0.0.1")}
+				expectedRefresh.Info = &models.DeviceInfo{
 					ID:         "test",
 					PrettyName: "Test",
 					Version:    "v0.20.0",
@@ -439,7 +468,7 @@ func TestAuthDevice(t *testing.T) {
 				}
 
 				storeMock.
-					On("DeviceUpdateUnlessRemoved", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), &expectedDevice).
+					On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, expectedRefresh).
 					Return(nil).
 					Once()
 				cacheMock.
@@ -485,14 +514,12 @@ func TestAuthDevice(t *testing.T) {
 					Return(device, nil).
 					Once()
 
-				expectedDevice := *device
-				expectedDevice.RemoteAddr = "127.0.0.1"
-				expectedDevice.RemovedAt = nil
-				expectedDevice.Status = models.DeviceStatusPending
-				expectedDevice.StatusUpdatedAt = now
-
 				storeMock.
-					On("DeviceUpdate", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), device).
+					On("DeviceRevive", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, &models.DeviceRevival{StatusUpdatedAt: now}).
+					Return(nil).
+					Once()
+				storeMock.
+					On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, &models.DeviceRefresh{RemoteAddr: new("127.0.0.1")}).
 					Return(nil).
 					Once()
 				cacheMock.
@@ -510,6 +537,143 @@ func TestAuthDevice(t *testing.T) {
 					Status:    models.DeviceStatusPending,
 				},
 				err: nil,
+			},
+		},
+		{
+			description: "[device exists] continues with the stored device when a concurrent request revived it first",
+			req: requests.DeviceAuth{
+				TenantID:  "00000000-0000-4000-0000-000000000000",
+				Hostname:  "hostname",
+				Identity:  &requests.DeviceIdentity{MAC: ""},
+				Info:      nil,
+				PublicKey: "",
+				Sessions:  []string{},
+			},
+			requiredMocks: func(ctx context.Context) {
+				uid := toUID("00000000-0000-4000-0000-000000000000", "hostname", "", "")
+				removed := &models.Device{UID: uid, Name: "hostname", RemovedAt: &now, Status: models.DeviceStatusRemoved}
+				accepted := &models.Device{UID: uid, Name: "renamed", Status: models.DeviceStatusAccepted}
+
+				storeMock.
+					On("NamespaceGetWithoutMembers", ctx, "00000000-0000-4000-0000-000000000000").
+					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Name: "test", Settings: &models.NamespaceSettings{Legacy: true}}, nil).
+					Once()
+				cacheMock.
+					On("Get", ctx, "auth_device/"+uid, testifymock.Anything).
+					Return(nil).
+					Once()
+				storeMock.
+					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
+					Return(removed, nil).
+					Once()
+				storeMock.
+					On("DeviceRevive", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, &models.DeviceRevival{StatusUpdatedAt: now}).
+					Return(store.ErrNoDocuments).
+					Once()
+				storeMock.
+					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
+					Return(accepted, nil).
+					Once()
+				storeMock.
+					On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, &models.DeviceRefresh{RemoteAddr: new("127.0.0.1")}).
+					Return(nil).
+					Once()
+				cacheMock.
+					On("Set", ctx, "auth_device/"+uid, map[string]string{"device_name": "renamed", "namespace_name": "test"}, time.Second*30).
+					Return(nil).
+					Once()
+			},
+			expected: Expected{
+				res: &models.DeviceAuthResponse{
+					UID:       toUID("00000000-0000-4000-0000-000000000000", "hostname", "", ""),
+					Token:     toToken("00000000-0000-4000-0000-000000000000", toUID("00000000-0000-4000-0000-000000000000", "hostname", "", "")),
+					Name:      "renamed",
+					Namespace: "test",
+					TenantID:  "00000000-0000-4000-0000-000000000000",
+					Status:    models.DeviceStatusAccepted,
+				},
+				err: nil,
+			},
+		},
+		{
+			description: "[device exists] refuses an unsigned request when a concurrent request revived the device with a verified key",
+			req: requests.DeviceAuth{
+				TenantID:  "00000000-0000-4000-0000-000000000000",
+				Hostname:  "hostname",
+				Identity:  &requests.DeviceIdentity{MAC: ""},
+				Info:      nil,
+				PublicKey: "",
+				Sessions:  []string{},
+			},
+			requiredMocks: func(ctx context.Context) {
+				uid := toUID("00000000-0000-4000-0000-000000000000", "hostname", "", "")
+				removed := &models.Device{UID: uid, Name: "hostname", RemovedAt: &now, Status: models.DeviceStatusRemoved}
+				verified := &models.Device{UID: uid, Name: "hostname", Status: models.DeviceStatusPending, KeyVerifiedAt: &now}
+
+				storeMock.
+					On("NamespaceGetWithoutMembers", ctx, "00000000-0000-4000-0000-000000000000").
+					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Name: "test", Settings: &models.NamespaceSettings{Legacy: true}}, nil).
+					Once()
+				cacheMock.
+					On("Get", ctx, "auth_device/"+uid, testifymock.Anything).
+					Return(nil).
+					Once()
+				storeMock.
+					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
+					Return(removed, nil).
+					Once()
+				storeMock.
+					On("DeviceRevive", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, &models.DeviceRevival{StatusUpdatedAt: now}).
+					Return(store.ErrNoDocuments).
+					Once()
+				storeMock.
+					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
+					Return(verified, nil).
+					Once()
+			},
+			expected: Expected{
+				res: nil,
+				err: NewErrDeviceKeyVerificationRefused(),
+			},
+		},
+		{
+			description: "[device exists] fails with not found when the device was deleted after a concurrent revive",
+			req: requests.DeviceAuth{
+				TenantID:  "00000000-0000-4000-0000-000000000000",
+				Hostname:  "hostname",
+				Identity:  &requests.DeviceIdentity{MAC: ""},
+				Info:      nil,
+				PublicKey: "",
+				Sessions:  []string{},
+			},
+			requiredMocks: func(ctx context.Context) {
+				uid := toUID("00000000-0000-4000-0000-000000000000", "hostname", "", "")
+				removed := &models.Device{UID: uid, Name: "hostname", RemovedAt: &now, Status: models.DeviceStatusRemoved}
+
+				storeMock.
+					On("NamespaceGetWithoutMembers", ctx, "00000000-0000-4000-0000-000000000000").
+					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Name: "test", Settings: &models.NamespaceSettings{Legacy: true}}, nil).
+					Once()
+				cacheMock.
+					On("Get", ctx, "auth_device/"+uid, testifymock.Anything).
+					Return(nil).
+					Once()
+				storeMock.
+					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
+					Return(removed, nil).
+					Once()
+				storeMock.
+					On("DeviceRevive", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, &models.DeviceRevival{StatusUpdatedAt: now}).
+					Return(store.ErrNoDocuments).
+					Once()
+				storeMock.
+					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
+					Return(nil, store.ErrNoDocuments).
+					Once()
+			},
+			expected: Expected{
+				res: nil,
+				err: NewErrDeviceNotFound(models.UID(toUID("00000000-0000-4000-0000-000000000000", "hostname", "", "")), store.ErrNoDocuments),
 			},
 		},
 		{
@@ -3284,11 +3448,10 @@ func TestAuthDevice_RemoteAddr(t *testing.T) {
 			Return(device, nil).
 			Once()
 
-		expectedDevice := *device
-		expectedDevice.RemoteAddr = "203.0.113.10"
+		expectedRefresh := &models.DeviceRefresh{RemoteAddr: new("203.0.113.10")}
 
 		storeMock.
-			On("DeviceUpdateUnlessRemoved", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), &expectedDevice).
+			On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, expectedRefresh).
 			Return(nil).
 			Once()
 		cacheMock.
@@ -3332,11 +3495,10 @@ func TestAuthDevice_RemoteAddr(t *testing.T) {
 			Return(device, nil).
 			Once()
 
-		expectedDevice := *device
-		expectedDevice.RemoteAddr = "198.51.100.1"
+		expectedRefresh := &models.DeviceRefresh{}
 
 		storeMock.
-			On("DeviceUpdateUnlessRemoved", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), &expectedDevice).
+			On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, expectedRefresh).
 			Return(nil).
 			Once()
 		cacheMock.
@@ -3377,55 +3539,36 @@ func TestAuthDevice_WritesAnExistingDeviceOnlyWhenTheAuthenticationChangesIt(t *
 		return &models.Device{UID: uid, TenantID: tenantID, Name: "hostname", Status: status, RemoteAddr: remoteAddr, Info: info}
 	}
 
+	refreshed := &models.DeviceRefresh{RemoteAddr: new("127.0.0.1"), Info: &reported}
+
 	cases := []struct {
 		description string
 		device      *models.Device
-		write       string
-		written     func(device models.Device) models.Device
+		refresh     *models.DeviceRefresh
 	}{
 		{
 			description: "checks without writing an accepted device it leaves unchanged",
 			device:      stored(models.DeviceStatusAccepted, "127.0.0.1", &reported),
-			write:       "DeviceAssertNotRemoved",
-			written:     func(device models.Device) models.Device { return device },
 		},
 		{
 			description: "writes an accepted device whose address changed",
 			device:      stored(models.DeviceStatusAccepted, "10.0.0.1", &reported),
-			write:       "DeviceUpdateUnlessRemoved",
-			written: func(device models.Device) models.Device {
-				device.RemoteAddr = "127.0.0.1"
-
-				return device
-			},
+			refresh:     refreshed,
 		},
 		{
 			description: "writes an accepted device whose information changed",
 			device:      stored(models.DeviceStatusAccepted, "127.0.0.1", &models.DeviceInfo{ID: "test", PrettyName: "Test", Version: "v0.19.0", Arch: "arch64", Platform: "native"}),
-			write:       "DeviceUpdateUnlessRemoved",
-			written: func(device models.Device) models.Device {
-				info := reported
-				device.Info = &info
-
-				return device
-			},
+			refresh:     refreshed,
 		},
 		{
 			description: "writes an accepted device that had no information",
 			device:      stored(models.DeviceStatusAccepted, "127.0.0.1", nil),
-			write:       "DeviceUpdateUnlessRemoved",
-			written: func(device models.Device) models.Device {
-				info := reported
-				device.Info = &info
-
-				return device
-			},
+			refresh:     refreshed,
 		},
 		{
 			description: "writes a device that is not accepted even when nothing changed",
 			device:      stored(models.DeviceStatusRejected, "127.0.0.1", &reported),
-			write:       "DeviceUpdateUnlessRemoved",
-			written:     func(device models.Device) models.Device { return device },
+			refresh:     refreshed,
 		},
 	}
 
@@ -3434,8 +3577,6 @@ func TestAuthDevice_WritesAnExistingDeviceOnlyWhenTheAuthenticationChangesIt(t *
 			storeMock := mocks.NewMockStore(t)
 			cacheMock := mockcache.NewMockCache(t)
 			ctx := context.TODO()
-
-			expected := tc.written(*tc.device)
 
 			storeMock.
 				On("NamespaceGetWithoutMembers", ctx, tenantID).
@@ -3449,10 +3590,17 @@ func TestAuthDevice_WritesAnExistingDeviceOnlyWhenTheAuthenticationChangesIt(t *
 				On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
 				Return(tc.device, nil).
 				Once()
-			storeMock.
-				On(tc.write, ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), &expected).
-				Return(nil).
-				Once()
+			if tc.refresh == nil {
+				storeMock.
+					On("DeviceAssertNotRemoved", ctx, scope.MustBounded(tenantID), tc.device).
+					Return(nil).
+					Once()
+			} else {
+				storeMock.
+					On("DeviceRefresh", ctx, scope.MustBounded(tenantID), uid, tc.refresh).
+					Return(nil).
+					Once()
+			}
 			cacheMock.
 				On("Set", ctx, "auth_device/"+uid, map[string]string{"device_name": "hostname", "namespace_name": "test"}, time.Second*30).
 				Return(nil).
@@ -3470,7 +3618,7 @@ func TestAuthDevice_WritesAnExistingDeviceOnlyWhenTheAuthenticationChangesIt(t *
 			}, "127.0.0.1", "")
 
 			require.NoError(t, err)
-			assert.Equal(t, expected.Status, res.Status)
+			assert.Equal(t, tc.device.Status, res.Status)
 		})
 	}
 }

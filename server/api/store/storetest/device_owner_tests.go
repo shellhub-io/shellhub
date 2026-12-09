@@ -388,51 +388,6 @@ func (s *Suite) TestNamespaceDepartMember(t *testing.T) {
 	})
 }
 
-// TestDeviceUpdateUnlessRemoved shows the guarded update writes a live device and leaves a removed
-// one alone, so a stale snapshot cannot bring a device back.
-func (s *Suite) TestDeviceUpdateUnlessRemoved(t *testing.T) {
-	ctx := context.Background()
-	st := s.provider.Store()
-
-	t.Run("writes a device that is not removed", func(t *testing.T) {
-		require.NoError(t, s.provider.CleanDatabase(t))
-
-		tenantID := s.CreateNamespace(t)
-		uid := s.CreateDevice(t, WithTenantID(tenantID))
-		sc := scope.MustBounded(tenantID)
-
-		device, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
-		require.NoError(t, err)
-
-		device.RemoteAddr = "10.0.0.9"
-		require.NoError(t, st.DeviceUpdateUnlessRemoved(ctx, scope.MustBounded(device.TenantID), device))
-
-		device, err = st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
-		require.NoError(t, err)
-		assert.Equal(t, "10.0.0.9", device.RemoteAddr)
-	})
-
-	t.Run("leaves a device removed since it was read", func(t *testing.T) {
-		require.NoError(t, s.provider.CleanDatabase(t))
-
-		tenantID, memberID := s.ownedDeviceFixture(t)
-		uid := s.CreateDevice(t, WithTenantID(tenantID), WithDeviceOwner(memberID))
-		sc := scope.MustBounded(tenantID)
-
-		stale, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
-		require.NoError(t, err)
-
-		_, err = st.NamespaceDepartMember(ctx, sc, memberID, store.MemberDeparture{KeepMembership: true})
-		require.NoError(t, err)
-
-		require.ErrorIs(t, st.DeviceUpdateUnlessRemoved(ctx, scope.MustBounded(stale.TenantID), stale), store.ErrNoDocuments)
-
-		device, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
-		require.NoError(t, err)
-		assert.Equal(t, models.DeviceStatusRemoved, device.Status)
-	})
-}
-
 // TestDeviceAssertNotRemoved shows the check accepts a live device and refuses one removed since it
 // was read or missing from the namespace, without writing either.
 func (s *Suite) TestDeviceAssertNotRemoved(t *testing.T) {
