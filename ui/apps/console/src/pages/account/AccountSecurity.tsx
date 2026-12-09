@@ -4,6 +4,7 @@ import { useHandOverSignOut } from "@/hooks/useHandOverSignOut";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { useAuthStore } from "@/stores/authStore";
 import { profileManagedBy } from "@/pages/account/managedBy";
+import { recoveryEmailIsSignInEmail } from "@/pages/account/recoveryEmail";
 import FormModal from "@/components/common/FormModal";
 import { isSdkError, lockoutMessage } from "@/api/errors";
 
@@ -22,7 +23,7 @@ import {
 import MfaEnableModal from "@/components/mfa/MfaEnableModal";
 import MfaDisableDialog from "@/components/mfa/MfaDisableDialog";
 import { features, PRICING_URL } from "@/edition";
-import { Button } from "@shellhub/design-system/primitives";
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import SettingsSection from "@/components/settings/SettingsSection";
 import SettingsField from "@/components/settings/SettingsField";
 import SettingsSwitchCard from "@/components/settings/SettingsSwitchCard";
@@ -150,7 +151,8 @@ function mfaDescription(paid: boolean, passwordless: boolean): string {
  * for a SAML user, a note that the identity provider manages both.
  */
 export default function AccountSecurity() {
-  const { origin, mfaEnabled, recoveryEmail, fetchUser } = useAuthStore();
+  const { origin, email, mfaEnabled, recoveryEmail, fetchUser } =
+    useAuthStore();
   const managedBy = profileManagedBy(origin);
   const samlUser = managedBy === "saml";
   const passwordless = managedBy === "provider";
@@ -238,7 +240,16 @@ export default function AccountSecurity() {
                   </Button>
                 )
               }
-            />
+            >
+              {mfaEnabled && recoveryEmailIsSignInEmail(email, recoveryEmail) && (
+                <Callout variant="warning">
+                  Your recovery email is the same as your sign-in email, so a
+                  lost authenticator can only be recovered with your recovery
+                  codes or by an administrator. Set a different recovery email
+                  in your profile.
+                </Callout>
+              )}
+            </SettingsSwitchCard>
           </>
         )}
       </SettingsSection>

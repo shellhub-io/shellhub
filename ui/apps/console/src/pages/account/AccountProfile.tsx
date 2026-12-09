@@ -18,6 +18,7 @@ import {
   profileManagedBy,
   type ProfileManagedBy,
 } from "@/pages/account/managedBy";
+import { recoveryEmailIsSignInEmail } from "@/pages/account/recoveryEmail";
 
 import {
   FormInputField,
@@ -323,6 +324,12 @@ export default function AccountProfile() {
             <Callout variant="info" className="mt-2">
               We sent a confirmation link to {pendingRecoveryEmail}. Your
               recovery email changes once you open it.
+            </Callout>
+          )}
+          {recoveryEmailIsSignInEmail(email, recoveryEmail) && (
+            <Callout variant="warning" className="mt-2">
+              Your recovery email is the same as your sign-in email, so it
+              cannot help you recover your account. Set a different one.
             </Callout>
           )}
         </SettingsField>
