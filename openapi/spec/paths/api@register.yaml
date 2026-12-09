@@ -17,6 +17,8 @@ post:
               description: The full name of the user.
             email:
               type: string
+              format: email
+              maxLength: 254
               example: john.doe@test.com
               description: |
                 The user's email address, which must be unique. This email will

@@ -35,6 +35,7 @@ patch:
                 keeps the old one, and the request still answers 200.
               type: string
               format: email
+              maxLength: 254
             recovery_email:
               description: |
                 User's recovery e-mail. A recovery email serves as the user's
@@ -44,6 +45,7 @@ patch:
                 of signing in.
               type: string
               format: email
+              maxLength: 254
             current_password:
               description: |
                 The user's current password. It's required when changing the
