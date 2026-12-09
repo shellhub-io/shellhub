@@ -9,7 +9,7 @@ type RegisterUser struct {
 	// Email is required for open self-registration, but omitted on the invite flow:
 	// there the email is derived from the invitation the Sig resolves to (the invitee
 	// can't retarget it), so it's optional when a Sig is present.
-	Email          string `json:"email" validate:"required_without=Sig,omitempty,email"`
+	Email          string `json:"email" validate:"required_without=Sig,omitempty,email,max=254"`
 	Password       string `json:"password" validate:"required,password"`
 	EmailMarketing bool   `json:"email_marketing"`
 
