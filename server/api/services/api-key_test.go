@@ -690,13 +690,6 @@ func TestUpdateAPIKey(t *testing.T) {
 					Role:     "operator",
 				}
 
-				updatedAPIKey := &models.APIKey{
-					Digest:   "existing-id",
-					Name:     "newName",
-					TenantID: "00000000-0000-4000-0000-000000000000",
-					Role:     "administrator",
-				}
-
 				storeMock.
 					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
 					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Members: []models.Member{{ID: "000000000000000000000000", Role: "owner"}}}, nil).
@@ -710,7 +703,7 @@ func TestUpdateAPIKey(t *testing.T) {
 					Return([]string{}, false, nil).
 					Once()
 				storeMock.
-					On("APIKeyUpdate", ctx, updatedAPIKey).
+					On("APIKeyUpdate", ctx, "00000000-0000-4000-0000-000000000000", "existing-id", &models.APIKeyChanges{Name: new("newName"), Role: new(authorizer.RoleAdministrator)}).
 					Return(errors.New("save error")).
 					Once()
 			},
@@ -764,7 +757,7 @@ func TestUpdateAPIKey(t *testing.T) {
 					Return([]string{}, false, nil).
 					Once()
 				storeMock.
-					On("APIKeyUpdate", ctx, &models.APIKey{Digest: "existing-id", Name: "newName", TenantID: "00000000-0000-4000-0000-000000000000", Role: "administrator"}).
+					On("APIKeyUpdate", ctx, "00000000-0000-4000-0000-000000000000", "existing-id", &models.APIKeyChanges{Name: new("newName"), Role: new(authorizer.RoleAdministrator)}).
 					Return(store.ErrDuplicate).
 					Once()
 			},
@@ -787,13 +780,6 @@ func TestUpdateAPIKey(t *testing.T) {
 					Role:     "operator",
 				}
 
-				updatedAPIKey := &models.APIKey{
-					Digest:   "existing-id",
-					Name:     "newName",
-					TenantID: "00000000-0000-4000-0000-000000000000",
-					Role:     "administrator",
-				}
-
 				storeMock.
 					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
 					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Members: []models.Member{{ID: "000000000000000000000000", Role: "owner"}}}, nil).
@@ -807,7 +793,7 @@ func TestUpdateAPIKey(t *testing.T) {
 					Return([]string{}, false, nil).
 					Once()
 				storeMock.
-					On("APIKeyUpdate", ctx, updatedAPIKey).
+					On("APIKeyUpdate", ctx, "00000000-0000-4000-0000-000000000000", "existing-id", &models.APIKeyChanges{Name: new("newName"), Role: new(authorizer.RoleAdministrator)}).
 					Return(store.ErrNoDocuments).
 					Once()
 			},
@@ -830,13 +816,6 @@ func TestUpdateAPIKey(t *testing.T) {
 					Role:     "operator",
 				}
 
-				updatedAPIKey := &models.APIKey{
-					Digest:   "existing-id",
-					Name:     "newName",
-					TenantID: "00000000-0000-4000-0000-000000000000",
-					Role:     "administrator",
-				}
-
 				storeMock.
 					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
 					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Members: []models.Member{{ID: "000000000000000000000000", Role: "owner"}}}, nil).
@@ -850,7 +829,7 @@ func TestUpdateAPIKey(t *testing.T) {
 					Return([]string{}, false, nil).
 					Once()
 				storeMock.
-					On("APIKeyUpdate", ctx, updatedAPIKey).
+					On("APIKeyUpdate", ctx, "00000000-0000-4000-0000-000000000000", "existing-id", &models.APIKeyChanges{Name: new("newName"), Role: new(authorizer.RoleAdministrator)}).
 					Return(nil).
 					Once()
 			},
@@ -873,13 +852,6 @@ func TestUpdateAPIKey(t *testing.T) {
 					Role:     "operator",
 				}
 
-				updatedAPIKey := &models.APIKey{
-					Digest:   "existing-id",
-					Name:     "dev",
-					TenantID: "00000000-0000-4000-0000-000000000000",
-					Role:     "administrator",
-				}
-
 				storeMock.
 					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
 					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Members: []models.Member{{ID: "000000000000000000000000", Role: "owner"}}}, nil).
@@ -889,7 +861,7 @@ func TestUpdateAPIKey(t *testing.T) {
 					Return(existingAPIKey, nil).
 					Once()
 				storeMock.
-					On("APIKeyUpdate", ctx, updatedAPIKey).
+					On("APIKeyUpdate", ctx, "00000000-0000-4000-0000-000000000000", "existing-id", &models.APIKeyChanges{Name: new("dev"), Role: new(authorizer.RoleAdministrator)}).
 					Return(nil).
 					Once()
 			},
@@ -921,12 +893,7 @@ func TestUpdateAPIKey(t *testing.T) {
 					}, nil).
 					Once()
 				storeMock.
-					On("APIKeyUpdate", ctx, &models.APIKey{
-						Digest:   "existing-id",
-						Name:     "dev",
-						TenantID: "00000000-0000-4000-0000-000000000000",
-						Role:     "administrator",
-					}).
+					On("APIKeyUpdate", ctx, "00000000-0000-4000-0000-000000000000", "existing-id", &models.APIKeyChanges{Name: new("dev"), Role: new(authorizer.RoleAdministrator)}).
 					Return(nil).
 					Once()
 			},
@@ -966,13 +933,6 @@ func TestUpdateAPIKey(t *testing.T) {
 					Role:     "operator",
 				}
 
-				updatedAPIKey := &models.APIKey{
-					Digest:   "existing-id",
-					Name:     "newName",
-					TenantID: "00000000-0000-4000-0000-000000000000",
-					Role:     "operator",
-				}
-
 				storeMock.
 					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
 					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Members: []models.Member{{ID: "000000000000000000000000", Role: "administrator"}}}, nil).
@@ -986,7 +946,7 @@ func TestUpdateAPIKey(t *testing.T) {
 					Return([]string{}, false, nil).
 					Once()
 				storeMock.
-					On("APIKeyUpdate", ctx, updatedAPIKey).
+					On("APIKeyUpdate", ctx, "00000000-0000-4000-0000-000000000000", "existing-id", &models.APIKeyChanges{Name: new("newName")}).
 					Return(nil).
 					Once()
 			},

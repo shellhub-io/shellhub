@@ -191,14 +191,15 @@ func (s *service) UpdateAPIKey(ctx context.Context, sc scope.Scope, req *request
 		}
 	}
 
+	changes := &models.APIKeyChanges{}
 	if req.Name != "" {
-		apiKey.Name = req.Name
+		changes.Name = &req.Name
 	}
 	if string(req.Role) != "" {
-		apiKey.Role = req.Role
+		changes.Role = &req.Role
 	}
 
-	if err := s.store.APIKeyUpdate(ctx, apiKey); err != nil {
+	if err := s.store.APIKeyUpdate(ctx, namespace.TenantID, apiKey.Digest, changes); err != nil {
 		switch {
 		case errors.Is(err, store.ErrDuplicate):
 			return NewErrAPIKeyDuplicated([]string{"name"})

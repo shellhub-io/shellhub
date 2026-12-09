@@ -3268,7 +3268,7 @@ func TestAuthAPIKey_RoleDowngradeTakesEffectOnTheNextRequest(t *testing.T) {
 		Return(apiKey, nil).
 		Once()
 	storeMock.
-		On("APIKeyUpdate", ctx, apiKey).
+		On("APIKeyUpdate", ctx, "00000000-0000-4000-0000-000000000000", apiKey.Digest, &models.APIKeyChanges{Name: new("dev"), Role: new(authorizer.RoleObserver)}).
 		Return(nil).
 		Once()
 
@@ -3280,9 +3280,12 @@ func TestAuthAPIKey_RoleDowngradeTakesEffectOnTheNextRequest(t *testing.T) {
 		Role:        authorizer.RoleObserver,
 	}))
 
+	demoted := *apiKey
+	demoted.Role = authorizer.RoleObserver
+
 	storeMock.
 		On("APIKeyResolve", ctx, testifymock.Anything, store.APIKeyDigestResolver, testKeyDigest).
-		Return(apiKey, nil).
+		Return(&demoted, nil).
 		Once()
 
 	after, err := service.AuthAPIKey(ctx, testKeyPlaintext)

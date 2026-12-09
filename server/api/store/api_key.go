@@ -39,8 +39,11 @@ type APIKeyStore interface {
 	// Returns the list of API keys, the total count of matched documents, and an error if any.
 	APIKeyList(ctx context.Context, sc scope.Scope, opts ...QueryOption) (apiKeys []models.APIKey, count int64, err error)
 
-	// APIKeyUpdate updates an API key. It returns an error if any.
-	APIKeyUpdate(ctx context.Context, apiKey *models.APIKey) (err error)
+	// APIKeyUpdate writes the non-nil fields of changes to the API key with digest in the namespace
+	// tenantID and no other column but updated_at, so a rename cannot revert a concurrent role
+	// change. It returns [ErrNoDocuments] when the namespace holds no such key, [ErrDuplicate] when
+	// another key in the namespace has the name, and the store's error when the update fails.
+	APIKeyUpdate(ctx context.Context, tenantID, digest string, changes *models.APIKeyChanges) (err error)
 
 	// APIKeyDelete deletes an API key. It returns an error if any.
 	APIKeyDelete(ctx context.Context, apiKey *models.APIKey) (err error)

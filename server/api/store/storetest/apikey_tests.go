@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
@@ -252,7 +253,8 @@ func (s *Suite) TestAPIKeyList(t *testing.T) {
 	})
 }
 
-// TestAPIKeyUpdate exercises APIKeyUpdate against the store under test.
+// TestAPIKeyUpdate covers the partial API key update: it writes the fields a change sets and leaves
+// the others, so a rename cannot revert a concurrent role change.
 func (s *Suite) TestAPIKeyUpdate(t *testing.T) {
 	ctx := context.Background()
 	st := s.provider.Store()
@@ -265,30 +267,73 @@ func (s *Suite) TestAPIKeyUpdate(t *testing.T) {
 		keyID := s.CreateAPIKey(t, WithAPIKeyName("temp"), WithAPIKeyTenant(tenantID))
 		apiKey, err := st.APIKeyResolve(ctx, scope.MustBounded(tenantID), store.APIKeyDigestResolver, keyID)
 		require.NoError(t, err)
-		err = st.APIKeyDelete(ctx, apiKey)
-		require.NoError(t, err)
+		require.NoError(t, st.APIKeyDelete(ctx, apiKey))
 
-		apiKey.Name = "updated"
-		err = st.APIKeyUpdate(ctx, apiKey)
+		name := "updated"
+		err = st.APIKeyUpdate(ctx, tenantID, apiKey.Digest, &models.APIKeyChanges{Name: &name})
 		assert.ErrorIs(t, err, store.ErrNoDocuments)
 	})
 
-	t.Run("succeeds when API key exists", func(t *testing.T) {
+	t.Run("a rename keeps a concurrent role change", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
 
 		tenantID := s.CreateNamespace(t)
 		keyID := s.CreateAPIKey(t, WithAPIKeyName("dev"), WithAPIKeyTenant(tenantID), WithAPIKeyRole("administrator"))
 
-		apiKey, err := st.APIKeyResolve(ctx, scope.MustBounded(tenantID), store.APIKeyDigestResolver, keyID)
-		require.NoError(t, err)
+		role := authorizer.RoleObserver
+		require.NoError(t, st.APIKeyUpdate(ctx, tenantID, keyID, &models.APIKeyChanges{Role: &role}))
 
-		apiKey.Name = "updated-dev"
-		err = st.APIKeyUpdate(ctx, apiKey)
-		require.NoError(t, err)
+		name := "updated-dev"
+		require.NoError(t, st.APIKeyUpdate(ctx, tenantID, keyID, &models.APIKeyChanges{Name: &name}))
 
 		updatedKey, err := st.APIKeyResolve(ctx, scope.MustBounded(tenantID), store.APIKeyDigestResolver, keyID)
 		require.NoError(t, err)
 		assert.Equal(t, "updated-dev", updatedKey.Name)
+		assert.Equal(t, authorizer.RoleObserver, updatedKey.Role, "a concurrent demotion must not be reverted")
+	})
+
+	t.Run("a role change keeps a concurrent rename", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		tenantID := s.CreateNamespace(t)
+		keyID := s.CreateAPIKey(t, WithAPIKeyName("dev"), WithAPIKeyTenant(tenantID), WithAPIKeyRole("administrator"))
+
+		name := "updated-dev"
+		require.NoError(t, st.APIKeyUpdate(ctx, tenantID, keyID, &models.APIKeyChanges{Name: &name}))
+
+		role := authorizer.RoleOperator
+		require.NoError(t, st.APIKeyUpdate(ctx, tenantID, keyID, &models.APIKeyChanges{Role: &role}))
+
+		updatedKey, err := st.APIKeyResolve(ctx, scope.MustBounded(tenantID), store.APIKeyDigestResolver, keyID)
+		require.NoError(t, err)
+		assert.Equal(t, "updated-dev", updatedKey.Name)
+		assert.Equal(t, authorizer.RoleOperator, updatedKey.Role)
+	})
+
+	t.Run("fails for a name another key in the namespace has", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		tenantID := s.CreateNamespace(t)
+		s.CreateAPIKey(t, WithAPIKeyName("taken"), WithAPIKeyTenant(tenantID))
+		keyID := s.CreateAPIKey(t, WithAPIKeyName("mine"), WithAPIKeyTenant(tenantID))
+
+		name := "taken"
+		assert.ErrorIs(t, st.APIKeyUpdate(ctx, tenantID, keyID, &models.APIKeyChanges{Name: &name}), store.ErrDuplicate)
+	})
+
+	t.Run("does not reach a key of another namespace", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		owner := s.CreateNamespace(t)
+		other := s.CreateNamespace(t)
+		keyID := s.CreateAPIKey(t, WithAPIKeyName("dev"), WithAPIKeyTenant(owner))
+
+		name := "hijacked"
+		require.ErrorIs(t, st.APIKeyUpdate(ctx, other, keyID, &models.APIKeyChanges{Name: &name}), store.ErrNoDocuments)
+
+		kept, err := st.APIKeyResolve(ctx, scope.MustBounded(owner), store.APIKeyDigestResolver, keyID)
+		require.NoError(t, err)
+		assert.Equal(t, "dev", kept.Name)
 	})
 }
 

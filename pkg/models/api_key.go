@@ -36,6 +36,13 @@ type APIKey struct {
 	ExpiresIn int64 `json:"expires_in"`
 }
 
+// APIKeyChanges is a partial update to an API key: a nil field is left alone, which is why every
+// field is a pointer.
+type APIKeyChanges struct {
+	Name *string
+	Role *authorizer.Role
+}
+
 // IsValid reports whether the API key has not expired at now, compared to the second.
 func (a *APIKey) IsValid(now time.Time) bool {
 	if a.ExpiresIn <= 0 {

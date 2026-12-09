@@ -69,12 +69,22 @@ func (pg *Pg) APIKeyResolve(ctx context.Context, sc scope.Scope, resolver store.
 }
 
 // APIKeyUpdate implements [store.APIKeyStore].
-func (pg *Pg) APIKeyUpdate(ctx context.Context, apiKey *models.APIKey) error {
-	db := pg.GetConnection(ctx)
+func (pg *Pg) APIKeyUpdate(ctx context.Context, tenantID, digest string, changes *models.APIKeyChanges) error {
+	query := pg.GetConnection(ctx).NewUpdate().
+		Model((*entity.APIKey)(nil)).
+		Set("updated_at = ?", pg.clock.Now()).
+		Where("key_digest = ?", digest).
+		Where("namespace_id = ?", tenantID)
 
-	a := entity.APIKeyFromModel(apiKey)
-	a.UpdatedAt = pg.clock.Now()
-	r, err := db.NewUpdate().Model(a).OmitZero().WherePK().Exec(ctx)
+	if changes.Name != nil {
+		query = query.Set("name = ?", *changes.Name)
+	}
+
+	if changes.Role != nil {
+		query = query.Set("role = ?", changes.Role.String())
+	}
+
+	r, err := query.Exec(ctx)
 	if err != nil {
 		return fromSQLError(err)
 	}
