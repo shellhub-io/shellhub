@@ -92,8 +92,6 @@ function useListState<T extends Record<string, unknown>>({
   };
 }
 
-const SEARCH_DEBOUNCE_MS = 300;
-
 /**
  * A paginated list whose page, search and filters live in the URL, so a view is shareable
  * and survives a reload. Default-valued params stay out of the URL, params it does not manage are
@@ -123,7 +121,7 @@ export function usePagedList<
   const { params, setPage } = state;
 
   const search = typeof params.search === "string" ? params.search.trim() : "";
-  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+  const debouncedSearch = useDebouncedValue(search);
   const queryParams =
     "search" in config.defaults ? { ...params, search: debouncedSearch } : params;
 

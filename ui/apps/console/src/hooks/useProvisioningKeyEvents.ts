@@ -47,7 +47,6 @@ interface UseProvisioningKeyEventsParams {
 
 const SEARCH_PARAM = "search";
 const SORT_PARAM = "sort";
-const SEARCH_DEBOUNCE_MS = 300;
 
 function isRegistrationSort(value: string | null): value is RegistrationSort {
   return value !== null && Object.hasOwn(REGISTRATION_SORTS, value);
@@ -72,7 +71,7 @@ function queryOf({ hostname, sort }: RegistrationQuery) {
 export function useRegistrationView() {
   const [params, setParams] = useSearchParams();
   const search = params.get(SEARCH_PARAM) ?? "";
-  const hostname = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS);
+  const hostname = useDebouncedValue(search.trim());
   const sortParam = params.get(SORT_PARAM);
   const sort: RegistrationSort = isRegistrationSort(sortParam)
     ? sortParam
