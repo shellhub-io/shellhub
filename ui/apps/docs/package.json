@@ -32,7 +32,7 @@
     "@shellhub/agents": "*"
   },
   "devDependencies": {
-    "@redocly/cli": "2.86.0",
+    "@redocly/cli": "2.87.0",
     "@types/hast": "^3.0.5",
     "@types/jsdom": "^30.0.0",
     "@types/mdast": "^4.0.4",
