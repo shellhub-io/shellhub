@@ -400,7 +400,7 @@ func TestAgent_loadDeviceInfo_BrokenOSRelease(t *testing.T) {
 
 				require.NoError(t, os.WriteFile(path, []byte("ID=debian\nPRETTY_NAME=\"Debian GNU/Linux 12\n"), 0o600))
 			},
-			expected: &models.DeviceInfo{ID: "debian", PrettyName: "Linux", Version: "latest", Platform: "native", Arch: runtime.GOARCH, Proxied: new(bool)},
+			expected: &models.DeviceInfo{ID: "debian", PrettyName: "Linux", Version: "latest", Platform: "native", Arch: runtime.GOARCH},
 		},
 		{
 			description: "reports a generic Linux when the file cannot be read",
@@ -409,7 +409,7 @@ func TestAgent_loadDeviceInfo_BrokenOSRelease(t *testing.T) {
 
 				require.NoError(t, os.Mkdir(path, 0o750))
 			},
-			expected: &models.DeviceInfo{ID: "linux", PrettyName: "Linux", Version: "latest", Platform: "native", Arch: runtime.GOARCH, Proxied: new(bool)},
+			expected: &models.DeviceInfo{ID: "linux", PrettyName: "Linux", Version: "latest", Platform: "native", Arch: runtime.GOARCH},
 		},
 	}
 

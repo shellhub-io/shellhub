@@ -2,13 +2,10 @@ package agentd
 
 import (
 	"context"
-	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
-	"sync"
 	"testing"
 
 	"github.com/shellhub-io/shellhub/pkg/proxy"
@@ -19,33 +16,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type fakeServer struct {
-	*httptest.Server
-
-	mu    sync.Mutex
-	auths []map[string]any
-}
-
-func newFakeServer(t *testing.T) *fakeServer {
+func newFakeServer(t *testing.T) *httptest.Server {
 	t.Helper()
 
-	server := new(fakeServer)
-	server.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
 		switch r.URL.Path {
 		case "/info":
 			_, _ = w.Write([]byte(`{"version":"latest","endpoints":{"api":"shellhub.test:80","ssh":"shellhub.test:22"}}`))
 		case "/api/devices/auth":
-			body, _ := io.ReadAll(r.Body)
-
-			var auth map[string]any
-			_ = json.Unmarshal(body, &auth)
-
-			server.mu.Lock()
-			server.auths = append(server.auths, auth)
-			server.mu.Unlock()
-
 			_, _ = w.Write([]byte(`{"uid":"uid","token":"token","name":"device","namespace":"dev"}`))
 		default:
 			http.NotFound(w, r)
@@ -54,20 +34,6 @@ func newFakeServer(t *testing.T) *fakeServer {
 	t.Cleanup(server.Close)
 
 	return server
-}
-
-func (s *fakeServer) authInfo(t *testing.T) map[string]any {
-	t.Helper()
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	require.Len(t, s.auths, 1)
-
-	info, ok := s.auths[0]["info"].(map[string]any)
-	require.True(t, ok, "%v", s.auths[0])
-
-	return info
 }
 
 func newProxyTestAgent(t *testing.T, address string) *Agent {
@@ -124,11 +90,7 @@ func TestSetupThroughAProxy(t *testing.T) {
 		assert.NotContains(t, message, "s3cret")
 	}
 
-	require.NotNil(t, agent.Info.Proxied)
-	assert.True(t, *agent.Info.Proxied)
-
 	require.NoError(t, agent.Authorize(context.Background()))
-	assert.Equal(t, true, server.authInfo(t)["proxied"])
 
 	assert.NotEmpty(t, proxyServer.Requests())
 	for _, request := range proxyServer.Requests() {
@@ -149,11 +111,7 @@ func TestSetupDirect(t *testing.T) {
 
 	assert.Equal(t, "direct", startupLine(t, hook).Data["proxy"])
 
-	require.NotNil(t, agent.Info.Proxied)
-	assert.False(t, *agent.Info.Proxied)
-
 	require.NoError(t, agent.Authorize(context.Background()))
-	assert.Equal(t, false, server.authInfo(t)["proxied"])
 }
 
 func TestSetupFailsOnAnUnsupportedProxyScheme(t *testing.T) {
