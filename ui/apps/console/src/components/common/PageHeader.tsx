@@ -1,7 +1,5 @@
 import { ReactNode } from "react";
-import { IconBadge, type Palette } from "@shellhub/design-system/primitives";
-import { GlowOrbs } from "@shellhub/design-system/components";
-import { cn } from "@shellhub/design-system/cn";
+import { IconBadge } from "@shellhub/design-system/primitives";
 
 interface PageHeaderProps {
   icon: ReactNode;
@@ -9,8 +7,6 @@ interface PageHeaderProps {
   title: string;
   description?: string;
   children?: ReactNode;
-  variant?: "default" | "decorated";
-  iconColor?: Palette;
 }
 
 /**
@@ -23,28 +19,12 @@ export default function PageHeader({
   title,
   description,
   children,
-  variant = "default",
-  iconColor = "primary",
 }: PageHeaderProps) {
   return (
-    <div
-      className={cn(
-        "relative -mx-8 -mt-8 px-8 py-6 mb-8",
-        variant === "decorated" && "animate-fade-in overflow-hidden",
-      )}
-    >
-      {variant === "decorated" && <GlowOrbs preset="corner" tone="primary" />}
-
-      <div
-        className={cn(
-          variant === "decorated" && "relative",
-          "flex flex-col sm:flex-row sm:items-center justify-between gap-4",
-        )}
-      >
+    <div className="relative -mx-8 -mt-8 px-8 py-6 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
-          <IconBadge size="lg" color={iconColor}>
-            {icon}
-          </IconBadge>
+          <IconBadge size="lg">{icon}</IconBadge>
           <div>
             {overline && (
               <p className="text-2xs font-mono font-semibold uppercase tracking-label text-primary mb-1">
