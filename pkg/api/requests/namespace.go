@@ -58,7 +58,7 @@ type NamespaceEdit struct {
 type NamespaceAddMember struct {
 	UserID      string          `identity:"id" json:"-" validate:"required"`
 	TenantID    string          `param:"tenant" json:"-" validate:"required,uuid"`
-	MemberEmail string          `json:"email" validate:"required"`
+	MemberEmail string          `json:"email" validate:"required,email,max=254"`
 	MemberRole  authorizer.Role `json:"role" validate:"required,member_role"`
 }
 

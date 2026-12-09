@@ -8,8 +8,8 @@ type UpdateUser struct {
 	UserID        string `identity:"id" json:"-" validate:"required"`
 	Name          string `json:"name" validate:"omitempty,name"`
 	Username      string `json:"username" validate:"omitempty,username"`
-	Email         string `json:"email" validate:"omitempty,email"`
-	RecoveryEmail string `json:"recovery_email" validate:"omitempty,email"`
+	Email         string `json:"email" validate:"omitempty,email,max=254"`
+	RecoveryEmail string `json:"recovery_email" validate:"omitempty,email,max=254"`
 	// Password is the new password. If not empty, [UserDataUpdate.CurrentPassword] must be the current user's password.
 	Password        string `json:"password" validate:"omitempty,password"`
 	CurrentPassword string `json:"current_password"`

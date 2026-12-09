@@ -16,7 +16,7 @@ type ResolveInvitation struct {
 type GenerateInvitationLink struct {
 	TenantID    string          `param:"tenant" json:"-" validate:"required,uuid"`
 	UserID      string          `identity:"id" json:"-" validate:"required"`
-	MemberEmail string          `json:"email" validate:"required"`
+	MemberEmail string          `json:"email" validate:"required,email,max=254"`
 	MemberRole  authorizer.Role `json:"role" validate:"required,member_role"`
 }
 
