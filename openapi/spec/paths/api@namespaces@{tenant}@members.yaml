@@ -107,6 +107,8 @@ post:
             email:
               description: The email of the member.
               type: string
+              format: email
+              maxLength: 254
               example: john.doe@test.com
             role:
               $ref: ../components/schemas/namespaceMemberRole.yaml

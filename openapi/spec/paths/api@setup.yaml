@@ -15,7 +15,11 @@ post:
             name:
               $ref: ../components/schemas/userName.yaml
             email:
-              $ref: ../components/schemas/userEmail.yaml
+              description: User's E-mail.
+              type: string
+              format: email
+              maxLength: 254
+              example: example@example.com
             username:
               $ref: ../components/schemas/userUsername.yaml
             password:

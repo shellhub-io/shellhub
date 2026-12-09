@@ -24,6 +24,8 @@ patch:
                 to it; until then the account keeps the old one, and the
                 request still answers 200.
               type: string
+              format: email
+              maxLength: 254
             recovery_email:
               description: |
                 A recovery email serves as the user's final recourse to regain
@@ -38,6 +40,8 @@ patch:
                 to it; until then the account keeps the old one, and the
                 request still answers 200.
               type: string
+              format: email
+              maxLength: 254
             password:
               description: |
                 The new password. Changing it requires `current_password`, and
