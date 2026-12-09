@@ -113,6 +113,12 @@ type DeviceStore interface {
 	// no such device or the device is removed, [ErrDuplicate] when the device is accepted and another
 	// accepted device in the namespace has the name, and the store's error when the update fails.
 	DeviceRename(ctx context.Context, sc scope.Scope, uid, name string) error
+	// DeviceMarkRemoved soft-deletes the accepted device uid in the namespace sc is bounded to: it
+	// sets its status to removed, stamps removed_at and clears its owner and key verification in
+	// one statement, and writes no other column but updated_at. It returns ErrInvalidScope when sc
+	// is not bounded, [ErrNoDocuments] when sc holds no such device or the device is no longer
+	// accepted, and the store's error when the update fails.
+	DeviceMarkRemoved(ctx context.Context, sc scope.Scope, uid string) error
 	// DeviceAssertNotRemoved writes nothing and returns [ErrNoDocuments] when the device is missing
 	// from the namespace sc is bounded to or removed, the check DeviceUpdateUnlessRemoved makes, for a
 	// caller whose snapshot has nothing to write back. It reads only the device's UID and TenantID,

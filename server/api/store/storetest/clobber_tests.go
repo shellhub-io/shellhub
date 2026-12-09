@@ -470,3 +470,58 @@ func (s *Suite) TestDeviceRename(t *testing.T) {
 		require.ErrorIs(t, err, store.ErrNoDocuments)
 	})
 }
+
+// TestDeviceMarkRemoved ensures a soft delete writes only its own columns, so it cannot undo a
+// concurrent rename, and applies only to an accepted device.
+func (s *Suite) TestDeviceMarkRemoved(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	t.Run("removes an accepted device and writes no other column", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		tenantID, memberID := s.ownedDeviceFixture(t)
+		uid := s.CreateDevice(t, WithTenantID(tenantID), WithDeviceName("before"), WithDeviceStatus(models.DeviceStatusAccepted), WithDeviceOwner(memberID))
+		sc := scope.MustBounded(tenantID)
+
+		verified, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		verifiedAt := s.Clock().Now().UTC().Truncate(time.Second)
+		verified.KeyVerifiedAt = &verifiedAt
+		require.NoError(t, st.DeviceUpdate(ctx, sc, verified))
+
+		require.NoError(t, st.DeviceRename(ctx, sc, string(uid), "after"))
+
+		require.NoError(t, st.DeviceMarkRemoved(ctx, sc, string(uid)))
+
+		removed, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		assert.Equal(t, models.DeviceStatusRemoved, removed.Status)
+		assert.NotNil(t, removed.RemovedAt)
+		assert.Empty(t, removed.OwnerID)
+		assert.Nil(t, removed.KeyVerifiedAt)
+		assert.Equal(t, "after", removed.Name, "a concurrent rename must not be reverted")
+	})
+
+	t.Run("refuses a device that is no longer accepted", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		uid := s.CreateDevice(t, WithDeviceStatus(models.DeviceStatusPending))
+		sc := s.scopeOf(t, uid)
+
+		err := st.DeviceMarkRemoved(ctx, sc, string(uid))
+		require.ErrorIs(t, err, store.ErrNoDocuments)
+
+		device, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		assert.Equal(t, models.DeviceStatusPending, device.Status)
+		assert.Nil(t, device.RemovedAt)
+	})
+
+	t.Run("fails for non-existent device", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		err := st.DeviceMarkRemoved(ctx, scope.MustBounded(s.CreateNamespace(t)), "0000000000000000000000000000000000000000000000000000000000000000")
+		require.ErrorIs(t, err, store.ErrNoDocuments)
+	})
+}
