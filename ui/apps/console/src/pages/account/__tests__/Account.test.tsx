@@ -97,6 +97,45 @@ describe("Account", () => {
     });
   });
 
+  describe("a recovery email that is the sign-in email", () => {
+    it("asks on the profile for a different recovery email", () => {
+      seedAuthStore({
+        origin: "external",
+        email: "alice@acme.test",
+        recoveryEmail: "Alice@acme.test",
+      });
+      renderAt("/account/profile");
+
+      expect(
+        screen.getByText(/recovery email is the same as your sign-in email/i),
+      ).toBeInTheDocument();
+    });
+
+    it("says on the MFA card that only the codes or an admin recover it", () => {
+      setEdition("cloud");
+      seedAuthStore({
+        origin: "external",
+        email: "alice@acme.test",
+        recoveryEmail: "alice@acme.test",
+        mfaEnabled: true,
+      });
+      renderAt("/account/security");
+
+      expect(
+        screen.getByText(/only be recovered with your recovery codes or by an administrator/i),
+      ).toBeInTheDocument();
+    });
+
+    it("says nothing while the two differ", () => {
+      seedAuthStore({ email: "alice@acme.test", recoveryEmail: "alice@home.test" });
+      renderAt("/account/profile");
+
+      expect(
+        screen.queryByText(/recovery email is the same as your sign-in email/i),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe("SSO users", () => {
     it("hides password and MFA controls, showing the managed-by-IdP notice", () => {
       seedAuthStore({ origin: "saml" });
