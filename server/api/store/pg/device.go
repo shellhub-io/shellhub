@@ -754,3 +754,23 @@ func execTargetedDeviceWrite(ctx context.Context, query *bun.UpdateQuery) error 
 
 	return nil
 }
+
+// DeviceMarkRemoved implements [store.DeviceStore].
+func (pg *Pg) DeviceMarkRemoved(ctx context.Context, sc scope.Scope, uid string) error {
+	now := pg.clock.Now()
+
+	query, err := whereBounded(pg.GetConnection(ctx).NewUpdate().
+		Model((*entity.Device)(nil)).
+		Set("status = ?", models.DeviceStatusRemoved).
+		Set("removed_at = ?", now).
+		Set("updated_at = ?", now).
+		Set("owner_id = NULL").
+		Set("key_verified_at = NULL").
+		Where("id = ?", uid).
+		Where("status = ?", models.DeviceStatusAccepted), sc, "namespace_id")
+	if err != nil {
+		return err
+	}
+
+	return execTargetedDeviceWrite(ctx, query)
+}

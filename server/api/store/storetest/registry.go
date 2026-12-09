@@ -61,6 +61,7 @@ var Groups = []Group{
 		(*Suite).TestDeviceUpdateDoesNotClobberCustomFields,
 		(*Suite).TestDeviceUpdateDoesNotClobberHeartbeat,
 		(*Suite).TestDeviceRename,
+		(*Suite).TestDeviceMarkRemoved,
 		(*Suite).TestDeviceHeartbeat,
 		(*Suite).TestDeviceOffline,
 		(*Suite).TestDeviceSweepStalePresence,

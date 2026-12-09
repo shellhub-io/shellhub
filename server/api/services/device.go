@@ -103,9 +103,10 @@ type DeviceService interface {
 	// removed and loses its owner; any other device, a removed one included, is deleted outright. It
 	// returns ErrForbidden for an empty tenant, ErrDeviceNotFound when the device cannot be resolved,
 	// whatever the store's error, also when a parallel request deletes its row between the lookup and
-	// one of the writes, and the store's error otherwise. Marking removed does not delete the row, so
-	// two parallel calls on the same accepted device can both succeed. A ctx cancelled or past its
-	// deadline fails the step it reaches with that step's error.
+	// the write, and the store's error otherwise. Marking removed applies only while the device
+	// is still accepted, so a call that resolved it accepted returns ErrDeviceNotFound when a parallel
+	// request changed its status first. A ctx cancelled or past its deadline fails the step it reaches
+	// with that step's error.
 	DeleteDevice(ctx context.Context, uid models.UID, tenant string) error
 
 	LookupDevice(ctx context.Context, namespace, name string) (*models.Device, error)
@@ -317,19 +318,8 @@ func (s *service) DeleteDevice(ctx context.Context, uid models.UID, tenant strin
 	}
 
 	if device.Status == models.DeviceStatusAccepted {
-		now := s.clock.Now()
-
-		deviceCopy := *device
-		deviceCopy.Status = models.DeviceStatusRemoved
-		deviceCopy.RemovedAt = &now
-		if err := s.store.DeviceUpdate(ctx, sc, &deviceCopy); err != nil {
+		if err := s.store.DeviceMarkRemoved(ctx, sc, device.UID); err != nil {
 			return deviceStoreError(uid, err)
-		}
-
-		if device.OwnerID != "" {
-			if err := s.store.DeviceSetOwner(ctx, sc, device.UID, ""); err != nil {
-				return deviceStoreError(uid, err)
-			}
 		}
 	} else {
 		if err := s.store.DeviceDelete(ctx, sc, device); err != nil {

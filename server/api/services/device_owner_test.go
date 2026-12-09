@@ -43,13 +43,8 @@ func TestDeleteDeviceEndsTheDevice(t *testing.T) {
 		{
 			description: "an owned accepted device is removed as a team device",
 			device:      &models.Device{UID: "uid", TenantID: "tenant", Status: models.DeviceStatusAccepted, OwnerID: "member"},
-			mocks: func(storeMock *storemock.MockStore, device *models.Device) {
-				removed := *device
-				removed.Status = models.DeviceStatusRemoved
-				removed.RemovedAt = &at
-
-				storeMock.On("DeviceUpdate", ctx, scope.MustBounded("tenant"), &removed).Return(nil).Once()
-				storeMock.On("DeviceSetOwner", ctx, sc, "uid", "").Return(nil).Once()
+			mocks: func(storeMock *storemock.MockStore, _ *models.Device) {
+				storeMock.On("DeviceMarkRemoved", ctx, sc, "uid").Return(nil).Once()
 			},
 		},
 		{

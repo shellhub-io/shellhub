@@ -994,38 +994,8 @@ func TestDeleteDevice(t *testing.T) {
 					Return(device, nil).
 					Once()
 
-				expectedDevice := *device
-				expectedDevice.Status = models.DeviceStatusRemoved
-				expectedDevice.RemovedAt = &now
-
 				storeMock.
-					On("DeviceUpdate", ctx, scope.MustBounded("tenant"), &expectedDevice).
-					Return(store.ErrNoDocuments).
-					Once()
-			},
-			expected: NewErrDeviceNotFound(models.UID("uid"), store.ErrNoDocuments),
-		},
-		{
-			description: "reports not found when a parallel request deletes an accepted device before its owner is cleared",
-			uid:         models.UID("uid"),
-			tenant:      "tenant",
-			requiredMocks: func() {
-				device := &models.Device{UID: "uid", Status: models.DeviceStatusAccepted, TenantID: "tenant", OwnerID: "owner"}
-				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "uid").
-					Return(device, nil).
-					Once()
-
-				expectedDevice := *device
-				expectedDevice.Status = models.DeviceStatusRemoved
-				expectedDevice.RemovedAt = &now
-
-				storeMock.
-					On("DeviceUpdate", ctx, scope.MustBounded("tenant"), &expectedDevice).
-					Return(nil).
-					Once()
-				storeMock.
-					On("DeviceSetOwner", ctx, scope.MustBounded("tenant"), "uid", "").
+					On("DeviceMarkRemoved", ctx, scope.MustBounded("tenant"), "uid").
 					Return(store.ErrNoDocuments).
 					Once()
 			},
@@ -1047,12 +1017,8 @@ func TestDeleteDevice(t *testing.T) {
 					Return(device, nil).
 					Once()
 
-				expectedDevice := *device
-				expectedDevice.Status = models.DeviceStatusRemoved
-				expectedDevice.RemovedAt = &now
-
 				storeMock.
-					On("DeviceUpdate", ctx, scope.MustBounded("tenant"), &expectedDevice).
+					On("DeviceMarkRemoved", ctx, scope.MustBounded("tenant"), "uid").
 					Return(nil).
 					Once()
 			},
@@ -1070,12 +1036,8 @@ func TestDeleteDevice(t *testing.T) {
 					Return(device, nil).
 					Once()
 
-				expectedDevice := *device
-				expectedDevice.Status = models.DeviceStatusRemoved
-				expectedDevice.RemovedAt = &now
-
 				storeMock.
-					On("DeviceUpdate", ctx, scope.MustBounded("tenant"), &expectedDevice).
+					On("DeviceMarkRemoved", ctx, scope.MustBounded("tenant"), "uid").
 					Return(errors.New("error", "", 0)).
 					Once()
 			},
