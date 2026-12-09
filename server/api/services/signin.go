@@ -36,7 +36,9 @@ type SignInService interface {
 	// [ErrAuthUnathorized] for an unknown identifier, a user without local authentication, a
 	// lockout or a wrong password, [ErrUserNotConfirmed] for an unconfirmed user and
 	// [ErrUserAwaitingApproval] for a user an admin has not approved yet, both only once the
-	// password matched. It returns [ErrTokenSigned] when the token cannot be signed, and
+	// password matched. It returns [ErrSignInCheckUnavailable], wrapping the cache's error and
+	// without checking the password, when the lockout for sourceIP and the user cannot be read.
+	// It returns [ErrTokenSigned] when the token cannot be signed, and
 	// [ErrUserUpdate] when the upgrade of a legacy password hash, the user's last login or
 	// preferred namespace cannot be saved.
 	AuthLocalUser(ctx context.Context, req *requests.AuthLocalUser, sourceIP string) (res *models.UserAuthResponse, lockout int64, mfaToken string, err error)
@@ -114,7 +116,17 @@ func (s *service) AuthLocalUser(ctx context.Context, req *requests.AuthLocalUser
 		return nil, 0, "", NewErrAuthUnathorized(nil)
 	}
 
-	if lockout, attempt, _ := s.cache.HasAccountLockout(ctx, sourceIP, user.ID); lockout > 0 {
+	lockout, attempt, err := s.cache.HasAccountLockout(ctx, sourceIP, user.ID)
+	if err != nil {
+		log.WithError(err).
+			WithField("source_ip", sourceIP).
+			WithField("user_id", user.ID).
+			Warn("unable to check the sign-in lockout")
+
+		return nil, 0, "", NewErrSignInCheckUnavailable(err)
+	}
+
+	if lockout > 0 {
 		log.
 			WithFields(log.Fields{
 				"lockout":   lockout,
