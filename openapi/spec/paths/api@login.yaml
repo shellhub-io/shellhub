@@ -97,3 +97,5 @@ post:
       $ref: ../components/responses/500.yaml
     '501':
       $ref: ../components/responses/501.yaml
+    '503':
+      $ref: ../components/responses/503.yaml
