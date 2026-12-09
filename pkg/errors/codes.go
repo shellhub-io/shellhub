@@ -19,6 +19,7 @@ const (
 	CodeInternal
 	CodeUnprocessable
 	CodeTooManyRequests
+	CodeUnavailable
 )
 
 // HTTPStatus returns the status the API answers an error of code with. CodeStore, CodeInternal
@@ -45,6 +46,8 @@ func HTTPStatus(code int) int {
 		return http.StatusUnprocessableEntity
 	case CodeTooManyRequests:
 		return http.StatusTooManyRequests
+	case CodeUnavailable:
+		return http.StatusServiceUnavailable
 	default:
 		return http.StatusInternalServerError
 	}
