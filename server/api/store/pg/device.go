@@ -726,3 +726,31 @@ func (pg *Pg) DeviceSetOwner(ctx context.Context, sc scope.Scope, uid, ownerID s
 
 	return nil
 }
+
+// DeviceRename implements [store.DeviceStore].
+func (pg *Pg) DeviceRename(ctx context.Context, sc scope.Scope, uid, name string) error {
+	query, err := whereBounded(pg.GetConnection(ctx).NewUpdate().
+		Model((*entity.Device)(nil)).
+		Set("name = ?", name).
+		Set("updated_at = ?", pg.clock.Now()).
+		Where("id = ?", uid).
+		Where("removed_at IS NULL"), sc, "namespace_id")
+	if err != nil {
+		return err
+	}
+
+	return execTargetedDeviceWrite(ctx, query)
+}
+
+func execTargetedDeviceWrite(ctx context.Context, query *bun.UpdateQuery) error {
+	r, err := query.Exec(ctx)
+	if err != nil {
+		return fromSQLError(err)
+	}
+
+	if rowsAffected, err := r.RowsAffected(); err != nil || rowsAffected == 0 {
+		return store.ErrNoDocuments
+	}
+
+	return nil
+}
