@@ -28,6 +28,7 @@ const (
 	ErrCodeLocked          = errors.CodeLocked
 	ErrCodeInternal        = errors.CodeInternal
 	ErrCodeTooManyRequests = errors.CodeTooManyRequests
+	ErrCodeUnavailable     = errors.CodeUnavailable
 )
 
 // ErrDataNotFound structure should be used to add errors.Data to an error when the resource is not found.
@@ -71,6 +72,7 @@ var (
 	ErrUserPasswordNotMatch            = errors.New("user password does not match to the current password", ErrLayer, ErrCodeForbidden)
 	ErrFactorLockedOut                 = errors.New("too many wrong attempts", ErrLayer, ErrCodeTooManyRequests)
 	ErrFactorCheckUnavailable          = errors.New("unable to check the factor", ErrLayer, ErrCodeInternal)
+	ErrSignInCheckUnavailable          = errors.New("unable to check the sign-in lockout", ErrLayer, ErrCodeUnavailable)
 	ErrUserNotConfirmed                = errors.New("user not confirmed", ErrLayer, ErrCodeForbidden)
 	ErrUserAwaitingApproval            = errors.New("user awaiting approval", ErrLayer, ErrCodeLocked)
 	ErrUserUpdate                      = errors.New("user update", ErrLayer, ErrCodeStore)
@@ -272,6 +274,12 @@ func NewErrFactorLockedOut(until int64) error {
 // a password or code from being checked.
 func NewErrFactorCheckUnavailable(next error) error {
 	return errors.Wrap(ErrFactorCheckUnavailable, next)
+}
+
+// NewErrSignInCheckUnavailable reports [ErrSignInCheckUnavailable], wrapping the cache failure that
+// kept the sign-in lockout from being read.
+func NewErrSignInCheckUnavailable(next error) error {
+	return errors.Wrap(ErrSignInCheckUnavailable, next)
 }
 
 // NewErrInvalidFields tags an error with the offending request field(s) and why each was rejected,

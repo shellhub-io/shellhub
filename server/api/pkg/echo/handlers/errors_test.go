@@ -309,6 +309,13 @@ func TestNewErrors(t *testing.T) {
 			wantReported: false,
 		},
 		{
+			description:  "a service unavailable error yields 503 and a generic body",
+			err:          services.NewErrSignInCheckUnavailable(errors.New("redis down", "cache", 0)),
+			wantStatus:   http.StatusServiceUnavailable,
+			wantBody:     responses.Error{Message: "internal server error"},
+			wantReported: false,
+		},
+		{
 			description:  "a route payment-required error yields 402 and its message",
 			err:          routes.NewErrPaymentRequired(nil),
 			wantStatus:   http.StatusPaymentRequired,
