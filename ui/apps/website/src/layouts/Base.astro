@@ -7,6 +7,13 @@ interface Props {
 }
 
 const { title, description } = Astro.props;
+
+const GTM_ID = "GTM-W2ZSR6X6";
+const CHATWOOT_URL = "https://chatwoot.infra.ossystems.io";
+const CHATWOOT_TOKEN = "mD9qCLCTxNHvLSzpq9mx45Nt";
+
+const published =
+  import.meta.env.PROD && import.meta.env.PUBLIC_SITE_ENV !== "preview";
 ---
 
 <!doctype html>
@@ -18,8 +25,55 @@ const { title, description } = Astro.props;
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    {
+      published && (
+        <script is:inline define:vars={{ GTM_ID }}>
+          (function (w, d, s, l, i) {
+            w[l] = w[l] || [];
+            w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+            var f = d.getElementsByTagName(s)[0],
+              j = d.createElement(s);
+            j.async = true;
+            j.src = "https://www.googletagmanager.com/gtm.js?id=" + i;
+            f.parentNode.insertBefore(j, f);
+          })(window, document, "script", "dataLayer", GTM_ID);
+        </script>
+      )
+    }
   </head>
   <body>
+    {
+      published && (
+        <noscript>
+          <iframe
+            src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
+            height="0"
+            width="0"
+            style="display:none;visibility:hidden"
+          />
+        </noscript>
+      )
+    }
     <slot />
+    {
+      published && (
+        <script is:inline define:vars={{ CHATWOOT_URL, CHATWOOT_TOKEN }}>
+          (function (d, t) {
+            var g = d.createElement(t),
+              s = d.getElementsByTagName(t)[0];
+            g.src = CHATWOOT_URL + "/packs/js/sdk.js";
+            g.defer = true;
+            g.async = true;
+            s.parentNode.insertBefore(g, s);
+            g.onload = function () {
+              window.chatwootSDK.run({
+                websiteToken: CHATWOOT_TOKEN,
+                baseUrl: CHATWOOT_URL,
+              });
+            };
+          })(document, "script");
+        </script>
+      )
+    }
   </body>
 </html>
