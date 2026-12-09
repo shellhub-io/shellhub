@@ -1,6 +1,6 @@
 import { Squares2X2Icon } from "@heroicons/react/24/outline";
 import type { FooterColumn } from "@shellhub/design-system/components";
-import { docsUrl } from "@/links";
+import { cookieSettingsHash, docsUrl } from "@/links";
 import { featureGroups } from "@/views/product/features";
 import { cases } from "@/views/solutions/cases";
 
@@ -105,6 +105,19 @@ export const footerColumns: FooterColumn[] = [
       ),
       { label: "Getting started", href: "/getting-started" },
       { label: "Enterprise", href: "/enterprise" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "All legal documents", href: "/legal" },
+      { label: "Terms of service", href: "/legal/terms" },
+      { label: "Privacy policy", href: "/legal/privacy-policy" },
+      { label: "Data processing agreement", href: "/legal/dpa" },
+      {
+        label: "Cookie settings",
+        href: `/legal/privacy-policy${cookieSettingsHash}`,
+      },
     ],
   },
 ];

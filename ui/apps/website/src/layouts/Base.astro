@@ -2,13 +2,15 @@
 import "../index.css";
 import { normalizePath } from "@shellhub/agents/paths";
 import { SITE } from "../lib/site";
+import CookieConsent from "../components/CookieConsent.astro";
 
 interface Props {
   title: string;
   description?: string;
+  lang?: string;
 }
 
-const { title, description } = Astro.props;
+const { title, description, lang = "en" } = Astro.props;
 
 const canonical = new URL(normalizePath(Astro.url.pathname), SITE).href;
 const ogImage = new URL("/og.png", SITE).href;
@@ -22,7 +24,7 @@ const published =
 ---
 
 <!doctype html>
-<html lang="en" translate="no">
+<html lang={lang} translate="no">
   <head>
     <meta charset="UTF-8" />
     <meta name="google" content="notranslate" />
@@ -45,55 +47,13 @@ const published =
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="ShellHub: one gateway between your team and every device in the field" />
     <meta name="twitter:card" content="summary_large_image" />
-    {
-      published && (
-        <script is:inline define:vars={{ GTM_ID }}>
-          (function (w, d, s, l, i) {
-            w[l] = w[l] || [];
-            w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
-            var f = d.getElementsByTagName(s)[0],
-              j = d.createElement(s);
-            j.async = true;
-            j.src = "https://www.googletagmanager.com/gtm.js?id=" + i;
-            f.parentNode.insertBefore(j, f);
-          })(window, document, "script", "dataLayer", GTM_ID);
-        </script>
-      )
-    }
   </head>
   <body>
-    {
-      published && (
-        <noscript>
-          <iframe
-            src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
-            height="0"
-            width="0"
-            style="display:none;visibility:hidden"
-          />
-        </noscript>
-      )
-    }
     <slot />
-    {
-      published && (
-        <script is:inline define:vars={{ CHATWOOT_URL, CHATWOOT_TOKEN }}>
-          (function (d, t) {
-            var g = d.createElement(t),
-              s = d.getElementsByTagName(t)[0];
-            g.src = CHATWOOT_URL + "/packs/js/sdk.js";
-            g.defer = true;
-            g.async = true;
-            s.parentNode.insertBefore(g, s);
-            g.onload = function () {
-              window.chatwootSDK.run({
-                websiteToken: CHATWOOT_TOKEN,
-                baseUrl: CHATWOOT_URL,
-              });
-            };
-          })(document, "script");
-        </script>
-      )
-    }
+    <CookieConsent
+      gtmId={published ? GTM_ID : undefined}
+      chatwoot={published ? { url: CHATWOOT_URL, token: CHATWOOT_TOKEN } : undefined}
+      lang={lang}
+    />
   </body>
 </html>

@@ -104,3 +104,9 @@ export const talkToSales = (from: string): ContactAction => ({
  * the docs and the console included, is another origin.
  */
 export const isExternal = (href: string): boolean => !href.startsWith("/");
+
+/**
+ * The fragment that reopens the cookie banner: a link whose href ends with it opens the banner
+ * instead of navigating, and a page loaded with it shows the banner.
+ */
+export const cookieSettingsHash = "#cookie-settings";
