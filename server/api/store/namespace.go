@@ -87,9 +87,12 @@ type NamespaceStore interface {
 
 	NamespaceConflicts(ctx context.Context, target *models.NamespaceConflicts) (conflicts []string, has bool, err error)
 
-	// NamespaceUpdate updates a namespace. It returns an error, if any, or store.ErrNoDocuments if the
-	// 	namespace does not exist. It never writes the legacy flag; only NamespaceUpgrade does.
-	NamespaceUpdate(ctx context.Context, namespace *models.Namespace) error
+	// NamespaceUpdate writes the non-nil fields of changes to the namespace tenantID and no other
+	// column but updated_at, so a caller that read the namespace earlier cannot revert a concurrent
+	// change to another field. It never writes the legacy flag; only NamespaceUpgrade does. It returns
+	// [ErrNoDocuments] when the namespace does not exist, [ErrDuplicate] when another namespace has
+	// the name, and the store's error when the update fails.
+	NamespaceUpdate(ctx context.Context, tenantID string, changes *models.NamespaceChanges) error
 
 	// NamespaceUpgrade clears the legacy flag of a namespace in one conditional update, so two
 	// concurrent calls cannot both succeed. It returns [ErrNamespaceNotLegacy] when the namespace is

@@ -244,23 +244,18 @@ func (s *service) EditNamespace(ctx context.Context, sc scope.Scope, req *reques
 		return nil, err
 	}
 
+	changes := &models.NamespaceChanges{
+		SessionRecord:            req.Settings.SessionRecord,
+		ConnectionAnnouncement:   req.Settings.ConnectionAnnouncement,
+		RequireVerifiedDeviceKey: req.Settings.RequireVerifiedDeviceKey,
+	}
+
 	if req.Name != "" && !strings.EqualFold(req.Name, namespace.Name) {
-		namespace.Name = strings.ToLower(req.Name)
+		name := strings.ToLower(req.Name)
+		changes.Name = &name
 	}
 
-	if req.Settings.SessionRecord != nil {
-		namespace.Settings.SessionRecord = *req.Settings.SessionRecord
-	}
-
-	if req.Settings.ConnectionAnnouncement != nil {
-		namespace.Settings.ConnectionAnnouncement = *req.Settings.ConnectionAnnouncement
-	}
-
-	if req.Settings.RequireVerifiedDeviceKey != nil {
-		namespace.Settings.RequireVerifiedDeviceKey = *req.Settings.RequireVerifiedDeviceKey
-	}
-
-	if err := s.store.NamespaceUpdate(ctx, namespace); err != nil {
+	if err := s.store.NamespaceUpdate(ctx, namespace.TenantID, changes); err != nil {
 		if errors.Is(err, store.ErrDuplicate) {
 			return nil, NewErrNamespaceDuplicated(err)
 		}
@@ -282,8 +277,7 @@ func (s *service) EditSessionRecordStatus(ctx context.Context, sc scope.Scope, s
 		return err
 	}
 
-	n.Settings.SessionRecord = sessionRecord
-	if err := s.store.NamespaceUpdate(ctx, n); err != nil {
+	if err := s.store.NamespaceUpdate(ctx, n.TenantID, &models.NamespaceChanges{SessionRecord: &sessionRecord}); err != nil {
 		return namespaceStoreError(tenantID, err)
 	}
 

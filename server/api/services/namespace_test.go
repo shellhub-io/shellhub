@@ -1009,10 +1009,8 @@ func TestEditNamespace(t *testing.T) {
 					Return(namespace, nil).
 					Once()
 
-				expectedNamespace := *namespace
-				expectedNamespace.Name = "newname"
 				storeMock.
-					On("NamespaceUpdate", ctx, &expectedNamespace).
+					On("NamespaceUpdate", ctx, "xxxxx", &models.NamespaceChanges{Name: new("newname")}).
 					Return(errors.New("error")).
 					Once()
 			},
@@ -1036,10 +1034,8 @@ func TestEditNamespace(t *testing.T) {
 					Return(namespace, nil).
 					Once()
 
-				expectedNamespace := *namespace
-				expectedNamespace.Name = "newname"
 				storeMock.
-					On("NamespaceUpdate", ctx, &expectedNamespace).
+					On("NamespaceUpdate", ctx, "xxxxx", &models.NamespaceChanges{Name: new("newname")}).
 					Return(store.ErrDuplicate).
 					Once()
 			},
@@ -1063,10 +1059,8 @@ func TestEditNamespace(t *testing.T) {
 					Return(namespace, nil).
 					Once()
 
-				expectedNamespace := *namespace
-				expectedNamespace.Name = "newname"
 				storeMock.
-					On("NamespaceUpdate", ctx, &expectedNamespace).
+					On("NamespaceUpdate", ctx, "xxxxx", &models.NamespaceChanges{Name: new("newname")}).
 					Return(store.ErrNoDocuments).
 					Once()
 			},
@@ -1090,10 +1084,8 @@ func TestEditNamespace(t *testing.T) {
 					Return(namespace, nil).
 					Once()
 
-				expectedNamespace := *namespace
-				expectedNamespace.Name = "newname"
 				storeMock.
-					On("NamespaceUpdate", ctx, &expectedNamespace).
+					On("NamespaceUpdate", ctx, "xxxxx", &models.NamespaceChanges{Name: new("newname")}).
 					Return(nil).
 					Once()
 				storeMock.
@@ -1121,10 +1113,8 @@ func TestEditNamespace(t *testing.T) {
 					Return(namespace, nil).
 					Once()
 
-				expectedNamespace := *namespace
-				expectedNamespace.Name = "newname"
 				storeMock.
-					On("NamespaceUpdate", ctx, &expectedNamespace).
+					On("NamespaceUpdate", ctx, "xxxxx", &models.NamespaceChanges{Name: new("newname")}).
 					Return(nil).
 					Once()
 
@@ -1203,10 +1193,8 @@ func TestEditSessionRecord(t *testing.T) {
 					Return(namespace, nil).
 					Once()
 
-				expectedNamespace := *namespace
-				expectedNamespace.Settings.SessionRecord = true
 				storeMock.
-					On("NamespaceUpdate", ctx, &expectedNamespace).
+					On("NamespaceUpdate", ctx, "xxxx", &models.NamespaceChanges{SessionRecord: new(true)}).
 					Return(errors.New("error")).
 					Once()
 			},
@@ -1226,10 +1214,8 @@ func TestEditSessionRecord(t *testing.T) {
 					Return(namespace, nil).
 					Once()
 
-				expectedNamespace := *namespace
-				expectedNamespace.Settings.SessionRecord = true
 				storeMock.
-					On("NamespaceUpdate", ctx, &expectedNamespace).
+					On("NamespaceUpdate", ctx, "xxxx", &models.NamespaceChanges{SessionRecord: new(true)}).
 					Return(store.ErrNoDocuments).
 					Once()
 			},
@@ -1249,10 +1235,8 @@ func TestEditSessionRecord(t *testing.T) {
 					Return(namespace, nil).
 					Once()
 
-				expectedNamespace := *namespace
-				expectedNamespace.Settings.SessionRecord = true
 				storeMock.
-					On("NamespaceUpdate", ctx, &expectedNamespace).
+					On("NamespaceUpdate", ctx, "xxxx", &models.NamespaceChanges{SessionRecord: new(true)}).
 					Return(nil).
 					Once()
 			},
@@ -1272,10 +1256,8 @@ func TestEditSessionRecord(t *testing.T) {
 					Return(namespace, nil).
 					Once()
 
-				expectedNamespace := *namespace
-				expectedNamespace.Settings = &models.NamespaceSettings{SessionRecord: true}
 				storeMock.
-					On("NamespaceUpdate", ctx, &expectedNamespace).
+					On("NamespaceUpdate", ctx, "xxxx", &models.NamespaceChanges{SessionRecord: new(true)}).
 					Return(nil).
 					Once()
 			},

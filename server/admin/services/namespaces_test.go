@@ -693,30 +693,40 @@ func TestNamespaceLimit(t *testing.T) {
 			input:       inputs.NamespaceLimit{Namespace: "namespace", MaxDevices: 1},
 			requiredMocks: func() {
 				mock.On("NamespaceResolve", ctx, store.NamespaceNameResolver, "namespace").
-					Return(&models.Namespace{Name: "namespace", MaxDevices: models.NamespaceUnlimitedDevices}, nil).Once()
-				mock.On("NamespaceUpdate", ctx, &models.Namespace{Name: "namespace", MaxDevices: 1}).Return(errors.New("error")).Once()
+					Return(&models.Namespace{TenantID: "tenant", Name: "namespace", MaxDevices: models.NamespaceUnlimitedDevices}, nil).Once()
+				mock.On("NamespaceUpdate", ctx, "tenant", &models.NamespaceChanges{MaxDevices: new(1)}).Return(errors.New("error")).Once()
 			},
 			expected: Expected{nil, ErrFailedLimitNamespace},
+		},
+		{
+			description: "reports not found when a parallel request deletes the namespace before the update",
+			input:       inputs.NamespaceLimit{Namespace: "namespace", MaxDevices: 1},
+			requiredMocks: func() {
+				mock.On("NamespaceResolve", ctx, store.NamespaceNameResolver, "namespace").
+					Return(&models.Namespace{TenantID: "tenant", Name: "namespace", MaxDevices: models.NamespaceUnlimitedDevices}, nil).Once()
+				mock.On("NamespaceUpdate", ctx, "tenant", &models.NamespaceChanges{MaxDevices: new(1)}).Return(store.ErrNoDocuments).Once()
+			},
+			expected: Expected{nil, ErrNamespaceNotFound},
 		},
 		{
 			description: "sets the limit",
 			input:       inputs.NamespaceLimit{Namespace: "namespace", MaxDevices: 1},
 			requiredMocks: func() {
 				mock.On("NamespaceResolve", ctx, store.NamespaceNameResolver, "namespace").
-					Return(&models.Namespace{Name: "namespace", MaxDevices: models.NamespaceUnlimitedDevices}, nil).Once()
-				mock.On("NamespaceUpdate", ctx, &models.Namespace{Name: "namespace", MaxDevices: 1}).Return(nil).Once()
+					Return(&models.Namespace{TenantID: "tenant", Name: "namespace", MaxDevices: models.NamespaceUnlimitedDevices}, nil).Once()
+				mock.On("NamespaceUpdate", ctx, "tenant", &models.NamespaceChanges{MaxDevices: new(1)}).Return(nil).Once()
 			},
-			expected: Expected{&models.Namespace{Name: "namespace", MaxDevices: 1}, nil},
+			expected: Expected{&models.Namespace{TenantID: "tenant", Name: "namespace", MaxDevices: 1}, nil},
 		},
 		{
 			description: "lifts the limit",
 			input:       inputs.NamespaceLimit{Namespace: "namespace", MaxDevices: models.NamespaceUnlimitedDevices},
 			requiredMocks: func() {
 				mock.On("NamespaceResolve", ctx, store.NamespaceNameResolver, "namespace").
-					Return(&models.Namespace{Name: "namespace", MaxDevices: 1}, nil).Once()
-				mock.On("NamespaceUpdate", ctx, &models.Namespace{Name: "namespace", MaxDevices: models.NamespaceUnlimitedDevices}).Return(nil).Once()
+					Return(&models.Namespace{TenantID: "tenant", Name: "namespace", MaxDevices: 1}, nil).Once()
+				mock.On("NamespaceUpdate", ctx, "tenant", &models.NamespaceChanges{MaxDevices: new(models.NamespaceUnlimitedDevices)}).Return(nil).Once()
 			},
-			expected: Expected{&models.Namespace{Name: "namespace", MaxDevices: models.NamespaceUnlimitedDevices}, nil},
+			expected: Expected{&models.Namespace{TenantID: "tenant", Name: "namespace", MaxDevices: models.NamespaceUnlimitedDevices}, nil},
 		},
 	}
 
