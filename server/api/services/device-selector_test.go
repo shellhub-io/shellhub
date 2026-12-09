@@ -192,7 +192,7 @@ func TestDeviceRenameFollowsTheRulesSelectingByName(t *testing.T) {
 
 			if tc.renamed {
 				storeMock.On("DeviceConflicts", ctx, mock.Anything, mock.Anything).Return(nil, false, nil).Once()
-				storeMock.On("DeviceUpdate", ctx, mock.Anything, mock.Anything).Return(nil).Once()
+				storeMock.On("DeviceRename", ctx, mock.Anything, selectorDeviceUID, tc.to).Return(nil).Once()
 			}
 
 			service := NewService(storeMock, privateKey, publicKey, nil, WithDeviceSelectorSource(firewallSelectors(tc.extra...)))
@@ -201,13 +201,12 @@ func TestDeviceRenameFollowsTheRulesSelectingByName(t *testing.T) {
 
 			if tc.renamed {
 				require.NoError(t, err)
-				assert.Equal(t, tc.to, device.Name)
 
 				return
 			}
 
 			require.ErrorIs(t, err, ErrDeviceSelectorOutOfReach)
-			storeMock.AssertNotCalled(t, "DeviceUpdate", mock.Anything, mock.Anything)
+			storeMock.AssertNotCalled(t, "DeviceRename", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 		})
 	}
 }

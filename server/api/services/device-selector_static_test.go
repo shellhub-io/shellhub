@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -88,9 +89,11 @@ func typeCheckedServices(t *testing.T) ([]*ast.File, *types.Info) {
 	return files, info
 }
 
-func isStoreTagLinkWrite(info *types.Info, call *ast.CallExpr) bool {
+var storeSelectorInputWrites = []string{"TagPushToTarget", "TagPullFromTarget", "DeviceRename"}
+
+func isStoreSelectorInputWrite(info *types.Info, call *ast.CallExpr) bool {
 	selector, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok || (selector.Sel.Name != "TagPushToTarget" && selector.Sel.Name != "TagPullFromTarget") {
+	if !ok || !slices.Contains(storeSelectorInputWrites, selector.Sel.Name) {
 		return false
 	}
 
@@ -135,7 +138,7 @@ func TestDeviceSelectorInputsAreWrittenOnlyThroughTheGuard(t *testing.T) {
 			ast.Inspect(function.Body, func(node ast.Node) bool {
 				switch node := node.(type) {
 				case *ast.CallExpr:
-					if isStoreTagLinkWrite(info, node) {
+					if isStoreSelectorInputWrite(info, node) {
 						writers[function.Name.Name] = true
 					}
 				case *ast.AssignStmt:

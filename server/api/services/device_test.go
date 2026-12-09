@@ -2628,11 +2628,6 @@ func TestDeviceUpdate(t *testing.T) {
 					Name:           "oldname",
 					DisconnectedAt: &now,
 				}
-				updatedDevice := &models.Device{
-					UID:            "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-					Name:           "newname",
-					DisconnectedAt: &now,
-				}
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
 					Return(device, nil).
@@ -2642,7 +2637,7 @@ func TestDeviceUpdate(t *testing.T) {
 					Return([]string{}, false, nil).
 					Once()
 				storeMock.
-					On("DeviceUpdate", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), updatedDevice).
+					On("DeviceRename", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", "newname").
 					Return(store.ErrDuplicate).
 					Once()
 			},
@@ -2681,11 +2676,6 @@ func TestDeviceUpdate(t *testing.T) {
 					Name:           "oldname",
 					DisconnectedAt: &now,
 				}
-				updatedDevice := &models.Device{
-					UID:            "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-					Name:           "newname",
-					DisconnectedAt: &now,
-				}
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
 					Return(device, nil).
@@ -2695,7 +2685,7 @@ func TestDeviceUpdate(t *testing.T) {
 					Return([]string{}, false, nil).
 					Once()
 				storeMock.
-					On("DeviceUpdate", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), updatedDevice).
+					On("DeviceRename", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", "newname").
 					Return(errors.New("error", "", 0)).
 					Once()
 			},
@@ -2714,11 +2704,6 @@ func TestDeviceUpdate(t *testing.T) {
 					Name:           "oldname",
 					DisconnectedAt: &now,
 				}
-				updatedDevice := &models.Device{
-					UID:            "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-					Name:           "newname",
-					DisconnectedAt: &now,
-				}
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
 					Return(device, nil).
@@ -2728,7 +2713,7 @@ func TestDeviceUpdate(t *testing.T) {
 					Return([]string{}, false, nil).
 					Once()
 				storeMock.
-					On("DeviceUpdate", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), updatedDevice).
+					On("DeviceRename", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", "newname").
 					Return(store.ErrNoDocuments).
 					Once()
 			},
@@ -2747,11 +2732,6 @@ func TestDeviceUpdate(t *testing.T) {
 					Name:           "oldname",
 					DisconnectedAt: &now,
 				}
-				updatedDevice := &models.Device{
-					UID:            "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-					Name:           "newname",
-					DisconnectedAt: &now,
-				}
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
 					Return(device, nil).
@@ -2761,7 +2741,7 @@ func TestDeviceUpdate(t *testing.T) {
 					Return([]string{}, false, nil).
 					Once()
 				storeMock.
-					On("DeviceUpdate", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), updatedDevice).
+					On("DeviceRename", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", "newname").
 					Return(nil).
 					Once()
 			},
@@ -2780,11 +2760,6 @@ func TestDeviceUpdate(t *testing.T) {
 					Name:           "oldname",
 					DisconnectedAt: &now,
 				}
-				updatedDevice := &models.Device{
-					UID:            "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-					Name:           "newname",
-					DisconnectedAt: &now,
-				}
 				storeMock.
 					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
 					Return(device, nil).
@@ -2794,7 +2769,7 @@ func TestDeviceUpdate(t *testing.T) {
 					Return([]string{}, false, nil).
 					Once()
 				storeMock.
-					On("DeviceUpdate", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), updatedDevice).
+					On("DeviceRename", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", "newname").
 					Return(nil).
 					Once()
 			},

@@ -107,6 +107,12 @@ type DeviceStore interface {
 	// writing back a snapshot taken before a removal cannot undo it, and ErrInvalidScope as
 	// DeviceUpdate does.
 	DeviceUpdateUnlessRemoved(ctx context.Context, sc scope.Scope, device *models.Device) error
+	// DeviceRename sets the name of the device uid in the namespace sc is bounded to, and writes no
+	// other column but updated_at, so a caller that read the device earlier cannot undo a concurrent
+	// change to it. It returns ErrInvalidScope when sc is not bounded, [ErrNoDocuments] when sc holds
+	// no such device or the device is removed, [ErrDuplicate] when the device is accepted and another
+	// accepted device in the namespace has the name, and the store's error when the update fails.
+	DeviceRename(ctx context.Context, sc scope.Scope, uid, name string) error
 	// DeviceAssertNotRemoved writes nothing and returns [ErrNoDocuments] when the device is missing
 	// from the namespace sc is bounded to or removed, the check DeviceUpdateUnlessRemoved makes, for a
 	// caller whose snapshot has nothing to write back. It reads only the device's UID and TenantID,

@@ -2245,6 +2245,75 @@ func (_c *MockStore_DeviceOffline_Call) RunAndReturn(run func(ctx context.Contex
 	return _c
 }
 
+// DeviceRename provides a mock function for the type MockStore
+func (_mock *MockStore) DeviceRename(ctx context.Context, sc scope.Scope, uid string, name string) error {
+	ret := _mock.Called(ctx, sc, uid, name)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeviceRename")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string, string) error); ok {
+		r0 = returnFunc(ctx, sc, uid, name)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_DeviceRename_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeviceRename'
+type MockStore_DeviceRename_Call struct {
+	*mock.Call
+}
+
+// DeviceRename is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - uid string
+//   - name string
+func (_e *MockStore_Expecter) DeviceRename(ctx any, sc any, uid any, name any) *MockStore_DeviceRename_Call {
+	return &MockStore_DeviceRename_Call{Call: _e.mock.On("DeviceRename", ctx, sc, uid, name)}
+}
+
+func (_c *MockStore_DeviceRename_Call) Run(run func(ctx context.Context, sc scope.Scope, uid string, name string)) *MockStore_DeviceRename_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_DeviceRename_Call) Return(err error) *MockStore_DeviceRename_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_DeviceRename_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, uid string, name string) error) *MockStore_DeviceRename_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DeviceResolve provides a mock function for the type MockStore
 func (_mock *MockStore) DeviceResolve(ctx context.Context, sc scope.Scope, resolver store.DeviceResolver, value string, opts ...store.QueryOption) (*models.Device, error) {
 	var tmpRet mock.Arguments

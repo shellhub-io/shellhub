@@ -118,8 +118,9 @@ type DeviceService interface {
 	// ErrDeviceDuplicated when another accepted device in the namespace holds the name,
 	// ErrDeviceSelectorOutOfReach when the new name moves the device into or out of the name pattern
 	// of a [DeviceSelector] whose source's EditPermission the role of the caller identity on ctx
-	// lacks, and the store's error otherwise. A device another request has only marked removed is
-	// still renamed. A ctx carrying no identity holds no permission. Any failure listing those rules
+	// lacks, and the store's error otherwise. A rename that reaches the write also returns
+	// ErrDeviceNotFound when the device is marked removed, also when another request marks it removed
+	// before the update. A ctx carrying no identity holds no permission. Any failure listing those rules
 	// is returned unchanged. A ctx cancelled or past its deadline fails the step it reaches, with
 	// ErrDeviceNotFound at the device lookup and with that step's error after it.
 	UpdateDevice(ctx context.Context, req *requests.DeviceUpdate) error
@@ -443,8 +444,7 @@ func (s *service) renameDevice(ctx context.Context, sc scope.Scope, device *mode
 		return NewErrDeviceDuplicated(name, nil)
 	}
 
-	device.Name = lowered
-	if err := s.store.DeviceUpdate(ctx, sc, device); err != nil {
+	if err := s.store.DeviceRename(ctx, sc, device.UID, lowered); err != nil {
 		if errors.Is(err, store.ErrDuplicate) {
 			return NewErrDeviceDuplicated(name, err)
 		}

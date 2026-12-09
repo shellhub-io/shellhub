@@ -404,3 +404,69 @@ func (s *Suite) TestDeviceSessionsSeenPreservesCreatedAt(t *testing.T) {
 	assert.True(t, got.Before(time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC)),
 		"created_at must not be reset to the update time")
 }
+
+// TestDeviceRename ensures a rename writes only the name, so it cannot undo a concurrent delete or
+// accept.
+func (s *Suite) TestDeviceRename(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	t.Run("writes only the name", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		uid := s.CreateDevice(t, WithDeviceName("before"), WithDeviceStatus(models.DeviceStatusPending))
+		sc := s.scopeOf(t, uid)
+
+		accepted, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		accepted.Status = models.DeviceStatusAccepted
+		require.NoError(t, st.DeviceUpdate(ctx, sc, accepted))
+
+		require.NoError(t, st.DeviceRename(ctx, sc, string(uid), "after"))
+
+		updated, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		assert.Equal(t, "after", updated.Name)
+		assert.Equal(t, models.DeviceStatusAccepted, updated.Status, "a concurrent accept must not be reverted")
+	})
+
+	t.Run("refuses a removed device and leaves it removed", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		removedAt := s.Clock().Now().UTC().Truncate(time.Second)
+		uid := s.CreateDevice(t, WithDeviceName("before"), WithDeviceStatus(models.DeviceStatusRemoved), WithDeviceRemovedAt(&removedAt))
+		sc := s.scopeOf(t, uid)
+
+		err := st.DeviceRename(ctx, sc, string(uid), "after")
+		require.ErrorIs(t, err, store.ErrNoDocuments)
+
+		updated, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		assert.Equal(t, "before", updated.Name)
+		assert.Equal(t, models.DeviceStatusRemoved, updated.Status)
+		assert.NotNil(t, updated.RemovedAt)
+	})
+
+	t.Run("refuses the name of another accepted device in the namespace", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		tenantID := s.CreateNamespace(t)
+		s.CreateDevice(t, WithTenantID(tenantID), WithDeviceName("taken"))
+		uid := s.CreateDevice(t, WithTenantID(tenantID), WithDeviceName("before"))
+		sc := scope.MustBounded(tenantID)
+
+		err := st.DeviceRename(ctx, sc, string(uid), "taken")
+		require.ErrorIs(t, err, store.ErrDuplicate)
+
+		updated, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		assert.Equal(t, "before", updated.Name)
+	})
+
+	t.Run("fails for non-existent device", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		err := st.DeviceRename(ctx, scope.MustBounded(s.CreateNamespace(t)), "0000000000000000000000000000000000000000000000000000000000000000", "after")
+		require.ErrorIs(t, err, store.ErrNoDocuments)
+	})
+}
