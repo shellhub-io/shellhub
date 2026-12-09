@@ -442,7 +442,10 @@ export function DemoForm({
         </Field>
         <p className="text-xs leading-relaxed text-text-muted">
           What you send here is stored by O.S. Systems, the company behind
-          ShellHub, and used to answer this request. Rather write?{" "}
+          ShellHub, and used to answer this request. To prepare the call, we
+          also look up public information about your company, as our{" "}
+          <TextLink href="/legal/privacy-policy">Privacy Policy</TextLink> explains.
+          Rather write?{" "}
           <TextLink href={`mailto:${SALES_EMAIL}`}>{SALES_EMAIL}</TextLink>
         </p>
         <p className="text-xs leading-relaxed text-text-muted">

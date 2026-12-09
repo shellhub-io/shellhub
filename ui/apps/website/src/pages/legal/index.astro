@@ -1,0 +1,93 @@
+---
+import Base from "../../layouts/Base.astro";
+import { LegalIndex } from "../../components/LegalIndex";
+import { cookieSettingsHash, docsUrl, githubUrl } from "../../links";
+
+const sections = [
+  {
+    title: "Our websites",
+    description:
+      "What shellhub.io and docs.shellhub.io collect from visitors, and the cookies they set.",
+    entries: [
+      {
+        title: "Privacy Policy",
+        description: "What these websites collect, including the demo form and the support chat.",
+        href: "/legal/privacy-policy#3-what-we-collect",
+      },
+      {
+        title: "Cookie settings",
+        description: "Change your choice on analytics cookies.",
+        href: `/legal/privacy-policy${cookieSettingsHash}`,
+      },
+    ],
+  },
+  {
+    title: "ShellHub Cloud",
+    description:
+      "The service we host at cloud.shellhub.io. Creating an account accepts the Terms of Service, which include the Data Processing Agreement.",
+    entries: [
+      {
+        title: "Terms of Service",
+        description: "The contract for using ShellHub Cloud.",
+        href: "/legal/terms",
+      },
+      {
+        title: "Privacy Policy",
+        description:
+          "What personal data we collect in ShellHub Cloud and on our websites, why, and your rights over it.",
+        href: "/legal/privacy-policy",
+      },
+      {
+        title: "Data Processing Agreement",
+        description:
+          "How we process personal data on behalf of ShellHub Cloud customers, and the subprocessors we use.",
+        href: "/legal/dpa",
+      },
+    ],
+  },
+  {
+    title: "ShellHub Enterprise",
+    description:
+      "A dedicated instance, managed by us or run on your premises, provided under an agreement signed with each customer.",
+    entries: [
+      {
+        title: "ShellHub Enterprise",
+        description: "What Enterprise includes, and how to talk to us about an agreement.",
+        href: "/enterprise",
+      },
+    ],
+  },
+  {
+    title: "ShellHub Community",
+    description:
+      "The open source edition you install on your own infrastructure. You may use, modify and distribute it under the Apache License 2.0.",
+    entries: [
+      {
+        title: "Apache License 2.0",
+        description: "The license ShellHub Community is published under.",
+        href: `${githubUrl}/blob/master/LICENSE.md`,
+      },
+      {
+        title: "Telemetry",
+        description: "What a ShellHub server you run reports to us, and how to turn it off.",
+        href: `${docsUrl}/selfhosted/telemetry`,
+      },
+    ],
+  },
+];
+---
+
+<Base
+  title="Legal | ShellHub"
+  description="The licenses, terms, privacy policy and data processing agreement for ShellHub Community, ShellHub Cloud, ShellHub Enterprise and our websites."
+>
+  <LegalIndex
+    client:load
+    path="/legal"
+    title="Legal"
+    lead="The licenses, terms and policies for each part of ShellHub."
+    alternate={{ label: "Português", href: "/pt-br/legal" }}
+    sections={sections}
+    contact={{ label: "Questions about these documents?", email: "contact@shellhub.io" }}
+  />
+</Base>

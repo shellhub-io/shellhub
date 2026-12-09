@@ -1,0 +1,125 @@
+---
+import { Button } from "@shellhub/design-system/primitives";
+import { cookieSettingsHash } from "../links";
+
+interface Props {
+  gtmId?: string;
+  chatwoot?: { url: string; token: string };
+  lang?: string;
+}
+
+const COPY = {
+  en: {
+    label: "Cookie consent",
+    text: "We use cookies for analytics and for the support chat. They load only if you accept.",
+    policy: "Privacy policy",
+    href: "/legal/privacy-policy",
+    accept: "Accept all",
+    reject: "Reject all",
+  },
+  pt: {
+    label: "Consentimento de cookies",
+    text: "Usamos cookies para analytics e para o chat de suporte. Eles só carregam se você aceitar.",
+    policy: "Política de privacidade",
+    href: "/pt-br/legal/privacy-policy",
+    accept: "Aceitar todos",
+    reject: "Recusar todos",
+  },
+};
+
+const { gtmId = "", chatwoot = null, lang = "en" } = Astro.props;
+const copy = lang.startsWith("pt") ? COPY.pt : COPY.en;
+---
+
+<div
+  id="cookie-consent"
+  role="dialog"
+  aria-label={copy.label}
+  hidden
+  class="fixed inset-x-4 bottom-4 z-banner rounded-xl border border-border bg-surface p-5 text-sm shadow-showcase sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[380px]"
+>
+  <p class="leading-relaxed text-text-secondary">
+    {copy.text} <a href={copy.href} class="text-primary hover:underline">{copy.policy}</a>
+  </p>
+  <div class="mt-4 flex gap-3">
+    <Button variant="secondary" className="flex-1" data-consent="denied">{copy.reject}</Button>
+    <Button variant="secondary" className="flex-1" data-consent="granted">{copy.accept}</Button>
+  </div>
+</div>
+
+<script is:inline define:vars={{ gtmId, chatwoot, cookieSettingsHash }}>
+  (function () {
+    var KEY = "cookie-consent";
+    var banner = document.getElementById("cookie-consent");
+    var loaded = false;
+
+    function read() {
+      try {
+        return localStorage.getItem(KEY);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function save(choice) {
+      try {
+        localStorage.setItem(KEY, choice);
+      } catch (e) {}
+    }
+
+    function reserveSpace() {
+      document.body.style.paddingBottom = banner.hidden
+        ? ""
+        : banner.offsetHeight + 24 + "px";
+    }
+
+    function show(open) {
+      banner.hidden = !open;
+      reserveSpace();
+    }
+
+    function loadScript(src, onload) {
+      var script = document.createElement("script");
+      script.async = true;
+      script.src = src;
+      if (onload) script.onload = onload;
+      document.head.appendChild(script);
+    }
+
+    function loadConsented() {
+      if (loaded) return;
+      loaded = true;
+      if (gtmId) {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+        loadScript("https://www.googletagmanager.com/gtm.js?id=" + gtmId);
+      }
+      if (chatwoot) {
+        loadScript(chatwoot.url + "/packs/js/sdk.js", function () {
+          window.chatwootSDK.run({ websiteToken: chatwoot.token, baseUrl: chatwoot.url });
+        });
+      }
+    }
+
+    banner.addEventListener("click", function (e) {
+      var choice = e.target.closest("[data-consent]");
+      if (!choice) return;
+      save(choice.dataset.consent);
+      show(false);
+      if (choice.dataset.consent === "granted") loadConsented();
+      else if (loaded) location.replace(location.pathname + location.search);
+    });
+
+    document.addEventListener("click", function (e) {
+      var link = e.target.closest('a[href$="' + cookieSettingsHash + '"]');
+      if (!link) return;
+      e.preventDefault();
+      show(true);
+    });
+
+    var choice = read();
+    if (choice === "granted") loadConsented();
+    if (choice === null || location.hash === cookieSettingsHash) show(true);
+    window.addEventListener("resize", reserveSpace);
+  })();
+</script>
