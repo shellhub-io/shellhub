@@ -36,6 +36,8 @@ export { Dropdown } from "./Dropdown";
 export {
   GithubIcon,
   GoogleIcon,
+  LinkedinIcon,
+  YoutubeIcon,
   DockerIcon,
   DevicesIcon,
   ShellHubCloudIcon,

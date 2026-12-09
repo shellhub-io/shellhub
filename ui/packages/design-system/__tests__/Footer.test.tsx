@@ -56,14 +56,16 @@ describe("Footer", () => {
     });
   });
 
-  it("renders the GitHub social link as external", () => {
+  it.each([
+    ["GitHub", "https://github.com/shellhub-io/shellhub"],
+    ["LinkedIn", "https://www.linkedin.com/company/shellhub-ssh"],
+    ["YouTube", "https://www.youtube.com/@shellhub-io"],
+  ])("renders the %s social link as external", (name, href) => {
     render(<Footer />);
-    const link = screen.getByRole("link", { name: "GitHub" });
-    expect(link).toHaveAttribute(
-      "href",
-      "https://github.com/shellhub-io/shellhub",
-    );
+    const link = screen.getByRole("link", { name });
+    expect(link).toHaveAttribute("href", href);
     expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
   it("uses linkComponent for same-app links", () => {
@@ -103,11 +105,14 @@ describe("Footer", () => {
     expect(screen.getByText("An SSH gateway.")).toBeInTheDocument();
   });
 
-  it("renders the copyright text with the current year", () => {
+  it("credits the company that provides ShellHub, linked to its site, with the current year", () => {
     render(<Footer />);
-    const year = new Date().getFullYear();
-    expect(
-      screen.getByText(new RegExp(`${year}.*ShellHub.*All rights reserved`)),
-    ).toBeInTheDocument();
+    const company = screen.getByRole("link", {
+      name: "O.S. Systems Software LTDA",
+    });
+    expect(company).toHaveAttribute("href", "https://ossystems.tech");
+    expect(company.parentElement).toHaveTextContent(
+      `© ${new Date().getFullYear()} O.S. Systems Software LTDA. All rights reserved.`,
+    );
   });
 });
