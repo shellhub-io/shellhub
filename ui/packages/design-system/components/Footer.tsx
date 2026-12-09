@@ -1,6 +1,27 @@
-import { GithubIcon, ShellHubLogo } from "../primitives/icons";
+import {
+  GithubIcon,
+  LinkedinIcon,
+  ShellHubLogo,
+  YoutubeIcon,
+} from "../primitives/icons";
 
-const GITHUB_URL = "https://github.com/shellhub-io/shellhub";
+const SOCIAL_LINKS = [
+  {
+    label: "GitHub",
+    href: "https://github.com/shellhub-io/shellhub",
+    Icon: GithubIcon,
+  },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/company/shellhub-ssh",
+    Icon: LinkedinIcon,
+  },
+  {
+    label: "YouTube",
+    href: "https://www.youtube.com/@shellhub-io",
+    Icon: YoutubeIcon,
+  },
+];
 const CURRENT_YEAR = new Date().getFullYear();
 
 type FooterApp = "website" | "docs";
@@ -66,7 +87,7 @@ export function Footer({
     "text-text-secondary hover:text-text-primary transition-colors";
 
   return (
-    <footer className="border-t border-border pt-14 pb-8">
+    <footer className="border-t border-border pt-14">
       <div className="max-w-7xl mx-auto px-8">
         <div className="flex flex-wrap gap-10 mb-10">
           <div className="w-full md:flex-[2]">
@@ -105,24 +126,40 @@ export function Footer({
             </div>
           ))}
         </div>
+      </div>
 
-        <div className="flex flex-col sm:flex-row justify-between items-center pt-6 border-t border-border gap-4">
-          <span
-            suppressHydrationWarning
-            className="text-2xs font-mono text-text-secondary"
-          >
-            &copy; {CURRENT_YEAR} ShellHub. All rights reserved.
-          </span>
-          <div className="flex gap-3">
-            <a
-              href={GITHUB_URL}
-              className={linkCls}
-              aria-label="GitHub"
-              target="_blank"
-              rel="noopener noreferrer"
+      <div className="border-t border-border py-6">
+        <div className="max-w-7xl mx-auto px-8">
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+            <span
+              suppressHydrationWarning
+              className="text-2xs font-mono text-text-secondary"
             >
-              <GithubIcon className="w-4 h-4" />
-            </a>
+              &copy; {CURRENT_YEAR}{" "}
+              <a
+                href="https://ossystems.tech"
+                className={linkCls}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                O.S. Systems Software LTDA
+              </a>
+              . All rights reserved.
+            </span>
+            <div className="flex gap-4">
+              {SOCIAL_LINKS.map(({ label, href, Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  className={linkCls}
+                  aria-label={label}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Icon className="w-4 h-4" />
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       </div>
