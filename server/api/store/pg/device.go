@@ -251,16 +251,6 @@ func (pg *Pg) DeviceResolve(ctx context.Context, sc scope.Scope, resolver store.
 	return entity.DeviceToModel(d), nil
 }
 
-// DeviceUpdate implements [store.DeviceStore].
-func (pg *Pg) DeviceUpdate(ctx context.Context, sc scope.Scope, device *models.Device) error {
-	return pg.deviceUpdate(ctx, sc, device, false)
-}
-
-// DeviceUpdateUnlessRemoved implements [store.DeviceStore].
-func (pg *Pg) DeviceUpdateUnlessRemoved(ctx context.Context, sc scope.Scope, device *models.Device) error {
-	return pg.deviceUpdate(ctx, sc, device, true)
-}
-
 // DeviceAssertNotRemoved implements [store.DeviceStore].
 func (pg *Pg) DeviceAssertNotRemoved(ctx context.Context, sc scope.Scope, device *models.Device) error {
 	if err := requireBoundedTo(sc, device.TenantID); err != nil {
@@ -287,7 +277,8 @@ func (pg *Pg) DeviceAssertNotRemoved(ctx context.Context, sc scope.Scope, device
 	return nil
 }
 
-func (pg *Pg) deviceUpdate(ctx context.Context, sc scope.Scope, device *models.Device, unlessRemoved bool) error {
+// DeviceUpdate implements [store.DeviceStore].
+func (pg *Pg) DeviceUpdate(ctx context.Context, sc scope.Scope, device *models.Device) error {
 	if err := requireBoundedTo(sc, device.TenantID); err != nil {
 		return err
 	}
@@ -300,10 +291,6 @@ func (pg *Pg) deviceUpdate(ctx context.Context, sc scope.Scope, device *models.D
 	query, err := whereBounded(db.NewUpdate().Model(d).Where("id = ?", d.ID), sc, "namespace_id")
 	if err != nil {
 		return err
-	}
-
-	if unlessRemoved {
-		query = query.Where("removed_at IS NULL")
 	}
 
 	r, err := query.Exec(ctx)
@@ -773,4 +760,93 @@ func (pg *Pg) DeviceMarkRemoved(ctx context.Context, sc scope.Scope, uid string)
 	}
 
 	return execTargetedDeviceWrite(ctx, query)
+}
+
+// DeviceRefresh implements [store.DeviceStore].
+func (pg *Pg) DeviceRefresh(ctx context.Context, sc scope.Scope, uid string, refresh *models.DeviceRefresh) error {
+	query := pg.GetConnection(ctx).NewUpdate().
+		Model((*entity.Device)(nil)).
+		Set("updated_at = ?", pg.clock.Now())
+
+	if refresh.RemoteAddr != nil {
+		query = query.Set("remote_addr = ?", *refresh.RemoteAddr)
+	}
+
+	if refresh.Position != nil {
+		query = query.Set("longitude = ?", refresh.Position.Longitude).Set("latitude = ?", refresh.Position.Latitude)
+	}
+
+	if refresh.Info != nil {
+		query = query.
+			Set("identifier = ?", refresh.Info.ID).
+			Set("pretty_name = ?", refresh.Info.PrettyName).
+			Set("version = ?", refresh.Info.Version).
+			Set("arch = ?", refresh.Info.Arch).
+			Set("platform = ?", refresh.Info.Platform)
+	}
+
+	if refresh.LastEnrollmentAttemptAt != nil {
+		query = query.Set("last_enrollment_attempt_at = ?", *refresh.LastEnrollmentAttemptAt)
+	}
+
+	if refresh.KeyVerifiedAt != nil {
+		query = query.Set("key_verified_at = COALESCE(key_verified_at, ?)", *refresh.KeyVerifiedAt)
+	}
+
+	query, err := whereBounded(query.Where("id = ?", uid).Where("removed_at IS NULL"), sc, "namespace_id")
+	if err != nil {
+		return err
+	}
+
+	return execTargetedDeviceWrite(ctx, query)
+}
+
+// DeviceRevive implements [store.DeviceStore].
+func (pg *Pg) DeviceRevive(ctx context.Context, sc scope.Scope, uid string, revival *models.DeviceRevival) error {
+	query, err := whereBounded(pg.GetConnection(ctx).NewUpdate().
+		Model((*entity.Device)(nil)).
+		Set("removed_at = NULL").
+		Set("status = ?", models.DeviceStatusPending).
+		Set("status_updated_at = ?", revival.StatusUpdatedAt).
+		Set("provisioning_key_id = ?", nullIfEmpty(revival.ProvisioningKeyID)).
+		Set("ephemeral = ?", revival.Ephemeral).
+		Set("ephemeral_timeout = ?", revival.EphemeralTimeout).
+		Set("key_verified_at = ?", revival.KeyVerifiedAt).
+		Set("updated_at = ?", pg.clock.Now()).
+		Where("id = ?", uid).
+		Where("removed_at IS NOT NULL"), sc, "namespace_id")
+	if err != nil {
+		return err
+	}
+
+	return execTargetedDeviceWrite(ctx, query)
+}
+
+// DeviceAdoptProvisioningKey implements [store.DeviceStore].
+func (pg *Pg) DeviceAdoptProvisioningKey(ctx context.Context, sc scope.Scope, uid string, key *models.ProvisioningKey) error {
+	enrolled := &models.Device{}
+	enrolled.EnrollWith(key)
+
+	query, err := whereBounded(pg.GetConnection(ctx).NewUpdate().
+		Model((*entity.Device)(nil)).
+		Set("provisioning_key_id = ?", nullIfEmpty(enrolled.ProvisioningKeyID)).
+		Set("ephemeral = ?", enrolled.Ephemeral).
+		Set("ephemeral_timeout = ?", enrolled.EphemeralTimeout).
+		Set("updated_at = ?", pg.clock.Now()).
+		Where("id = ?", uid).
+		Where("removed_at IS NULL").
+		Where("status = ?", models.DeviceStatusPending), sc, "namespace_id")
+	if err != nil {
+		return err
+	}
+
+	return execTargetedDeviceWrite(ctx, query)
+}
+
+func nullIfEmpty(value string) any {
+	if value == "" {
+		return nil
+	}
+
+	return value
 }

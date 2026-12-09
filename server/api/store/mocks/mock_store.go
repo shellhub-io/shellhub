@@ -1185,6 +1185,75 @@ func (_c *MockStore_CountRegisteredDevices_Call) RunAndReturn(run func(ctx conte
 	return _c
 }
 
+// DeviceAdoptProvisioningKey provides a mock function for the type MockStore
+func (_mock *MockStore) DeviceAdoptProvisioningKey(ctx context.Context, sc scope.Scope, uid string, key *models.ProvisioningKey) error {
+	ret := _mock.Called(ctx, sc, uid, key)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeviceAdoptProvisioningKey")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string, *models.ProvisioningKey) error); ok {
+		r0 = returnFunc(ctx, sc, uid, key)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_DeviceAdoptProvisioningKey_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeviceAdoptProvisioningKey'
+type MockStore_DeviceAdoptProvisioningKey_Call struct {
+	*mock.Call
+}
+
+// DeviceAdoptProvisioningKey is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - uid string
+//   - key *models.ProvisioningKey
+func (_e *MockStore_Expecter) DeviceAdoptProvisioningKey(ctx any, sc any, uid any, key any) *MockStore_DeviceAdoptProvisioningKey_Call {
+	return &MockStore_DeviceAdoptProvisioningKey_Call{Call: _e.mock.On("DeviceAdoptProvisioningKey", ctx, sc, uid, key)}
+}
+
+func (_c *MockStore_DeviceAdoptProvisioningKey_Call) Run(run func(ctx context.Context, sc scope.Scope, uid string, key *models.ProvisioningKey)) *MockStore_DeviceAdoptProvisioningKey_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 *models.ProvisioningKey
+		if args[3] != nil {
+			arg3 = args[3].(*models.ProvisioningKey)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_DeviceAdoptProvisioningKey_Call) Return(err error) *MockStore_DeviceAdoptProvisioningKey_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_DeviceAdoptProvisioningKey_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, uid string, key *models.ProvisioningKey) error) *MockStore_DeviceAdoptProvisioningKey_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DeviceAssertNotRemoved provides a mock function for the type MockStore
 func (_mock *MockStore) DeviceAssertNotRemoved(ctx context.Context, sc scope.Scope, device *models.Device) error {
 	ret := _mock.Called(ctx, sc, device)
@@ -2308,6 +2377,75 @@ func (_c *MockStore_DeviceOffline_Call) RunAndReturn(run func(ctx context.Contex
 	return _c
 }
 
+// DeviceRefresh provides a mock function for the type MockStore
+func (_mock *MockStore) DeviceRefresh(ctx context.Context, sc scope.Scope, uid string, refresh *models.DeviceRefresh) error {
+	ret := _mock.Called(ctx, sc, uid, refresh)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeviceRefresh")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string, *models.DeviceRefresh) error); ok {
+		r0 = returnFunc(ctx, sc, uid, refresh)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_DeviceRefresh_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeviceRefresh'
+type MockStore_DeviceRefresh_Call struct {
+	*mock.Call
+}
+
+// DeviceRefresh is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - uid string
+//   - refresh *models.DeviceRefresh
+func (_e *MockStore_Expecter) DeviceRefresh(ctx any, sc any, uid any, refresh any) *MockStore_DeviceRefresh_Call {
+	return &MockStore_DeviceRefresh_Call{Call: _e.mock.On("DeviceRefresh", ctx, sc, uid, refresh)}
+}
+
+func (_c *MockStore_DeviceRefresh_Call) Run(run func(ctx context.Context, sc scope.Scope, uid string, refresh *models.DeviceRefresh)) *MockStore_DeviceRefresh_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 *models.DeviceRefresh
+		if args[3] != nil {
+			arg3 = args[3].(*models.DeviceRefresh)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_DeviceRefresh_Call) Return(err error) *MockStore_DeviceRefresh_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_DeviceRefresh_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, uid string, refresh *models.DeviceRefresh) error) *MockStore_DeviceRefresh_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DeviceRename provides a mock function for the type MockStore
 func (_mock *MockStore) DeviceRename(ctx context.Context, sc scope.Scope, uid string, name string) error {
 	ret := _mock.Called(ctx, sc, uid, name)
@@ -2468,6 +2606,75 @@ func (_c *MockStore_DeviceResolve_Call) Return(device *models.Device, err error)
 }
 
 func (_c *MockStore_DeviceResolve_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, resolver store.DeviceResolver, value string, opts ...store.QueryOption) (*models.Device, error)) *MockStore_DeviceResolve_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeviceRevive provides a mock function for the type MockStore
+func (_mock *MockStore) DeviceRevive(ctx context.Context, sc scope.Scope, uid string, revival *models.DeviceRevival) error {
+	ret := _mock.Called(ctx, sc, uid, revival)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeviceRevive")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string, *models.DeviceRevival) error); ok {
+		r0 = returnFunc(ctx, sc, uid, revival)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_DeviceRevive_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeviceRevive'
+type MockStore_DeviceRevive_Call struct {
+	*mock.Call
+}
+
+// DeviceRevive is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - uid string
+//   - revival *models.DeviceRevival
+func (_e *MockStore_Expecter) DeviceRevive(ctx any, sc any, uid any, revival any) *MockStore_DeviceRevive_Call {
+	return &MockStore_DeviceRevive_Call{Call: _e.mock.On("DeviceRevive", ctx, sc, uid, revival)}
+}
+
+func (_c *MockStore_DeviceRevive_Call) Run(run func(ctx context.Context, sc scope.Scope, uid string, revival *models.DeviceRevival)) *MockStore_DeviceRevive_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 *models.DeviceRevival
+		if args[3] != nil {
+			arg3 = args[3].(*models.DeviceRevival)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_DeviceRevive_Call) Return(err error) *MockStore_DeviceRevive_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_DeviceRevive_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, uid string, revival *models.DeviceRevival) error) *MockStore_DeviceRevive_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2837,69 +3044,6 @@ func (_c *MockStore_DeviceUpdate_Call) Return(err error) *MockStore_DeviceUpdate
 }
 
 func (_c *MockStore_DeviceUpdate_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, device *models.Device) error) *MockStore_DeviceUpdate_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// DeviceUpdateUnlessRemoved provides a mock function for the type MockStore
-func (_mock *MockStore) DeviceUpdateUnlessRemoved(ctx context.Context, sc scope.Scope, device *models.Device) error {
-	ret := _mock.Called(ctx, sc, device)
-
-	if len(ret) == 0 {
-		panic("no return value specified for DeviceUpdateUnlessRemoved")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, *models.Device) error); ok {
-		r0 = returnFunc(ctx, sc, device)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockStore_DeviceUpdateUnlessRemoved_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeviceUpdateUnlessRemoved'
-type MockStore_DeviceUpdateUnlessRemoved_Call struct {
-	*mock.Call
-}
-
-// DeviceUpdateUnlessRemoved is a helper method to define mock.On call
-//   - ctx context.Context
-//   - sc scope.Scope
-//   - device *models.Device
-func (_e *MockStore_Expecter) DeviceUpdateUnlessRemoved(ctx any, sc any, device any) *MockStore_DeviceUpdateUnlessRemoved_Call {
-	return &MockStore_DeviceUpdateUnlessRemoved_Call{Call: _e.mock.On("DeviceUpdateUnlessRemoved", ctx, sc, device)}
-}
-
-func (_c *MockStore_DeviceUpdateUnlessRemoved_Call) Run(run func(ctx context.Context, sc scope.Scope, device *models.Device)) *MockStore_DeviceUpdateUnlessRemoved_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 scope.Scope
-		if args[1] != nil {
-			arg1 = args[1].(scope.Scope)
-		}
-		var arg2 *models.Device
-		if args[2] != nil {
-			arg2 = args[2].(*models.Device)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockStore_DeviceUpdateUnlessRemoved_Call) Return(err error) *MockStore_DeviceUpdateUnlessRemoved_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockStore_DeviceUpdateUnlessRemoved_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, device *models.Device) error) *MockStore_DeviceUpdateUnlessRemoved_Call {
 	_c.Call.Return(run)
 	return _c
 }

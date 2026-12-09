@@ -417,10 +417,7 @@ func (s *Suite) TestDeviceRename(t *testing.T) {
 		uid := s.CreateDevice(t, WithDeviceName("before"), WithDeviceStatus(models.DeviceStatusPending))
 		sc := s.scopeOf(t, uid)
 
-		accepted, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
-		require.NoError(t, err)
-		accepted.Status = models.DeviceStatusAccepted
-		require.NoError(t, st.DeviceUpdate(ctx, sc, accepted))
+		s.acceptDevice(t, sc, uid)
 
 		require.NoError(t, st.DeviceRename(ctx, sc, string(uid), "after"))
 
@@ -522,6 +519,231 @@ func (s *Suite) TestDeviceMarkRemoved(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
 
 		err := st.DeviceMarkRemoved(ctx, scope.MustBounded(s.CreateNamespace(t)), "0000000000000000000000000000000000000000000000000000000000000000")
+		require.ErrorIs(t, err, store.ErrNoDocuments)
+	})
+}
+
+func (s *Suite) acceptDevice(t *testing.T, sc scope.Scope, uid models.UID) {
+	t.Helper()
+
+	device, err := s.provider.Store().DeviceResolve(context.Background(), sc, store.DeviceUIDResolver, string(uid))
+	require.NoError(t, err)
+
+	device.Status = models.DeviceStatusAccepted
+	require.NoError(t, s.provider.Store().DeviceUpdate(context.Background(), sc, device))
+}
+
+// TestDeviceRefresh ensures the write a device's reconnect makes cannot undo a concurrent accept
+// or removal.
+func (s *Suite) TestDeviceRefresh(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	t.Run("writes the reconnect fields and keeps a concurrent accept and rename", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		uid := s.CreateDevice(t, WithDeviceName("before"), WithDeviceStatus(models.DeviceStatusPending))
+		sc := s.scopeOf(t, uid)
+
+		s.acceptDevice(t, sc, uid)
+		require.NoError(t, st.DeviceRename(ctx, sc, string(uid), "after"))
+
+		addr := "203.0.113.7"
+		attempt := s.Clock().Now().UTC().Truncate(time.Second)
+		verifiedAt := attempt.Add(time.Minute)
+		require.NoError(t, st.DeviceRefresh(ctx, sc, string(uid), &models.DeviceRefresh{
+			RemoteAddr:              &addr,
+			Position:                &models.DevicePosition{Latitude: 1.5, Longitude: 2.5},
+			Info:                    &models.DeviceInfo{ID: "debian", PrettyName: "Debian 13", Version: "v1", Arch: "amd64", Platform: "native"},
+			LastEnrollmentAttemptAt: &attempt,
+			KeyVerifiedAt:           &verifiedAt,
+		}))
+
+		updated, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		assert.Equal(t, addr, updated.RemoteAddr)
+		assert.Equal(t, &models.DevicePosition{Latitude: 1.5, Longitude: 2.5}, updated.Position)
+		assert.Equal(t, &models.DeviceInfo{ID: "debian", PrettyName: "Debian 13", Version: "v1", Arch: "amd64", Platform: "native"}, updated.Info)
+		require.NotNil(t, updated.LastEnrollmentAttemptAt)
+		assert.WithinDuration(t, attempt, *updated.LastEnrollmentAttemptAt, time.Second)
+		require.NotNil(t, updated.KeyVerifiedAt)
+		assert.WithinDuration(t, verifiedAt, *updated.KeyVerifiedAt, time.Second)
+		assert.Equal(t, models.DeviceStatusAccepted, updated.Status, "a concurrent accept must not be reverted")
+		assert.Equal(t, "after", updated.Name, "a concurrent rename must not be reverted")
+	})
+
+	t.Run("leaves a nil field alone", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		uid := s.CreateDevice(t, WithDeviceRemoteAddr("198.51.100.1"), WithDevicePosition(3, 4))
+		sc := s.scopeOf(t, uid)
+
+		require.NoError(t, st.DeviceRefresh(ctx, sc, string(uid), &models.DeviceRefresh{}))
+
+		updated, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		assert.Equal(t, "198.51.100.1", updated.RemoteAddr)
+		assert.Equal(t, &models.DevicePosition{Latitude: 3, Longitude: 4}, updated.Position)
+	})
+
+	t.Run("keeps the first key verification", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		uid := s.CreateDevice(t)
+		sc := s.scopeOf(t, uid)
+
+		first := s.Clock().Now().UTC().Truncate(time.Second)
+		later := first.Add(time.Hour)
+		require.NoError(t, st.DeviceRefresh(ctx, sc, string(uid), &models.DeviceRefresh{KeyVerifiedAt: &first}))
+		require.NoError(t, st.DeviceRefresh(ctx, sc, string(uid), &models.DeviceRefresh{KeyVerifiedAt: &later}))
+
+		updated, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		require.NotNil(t, updated.KeyVerifiedAt)
+		assert.WithinDuration(t, first, *updated.KeyVerifiedAt, time.Second)
+	})
+
+	t.Run("refuses a removed device and leaves it removed", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		removedAt := s.Clock().Now().UTC().Truncate(time.Second)
+		uid := s.CreateDevice(t, WithDeviceStatus(models.DeviceStatusRemoved), WithDeviceRemovedAt(&removedAt), WithDeviceRemoteAddr("198.51.100.1"))
+		sc := s.scopeOf(t, uid)
+
+		addr := "203.0.113.7"
+		err := st.DeviceRefresh(ctx, sc, string(uid), &models.DeviceRefresh{RemoteAddr: &addr})
+		require.ErrorIs(t, err, store.ErrNoDocuments)
+
+		device, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		assert.Equal(t, "198.51.100.1", device.RemoteAddr)
+		assert.Equal(t, models.DeviceStatusRemoved, device.Status)
+	})
+
+	t.Run("fails for non-existent device", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		err := st.DeviceRefresh(ctx, scope.MustBounded(s.CreateNamespace(t)), "0000000000000000000000000000000000000000000000000000000000000000", &models.DeviceRefresh{})
+		require.ErrorIs(t, err, store.ErrNoDocuments)
+	})
+}
+
+// TestDeviceRevive covers the targeted write that brings a removed device back as pending when it
+// reconnects.
+func (s *Suite) TestDeviceRevive(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	t.Run("brings a removed device back as pending with its enrollment", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		removedAt := s.Clock().Now().UTC().Truncate(time.Second)
+		uid := s.CreateDevice(t, WithDeviceName("kept"), WithDeviceStatus(models.DeviceStatusRemoved), WithDeviceRemovedAt(&removedAt))
+		sc := s.scopeOf(t, uid)
+		keyID := s.createProvisioningKey(t, sc.TenantID())
+
+		statusUpdatedAt := removedAt.Add(time.Minute)
+		require.NoError(t, st.DeviceRevive(ctx, sc, string(uid), &models.DeviceRevival{
+			StatusUpdatedAt:   statusUpdatedAt,
+			ProvisioningKeyID: keyID,
+			Ephemeral:         true,
+			EphemeralTimeout:  60,
+		}))
+
+		revived, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		assert.Equal(t, models.DeviceStatusPending, revived.Status)
+		assert.Nil(t, revived.RemovedAt)
+		assert.WithinDuration(t, statusUpdatedAt, revived.StatusUpdatedAt, time.Second)
+		assert.Equal(t, keyID, revived.ProvisioningKeyID)
+		assert.True(t, revived.Ephemeral)
+		assert.Equal(t, 60, revived.EphemeralTimeout)
+		assert.Equal(t, "kept", revived.Name)
+	})
+
+	t.Run("records the key verification of the request that brought it back", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		removedAt := s.Clock().Now().UTC().Truncate(time.Second)
+		uid := s.CreateDevice(t, WithDeviceStatus(models.DeviceStatusRemoved), WithDeviceRemovedAt(&removedAt))
+		sc := s.scopeOf(t, uid)
+
+		verifiedAt := removedAt.Add(time.Minute)
+		require.NoError(t, st.DeviceRevive(ctx, sc, string(uid), &models.DeviceRevival{StatusUpdatedAt: verifiedAt, KeyVerifiedAt: &verifiedAt}))
+
+		revived, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		require.NotNil(t, revived.KeyVerifiedAt)
+		assert.WithinDuration(t, verifiedAt, *revived.KeyVerifiedAt, time.Second)
+	})
+
+	for _, status := range []models.DeviceStatus{models.DeviceStatusPending, models.DeviceStatusAccepted} {
+		t.Run("refuses a device a concurrent request already brought back as "+string(status), func(t *testing.T) {
+			require.NoError(t, s.provider.CleanDatabase(t))
+
+			uid := s.CreateDevice(t, WithDeviceStatus(status))
+			sc := s.scopeOf(t, uid)
+
+			err := st.DeviceRevive(ctx, sc, string(uid), &models.DeviceRevival{StatusUpdatedAt: s.Clock().Now()})
+			require.ErrorIs(t, err, store.ErrNoDocuments)
+
+			device, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+			require.NoError(t, err)
+			assert.Equal(t, status, device.Status, "a concurrent revive or accept must not be reverted")
+			assert.Nil(t, device.RemovedAt)
+		})
+	}
+}
+
+// TestDeviceAdoptProvisioningKey covers the targeted write that attributes a pending device to the
+// provisioning key it presented.
+func (s *Suite) TestDeviceAdoptProvisioningKey(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	t.Run("attributes a pending device to the key", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		uid := s.CreateDevice(t, WithDeviceStatus(models.DeviceStatusPending))
+		sc := s.scopeOf(t, uid)
+		key := &models.ProvisioningKey{ID: s.createProvisioningKey(t, sc.TenantID()), Ephemeral: true, EphemeralTimeout: 60}
+
+		require.NoError(t, st.DeviceAdoptProvisioningKey(ctx, sc, string(uid), key))
+
+		device, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		assert.Equal(t, key.ID, device.ProvisioningKeyID)
+		assert.True(t, device.Ephemeral)
+		assert.Equal(t, 60, device.EphemeralTimeout)
+	})
+
+	t.Run("refuses a device a concurrent request accepted", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		uid := s.CreateDevice(t, WithDeviceStatus(models.DeviceStatusPending))
+		sc := s.scopeOf(t, uid)
+		key := &models.ProvisioningKey{ID: s.createProvisioningKey(t, sc.TenantID())}
+
+		s.acceptDevice(t, sc, uid)
+
+		err := st.DeviceAdoptProvisioningKey(ctx, sc, string(uid), key)
+		require.ErrorIs(t, err, store.ErrNoDocuments)
+
+		device, err := st.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+		require.NoError(t, err)
+		assert.Equal(t, models.DeviceStatusAccepted, device.Status, "a concurrent accept must not be reverted")
+		assert.Empty(t, device.ProvisioningKeyID)
+	})
+
+	t.Run("refuses a removed device", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		removedAt := s.Clock().Now().UTC().Truncate(time.Second)
+		uid := s.CreateDevice(t, WithDeviceStatus(models.DeviceStatusPending), WithDeviceRemovedAt(&removedAt))
+		sc := s.scopeOf(t, uid)
+		key := &models.ProvisioningKey{ID: s.createProvisioningKey(t, sc.TenantID())}
+
+		err := st.DeviceAdoptProvisioningKey(ctx, sc, string(uid), key)
 		require.ErrorIs(t, err, store.ErrNoDocuments)
 	})
 }

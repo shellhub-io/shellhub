@@ -131,6 +131,27 @@ func (d *Device) EnrollWith(key *ProvisioningKey) {
 	}
 }
 
+// DeviceRefresh is what a device's reconnect writes: a nil field is left alone, which is why every
+// field is a pointer.
+type DeviceRefresh struct {
+	RemoteAddr              *string
+	Position                *DevicePosition
+	Info                    *DeviceInfo
+	LastEnrollmentAttemptAt *time.Time
+	KeyVerifiedAt           *time.Time
+}
+
+// DeviceRevival is what bringing a removed device back as pending writes besides its status: when
+// its status changed, the provisioning key it now enrolls with, and when the request that revived
+// it proved the device key, or nil when it did not.
+type DeviceRevival struct {
+	StatusUpdatedAt   time.Time
+	ProvisioningKeyID string
+	Ephemeral         bool
+	EphemeralTimeout  int
+	KeyVerifiedAt     *time.Time
+}
+
 // DeviceAuthRequest is what an agent sends to enroll or to re-authenticate. It repeats on every
 // agent restart, so handling it must be idempotent.
 type DeviceAuthRequest struct {

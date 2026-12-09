@@ -102,11 +102,6 @@ type DeviceStore interface {
 	// verification wins, and clears it when the device is written as removed, so a removed device
 	// accepts unsigned authentication again unless its namespace requires verification.
 	DeviceUpdate(ctx context.Context, sc scope.Scope, device *models.Device) error
-	// DeviceUpdateUnlessRemoved updates a device the way DeviceUpdate does, but only while it is not
-	// removed. It returns [ErrNoDocuments] when the device was removed after the caller read it, so
-	// writing back a snapshot taken before a removal cannot undo it, and ErrInvalidScope as
-	// DeviceUpdate does.
-	DeviceUpdateUnlessRemoved(ctx context.Context, sc scope.Scope, device *models.Device) error
 	// DeviceRename sets the name of the device uid in the namespace sc is bounded to, and writes no
 	// other column but updated_at, so a caller that read the device earlier cannot undo a concurrent
 	// change to it. It returns ErrInvalidScope when sc is not bounded, [ErrNoDocuments] when sc holds
@@ -119,11 +114,30 @@ type DeviceStore interface {
 	// is not bounded, [ErrNoDocuments] when sc holds no such device or the device is no longer
 	// accepted, and the store's error when the update fails.
 	DeviceMarkRemoved(ctx context.Context, sc scope.Scope, uid string) error
+	// DeviceRefresh writes the non-nil fields of refresh to the device uid in the namespace sc is
+	// bounded to while it is not removed, and writes no other column but updated_at, so a reconnect
+	// cannot undo a concurrent accept, reject, rename or removal. It writes KeyVerifiedAt only while
+	// the stored one is unset. It returns ErrInvalidScope when sc is not bounded, [ErrNoDocuments]
+	// when sc holds no such device or the device is removed, and the store's error when the update
+	// fails.
+	DeviceRefresh(ctx context.Context, sc scope.Scope, uid string, refresh *models.DeviceRefresh) error
+	// DeviceRevive brings the removed device uid in the namespace sc is bounded to back as pending: it
+	// clears removed_at and writes the status and the fields of revival, and no other column but
+	// updated_at. It returns ErrInvalidScope when sc is not bounded, [ErrNoDocuments] when sc holds no
+	// such device or the device is not removed, as when a concurrent request revived it first, and the
+	// store's error when the update fails.
+	DeviceRevive(ctx context.Context, sc scope.Scope, uid string, revival *models.DeviceRevival) error
+	// DeviceAdoptProvisioningKey attributes the pending device uid in the namespace sc is bounded to
+	// to key, writing its provisioning key and ephemeral settings and no other column but updated_at;
+	// a nil key clears them. It returns ErrInvalidScope when sc is not bounded, [ErrNoDocuments] when
+	// sc holds no such device or the device is removed or no longer pending, and the store's error
+	// when the update fails.
+	DeviceAdoptProvisioningKey(ctx context.Context, sc scope.Scope, uid string, key *models.ProvisioningKey) error
 	// DeviceAssertNotRemoved writes nothing and returns [ErrNoDocuments] when the device is missing
-	// from the namespace sc is bounded to or removed, the check DeviceUpdateUnlessRemoved makes, for a
-	// caller whose snapshot has nothing to write back. It reads only the device's UID and TenantID,
-	// and returns ErrInvalidScope as DeviceUpdate does, ctx's error when ctx ends and an error
-	// wrapping [ErrInternal] for any other database failure.
+	// from the namespace sc is bounded to or removed, the guard DeviceRefresh applies, for a caller
+	// with nothing to write. It reads only the device's UID and TenantID, and returns
+	// ErrInvalidScope as DeviceUpdate does, ctx's error when ctx ends and an error wrapping
+	// [ErrInternal] for any other database failure.
 	DeviceAssertNotRemoved(ctx context.Context, sc scope.Scope, device *models.Device) error
 	// DeviceHeartbeat sets last_seen to the beat's time for every beat's device that exists in the
 	// beat's namespace, and in sc's when sc is bounded, and is not removed, and clears its

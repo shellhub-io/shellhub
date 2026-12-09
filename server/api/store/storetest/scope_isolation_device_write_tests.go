@@ -34,13 +34,59 @@ func deviceWrites() []deviceWrite {
 			written: renamed,
 		},
 		{
-			description: "DeviceUpdateUnlessRemoved",
+			description: "DeviceRename",
 			write: func(ctx context.Context, st store.Store, sc scope.Scope, device *models.Device) error {
-				device.Name = "renamed"
-
-				return st.DeviceUpdateUnlessRemoved(ctx, sc, device)
+				return st.DeviceRename(ctx, sc, device.UID, "renamed")
 			},
 			written: renamed,
+		},
+		{
+			description: "DeviceMarkRemoved",
+			write: func(ctx context.Context, st store.Store, sc scope.Scope, device *models.Device) error {
+				return st.DeviceMarkRemoved(ctx, sc, device.UID)
+			},
+			written: func(device *models.Device) bool { return device != nil && device.Status == models.DeviceStatusRemoved },
+		},
+		{
+			description: "DeviceRefresh",
+			write: func(ctx context.Context, st store.Store, sc scope.Scope, device *models.Device) error {
+				addr := "203.0.113.9"
+
+				return st.DeviceRefresh(ctx, sc, device.UID, &models.DeviceRefresh{RemoteAddr: &addr})
+			},
+			written: func(device *models.Device) bool { return device != nil && device.RemoteAddr == "203.0.113.9" },
+		},
+		{
+			description: "DeviceRevive",
+			prepare: func(t *testing.T, s *Suite, uid models.UID) {
+				t.Helper()
+
+				require.NoError(t, s.provider.Store().DeviceMarkRemoved(context.Background(), s.scopeOf(t, uid), string(uid)))
+			},
+			write: func(ctx context.Context, st store.Store, sc scope.Scope, device *models.Device) error {
+				return st.DeviceRevive(ctx, sc, device.UID, &models.DeviceRevival{StatusUpdatedAt: time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)})
+			},
+			written: func(device *models.Device) bool { return device != nil && device.RemovedAt == nil },
+		},
+		{
+			description: "DeviceAdoptProvisioningKey",
+			prepare: func(t *testing.T, s *Suite, uid models.UID) {
+				t.Helper()
+
+				sc := s.scopeOf(t, uid)
+				device, err := s.provider.Store().DeviceResolve(context.Background(), sc, store.DeviceUIDResolver, string(uid))
+				require.NoError(t, err)
+
+				device.Status = models.DeviceStatusPending
+				require.NoError(t, s.provider.Store().DeviceUpdate(context.Background(), sc, device))
+				s.createProvisioningKey(t, sc.TenantID())
+			},
+			write: func(ctx context.Context, st store.Store, sc scope.Scope, device *models.Device) error {
+				return st.DeviceAdoptProvisioningKey(ctx, sc, device.UID, &models.ProvisioningKey{ID: testProvisioningKeyDigest})
+			},
+			written: func(device *models.Device) bool {
+				return device != nil && device.ProvisioningKeyID == testProvisioningKeyDigest
+			},
 		},
 		{
 			description: "DeviceAssertNotRemoved",
@@ -172,7 +218,6 @@ func (s *Suite) TestScopeIsolationDeviceModelTenant(t *testing.T) {
 	device.Name = "renamed"
 
 	require.ErrorIs(t, st.DeviceUpdate(ctx, scope.MustBounded(other), device), store.ErrInvalidScope)
-	require.ErrorIs(t, st.DeviceUpdateUnlessRemoved(ctx, scope.MustBounded(other), device), store.ErrInvalidScope)
 	require.ErrorIs(t, st.DeviceAssertNotRemoved(ctx, scope.MustBounded(other), device), store.ErrInvalidScope)
 	require.ErrorIs(t, st.DeviceDelete(ctx, scope.MustBounded(other), device), store.ErrInvalidScope)
 
