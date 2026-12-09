@@ -17,8 +17,8 @@ type dbAccessor interface {
 	DB() *bun.DB
 }
 
-// TestNamespaceUpdateDoesNotClobberDeviceCounts ensures a full-model NamespaceUpdate carrying a
-// stale device-counter snapshot cannot roll back a device created since the snapshot was read.
+// TestNamespaceUpdateDoesNotClobberDeviceCounts ensures a NamespaceUpdate made from a namespace read
+// earlier cannot roll back a device created since that read.
 func (s *Suite) TestNamespaceUpdateDoesNotClobberDeviceCounts(t *testing.T) {
 	ctx := context.Background()
 	st := s.provider.Store()
@@ -36,8 +36,8 @@ func (s *Suite) TestNamespaceUpdateDoesNotClobberDeviceCounts(t *testing.T) {
 
 	s.CreateDevice(t, WithTenantID(tenantID), WithDeviceStatus(models.DeviceStatusAccepted))
 
-	snapshot.Name = "counters-renamed"
-	require.NoError(t, st.NamespaceUpdate(ctx, snapshot))
+	name := "counters-renamed"
+	require.NoError(t, st.NamespaceUpdate(ctx, snapshot.TenantID, &models.NamespaceChanges{Name: &name}))
 
 	updated, err := st.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, tenantID)
 	require.NoError(t, err)

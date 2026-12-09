@@ -466,17 +466,14 @@ func (s *Suite) TestNamespaceUpgrade(t *testing.T) {
 		assert.ErrorIs(t, st.NamespaceUpgrade(ctx, "00000000-0000-4000-0000-00000000dead"), store.ErrNamespaceNotLegacy)
 	})
 
-	t.Run("a full update never writes the flag back", func(t *testing.T) {
+	t.Run("an update never writes the flag back", func(t *testing.T) {
 		tenantID := legacyNamespace(t, "stays-upgraded")
 		require.NoError(t, st.NamespaceUpgrade(ctx, tenantID))
 
+		name := "stays-upgraded-renamed"
+		require.NoError(t, st.NamespaceUpdate(ctx, tenantID, &models.NamespaceChanges{Name: &name}))
+
 		ns, err := st.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, tenantID)
-		require.NoError(t, err)
-
-		ns.Settings.Legacy = true
-		require.NoError(t, st.NamespaceUpdate(ctx, ns))
-
-		ns, err = st.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, tenantID)
 		require.NoError(t, err)
 		assert.False(t, ns.Settings.IsLegacy(), "NamespaceUpdate skips the column")
 	})
@@ -576,42 +573,82 @@ func (s *Suite) TestNamespaceConflicts(t *testing.T) {
 	})
 }
 
-// TestNamespaceUpdate tests namespace updates
+// TestNamespaceUpdate covers the partial namespace update: it writes the fields a change sets and
+// leaves the others as they are, so a caller cannot revert a field it never meant to change.
 func (s *Suite) TestNamespaceUpdate(t *testing.T) {
 	ctx := context.Background()
 	st := s.provider.Store()
 
-	t.Run("updates namespace successfully", func(t *testing.T) {
+	t.Run("writes every field a change sets", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
 
 		tenantID := s.CreateNamespace(t, WithNamespaceName("original-name"))
 
-		ns, err := st.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, tenantID)
-		require.NoError(t, err)
-
-		originalName := ns.Name
-		ns.Name = "updated-namespace"
-		ns.MaxDevices = 100
-		err = st.NamespaceUpdate(ctx, ns)
-		require.NoError(t, err)
+		name, maxDevices, record, announcement, requireKey := "updated-namespace", 100, true, "welcome", true
+		require.NoError(t, st.NamespaceUpdate(ctx, tenantID, &models.NamespaceChanges{
+			Name:                     &name,
+			MaxDevices:               &maxDevices,
+			SessionRecord:            &record,
+			ConnectionAnnouncement:   &announcement,
+			RequireVerifiedDeviceKey: &requireKey,
+		}))
 
 		updated, err := st.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, tenantID)
 		require.NoError(t, err)
 		assert.Equal(t, "updated-namespace", updated.Name)
-		assert.NotEqual(t, originalName, updated.Name)
 		assert.Equal(t, 100, updated.MaxDevices)
+		assert.True(t, updated.Settings.SessionRecord)
+		assert.Equal(t, "welcome", updated.Settings.ConnectionAnnouncement)
+		assert.True(t, updated.Settings.RequireVerifiedDeviceKey)
+	})
+
+	t.Run("leaves every field a change does not set", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		tenantID := s.CreateNamespace(t, WithNamespaceName("original-name"))
+
+		maxDevices, record, announcement, requireKey := 7, true, "welcome", true
+		require.NoError(t, st.NamespaceUpdate(ctx, tenantID, &models.NamespaceChanges{
+			MaxDevices:               &maxDevices,
+			SessionRecord:            &record,
+			ConnectionAnnouncement:   &announcement,
+			RequireVerifiedDeviceKey: &requireKey,
+		}))
+
+		name := "renamed"
+		require.NoError(t, st.NamespaceUpdate(ctx, tenantID, &models.NamespaceChanges{Name: &name}))
+
+		updated, err := st.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, tenantID)
+		require.NoError(t, err)
+		assert.Equal(t, "renamed", updated.Name)
+		assert.Equal(t, 7, updated.MaxDevices)
+		assert.True(t, updated.Settings.SessionRecord)
+		assert.Equal(t, "welcome", updated.Settings.ConnectionAnnouncement)
+		assert.True(t, updated.Settings.RequireVerifiedDeviceKey)
+	})
+
+	t.Run("fails for a name another namespace has", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		s.CreateNamespace(t, WithNamespaceName("taken"))
+		tenantID := s.CreateNamespace(t, WithNamespaceName("mine"))
+
+		name := "taken"
+		assert.ErrorIs(t, st.NamespaceUpdate(ctx, tenantID, &models.NamespaceChanges{Name: &name}), store.ErrDuplicate)
 	})
 
 	t.Run("fails for non-existent namespace", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
 
-		nonExistentID := "00000000-0000-0000-0000-000000000000"
+		name := "test"
+		err := st.NamespaceUpdate(ctx, "00000000-0000-0000-0000-000000000000", &models.NamespaceChanges{Name: &name})
+		assert.ErrorIs(t, err, store.ErrNoDocuments)
+	})
 
-		nonExistent := &models.Namespace{
-			TenantID: nonExistentID,
-			Name:     "test",
-		}
-		err := st.NamespaceUpdate(ctx, nonExistent)
+	t.Run("fails for non-existent namespace when the change sets nothing", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		err := st.NamespaceUpdate(ctx, "00000000-0000-0000-0000-000000000000", &models.NamespaceChanges{})
 		assert.ErrorIs(t, err, store.ErrNoDocuments)
 	})
 }

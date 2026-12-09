@@ -5057,16 +5057,16 @@ func (_c *MockStore_NamespaceResolve_Call) RunAndReturn(run func(ctx context.Con
 }
 
 // NamespaceUpdate provides a mock function for the type MockStore
-func (_mock *MockStore) NamespaceUpdate(ctx context.Context, namespace *models.Namespace) error {
-	ret := _mock.Called(ctx, namespace)
+func (_mock *MockStore) NamespaceUpdate(ctx context.Context, tenantID string, changes *models.NamespaceChanges) error {
+	ret := _mock.Called(ctx, tenantID, changes)
 
 	if len(ret) == 0 {
 		panic("no return value specified for NamespaceUpdate")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.Namespace) error); ok {
-		r0 = returnFunc(ctx, namespace)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *models.NamespaceChanges) error); ok {
+		r0 = returnFunc(ctx, tenantID, changes)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -5080,24 +5080,30 @@ type MockStore_NamespaceUpdate_Call struct {
 
 // NamespaceUpdate is a helper method to define mock.On call
 //   - ctx context.Context
-//   - namespace *models.Namespace
-func (_e *MockStore_Expecter) NamespaceUpdate(ctx any, namespace any) *MockStore_NamespaceUpdate_Call {
-	return &MockStore_NamespaceUpdate_Call{Call: _e.mock.On("NamespaceUpdate", ctx, namespace)}
+//   - tenantID string
+//   - changes *models.NamespaceChanges
+func (_e *MockStore_Expecter) NamespaceUpdate(ctx any, tenantID any, changes any) *MockStore_NamespaceUpdate_Call {
+	return &MockStore_NamespaceUpdate_Call{Call: _e.mock.On("NamespaceUpdate", ctx, tenantID, changes)}
 }
 
-func (_c *MockStore_NamespaceUpdate_Call) Run(run func(ctx context.Context, namespace *models.Namespace)) *MockStore_NamespaceUpdate_Call {
+func (_c *MockStore_NamespaceUpdate_Call) Run(run func(ctx context.Context, tenantID string, changes *models.NamespaceChanges)) *MockStore_NamespaceUpdate_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *models.Namespace
+		var arg1 string
 		if args[1] != nil {
-			arg1 = args[1].(*models.Namespace)
+			arg1 = args[1].(string)
+		}
+		var arg2 *models.NamespaceChanges
+		if args[2] != nil {
+			arg2 = args[2].(*models.NamespaceChanges)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -5108,7 +5114,7 @@ func (_c *MockStore_NamespaceUpdate_Call) Return(err error) *MockStore_Namespace
 	return _c
 }
 
-func (_c *MockStore_NamespaceUpdate_Call) RunAndReturn(run func(ctx context.Context, namespace *models.Namespace) error) *MockStore_NamespaceUpdate_Call {
+func (_c *MockStore_NamespaceUpdate_Call) RunAndReturn(run func(ctx context.Context, tenantID string, changes *models.NamespaceChanges) error) *MockStore_NamespaceUpdate_Call {
 	_c.Call.Return(run)
 	return _c
 }

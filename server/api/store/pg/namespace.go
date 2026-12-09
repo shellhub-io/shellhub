@@ -291,21 +291,33 @@ func (pg *Pg) NamespaceGetPreferred(ctx context.Context, userID string) (*models
 }
 
 // NamespaceUpdate implements [store.NamespaceStore].
-func (pg *Pg) NamespaceUpdate(ctx context.Context, namespace *models.Namespace) error {
-	db := pg.GetConnection(ctx)
+func (pg *Pg) NamespaceUpdate(ctx context.Context, tenantID string, changes *models.NamespaceChanges) error {
+	query := pg.GetConnection(ctx).NewUpdate().
+		Model((*entity.Namespace)(nil)).
+		Set("updated_at = ?", pg.clock.Now()).
+		Where("id = ?", tenantID)
 
-	exists, err := db.NewSelect().Model((*entity.Namespace)(nil)).Where("id = ?", namespace.TenantID).Exists(ctx)
-	if err != nil {
-		return fromSQLError(err)
+	if changes.Name != nil {
+		query = query.Set("name = ?", *changes.Name)
 	}
-	if !exists {
-		return store.ErrNoDocuments
+
+	if changes.MaxDevices != nil {
+		query = query.Set("max_devices = ?", *changes.MaxDevices)
 	}
 
-	n := entity.NamespaceFromModel(namespace)
-	n.UpdatedAt = pg.clock.Now()
+	if changes.SessionRecord != nil {
+		query = query.Set("record_sessions = ?", *changes.SessionRecord)
+	}
 
-	r, err := db.NewUpdate().Model(n).WherePK().Exec(ctx)
+	if changes.ConnectionAnnouncement != nil {
+		query = query.Set("connection_announcement = ?", *changes.ConnectionAnnouncement)
+	}
+
+	if changes.RequireVerifiedDeviceKey != nil {
+		query = query.Set("require_verified_device_key = ?", *changes.RequireVerifiedDeviceKey)
+	}
+
+	r, err := query.Exec(ctx)
 	if err != nil {
 		return fromSQLError(err)
 	}

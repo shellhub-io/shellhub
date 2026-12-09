@@ -126,10 +126,15 @@ func (s *service) NamespaceLimit(ctx context.Context, input *inputs.NamespaceLim
 		return nil, ErrNamespaceNotFound
 	}
 
-	ns.MaxDevices = input.MaxDevices
-	if err := s.store.NamespaceUpdate(ctx, ns); err != nil {
+	if err := s.store.NamespaceUpdate(ctx, ns.TenantID, &models.NamespaceChanges{MaxDevices: &input.MaxDevices}); err != nil {
+		if errors.Is(err, store.ErrNoDocuments) {
+			return nil, ErrNamespaceNotFound
+		}
+
 		return nil, ErrFailedLimitNamespace
 	}
+
+	ns.MaxDevices = input.MaxDevices
 
 	return ns, nil
 }

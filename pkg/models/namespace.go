@@ -94,6 +94,16 @@ type NamespaceSettings struct {
 	RequireVerifiedDeviceKey bool   `json:"require_verified_device_key"`
 }
 
+// NamespaceChanges is a partial update to a namespace: a nil field is left alone, which is why
+// every field is a pointer.
+type NamespaceChanges struct {
+	Name                     *string
+	MaxDevices               *int
+	SessionRecord            *bool
+	ConnectionAnnouncement   *string
+	RequireVerifiedDeviceKey *bool
+}
+
 // IsLegacy reports whether the namespace still runs the legacy model. It is nil-safe: nil
 // settings mean a new namespace.
 func (s *NamespaceSettings) IsLegacy() bool {
