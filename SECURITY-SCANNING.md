@@ -21,7 +21,17 @@ This document describes the security scanning infrastructure for ShellHub.
 
 **`security-gate` is the single frozen required-check name** registered in branch protection.
 Security runs it as its only job, on every PR: Semgrep always, govulncheck and Trivy only when
-the PR changes a `go.mod`, `go.sum`, Dockerfile, `versions.env` or `.trivyignore`. CodeQL
+the PR changes a file the scanned images are built from other than source code:
+
+- a `go.mod`, `go.sum` or Dockerfile, `versions.env` or `.trivyignore`
+- an npm manifest of the UI: `ui/package.json`, `ui/package-lock.json`,
+  `ui/apps/*/package.json` or `ui/packages/*/package.json`
+- the build context filter `.dockerignore`
+- a file a Dockerfile copies into an image or runs to fetch something: `install.sh`,
+  `server/geoip/fetch.sh`, `ui/sws.toml` or `ui/scripts/**`
+- `.github/workflows/security.yml`
+
+CodeQL
 exposes a terminal job of the same name that aggregates its scans, and runs only on the daily
 schedule and release tags.
 
@@ -34,8 +44,8 @@ schedule and release tags.
 
 | Workflow file | Tool | What it scans | Runs on |
 |---|---|---|---|
-| `.github/workflows/security.yml` | **govulncheck** | Known Go CVEs in all modules (`.`, `server`, `agent`, `openapi`, `tests`); SARIF uploaded to GitHub Security tab | PRs changing dependencies or Dockerfiles + tags + daily |
-| `.github/workflows/security.yml` | **Trivy (image)** | OS/library CVEs in service images (`server`, `ui`, `agent`) | PRs changing dependencies or Dockerfiles + tags + daily |
+| `.github/workflows/security.yml` | **govulncheck** | Known Go CVEs in all modules (`.`, `server`, `agent`, `openapi`, `tests`); SARIF uploaded to GitHub Security tab | PRs changing an image input (see [`security-gate`](#required-check--security-gate)) + tags + daily |
+| `.github/workflows/security.yml` | **Trivy (image)** | OS/library CVEs in service images (`server`, `ui`, `agent`) | PRs changing an image input (see [`security-gate`](#required-check--security-gate)) + tags + daily |
 | `.github/workflows/security.yml` | **Semgrep** | Static analysis via `p/golang`, `p/dockerfile`, `p/ci`; PR mode uses `--baseline-commit` so only _new_ findings block | PR + tags + daily |
 | `.github/workflows/codeql.yml` | **CodeQL** | Semantic Go analysis across all modules; SARIF uploaded to GitHub Security tab | Tags + daily |
 | `.github/workflows/build-agent.yml` | **Trivy (image, amd64)** | Agent image CVEs as part of the agent build pipeline | Push to master + tags |
