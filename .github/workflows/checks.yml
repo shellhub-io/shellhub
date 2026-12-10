@@ -205,8 +205,13 @@ jobs:
           PINNED=$(sed -n 's/^REDOCLY_VERSION=//p' versions.env)
           LOCKED=$(jq -r '.packages["node_modules/@redocly/cli"].version // empty' ui/package-lock.json)
           DECLARED=$(jq -r '.devDependencies["@redocly/cli"] // empty' ui/apps/docs/package.json)
+          echo "@redocly/cli: versions.env REDOCLY_VERSION=${PINNED:-<empty>}, ui/apps/docs/package.json ${DECLARED:-<empty>}, ui/package-lock.json ${LOCKED:-<empty>}"
+          if [ -z "$PINNED" ] || [ -z "$LOCKED" ] || [ -z "$DECLARED" ]; then
+            echo "@redocly/cli version could not be read from every source" >&2
+            exit 1
+          fi
           if [ "$PINNED" != "$LOCKED" ] || [ "$PINNED" != "$DECLARED" ]; then
-            echo "@redocly/cli differs: versions.env REDOCLY_VERSION=$PINNED, ui/apps/docs/package.json $DECLARED, ui/package-lock.json $LOCKED"
+            echo "@redocly/cli versions differ" >&2
             exit 1
           fi
 
