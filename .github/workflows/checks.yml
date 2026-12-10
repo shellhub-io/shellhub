@@ -57,6 +57,10 @@ jobs:
               - '.github/scripts/evaluate-semgrep.py'
               - 'tests/scripts/evaluate-semgrep.bats'
               - '.github/workflows/checks.yml'
+            run-go-tests:
+              - '.github/scripts/run-go-tests.sh'
+              - 'tests/scripts/run-go-tests.bats'
+              - '.github/workflows/checks.yml'
             no-cache-filters:
               - '.github/scripts/check-no-cache-filters.sh'
               - 'tests/scripts/check-no-cache-filters.bats'
@@ -273,6 +277,10 @@ jobs:
       - name: Run evaluate-semgrep tests
         if: ${{ !cancelled() && steps.bats.outcome == 'success' && steps.changes.outputs.evaluate-semgrep == 'true' }}
         run: bats tests/scripts/evaluate-semgrep.bats
+
+      - name: Run run-go-tests tests
+        if: ${{ !cancelled() && steps.bats.outcome == 'success' && steps.changes.outputs.run-go-tests == 'true' }}
+        run: bats tests/scripts/run-go-tests.bats
 
       - name: Check that each no-cache-filters stage exists in its Dockerfile
         if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.changes.outputs.no-cache-filters == 'true') }}
