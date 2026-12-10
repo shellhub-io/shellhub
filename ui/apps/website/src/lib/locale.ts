@@ -33,6 +33,8 @@ export const translatedPaths: Record<
     "/getting-started",
     "/enterprise",
     "/about",
+    "/demo",
+    "/demo/watch",
     "/help",
     "/pricing",
     "/product",

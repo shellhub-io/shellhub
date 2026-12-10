@@ -1,0 +1,9 @@
+---
+import Base from "../../layouts/Base.astro";
+import NotFound from "../../views/not-found";
+import { m } from "../../paraglide/messages";
+---
+
+<Base title={m.not_found_page_title({}, { locale: "pt-BR" })} description={m.not_found_description({}, { locale: "pt-BR" })}>
+  <NotFound client:load locale="pt-BR" />
+</Base>

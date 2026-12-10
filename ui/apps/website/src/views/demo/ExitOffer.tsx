@@ -3,6 +3,8 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ActionButton } from "@/components";
 import { watchDemo } from "@/links";
 import { track } from "@/lib/analytics";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 import { chapters, totalMinutes } from "./watch/chapters";
 
 const SHOWN = "demo-exit-offer-shown";
@@ -32,6 +34,7 @@ function rememberShown() {
  * where it was. A touch screen never shows it, since it has no pointer to leave.
  */
 export function ExitOffer({ disabled = false }: { disabled?: boolean }) {
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const card = useRef<HTMLDivElement>(null);
 
@@ -92,7 +95,7 @@ export function ExitOffer({ disabled = false }: { disabled?: boolean }) {
     >
       <button
         type="button"
-        aria-label="Close"
+        aria-label={m.demo_close({}, { locale })}
         tabIndex={-1}
         onClick={() => setOpen(false)}
         className="absolute inset-0 cursor-default bg-background/70 backdrop-blur-sm"
@@ -106,7 +109,7 @@ export function ExitOffer({ disabled = false }: { disabled?: boolean }) {
       >
         <button
           type="button"
-          aria-label="Close"
+          aria-label={m.demo_close({}, { locale })}
           onClick={() => setOpen(false)}
           className="absolute right-4 top-4 rounded-md p-1 text-text-muted hover:bg-hover-subtle hover:text-text-primary"
         >
@@ -116,16 +119,20 @@ export function ExitOffer({ disabled = false }: { disabled?: boolean }) {
           id="exit-offer-title"
           className="text-2xl font-bold tracking-[-0.02em]"
         >
-          Not ready for a call?
+          {m.demo_exit_title({}, { locale })}
         </h2>
         <p className="mt-3 text-[15px] leading-relaxed text-text-secondary">
-          Watch the demo now, in {chapters.length} short videos, about{" "}
-          {totalMinutes} minutes in all. The form stays here for when you want
-          to talk.
+          {m.demo_exit_body(
+            { count: chapters.length, minutes: totalMinutes },
+            { locale },
+          )}
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
           <ActionButton
-            action={{ label: "Watch the demo", to: watchDemo("demo-exit") }}
+            action={{
+              label: m.demo_exit_watch({}, { locale }),
+              to: watchDemo("demo-exit"),
+            }}
             size="lg"
           />
           <button
@@ -133,7 +140,7 @@ export function ExitOffer({ disabled = false }: { disabled?: boolean }) {
             onClick={() => setOpen(false)}
             className="text-[15px] font-medium text-text-secondary hover:text-text-primary"
           >
-            Back to the form
+            {m.demo_exit_back({}, { locale })}
           </button>
         </div>
       </div>

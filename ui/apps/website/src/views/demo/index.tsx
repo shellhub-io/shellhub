@@ -9,20 +9,27 @@ import { useLocationSearch } from "@/lib/hydration";
 import type { Intent } from "@/lib/salesLead";
 import { DemoForm } from "./DemoForm";
 import { ExitOffer } from "./ExitOffer";
-import { chapters, parts, totalMinutes } from "./watch/chapters";
+import { chapters, partsIn, totalMinutes } from "./watch/chapters";
+import { useLocale } from "@/components/Locale";
+import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages";
 
-const COPY: Record<Intent, { title: string; lead: string }> = {
-  demo: {
-    title: "Request a demo",
-    lead: "Tell us about your devices and your team, and we will walk you through ShellHub on a case like yours.",
-  },
-  sales: {
-    title: "Talk to sales",
-    lead: "Plans for a larger fleet, a dedicated server run by us or ShellHub on your own infrastructure, and how the contract works.",
-  },
+const COPY: Record<
+  Intent,
+  (locale: Locale) => { title: string; lead: string }
+> = {
+  demo: (locale) => ({
+    title: m.demo_title({}, { locale }),
+    lead: m.demo_lead({}, { locale }),
+  }),
+  sales: (locale) => ({
+    title: m.demo_sales_title({}, { locale }),
+    lead: m.demo_sales_lead({}, { locale }),
+  }),
 };
 
 function RecordedDemo() {
+  const locale = useLocale();
   const titleId = useId();
   const summaryId = useId();
   return (
@@ -51,11 +58,19 @@ function RecordedDemo() {
           id={titleId}
           className="block font-semibold text-text-primary group-hover:text-primary"
         >
-          Not ready for a call? Watch the demo
+          {m.demo_card_title({}, { locale })}
         </span>
         <span id={summaryId} className="mt-1 block text-sm text-text-secondary">
-          {chapters.length} short videos, {totalMinutes} minutes:{" "}
-          {parts.map((p) => p.title.toLowerCase()).join(", ")}.
+          {m.demo_card_summary(
+            {
+              count: chapters.length,
+              minutes: totalMinutes,
+              parts: partsIn(locale)
+                .map((p) => p.title.toLowerCase())
+                .join(", "),
+            },
+            { locale },
+          )}
         </span>
       </span>
     </a>
@@ -72,8 +87,9 @@ function RecordedDemo() {
  */
 export default function Demo() {
   const search = useLocationSearch();
+  const locale = useLocale();
   const { page, intent } = demoOrigin(search);
-  const copy = COPY[intent];
+  const copy = COPY[intent](locale);
   useEffect(() => {
     document.title = `${copy.title} | ShellHub`;
   }, [copy.title]);
@@ -91,8 +107,11 @@ export default function Demo() {
             </p>
             <RecordedDemo />
             <p className="mt-6 text-sm text-text-muted">
-              Looking for help with your account?{" "}
-              <TextLink href="/help">See how to reach support</TextLink>.
+              {m.demo_support_before({}, { locale })}{" "}
+              <TextLink href="/help">
+                {m.demo_support_link({}, { locale })}
+              </TextLink>
+              .
             </p>
           </div>
           <div className="lg:self-start">
