@@ -56,6 +56,7 @@ jobs:
               - 'ui/Dockerfile'
               - '.github/workflows/qa.yml'
               - '.github/scripts/shard-tests.sh'
+              - '.github/scripts/run-go-tests.sh'
               - '.github/actions/build-cache/**'
               - '.github/actions/go-cache/**'
               - '.github/actions/integration-setup/**'
@@ -117,7 +118,7 @@ jobs:
         if: ${{ !cancelled() && steps.changes.outputs.go == 'true' }}
         id: versions
         run: |
-          for name in GOLANGCI_LINT MOCKERY; do
+          for name in GOLANGCI_LINT MOCKERY GOTESTSUM; do
               VERSION=$(sed -n "s/^${name}_VERSION=//p" versions.env)
               if [ -z "$VERSION" ]; then
                   echo "could not read ${name}_VERSION from versions.env"
@@ -183,25 +184,31 @@ jobs:
               exit 1
           fi
 
+      - name: Install gotestsum
+        if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
+        env:
+          VERSION: ${{ steps.versions.outputs.gotestsum }}
+        run: go install gotest.tools/gotestsum@"$VERSION"
+
       - name: Test pkg
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
         working-directory: pkg
-        run: go test -race -timeout 25m ./...
+        run: ../.github/scripts/run-go-tests.sh "$RUNNER_TEMP/go-test-pkg.json" -race -timeout 25m ./...
 
       - name: Test server
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
         working-directory: server
-        run: go test -race -shuffle=on -timeout 40m ./...
+        run: ../.github/scripts/run-go-tests.sh "$RUNNER_TEMP/go-test-server.json" -race -shuffle=on -timeout 40m ./...
 
       - name: Test agent
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
         working-directory: agent
-        run: go test -tags docker -race -timeout 25m ./...
+        run: ../.github/scripts/run-go-tests.sh "$RUNNER_TEMP/go-test-agent.json" -tags docker -race -timeout 25m ./...
 
       - name: Test the agent installer
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
         working-directory: agent
-        run: go test -tags installer -race -timeout 10m .
+        run: ../.github/scripts/run-go-tests.sh "$RUNNER_TEMP/go-test-installer.json" -tags installer -race -timeout 10m .
 
       - name: Build
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
