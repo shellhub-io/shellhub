@@ -2,17 +2,19 @@ import { Button } from "@shellhub/design-system/primitives";
 import { GlowOrbs } from "@shellhub/design-system/components";
 import { FeatureListItem, HighlightCard, Section } from "@/components";
 import { signupUrl } from "@/links";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 import { CloudCalculator } from "./CloudCalculator";
 import { CommunityCard } from "./CommunityCard";
 import { EnterpriseCard } from "./EnterpriseCard";
 
 const cloud = [
-  "Nothing to install on the server side",
-  "Multi-factor authentication",
-  "Session recording and playback",
-  "Web endpoints",
-  "One namespace per subscription",
-  "Best-effort support by ticket and email",
+  m.pricing_cloud_f1,
+  m.pricing_cloud_f2,
+  m.pricing_cloud_f3,
+  m.pricing_cloud_f4,
+  m.pricing_cloud_f5,
+  m.pricing_cloud_f6,
 ];
 
 /**
@@ -20,6 +22,7 @@ const cloud = [
  * the open-source edition in one quieter card under them.
  */
 export function TierCards() {
+  const locale = useLocale();
   return (
     <Section bordered={false} padding="md">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:grid-rows-[repeat(5,auto)]">
@@ -34,17 +37,16 @@ export function TierCards() {
           <div className="relative">
             <CloudCalculator />
             <p className="mt-5 text-sm leading-relaxed text-text-secondary">
-              Fully managed by us. One service for every customer, with each
-              namespace isolated from the others.
+              {m.pricing_cloud_body({}, { locale })}
             </p>
           </div>
           <p className="relative mt-8 border-t border-white/10 pt-8 text-sm text-text-secondary">
-            Everything in Community, plus
+            {m.pricing_cloud_plus({}, { locale })}
           </p>
           <ul className="relative mb-8 mt-3 space-y-2.5">
             {cloud.map((f) => (
-              <FeatureListItem key={f} color="green">
-                {f}
+              <FeatureListItem key={f({}, { locale: "en" })} color="green">
+                {f({}, { locale })}
               </FeatureListItem>
             ))}
           </ul>
@@ -57,7 +59,7 @@ export function TierCards() {
               glow
               fullWidth
             >
-              Create account
+              {m.pricing_cloud_cta({}, { locale })}
             </Button>
           </div>
         </HighlightCard>

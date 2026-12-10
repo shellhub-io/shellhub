@@ -30,7 +30,7 @@ describe("localeHref", () => {
       "pt-BR",
       "/pt-br/legal/privacy-policy#cookie-settings",
     ],
-    ["/pricing", "pt-BR", "/pricing"],
+    ["/nowhere", "pt-BR", "/nowhere"],
     ["/demo?from=help&intent=sales", "pt-BR", "/demo?from=help&intent=sales"],
     ["https://docs.shellhub.io", "pt-BR", "https://docs.shellhub.io"],
     ["/help", "en", "/help"],
@@ -53,14 +53,15 @@ describe("alternatesOf", () => {
   });
 
   it("names only English for a page that is not translated", () => {
-    expect(alternatesOf("/pricing").map((a) => a.locale)).toEqual(["en"]);
+    expect(alternatesOf("/nowhere").map((a) => a.locale)).toEqual(["en"]);
   });
 });
 
-const sharedPrefixes = ["nav_", "footer_", "link_", "action_", "cta_"];
+const sharedPrefixes = ["nav_", "footer_", "link_", "action_", "cta_", "faq_"];
 const pagePrefixes: Record<string, string> = {
   "/": "landing_",
   "/help": "help_",
+  "/pricing": "pricing_",
 };
 
 describe("pt-BR messages", () => {

@@ -1,22 +1,23 @@
+import { useLocale } from "@/components/Locale";
 import { startOnCloud, talkToSales } from "@/links";
+import { m } from "@/paraglide/messages";
 import { PageHero } from "@/views/solutions/CasePage";
-
-const cta = {
-  primary: startOnCloud(),
-  secondary: talkToSales("pricing"),
-};
 
 /**
  * HeroPricing opens the pricing page the way PageHero opens /product, /use-cases and /enterprise:
  * the page name, the title on the left, the lead and the two calls to action on the right.
  */
 export function HeroPricing() {
+  const locale = useLocale();
   return (
     <PageHero
-      crumb="Pricing"
-      title="Start free. Pay per device as the fleet grows."
-      lead="Cloud is free for three devices, then priced per device. Enterprise is a server of your own, run by us or by you."
-      cta={cta}
+      crumb={m.pricing_crumb({}, { locale })}
+      title={m.pricing_title({}, { locale })}
+      lead={m.pricing_lead({}, { locale })}
+      cta={{
+        primary: startOnCloud(locale),
+        secondary: talkToSales("pricing", locale),
+      }}
     />
   );
 }

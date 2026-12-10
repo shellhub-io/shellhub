@@ -1,7 +1,10 @@
 import { Fragment } from "react";
 import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { Section, SectionHeader } from "@/components";
 import { Reveal } from "@shellhub/design-system/components";
+import { Section, SectionHeader } from "@/components";
+import { useLocale } from "@/components/Locale";
+import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages";
 
 type FeatureValue = boolean | string;
 
@@ -17,26 +20,36 @@ interface Category {
   features: Feature[];
 }
 
-const categories: Category[] = [
+const categoriesIn = (locale: Locale): Category[] => [
   {
-    label: "Core",
+    label: m.pricing_cat_core({}, { locale }),
     features: [
-      { name: "SSH access", community: true, cloud: true, enterprise: true },
-      { name: "Web terminal", community: true, cloud: true, enterprise: true },
       {
-        name: "SCP/SFTP file transfer",
+        name: m.pricing_row_ssh({}, { locale }),
         community: true,
         cloud: true,
         enterprise: true,
       },
       {
-        name: "Docker container access",
+        name: m.pricing_row_web({}, { locale }),
         community: true,
         cloud: true,
         enterprise: true,
       },
       {
-        name: "Device tagging",
+        name: m.pricing_row_scp({}, { locale }),
+        community: true,
+        cloud: true,
+        enterprise: true,
+      },
+      {
+        name: m.pricing_row_docker({}, { locale }),
+        community: true,
+        cloud: true,
+        enterprise: true,
+      },
+      {
+        name: m.pricing_row_tags({}, { locale }),
         community: true,
         cloud: true,
         enterprise: true,
@@ -44,71 +57,86 @@ const categories: Category[] = [
     ],
   },
   {
-    label: "Security",
+    label: m.pricing_cat_security({}, { locale }),
     features: [
       {
-        name: "Multi-factor authentication",
+        name: m.pricing_row_mfa({}, { locale }),
         community: false,
         cloud: true,
         enterprise: true,
       },
       {
-        name: "Access policies",
+        name: m.pricing_row_policies({}, { locale }),
         community: true,
         cloud: true,
         enterprise: true,
       },
       {
-        name: "Login approvals",
+        name: m.pricing_row_approvals({}, { locale }),
         community: true,
         cloud: true,
         enterprise: true,
       },
       {
-        name: "Server-side session recording",
+        name: m.pricing_row_recording({}, { locale }),
         community: false,
         cloud: true,
         enterprise: true,
       },
       {
-        name: "Web endpoints",
+        name: m.pricing_row_endpoints({}, { locale }),
         community: false,
         cloud: true,
         enterprise: true,
       },
-      { name: "SSO / SAML", community: false, cloud: false, enterprise: true },
+      {
+        name: m.pricing_row_sso({}, { locale }),
+        community: false,
+        cloud: false,
+        enterprise: true,
+      },
     ],
   },
   {
-    label: "Management",
+    label: m.pricing_cat_management({}, { locale }),
     features: [
       {
-        name: "Namespaces",
-        community: "Set per user",
-        cloud: "1 per subscription",
-        enterprise: "No limit",
+        name: m.pricing_row_namespaces({}, { locale }),
+        community: m.pricing_row_namespaces_community({}, { locale }),
+        cloud: m.pricing_row_namespaces_cloud({}, { locale }),
+        enterprise: m.pricing_row_namespaces_enterprise({}, { locale }),
       },
       {
-        name: "Role-based access control",
+        name: m.pricing_row_rbac({}, { locale }),
         community: true,
         cloud: true,
         enterprise: true,
       },
-      { name: "API keys", community: true, cloud: true, enterprise: true },
-      { name: "Admin panel", community: false, cloud: false, enterprise: true },
+      {
+        name: m.pricing_row_api({}, { locale }),
+        community: true,
+        cloud: true,
+        enterprise: true,
+      },
+      {
+        name: m.pricing_row_admin({}, { locale }),
+        community: false,
+        cloud: false,
+        enterprise: true,
+      },
     ],
   },
   {
-    label: "Deployment",
+    label: m.pricing_cat_deployment({}, { locale }),
     features: [
       {
-        name: "Self-hosted on your servers",
+        name: m.pricing_row_selfhosted({}, { locale }),
         community: true,
         cloud: false,
         enterprise: true,
       },
       {
-        name: "Managed by ShellHub",
+        name: m.pricing_row_managed({}, { locale }),
         community: false,
         cloud: true,
         enterprise: true,
@@ -116,28 +144,28 @@ const categories: Category[] = [
     ],
   },
   {
-    label: "Support",
+    label: m.pricing_cat_support({}, { locale }),
     features: [
       {
-        name: "Community (GitHub)",
+        name: m.pricing_row_community({}, { locale }),
         community: true,
         cloud: true,
         enterprise: true,
       },
       {
-        name: "Ticket and email support",
+        name: m.pricing_row_ticket({}, { locale }),
         community: false,
-        cloud: "Best effort",
-        enterprise: "Priority",
+        cloud: m.pricing_row_ticket_cloud({}, { locale }),
+        enterprise: m.pricing_row_ticket_enterprise({}, { locale }),
       },
       {
-        name: "Chat support",
+        name: m.pricing_row_chat({}, { locale }),
         community: false,
         cloud: false,
         enterprise: true,
       },
       {
-        name: "Rollout help",
+        name: m.pricing_row_rollout({}, { locale }),
         community: false,
         cloud: false,
         enterprise: true,
@@ -147,6 +175,7 @@ const categories: Category[] = [
 ];
 
 function CellValue({ value }: { value: FeatureValue }) {
+  const locale = useLocale();
   if (typeof value === "string") {
     return <span className="text-xs text-text-secondary">{value}</span>;
   }
@@ -165,7 +194,11 @@ function CellValue({ value }: { value: FeatureValue }) {
           aria-hidden="true"
         />
       )}
-      <span className="sr-only">{value ? "Included" : "Not included"}</span>
+      <span className="sr-only">
+        {value
+          ? m.pricing_compare_included({}, { locale })
+          : m.pricing_compare_not_included({}, { locale })}
+      </span>
     </>
   );
 }
@@ -175,9 +208,13 @@ function CellValue({ value }: { value: FeatureValue }) {
  * narrowing on a phone, because a feature matrix that hides two of its plans is not a comparison.
  */
 export function ComparisonTable() {
+  const locale = useLocale();
   return (
     <Section>
-      <SectionHeader eyebrow="Compare plans" title="Feature comparison" />
+      <SectionHeader
+        eyebrow={m.pricing_compare_eyebrow({}, { locale })}
+        title={m.pricing_compare_title({}, { locale })}
+      />
 
       <Reveal>
         <div>
@@ -188,7 +225,9 @@ export function ComparisonTable() {
                   className="text-left py-4 pr-2 text-sm font-medium text-text-secondary w-[37%] sm:w-[40%] sm:pr-4"
                   scope="col"
                 >
-                  <span className="sr-only">Feature</span>
+                  <span className="sr-only">
+                    {m.pricing_compare_feature({}, { locale })}
+                  </span>
                 </th>
                 <th className="py-4 px-1 text-center text-xs font-semibold w-[21%] sm:w-[20%] sm:px-4 sm:text-sm">
                   Community
@@ -202,7 +241,7 @@ export function ComparisonTable() {
               </tr>
             </thead>
             <tbody>
-              {categories.map((cat) => (
+              {categoriesIn(locale).map((cat) => (
                 <Fragment key={cat.label}>
                   <tr>
                     <td colSpan={4} className="pt-8 pb-3">
