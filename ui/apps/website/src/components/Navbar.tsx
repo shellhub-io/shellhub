@@ -8,6 +8,7 @@ import {
 import { useCurrentPath } from "@/components/CurrentPath";
 import { NavAnchor } from "@/components/NavAnchor";
 import { isExternal } from "@/links";
+import { useLocale } from "@/components/Locale";
 import { navEntries, type DropdownItem } from "./navData";
 
 interface DropdownGroupProps {
@@ -161,12 +162,13 @@ export function MobileDropdown({
  */
 export function Navbar() {
   const current = useCurrentPath();
+  const locale = useLocale();
   return (
     <nav
       data-testid="desktop-nav"
       className="hidden items-center gap-0.5 lg:flex"
     >
-      {navEntries.map((entry) =>
+      {navEntries(locale).map((entry) =>
         entry.kind === "link" ? (
           <NavAnchor
             key={entry.label}

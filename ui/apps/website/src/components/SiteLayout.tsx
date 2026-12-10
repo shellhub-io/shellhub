@@ -4,6 +4,7 @@ import { docsUrl, websiteUrl } from "@/links";
 import { Footer } from "@shellhub/design-system/components";
 import { footerColumns, footerTagline } from "@/components/navData";
 import { StatusBadge } from "@/components/StatusBadge";
+import { useLocale } from "@/components/Locale";
 
 /**
  * Page shell for every marketing route — full-height background, base type, and overflow-x
@@ -20,6 +21,7 @@ export function SiteLayout({
   className?: string;
   mainClassName?: string;
 }) {
+  const locale = useLocale();
   return (
     <div
       className={cn(
@@ -32,8 +34,8 @@ export function SiteLayout({
       <Footer
         websiteUrl={websiteUrl}
         docsUrl={docsUrl}
-        columns={footerColumns}
-        tagline={footerTagline}
+        columns={footerColumns(locale)}
+        tagline={footerTagline(locale)}
         status={<StatusBadge />}
       />
     </div>

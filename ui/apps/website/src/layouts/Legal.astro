@@ -11,7 +11,7 @@ const { frontmatter } = Astro.props;
 const path = normalizePath(Astro.url.pathname);
 ---
 
-<Base title={frontmatter.title} description={frontmatter.description} lang={frontmatter.lang}>
+<Base title={frontmatter.title} description={frontmatter.description}>
   <LegalPage client:load path={path}>
     <slot />
   </LegalPage>

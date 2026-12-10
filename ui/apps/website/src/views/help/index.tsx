@@ -13,6 +13,7 @@ import { SiteLayout } from "@/components";
 import { PageGlow } from "@/components/Glow";
 import { PageTitle } from "@/components/PageTitle";
 import { IconTile } from "@/components/IconTile";
+import { useLocale } from "@/components/Locale";
 import { NavAnchor } from "@/components/NavAnchor";
 import { TextLink } from "@/components/TextLink";
 import {
@@ -23,6 +24,8 @@ import {
   statusPage,
   talkToSales,
 } from "@/links";
+import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages";
 
 const CONTACT_EMAIL = "contact@shellhub.io";
 
@@ -34,59 +37,60 @@ interface Channel {
   action: string;
 }
 
-const CHANNELS: Channel[] = [
+const channels = (locale: Locale): Channel[] => [
   {
     icon: IconBookOpenText,
-    title: "Documentation",
-    body: "Installing ShellHub, connecting devices and running your own server.",
+    title: m.help_docs_title({}, { locale }),
+    body: m.help_docs_body({}, { locale }),
     href: docsUrl,
-    action: "Read the docs",
+    action: m.help_docs_action({}, { locale }),
   },
   {
     icon: IconRocket,
-    title: "Getting started",
-    body: "Create a Cloud account or install Community, then connect your first device.",
+    title: m.help_start_title({}, { locale }),
+    body: m.help_start_body({}, { locale }),
     href: "/getting-started",
-    action: "Get started",
+    action: m.help_start_action({}, { locale }),
   },
   {
     icon: IconChatCircleText,
-    title: "Support for customers",
-    body: "ShellHub Cloud subscribers chat with the team from the console. Enterprise customers use the channel in their contract.",
+    title: m.help_support_title({}, { locale }),
+    body: m.help_support_body({}, { locale }),
     href: consoleUrl,
-    action: "Open the console",
+    action: m.help_support_action({}, { locale }),
   },
   {
     icon: IconGithubLogo,
-    title: "Community",
-    body: "Questions and ideas in GitHub Discussions, read by the engineers who build ShellHub.",
+    title: m.help_community_title({}, { locale }),
+    body: m.help_community_body({}, { locale }),
     href: `${githubUrl}/discussions`,
-    action: "GitHub Discussions",
+    action: m.help_community_action({}, { locale }),
   },
   {
     icon: IconPulse,
-    title: "ShellHub Cloud status",
-    body: "Whether the service is up right now, and the history of past incidents.",
+    title: m.help_status_title({}, { locale }),
+    body: m.help_status_body({}, { locale }),
     href: statusPage.url,
-    action: "See the status",
+    action: m.help_status_action({}, { locale }),
   },
   {
     icon: IconShieldCheck,
-    title: "Report a vulnerability",
-    body: "Privately, through a GitHub security advisory, never in a public issue.",
+    title: m.help_security_title({}, { locale }),
+    body: m.help_security_body({}, { locale }),
     href: `${githubUrl}/security/advisories/new`,
-    action: "Open an advisory",
+    action: m.help_security_action({}, { locale }),
   },
 ];
 
 function LinkMark({ external }: { external: boolean }) {
+  const locale = useLocale();
   return external ? (
     <>
       <ArrowTopRightOnSquareIcon
         aria-hidden="true"
         className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
       />
-      <span className="sr-only">(opens in a new tab)</span>
+      <span className="sr-only">{m.link_opens_new_tab({}, { locale })}</span>
     </>
   ) : (
     <ChevronRightIcon
@@ -124,6 +128,7 @@ function ChannelCard({ channel }: { channel: Channel }) {
  * vulnerability report and the sales form on /demo. Anything else goes to an email address.
  */
 export default function Help() {
+  const locale = useLocale();
   const sales = talkToSales("help");
 
   return (
@@ -131,10 +136,10 @@ export default function Help() {
       <section className="relative overflow-clip pt-28 sm:pt-32">
         <PageGlow />
         <div className="relative mx-auto max-w-6xl px-4 pb-24 sm:px-8">
-          <PageTitle>How can we help?</PageTitle>
+          <PageTitle>{m.help_title({}, { locale })}</PageTitle>
 
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {CHANNELS.map((c) => (
+            {channels(locale).map((c) => (
               <ChannelCard key={c.title} channel={c} />
             ))}
             <a
@@ -143,27 +148,28 @@ export default function Help() {
             >
               <div className="flex-1">
                 <p className="text-sm font-medium text-primary">
-                  Thinking about ShellHub for your company?
+                  {m.help_sales_eyebrow({}, { locale })}
                 </p>
                 <h2 className="mt-2 text-3xl font-semibold tracking-tight">
-                  Let's talk about your fleet
+                  {m.help_sales_title({}, { locale })}
                 </h2>
                 <p className="mt-3 max-w-xl text-text-secondary">
-                  Plans for a larger fleet, a dedicated server run by us or
-                  ShellHub on your own infrastructure.
+                  {m.help_sales_body({}, { locale })}
                 </p>
               </div>
               <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg bg-primary px-5 py-3 font-medium text-white sm:self-center">
-                {sales.label}
+                {m.action_talk_to_sales({}, { locale })}
                 <LinkMark external={false} />
               </span>
             </a>
           </div>
 
           <div className="mt-16">
-            <h2 className="text-2xl font-semibold">Still need help?</h2>
+            <h2 className="text-2xl font-semibold">
+              {m.help_more_title({}, { locale })}
+            </h2>
             <p className="mt-2 text-text-secondary">
-              Press, partnerships, privacy or anything else: write to{" "}
+              {m.help_more_body({}, { locale })}{" "}
               <TextLink href={`mailto:${CONTACT_EMAIL}`}>
                 {CONTACT_EMAIL}
               </TextLink>

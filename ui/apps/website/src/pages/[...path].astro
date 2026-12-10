@@ -13,8 +13,8 @@ export function getStaticPaths() {
 const { route } = Astro.props;
 ---
 
-<Base title={route.title} description={route.description}>
-  <App client:load path={route.path} />
+<Base title={route.title("en")} description={route.description("en")}>
+  <App client:load path={route.path} locale="en" />
 </Base>
 
 <script>

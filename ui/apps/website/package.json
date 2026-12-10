@@ -4,11 +4,12 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "astro dev",
-    "build": "node ../../node_modules/@typescript/native/bin/tsc -b && astro build",
+    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy baseLocale --silent",
+    "dev": "npm run i18n && (npm run i18n -- --watch & astro dev)",
+    "build": "npm run i18n && node ../../node_modules/@typescript/native/bin/tsc -b && astro build",
     "preview": "astro preview",
-    "lint": "eslint src",
-    "test": "vitest run",
+    "lint": "npm run i18n && eslint src",
+    "test": "npm run i18n && vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@iconify/json": "^2.2.557",
+    "@inlang/paraglide-js": "^3.5.1",
     "@svgr/core": "^8.1.0",
     "@svgr/plugin-jsx": "^8.1.0",
     "unplugin-icons": "^24.0.0"
