@@ -12,12 +12,10 @@ import {
   submitSalesLead,
   type SalesLead,
 } from "@/lib/salesLead";
-import { watchDemo } from "@/links";
 import { DeviceSlider } from "@/components/DeviceSlider";
 import { useHydrated } from "@/lib/hydration";
 import { reportLead, track } from "@/lib/analytics";
 import { TextLink } from "@/components/TextLink";
-import { chapters } from "./watch/chapters";
 
 type Status = "idle" | "sending" | "sent" | "failed";
 
@@ -301,9 +299,8 @@ function leadFrom(
  * once every required field is filled in, they have agreed to be written to and they have picked at
  * least one platform. Send stays disabled until the page has hydrated, so the browser never submits
  * the form on its own. Once sent, the form gives way to a confirmation; when it cannot be sent, the
- * form stays filled in and offers the sales address instead. Above the Send button, a link offers
- * the recorded demo to a visitor not ready for a call. onSent runs once submitSalesLead resolves,
- * which under the dev server happens without anything sent.
+ * form stays filled in and offers the sales address instead. onSent runs once submitSalesLead
+ * resolves, which under the dev server happens without anything sent.
  */
 export function DemoForm({
   origin,
@@ -460,11 +457,6 @@ export function DemoForm({
           <TextLink href="/legal/privacy-policy">Privacy Policy</TextLink>{" "}
           explains. Rather write?{" "}
           <TextLink href={`mailto:${SALES_EMAIL}`}>{SALES_EMAIL}</TextLink>
-        </p>
-        <p className="text-xs leading-relaxed text-text-muted">
-          Not ready for a call?{" "}
-          <TextLink href={watchDemo("demo")}>Watch the recorded demo</TextLink>,{" "}
-          {chapters.length} short videos.
         </p>
         {status === "failed" && (
           <p role="alert" className="text-sm text-accent-red">

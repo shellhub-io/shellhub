@@ -136,8 +136,18 @@ describe("Demo", () => {
     render(<Demo />);
 
     expect(
-      screen.getByRole("link", { name: "Watch the recorded demo" }),
+      screen.getByRole("link", {
+        name: "Not ready for a call? Watch the demo",
+      }),
     ).toHaveAttribute("href", "/demo/watch?from=demo");
+  });
+
+  it("sends a visitor looking for support to the help page", () => {
+    render(<Demo />);
+
+    expect(
+      screen.getByRole("link", { name: "See how to reach support" }),
+    ).toHaveAttribute("href", "/help");
   });
 
   it("stops offering the recorded demo on leaving once the request is sent", async () => {

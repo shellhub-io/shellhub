@@ -1,17 +1,15 @@
-import { useEffect, useState } from "react";
-import IconFilmReel from "~icons/ph/film-reel-duotone";
-import IconHardDrives from "~icons/ph/hard-drives-duotone";
-import IconPlugsConnected from "~icons/ph/plugs-connected-duotone";
-import IconShieldCheck from "~icons/ph/shield-check-duotone";
+import { useEffect, useId, useState } from "react";
+import { PlayIcon } from "@heroicons/react/24/solid";
 import { SiteLayout } from "@/components";
 import { PageGlow } from "@/components/Glow";
 import { PageTitle } from "@/components/PageTitle";
-import { IconTile } from "@/components/IconTile";
-import { demoOrigin } from "@/links";
+import { TextLink } from "@/components/TextLink";
+import { demoOrigin, watchDemo } from "@/links";
 import { useLocationSearch } from "@/lib/hydration";
 import type { Intent } from "@/lib/salesLead";
 import { DemoForm } from "./DemoForm";
 import { ExitOffer } from "./ExitOffer";
+import { chapters, parts, totalMinutes } from "./watch/chapters";
 
 const COPY: Record<Intent, { title: string; lead: string }> = {
   demo: {
@@ -24,36 +22,53 @@ const COPY: Record<Intent, { title: string; lead: string }> = {
   },
 };
 
-const TOPICS = [
-  {
-    icon: IconPlugsConnected,
-    title: "Reaching your devices",
-    body: "The agent dials out, so devices behind NAT, 4G or a customer's firewall are reached without a public IP.",
-  },
-  {
-    icon: IconShieldCheck,
-    title: "Who gets in",
-    body: "Access by identity and policy, with a new key let in only after its owner adds it to their identities.",
-  },
-  {
-    icon: IconFilmReel,
-    title: "What stays on record",
-    body: "Sessions recorded on the server, so you can replay who did what on which device.",
-  },
-  {
-    icon: IconHardDrives,
-    title: "Where it runs and what it costs",
-    body: "ShellHub Cloud, a dedicated server we run or your own infrastructure, priced for your fleet.",
-  },
-];
+function RecordedDemo() {
+  const titleId = useId();
+  const summaryId = useId();
+  return (
+    <a
+      href={watchDemo("demo")}
+      aria-labelledby={titleId}
+      aria-describedby={summaryId}
+      className="group mt-10 block max-w-md overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+    >
+      <span className="relative block aspect-video">
+        <img
+          src="/demo-poster.webp"
+          alt=""
+          width={960}
+          height={540}
+          className="h-full w-full object-cover opacity-70 transition-opacity group-hover:opacity-90"
+        />
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg transition-transform group-hover:scale-105">
+            <PlayIcon aria-hidden="true" className="ml-0.5 h-6 w-6" />
+          </span>
+        </span>
+      </span>
+      <span className="block p-5">
+        <span
+          id={titleId}
+          className="block font-semibold text-text-primary group-hover:text-primary"
+        >
+          Not ready for a call? Watch the demo
+        </span>
+        <span id={summaryId} className="mt-1 block text-sm text-text-secondary">
+          {chapters.length} short videos, {totalMinutes} minutes:{" "}
+          {parts.map((p) => p.title.toLowerCase()).join(", ")}.
+        </span>
+      </span>
+    </a>
+  );
+}
 
 /**
- * Demo renders the page that reaches the team, at /demo: what a call goes through, next to the
- * form. ?intent=sales titles it for sales, the browser tab included; any other intent, or none,
- * asks for a demo. ?from names the page that linked here, cut to 64 characters, and an empty or
- * missing from goes out as "direct". Both go out with the request. A visitor who would rather watch
- * than talk finds the recorded demo through a link in the form, or through the offer the page makes
- * as the pointer leaves it.
+ * Demo renders the page that reaches the team, at /demo: the form, and beside it the recorded
+ * demo for a visitor who would rather watch than talk, with the way to /help under it. ?intent=sales
+ * titles it for sales, the browser tab included; any other intent, or none, asks for a demo. ?from
+ * names the page that linked here, cut to 64 characters, and an empty or missing from goes out as
+ * "direct". Both go out with the request. The page also offers the recorded demo as the pointer
+ * leaves it, until the request is sent.
  */
 export default function Demo() {
   const search = useLocationSearch();
@@ -74,24 +89,15 @@ export default function Demo() {
             <p className="mt-5 max-w-md text-pretty text-[18px] leading-relaxed text-text-secondary">
               {copy.lead}
             </p>
-            <h2 className="mt-12 text-sm font-semibold text-text-primary">
-              What we will go through
-            </h2>
-            <ul className="mt-5 space-y-6">
-              {TOPICS.map((t) => (
-                <li key={t.title} className="flex gap-4">
-                  <IconTile icon={t.icon} />
-                  <div>
-                    <h3 className="text-[15px] font-semibold">{t.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-text-secondary">
-                      {t.body}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <RecordedDemo />
+            <p className="mt-6 text-sm text-text-muted">
+              Looking for help with your account?{" "}
+              <TextLink href="/help">See how to reach support</TextLink>.
+            </p>
           </div>
-          <DemoForm origin={{ page, intent }} onSent={() => setSent(true)} />
+          <div className="lg:self-start">
+            <DemoForm origin={{ page, intent }} onSent={() => setSent(true)} />
+          </div>
         </div>
       </section>
       <ExitOffer disabled={sent} />
