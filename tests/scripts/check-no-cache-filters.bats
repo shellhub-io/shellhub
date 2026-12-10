@@ -260,3 +260,86 @@ YAML
     check
     assert_passes
 }
+
+@test "a passing check prints how many workflows and stages it checked" {
+    app_step 'builder, production'
+    printf 'jobs:\n  lint:\n    steps:\n      - run: true\n' > "$REPO/.github/workflows/lint.yml"
+    check
+    assert_passes
+    [[ "$output" == *"2 workflows, 2 stages checked"* ]] || { echo "missing the count in: $output" >&2; return 1; }
+}
+
+@test "workflows without no-cache-filters check zero stages and fail" {
+    check
+    assert_fails_with "1 workflows, 0 stages checked"
+}
+
+@test "a repository without workflows checks zero stages and fails" {
+    rm "$REPO/.github/workflows/build.yml"
+    check
+    assert_fails_with "0 workflows, 0 stages checked"
+}
+
+@test "an empty no-cache-filters fails as a blank stage name" {
+    app_step "''"
+    check
+    assert_fails_with "a blank stage name in app/Dockerfile"
+}
+
+@test "a blank entry in a comma list fails" {
+    app_step 'builder,,production'
+    check
+    assert_fails_with "a blank stage name in app/Dockerfile"
+}
+
+@test "a trailing comma in a comma list fails" {
+    app_step 'production,'
+    check
+    assert_fails_with "a blank stage name in app/Dockerfile"
+}
+
+@test "a blank line inside a multi-line list fails" {
+    step <<'YAML'
+      - uses: docker/build-push-action@v6
+        with:
+          file: app/Dockerfile
+          no-cache-filters: |
+            builder
+
+            production
+YAML
+    check
+    assert_fails_with "a blank stage name in app/Dockerfile"
+}
+
+@test "an empty no-cache-filters under a checkout path does not take the path as a stage" {
+    checkout_path_job production production/app/Dockerfile "''"
+    check
+    assert_fails_with "a blank stage name in app/Dockerfile"
+}
+
+@test "a no-cache-filters key without a value fails next to a valid one" {
+    app_step production
+    step <<'YAML'
+      - uses: docker/build-push-action@v6
+        with:
+          file: app/Dockerfile
+          no-cache-filters:
+YAML
+    check
+    assert_fails_with "a blank stage name in app/Dockerfile"
+}
+
+@test "a kept trailing blank line in a multi-line list fails" {
+    step <<'YAML'
+      - uses: docker/build-push-action@v6
+        with:
+          file: app/Dockerfile
+          no-cache-filters: |+
+            builder
+            production
+
+YAML
+    check
+    assert_fails_with "a blank stage name in app/Dockerfile"
+}
