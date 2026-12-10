@@ -61,6 +61,8 @@ const sharedPrefixes = ["nav_", "footer_", "link_", "action_", "cta_", "faq_"];
 const pagePrefixes: Record<string, string> = {
   "/": "landing_",
   "/help": "help_",
+  "/getting-started": "getting_started_",
+  "/enterprise": "enterprise_",
   "/pricing": "pricing_",
   "/product": "product_",
   "/use-cases": "use_cases_",
