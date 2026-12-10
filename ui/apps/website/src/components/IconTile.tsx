@@ -2,9 +2,9 @@ import type { ComponentType, SVGProps } from "react";
 import { cn } from "@shellhub/design-system/cn";
 
 /**
- * An icon in its tinted square, opening a feature card or a topic on /demo. big is the size for
- * the one large card of a grid. The icon is decorative, since the title beside it names what it
- * stands for.
+ * An icon in its tinted square, opening a feature card or a card on /help. big is the larger
+ * tile, for a card that leads with its icon. The icon is decorative, since the card's title names
+ * what it stands for.
  */
 export function IconTile({
   icon: Icon,
