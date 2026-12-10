@@ -8,6 +8,7 @@ import Demo from "./views/demo";
 import Watch from "./views/demo/watch";
 import { chapters } from "./views/demo/watch/chapters";
 import SolutionsOverview from "./views/solutions/Overview";
+import About from "./views/about";
 
 /**
  * Every page of the marketing site, as data: the build writes one HTML file per path, with the
@@ -74,5 +75,12 @@ export const routes: {
     title: "Watch the demo | ShellHub",
     description: `ShellHub in ${chapters.length} short videos: reaching devices behind NAT, SSH identities and access policies, session recording, and running a team and a fleet.`,
     element: <Watch />,
+  },
+  {
+    path: "/about",
+    title: "About | ShellHub",
+    description:
+      "ShellHub is made by O.S. Systems, an embedded Linux company in Pelotas, Brazil, since 2002. Open source under the Apache License 2.0 since 2020.",
+    element: <About />,
   },
 ];

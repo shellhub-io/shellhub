@@ -14,6 +14,7 @@ const pageHeadings = [
   ["/use-cases", "Connect to devices behind networks you do not control."],
   ["/demo", "Request a demo"],
   ["/demo/watch", "ShellHub in 10 short videos"],
+  ["/about", "Built by embedded Linux engineers."],
 ];
 
 describe("routes", () => {
