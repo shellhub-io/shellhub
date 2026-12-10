@@ -15,6 +15,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/jwttoken"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	routesmiddleware "github.com/shellhub-io/shellhub/server/api/routes/middleware"
+	"github.com/shellhub-io/shellhub/server/api/routes/routetable/routetabletest"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	serviceMocks "github.com/shellhub-io/shellhub/server/api/services/mocks"
 	sshhttp "github.com/shellhub-io/shellhub/server/ssh/http"
@@ -54,7 +55,7 @@ func TestAllowlistsMatchRegisteredRoutes(t *testing.T) {
 
 	sshhttp.Register(router, authn, dialer.NewDialer(dialer.NewManager(clock.New()), nil, nil), service, session.NewRegistry(), &sshhttp.Config{})
 
-	assert.Empty(t, authn.UnregisteredRoutes(router.Router().Routes()))
+	assert.Empty(t, authn.UnregisteredRoutes(routetabletest.Mounted(t, router)))
 }
 
 func TestRouterRefusesDeviceTokenOnManagementRoutes(t *testing.T) {

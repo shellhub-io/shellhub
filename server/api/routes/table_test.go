@@ -20,6 +20,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/api/pkg/gateway/gatewaytest"
 	routesmiddleware "github.com/shellhub-io/shellhub/server/api/routes/middleware"
 	"github.com/shellhub-io/shellhub/server/api/routes/routetable"
+	"github.com/shellhub-io/shellhub/server/api/routes/routetable/routetabletest"
 	serviceMocks "github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -45,7 +46,10 @@ func tableFor(t *testing.T, edition envs.Edition) []routetable.Route {
 	handler := NewHandler(serviceMocks.NewMockService(t))
 	handler.edition = edition
 
-	return handler.publicRoutes()
+	table := handler.publicRoutes()
+	require.NotEmpty(t, table, "the %s table has no route", edition)
+
+	return table
 }
 
 func address(method, path string) string {
@@ -127,7 +131,7 @@ func TestEveryRouteTheRouterMountsIsInATableOrDeclared(t *testing.T) {
 		service := serviceMocks.NewMockService(t)
 		router := newTestRouter(t, service, WithAuthentication(routesmiddleware.NewAuthenticator(service)), WithEdition(edition))
 
-		mounted := router.Router().Routes()
+		mounted := routetabletest.Mounted(t, router)
 		assert.Empty(t, routetable.Undeclared(mounted, Declared()), edition)
 
 		for declared := range Declared() {
