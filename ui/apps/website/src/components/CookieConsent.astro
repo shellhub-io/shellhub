@@ -1,6 +1,6 @@
 ---
 import { Button } from "@shellhub/design-system/primitives";
-import { cookieSettingsHash } from "../links";
+import { consentStorageKey, cookieSettingsHash } from "../links";
 
 interface Props {
   gtmId?: string;
@@ -47,9 +47,9 @@ const copy = lang.startsWith("pt") ? COPY.pt : COPY.en;
   </div>
 </div>
 
-<script is:inline define:vars={{ gtmId, chatwoot, cookieSettingsHash }}>
+<script is:inline define:vars={{ gtmId, chatwoot, cookieSettingsHash, consentStorageKey }}>
   (function () {
-    var KEY = "cookie-consent";
+    var KEY = consentStorageKey;
     var banner = document.getElementById("cookie-consent");
     var loaded = false;
 

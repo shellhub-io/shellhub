@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { consentStorageKey } from "@/links";
 import { ExitOffer } from "../ExitOffer";
 
 function leaveThroughTop() {
@@ -9,10 +10,21 @@ function leaveThroughTop() {
 
 afterEach(() => {
   window.localStorage.clear();
+  delete window.dataLayer;
   vi.restoreAllMocks();
 });
 
 describe("ExitOffer", () => {
+  it("reports the offer opening to a visitor who accepted cookies", () => {
+    window.localStorage.setItem(consentStorageKey, "granted");
+    window.dataLayer = [];
+    render(<ExitOffer />);
+
+    leaveThroughTop();
+
+    expect(window.dataLayer).toEqual([{ event: "exit_offer_shown" }]);
+  });
+
   it("offers the recorded demo when the pointer leaves through the top", () => {
     render(<ExitOffer />);
     expect(screen.queryByRole("dialog")).toBeNull();

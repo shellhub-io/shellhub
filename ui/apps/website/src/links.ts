@@ -120,3 +120,9 @@ export const isExternal = (href: string): boolean => !href.startsWith("/");
  * instead of navigating, and a page loaded with it shows the banner.
  */
 export const cookieSettingsHash = "#cookie-settings";
+
+/**
+ * The localStorage key that holds the visitor's cookie choice, "granted" or "denied"; with no
+ * entry the visitor has not answered.
+ */
+export const consentStorageKey = "cookie-consent";

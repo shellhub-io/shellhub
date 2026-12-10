@@ -6,6 +6,7 @@ import { PageGlow } from "@/components/Glow";
 import { PageTitle } from "@/components/PageTitle";
 import { DIRECT_VISIT, demoOrigin, startOnCloud, talkToSales } from "@/links";
 import { useHydrated, useLocationSearch } from "@/lib/hydration";
+import { track } from "@/lib/analytics";
 import { chapters, parts, totalMinutes, type Chapter } from "./chapters";
 
 function duration(seconds: number): string {
@@ -53,8 +54,13 @@ export default function Watch() {
   const chapter = chapters[current];
   const next = chapters[current + 1];
   const play = (index: number) => {
+    if (picked && index === current) return;
     setCurrent(index);
     setPicked(true);
+    track({
+      event: "demo_chapter_play",
+      params: { chapter: chapters[index].title, index },
+    });
   };
 
   return (

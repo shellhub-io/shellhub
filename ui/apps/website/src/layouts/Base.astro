@@ -55,5 +55,9 @@ const published =
       chatwoot={published ? { url: CHATWOOT_URL, token: CHATWOOT_TOKEN } : undefined}
       lang={lang}
     />
+    <script>
+      import { trackLinkClicks } from "../lib/analytics";
+      trackLinkClicks();
+    </script>
   </body>
 </html>
