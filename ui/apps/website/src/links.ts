@@ -26,6 +26,16 @@ export const websiteUrl = import.meta.env.DEV
  * The public repository, linked by GithubStarsButton with its star count.
  */
 export const githubUrl = "https://github.com/shellhub-io/shellhub";
+
+/**
+ * The public status page, and the endpoint of its overview that reports the overall state. The
+ * page is a OneUptime instance; its id is what the page's own domain lookup returns.
+ */
+export const statusPage = {
+  url: "https://status.shellhub.io",
+  overview:
+    "https://status.shellhub.io/status-page-api/overview/2b50bfe8-dfa8-4b99-a59c-029cdbf9751f",
+};
 /**
  * Where every sign-in call to action points.
  */

@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { docsUrl, websiteUrl } from "@/links";
 import { Footer } from "@shellhub/design-system/components";
 import { footerColumns, footerTagline } from "@/components/navData";
+import { StatusBadge } from "@/components/StatusBadge";
 
 /**
  * Page shell for every marketing route — full-height background, base type, and overflow-x
@@ -33,6 +34,7 @@ export function SiteLayout({
         docsUrl={docsUrl}
         columns={footerColumns}
         tagline={footerTagline}
+        status={<StatusBadge />}
       />
     </div>
   );
