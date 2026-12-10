@@ -8,55 +8,58 @@ import IconIdentificationBadge from "~icons/ph/identification-badge-duotone";
 import IconLink from "~icons/ph/link-duotone";
 import IconShieldCheck from "~icons/ph/shield-check-duotone";
 import IconTerminalWindow from "~icons/ph/terminal-window-duotone";
+import { C } from "@shellhub/design-system/constants";
 import { Section, InfoCard } from "@/components";
 import { SectionIntro } from "@/components/SectionIntro";
-import { C } from "@shellhub/design-system/constants";
+import { NavAnchor } from "@/components/NavAnchor";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 const FEATURES = [
   {
     icon: IconTerminalWindow,
-    title: "Native SSH",
-    desc: "Use the SSH client you already have. No plugin, no wrapper, no proprietary protocol.",
+    title: m.landing_feature_ssh_title,
+    desc: m.landing_feature_ssh_desc,
   },
   {
     icon: IconBrowser,
-    title: "Web terminal",
-    desc: "Open a shell on any device from the browser, with nothing installed on your machine.",
+    title: m.landing_feature_web_title,
+    desc: m.landing_feature_web_desc,
   },
   {
     icon: IconShieldCheck,
-    title: "Access policies",
-    desc: "Default deny. Grant members, roles or API keys a set of devices, down to the unix login.",
+    title: m.landing_feature_policies_title,
+    desc: m.landing_feature_policies_desc,
   },
   {
     icon: IconFingerprint,
-    title: "SSH identities",
-    desc: "Every key belongs to a person or an API key. A new key gets in only after its owner adds it to their identities.",
+    title: m.landing_feature_identities_title,
+    desc: m.landing_feature_identities_desc,
   },
   {
     icon: IconFilmReel,
-    title: "Session recording",
-    desc: "Replay what happened in a session. Cloud and Enterprise record every interactive session on the server.",
+    title: m.landing_feature_recording_title,
+    desc: m.landing_feature_recording_desc,
   },
   {
     icon: IconFileArrowUp,
-    title: "SCP and SFTP",
-    desc: "Move files to and from remote devices with the tools you already script against.",
+    title: m.landing_feature_scp_title,
+    desc: m.landing_feature_scp_desc,
   },
   {
     icon: IconCube,
-    title: "Container access",
-    desc: "SSH straight into containers running on remote hosts. No docker exec on the host.",
+    title: m.landing_feature_container_title,
+    desc: m.landing_feature_container_desc,
   },
   {
     icon: IconLink,
-    title: "Web endpoints",
-    desc: "Reach an HTTP service on a device at a URL, without opening a port. Cloud and Enterprise.",
+    title: m.landing_feature_endpoints_title,
+    desc: m.landing_feature_endpoints_desc,
   },
   {
     icon: IconIdentificationBadge,
-    title: "MFA and single sign-on",
-    desc: "TOTP for console logins on Cloud and Enterprise, SAML single sign-on on Enterprise.",
+    title: m.landing_feature_mfa_title,
+    desc: m.landing_feature_mfa_desc,
   },
 ];
 
@@ -65,37 +68,38 @@ const FEATURES = [
  * which editions have it, so the page never promises Community something it lacks.
  */
 export function FeatureGrid() {
+  const locale = useLocale();
   return (
     <Section>
       <SectionIntro
-        eyebrow="Features"
-        title="Everything you need to manage remote devices."
+        eyebrow={m.landing_features_eyebrow({}, { locale })}
+        title={m.landing_features_title({}, { locale })}
       />
 
       <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {FEATURES.map((f, i) => (
           <InfoCard
-            key={f.title}
+            key={f.title({}, { locale: "en" })}
             icon={f.icon}
             color={C.primary}
-            title={f.title}
-            description={f.desc}
+            title={f.title({}, { locale })}
+            description={f.desc({}, { locale })}
             delay={(i % 3) * 0.06}
           />
         ))}
       </div>
 
-      <a
+      <NavAnchor
         href="/product"
         className="group mt-8 inline-flex items-center gap-1.5 text-sm text-primary"
       >
-        See all features
+        {m.landing_features_link({}, { locale })}
         <ArrowRightIcon
           className="size-3.5 transition-transform group-hover:translate-x-0.5"
           strokeWidth={2}
           aria-hidden="true"
         />
-      </a>
+      </NavAnchor>
     </Section>
   );
 }

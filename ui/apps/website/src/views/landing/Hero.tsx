@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { GlowOrbs } from "@shellhub/design-system/components";
 import { TextLink } from "@/components/TextLink";
 import { selfHostCommunity } from "@/links";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 import { Globe, type GlobeLogin } from "./globe/Globe";
 import { LandingActions } from "./LandingActions";
 import { LoginFeed } from "./LoginFeed";
@@ -29,12 +31,12 @@ const EARLIER_LOGINS: readonly (GlobeLogin & { id: number })[] = [
 ];
 
 const SEGMENTS = [
-  "Industrial IoT",
-  "Energy and utilities",
-  "Retail and kiosks",
-  "Robotics",
-  "Telecom edge",
-  "Embedded OEMs",
+  m.landing_segment_iiot,
+  m.landing_segment_energy,
+  m.landing_segment_retail,
+  m.landing_segment_robotics,
+  m.landing_segment_telecom,
+  m.landing_segment_oem,
 ];
 
 /**
@@ -44,6 +46,7 @@ const SEGMENTS = [
  * edition after Cloud, and the kinds of fleet the product is built for underneath.
  */
 export function Hero() {
+  const locale = useLocale();
   const headline = useRef<HTMLHeadingElement>(null);
   const hub = useRef<HTMLDivElement>(null);
   const [feed, setFeed] = useState({ logins: EARLIER_LOGINS, skip: 1 });
@@ -69,8 +72,10 @@ export function Hero() {
           className="mb-7 mt-4 max-w-[18ch] text-balance text-[clamp(2.2rem,3.6vw,4rem)] font-bold leading-[1.04] tracking-[-0.035em] [text-shadow:0_1px_8px_rgba(0,0,0,.5)] animate-fade-in"
           style={{ animationDelay: "100ms" }}
         >
-          <span className="text-primary">One gateway</span> between your team
-          and every device in the field
+          <span className="text-primary">
+            {m.landing_headline_accent({}, { locale })}
+          </span>{" "}
+          {m.landing_headline_rest({}, { locale })}
         </h1>
 
         <LoginFeed logins={feed.logins} skip={feed.skip} className="mb-5" />
@@ -79,8 +84,7 @@ export function Hero() {
           className="mb-6 max-w-[34rem] text-pretty text-base leading-relaxed [text-shadow:0_1px_12px_rgba(0,0,0,.6)] animate-fade-in sm:text-lg"
           style={{ animationDelay: "200ms" }}
         >
-          Remote access to your device fleet, behind customer networks, 4G and
-          NAT.
+          {m.landing_lead({}, { locale })}
         </p>
 
         <LandingActions
@@ -92,11 +96,11 @@ export function Hero() {
           className="mt-5 text-sm text-text-secondary [text-shadow:0_1px_12px_rgba(0,0,0,.8)] animate-fade-in"
           style={{ animationDelay: "400ms" }}
         >
-          Free to start on Cloud, with three devices. Or run the{" "}
+          {m.landing_free_before({}, { locale })}{" "}
           <TextLink href={selfHostCommunity.href}>
-            open-source Community edition
+            {m.landing_free_link({}, { locale })}
           </TextLink>{" "}
-          yourself.
+          {m.landing_free_after({}, { locale })}
         </p>
       </div>
 
@@ -105,11 +109,13 @@ export function Hero() {
           data-markdown-skip
           className="basis-full text-center font-mono text-2xs font-semibold uppercase tracking-label text-primary sm:basis-auto"
         >
-          Built for
+          {m.landing_built_for({}, { locale })}
         </span>
         <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-9">
-          {SEGMENTS.map((s) => (
-            <span key={s}>{s}</span>
+          {SEGMENTS.map((segment) => (
+            <span key={segment({}, { locale: "en" })}>
+              {segment({}, { locale })}
+            </span>
           ))}
         </div>
       </div>

@@ -46,7 +46,7 @@ export default function Product() {
 
       <Closing
         {...product.closing}
-        cta={{ primary: startOnCloud, secondary: requestDemo("product") }}
+        cta={{ primary: startOnCloud(), secondary: requestDemo("product") }}
       />
     </SiteLayout>
   );

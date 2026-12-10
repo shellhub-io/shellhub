@@ -25,7 +25,7 @@ function Buttons({
     <div
       className={cn("mt-8 flex flex-wrap gap-3", centered && "justify-center")}
     >
-      <ActionButton action={cta?.primary ?? startOnCloud} />
+      <ActionButton action={cta?.primary ?? startOnCloud()} />
       <ActionButton
         variant="outline"
         className="border-white/15 text-text-primary"

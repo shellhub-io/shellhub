@@ -200,7 +200,7 @@ export default function SolutionsOverview() {
             yourself.
           </>
         }
-        cta={{ primary: startOnCloud, secondary: requestDemo("use-cases") }}
+        cta={{ primary: startOnCloud(), secondary: requestDemo("use-cases") }}
       />
       <FAQ items={useCasesFaq} bordered />
     </SiteLayout>

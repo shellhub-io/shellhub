@@ -113,10 +113,10 @@ export default function Watch() {
                       </button>
                     ) : (
                       <a
-                        href={startOnCloud.href}
+                        href={startOnCloud().href}
                         className="text-[15px] font-medium text-primary hover:underline"
                       >
-                        {startOnCloud.label}
+                        {startOnCloud().label}
                       </a>
                     )}
                   </div>

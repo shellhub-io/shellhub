@@ -1,4 +1,6 @@
 import type { Intent } from "@/lib/salesLead";
+import { baseLocale, type Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages";
 import { SITE } from "@/lib/site";
 
 const devDomain = import.meta.env.PUBLIC_SHELLHUB_DOMAIN || "localhost";
@@ -45,9 +47,12 @@ export const loginUrl = `${consoleUrl}/login`;
  */
 export const signupUrl = `${consoleUrl}/sign-up`;
 /**
- * The site's main call to action: sign up on Cloud.
+ * The site's main call to action in locale: sign up on Cloud.
  */
-export const startOnCloud = { label: "Start free on Cloud", href: signupUrl };
+export const startOnCloud = (locale: Locale = baseLocale) => ({
+  label: m.action_start_free({}, { locale }),
+  href: signupUrl,
+});
 /**
  * The way into the free Community edition: the docs' quickstart for running the server on your
  * own machine.
@@ -94,19 +99,25 @@ export interface ContactAction {
   to: string;
 }
 /**
- * The "Request a demo" action, for a page where the visitor is still looking. from names that
- * page, so the request says where it came from.
+ * The "Request a demo" action in locale, for a page where the visitor is still looking. from
+ * names that page, so the request says where it came from.
  */
-export const requestDemo = (from: string): ContactAction => ({
-  label: "Request a demo",
+export const requestDemo = (
+  from: string,
+  locale: Locale = baseLocale,
+): ContactAction => ({
+  label: m.action_request_demo({}, { locale }),
   to: demoHref(from, "demo"),
 });
 /**
- * The "Talk to sales" action, for a page where the visitor is ready to buy: the same form, asked
- * for sales. from names that page, so the request says where it came from.
+ * The "Talk to sales" action in locale, for a page where the visitor is ready to buy: the same
+ * form, asked for sales. from names that page, so the request says where it came from.
  */
-export const talkToSales = (from: string): ContactAction => ({
-  label: "Talk to sales",
+export const talkToSales = (
+  from: string,
+  locale: Locale = baseLocale,
+): ContactAction => ({
+  label: m.action_talk_to_sales({}, { locale }),
   to: demoHref(from, "sales"),
 });
 /**

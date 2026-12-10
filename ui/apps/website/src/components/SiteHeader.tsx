@@ -19,10 +19,6 @@ function HeaderActions({ fullWidth = false }) {
     href: loginUrl,
     external: true,
   };
-  const startAction = {
-    ...startOnCloud,
-    label: m.nav_start_free({}, { locale }),
-  };
   return (
     <>
       <ActionButton
@@ -32,7 +28,7 @@ function HeaderActions({ fullWidth = false }) {
         fullWidth={fullWidth}
       />
       <ActionButton
-        action={startAction}
+        action={startOnCloud(locale)}
         size="md"
         glow={false}
         fullWidth={fullWidth}

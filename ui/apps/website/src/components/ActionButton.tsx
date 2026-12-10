@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Button, type ButtonSize } from "@shellhub/design-system/primitives";
 import { ArrowRight } from "@/components";
+import { useLocale } from "@/components/Locale";
+import { localeHref } from "@/lib/locale";
 
 /**
  * A call to action, discriminated on where it goes: to is a path on this site, href is a full
@@ -30,7 +32,8 @@ export interface ActionButtonProps {
 
 /**
  * Renders a CTAAction as a button inside a plain anchor. An external href is opened in a new tab
- * with rel=noreferrer.
+ * with rel=noreferrer. A to is written for the English site and links to the page in the
+ * language being rendered where one exists.
  */
 export function ActionButton({
   action,
@@ -42,6 +45,7 @@ export function ActionButton({
   fullWidth = false,
   className,
 }: ActionButtonProps) {
+  const locale = useLocale();
   const isPrimary = variant === "primary";
   const resolvedGlow = glow ?? (isPrimary ? true : undefined);
   const resolvedIconRight =
@@ -63,7 +67,7 @@ export function ActionButton({
   };
 
   if (action.to) {
-    return <Button as="a" href={action.to} {...shared} />;
+    return <Button as="a" href={localeHref(action.to, locale)} {...shared} />;
   }
 
   return (

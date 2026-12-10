@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { cn } from "@shellhub/design-system/cn";
 import { ActionButton } from "@/components";
+import { useLocale } from "@/components/Locale";
 import { requestDemo, startOnCloud, type ContactAction } from "@/links";
 
 /**
@@ -10,7 +11,7 @@ import { requestDemo, startOnCloud, type ContactAction } from "@/links";
  * row, for a caller's spacing or entrance animation.
  */
 export function LandingActions({
-  contact = requestDemo("home"),
+  contact,
   className,
   style,
 }: {
@@ -18,16 +19,17 @@ export function LandingActions({
   className?: string;
   style?: CSSProperties;
 }) {
+  const locale = useLocale();
   return (
     <div
       className={cn("flex flex-wrap justify-center gap-3", className)}
       style={style}
     >
-      <ActionButton action={startOnCloud} />
+      <ActionButton action={startOnCloud(locale)} />
       <ActionButton
         variant="outline"
         className="border-white/15 text-text-primary"
-        action={contact}
+        action={contact ?? requestDemo("home", locale)}
       />
     </div>
   );

@@ -1,19 +1,16 @@
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { PageSection } from "@/components/PageBlocks";
+import { NavAnchor } from "@/components/NavAnchor";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 const OPS = [
+  { title: m.landing_fleet_keys_title, body: m.landing_fleet_keys_body },
+  { title: m.landing_fleet_tags_title, body: m.landing_fleet_tags_body },
   {
-    title: "Provisioning keys",
-    body: "A reusable credential you put in the image or the provisioning script. Devices enroll on first boot, are accepted, held for review, checked against an allowlist or decided by your webhook, and arrive with their tags applied.",
-  },
-  {
-    title: "Tags as the unit of governance",
-    body: "Group by site, hardware, firmware or customer. Policies grant access by tag, so a device enrolled with a tag is covered the moment it appears.",
-  },
-  {
-    title: "Automation on its own identity",
-    body: "An API key is a principal like a person: it holds SSH identities, policies grant it devices, and every session it opens names it. Ansible against the fleet, CI into a test rig.",
+    title: m.landing_fleet_automation_title,
+    body: m.landing_fleet_automation_body,
   },
 ];
 
@@ -24,21 +21,24 @@ const OTHER_PLATFORMS = ["Docker", "Podman", "Snap", "WSL 2"];
  * and a team runs the fleet, with where the agent runs as its closing part.
  */
 export function Fleet() {
+  const locale = useLocale();
   return (
     <PageSection
-      eyebrow="Running a fleet"
+      eyebrow={m.landing_fleet_eyebrow({}, { locale })}
       title={
         <>
-          Built for devices nobody will click on{" "}
-          <span className="text-primary">one by one.</span>
+          {m.landing_fleet_title_before({}, { locale })}{" "}
+          <span className="text-primary">
+            {m.landing_fleet_title_accent({}, { locale })}
+          </span>
         </>
       }
-      lead="What separates a fleet from three boards on a shelf is that enrollment, grouping and access happen without a person in the loop."
+      lead={m.landing_fleet_lead({}, { locale })}
     >
       <div className="mt-12 grid border-t border-border md:grid-cols-3">
         {OPS.map((op, i) => (
           <div
-            key={op.title}
+            key={op.title({}, { locale: "en" })}
             className={cn(
               "pt-7 md:pr-8",
               i > 0 &&
@@ -46,10 +46,10 @@ export function Fleet() {
             )}
           >
             <h3 className="text-lg font-semibold tracking-[-0.02em]">
-              {op.title}
+              {op.title({}, { locale })}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-              {op.body}
+              {op.body({}, { locale })}
             </p>
           </div>
         ))}
@@ -61,40 +61,43 @@ export function Fleet() {
             data-markdown-skip
             className="mb-2.5 font-mono text-2xs font-semibold uppercase tracking-label text-text-muted"
           >
-            Supported platforms
+            {m.landing_platforms_eyebrow({}, { locale })}
           </p>
           <h3 className="text-balance text-[clamp(1.5rem,2.4vw,2rem)] font-bold leading-tight tracking-[-0.03em]">
-            Runs where your devices{" "}
-            <span className="text-primary">already are.</span>
+            {m.landing_platforms_title_before({}, { locale })}{" "}
+            <span className="text-primary">
+              {m.landing_platforms_title_accent({}, { locale })}
+            </span>
           </h3>
         </div>
         <div>
           <p className="text-pretty text-[16px] leading-relaxed text-text-secondary">
-            The agent runs as a{" "}
-            <span className="font-medium text-text-primary">container</span>{" "}
-            beside your workloads, as a{" "}
+            {m.landing_platforms_container_before({}, { locale })}{" "}
             <span className="font-medium text-text-primary">
-              systemd service
+              {m.landing_platforms_container({}, { locale })}
             </span>{" "}
-            on lean hosts, or{" "}
+            {m.landing_platforms_systemd_before({}, { locale })}{" "}
             <span className="font-medium text-text-primary">
-              inside the firmware
+              {m.landing_platforms_systemd({}, { locale })}
             </span>{" "}
-            you build with Yocto or Buildroot. On x86 and ARM, down to armv6
-            boards.
+            {m.landing_platforms_firmware_before({}, { locale })}{" "}
+            <span className="font-medium text-text-primary">
+              {m.landing_platforms_firmware({}, { locale })}
+            </span>{" "}
+            {m.landing_platforms_firmware_after({}, { locale })}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-3">
-            <a
+            <NavAnchor
               href="/product#connect"
               className="group inline-flex items-center gap-1.5 text-sm text-primary"
             >
-              See supported platforms
+              {m.landing_platforms_link({}, { locale })}
               <ArrowRightIcon
                 className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                 strokeWidth={2}
                 aria-hidden="true"
               />
-            </a>
+            </NavAnchor>
             <span className="text-[13px] text-text-secondary">
               {OTHER_PLATFORMS.join(" · ")}
             </span>
