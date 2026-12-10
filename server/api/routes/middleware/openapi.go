@@ -178,7 +178,7 @@ func (r *responseValidator) middleware() echo.MiddlewareFunc {
 			case openapi.OutcomePassed:
 				logger.Debug("OpenAPI response validation passed")
 			case openapi.OutcomeSkipped:
-				logger.Debug("OpenAPI response validation skipped")
+				logger.WithField("reason", result.Reason).Debug("OpenAPI response validation skipped")
 			}
 
 			if !r.cfg.Strict {

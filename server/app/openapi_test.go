@@ -23,7 +23,11 @@ const controlUpgradePath = "/api/openapi-validation-control"
 const openAPITestSchema = `{
   "openapi": "3.0.0",
   "info": {"title": "test", "version": "1.0.0"},
-  "paths": {}
+  "paths": {
+    "/api/openapi-validation-fixture": {
+      "get": {"responses": {"200": {"description": "a fixture"}}}
+    }
+  }
 }`
 
 // TestOpenAPIValidationAllowsWebSocketUpgrades drives a real handshake against every route
