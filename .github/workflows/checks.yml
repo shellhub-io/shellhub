@@ -53,6 +53,10 @@ jobs:
               - '.github/scripts/shard-tests.sh'
               - 'tests/scripts/shard-tests.bats'
               - '.github/workflows/checks.yml'
+            evaluate-semgrep:
+              - '.github/scripts/evaluate-semgrep.py'
+              - 'tests/scripts/evaluate-semgrep.bats'
+              - '.github/workflows/checks.yml'
             no-cache-filters:
               - '.github/scripts/check-no-cache-filters.sh'
               - 'tests/scripts/check-no-cache-filters.bats'
@@ -260,6 +264,10 @@ jobs:
       - name: Run shard-tests tests
         if: ${{ !cancelled() && steps.bats.outcome == 'success' && steps.changes.outputs.shard-tests == 'true' }}
         run: bats tests/scripts/shard-tests.bats
+
+      - name: Run evaluate-semgrep tests
+        if: ${{ !cancelled() && steps.bats.outcome == 'success' && steps.changes.outputs.evaluate-semgrep == 'true' }}
+        run: bats tests/scripts/evaluate-semgrep.bats
 
       - name: Check that each no-cache-filters stage exists in its Dockerfile
         if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.changes.outputs.no-cache-filters == 'true') }}
