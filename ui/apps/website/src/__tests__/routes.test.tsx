@@ -15,6 +15,7 @@ const pageHeadings = [
   ["/demo", "Request a demo"],
   ["/demo/watch", "ShellHub in 10 short videos"],
   ["/about", "Built by embedded Linux engineers."],
+  ["/help", "How can we help?"],
 ];
 
 describe("routes", () => {

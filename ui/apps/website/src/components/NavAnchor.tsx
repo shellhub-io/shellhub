@@ -2,9 +2,9 @@ import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { isExternal } from "@/links";
 
 /**
- * NavAnchor renders a navEntries link, in the desktop bar or the mobile sheet. An address off the
- * site opens in a new tab, without handing it the opener, and a path on the site stays in the
- * same tab; isExternal decides which. The header's call-to-action buttons are ActionButtons and
+ * NavAnchor renders a link that can leave the site: a navEntries link, in the desktop bar or the
+ * mobile sheet, or a card on /help. An address off the site opens in a new tab, without handing it
+ * the opener, and a path on the site stays in the same tab; isExternal decides which. The header's call-to-action buttons are ActionButtons and
  * carry their own external flag.
  */
 export function NavAnchor({
