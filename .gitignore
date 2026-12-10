@@ -10,6 +10,9 @@ docker-compose.override.yml
 **/dist
 **/.vite
 **/.astro
+**/src/paraglide
+**/project.inlang/*
+!**/project.inlang/settings.json
 **/*.map
 **/*.tsbuildinfo
 **/vite.config.d.ts

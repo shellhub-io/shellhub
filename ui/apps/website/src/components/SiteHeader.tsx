@@ -4,13 +4,25 @@ import { ShellHubLogo } from "@shellhub/design-system/primitives";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import { ActionButton } from "@/components";
 import { NavAnchor } from "@/components/NavAnchor";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { useLocale } from "@/components/Locale";
+import { localeHref } from "@/lib/locale";
 import { loginUrl, startOnCloud } from "@/links";
+import { m } from "@/paraglide/messages";
 import { navEntries } from "./navData";
 import { Navbar, MobileDropdown } from "./Navbar";
 
-const loginAction = { label: "Log in", href: loginUrl, external: true };
-
 function HeaderActions({ fullWidth = false }) {
+  const locale = useLocale();
+  const loginAction = {
+    label: m.nav_log_in({}, { locale }),
+    href: loginUrl,
+    external: true,
+  };
+  const startAction = {
+    ...startOnCloud,
+    label: m.nav_start_free({}, { locale }),
+  };
   return (
     <>
       <ActionButton
@@ -20,7 +32,7 @@ function HeaderActions({ fullWidth = false }) {
         fullWidth={fullWidth}
       />
       <ActionButton
-        action={startOnCloud}
+        action={startAction}
         size="md"
         glow={false}
         fullWidth={fullWidth}
@@ -36,6 +48,7 @@ function HeaderActions({ fullWidth = false }) {
  * has scrolled under it, or while the mobile sheet is open.
  */
 export function SiteHeader() {
+  const locale = useLocale();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -61,7 +74,7 @@ export function SiteHeader() {
       )}
     >
       <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-8">
-        <a href="/" className="shrink-0">
+        <a href={localeHref("/", locale)} className="shrink-0">
           <ShellHubLogo className="h-9" />
         </a>
 
@@ -71,7 +84,11 @@ export function SiteHeader() {
           className="p-2 text-text-secondary lg:hidden"
           onClick={() => setMobileOpen((v) => !v)}
           aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
+          aria-label={
+            mobileOpen
+              ? m.nav_close_menu({}, { locale })
+              : m.nav_open_menu({}, { locale })
+          }
         >
           {mobileOpen ? (
             <XMarkIcon className="size-5" aria-hidden="true" />
@@ -83,6 +100,7 @@ export function SiteHeader() {
         <Navbar />
 
         <div className="hidden items-center gap-2 lg:flex">
+          <LanguageSwitch />
           <HeaderActions />
         </div>
       </div>
@@ -92,7 +110,7 @@ export function SiteHeader() {
           data-testid="mobile-nav"
           className="flex flex-col gap-0.5 border-b border-border bg-background/95 px-4 py-3 shadow-xl backdrop-blur-xl sm:px-8 lg:hidden"
         >
-          {navEntries.map((entry) =>
+          {navEntries(locale).map((entry) =>
             entry.kind === "link" ? (
               <NavAnchor
                 key={entry.label}
@@ -113,6 +131,7 @@ export function SiteHeader() {
             ),
           )}
           <div className="mt-1 flex flex-col gap-2 border-t border-border pt-2">
+            <LanguageSwitch className="px-1" />
             <HeaderActions fullWidth />
           </div>
         </nav>

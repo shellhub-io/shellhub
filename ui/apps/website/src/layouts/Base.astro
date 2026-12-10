@@ -3,16 +3,39 @@ import "../index.css";
 import { normalizePath } from "@shellhub/agents/paths";
 import { SITE } from "../lib/site";
 import CookieConsent from "../components/CookieConsent.astro";
+import {
+  alternatesOf,
+  baseLocale,
+  localeFacts,
+  localeOfPath,
+  localeStorageKey,
+  withoutLocale,
+} from "../lib/locale";
 
 interface Props {
   title: string;
   description?: string;
-  lang?: string;
 }
 
-const { title, description, lang = "en" } = Astro.props;
+const { title, description } = Astro.props;
 
-const canonical = new URL(normalizePath(Astro.url.pathname), SITE).href;
+const pathname = normalizePath(Astro.url.pathname);
+const locale = localeOfPath(pathname);
+const lang = localeFacts[locale].lang;
+const alternates = alternatesOf(withoutLocale(pathname));
+const english = alternates.find((a) => a.locale === baseLocale);
+const twins =
+  locale === baseLocale && alternates.length > 1
+    ? JSON.stringify(
+        Object.fromEntries(
+          alternates
+            .filter((a) => a.locale !== baseLocale)
+            .map((a) => [a.locale, a.href]),
+        ),
+      )
+    : undefined;
+
+const canonical = new URL(pathname, SITE).href;
 const ogImage = new URL("/og.png", SITE).href;
 
 const GTM_ID = "GTM-W2ZSR6X6";
@@ -24,9 +47,37 @@ const published =
 ---
 
 <!doctype html>
-<html lang={lang} translate="no">
+<html
+  lang={lang}
+  translate="no"
+  data-twins={twins}
+  data-locale-key={twins && localeStorageKey}
+>
   <head>
     <meta charset="UTF-8" />
+    {
+      twins && (
+        <script is:inline>
+          (function () {
+            try {
+              var root = document.documentElement;
+              var twins = JSON.parse(root.dataset.twins);
+              var want = localStorage.getItem(root.dataset.localeKey);
+              if (!want) {
+                if (document.referrer && new URL(document.referrer).origin === location.origin) return;
+                var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+                for (var i = 0; i < langs.length && !want; i++) {
+                  var tag = String(langs[i]).toLowerCase();
+                  if (tag === "en" || tag.indexOf("en-") === 0) want = "en";
+                  else if (tag === "pt" || tag.indexOf("pt-") === 0) want = "pt-BR";
+                }
+              }
+              if (want && twins[want]) location.replace(twins[want] + location.search + location.hash);
+            } catch (error) {}
+          })();
+        </script>
+      )
+    }
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="32x32" />
@@ -37,6 +88,17 @@ const published =
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     <link rel="canonical" href={canonical} />
+    {
+      alternates.length > 1 &&
+        alternates.map((a) => (
+          <link rel="alternate" hreflang={a.lang} href={new URL(a.href, SITE).href} />
+        ))
+    }
+    {
+      alternates.length > 1 && english && (
+        <link rel="alternate" hreflang="x-default" href={new URL(english.href, SITE).href} />
+      )
+    }
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ShellHub" />
     <meta property="og:title" content={title} />

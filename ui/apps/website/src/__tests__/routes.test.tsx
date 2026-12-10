@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { render, cleanup, screen } from "@testing-library/react";
 import { routes } from "@/routes";
 import App from "@/App";
+import { hasPage, locales } from "@/lib/locale";
 
 afterEach(cleanup);
 
@@ -33,13 +34,28 @@ describe("routes", () => {
     ).toBeInTheDocument();
   });
 
-  it("gives every route a title and a 51 to 160 character description", () => {
-    const unfit = routes.filter(
-      (r) =>
-        r.title === "" ||
-        r.description.length <= 50 ||
-        r.description.length > 160,
-    );
-    expect(unfit.map((r) => r.path)).toEqual([]);
+  it("shows /help in Portuguese at /pt-br/help", () => {
+    render(<App path="/help" locale="pt-BR" />);
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Como podemos ajudar?" }),
+    ).toBeInTheDocument();
   });
+
+  it.each(locales)(
+    "gives every %s page a title and a 51 to 160 character description",
+    (locale) => {
+      const unfit = routes
+        .filter((r) => hasPage(r.path, locale))
+        .filter((r) => {
+          const description = r.description(locale);
+          return (
+            r.title(locale) === "" ||
+            description.length <= 50 ||
+            description.length > 160
+          );
+        });
+      expect(unfit.map((r) => r.path)).toEqual([]);
+    },
+  );
 });

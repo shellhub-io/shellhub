@@ -15,7 +15,10 @@ export default defineConfig({
   devToolbar: { enabled: false },
   integrations: [
     react(),
-    sitemap({ filter: (page) => new URL(page).pathname !== "/404" }),
+    sitemap({
+      filter: (page) => new URL(page).pathname !== "/404",
+      i18n: { defaultLocale: "en", locales: { en: "en", "pt-br": "pt-BR" } },
+    }),
     agents(),
   ],
   vite: {

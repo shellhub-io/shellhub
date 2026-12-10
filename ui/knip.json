@@ -22,7 +22,8 @@
     "apps/website": {
       "entry": ["src/layouts/Legal.astro"],
       "ignoreDependencies": ["@iconify/json", "@svgr/plugin-jsx"],
-      "ignoreUnresolved": ["^~icons/"]
+      "ignoreUnresolved": ["^~icons/"],
+      "ignore": ["src/paraglide/**"]
     },
     "packages/*": {}
   },
