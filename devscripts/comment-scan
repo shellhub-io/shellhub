@@ -19,7 +19,9 @@ carry in the commit message, where git blame reaches it.
 
 --diff [<base>]     Check only the lines added since the merge base with <base>
                     (default origin/master), committed or not, plus untracked
-                    files. Prints <path>:<line>: <text> and exits 1 on a finding.
+                    files. Prints <path>:<line>: <text> for each finding, then the
+                    count of eligible files and added lines checked. Exits 1 on a
+                    finding, 2 when git cannot list the changes.
                     This is the check CI runs on a pull request.
 <file>              Print <line>:<text> for every disallowed comment in <file>.
 --language <file>   Print the language <file> is read as, or nothing.
@@ -232,7 +234,7 @@ annotation_escape() {
 }
 
 scan_diff() {
-  local base=$1 root merge_base found=0 path lines report n text
+  local base=$1 root merge_base found=0 files=0 checked=0 path lines report n text
   root=$(git rev-parse --show-toplevel)
   cd "$root"
   merge_base=$(git merge-base "$base" HEAD) || {
@@ -240,7 +242,18 @@ scan_diff() {
     exit 2
   }
 
-  while IFS= read -r path; do
+  listing=$(mktemp)
+  trap 'rm -f -- "$listing"' EXIT
+  git diff -z --name-only --diff-filter=d "$merge_base" -- >"$listing" || {
+    echo "comment-scan: git diff against $merge_base failed; no file was checked." >&2
+    exit 2
+  }
+  git ls-files -z --others --exclude-standard >>"$listing" || {
+    echo "comment-scan: git ls-files failed; no file was checked." >&2
+    exit 2
+  }
+
+  while IFS= read -r -d '' path; do
     [[ -f "$path" && ! -L "$path" ]] || continue
     [[ -n "$(language "$path")" ]] || continue
     if git ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
@@ -249,6 +262,8 @@ scan_diff() {
       lines=$(awk '{ printf "%d ", NR }' "$path")
     fi
     [[ -n "${lines// /}" ]] || continue
+    files=$((files + 1))
+    checked=$((checked + $(wc -w <<<"$lines")))
 
     report=$(scan_file "$path" | awk -v nums="$lines" '
       BEGIN { split(nums, a, " "); for (i in a) want[a[i]] = 1 }
@@ -265,13 +280,16 @@ scan_diff() {
       fi
       found=$((found + 1))
     done <<<"$report"
-  done < <({
-    git diff --name-only --diff-filter=d "$merge_base" --
-    git ls-files --others --exclude-standard
-  } | sort -u)
+  done <"$listing"
+
+  ((found == 0)) || echo
+  if ((files == 0)); then
+    echo "comment-scan: Skipped: 0 eligible changed lines since $merge_base."
+  else
+    echo "comment-scan: $files eligible files, $checked added lines checked."
+  fi
 
   if ((found > 0)); then
-    echo
     echo "$found comment(s) above are not allowed. Run devscripts/comment-scan --help for the rule."
     exit 1
   fi

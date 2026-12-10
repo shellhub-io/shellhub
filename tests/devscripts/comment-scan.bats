@@ -598,6 +598,8 @@ commit() {
     run "$SCAN" --diff master
     [ "$status" -eq 1 ]
     [[ "$output" == *"ci.yml:2: # explain the job"* ]]
+    [[ "$output" == *"comment-scan: 1 eligible files, 1 added lines checked."* ]]
+    [[ "$output" == *"1 comment(s) above are not allowed."* ]]
 }
 
 @test "--diff leaves a comment the base already had" {
@@ -609,7 +611,70 @@ commit() {
     commit feature
     run "$SCAN" --diff master
     [ "$status" -eq 0 ]
-    [ -z "$output" ]
+    [ "$output" = "comment-scan: 1 eligible files, 1 added lines checked." ]
+}
+
+@test "--diff on a clean tree says it checked nothing" {
+    repo
+    printf 'a: 1\n' > x.yml
+    commit base
+    run "$SCAN" --diff HEAD
+    [ "$status" -eq 0 ]
+    [[ "$output" == "comment-scan: Skipped: 0 eligible changed lines since "* ]]
+}
+
+@test "--diff counts no file in a language it does not read" {
+    repo
+    printf 'a: 1\n' > x.yml
+    commit base
+    printf '# notes\n' > README.md
+    run "$SCAN" --diff master
+    [ "$status" -eq 0 ]
+    [[ "$output" == "comment-scan: Skipped: 0 eligible changed lines since "* ]]
+}
+
+failing_git() {
+    local bin="$BATS_TEST_TMPDIR/bin" real
+    real=$(command -v git)
+    mkdir -p "$bin"
+    printf '#!/bin/sh\nfor a; do [ "$a" = %s ] && exit 128; done\nexec %s "$@"\n' "$1" "$real" > "$bin/git"
+    chmod +x "$bin/git"
+    PATH="$bin:$PATH"
+}
+
+@test "--diff fails when git cannot list the changed files" {
+    repo
+    printf 'a: 1\n' > x.yml
+    commit base
+    printf 'a: 1\n# explain\n' > x.yml
+    failing_git --name-only
+    run "$SCAN" --diff master
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"git diff against"*"failed; no file was checked."* ]]
+}
+
+@test "--diff fails when git cannot list the untracked files" {
+    repo
+    printf 'a: 1\n' > x.yml
+    commit base
+    printf '# explain\n' > new.yml
+    failing_git --others
+    run "$SCAN" --diff master
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"git ls-files failed; no file was checked."* ]]
+}
+
+@test "--diff reads a path git would quote" {
+    repo
+    printf 'a: 1\n' > café.yml
+    commit base
+    printf 'a: 1\n# explain\n' > café.yml
+    printf '# explain\n' > naïve.yml
+    run "$SCAN" --diff master
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"café.yml:2: # explain"* ]]
+    [[ "$output" == *"naïve.yml:1: # explain"* ]]
+    [[ "$output" == *"comment-scan: 2 eligible files, 2 added lines checked."* ]]
 }
 
 @test "--diff checks uncommitted and untracked files" {
@@ -622,6 +687,7 @@ commit() {
     [ "$status" -eq 1 ]
     [[ "$output" == *"x.go:4:"*"narrate the call"* ]]
     [[ "$output" == *"new.css:2:"*"explain the rule"* ]]
+    [[ "$output" == *"comment-scan: 2 eligible files, 9 added lines checked."* ]]
 }
 
 @test "--diff annotates each finding under GitHub Actions" {
