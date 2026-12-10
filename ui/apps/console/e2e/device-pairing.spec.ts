@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { createDeviceLoginCode, getDevice, updateDeviceStatus } from "@/client";
 import { isCloud, isCommunity } from "./env";
 import {
@@ -11,6 +11,7 @@ import {
 import { enrollDevice } from "./devices";
 import { buildRequestContext } from "./api";
 import { limitNamespaceDevices } from "./seed";
+import { test } from "./test";
 
 async function requestLoginCode(team: Parameters<typeof enrollDevice>[0]) {
   const device = await enrollDevice(team);

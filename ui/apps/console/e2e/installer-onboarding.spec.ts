@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { createDevicePairing, getDevicePairingStatus } from "@/client";
 import { isCloud } from "./env";
 import { buildRequestContext, loginAs } from "./api";
@@ -6,6 +6,7 @@ import { buildDeviceAuthRequest } from "./devices";
 import { required, submitSignUpForm } from "./helpers";
 import { readLatestEmail } from "./mail";
 import { buildShortId, buildUserIdentity, password } from "./seed";
+import { test } from "./test";
 
 test.describe("onboarding from the installer", () => {
   test.skip(!isCloud, "only the cloud has open sign-up");

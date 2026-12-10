@@ -3,7 +3,6 @@ import {
   type Locator,
   type Page,
   expect,
-  test,
 } from "@playwright/test";
 import {
   acceptInvite,
@@ -51,6 +50,7 @@ import {
   invite,
   loginAs,
 } from "./api";
+import { test } from "./test";
 
 function inviteCode(link: string) {
   const code = new URL(link).searchParams.get("invite");

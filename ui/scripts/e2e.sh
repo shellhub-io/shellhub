@@ -51,6 +51,7 @@ teardown_interrupted() {
 
 finish_test() {
   local status=$?
+  [ -z "$executed_dir" ] || rm -rf "$executed_dir"
   trap 'teardown_interrupted 129' HUP
   trap 'teardown_interrupted 130' INT
   trap 'teardown_interrupted 143' TERM
@@ -69,6 +70,26 @@ stop_playwright() {
 }
 
 stack_bin="$REPO_ROOT/tests/.stack/bin/stack"
+executed_root="$REPO_ROOT/ui/apps/console/.e2e-executed"
+executed_dir=
+
+report_executed() {
+  local record status passed=0 flaky=0
+  for record in "$executed_dir"/*; do
+    [ -f "$record" ] || continue
+    read -r status <"$record"
+    [ "$status" = passed ] || continue
+    case $record in
+      *.0) passed=$((passed + 1)) ;;
+      *) flaky=$((flaky + 1)) ;;
+    esac
+  done
+  if [ $((passed + flaky)) -eq 0 ]; then
+    echo "no test ran: 0 executed" >&2
+    return 1
+  fi
+  echo "$passed passed, $flaky flaky (passed on retry)"
+}
 
 build_stack() {
   if [ "$runner" = host ]; then
@@ -90,6 +111,7 @@ playwright() {
     -e E2E_AGENT_IMAGE -e E2E_ACCOUNT_LOCKOUT_BASE_MS -e E2E_MAILPIT_URL \
     -e E2E_STACK_BIN -e E2E_STACK_NAME -e E2E_STACK_DIR \
     -e E2E_EXPIRED_LICENSE -e E2E_LICENSE_ISSUER_KEY \
+    -e E2E_EXECUTED_DIR \
     -e CI \
     e2e npx playwright test "$@"
 }
@@ -114,6 +136,14 @@ case "${1:-test}" in
     for arg; do
       case $arg in
         --edition=*) edition=${arg#*=} ;;
+        --pass-with-no-tests | --pass-with-no-tests=*)
+          echo "$arg is refused: a run that executes no test fails" >&2
+          exit 2
+          ;;
+        --list | --help | -h)
+          echo "$arg runs no test, so test refuses it; run 'up', then npx playwright test $arg" >&2
+          exit 2
+          ;;
         *) playwright_args+=("$arg") ;;
       esac
     done
@@ -125,13 +155,18 @@ case "${1:-test}" in
     env=$(stack up --edition "$edition" ${ttl_args[@]+"${ttl_args[@]}"} ${name_args[@]+"${name_args[@]}"}) || exit $?
     eval "$(echo "$env" | grep '^export ')"
     export E2E_STACK_BIN=$stack_bin
+    mkdir -p "$executed_root"
+    executed_dir=$(mktemp -d "$executed_root/XXXXXX")
+    chmod 0777 "$executed_dir"
+    export E2E_EXECUTED_DIR=$executed_dir
     set -m
     playwright ${playwright_args[@]+"${playwright_args[@]}"} </dev/null &
     playwright_pid=$!
     set +m
     status=0
     wait "$playwright_pid" || status=$?
-    exit "$status"
+    [ "$status" -eq 0 ] || exit "$status"
+    report_executed || exit 1
     ;;
   *)
     echo "Usage: $0 {up [stack flags]|down|test [--edition=<edition>] [playwright args]}" >&2

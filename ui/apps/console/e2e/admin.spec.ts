@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   configureLocalAuthentication,
   getAuthenticationSettings,
@@ -9,6 +9,7 @@ import { instanceWide, isEnterprise, isEnterpriseOrCloud } from "./env";
 import { createTeam, required, signInAndOpen } from "./helpers";
 import { disableSaml, enableSaml } from "./saml";
 import { password } from "./seed";
+import { test } from "./test";
 
 type Team = Awaited<ReturnType<typeof createTeam>>;
 

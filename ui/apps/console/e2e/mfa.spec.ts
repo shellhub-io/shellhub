@@ -1,4 +1,4 @@
-import { type Page, expect, test } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import { getByLabelText } from "@testing-library/dom";
 import { getUserInfo, login, mfaRecover, requestResetMfa } from "@/client";
 import { isCloud, isCommunity } from "./env";
@@ -21,6 +21,7 @@ import {
   signInWithMFA,
   totp,
 } from "./mfa";
+import { test } from "./test";
 
 async function createMFAUser() {
   const { owner } = await createTeam();

@@ -1,4 +1,4 @@
-import { type Page, expect, test as base } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { getCustomer, getNamespace, getNamespaces } from "@/client";
 import { isCloud } from "./env";
@@ -11,6 +11,7 @@ import {
   createNamespace,
 } from "./seed";
 import { buildRequestContext, loginAs } from "./api";
+import { test as base } from "./test";
 
 const ACCEPTED_CARD = "4242424242424242";
 const DECLINED_CARD = "4000000000000002";

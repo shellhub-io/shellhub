@@ -1,4 +1,4 @@
-import { type Page, expect, test } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import { getMembershipInvitationList, getUserInfo } from "@/client";
 import { isCloud } from "./env";
 import {
@@ -21,6 +21,7 @@ import {
 } from "./api";
 import { readEmailLink } from "./mail";
 import { fillDigits } from "./mfa";
+import { test } from "./test";
 
 const openSignUpReason = "only the cloud has open sign-up";
 

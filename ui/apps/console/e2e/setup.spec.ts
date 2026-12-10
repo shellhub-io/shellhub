@@ -1,8 +1,9 @@
-import { type Page, test as base, expect } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import { setup } from "@/client";
 import { buildRequestContext, loginAs } from "./api";
 import { instanceWide, isCloud, requireEnv } from "./env";
 import { buildUserIdentity, closeSetup, password, reopenSetup } from "./seed";
+import { test as base } from "./test";
 
 const baseOrigin = new URL(requireEnv("E2E_BASE_URL")).origin;
 

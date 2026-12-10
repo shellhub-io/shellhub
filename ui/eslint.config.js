@@ -11,6 +11,10 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 import reactPlugin from "eslint-plugin-react";
 import jsdocPlugin from "eslint-plugin-jsdoc";
 
+const PLAYWRIGHT_TEST_MODULE = "/^@?playwright.test$/";
+const PLAYWRIGHT_TEST_MESSAGE =
+  "Import test from ./test: its fixture records each executed test for ui/scripts/e2e.sh.";
+
 export default defineConfig([
   globalIgnores(["**/dist", "**/node_modules", "**/.astro", "**/.vite", "**/src/client", "**/src/paraglide", "**/e2e/tmp"]),
   js.configs.recommended,
@@ -128,6 +132,30 @@ export default defineConfig([
         ],
       }],
       "jsdoc/require-description": ["error", { contexts: ["any"] }],
+    },
+  },
+
+  {
+    files: ["apps/console/e2e/**/*.{ts,tsx}"],
+    ignores: ["apps/console/e2e/test.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        paths: ["@playwright/test", "playwright/test"].map((name) => ({
+          name,
+          importNames: ["test", "default"],
+          message: PLAYWRIGHT_TEST_MESSAGE,
+        })),
+      }],
+      "no-restricted-syntax": ["error",
+        {
+          selector: `ImportDeclaration[source.value=${PLAYWRIGHT_TEST_MODULE}] > ImportNamespaceSpecifier`,
+          message: PLAYWRIGHT_TEST_MESSAGE,
+        },
+        {
+          selector: `ImportExpression[source.value=${PLAYWRIGHT_TEST_MODULE}]`,
+          message: PLAYWRIGHT_TEST_MESSAGE,
+        },
+      ],
     },
   },
 

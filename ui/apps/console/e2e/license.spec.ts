@@ -1,9 +1,10 @@
-import { type Page, expect, test } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import { getLicense, sendLicense } from "@/client";
 import { buildRequestContext } from "./api";
 import { instanceWide, isEnterprise, requireEnv } from "./env";
 import { createTeam, required, signInAndOpen } from "./helpers";
 import { composeExec, deleteLicenses } from "./seed";
+import { test } from "./test";
 
 test.skip(!isEnterprise, "only enterprise installs a license");
 

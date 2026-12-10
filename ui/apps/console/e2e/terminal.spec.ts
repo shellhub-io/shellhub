@@ -1,4 +1,4 @@
-import { type Locator, type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect } from "@playwright/test";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import sshpk from "sshpk";
@@ -48,6 +48,7 @@ import {
   signOnURLs,
 } from "./saml";
 import { addKey, buildPrivateKey, setUpVault } from "./vault";
+import { test } from "./test";
 
 test.use({ launchOptions: { args: ["--disable-webgl"] } });
 

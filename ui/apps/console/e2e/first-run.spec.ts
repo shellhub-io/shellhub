@@ -1,8 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { updateDeviceStatus } from "@/client";
 import { buildRequestContext } from "./api";
 import { enrollDevice } from "./devices";
 import { createTeam, signInAndOpen } from "./helpers";
+import { test } from "./test";
 
 test("the first run moves on once the namespace's first device is accepted", async ({
   page,

@@ -1,4 +1,4 @@
-import { type Locator, type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect } from "@playwright/test";
 import { getVault } from "@/client";
 import { isCommunity } from "./env";
 import {
@@ -22,6 +22,7 @@ import {
   submitKey,
   uninitializedState,
 } from "./vault";
+import { test } from "./test";
 
 const serverStorageReason = "community keeps the vault in the browser only";
 
