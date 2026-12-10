@@ -99,7 +99,14 @@ jobs:
 
       - name: Code format
         if: ${{ !cancelled() && steps.changes.outputs.go == 'true' }}
-        run: if [ "$(gofmt -s -l . | wc -l)" -gt 0 ]; then exit 1; fi
+        run: |
+          list=$(mktemp)
+          git ls-files -z -- '*.go' > "$list"
+          checked=$(tr -cd '\0' < "$list" | wc -c)
+          [ "$checked" -gt 0 ] || { echo "gofmt: 0 files checked"; exit 1; }
+          unformatted=$(xargs -0 gofmt -s -l -- < "$list")
+          echo "gofmt: $checked files checked, $(printf '%s' "$unformatted" | grep -c '' || true) need formatting"
+          [ -z "$unformatted" ] || { printf '%s\n' "$unformatted"; exit 1; }
 
       - name: Read the tool versions from versions.env
         if: ${{ !cancelled() && steps.changes.outputs.go == 'true' }}
