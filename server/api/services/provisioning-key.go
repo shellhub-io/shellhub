@@ -231,8 +231,9 @@ type ProvisioningKeyService interface {
 	// the token names an invalid tenant, ErrDeviceNotFound when the device is gone,
 	// ErrProvisioningKeyForbidden when the device is not the key's, ErrDeviceNotPending when the
 	// device is no longer pending, and, for an accept, ErrProvisioningKeyForbidden when the key is no
-	// longer valid. A refusal leaves the device unchanged, and every error after the redeem leaves
-	// the token spent.
+	// longer valid or no longer exists and the store's error when resolving the key fails any other
+	// way. A refusal leaves the device unchanged, and every error after the redeem leaves the token
+	// spent.
 	//
 	// Otherwise it returns what UpdateDeviceStatus does, including
 	// ErrDeviceReplaceForbidden when the key does not replace offline devices and an offline device
@@ -651,7 +652,15 @@ func (s *service) ResolveEnrollmentCallback(ctx context.Context, req *requests.E
 	}
 
 	key, err := s.store.ProvisioningKeyResolve(ctx, sc, store.ProvisioningKeyIDResolver, claims.ProvisioningKeyID)
-	if err != nil || !key.IsValid(s.clock.Now()) {
+	if errors.Is(err, store.ErrNoDocuments) {
+		return NewErrProvisioningKeyForbidden()
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if !key.IsValid(s.clock.Now()) {
 		return NewErrProvisioningKeyForbidden()
 	}
 
