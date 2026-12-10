@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -10,7 +10,71 @@ import {
   requestDemo,
   watchDemo,
 } from "@/links";
-import { linkEvent, track, trackLinkClicks } from "../analytics";
+import { linkEvent, reportLead, track, trackLinkClicks } from "../analytics";
+
+describe("reportLead", () => {
+  const lead = {
+    intent: "sales" as const,
+    page: "pricing",
+    devices: "250" as const,
+    email: "ada@acme.com",
+  };
+
+  beforeEach(() => {
+    localStorage.setItem(consentStorageKey, "granted");
+    window.dataLayer = [];
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    delete window.dataLayer;
+    vi.restoreAllMocks();
+  });
+
+  it.each(["ada@acme.com", "  Ada@Acme.COM \n"])(
+    "reports the lead with the hash of %j trimmed and lowercased",
+    async (email) => {
+      await reportLead({ ...lead, email });
+
+      expect(window.dataLayer).toEqual([
+        {
+          event: "generate_lead",
+          intent: "sales",
+          from: "pricing",
+          fleet_size: "250",
+          email_sha256:
+            "154e1e0a1872533ddf397a16e5a65dcfe2b88b0f2bd436c54a288bac45391a47",
+        },
+      ]);
+    },
+  );
+
+  it("reports nothing, and hashes nothing, before the visitor accepted cookies", async () => {
+    localStorage.clear();
+    const digest = vi.spyOn(crypto.subtle, "digest");
+
+    await reportLead(lead);
+
+    expect(window.dataLayer).toEqual([]);
+    expect(digest).not.toHaveBeenCalled();
+  });
+
+  it("still reports the lead, without the hash, when the browser cannot hash", async () => {
+    vi.spyOn(crypto.subtle, "digest").mockRejectedValue(new Error("no subtle"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await reportLead(lead);
+
+    expect(window.dataLayer).toEqual([
+      {
+        event: "generate_lead",
+        intent: "sales",
+        from: "pricing",
+        fleet_size: "250",
+      },
+    ]);
+  });
+});
 
 describe("linkEvent", () => {
   it.each([

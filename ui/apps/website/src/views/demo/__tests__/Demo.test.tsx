@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { consentStorageKey, statusPage } from "@/links";
 import Demo from "..";
@@ -110,15 +110,19 @@ describe("Demo", () => {
 
     await sendFrom("?intent=sales&from=pricing");
 
-    expect(window.dataLayer).toEqual([
-      { event: "form_start", intent: "sales", from: "pricing" },
-      {
-        event: "generate_lead",
-        intent: "sales",
-        from: "pricing",
-        fleet_size: "250",
-      },
-    ]);
+    await waitFor(() =>
+      expect(window.dataLayer).toEqual([
+        { event: "demo_form_start", intent: "sales", from: "pricing" },
+        {
+          event: "generate_lead",
+          intent: "sales",
+          from: "pricing",
+          fleet_size: "250",
+          email_sha256:
+            "154e1e0a1872533ddf397a16e5a65dcfe2b88b0f2bd436c54a288bac45391a47",
+        },
+      ]),
+    );
   });
 
   it("titles the browser tab for sales when the link asks for sales", () => {

@@ -6,7 +6,7 @@ description: "What personal data ShellHub collects on its websites and in ShellH
 
 # ShellHub Privacy Policy
 
-Last updated: December 9, 2026. Também disponível em [português](/pt-br/legal/privacy-policy).
+Last updated: December 10, 2026. Também disponível em [português](/pt-br/legal/privacy-policy).
 
 This policy explains what personal data O.S. Systems Software LTDA ("ShellHub", "we", "us")
 collects through the website shellhub.io, the documentation at docs.shellhub.io and the hosted
@@ -42,9 +42,13 @@ off.
 
 - **Connection data.** Our websites are served by Cloudflare, which processes your IP address,
   browser and the pages you request in order to deliver them and protect them from abuse.
-- **Analytics, only with your consent.** If you accept the cookie banner, Google Tag Manager loads
-  Google Analytics, which records the pages you visit, how you arrived and a pseudonymous
-  identifier. If you reject it or make no choice, neither loads. You can change your choice at any
+- **Analytics and ad measurement, only with your consent.** If you accept the cookie banner, Google
+  Tag Manager loads Google Analytics, which records the pages you visit, how you arrived and a
+  pseudonymous identifier. It also loads the ad tags of Google Ads, LinkedIn and Reddit, which
+  record whether a visit from one of our ads led to a demo request or to a click to sign up for
+  ShellHub Cloud. When you send the demo form, these services receive a SHA-256 hash of your email
+  address, never the address itself, so that they can match the request to an account of theirs.
+  If you reject the banner or make no choice, none of this loads. You can change your choice at any
   time with the Cookie settings link at the bottom of every page of shellhub.io. Withdrawing consent does not
   affect what was collected before.
 - **Embedded videos.** The page with the demo videos embeds them from youtube-nocookie.com. Your
@@ -118,7 +122,7 @@ at [docs.shellhub.io/selfhosted/telemetry](https://docs.shellhub.io/selfhosted/t
 | Run ShellHub Cloud, your account and your subscription | Performance of a contract |
 | Answer demo requests, sales questions and support | Steps you asked for before a contract |
 | Research your company before a demo call | Legitimate interest: preparing a demo that fits your case |
-| Website analytics | Consent |
+| Website analytics and ad measurement | Consent |
 | Product news by email | Consent |
 | Protect the Service from abuse and attacks | Legitimate interest: keeping the Service and its users secure |
 | Improve the product with aggregate usage statistics | Legitimate interest: deciding what to build and support |
@@ -147,7 +151,9 @@ policies:
 
 | Service | When | Where |
 |---|---|---|
-| Google (Analytics) | After you accept analytics cookies on our websites | United States |
+| Google (Analytics, Ads) | After you accept cookies on our websites | United States |
+| LinkedIn | After you accept cookies on our websites | United States and Ireland |
+| Reddit | After you accept cookies on our websites | United States |
 | Google (YouTube) | When you open the page with the demo videos | United States |
 | Google Fonts | When the console or our emails load fonts | United States |
 | OpenFreeMap | When you open the device map in the console | Content delivery network |
@@ -184,6 +190,9 @@ protection, so transfers from the EU to us need no further safeguard.
 |---|---|---|---|
 | `cookie-consent` (local storage) | shellhub.io | Remembers your choice on the cookie banner | Always |
 | `_ga`, `_ga_*` | Google Analytics | Website analytics | Only after you accept |
+| `_gcl_au` | Google Ads | Ad measurement | Only after you accept |
+| `li_fat_id`, `lidc`, `bcookie` | LinkedIn | Ad measurement | Only after you accept |
+| `_rdt_uuid` | Reddit | Ad measurement | Only after you accept |
 | `cw_conversation`, `cw_user_*` | Chatwoot (our own) | Keeps your chat conversation | Only after you accept |
 | Console session (local storage) | cloud.shellhub.io | Keeps you signed in | When you sign in |
 

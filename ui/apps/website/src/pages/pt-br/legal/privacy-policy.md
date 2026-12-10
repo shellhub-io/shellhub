@@ -7,7 +7,7 @@ lang: pt-BR
 
 # Política de Privacidade do ShellHub
 
-Última atualização: 9 de dezembro de 2026. Also available in [English](/legal/privacy-policy).
+Última atualização: 10 de dezembro de 2026. Also available in [English](/legal/privacy-policy).
 
 Esta política explica quais dados pessoais a O.S. Systems Software LTDA ("ShellHub", "nós") coleta
 pelo site shellhub.io, pela documentação em docs.shellhub.io e pelo serviço hospedado ShellHub Cloud
@@ -43,9 +43,13 @@ Enviam apenas as estatísticas de uso descritas na seção 3.6, e um administrad
 
 - **Dados de conexão.** Nossos sites são servidos pela Cloudflare, que trata seu endereço IP, seu
   navegador e as páginas que você acessa para entregá-las e protegê-las contra abuso.
-- **Analytics, só com seu consentimento.** Se você aceitar o aviso de cookies, o Google Tag Manager
-  carrega o Google Analytics, que registra as páginas que você visita, como chegou até elas e um
-  identificador pseudônimo. Se você recusar ou não escolher, nada disso carrega. Você pode mudar sua
+- **Analytics e medição de anúncios, só com seu consentimento.** Se você aceitar o aviso de cookies,
+  o Google Tag Manager carrega o Google Analytics, que registra as páginas que você visita, como
+  chegou até elas e um identificador pseudônimo. Ele também carrega as tags de anúncio do Google Ads,
+  da LinkedIn e do Reddit, que registram se uma visita vinda de um anúncio nosso levou a um pedido de
+  demonstração ou a um clique para se cadastrar no ShellHub Cloud. Quando você envia o formulário de
+  demonstração, esses serviços recebem um hash SHA-256 do seu e-mail, nunca o endereço em si, para
+  associar o pedido a uma conta deles. Se você recusar ou não escolher, nada disso carrega. Você pode mudar sua
   escolha a qualquer momento pelo link Cookie settings no rodapé de todas as páginas de shellhub.io. Retirar o
   consentimento não afeta o que já foi coletado.
 - **Vídeos incorporados.** A página com os vídeos de demonstração os incorpora de
@@ -124,7 +128,7 @@ qualquer servidor ShellHub que você rode, definir `SHELLHUB_TELEMETRY=false` de
 | Operar o ShellHub Cloud, sua conta e sua assinatura | Execução de contrato |
 | Responder pedidos de demonstração, contato comercial e suporte | Procedimentos preliminares a pedido do titular |
 | Pesquisar sua empresa antes de uma demonstração | Legítimo interesse: preparar uma demonstração adequada ao seu caso |
-| Analytics do site | Consentimento |
+| Analytics do site e medição de anúncios | Consentimento |
 | Novidades do produto por e-mail | Consentimento |
 | Proteger o Serviço contra abuso e ataques | Legítimo interesse: manter o Serviço e seus usuários seguros |
 | Melhorar o produto com estatísticas agregadas de uso | Legítimo interesse: decidir o que construir e manter |
@@ -153,7 +157,9 @@ políticas de privacidade:
 
 | Serviço | Quando | Onde |
 |---|---|---|
-| Google (Analytics) | Depois que você aceita os cookies de analytics nos nossos sites | Estados Unidos |
+| Google (Analytics, Ads) | Depois que você aceita os cookies nos nossos sites | Estados Unidos |
+| LinkedIn | Depois que você aceita os cookies nos nossos sites | Estados Unidos e Irlanda |
+| Reddit | Depois que você aceita os cookies nos nossos sites | Estados Unidos |
 | Google (YouTube) | Quando você abre a página com os vídeos de demonstração | Estados Unidos |
 | Google Fonts | Quando o console ou nossos e-mails carregam fontes | Estados Unidos |
 | OpenFreeMap | Quando você abre o mapa de dispositivos no console | Rede de distribuição de conteúdo |
@@ -199,6 +205,9 @@ Europeia para nós não precisam de outra salvaguarda.
 |---|---|---|---|
 | `cookie-consent` (armazenamento local) | shellhub.io | Lembra sua escolha no aviso de cookies | Sempre |
 | `_ga`, `_ga_*` | Google Analytics | Analytics do site | Só depois que você aceita |
+| `_gcl_au` | Google Ads | Medição de anúncios | Só depois que você aceita |
+| `li_fat_id`, `lidc`, `bcookie` | LinkedIn | Medição de anúncios | Só depois que você aceita |
+| `_rdt_uuid` | Reddit | Medição de anúncios | Só depois que você aceita |
 | `cw_conversation`, `cw_user_*` | Chatwoot (hospedado por nós) | Mantém sua conversa no chat | Só depois que você aceita |
 | Sessão do console (armazenamento local) | cloud.shellhub.io | Mantém você logado | Quando você faz login |
 
