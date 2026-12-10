@@ -69,6 +69,8 @@ const sharedPrefixes = [
   "cta_",
   "faq_",
   "not_found_",
+  "status_",
+  "github_",
 ];
 const pagePrefixes: Record<string, string> = {
   "/": "landing_",

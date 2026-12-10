@@ -432,5 +432,11 @@
   "not_found_page_title": "Página não encontrada | ShellHub",
   "not_found_description": "Não há nada neste endereço do site do ShellHub.",
   "not_found_body": "Não há nada neste endereço. O link pode estar velho ou digitado errado.",
-  "not_found_home": "Início"
+  "not_found_home": "Início",
+  "footer_rights": "Todos os direitos reservados.",
+  "status_unknown": "Status do sistema",
+  "status_operational": "Todos os sistemas operando",
+  "status_degraded": "Alguns sistemas degradados",
+  "status_offline": "Alguns sistemas fora do ar",
+  "github_stars": "{count} estrelas"
 }
