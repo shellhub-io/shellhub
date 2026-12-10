@@ -15,7 +15,7 @@ import {
 import { watchDemo } from "@/links";
 import { DeviceSlider } from "@/components/DeviceSlider";
 import { useHydrated } from "@/lib/hydration";
-import { track } from "@/lib/analytics";
+import { reportLead, track } from "@/lib/analytics";
 import { TextLink } from "@/components/TextLink";
 import { chapters } from "./watch/chapters";
 
@@ -322,7 +322,7 @@ export function DemoForm({
     if (started.current) return;
     started.current = true;
     track({
-      event: "form_start",
+      event: "demo_form_start",
       params: { intent: origin.intent, from: origin.page },
     });
   };
@@ -339,14 +339,7 @@ export function DemoForm({
     try {
       await submitSalesLead(lead);
       setStatus("sent");
-      track({
-        event: "generate_lead",
-        params: {
-          intent: lead.intent,
-          from: lead.page,
-          fleet_size: lead.devices,
-        },
-      });
+      void reportLead(lead);
       onSent?.();
     } catch (err) {
       console.error("demo form: the request was not sent", err);

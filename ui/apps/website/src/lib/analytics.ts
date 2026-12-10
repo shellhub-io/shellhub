@@ -5,7 +5,7 @@ import {
   selfHostCommunity,
   signupUrl,
 } from "@/links";
-import type { Intent } from "@/lib/salesLead";
+import type { Intent, SalesLead } from "@/lib/salesLead";
 import { SITE } from "@/lib/site";
 
 /**
@@ -14,8 +14,13 @@ import { SITE } from "@/lib/site";
  * the path every event happened on as page_location by itself.
  */
 export interface AnalyticsEvents {
-  generate_lead: { intent: Intent; from: string; fleet_size: string };
-  form_start: { intent: Intent; from: string };
+  generate_lead: {
+    intent: Intent;
+    from: string;
+    fleet_size: string;
+    email_sha256?: string;
+  };
+  demo_form_start: { intent: Intent; from: string };
   contact_click: { intent: Intent; from: string };
   start_cloud_click: Record<string, never>;
   self_host_click: Record<string, never>;
@@ -50,6 +55,38 @@ function consented(): boolean {
 export function track({ event, params }: Tracked): void {
   if (!consented()) return;
   (window.dataLayer ??= []).push({ event, ...params });
+}
+
+async function hashEmail(email: string): Promise<string> {
+  const bytes = new TextEncoder().encode(email.trim().toLowerCase());
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/**
+ * reportLead tracks generate_lead for a sent demo request when the visitor accepted cookies, and
+ * does nothing otherwise. The event carries the hex SHA-256 of the email trimmed and lowercased,
+ * never the address itself. When the browser cannot hash, it logs why and reports the lead
+ * without the hash. It never rejects.
+ */
+export async function reportLead(
+  lead: Pick<SalesLead, "intent" | "page" | "devices" | "email">,
+): Promise<void> {
+  if (!consented()) return;
+  const params = {
+    intent: lead.intent,
+    from: lead.page,
+    fleet_size: lead.devices,
+  };
+  try {
+    const email_sha256 = await hashEmail(lead.email);
+    track({ event: "generate_lead", params: { ...params, email_sha256 } });
+  } catch (err) {
+    console.error("analytics: the lead's email could not be hashed", err);
+    track({ event: "generate_lead", params });
+  }
 }
 
 /**
