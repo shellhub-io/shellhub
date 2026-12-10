@@ -112,9 +112,9 @@ type AuthService interface {
 	// lowered to administrator when stored as owner.
 	//
 	// It returns ErrAPIKeyNotFound when no key, or more than one, has the key's digest, or when resolving it fails;
-	// ErrAuthInvalid, through NewErrAPIKeyInvalid, when the key has expired or its namespace cannot be resolved,
-	// which a deleted namespace causes even while the key is still cached, and so does any other failure resolving
-	// it; and the cache's error, unwrapped, when reading the cache fails.
+	// ErrAuthInvalid, through NewErrAPIKeyInvalid, when the key has expired or its namespace no longer exists,
+	// which a deleted namespace causes even while the key is still cached; the store's error, unwrapped, when
+	// resolving the namespace fails any other way; and the cache's error, unwrapped, when reading the cache fails.
 	//
 	// The document is cached under the key's digest for at most apiKeyCacheTTL from the resolution that populated
 	// it; using the key does not extend that. DeleteAPIKey and UpdateAPIKey drop the entry, so a revoked key stops
@@ -126,8 +126,9 @@ type AuthService interface {
 	// role: the caller is the instance administrator who created the key.
 	//
 	// It returns an error when the key does not exist, when it has expired, or when the user who
-	// created it is no longer an instance administrator, so a demotion revokes every key that user
-	// minted.
+	// created it is no longer an instance administrator or no longer exists, so a demotion revokes
+	// every key that user minted. It returns the store's error unchanged when resolving that user
+	// fails any other way.
 	AuthInstanceAPIKey(ctx context.Context, key string) (apiKey *models.InstanceAPIKey, err error)
 
 	// AuthPublicKey signs req.Data with the key [SSHKeysService.MintDeviceSigner] minted for
@@ -824,7 +825,11 @@ func (s *service) AuthAPIKey(ctx context.Context, key string) (*models.APIKey, e
 	}
 
 	if _, err := s.store.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, apiKey.TenantID); err != nil {
-		return nil, NewErrAPIKeyInvalid(apiKey.Name)
+		if errors.Is(err, store.ErrNoDocuments) {
+			return nil, NewErrAPIKeyInvalid(apiKey.Name)
+		}
+
+		return nil, err
 	}
 
 	apiKey.Role = apiKeyRoleLimit(apiKey.Role)

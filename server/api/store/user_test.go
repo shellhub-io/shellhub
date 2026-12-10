@@ -82,6 +82,16 @@ func TestUserResolveByAuthIdentifier(t *testing.T) {
 			},
 			expected: Expected{nil, store.ErrNoDocuments},
 		},
+		{
+			description: "stops at a store failure on the email instead of falling back to the username",
+			identifier:  "john.doe@test.com",
+			requiredMocks: func(m *mocks.MockStore) {
+				m.On("UserResolve", ctx, store.UserEmailResolver, "john.doe@test.com").
+					Return(nil, store.ErrInternal).
+					Once()
+			},
+			expected: Expected{nil, store.ErrInternal},
+		},
 	}
 
 	for _, tc := range tests {

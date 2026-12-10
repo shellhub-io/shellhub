@@ -119,7 +119,15 @@ func (s *service) AuthInstanceAPIKey(ctx context.Context, key string) (*models.I
 	}
 
 	admin, err := s.GetUserAdmin(ctx, apiKey.CreatedBy)
-	if err != nil || !admin {
+	if errors.Is(err, store.ErrNoDocuments) {
+		return nil, NewErrInstanceAPIKeyInvalid(apiKey.Name)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	if !admin {
 		return nil, NewErrInstanceAPIKeyInvalid(apiKey.Name)
 	}
 
