@@ -246,3 +246,45 @@ func TestDeletePublicKey(t *testing.T) {
 		})
 	}
 }
+
+func TestPublicKeyRefusesEmptyTagFilter(t *testing.T) {
+	cases := []struct {
+		description string
+		method      string
+		path        string
+		body        string
+		service     string
+	}{
+		{
+			description: "create refuses an empty tag list without a hostname",
+			method:      http.MethodPost,
+			path:        "/api/sshkeys/public-keys",
+			body:        `{"data":"c3NoLWVkMjU1MTkgQUFBQQ==","filter":{"tags":[]},"name":"deploy","username":".*"}`,
+			service:     "CreatePublicKey",
+		},
+		{
+			description: "update refuses an empty tag list without a hostname",
+			method:      http.MethodPut,
+			path:        "/api/sshkeys/public-keys/8e:b3:e2:ce:3c:6c:27:ff:51:c9:5d:77:af:92:2f:d8",
+			body:        `{"filter":{"tags":[]},"name":"deploy","username":".*"}`,
+			service:     "UpdatePublicKey",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			svcMock := mocks.NewMockService(t)
+
+			req := httptest.NewRequestWithContext(t.Context(), tc.method, tc.path, strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			req = identitytest.As(req, identity.Identity{Role: authorizer.RoleOwner, TenantID: "00000000-0000-4000-0000-000000000000", ID: "000000000000000000000000"})
+
+			rec := httptest.NewRecorder()
+			e := newTestRouter(t, svcMock)
+			e.ServeHTTP(rec, req)
+
+			assert.Equal(t, http.StatusBadRequest, rec.Result().StatusCode)
+			svcMock.AssertNumberOfCalls(t, tc.service, 0)
+		})
+	}
+}
