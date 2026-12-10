@@ -2,27 +2,39 @@ import { SiteLayout } from "@/components";
 import { CaseBar } from "@/views/solutions/CaseBar";
 import { HeroTiles } from "@/views/solutions/HeroTiles";
 import { CardSection, Closing, PageHero } from "@/views/solutions/CasePage";
-import { remoteAccess } from "@/views/solutions/cases";
+import { remoteAccessIn } from "@/views/solutions/cases";
 import { VisualView } from "@/views/solutions/visuals";
+import { requestDemo, startOnCloud } from "@/links";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 import { FeatureDiagram } from "./diagrams";
 import { FeatureBand } from "./FeatureBand";
-import { featureGroups, product } from "./features";
-import { requestDemo, startOnCloud } from "@/links";
+import { featureGroupsIn, productIn } from "./features";
 
 /**
  * The product page: what ShellHub is, then its features in four groups, each the section the
  * Product menu links to by anchor, then the closing.
  */
 export default function Product() {
-  const fleetVisual = remoteAccess.hero.visual;
+  const locale = useLocale();
+  const product = productIn(locale);
+  const featureGroups = featureGroupsIn(locale);
+  const fleetVisual = remoteAccessIn(locale).hero.visual;
   return (
     <SiteLayout>
       <CaseBar
-        page="Product"
+        page={m.product_crumb({}, { locale })}
         entries={featureGroups.map((g) => ({ slug: g.slug, name: g.name }))}
       />
-      <PageHero crumb="Product" title={product.title} lead={product.lead}>
-        <HeroTiles label="Features on this page" tiles={featureGroups} />
+      <PageHero
+        crumb={m.product_crumb({}, { locale })}
+        title={product.title}
+        lead={product.lead}
+      >
+        <HeroTiles
+          label={m.product_tiles_label({}, { locale })}
+          tiles={featureGroups}
+        />
         {fleetVisual && (
           <div className="mt-12">
             <VisualView visual={fleetVisual} />
@@ -46,7 +58,10 @@ export default function Product() {
 
       <Closing
         {...product.closing}
-        cta={{ primary: startOnCloud(), secondary: requestDemo("product") }}
+        cta={{
+          primary: startOnCloud(locale),
+          secondary: requestDemo("product", locale),
+        }}
       />
     </SiteLayout>
   );

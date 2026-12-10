@@ -21,6 +21,9 @@ import IconShieldCheck from "~icons/ph/shield-check-duotone";
 import IconTerminalWindow from "~icons/ph/terminal-window-duotone";
 import IconTreeStructure from "~icons/ph/tree-structure-duotone";
 import type { Card, Section } from "@/views/solutions/cases";
+import type { Locale } from "@/lib/locale";
+import { overlay } from "@/lib/overlay";
+import { productText } from "./features.pt-BR";
 
 /**
  * What a band card draws beside its text: the replay of a recorded session, or the AI clients
@@ -78,7 +81,7 @@ export const product = {
 /**
  * The product page's groups of features, in page order.
  */
-export const featureGroups: FeatureGroup[] = [
+const featureGroups: FeatureGroup[] = [
   {
     slug: "connect",
     menuIcon: CommandLineIcon,
@@ -224,3 +227,19 @@ export const featureGroups: FeatureGroup[] = [
     },
   },
 ];
+
+/**
+ * productIn returns the product page's hero and closing in locale. A string productText leaves
+ * out, and every locale but pt-BR, keeps the English copy.
+ */
+export const productIn = (locale: Locale): typeof product =>
+  locale === "pt-BR" ? overlay(product, productText.product) : product;
+
+/**
+ * featureGroupsIn returns the product page's groups of features in locale, in page order. A string
+ * productText leaves out, and every locale but pt-BR, keeps the English copy.
+ */
+export const featureGroupsIn = (locale: Locale): FeatureGroup[] =>
+  locale === "pt-BR"
+    ? overlay(featureGroups, productText.groups)
+    : featureGroups;

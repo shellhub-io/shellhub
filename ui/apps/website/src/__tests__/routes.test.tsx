@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { render, cleanup, screen } from "@testing-library/react";
 import { routes } from "@/routes";
 import App from "@/App";
-import { hasPage, locales } from "@/lib/locale";
+import { hasPage, locales, translatedPaths } from "@/lib/locale";
 
 afterEach(cleanup);
 
@@ -33,6 +33,16 @@ describe("routes", () => {
       screen.getByRole("heading", { level: 1, name: heading }),
     ).toBeInTheDocument();
   });
+
+  it.each(translatedPaths["pt-BR"].filter((p) => !p.startsWith("/legal")))(
+    "renders %s in Portuguese",
+    (path) => {
+      render(<App path={path} locale="pt-BR" />);
+
+      expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+      expect(document.body.textContent).toContain("Entrar");
+    },
+  );
 
   it("shows /help in Portuguese at /pt-br/help", () => {
     render(<App path="/help" locale="pt-BR" />);

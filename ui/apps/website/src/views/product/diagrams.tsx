@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { C, FONT_MONO, FONT_SANS } from "@shellhub/design-system/constants";
 import { withAlpha } from "@/lib/color";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 const LINE = C.primaryLight;
 const MUTED = C.textMuted;
@@ -115,7 +117,7 @@ function Label({
   );
 }
 
-function Edge({ x }: { x: number }) {
+function Edge({ x, label }: { x: number; label: string }) {
   return (
     <g>
       <line
@@ -127,18 +129,25 @@ function Edge({ x }: { x: number }) {
         strokeDasharray="2 6"
       />
       <Label x={x + 8} y={330} color={EDGE}>
-        site edge · no inbound port
+        {label}
       </Label>
     </g>
   );
 }
 
 function ConnectDiagram() {
+  const locale = useLocale();
   const ways: [string, string][] = [
     ["OpenSSH, PuTTY", "ssh · scp · sftp"],
-    ["Browser", "web terminal"],
-    ["Your tools", "ssh -L · ssh -D"],
-    ["Anyone with the link", "https URL · expires"],
+    [
+      m.product_diagram_browser({}, { locale }),
+      m.product_diagram_web_terminal({}, { locale }),
+    ],
+    [m.product_diagram_tools({}, { locale }), "ssh -L · ssh -D"],
+    [
+      m.product_diagram_link({}, { locale }),
+      m.product_diagram_url({}, { locale }),
+    ],
   ];
   return (
     <Frame label="connect">
@@ -157,7 +166,7 @@ function ConnectDiagram() {
         x={414}
         y={140}
         title="ShellHub"
-        sub="identity · policy · record"
+        sub={m.product_diagram_gateway_sub({}, { locale })}
         tone="gateway"
       />
       <line
@@ -169,13 +178,19 @@ function ConnectDiagram() {
         strokeDasharray="5 5"
       />
       <Label x={648} y={160}>
-        one connection
+        {m.product_diagram_one_connection({}, { locale })}
       </Label>
       <Label x={648} y={192}>
-        dialed out, 443
+        {m.product_diagram_dialed_out({}, { locale })}
       </Label>
-      <Edge x={770} />
-      <Node x={850} y={140} w={230} title="gw-plant-02" sub="the agent" />
+      <Edge x={770} label={m.product_diagram_edge({}, { locale })} />
+      <Node
+        x={850}
+        y={140}
+        w={230}
+        title="gw-plant-02"
+        sub={m.product_diagram_agent({}, { locale })}
+      />
       <line
         x1={965}
         y1={200}
@@ -184,7 +199,14 @@ function ConnectDiagram() {
         stroke={MUTED}
         strokeDasharray="3 4"
       />
-      <Node x={880} y={250} w={170} title="inverter" sub="no agent" dashed />
+      <Node
+        x={880}
+        y={250}
+        w={170}
+        title={m.product_diagram_inverter({}, { locale })}
+        sub={m.product_diagram_no_agent({}, { locale })}
+        dashed
+      />
     </Frame>
   );
 }

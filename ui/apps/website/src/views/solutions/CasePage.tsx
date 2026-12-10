@@ -5,14 +5,10 @@ import { ActionButton, type CTAAction } from "@/components";
 import { IconTile } from "@/components/IconTile";
 import { PageSection } from "@/components/PageBlocks";
 import { docsUrl, startOnCloud } from "@/links";
-import { platform, type Grid, type Section } from "./cases";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
+import { platformIn, type Grid, type Section } from "./cases";
 import { CardArt } from "./visuals";
-
-const QUICKSTART = {
-  label: "Follow the quickstart",
-  href: `${docsUrl}/get-started`,
-  external: true,
-};
 
 function Buttons({
   cta,
@@ -21,15 +17,21 @@ function Buttons({
   cta?: CTAPair;
   centered?: boolean;
 }) {
+  const locale = useLocale();
+  const quickstart = {
+    label: m.action_quickstart({}, { locale }),
+    href: `${docsUrl}/get-started`,
+    external: true,
+  };
   return (
     <div
       className={cn("mt-8 flex flex-wrap gap-3", centered && "justify-center")}
     >
-      <ActionButton action={cta?.primary ?? startOnCloud()} />
+      <ActionButton action={cta?.primary ?? startOnCloud(locale)} />
       <ActionButton
         variant="outline"
         className="border-white/15 text-text-primary"
-        action={cta?.secondary ?? QUICKSTART}
+        action={cta?.secondary ?? quickstart}
       />
     </div>
   );
@@ -176,6 +178,7 @@ export function CardSection({
  * reconnects, what it runs on, the API and where ShellHub runs.
  */
 export function PlatformStrip() {
+  const platform = platformIn(useLocale());
   return (
     <section className="border-t border-border bg-surface">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:gap-16">

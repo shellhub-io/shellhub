@@ -32,7 +32,10 @@ import IconTerminalWindow from "~icons/ph/terminal-window-duotone";
 import IconTreeStructure from "~icons/ph/tree-structure-duotone";
 import IconVideoCamera from "~icons/ph/video-camera-duotone";
 import IconWarehouse from "~icons/ph/warehouse-duotone";
+import type { Locale } from "@/lib/locale";
+import { overlay } from "@/lib/overlay";
 import type { Art, HeroArtSpec, Visual } from "./visuals";
+import { casesText } from "./cases.pt-BR";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -371,7 +374,7 @@ export const cases: Case[] = [
  * The use case the use-cases page opens with and the product page shows the device map of:
  * reaching a fleet of devices. Throws at load if the case is ever removed from cases.
  */
-export const remoteAccess: Case = (() => {
+const remoteAccess: Case = (() => {
   const found = cases.find((c) => c.slug === "remote-access");
   if (!found) throw new Error("the remote-access use case is missing");
   return found;
@@ -422,3 +425,39 @@ export const fleetConnection: {
     },
   },
 };
+
+/**
+ * casesIn returns the use cases in locale, in menu order. A string casesText leaves out, and every
+ * locale but pt-BR, keeps the English copy.
+ */
+export const casesIn = (locale: Locale): Case[] =>
+  locale === "pt-BR" ? overlay(cases, casesText.cases) : cases;
+
+/**
+ * platformIn returns the platform strip in locale, with the same English fallback as casesIn.
+ */
+export const platformIn = (locale: Locale): typeof platform =>
+  locale === "pt-BR" ? overlay(platform, casesText.platform) : platform;
+
+/**
+ * useCasesFaqIn returns the use-cases page's questions in locale, with the same English fallback
+ * as casesIn.
+ */
+export const useCasesFaqIn = (locale: Locale): typeof useCasesFaq =>
+  locale === "pt-BR" ? overlay(useCasesFaq, casesText.faq) : useCasesFaq;
+
+/**
+ * fleetConnectionIn returns the connection told before the first use case in locale, with the same
+ * English fallback as casesIn.
+ */
+export const fleetConnectionIn = (locale: Locale): typeof fleetConnection =>
+  locale === "pt-BR"
+    ? overlay(fleetConnection, casesText.fleetConnection)
+    : fleetConnection;
+
+/**
+ * remoteAccessIn returns the remote-access use case in locale, the one the use-cases page opens
+ * with and the product page draws the device map of.
+ */
+export const remoteAccessIn = (locale: Locale): Case =>
+  casesIn(locale).find((c) => c.slug === remoteAccess.slug) ?? remoteAccess;

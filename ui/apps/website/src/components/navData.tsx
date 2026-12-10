@@ -3,8 +3,8 @@ import type { FooterColumn } from "@shellhub/design-system/components";
 import { cookieSettingsHash, docsUrl } from "@/links";
 import { localeHref, type Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
-import { featureGroups } from "@/views/product/features";
-import { cases } from "@/views/solutions/cases";
+import { featureGroupsIn } from "@/views/product/features";
+import { casesIn } from "@/views/solutions/cases";
 
 const ICON = "size-4 text-text-secondary";
 
@@ -36,8 +36,7 @@ export type NavEntry =
 /**
  * The site navigation in locale, in order, with hrefs written for the English site; NavAnchor
  * turns each into the one the page's language links to. Desktop and mobile both render from
- * this, so an entry added here appears in both and cannot drift between them. The feature and
- * use-case items keep their English names until those pages are translated.
+ * this, so an entry added here appears in both and cannot drift between them.
  */
 export const navEntries = (locale: Locale): NavEntry[] => [
   {
@@ -50,7 +49,7 @@ export const navEntries = (locale: Locale): NavEntry[] => [
       icon: <Squares2X2Icon className={ICON} />,
     },
     items: [
-      ...featureGroups.map((g) => ({
+      ...featureGroupsIn(locale).map((g) => ({
         label: g.name,
         href: `/product#${g.slug}`,
         desc: g.menu,
@@ -67,7 +66,7 @@ export const navEntries = (locale: Locale): NavEntry[] => [
       desc: m.nav_all_use_cases_desc({}, { locale }),
       icon: <Squares2X2Icon className={ICON} />,
     },
-    items: cases.map((c) => ({
+    items: casesIn(locale).map((c) => ({
       label: c.name,
       href: `/use-cases#${c.slug}`,
       desc: c.menu,
