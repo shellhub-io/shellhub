@@ -56,6 +56,11 @@ type InvitationService interface {
 	// namespace, the (real or placeholder) user, their email, and account status so the
 	// accept-invite page can route the invitee to accept, sign-up, or login — all without
 	// carrying any of it in the URL.
+	//
+	// It returns ErrAuthForbidden for a code that is not a valid invite code or that no invitation
+	// carries, the store's error unchanged when resolving the invitation fails any other way, and
+	// ErrUserNotFound, wrapping the cause, when neither the invitee's account nor their placeholder
+	// can be read. Every store call runs under ctx.
 	ResolveInvitation(ctx context.Context, req *requests.ResolveInvitation) (*responses.ResolveInvitation, error)
 
 	// AcceptInvite adds the invited user to the namespace and consumes the invitation. The request
@@ -110,8 +115,12 @@ func (s *service) ResolveInvitation(ctx context.Context, req *requests.ResolveIn
 	}
 
 	invitation, err := s.store.MembershipInvitationResolveBySig(ctx, code)
-	if err != nil {
+	if errors.Is(err, store.ErrNoDocuments) {
 		return nil, NewErrAuthForbidden()
+	}
+
+	if err != nil {
+		return nil, err
 	}
 
 	resp := &responses.ResolveInvitation{

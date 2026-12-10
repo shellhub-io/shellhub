@@ -61,6 +61,15 @@ func TestService_ResolveInvitation(t *testing.T) {
 			expected: Expected{nil, NewErrAuthForbidden()},
 		},
 		{
+			description: "returns a store failure resolving the signature as it is, not as forbidden",
+			req:         &requests.ResolveInvitation{Invite: code},
+			requiredMocks: func() {
+				storeMock.On("MembershipInvitationResolveBySig", ctx, normalized).
+					Return(nil, store.ErrInternal).Once()
+			},
+			expected: Expected{nil, store.ErrInternal},
+		},
+		{
 			description: "resolves to the invited placeholder when no real account exists yet",
 			req:         &requests.ResolveInvitation{Invite: code},
 			requiredMocks: func() {

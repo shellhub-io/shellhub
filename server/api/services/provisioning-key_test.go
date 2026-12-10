@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shellhub-io/shellhub/pkg/api/jwttoken"
 	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
@@ -967,4 +968,67 @@ func TestListTenantRegistrations(t *testing.T) {
 	}
 
 	storeMock.AssertExpectations(t)
+}
+
+func TestResolveEnrollmentCallbackKeyResolve(t *testing.T) {
+	const (
+		tenantID = "00000000-0000-4000-0000-000000000000"
+		uid      = "device-uid"
+		keyID    = "key-id"
+	)
+
+	tests := []struct {
+		description string
+		resolveErr  error
+		check       func(t *testing.T, err error)
+	}{
+		{
+			description: "refuses an accept when the key no longer exists",
+			resolveErr:  store.ErrNoDocuments,
+			check: func(t *testing.T, err error) {
+				t.Helper()
+
+				require.Equal(t, NewErrProvisioningKeyForbidden(), err)
+			},
+		},
+		{
+			description: "returns a store failure resolving the key as it is, not as forbidden",
+			resolveErr:  store.ErrInternal,
+			check: func(t *testing.T, err error) {
+				t.Helper()
+
+				require.ErrorIs(t, err, store.ErrInternal)
+				require.NotErrorIs(t, err, ErrProvisioningKeyForbidden)
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.description, func(t *testing.T) {
+			token, err := jwttoken.EncodeEnrollmentDecisionClaims(jwttoken.EnrollmentDecisionClaims{
+				DeviceUID:         uid,
+				TenantID:          tenantID,
+				ProvisioningKeyID: keyID,
+			}, time.Hour, "issuer", privateKey, clock.New().Now())
+			require.NoError(t, err)
+
+			storeMock := storemock.NewMockStore(t)
+			storeMock.
+				On("EnrollmentCallbackRedeem", mock.Anything, mock.Anything, mock.Anything).
+				Return(true, nil).
+				Once()
+			storeMock.
+				On("DeviceResolve", mock.Anything, scope.MustBounded(tenantID), store.DeviceUIDResolver, uid).
+				Return(&models.Device{UID: uid, ProvisioningKeyID: keyID, Status: models.DeviceStatusPending}, nil).
+				Once()
+			storeMock.
+				On("ProvisioningKeyResolve", mock.Anything, scope.MustBounded(tenantID), store.ProvisioningKeyIDResolver, keyID).
+				Return(nil, tc.resolveErr).
+				Once()
+
+			service := NewService(storeMock, privateKey, publicKey, storecache.NewNullCache())
+
+			tc.check(t, service.ResolveEnrollmentCallback(t.Context(), &requests.EnrollmentCallback{Token: token, Decision: "accept"}))
+		})
+	}
 }
