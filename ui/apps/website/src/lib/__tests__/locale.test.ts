@@ -57,8 +57,11 @@ describe("alternatesOf", () => {
   });
 });
 
-const sharedPrefixes = ["nav_", "footer_", "link_", "action_"];
-const pagePrefixes: Record<string, string> = { "/help": "help_" };
+const sharedPrefixes = ["nav_", "footer_", "link_", "action_", "cta_"];
+const pagePrefixes: Record<string, string> = {
+  "/": "landing_",
+  "/help": "help_",
+};
 
 describe("pt-BR messages", () => {
   const english = Object.keys(en).filter((key) => key !== "$schema");

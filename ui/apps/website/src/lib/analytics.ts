@@ -7,6 +7,7 @@ import {
 } from "@/links";
 import type { Intent, SalesLead } from "@/lib/salesLead";
 import { SITE } from "@/lib/site";
+import { withoutLocale } from "@/lib/locale";
 
 /**
  * AnalyticsEvents maps each event the site sends to Google Tag Manager to its parameters. from is
@@ -100,7 +101,7 @@ export async function reportLead(
 /**
  * linkEvent names the event a click on a link to href sends: the Cloud sign-up, the form on
  * /demo, the recorded demo, the self-hosting quickstart and the GitHub repository each have one,
- * and any other link sends none.
+ * in either language, and any other link sends none.
  */
 export function linkEvent(href: string): Tracked | null {
   if (isSignUpLink(href)) {
@@ -113,13 +114,14 @@ export function linkEvent(href: string): Tracked | null {
     return { event: "github_click", params: {} };
   }
   const url = new URL(href, SITE);
-  if (url.pathname === "/demo/watch" && href.startsWith("/")) {
+  const path = withoutLocale(url.pathname);
+  if (path === "/demo/watch" && href.startsWith("/")) {
     return {
       event: "watch_demo_click",
       params: { from: demoOrigin(url.search).page },
     };
   }
-  if (url.pathname === "/demo" && href.startsWith("/")) {
+  if (path === "/demo" && href.startsWith("/")) {
     const { page, intent } = demoOrigin(url.search);
     return { event: "contact_click", params: { intent, from: page } };
   }

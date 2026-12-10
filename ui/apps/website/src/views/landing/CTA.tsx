@@ -1,6 +1,8 @@
 import { Reveal } from "@shellhub/design-system/components";
 import { Section } from "@/components";
 import type { ContactAction } from "@/links";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 import { LandingActions } from "./LandingActions";
 
 /**
@@ -9,17 +11,17 @@ import { LandingActions } from "./LandingActions";
  * reaches the team another way.
  */
 export function CTA({ contact }: { contact?: ContactAction }) {
+  const locale = useLocale();
   return (
     <Section background="surface" className="text-center">
       <Reveal>
         <h2 className="text-[clamp(1.75rem,4vw,3rem)] font-bold tracking-[-0.03em] leading-tight mb-4">
-          Ready to connect to your devices?
+          {m.cta_title({}, { locale })}
         </h2>
       </Reveal>
       <Reveal>
         <p className="text-sm text-text-secondary max-w-md mx-auto mb-10 leading-relaxed">
-          Start on Cloud with three devices free, or talk to us about your
-          fleet.
+          {m.cta_lead({}, { locale })}
         </p>
       </Reveal>
       <Reveal>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { SectionIntro } from "@/components/SectionIntro";
 import { prefersReducedMotion } from "@/lib/motion";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 type LineKind = "cmd" | "out" | "link" | "code" | "ask" | "prompt";
 
@@ -38,25 +40,23 @@ const LINES: Line[] = [
   { kind: "prompt", text: "root@pi-kitchen:~# " },
 ];
 
-const STEPS: { title: string; body: string; code?: string }[] = [
+const STEPS: {
+  title: typeof m.landing_try_install_title;
+  body: typeof m.landing_try_install_title;
+  code?: string;
+}[] = [
   {
-    title: "Install the agent on the device",
-    body: "The installer picks Docker, Podman, Snap, WSL or a native binary.",
+    title: m.landing_try_install_title,
+    body: m.landing_try_install_body,
     code: "curl -sSf https://cloud.shellhub.io/install.sh | sh",
   },
+  { title: m.landing_try_accept_title, body: m.landing_try_accept_body },
   {
-    title: "Accept it in the console",
-    body: "It shows up pending. Accept it, give it a tag.",
-  },
-  {
-    title: "SSH in from anywhere",
-    body: "The address names the login, the namespace and the device.",
+    title: m.landing_try_ssh_title,
+    body: m.landing_try_ssh_body,
     code: "ssh root@acme.pi-kitchen@cloud.shellhub.io",
   },
-  {
-    title: "Approve your key, once",
-    body: "The first time a key is seen, the terminal hands you a link. Add the key to your identities and you're in.",
-  },
+  { title: m.landing_try_key_title, body: m.landing_try_key_body },
 ];
 
 const TYPE_MS = 38;
@@ -112,6 +112,7 @@ function TerminalLine({ line, typed }: { line: Line; typed?: number }) {
  * and with reduced motion the finished transcript stays.
  */
 export function TryIt() {
+  const locale = useLocale();
   const termRef = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState(0);
   const [progress, setProgress] = useState<Progress>(DONE);
@@ -185,19 +186,21 @@ export function TryIt() {
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-24 sm:px-8 lg:grid-cols-[1fr_1.2fr] lg:gap-14">
         <div>
           <SectionIntro
-            eyebrow="Try it"
+            eyebrow={m.landing_try_eyebrow({}, { locale })}
             title={
               <>
-                Start with the board{" "}
-                <span className="text-primary">on your desk.</span>
+                {m.landing_try_title_before({}, { locale })}{" "}
+                <span className="text-primary">
+                  {m.landing_try_title_accent({}, { locale })}
+                </span>
               </>
             }
-            lead="The same agent and the same console your fleet would run. What you validate here is what your team will use."
+            lead={m.landing_try_lead({}, { locale })}
           />
           <ol className="mt-7 [counter-reset:step]">
             {STEPS.map((s) => (
               <li
-                key={s.title}
+                key={s.title({}, { locale: "en" })}
                 className="grid grid-cols-[28px_minmax(0,1fr)] gap-3.5 border-t border-border py-3.5 [counter-increment:step]"
               >
                 <span
@@ -205,8 +208,12 @@ export function TryIt() {
                   className="pt-1 font-mono text-xs font-semibold text-primary before:content-[counter(step,decimal-leading-zero)]"
                 />
                 <div>
-                  <h3 className="text-[15.5px] font-semibold">{s.title}</h3>
-                  <p className="mt-0.5 text-sm text-text-secondary">{s.body}</p>
+                  <h3 className="text-[15.5px] font-semibold">
+                    {s.title({}, { locale })}
+                  </h3>
+                  <p className="mt-0.5 text-sm text-text-secondary">
+                    {s.body({}, { locale })}
+                  </p>
                   {s.code && (
                     <code className="mt-2 block overflow-x-auto whitespace-nowrap rounded-md border border-border bg-background px-2.5 py-2 font-mono text-[12.5px] text-text-primary">
                       <span
@@ -236,18 +243,18 @@ export function TryIt() {
               data-markdown-skip
               className="ml-2.5 truncate font-mono text-xs text-text-muted"
             >
-              ~ — first login with a new key
+              {m.landing_try_terminal_title({}, { locale })}
             </span>
             <button
               type="button"
               onClick={replay}
               className="ml-auto rounded-md border border-border px-2 py-0.5 font-mono text-xs text-text-secondary hover:text-text-primary"
             >
-              replay
+              {m.landing_try_replay({}, { locale })}
             </button>
           </div>
           <pre
-            aria-label="A first SSH login through ShellHub"
+            aria-label={m.landing_try_terminal_label({}, { locale })}
             className="min-h-[260px] whitespace-pre-wrap break-all px-5 py-[18px] font-mono text-[13px] leading-[1.7] text-text-primary sm:min-h-[400px]"
           >
             {LINES.slice(0, progress.shown).map((line, i) => (

@@ -103,6 +103,14 @@ describe("linkEvent", () => {
       watchDemo("demo-exit"),
       { event: "watch_demo_click", params: { from: "demo-exit" } },
     ],
+    [
+      "/pt-br/demo?from=help&intent=sales",
+      { event: "contact_click", params: { intent: "sales", from: "help" } },
+    ],
+    [
+      "/pt-br/demo/watch?from=demo",
+      { event: "watch_demo_click", params: { from: "demo" } },
+    ],
   ])("names the event a link to %s sends", (href, tracked) => {
     expect(linkEvent(href)).toEqual(tracked);
   });

@@ -4,6 +4,9 @@ import IconClaudeCode from "~icons/simple-icons/claudecode";
 import IconGemini from "~icons/simple-icons/googlegemini";
 import IconOpenAi from "~icons/simple-icons/openai";
 import { cn } from "@shellhub/design-system/cn";
+import { useLocale } from "@/components/Locale";
+import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages";
 import type { GlobeLogin } from "./globe/Globe";
 import type { PrincipalKind, SessionKind } from "./globe/fleet";
 
@@ -21,21 +24,30 @@ const KIND_ICON: Record<
   automation: Cog6ToothIcon,
 };
 
-const DID: Record<SessionKind, { done: string; tried: string }> = {
-  shell: { done: "opened a shell on", tried: "tried to open a shell on" },
-  exec: { done: "ran a command on", tried: "tried to run a command on" },
-  sftp: { done: "copied files to", tried: "tried to copy files to" },
+const DID: Record<
+  SessionKind,
+  {
+    done: typeof m.landing_feed_shell_done;
+    tried: typeof m.landing_feed_shell_done;
+  }
+> = {
+  shell: { done: m.landing_feed_shell_done, tried: m.landing_feed_shell_tried },
+  exec: { done: m.landing_feed_exec_done, tried: m.landing_feed_exec_tried },
+  sftp: { done: m.landing_feed_sftp_done, tried: m.landing_feed_sftp_tried },
   "port forward": {
-    done: "forwarded a port to",
-    tried: "tried to forward a port to",
+    done: m.landing_feed_forward_done,
+    tried: m.landing_feed_forward_tried,
   },
 };
 
-function sentence(l: GlobeLogin): string {
-  const who = l.noun ? `The ${l.who} ${l.noun}` : l.who;
+function sentence(l: GlobeLogin, locale: Locale): string {
+  const who = l.noun
+    ? m.landing_feed_automation({ name: l.who, noun: l.noun }, { locale })
+    : l.who;
+  const did = DID[l.session];
   return l.refused
-    ? `${who} ${DID[l.session].tried} ${l.hostname} and was refused`
-    : `${who} ${DID[l.session].done} ${l.hostname}`;
+    ? `${who} ${did.tried({}, { locale })} ${l.hostname} ${m.landing_feed_refused({}, { locale })}`
+    : `${who} ${did.done({}, { locale })} ${l.hostname}`;
 }
 
 /**
@@ -57,6 +69,7 @@ export function LoginFeed({
   skip?: number;
   className?: string;
 }) {
+  const locale = useLocale();
   return (
     <ol
       aria-hidden="true"
@@ -88,7 +101,7 @@ export function LoginFeed({
                   l.refused ? "text-accent-red/90" : "text-text-secondary",
                 )}
               >
-                {sentence(l)}
+                {sentence(l, locale)}
               </span>
             </span>
           </li>

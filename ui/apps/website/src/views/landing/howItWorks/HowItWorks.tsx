@@ -3,22 +3,24 @@ import { C } from "@shellhub/design-system/constants";
 import { cn } from "@shellhub/design-system/cn";
 import { withAlpha } from "@/lib/color";
 import { PageSection } from "@/components/PageBlocks";
+import { useLocale } from "@/components/Locale";
+import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages";
 
 const BLUE = C.primary;
 const GREEN = C.green;
 const WIRE = C.borderLight;
 
-const STEPS: { title: string; body: ReactNode }[] = [
+const steps = (locale: Locale): { title: string; body: ReactNode }[] => [
   {
-    title: "Devices dial out",
-    body: "The agent on each device keeps its own outbound HTTPS connection to ShellHub. No inbound port, no change to the site's NAT or firewall.",
+    title: m.landing_how_step1_title({}, { locale }),
+    body: m.landing_how_step1_body({}, { locale }),
   },
   {
-    title: "Your team connects in",
+    title: m.landing_how_step2_title({}, { locale }),
     body: (
       <>
-        Standard SSH to ShellHub. The address names the login, namespace and
-        device:{" "}
+        {m.landing_how_step2_body({}, { locale })}{" "}
         <code className="mt-2 block font-mono text-[11.5px] text-text-primary">
           <span className="whitespace-nowrap">ssh root@acme.pi-kitchen</span>
           <wbr />
@@ -28,12 +30,12 @@ const STEPS: { title: string; body: ReactNode }[] = [
     ),
   },
   {
-    title: "The gateway decides",
-    body: "The SSH key must belong to a member or an API key. Then a policy must allow that member, role or API key, the device's tag and the login. No allow means no access, and a deny always wins.",
+    title: m.landing_how_step3_title({}, { locale }),
+    body: m.landing_how_step3_body({}, { locale }),
   },
   {
-    title: "Session to the device",
-    body: "An allowed session goes down that device's own connection and is written to the session history.",
+    title: m.landing_how_step4_title({}, { locale }),
+    body: m.landing_how_step4_body({}, { locale }),
   },
 ];
 
@@ -162,9 +164,6 @@ function Markers({ id }: { id: string }) {
   );
 }
 
-const DIAGRAM_LABEL =
-  "ShellHub sits between your team and your devices. Each device connects out to it; your team connects in, and it relays allowed sessions over that device's connection.";
-
 const DEVICES = [
   { name: "gw-mining-03", platform: "arm64" },
   { name: "kiosk-mx-07", platform: "x86_64" },
@@ -183,6 +182,7 @@ const LANDSCAPE_DEVICES = DEVICES.map((d, i) => ({
 const SESSION_DEVICE = 2;
 
 function LandscapeDiagram() {
+  const locale = useLocale();
   const session = LANDSCAPE_DEVICES[SESSION_DEVICE];
   return (
     <svg
@@ -190,7 +190,7 @@ function LandscapeDiagram() {
       fill="none"
       className="hidden h-auto w-full lg:block"
       role="img"
-      aria-label={DIAGRAM_LABEL}
+      aria-label={m.landing_how_diagram_label({}, { locale })}
     >
       <Markers id="hiw-l" />
 
@@ -204,7 +204,7 @@ function LandscapeDiagram() {
         strokeDasharray="5 5"
       />
       <ZoneLabel x={30} y={56}>
-        Your team
+        {m.landing_how_zone_team({}, { locale })}
       </ZoneLabel>
       <rect
         x={380}
@@ -217,7 +217,7 @@ function LandscapeDiagram() {
         fill={withAlpha(C.primary, 0.04)}
       />
       <ZoneLabel x={400} y={56} accent>
-        ShellHub · Cloud, dedicated or on-premises
+        {m.landing_how_zone_shellhub({}, { locale })}
       </ZoneLabel>
       <rect
         x={860}
@@ -229,29 +229,29 @@ function LandscapeDiagram() {
         strokeDasharray="5 5"
       />
       <ZoneLabel x={880} y={56}>
-        Your sites · behind NAT
+        {m.landing_how_zone_sites({}, { locale })}
       </ZoneLabel>
 
       <Box
         x={40}
         y={84}
         w={190}
-        name="Engineers"
-        sub="ssh, sftp, web terminal"
+        name={m.landing_how_engineers({}, { locale })}
+        sub={m.landing_how_engineers_sub({}, { locale })}
       />
       <Box
         x={40}
         y={184}
         w={190}
-        name="Automation"
-        sub="CI jobs with API keys"
+        name={m.landing_how_automation({}, { locale })}
+        sub={m.landing_how_automation_sub({}, { locale })}
       />
       <Box
         x={40}
         y={284}
         w={190}
-        name="Identity provider"
-        sub="SAML SSO · Enterprise"
+        name={m.landing_how_idp({}, { locale })}
+        sub={m.landing_how_idp_sub({}, { locale })}
         dashed
       />
 
@@ -259,24 +259,36 @@ function LandscapeDiagram() {
         x={410}
         y={84}
         w={300}
-        name="SSH gateway"
-        sub="reads login, namespace and device"
+        name={m.landing_how_gateway({}, { locale })}
+        sub={m.landing_how_gateway_sub({}, { locale })}
       />
-      <Box x={410} y={170} w={140} name="Identities" sub="key → member" />
-      <Box x={570} y={170} w={140} name="Policies" sub="deny by default" />
+      <Box
+        x={410}
+        y={170}
+        w={140}
+        name={m.landing_how_identities({}, { locale })}
+        sub={m.landing_how_identities_sub({}, { locale })}
+      />
+      <Box
+        x={570}
+        y={170}
+        w={140}
+        name={m.landing_how_policies({}, { locale })}
+        sub={m.landing_how_policies_sub({}, { locale })}
+      />
       <Box
         x={410}
         y={256}
         w={140}
-        name="Session history"
-        sub="who · from · when"
+        name={m.landing_how_history({}, { locale })}
+        sub={m.landing_how_history_sub({}, { locale })}
       />
       <Box
         x={410}
         y={330}
         w={300}
-        name="Agent tunnels"
-        sub="one connection per device"
+        name={m.landing_how_tunnels({}, { locale })}
+        sub={m.landing_how_tunnels_sub({}, { locale })}
       />
 
       {LANDSCAPE_DEVICES.map((d) => (
@@ -304,7 +316,7 @@ function LandscapeDiagram() {
         markerEnd="url(#hiw-l-wire)"
       />
       <text x={338} y={262} className="fill-text-muted font-mono text-[11px]">
-        sign-in
+        {m.landing_how_signin({}, { locale })}
       </text>
 
       <path
@@ -353,7 +365,7 @@ function LandscapeDiagram() {
         textAnchor="middle"
         className="fill-text-muted font-mono text-[11px]"
       >
-        outbound HTTPS
+        {m.landing_how_outbound({}, { locale })}
       </text>
 
       <Callout n={1} x={845} y={110} />
@@ -372,6 +384,7 @@ const PORTRAIT_DEVICES = DEVICES.map((d, i) => ({
 }));
 
 function PortraitDiagram() {
+  const locale = useLocale();
   const session = PORTRAIT_DEVICES[SESSION_DEVICE];
   return (
     <svg
@@ -380,7 +393,7 @@ function PortraitDiagram() {
       className="mx-auto block h-auto w-full max-w-[420px] lg:hidden"
       data-markdown-skip
       role="img"
-      aria-label={DIAGRAM_LABEL}
+      aria-label={m.landing_how_diagram_label({}, { locale })}
     >
       <Markers id="hiw-p" />
 
@@ -394,10 +407,22 @@ function PortraitDiagram() {
         strokeDasharray="5 5"
       />
       <ZoneLabel x={24} y={34}>
-        Your team
+        {m.landing_how_zone_team({}, { locale })}
       </ZoneLabel>
-      <Box x={24} y={48} w={150} name="Engineers" sub="ssh, sftp, web" />
-      <Box x={186} y={48} w={150} name="Automation" sub="API keys" />
+      <Box
+        x={24}
+        y={48}
+        w={150}
+        name={m.landing_how_engineers({}, { locale })}
+        sub={m.landing_how_engineers_sub_short({}, { locale })}
+      />
+      <Box
+        x={186}
+        y={48}
+        w={150}
+        name={m.landing_how_automation({}, { locale })}
+        sub={m.landing_how_automation_sub_short({}, { locale })}
+      />
 
       <rect
         x={10}
@@ -416,24 +441,36 @@ function PortraitDiagram() {
         x={30}
         y={190}
         w={300}
-        name="SSH gateway"
-        sub="reads login, namespace, device"
+        name={m.landing_how_gateway({}, { locale })}
+        sub={m.landing_how_gateway_sub_short({}, { locale })}
       />
-      <Box x={30} y={276} w={140} name="Identities" sub="key → member" />
-      <Box x={190} y={276} w={140} name="Policies" sub="deny by default" />
+      <Box
+        x={30}
+        y={276}
+        w={140}
+        name={m.landing_how_identities({}, { locale })}
+        sub={m.landing_how_identities_sub({}, { locale })}
+      />
+      <Box
+        x={190}
+        y={276}
+        w={140}
+        name={m.landing_how_policies({}, { locale })}
+        sub={m.landing_how_policies_sub({}, { locale })}
+      />
       <Box
         x={30}
         y={362}
         w={140}
-        name="Session history"
-        sub="who · from · when"
+        name={m.landing_how_history({}, { locale })}
+        sub={m.landing_how_history_sub({}, { locale })}
       />
       <Box
         x={30}
         y={440}
         w={300}
-        name="Agent tunnels"
-        sub="one connection per device"
+        name={m.landing_how_tunnels({}, { locale })}
+        sub={m.landing_how_tunnels_sub({}, { locale })}
       />
 
       <rect
@@ -446,7 +483,7 @@ function PortraitDiagram() {
         strokeDasharray="5 5"
       />
       <ZoneLabel x={120} y={564}>
-        Your sites · behind NAT
+        {m.landing_how_zone_sites({}, { locale })}
       </ZoneLabel>
       {PORTRAIT_DEVICES.map((d) => (
         <Box
@@ -507,7 +544,7 @@ function PortraitDiagram() {
         markerEnd="url(#hiw-p-blue)"
       />
       <text x={146} y={529} className="fill-text-muted font-mono text-[11px]">
-        outbound HTTPS
+        {m.landing_how_outbound({}, { locale })}
       </text>
 
       <Callout n={1} x={128} y={525} />
@@ -524,23 +561,26 @@ function PortraitDiagram() {
  * described under the drawing. Phones get the same drawing stacked top to bottom.
  */
 export function HowItWorks() {
+  const locale = useLocale();
   return (
     <PageSection
-      eyebrow="How it works"
+      eyebrow={m.landing_how_eyebrow({}, { locale })}
       title={
         <>
-          The device dials out.{" "}
-          <span className="text-primary">Your team dials in.</span>
+          {m.landing_how_title_before({}, { locale })}{" "}
+          <span className="text-primary">
+            {m.landing_how_title_accent({}, { locale })}
+          </span>
         </>
       }
-      lead="Devices connect out to ShellHub; your team and its automation connect in. Every login is checked at the gateway, and only allowed sessions travel down to a device."
+      lead={m.landing_how_lead({}, { locale })}
     >
       <div className="mt-12">
         <LandscapeDiagram />
         <PortraitDiagram />
 
         <ol className="mt-7 grid gap-6 border-t border-border px-2 pt-6 [counter-reset:step] sm:grid-cols-2 sm:px-0 lg:grid-cols-4">
-          {STEPS.map((s) => (
+          {steps(locale).map((s) => (
             <li key={s.title} className="flex gap-3 [counter-increment:step]">
               <span
                 aria-hidden="true"

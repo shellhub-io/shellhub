@@ -2,7 +2,7 @@ import { startOnCloud, talkToSales } from "@/links";
 import { PageHero } from "@/views/solutions/CasePage";
 
 const cta = {
-  primary: startOnCloud,
+  primary: startOnCloud(),
   secondary: talkToSales("pricing"),
 };
 

@@ -29,6 +29,7 @@ export const translatedPaths: Record<
   readonly string[]
 > = {
   "pt-BR": [
+    "/",
     "/help",
     "/legal",
     "/legal/terms",
