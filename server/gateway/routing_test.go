@@ -191,6 +191,7 @@ func TestTheSiteRoutesEachPathToTheServerOrTheConsole(t *testing.T) {
 			vhost("website"),
 			vhost("docs"),
 			vhost("idp"),
+			vhost("keycloak"),
 			vhost("mail"),
 		})
 	})
@@ -199,6 +200,7 @@ func TestTheSiteRoutesEachPathToTheServerOrTheConsole(t *testing.T) {
 		assertExchanges(t, configurations()["dev community"], []exchange{
 			vhost("website"),
 			{host: "idp." + domain, target: "/", upstream: "console"},
+			{host: "keycloak." + domain, target: "/", upstream: "console"},
 			{host: "mail." + domain, target: "/", upstream: "console"},
 		})
 	})
