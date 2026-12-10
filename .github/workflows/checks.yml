@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   checks:
@@ -61,6 +62,10 @@ jobs:
               - '.github/scripts/run-go-tests.sh'
               - 'tests/scripts/run-go-tests.bats'
               - '.github/workflows/checks.yml'
+            commit-guard:
+              - '.github/scripts/ensure-checker-sees-every-commit.sh'
+              - 'tests/scripts/ensure-checker-sees-every-commit.bats'
+              - '.github/workflows/checks.yml'
             no-cache-filters:
               - '.github/scripts/check-no-cache-filters.sh'
               - 'tests/scripts/check-no-cache-filters.bats'
@@ -98,6 +103,17 @@ jobs:
               - 'docker-compose*.yml'
               - 'tests/compose/**'
               - '.github/workflows/checks.yml'
+
+      - name: Ensure The Checker Sees Every Commit
+        if: ${{ !cancelled() && env.CHECK_COMMITS == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: bash .github/scripts/ensure-checker-sees-every-commit.sh
 
       - name: Check Commit Type
         if: ${{ !cancelled() && env.CHECK_COMMITS == 'true' }}
@@ -281,6 +297,14 @@ jobs:
       - name: Run run-go-tests tests
         if: ${{ !cancelled() && steps.bats.outcome == 'success' && steps.changes.outputs.run-go-tests == 'true' }}
         run: bats tests/scripts/run-go-tests.bats
+
+      - name: Lint ensure-checker-sees-every-commit
+        if: ${{ !cancelled() && steps.shellcheck.outcome == 'success' && steps.changes.outputs.commit-guard == 'true' }}
+        run: shellcheck .github/scripts/ensure-checker-sees-every-commit.sh
+
+      - name: Run ensure-checker-sees-every-commit tests
+        if: ${{ !cancelled() && steps.bats.outcome == 'success' && steps.changes.outputs.commit-guard == 'true' }}
+        run: bats tests/scripts/ensure-checker-sees-every-commit.bats
 
       - name: Check that each no-cache-filters stage exists in its Dockerfile
         if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.changes.outputs.no-cache-filters == 'true') }}
