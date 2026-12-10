@@ -10,7 +10,13 @@ import {
   requestDemo,
   watchDemo,
 } from "@/links";
-import { linkEvent, reportLead, track, trackLinkClicks } from "../analytics";
+import {
+  linkEvent,
+  passCookieChoiceToSignUp,
+  reportLead,
+  track,
+  trackLinkClicks,
+} from "../analytics";
 
 describe("reportLead", () => {
   const lead = {
@@ -79,6 +85,10 @@ describe("reportLead", () => {
 describe("linkEvent", () => {
   it.each([
     [signupUrl, { event: "start_cloud_click", params: {} }],
+    [
+      `${signupUrl}?consent=granted`,
+      { event: "start_cloud_click", params: {} },
+    ],
     [selfHostCommunity.href, { event: "self_host_click", params: {} }],
     [`${githubUrl}/stargazers`, { event: "github_click", params: {} }],
     [
@@ -179,5 +189,72 @@ describe("trackLinkClicks", () => {
     stop();
 
     expect(window.dataLayer).toEqual([]);
+  });
+});
+
+describe("passCookieChoiceToSignUp", () => {
+  let stop: () => void;
+  let navigatedTo: string | null;
+
+  const seeNavigation = (e: MouseEvent) => {
+    const link =
+      e.target instanceof Element ? e.target.closest("a[href]") : null;
+    navigatedTo = link?.getAttribute("href") ?? null;
+  };
+
+  function mountSignUpLink() {
+    stop = passCookieChoiceToSignUp();
+    navigatedTo = null;
+    window.addEventListener("click", seeNavigation);
+    window.addEventListener("auxclick", seeNavigation);
+    document.body.innerHTML = `<a href="${signupUrl}">Start free on Cloud</a>`;
+    const link = screen.getByRole("link", { name: "Start free on Cloud" });
+    link.addEventListener("click", (e) => e.preventDefault());
+    return link;
+  }
+
+  function consentNavigatedWith() {
+    return navigatedTo === null
+      ? null
+      : new URL(navigatedTo).searchParams.get("consent");
+  }
+
+  afterEach(() => {
+    stop();
+    window.removeEventListener("click", seeNavigation);
+    window.removeEventListener("auxclick", seeNavigation);
+    localStorage.clear();
+    document.body.innerHTML = "";
+  });
+
+  it.each(["granted", "denied"])(
+    "carries a %s choice on the navigation a click starts, and nowhere after it",
+    async (choice) => {
+      localStorage.setItem(consentStorageKey, choice);
+      const link = mountSignUpLink();
+
+      await userEvent.setup().click(link);
+
+      expect(consentNavigatedWith()).toBe(choice);
+      await vi.waitFor(() => expect(link).toHaveAttribute("href", signupUrl));
+    },
+  );
+
+  it("carries no choice on a right click, so a copied address has none", async () => {
+    localStorage.setItem(consentStorageKey, "granted");
+    const link = mountSignUpLink();
+
+    await userEvent.setup().pointer({ keys: "[MouseRight]", target: link });
+
+    expect(consentNavigatedWith()).toBeNull();
+  });
+
+  it("carries no choice before the visitor chose", async () => {
+    const link = mountSignUpLink();
+
+    await userEvent.setup().click(link);
+
+    expect(navigatedTo).toBe(signupUrl);
+    expect(consentNavigatedWith()).toBeNull();
   });
 });

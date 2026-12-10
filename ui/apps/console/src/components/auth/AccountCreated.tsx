@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { useAuthStore } from "@/stores/authStore";
@@ -7,17 +7,26 @@ import { Button, Callout } from "@shellhub/design-system/primitives";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import type { UserAuth } from "@/client";
+import { reportSignUp } from "@/utils/tagManager";
 
 /**
  * The screen after a sign-up that returned a session (auth). A session with a tenant signs the user
  * in and moves on to the invitation after five seconds, or at once through the button. One without
- * a tenant signs no one in and only moves on through the button.
+ * a tenant signs no one in and only moves on through the button. It reports the sign-up once, on a
+ * console that measures sign-ups and after the visitor accepted cookies.
  */
 export default function AccountCreated({ auth: signUpAuth }: { auth: UserAuth }) {
   const navigate = useNavigate();
   const location = useLocation();
 
   const acceptInviteTarget = `/accept-invite${location.search}`;
+  const reported = useRef(false);
+
+  useEffect(() => {
+    if (reported.current) return;
+    reported.current = true;
+    reportSignUp("email");
+  }, []);
 
   useEffect(() => {
     if (!signUpAuth.tenant) return;

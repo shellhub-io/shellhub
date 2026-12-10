@@ -15,6 +15,8 @@ import OtpCells from "@/components/mfa/OtpCells";
 import AuthActions from "@/components/auth/AuthActions";
 import LockoutCallouts from "@/components/auth/LockoutCallouts";
 import ScreenIntro from "@/components/layout/ScreenIntro";
+import CookieConsentBanner from "@/components/auth/CookieConsentBanner";
+import { reportSignUp } from "@/utils/tagManager";
 import {
   clearPendingDeviceCode,
   getPendingDeviceCode,
@@ -37,7 +39,8 @@ const wrongCodeMessage =
  * device; a typed code that is refused leaves it, since it may be a typo. Arriving with sendCode in
  * the route state, from a sign-in that found the account pending, sends a code on arrival, since
  * nothing else on that path has. A wrong code clears the cells; too many lock the form out with a
- * countdown.
+ * countdown. On a console that measures sign-ups it shows the cookie banner, and a confirmed
+ * account reports sign_up once the visitor accepted cookies.
  */
 export default function ConfirmAccount() {
   const navigate = useNavigate();
@@ -80,6 +83,7 @@ export default function ConfirmAccount() {
     clearResendNotice();
     try {
       const signedIn = await confirmAccount(identifier, code);
+      reportSignUp("email");
       if (linkedDevice) setPendingDeviceCode(linkedDevice);
       if (signedIn) {
         void navigate(landingAfterSignIn("/dashboard"), { replace: true });
@@ -149,6 +153,7 @@ export default function ConfirmAccount() {
 
   return (
     <>
+      <CookieConsentBanner />
       <ScreenIntro
         eyebrow="Account"
         title="Confirm your email"

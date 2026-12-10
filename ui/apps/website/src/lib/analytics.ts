@@ -40,12 +40,20 @@ declare global {
   }
 }
 
-function consented(): boolean {
+function storedChoice(): string | null {
   try {
-    return localStorage.getItem(consentStorageKey) === "granted";
+    return localStorage.getItem(consentStorageKey);
   } catch {
-    return false;
+    return null;
   }
+}
+
+function isSignUpLink(href: string): boolean {
+  return href.split("?")[0] === signupUrl;
+}
+
+function consented(): boolean {
+  return storedChoice() === "granted";
 }
 
 /**
@@ -95,7 +103,7 @@ export async function reportLead(
  * and any other link sends none.
  */
 export function linkEvent(href: string): Tracked | null {
-  if (href === signupUrl) {
+  if (isSignUpLink(href)) {
     return { event: "start_cloud_click", params: {} };
   }
   if (href === selfHostCommunity.href) {
@@ -118,21 +126,12 @@ export function linkEvent(href: string): Tracked | null {
   return null;
 }
 
-/**
- * trackLinkClicks listens on the document for clicks on links and sends the event linkEvent
- * names for each, so a page adds no code of its own to report its calls to action. A middle click,
- * which opens the link in a new tab, counts; a click with any other non-primary button does not.
- * It returns the function that stops listening.
- */
-export function trackLinkClicks(): () => void {
+function onLinkClick(handle: (link: HTMLAnchorElement) => void): () => void {
   const onClick = (e: MouseEvent) => {
     if (e.type === "auxclick" && e.button !== 1) return;
     const link =
       e.target instanceof Element ? e.target.closest("a[href]") : null;
-    const href = link?.getAttribute("href");
-    if (!href) return;
-    const tracked = linkEvent(href);
-    if (tracked) track(tracked);
+    if (link instanceof HTMLAnchorElement) handle(link);
   };
   document.addEventListener("click", onClick);
   document.addEventListener("auxclick", onClick);
@@ -140,4 +139,38 @@ export function trackLinkClicks(): () => void {
     document.removeEventListener("click", onClick);
     document.removeEventListener("auxclick", onClick);
   };
+}
+
+/**
+ * trackLinkClicks listens on the document for clicks on links and sends the event linkEvent
+ * names for each, so a page adds no code of its own to report its calls to action. A middle click,
+ * which opens the link in a new tab, counts; a click with any other non-primary button does not.
+ * It returns the function that stops listening.
+ */
+export function trackLinkClicks(): () => void {
+  return onLinkClick((link) => {
+    const tracked = linkEvent(link.getAttribute("href") ?? "");
+    if (tracked) track(tracked);
+  });
+}
+
+/**
+ * passCookieChoiceToSignUp listens on the document for clicks on links to the Cloud sign-up and
+ * adds the visitor's cookie choice to the navigation that click starts, as `consent`, so the
+ * console applies it instead of asking again. It acts on a click and a middle click, never another
+ * button, and puts the link's address back right after, so a copy of the link never carries the
+ * choice. Before the visitor chose it leaves the link alone. It returns the function that stops
+ * listening.
+ */
+export function passCookieChoiceToSignUp(): () => void {
+  return onLinkClick((link) => {
+    const choice = storedChoice();
+    if (choice !== "granted" && choice !== "denied") return;
+    if (!isSignUpLink(link.getAttribute("href") ?? "")) return;
+    const original = link.getAttribute("href") ?? "";
+    const url = new URL(link.href);
+    url.searchParams.set("consent", choice);
+    link.href = url.toString();
+    setTimeout(() => link.setAttribute("href", original));
+  });
 }

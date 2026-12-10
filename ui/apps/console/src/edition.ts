@@ -17,6 +17,9 @@ import { getConfig, type Edition } from "@/env";
  *   button each: an instance's own directory on enterprise, the social providers on cloud.
  * - setupWizard: the first-run wizard that creates the instance's administrator.
  * - onboardingSurvey: the survey a new account answers on first sign-in.
+ * - marketingTags: Google Tag Manager on the sign-up pages, and on the sign-in page when a provider
+ *   sign-in creates the account, after consent, so the website's analytics and ads count the
+ *   accounts they bring.
  */
 export interface EditionFeatures {
   paid: boolean;
@@ -26,6 +29,7 @@ export interface EditionFeatures {
   identityProviders: boolean;
   setupWizard: boolean;
   onboardingSurvey: boolean;
+  marketingTags: boolean;
 }
 
 const FEATURES: Record<Edition, EditionFeatures> = {
@@ -37,6 +41,7 @@ const FEATURES: Record<Edition, EditionFeatures> = {
     identityProviders: false,
     setupWizard: true,
     onboardingSurvey: true,
+    marketingTags: false,
   },
   enterprise: {
     paid: true,
@@ -46,6 +51,7 @@ const FEATURES: Record<Edition, EditionFeatures> = {
     identityProviders: true,
     setupWizard: true,
     onboardingSurvey: false,
+    marketingTags: false,
   },
   cloud: {
     paid: true,
@@ -55,6 +61,7 @@ const FEATURES: Record<Edition, EditionFeatures> = {
     identityProviders: true,
     setupWizard: false,
     onboardingSurvey: true,
+    marketingTags: true,
   },
 };
 

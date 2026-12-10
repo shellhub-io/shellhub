@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -11,6 +11,7 @@ import {
   clearPendingDeviceCode,
   setPendingDeviceCode,
 } from "@/utils/navigation";
+import { tagManagerScripts, withTagManager } from "@/tests/tagManager";
 import SignUp from "../SignUp";
 
 const mockNavigate = vi.hoisted(() => vi.fn());
@@ -452,6 +453,60 @@ describe("SignUp", () => {
       expect(mockNavigate).toHaveBeenCalledWith(
         expect.stringContaining("/confirm-account"),
       );
+    });
+  });
+
+  describe("on cloud with Tag Manager configured", () => {
+    withTagManager();
+
+    it("loads Tag Manager for a visitor who already accepted cookies", () => {
+      localStorage.setItem("cookie-consent", "granted");
+
+      renderSignUp();
+
+      expect(tagManagerScripts()).toHaveLength(1);
+      expect(
+        screen.queryByRole("dialog", { name: "Cookie consent" }),
+      ).toBeNull();
+    });
+
+    it("asks a visitor who has not chosen and loads Tag Manager once they accept", async () => {
+      const user = userEvent.setup();
+      renderSignUp();
+
+      expect(tagManagerScripts()).toHaveLength(0);
+      await user.click(screen.getByRole("button", { name: "Accept all" }));
+
+      expect(tagManagerScripts()).toHaveLength(1);
+      expect(
+        screen.queryByRole("dialog", { name: "Cookie consent" }),
+      ).toBeNull();
+    });
+
+    it("loads nothing once the visitor rejects", async () => {
+      const user = userEvent.setup();
+      renderSignUp();
+
+      await user.click(screen.getByRole("button", { name: "Reject all" }));
+
+      expect(tagManagerScripts()).toHaveLength(0);
+      expect(localStorage.getItem("cookie-consent")).toBe("denied");
+    });
+  });
+
+  describe("on community", () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it("never asks for cookies nor loads Tag Manager", () => {
+      localStorage.setItem("cookie-consent", "granted");
+      renderSignUp();
+
+      expect(
+        screen.queryByRole("dialog", { name: "Cookie consent" }),
+      ).toBeNull();
+      expect(tagManagerScripts()).toHaveLength(0);
     });
   });
 });

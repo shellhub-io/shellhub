@@ -7,6 +7,7 @@ import App from "./App";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import { ClipboardProvider } from "./components/common/ClipboardProvider";
 import { loadConfig } from "./env";
+import { adoptCookieChoiceFromUrl } from "./utils/tagManager";
 import { queryClient } from "./api/queryClient";
 import "./stores/themeStore";
 import "./api/fetchInterceptors";
@@ -15,6 +16,7 @@ import "font-logos/assets/font-logos.css";
 import "./index.css";
 
 void loadConfig().then(() => {
+  adoptCookieChoiceFromUrl();
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
       <QueryClientProvider client={queryClient}>

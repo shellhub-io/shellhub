@@ -117,3 +117,36 @@ require_jq() {
     [ "$status" -ne 0 ]
     [ ! -f "$BATS_TEST_TMPDIR/config.json" ]
 }
+
+@test "tagManagerId comes from SHELLHUB_GTM_ID" {
+    out=$(gen_config SHELLHUB_EDITION=cloud SHELLHUB_GTM_ID=GTM-W2ZSR6X6)
+    [[ "$out" == *'"tagManagerId": "GTM-W2ZSR6X6"'* ]]
+}
+
+@test "tagManagerId is empty by default" {
+    out=$(gen_config)
+    [[ "$out" == *'"tagManagerId": ""'* ]]
+}
+
+@test "a tagManagerId that is not a GTM container ID aborts without writing the config" {
+    run env -i PATH="$PATH" SHELLHUB_EDITION=cloud SHELLHUB_GTM_ID='GTM-1"><script>' \
+        sh "$GEN_CONFIG" "$BATS_TEST_TMPDIR/config.json"
+    [ "$status" -ne 0 ]
+    [ ! -f "$BATS_TEST_TMPDIR/config.json" ]
+}
+
+@test "a tagManagerId outside the cloud edition aborts without writing the config" {
+    for edition in community enterprise; do
+        run env -i PATH="$PATH" SHELLHUB_EDITION="$edition" SHELLHUB_GTM_ID=GTM-W2ZSR6X6 \
+            sh "$GEN_CONFIG" "$BATS_TEST_TMPDIR/config.json"
+        [ "$status" -ne 0 ]
+        [ ! -f "$BATS_TEST_TMPDIR/config.json" ]
+    done
+}
+
+@test "a tagManagerId with a line break aborts without writing the config" {
+    run env -i PATH="$PATH" SHELLHUB_EDITION=cloud SHELLHUB_GTM_ID="$(printf 'GTM-A\n", "x": "y')" \
+        sh "$GEN_CONFIG" "$BATS_TEST_TMPDIR/config.json"
+    [ "$status" -ne 0 ]
+    [ ! -f "$BATS_TEST_TMPDIR/config.json" ]
+}

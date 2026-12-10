@@ -15,8 +15,9 @@ import {
   redeemSamlSignIn,
 } from "@/client";
 import { SSO_RESTART_KEY } from "@/hooks/useSamlSignIn";
+import { reportSignUp } from "@/utils/tagManager";
 
-type Collected = { token: string } | { mfaToken: string };
+type Collected = { token: string; signedUp: boolean } | { mfaToken: string };
 
 let ssoRedemption: Promise<Collected> | null = null;
 
@@ -27,7 +28,10 @@ function collectSsoSignIn(via: SsoLinkVia): Promise<Collected> {
       const mfaToken = response?.headers.get("x-mfa-token");
       if (mfaToken) return { mfaToken };
       if (!data) throw new Error("The single sign-on was not collected");
-      return { token: data.token };
+      return {
+        token: data.token,
+        signedUp: "signed_up" in data && data.signed_up === true,
+      };
     })
     .finally(() => {
       ssoRedemption = null;
@@ -44,8 +48,9 @@ function collectSsoSignIn(via: SsoLinkVia): Promise<Collected> {
  * SSO link first, then, for a provider sign-in, the page the sign-in page kept before the round
  * trip, then a pending device code, then the dashboard. A local account with MFA on owes its code
  * after the provider: the store keeps the MFA token, marked as a provider sign-in, and the page
- * goes to the code step, carrying the kept page as its redirect. On failure it leaves the reason
- * in error.
+ * goes to the code step, carrying the kept page as its redirect. When the server says a provider
+ * sign-in created the account (`signed_up`), it reports sign_up with the provider's name. On
+ * failure it leaves the reason in error.
  */
 export function useSsoCollection({
   queryToken,
@@ -70,6 +75,7 @@ export function useSsoCollection({
     retry: false,
   });
   const pendingEmail = pendingSignIn.data?.email ?? null;
+  const pendingProvider = pendingSignIn.data?.provider || "provider";
 
   useEffect(() => {
     if (!queryToken && !complete) return;
@@ -87,7 +93,7 @@ export function useSsoCollection({
     if (complete) clearPendingSsoLink();
     const collected: Promise<Collected> = complete
       ? collectSsoSignIn(via)
-      : Promise.resolve({ token: queryToken ?? "" });
+      : Promise.resolve({ token: queryToken ?? "", signedUp: false });
 
     collected
       .then(async (session) => {
@@ -100,6 +106,7 @@ export function useSsoCollection({
           return;
         }
 
+        if (session.signedUp) reportSignUp(pendingProvider);
         await signInWith(session.token);
         sessionStorage.removeItem(SSO_RESTART_KEY);
         const returnTo = confirmsProvider ? consumeSignInReturn() : null;
@@ -125,6 +132,7 @@ export function useSsoCollection({
     confirmsProvider,
     confirmed,
     pendingEmail,
+    pendingProvider,
     navigate,
   ]);
 

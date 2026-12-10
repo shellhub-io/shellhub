@@ -19,7 +19,18 @@ post:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/userAuth.yaml
+            allOf:
+              - $ref: ../components/schemas/userAuth.yaml
+              - type: object
+                properties:
+                  signed_up:
+                    type: boolean
+                    description: |
+                      Whether this sign-in through the identity provider created the
+                      account, so the console can count a new sign-up.
+                    example: false
+                required:
+                  - signed_up
     '401':
       description: |
         No sign-in is waiting for this browser, or the account owes its MFA

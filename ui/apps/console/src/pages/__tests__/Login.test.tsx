@@ -17,6 +17,7 @@ import { EXPIRED_JWT, VALID_JWT, jwtExpiringAt } from "@/tests/seedAuthStore";
 import { simulateBrowserTranslation } from "@/tests/simulateBrowserTranslation";
 import { setEdition } from "@/tests/edition";
 import { createTestWrapper } from "@/tests/wrapper";
+import { signUpsPushed, withTagManager } from "@/tests/tagManager";
 import Login from "../Login";
 
 const mockNavigate = vi.hoisted(() => vi.fn());
@@ -520,7 +521,9 @@ describe("Login", () => {
         renderLogin("/?sso=link&via=provider");
 
         await userEvent.click(
-          await screen.findByRole("button", { name: /not you\? use another account/i }),
+          await screen.findByRole("button", {
+            name: /not you\? use another account/i,
+          }),
         );
 
         await waitFor(() =>
@@ -598,12 +601,14 @@ describe("Login", () => {
         text: /did not confirm your email address/i,
       },
       {
-        landing: "a sign-in started through a provider that is no longer set up",
+        landing:
+          "a sign-in started through a provider that is no longer set up",
         query: "/?sso_error=unknown_provider",
         text: /no longer set up/i,
       },
       {
-        landing: "an email that already belongs to an account signing in another way",
+        landing:
+          "an email that already belongs to an account signing in another way",
         query: "/?sso_error=email_bound",
         text: /already signs in another way/i,
       },
@@ -1275,6 +1280,71 @@ describe("Login", () => {
 
       expect(mockNavigate).toHaveBeenCalledWith("/mfa-login");
       expect(hasPendingDeviceCode()).toBe(true);
+    });
+  });
+
+  describe("a provider sign-in on cloud with Tag Manager configured", () => {
+    withTagManager();
+
+    beforeEach(() => {
+      localStorage.setItem("cookie-consent", "granted");
+    });
+
+    function redeemAs(signedUp: boolean) {
+      server.use(
+        http.get("*/api/auth/pending", () =>
+          HttpResponse.json({
+            name: "Alice Martins",
+            email: "alice@acme.test",
+            provider: "GitHub",
+          }),
+        ),
+        http.post("*/api/auth/redeem", () =>
+          HttpResponse.json({
+            ...mockUserAuth({ token: VALID_JWT }),
+            signed_up: signedUp,
+          }),
+        ),
+        http.get("*/api/auth/user", () =>
+          HttpResponse.json(mockUserAuth({ token: VALID_JWT })),
+        ),
+      );
+    }
+
+    it("counts the sign-up a provider sign-in made", async () => {
+      redeemAs(true);
+      renderLogin("/login?sso=complete&via=provider");
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Continue" }),
+      );
+
+      await waitFor(() =>
+        expect(signUpsPushed()).toEqual([
+          expect.objectContaining({ event: "sign_up", method: "GitHub" }),
+        ]),
+      );
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenCalledWith("/dashboard", {
+          replace: true,
+        }),
+      );
+    });
+
+    it("counts nothing for a provider sign-in to an existing account", async () => {
+      redeemAs(false);
+      renderLogin("/login?sso=complete&via=provider");
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Continue" }),
+      );
+
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenCalledWith("/dashboard", {
+          replace: true,
+        }),
+      );
+      expect(signUpsPushed()).toEqual([]);
     });
   });
 });

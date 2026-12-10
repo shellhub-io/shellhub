@@ -19,6 +19,7 @@ export interface ClientConfig {
   chatwootWebsiteToken: string;
   chatwootBaseUrl: string;
   mapStyle: string;
+  tagManagerId: string;
 }
 
 /**
@@ -35,6 +36,7 @@ export const defaultConfig: ClientConfig = {
   chatwootWebsiteToken: "",
   chatwootBaseUrl: "",
   mapStyle: "outline",
+  tagManagerId: "",
 };
 
 let cached: ClientConfig = defaultConfig;

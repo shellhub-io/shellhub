@@ -19,6 +19,7 @@ import CheckboxField from "@/components/common/fields/CheckboxField";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import { emailRefusalMessage } from "@/utils/emailRefusal";
 import AccountCreated from "@/components/auth/AccountCreated";
+import CookieConsentBanner from "@/components/auth/CookieConsentBanner";
 import AuthConnectorButtons from "@/components/auth/AuthConnectorButtons";
 import OrDivider from "@/components/auth/OrDivider";
 import { useAuthConnectors } from "@/hooks/useAuthRequests";
@@ -136,6 +137,7 @@ export default function SignUp() {
 
   return (
     <>
+      <CookieConsentBanner />
       <ScreenIntro
         eyebrow="Account"
         title="Create your account"

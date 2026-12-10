@@ -56,8 +56,12 @@ const published =
       lang={lang}
     />
     <script>
-      import { trackLinkClicks } from "../lib/analytics";
+      import {
+        passCookieChoiceToSignUp,
+        trackLinkClicks,
+      } from "../lib/analytics";
       trackLinkClicks();
+      passCookieChoiceToSignUp();
     </script>
   </body>
 </html>
