@@ -65,6 +65,7 @@ jobs:
         run: echo "run=true" >> "$GITHUB_OUTPUT"
 
       - name: Run Semgrep against the pull request's base
+        id: semgrep-diff
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -72,15 +73,16 @@ jobs:
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.154.0 sh -c '
             git config --global --add safe.directory /src &&
             semgrep scan --config p/golang --config p/dockerfile --config p/ci \
-              --baseline-commit "$0" --sarif --output semgrep.sarif .
+              --baseline-commit "$0" --sarif-output=semgrep.sarif --json-output=semgrep.json .
           ' "$BASE_SHA"
 
       - name: Run Semgrep over the whole tree
+        id: semgrep-tree
         if: github.event_name != 'pull_request'
         run: |
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.154.0 \
             semgrep scan --config p/golang --config p/dockerfile --config p/ci \
-              --sarif --output semgrep.sarif .
+              --sarif-output=semgrep.sarif --json-output=semgrep.json .
 
       - name: Upload the Semgrep SARIF report
         if: ${{ !cancelled() && env.UPLOAD_SARIF == 'true' && hashFiles('semgrep.sarif') != '' }}
@@ -90,37 +92,12 @@ jobs:
           category: semgrep
 
       - name: Evaluate the Semgrep findings
-        if: ${{ !cancelled() && hashFiles('semgrep.sarif') != '' }}
+        if: ${{ !cancelled() && (steps.semgrep-diff.outcome != 'skipped' || steps.semgrep-tree.outcome != 'skipped') }}
         env:
           ENFORCE: ${{ github.event_name == 'pull_request' }}
-        run: |
-          python3 - <<'PY'
-          import json, os, sys
-
-          with open("semgrep.sarif") as fd:
-              sarif = json.load(fd)
-
-          results = [r for run in sarif.get("runs", []) for r in run.get("results", [])]
-          blocking = [r for r in results if not r.get("suppressions")]
-
-          for r in blocking:
-              loc = r["locations"][0]["physicalLocation"]
-              path = loc["artifactLocation"]["uri"]
-              line = loc["region"]["startLine"]
-              print(f"{path}:{line}  {r['ruleId']}")
-
-          suppressed = len(results) - len(blocking)
-          print(f"\n{len(blocking)} blocking, {suppressed} suppressed via nosemgrep")
-
-          if not blocking:
-              sys.exit(0)
-
-          if os.environ["ENFORCE"] != "true":
-              print("Report-only for this event; not failing the build.")
-              sys.exit(0)
-
-          sys.exit(1)
-          PY
+          DIFF_SCAN: ${{ github.event_name == 'pull_request' }}
+          SCAN_OUTCOME: ${{ github.event_name == 'pull_request' && steps.semgrep-diff.outcome || steps.semgrep-tree.outcome }}
+        run: python3 .github/scripts/evaluate-semgrep.py
 
       - name: Set up Go
         if: ${{ !cancelled() && steps.scans.outputs.run == 'true' }}
