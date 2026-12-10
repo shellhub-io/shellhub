@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { statusPage } from "@/links";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 type Health = "unknown" | "operational" | "degraded" | "offline";
 
-const LABEL: Record<Health, string> = {
-  unknown: "System status",
-  operational: "All systems operational",
-  degraded: "Some systems degraded",
-  offline: "Some systems offline",
+const LABEL: Record<Health, typeof m.status_unknown> = {
+  unknown: m.status_unknown,
+  operational: m.status_operational,
+  degraded: m.status_degraded,
+  offline: m.status_offline,
 };
 
 const DOT: Record<Health, string> = {
@@ -72,9 +74,10 @@ async function load(signal: AbortSignal): Promise<Health> {
 /**
  * StatusBadge links the status page and shows the service's overall state, read in the browser
  * from the status page's public overview. Until the answer arrives, or when the request fails,
- * it shows a neutral "System status" rather than a state it has not seen.
+ * it shows a neutral "System status", in the page's language, rather than a state it has not seen.
  */
 export function StatusBadge() {
+  const locale = useLocale();
   const [health, setHealth] = useState<Health>("unknown");
 
   useEffect(() => {
@@ -96,7 +99,7 @@ export function StatusBadge() {
         className={`h-2 w-2 rounded-full ${DOT[health]}`}
         aria-hidden="true"
       />
-      {LABEL[health]}
+      {LABEL[health]({}, { locale })}
     </a>
   );
 }

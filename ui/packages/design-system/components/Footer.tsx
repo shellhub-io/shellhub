@@ -63,6 +63,7 @@ interface FooterProps {
   columns?: FooterColumn[];
   tagline?: string;
   status?: React.ReactNode;
+  rightsReserved?: string;
 }
 
 function isSameApp(href: string, origin: string) {
@@ -74,7 +75,8 @@ function isSameApp(href: string, origin: string) {
  * so a link that stays inside that app can be routed by linkComponent while a link crossing
  * to the other origin stays a plain anchor and reloads. columns and tagline replace the default
  * link columns and the line under the logo. status, when given, opens the bottom row before the
- * copyright line, for an app that can show the live state of its service.
+ * copyright line, for an app that can show the live state of its service. rightsReserved is the
+ * sentence after the company name, for a page in another language.
  */
 export function Footer({
   app = "website",
@@ -84,6 +86,7 @@ export function Footer({
   columns = columnsFor(websiteUrl, docsUrl),
   tagline = DEFAULT_TAGLINE,
   status,
+  rightsReserved = "All rights reserved.",
 }: FooterProps) {
   const origin = app === "docs" ? docsUrl : websiteUrl;
   const linkCls =
@@ -149,7 +152,7 @@ export function Footer({
                 >
                   O.S. Systems Software LTDA
                 </a>
-                . All rights reserved.
+                . {rightsReserved}
               </span>
             </div>
             <div className="flex gap-4">

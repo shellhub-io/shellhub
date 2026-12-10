@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button, GithubIcon } from "@shellhub/design-system/primitives";
 import { githubUrl } from "@/links";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 const REPO = "shellhub-io/shellhub";
 
@@ -13,6 +15,7 @@ function compact(n: number): string {
  * reads plain "GitHub" when it does not.
  */
 export function GithubStarsButton() {
+  const locale = useLocale();
   const [stars, setStars] = useState<number | null>(null);
 
   useEffect(() => {
@@ -30,7 +33,9 @@ export function GithubStarsButton() {
   return (
     <Button as="a" href={githubUrl} variant="surface" size="md">
       <GithubIcon className="mr-2 h-4 w-4" />
-      {stars === null ? "GitHub" : `${compact(stars)} stars`}
+      {stars === null
+        ? "GitHub"
+        : m.github_stars({ count: compact(stars) }, { locale })}
     </Button>
   );
 }

@@ -5,6 +5,7 @@ import { Footer } from "@shellhub/design-system/components";
 import { footerColumns, footerTagline } from "@/components/navData";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 /**
  * Page shell for every marketing route — full-height background, base type, and overflow-x
@@ -37,6 +38,7 @@ export function SiteLayout({
         columns={footerColumns(locale)}
         tagline={footerTagline(locale)}
         status={<StatusBadge />}
+        rightsReserved={m.footer_rights({}, { locale })}
       />
     </div>
   );
