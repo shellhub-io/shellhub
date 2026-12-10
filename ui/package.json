@@ -8,11 +8,11 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build -w @shellhub/console -w @shellhub/docs -w @shellhub/website",
     "dev:console": "npm run dev -w @shellhub/console",
-    "lint": "npm run lint --workspaces --if-present",
+    "lint": "npm run lint -w @shellhub/agents -w @shellhub/design-system -w @shellhub/console -w @shellhub/docs -w @shellhub/website",
     "knip": "knip --no-gitignore",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test -w @shellhub/agents -w @shellhub/design-system -w @shellhub/console -w @shellhub/docs -w @shellhub/website"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
