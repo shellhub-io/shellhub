@@ -15,29 +15,129 @@ EOF
     exit 1
 }
 
+test_log=
+trap 'rm -f "$test_log"' EXIT
+
+lists_only() {
+    local arg
+    for arg in "$@"; do
+        [[ "$arg" =~ ^--?list(=|$) ]] && return 0
+    done
+    return 1
+}
+
+count_executed_tests() {
+    jq -Rn '
+    [inputs | fromjson? | select(type == "object")] as $events
+    | ([$events[]
+        | select(.Action == "output" and .Test == null
+            and (.Output | test("\\[no tests to run\\]")))
+        | {key: .Package, value: true}] | from_entries) as $empty
+    | [$events[]
+        | select(.Test != null and (.Action == "pass" or .Action == "fail"))
+        | select($empty[.Package] | not)
+        | {package: .Package, test: .Test}] as $done
+    | ([$done[]
+        | select(.test | contains("/"))
+        | {key: (.package + " " + (.test | sub("/[^/]*$"; ""))), value: true}]
+        | from_entries) as $parents
+    | ([$done[] | select($parents[.package + " " + .test] | not)] | length) as $tests
+    | ([$events[]
+        | select(.Action == "output")
+        | .Package + " " + (.Output | capture("^(?<name>Benchmark\\S*)\\s+\\d+\\s").name)]
+        | unique | length) as $benchmarks
+    | $tests + $benchmarks
+    ' "$1"
+}
+
 go_test() {
-    local container
+    local container status executed arg
+    local -a statuses go_flags=() binary_args=()
     container=$1
+
+    for arg in "${@:2}"; do
+        if [ ${#binary_args[@]} -ne 0 ] || [[ "$arg" =~ ^--?args$ ]]; then
+            binary_args+=("$arg")
+        else
+            go_flags+=("$arg")
+        fi
+    done
 
     echo "Running unit tests on $container"
 
+    rm -f "$test_log"
+    if ! test_log=$(mktemp); then
+        echo "Unit tests on $container: cannot create the test log"
+        return 1
+    fi
+
     docker-compose \
         -f docker-compose.yml -f docker-compose.dev.yml \
-        exec $container go test -v ${@:2} ./...
+        exec -T "$container" go test "${go_flags[@]}" -json -v ./... "${binary_args[@]}" \
+        | tee "$test_log" \
+        | jq -Rj --unbuffered '. as $line | try (fromjson | .Output // "") catch ($line + "\n")'
+    statuses=("${PIPESTATUS[@]}")
+    status=${statuses[0]}
+
+    if [ "$status" -ne 0 ]; then
+        echo "Unit tests on $container failed (exit $status)"
+        return "$status"
+    fi
+
+    if [ "${statuses[1]}" -ne 0 ] || [ "${statuses[2]}" -ne 0 ]; then
+        echo "Unit tests on $container: cannot write or render the test log"
+        return 1
+    fi
+
+    if lists_only "${go_flags[@]}"; then
+        echo "Unit tests on $container listed tests only"
+        return 0
+    fi
+
+    if ! executed=$(count_executed_tests "$test_log") || ! [[ "$executed" =~ ^[0-9]+$ ]]; then
+        echo "Unit tests on $container: cannot read the test log"
+        return 1
+    fi
+
+    if [ "$executed" -eq 0 ]; then
+        echo "Unit tests on $container executed zero tests"
+        return 1
+    fi
+
+    echo "Unit tests on $container executed $executed tests"
 }
 
 [ -z "$1" ] && usage
 
-projects=($(echo $1 | tr "," "\n"))
+if ! command -v jq > /dev/null; then
+    echo "jq is required to count the executed tests"
+    exit 1
+fi
+
+projects=()
+IFS=, read -ra entries <<< "$1"
+for entry in "${entries[@]}"; do
+    [ -n "$entry" ] && projects+=("$entry")
+done
+
+if [ ${#projects[@]} -eq 0 ]; then
+    echo "No project in '$1'"
+    usage
+fi
 
 for project in "${projects[@]}"; do
     case "$project" in
 	"server"|"agent")
-            go_test $project ${@:2}
             ;;
 	*)
 	    echo "Unknown project: $project"
             exit 1
             ;;
     esac
+done
+
+echo "Projects: ${projects[*]}"
+
+for project in "${projects[@]}"; do
+    go_test "$project" "${@:2}" || exit
 done
