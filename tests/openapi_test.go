@@ -119,6 +119,10 @@ func sweepOperations(t *testing.T) []sweepOperation {
 		}
 	}
 
+	require.NotEmpty(t, operations,
+		"no operation of the bundled spec passed the sweep filter (sweepMethods and validatorSkips)")
+	t.Logf("sweeping %d operations of %d paths", len(operations), len(doc.Paths))
+
 	sort.Slice(operations, func(i, j int) bool {
 		if operations[i].path != operations[j].path {
 			return operations[i].path < operations[j].path
