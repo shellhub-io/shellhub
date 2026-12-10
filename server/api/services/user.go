@@ -47,8 +47,9 @@ type UserService interface {
 	// Every saved request that changes an address, a held one included, fires the
 	// [Hooks.UserEmailsChanged] hooks.
 	//
-	// It returns [ErrUserNotFound] when the user cannot be resolved, [ErrBadRequest] when the
-	// recovery email equals the current or the new email or a new email equals the recovery email,
+	// It returns [ErrUserNotFound] when the user does not exist, the store's error unchanged when
+	// resolving the user fails any other way, [ErrBadRequest] when the recovery email equals the
+	// current or the new email or a new email equals the recovery email,
 	// [ErrUserPasswordNotMatch] when a change that needs the current password carries a wrong one,
 	// the errors of [VerifySignedInPassword], which checks it, for a lockout or an unavailable
 	// check, [ErrBadRequest] whose fields map "mfa_code" to the reason when the MFA code is missing or an
@@ -63,15 +64,16 @@ type UserService interface {
 	// the password unchanged, when one of those values cannot be looked up, and when the
 	// [Hooks.EmailChangeRequested] hook fails, the rest of the change then already saved and its
 	// [Hooks.UserEmailsChanged] hooks fired, or when an [Hooks.MFACodeCheck] hook cannot check the code.
-	// Every store call runs under ctx, so a cancelled ctx surfaces as [ErrUserNotFound] or
-	// [ErrUserUpdate], depending on the call it interrupts.
+	// Every store call runs under ctx, so a cancelled ctx surfaces as the context's error when it
+	// interrupts resolving the user, and otherwise as the error of the call it interrupts.
 	UpdateUser(ctx context.Context, req *requests.UpdateUser) (err error)
 
 	// ConfirmEmailChange sets the user's address field names to email, an address its owner proved
 	// to control through an [Hooks.EmailChangeRequested] hook, writing that address alone so a change
 	// saved since the request, a new password included, is kept. The [Hooks.UserEmailsChanged] hooks
 	// already fired when the change was requested and do not fire again. It checks nothing about
-	// who calls it: the caller is the hook's confirmation, never a request the user sends directly. It returns [ErrUserNotFound] when the user cannot be resolved,
+	// who calls it: the caller is the hook's confirmation, never a request the user sends directly. It returns [ErrUserNotFound] when the user does not exist,
+	// the store's error unchanged when resolving the user fails any other way,
 	// [ErrBadRequest] for a field other than [EmailFieldEmail] and [EmailFieldRecoveryEmail],
 	// [ErrBadRequest] when email equals the user's other address or an [Hooks.EmailCheck] hook refuses
 	// it, its fields mapping field to the reason, [ErrUserDuplicated] when another account took the
@@ -184,8 +186,12 @@ func (s *service) RevokeUserTokens(ctx context.Context, userID string) error {
 
 func (s *service) UpdateUser(ctx context.Context, req *requests.UpdateUser) error {
 	user, err := s.store.UserResolve(ctx, store.UserIDResolver, req.UserID)
-	if err != nil {
+	if errors.Is(err, store.ErrNoDocuments) {
 		return NewErrUserNotFound(req.UserID, nil)
+	}
+
+	if err != nil {
+		return err
 	}
 
 	if req.RecoveryEmail != "" && (strings.EqualFold(req.RecoveryEmail, user.Email) || strings.EqualFold(req.RecoveryEmail, req.Email)) {
@@ -301,8 +307,12 @@ func (s *service) UpdateUser(ctx context.Context, req *requests.UpdateUser) erro
 
 func (s *service) ConfirmEmailChange(ctx context.Context, userID string, field EmailField, email string) error {
 	user, err := s.store.UserResolve(ctx, store.UserIDResolver, userID)
-	if err != nil {
+	if errors.Is(err, store.ErrNoDocuments) {
 		return NewErrUserNotFound(userID, nil)
+	}
+
+	if err != nil {
+		return err
 	}
 
 	email = strings.ToLower(email)
