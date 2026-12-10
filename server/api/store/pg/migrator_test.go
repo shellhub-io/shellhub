@@ -54,11 +54,22 @@ func TestMigratorApply(t *testing.T) { //nolint:tparallel // the subtests run in
 
 	db := provider.DB()
 
+	t.Run("an empty catalog is refused before the database is touched", func(t *testing.T) {
+		tables := testTables("empty")
+
+		ran, err := migrator.Apply(ctx, db, tables, nil)
+		require.ErrorIs(t, err, migrator.ErrNoMigrations)
+		assert.Zero(t, ran)
+		assert.False(t, tableExists(t, ctx, db, tables.Migrations))
+	})
+
 	t.Run("a transactional migration whose record fails leaves no trace", func(t *testing.T) {
 		tables := testTables("atomic")
 
-		_, err := migrator.Apply(ctx, db, tables, nil)
-		require.NoError(t, err)
+		require.NoError(t, migrate.NewMigrator(db, migrate.NewMigrations(),
+			migrate.WithTableName(tables.Migrations),
+			migrate.WithLocksTableName(tables.Locks),
+		).Init(ctx))
 
 		execSQL(t, ctx, db, `CREATE FUNCTION refuse_record() RETURNS trigger LANGUAGE plpgsql AS $$
 			BEGIN RAISE EXCEPTION 'record refused'; END $$`)
@@ -148,6 +159,7 @@ func TestMigratorLoad(t *testing.T) {
 		files        fstest.MapFS
 		goMigrations []migrator.Migration
 		err          string
+		is           error
 	}{
 		{
 			name:  "unknown directive",
@@ -189,6 +201,36 @@ func TestMigratorLoad(t *testing.T) {
 			err:   "shares its --bun:split chunk with 1 other statement(s)",
 		},
 		{
+			name:  "blank transactional up file",
+			files: fstest.MapFS{"001_a.tx.up.sql": {Data: []byte(" \n\t\n")}},
+			err:   "001_a.tx.up.sql",
+			is:    migrator.ErrNoStatements,
+		},
+		{
+			name:  "transactional up file holding only comments and splits",
+			files: fstest.MapFS{"001_a.tx.up.sql": {Data: []byte("-- nothing to do\n--bun:split\n  -- still nothing\n")}},
+			err:   "001_a.tx.up.sql",
+			is:    migrator.ErrNoStatements,
+		},
+		{
+			name:  "plain up file holding only comments and splits",
+			files: fstest.MapFS{"001_a.up.sql": {Data: []byte("-- nothing to do\n--bun:split\n\n")}},
+			err:   "001_a.up.sql",
+			is:    migrator.ErrNoStatements,
+		},
+		{
+			name:  "transactional up file holding only nested block comments",
+			files: fstest.MapFS{"001_a.tx.up.sql": {Data: []byte("/* outer /* inner */ SELECT 1; still outer */\n")}},
+			err:   "001_a.tx.up.sql",
+			is:    migrator.ErrNoStatements,
+		},
+		{
+			name:  "transactional up file holding only empty statements",
+			files: fstest.MapFS{"001_a.tx.up.sql": {Data: []byte(";;;\n--bun:split\n ; -- none\n")}},
+			err:   "001_a.tx.up.sql",
+			is:    migrator.ErrNoStatements,
+		},
+		{
 			name:         "go migration without a function",
 			files:        fstest.MapFS{},
 			goMigrations: []migrator.Migration{migrator.Go("001", "a", nil)},
@@ -201,6 +243,32 @@ func TestMigratorLoad(t *testing.T) {
 			t.Parallel()
 			_, err := migrator.Load(tc.files, tc.goMigrations...)
 			require.ErrorContains(t, err, tc.err)
+			if tc.is != nil {
+				require.ErrorIs(t, err, tc.is)
+			}
+		})
+	}
+}
+
+func TestMigratorLoadAcceptsStatementsAmongComments(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		sql  string
+	}{
+		{name: "statement after nested block comments", sql: "/* outer /* inner */ */ SELECT 1;\n"},
+		{name: "statement after a line comment", sql: "-- why\nSELECT 1;\n"},
+		{name: "comment-only chunk before a real chunk", sql: "-- nothing yet\n--bun:split\nSELECT 1;\n"},
+		{name: "statement after empty statements", sql: ";;\nSELECT 1;\n"},
+		{name: "literal holding comment openers and semicolons", sql: "SELECT '/* ; --', $$ /* ; $$;\n"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			migrations, err := migrator.Load(fstest.MapFS{"001_a.tx.up.sql": {Data: []byte(tc.sql)}})
+			require.NoError(t, err)
+			require.Len(t, migrations, 1)
 		})
 	}
 }

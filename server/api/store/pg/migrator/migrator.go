@@ -4,15 +4,23 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
 )
+
+// ErrNoMigrations is what [Apply] returns for a set holding no migration at all.
+var ErrNoMigrations = errors.New("no migrations to apply")
+
+// ErrNoStatements is what [Load] wraps for an .up.sql file holding no statement to execute.
+var ErrNoStatements = errors.New("migration has no statement to execute")
 
 // Func is the up of a Go migration. It runs on the pool, outside any transaction, and its
 // migration is recorded only after it returns nil.
@@ -49,17 +57,18 @@ var fileName = regexp.MustCompile(`^(\d{1,14})_([0-9a-z_\-]+)\.`)
 // Load parses every .up.sql file at the root of sqlFS and returns those migrations together with
 // goMigrations, sorted by name. A file is transactional when its name ends in .tx.up.sql, and
 // --bun:split separates its chunks. It fails on a file name bun would not accept, on any other
-// --bun: directive, on a Go migration without a function and on two migrations sharing a name.
+// --bun: directive, on a Go migration without a function and on two migrations sharing a name. It
+// wraps [ErrNoStatements] for an .up.sql file whose chunks hold only blanks, -- and /* */ comments
+// and empty statements between semicolons, ahead of the check below.
 //
 // It also fails on any .sql file, up or down, whose name disagrees with its statements: a .tx.
 // file holding a statement PostgreSQL refuses inside a transaction (CREATE INDEX CONCURRENTLY,
 // VACUUM, ...), a file without .tx. holding none, and such a statement sharing its chunk with
 // another one, which pgx's simple protocol would batch into an implicit transaction.
+//
+// It also returns the error sqlFS gives on a glob or a read, and [bufio.ErrTooLong], wrapped with
+// the file name, for a line longer than [bufio.MaxScanTokenSize].
 func Load(sqlFS fs.FS, goMigrations ...Migration) ([]Migration, error) {
-	if err := checkAllTransactionality(sqlFS); err != nil {
-		return nil, err
-	}
-
 	files, err := fs.Glob(sqlFS, "*.up.sql")
 	if err != nil {
 		return nil, err
@@ -89,12 +98,20 @@ func Load(sqlFS fs.FS, goMigrations ...Migration) ([]Migration, error) {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 
+		if !slices.ContainsFunc(chunks, holdsStatement) {
+			return nil, fmt.Errorf("%s: %w", file, ErrNoStatements)
+		}
+
 		loaded = append(loaded, Migration{
 			Name:          matches[1],
 			Comment:       matches[2],
 			transactional: strings.HasSuffix(file, ".tx.up.sql"),
 			chunks:        chunks,
 		})
+	}
+
+	if err := checkAllTransactionality(sqlFS); err != nil {
+		return nil, err
 	}
 
 	slices.SortFunc(loaded, func(a, b Migration) int { return strings.Compare(a.Name, b.Name) })
@@ -106,6 +123,33 @@ func Load(sqlFS fs.FS, goMigrations ...Migration) ([]Migration, error) {
 	}
 
 	return loaded, nil
+}
+
+func holdsStatement(chunk string) bool {
+	depth := 0
+
+	for i := 0; i < len(chunk); i++ {
+		switch rest := chunk[i:]; {
+		case strings.HasPrefix(rest, "/*"):
+			depth++
+			i++
+		case depth > 0 && strings.HasPrefix(rest, "*/"):
+			depth--
+			i++
+		case depth > 0, chunk[i] == ';', unicode.IsSpace(rune(chunk[i])):
+		case strings.HasPrefix(rest, "--"):
+			end := strings.IndexByte(rest, '\n')
+			if end < 0 {
+				return false
+			}
+
+			i += end
+		default:
+			return true
+		}
+	}
+
+	return false
 }
 
 func checkAllTransactionality(sqlFS fs.FS) error {
@@ -176,8 +220,14 @@ func split(raw []byte) ([]string, error) {
 // transactional migration is recorded in the transaction that runs its chunks, so either both
 // commit or neither does. Any other migration runs first and is recorded after, so it must be safe
 // to run again. Apply stops at the first migration that fails, with an error naming it; the
-// migrations before it stay applied and recorded. It does not serialize concurrent callers.
+// migrations before it stay applied and recorded. It does not serialize concurrent callers. It
+// returns [ErrNoMigrations] without touching db when migrations is empty, and the error db gives
+// while it creates the migration tables or reads the migrations they record.
 func Apply(ctx context.Context, db *bun.DB, tables Tables, migrations []Migration) (int, error) {
+	if len(migrations) == 0 {
+		return 0, ErrNoMigrations
+	}
+
 	registry := migrate.NewMigrations()
 	for _, m := range migrations {
 		registry.Add(migrate.Migration{Name: m.Name, Comment: m.Comment})
