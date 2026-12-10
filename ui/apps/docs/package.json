@@ -10,7 +10,7 @@
     "openapi": "redocly bundle community-customer@v1 --config ../../../openapi/redocly.yaml -o public/openapi/community-openapi.yaml && redocly bundle cloud-customer@v1 --config ../../../openapi/redocly.yaml -o public/openapi/cloud-openapi.yaml && redocly bundle enterprise-customer@v1 --config ../../../openapi/redocly.yaml -o public/openapi/enterprise-openapi.yaml",
     "shots": "./scripts/capture-shots.sh",
     "preview": "astro preview",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "test:watch": "vitest",
     "sync": "astro sync",
     "lint": "npm run lint:code && npm run lint:mdx && npm run lint:spelling && npm run lint:prose",
