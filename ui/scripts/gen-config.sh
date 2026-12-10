@@ -34,6 +34,25 @@ case "$SHELLHUB_MAP_STYLE" in
         ;;
 esac
 
+SHELLHUB_GTM_ID="${SHELLHUB_GTM_ID:-}"
+
+invalid_gtm_id() {
+    echo "🚫 ERROR: invalid SHELLHUB_GTM_ID '$SHELLHUB_GTM_ID': must be a Google Tag Manager container ID like GTM-XXXXXXX." >&2
+    exit 1
+}
+
+case "$SHELLHUB_GTM_ID" in
+    "") ;;
+    GTM- | GTM-*[!A-Z0-9]*) invalid_gtm_id ;;
+    GTM-*) ;;
+    *) invalid_gtm_id ;;
+esac
+
+if [ -n "$SHELLHUB_GTM_ID" ] && [ "$EDITION" != cloud ]; then
+    echo "🚫 ERROR: SHELLHUB_GTM_ID is set on the $EDITION edition: Google Tag Manager runs on ShellHub Cloud only." >&2
+    exit 1
+fi
+
 json_string() {
     printf '%s' "$1" |
         tr -d '\000-\010\013\014\016-\037' |
@@ -55,6 +74,7 @@ cat > "$OUTPUT" <<EOF
   "stripePublishableKey": "$(json_string "${SHELLHUB_STRIPE_PUBLISHABLE_KEY:-}")",
   "chatwootWebsiteToken": "$(json_string "${SHELLHUB_CHATWOOT_WEBSITE_TOKEN:-}")",
   "chatwootBaseUrl": "$(json_string "${SHELLHUB_CHATWOOT_BASEURL:-}")",
-  "mapStyle": "$(json_string "$SHELLHUB_MAP_STYLE")"
+  "mapStyle": "$(json_string "$SHELLHUB_MAP_STYLE")",
+  "tagManagerId": "$(json_string "$SHELLHUB_GTM_ID")"
 }
 EOF

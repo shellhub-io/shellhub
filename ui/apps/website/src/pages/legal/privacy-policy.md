@@ -48,7 +48,12 @@ off.
   record whether a visit from one of our ads led to a demo request or to a click to sign up for
   ShellHub Cloud. When you send the demo form, these services receive a SHA-256 hash of your email
   address, never the address itself, so that they can match the request to an account of theirs.
-  If you reject the banner or make no choice, none of this loads. You can change your choice at any
+  If you reject the banner or make no choice, none of this loads. The sign-up pages of ShellHub
+  Cloud at cloud.shellhub.io, and its sign-in page when signing in with an identity provider
+  creates your account, load the same tags, under the choice you made on shellhub.io or, if
+  you made none, after the same banner, and tell them when an account is created. Once loaded,
+  they keep running in that browser tab for the rest of the visit, including after you sign in;
+  opening the console in a new visit loads none of them. You can change your choice at any
   time with the Cookie settings link at the bottom of every page of shellhub.io. Withdrawing consent does not
   affect what was collected before.
 - **Embedded videos.** The page with the demo videos embeds them from youtube-nocookie.com. Your
@@ -188,7 +193,7 @@ protection, so transfers from the EU to us need no further safeguard.
 
 | Name | Set by | Purpose | When |
 |---|---|---|---|
-| `cookie-consent` (local storage) | shellhub.io | Remembers your choice on the cookie banner | Always |
+| `cookie-consent` (local storage) | shellhub.io, cloud.shellhub.io | Remembers your choice on the cookie banner | Always |
 | `_ga`, `_ga_*` | Google Analytics | Website analytics | Only after you accept |
 | `_gcl_au` | Google Ads | Ad measurement | Only after you accept |
 | `li_fat_id`, `lidc`, `bcookie` | LinkedIn | Ad measurement | Only after you accept |
@@ -196,7 +201,9 @@ protection, so transfers from the EU to us need no further safeguard.
 | `cw_conversation`, `cw_user_*` | Chatwoot (our own) | Keeps your chat conversation | Only after you accept |
 | Console session (local storage) | cloud.shellhub.io | Keeps you signed in | When you sign in |
 
-You can also block or delete cookies in your browser settings.
+The sign-up pages of ShellHub Cloud at cloud.shellhub.io, and its sign-in page when signing in
+with an identity provider creates your account, set the same analytics and ad cookies, on
+the same condition. You can also block or delete cookies in your browser settings.
 
 ## 9. Your rights
 

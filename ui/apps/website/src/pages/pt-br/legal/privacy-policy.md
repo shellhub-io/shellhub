@@ -49,7 +49,13 @@ Enviam apenas as estatísticas de uso descritas na seção 3.6, e um administrad
   da LinkedIn e do Reddit, que registram se uma visita vinda de um anúncio nosso levou a um pedido de
   demonstração ou a um clique para se cadastrar no ShellHub Cloud. Quando você envia o formulário de
   demonstração, esses serviços recebem um hash SHA-256 do seu e-mail, nunca o endereço em si, para
-  associar o pedido a uma conta deles. Se você recusar ou não escolher, nada disso carrega. Você pode mudar sua
+  associar o pedido a uma conta deles. Se você recusar ou não escolher, nada disso carrega. As
+  páginas de cadastro do ShellHub Cloud em cloud.shellhub.io, e a página de login quando entrar
+  com um provedor de identidade cria a sua conta, carregam as mesmas tags, conforme a
+  escolha que você fez em shellhub.io ou, se não fez nenhuma, depois do mesmo aviso, e avisam a
+  elas quando uma conta é criada. Depois de carregadas, elas continuam rodando naquela aba do
+  navegador até o fim da visita, inclusive depois que você entra; abrir o console numa nova
+  visita não carrega nenhuma delas. Você pode mudar sua
   escolha a qualquer momento pelo link Cookie settings no rodapé de todas as páginas de shellhub.io. Retirar o
   consentimento não afeta o que já foi coletado.
 - **Vídeos incorporados.** A página com os vídeos de demonstração os incorpora de
@@ -203,7 +209,7 @@ Europeia para nós não precisam de outra salvaguarda.
 
 | Nome | Definido por | Finalidade | Quando |
 |---|---|---|---|
-| `cookie-consent` (armazenamento local) | shellhub.io | Lembra sua escolha no aviso de cookies | Sempre |
+| `cookie-consent` (armazenamento local) | shellhub.io, cloud.shellhub.io | Lembra sua escolha no aviso de cookies | Sempre |
 | `_ga`, `_ga_*` | Google Analytics | Analytics do site | Só depois que você aceita |
 | `_gcl_au` | Google Ads | Medição de anúncios | Só depois que você aceita |
 | `li_fat_id`, `lidc`, `bcookie` | LinkedIn | Medição de anúncios | Só depois que você aceita |
@@ -211,7 +217,10 @@ Europeia para nós não precisam de outra salvaguarda.
 | `cw_conversation`, `cw_user_*` | Chatwoot (hospedado por nós) | Mantém sua conversa no chat | Só depois que você aceita |
 | Sessão do console (armazenamento local) | cloud.shellhub.io | Mantém você logado | Quando você faz login |
 
-Você também pode bloquear ou apagar cookies nas configurações do seu navegador.
+As páginas de cadastro do ShellHub Cloud em cloud.shellhub.io, e a página de login quando entrar
+com um provedor de identidade cria a sua conta, gravam os mesmos cookies de analytics
+e de anúncios, na mesma condição. Você também pode bloquear ou apagar cookies nas configurações do
+seu navegador.
 
 ## 9. Seus direitos
 

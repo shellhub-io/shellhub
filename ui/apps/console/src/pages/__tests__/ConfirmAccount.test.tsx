@@ -12,6 +12,11 @@ import {
   getPendingDeviceCode,
   setPendingDeviceCode,
 } from "@/utils/navigation";
+import {
+  signUpsPushed,
+  tagManagerScripts,
+  withTagManager,
+} from "@/tests/tagManager";
 import ConfirmAccount from "../ConfirmAccount";
 
 function RouteState() {
@@ -520,5 +525,43 @@ describe("ConfirmAccount", () => {
         expect(await screen.findByText(message)).toBeInTheDocument();
       },
     );
+  });
+
+  describe("on cloud with Tag Manager configured", () => {
+    withTagManager();
+
+    it("counts the sign-up and opens the console", async () => {
+      localStorage.setItem("cookie-consent", "granted");
+      confirmWith([]);
+
+      const user = renderConfirmAccount("?identifier=john_doe");
+      await submitCode(user, "042917");
+
+      expect(await screen.findByText("Dashboard")).toBeInTheDocument();
+      expect(signUpsPushed()).toEqual([
+        expect.objectContaining({ event: "sign_up", method: "email" }),
+      ]);
+      expect(tagManagerScripts()).toHaveLength(1);
+    });
+
+    it("counts nothing when the visitor rejected cookies", async () => {
+      localStorage.setItem("cookie-consent", "denied");
+      confirmWith([]);
+
+      const user = renderConfirmAccount("?identifier=john_doe");
+      await submitCode(user, "042917");
+
+      expect(await screen.findByText("Dashboard")).toBeInTheDocument();
+      expect(signUpsPushed()).toEqual([]);
+      expect(tagManagerScripts()).toHaveLength(0);
+    });
+
+    it("asks for cookies when the visitor has not chosen", () => {
+      renderConfirmAccount("?identifier=john_doe");
+
+      expect(
+        screen.getByRole("dialog", { name: "Cookie consent" }),
+      ).toBeInTheDocument();
+    });
   });
 });
