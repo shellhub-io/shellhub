@@ -1,20 +1,30 @@
 import type { ReactNode } from "react";
+import { cn } from "@shellhub/design-system/cn";
 
 /**
- * TextLink is a link inside a line of text: brighter than the text around it and underlined, so
- * it reads as a link without the brand colour.
+ * TextLink is a link inside a line of text, underlined so it reads as a link without the brand
+ * colour. By default it is brighter than the text around it; quiet keeps the surrounding colour
+ * and a faint underline, for a passage with many links where each one should not pull the eye,
+ * and brightens only on hover.
  */
 export function TextLink({
   href,
+  quiet = false,
   children,
 }: {
   href: string;
+  quiet?: boolean;
   children: ReactNode;
 }) {
   return (
     <a
       href={href}
-      className="text-text-primary underline decoration-border underline-offset-4 hover:decoration-text-secondary"
+      className={cn(
+        "underline underline-offset-4",
+        quiet
+          ? "decoration-border/70 transition-colors hover:text-text-primary hover:decoration-text-secondary"
+          : "text-text-primary decoration-border hover:decoration-text-secondary",
+      )}
     >
       {children}
     </a>
