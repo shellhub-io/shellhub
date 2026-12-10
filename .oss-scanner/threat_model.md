@@ -60,6 +60,10 @@ third-party dependencies with no exploit path through ShellHub.
   These are the PostgreSQL tests in `server/api/store/pg` and `server/api/services`, the Redis
   tests in `pkg/cache` and `pkg/worker/asynq`, `pkg/testrun`, and the `tests/` integration suite.
   A failure there is not a regression. Use unit tests and code reading for those paths.
+- `/out/tests/failures.txt` lists the tests that already fail when the image is built, and
+  `/out/tests/summary.json` has the counts per step. A `test` or `file` line listed there is not
+  caused by your patch. A `package` line only means the package had a failing test at build time,
+  so check that your patch still builds it.
 - The OpenAPI spec in `openapi/spec/` describes the API.
 
 ## How we rate severity
