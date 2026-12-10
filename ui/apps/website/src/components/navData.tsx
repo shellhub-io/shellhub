@@ -82,7 +82,7 @@ export const footerTagline =
 
 /**
  * The footer's link columns: one per navigation dropdown, its overview first, then a Resources
- * column with the plain navigation links, Getting started, Enterprise and About.
+ * column with the plain navigation links, Getting started, Enterprise, About and Help.
  */
 export const footerColumns: FooterColumn[] = [
   ...navEntries.flatMap((e) =>
@@ -106,6 +106,7 @@ export const footerColumns: FooterColumn[] = [
       { label: "Getting started", href: "/getting-started" },
       { label: "Enterprise", href: "/enterprise" },
       { label: "About", href: "/about" },
+      { label: "Help", href: "/help" },
     ],
   },
   {

@@ -9,6 +9,7 @@ import Watch from "./views/demo/watch";
 import { chapters } from "./views/demo/watch/chapters";
 import SolutionsOverview from "./views/solutions/Overview";
 import About from "./views/about";
+import Help from "./views/help";
 
 /**
  * Every page of the marketing site, as data: the build writes one HTML file per path, with the
@@ -82,5 +83,12 @@ export const routes: {
     description:
       "ShellHub is made by O.S. Systems, an embedded Linux company in Pelotas, Brazil, since 2002. Open source under the Apache License 2.0 since 2020.",
     element: <About />,
+  },
+  {
+    path: "/help",
+    title: "Help | ShellHub",
+    description:
+      "Where to get help with ShellHub: the docs, support for Cloud and Enterprise customers, the community on GitHub, the Cloud status and vulnerability reports.",
+    element: <Help />,
   },
 ];
