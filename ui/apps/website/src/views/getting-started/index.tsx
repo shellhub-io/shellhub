@@ -2,10 +2,15 @@ import { useState, useEffect } from "react";
 import { cn } from "@shellhub/design-system/cn";
 import { ConnectionGrid, GlowOrbs } from "@shellhub/design-system/components";
 import { SiteLayout } from "@/components";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 import { StepPath } from "./StepPath";
 import { StepSetup } from "./StepSetup";
 
-const steps = [{ label: "Get started" }, { label: "Setup" }];
+const steps = [
+  { label: m.getting_started_step_start },
+  { label: m.getting_started_step_setup },
+];
 
 /**
  * The getting-started page, a two-step wizard. The step lives in component state, not the URL,
@@ -13,6 +18,7 @@ const steps = [{ label: "Get started" }, { label: "Setup" }];
  * step is shorter than the first and would otherwise open part-scrolled.
  */
 export default function GettingStarted() {
+  const locale = useLocale();
   const [currentStep, setCurrentStep] = useState(0);
 
   useEffect(() => {
@@ -28,7 +34,7 @@ export default function GettingStarted() {
         <div className="relative z-raised w-full max-w-4xl flex flex-col items-center">
           <div className="flex items-center gap-3 mb-12 animate-fade-in">
             {steps.map((step, i) => (
-              <div key={step.label} className="flex items-center gap-3">
+              <div key={i} className="flex items-center gap-3">
                 <div className="flex items-center gap-2">
                   <div
                     className={cn(
@@ -48,7 +54,7 @@ export default function GettingStarted() {
                         : "text-text-muted",
                     )}
                   >
-                    {step.label}
+                    {step.label({}, { locale })}
                   </span>
                 </div>
                 {i < steps.length - 1 && (
@@ -68,13 +74,14 @@ export default function GettingStarted() {
             style={{ animationDelay: "100ms" }}
           >
             <h1 className="text-[clamp(1.75rem,4vw,2.75rem)] font-bold tracking-[-0.03em] leading-tight mb-3">
-              {currentStep === 0 && "Get started with ShellHub"}
-              {currentStep === 1 && "Set up self-hosted"}
+              {currentStep === 0 && m.getting_started_title({}, { locale })}
+              {currentStep === 1 &&
+                m.getting_started_setup_title({}, { locale })}
             </h1>
             <p className="text-sm text-text-secondary max-w-md mx-auto leading-relaxed">
-              {currentStep === 0 && "Choose how you want to run ShellHub."}
+              {currentStep === 0 && m.getting_started_lead({}, { locale })}
               {currentStep === 1 &&
-                "Run ShellHub on your own infrastructure with Docker."}
+                m.getting_started_setup_lead({}, { locale })}
             </p>
           </div>
 

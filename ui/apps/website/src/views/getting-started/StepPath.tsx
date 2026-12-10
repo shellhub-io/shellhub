@@ -17,6 +17,9 @@ import {
 } from "@shellhub/design-system/primitives";
 import { FeatureListItem, HighlightCard } from "@/components";
 import { signupUrl, talkToSales } from "@/links";
+import { localeHref } from "@/lib/locale";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 interface StepPathProps {
   onSelectSelfHosted: () => void;
@@ -28,6 +31,8 @@ interface StepPathProps {
  * leaves for the console.
  */
 export function StepPath({ onSelectSelfHosted }: StepPathProps) {
+  const locale = useLocale();
+  const sales = talkToSales("getting-started", locale);
   return (
     <div className="flex flex-col gap-6 max-w-3xl mx-auto w-full">
       <div className="grid md:grid-cols-2 gap-6">
@@ -43,20 +48,20 @@ export function StepPath({ onSelectSelfHosted }: StepPathProps) {
                   <ShellHubCloudIcon className="h-5" />
                 </IconBadge>
                 <Badge shape="pill" color="green">
-                  Recommended
+                  {m.getting_started_recommended({}, { locale })}
                 </Badge>
               </div>
 
               <h3 className="text-lg font-bold mb-2">ShellHub Cloud</h3>
               <p className="text-sm text-text-secondary leading-relaxed mb-6">
-                Start in seconds. No infrastructure to manage.
+                {m.getting_started_cloud_body({}, { locale })}
               </p>
 
               <ul className="space-y-2.5 mb-8 flex-1">
                 {[
-                  "Free tier available",
-                  "Managed updates",
-                  "No maintenance",
+                  m.getting_started_cloud_f1({}, { locale }),
+                  m.getting_started_cloud_f2({}, { locale }),
+                  m.getting_started_cloud_f3({}, { locale }),
                 ].map((item) => (
                   <FeatureListItem key={item} color="green">
                     {item}
@@ -72,7 +77,7 @@ export function StepPath({ onSelectSelfHosted }: StepPathProps) {
                 glow
                 fullWidth
               >
-                Start free on Cloud
+                {m.action_start_free({}, { locale })}
               </Button>
             </HighlightCard>
           </ShimmerCard>
@@ -86,23 +91,27 @@ export function StepPath({ onSelectSelfHosted }: StepPathProps) {
                   <ServerIcon className="w-5 h-5 text-text-secondary" />
                 </div>
                 <span className="px-2 py-0.5 text-2xs font-mono font-semibold uppercase tracking-[0.1em] bg-white/[0.03] text-text-muted border border-border rounded-full">
-                  Open source
+                  {m.getting_started_open_source({}, { locale })}
                 </span>
               </div>
 
-              <h3 className="text-lg font-bold mb-2">Self-hosted</h3>
+              <h3 className="text-lg font-bold mb-2">
+                {m.getting_started_self_title({}, { locale })}
+              </h3>
               <p className="text-sm text-text-secondary leading-relaxed mb-6">
-                Run on your own infrastructure. Full control.
+                {m.getting_started_self_body({}, { locale })}
               </p>
 
               <ul className="space-y-2.5 mb-8 flex-1">
-                {["Open source", "Your data stays yours", "Docker Compose"].map(
-                  (item) => (
-                    <FeatureListItem key={item} color="muted">
-                      {item}
-                    </FeatureListItem>
-                  ),
-                )}
+                {[
+                  m.getting_started_open_source({}, { locale }),
+                  m.getting_started_self_f2({}, { locale }),
+                  m.getting_started_self_f3({}, { locale }),
+                ].map((item) => (
+                  <FeatureListItem key={item} color="muted">
+                    {item}
+                  </FeatureListItem>
+                ))}
               </ul>
 
               <Button
@@ -112,7 +121,7 @@ export function StepPath({ onSelectSelfHosted }: StepPathProps) {
                 className="hover:scale-[1.02] active:scale-[0.98]"
                 onClick={onSelectSelfHosted}
               >
-                Continue
+                {m.getting_started_continue({}, { locale })}
               </Button>
             </div>
           </ShimmerCard>
@@ -127,13 +136,12 @@ export function StepPath({ onSelectSelfHosted }: StepPathProps) {
           <div className="flex-1 min-w-0">
             <h3 className="text-sm font-bold mb-1">Enterprise</h3>
             <p className="text-xs text-text-secondary leading-relaxed">
-              Need SAML single sign-on, a dedicated server or priority support?
-              Talk to our team about a plan that fits your organization.
+              {m.getting_started_enterprise_body({}, { locale })}
             </p>
           </div>
           <Button
             as="a"
-            href={talkToSales("getting-started").to}
+            href={localeHref(sales.to, locale)}
             variant="outline"
             size="sm"
             className="px-4 py-2 text-xs gap-1.5 shrink-0"
@@ -145,7 +153,7 @@ export function StepPath({ onSelectSelfHosted }: StepPathProps) {
               />
             }
           >
-            Talk to sales
+            {sales.label}
           </Button>
         </Card>
       </Reveal>

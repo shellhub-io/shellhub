@@ -3,6 +3,8 @@ import { PageSection, RuledGrid } from "@/components/PageBlocks";
 import { talkToSales } from "@/links";
 import { CTA } from "@/views/landing/CTA";
 import { PageHero } from "@/views/solutions/CasePage";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 /**
  * Enterprise renders the enterprise page: what the Enterprise edition adds over Cloud and the two
@@ -11,64 +13,71 @@ import { PageHero } from "@/views/solutions/CasePage";
  * the edition ships today.
  */
 export default function Enterprise() {
+  const locale = useLocale();
+  const t = (
+    message: (inputs: object, options: { locale: typeof locale }) => string,
+  ) => message({}, { locale });
   return (
     <SiteLayout>
       <PageHero
-        crumb="Enterprise"
-        title="ShellHub on infrastructure you decide."
-        lead="Everything in Cloud, on your own servers or on a dedicated server we run for you alone. For teams whose policy, contract or regulator says where access and data must live."
+        crumb={t(m.enterprise_crumb)}
+        title={t(m.enterprise_title)}
+        lead={t(m.enterprise_lead)}
         cta={{
-          primary: talkToSales("enterprise"),
-          secondary: { label: "Compare plans", to: "/pricing" },
+          primary: talkToSales("enterprise", locale),
+          secondary: { label: t(m.enterprise_compare), to: "/pricing" },
         }}
       />
 
       <PageSection
-        eyebrow="What it adds"
-        title="On top of everything in Cloud"
+        eyebrow={t(m.enterprise_adds_eyebrow)}
+        title={t(m.enterprise_adds_title)}
         surface
       >
         <div className="mt-12">
           <RuledGrid
             items={[
               {
-                title: "SAML single sign-on",
-                body: "People sign in to the console with your identity provider.",
+                title: t(m.enterprise_sso_title),
+                body: t(m.enterprise_sso_body),
               },
               {
-                title: "An admin console for the instance",
-                body: "Manage users, namespaces, instance API keys, settings and the license from the browser.",
+                title: t(m.enterprise_admin_title),
+                body: t(m.enterprise_admin_body),
               },
               {
-                title: "Recordings on your server",
-                body: "Sessions are recorded and kept where the instance runs, for replay and audit.",
+                title: t(m.enterprise_recordings_title),
+                body: t(m.enterprise_recordings_body),
               },
             ]}
           />
         </div>
       </PageSection>
 
-      <PageSection eyebrow="Where it runs" title="Two ways to deploy">
+      <PageSection
+        eyebrow={t(m.enterprise_where_eyebrow)}
+        title={t(m.enterprise_where_title)}
+      >
         <div className="mt-12">
           <RuledGrid
             columns={2}
             items={[
               {
-                label: "Self-hosted",
-                title: "On your servers",
-                body: "Run the instance in your own data center or cloud account. Devices and people connect to an address you control.",
+                label: t(m.enterprise_self_label),
+                title: t(m.enterprise_self_title),
+                body: t(m.enterprise_self_body),
               },
               {
-                label: "Managed by us",
-                title: "On a dedicated server",
-                body: "A dedicated server we operate for you, in the region you need. Nothing is shared with other customers.",
+                label: t(m.enterprise_managed_label),
+                title: t(m.enterprise_managed_title),
+                body: t(m.enterprise_managed_body),
               },
             ]}
           />
         </div>
       </PageSection>
 
-      <CTA contact={talkToSales("enterprise")} />
+      <CTA contact={talkToSales("enterprise", locale)} />
     </SiteLayout>
   );
 }

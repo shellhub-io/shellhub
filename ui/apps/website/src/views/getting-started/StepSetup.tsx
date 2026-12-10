@@ -2,12 +2,14 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import { Reveal } from "@shellhub/design-system/components";
 import { Button } from "@shellhub/design-system/primitives";
 import { selfHostCommunity } from "@/links";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 const STEPS = [
-  "Clone a release of the repository and generate the keys with make keygen.",
-  "Set your domain and a database password in .env.override.",
-  "Run make start, open the server's address and create the first account.",
-  "Install the agent on each device you want to reach.",
+  m.getting_started_setup_1,
+  m.getting_started_setup_2,
+  m.getting_started_setup_3,
+  m.getting_started_setup_4,
 ];
 
 interface StepSetupProps {
@@ -20,19 +22,20 @@ interface StepSetupProps {
  * onBack returns to the choice rather than using browser history, which would leave the page.
  */
 export function StepSetup({ onBack }: StepSetupProps) {
+  const locale = useLocale();
   return (
     <div className="max-w-xl mx-auto w-full">
       <Reveal>
         <ol className="mb-8 space-y-3">
           {STEPS.map((step, i) => (
             <li
-              key={step}
+              key={i}
               className="flex gap-3 text-sm leading-relaxed text-text-secondary"
             >
               <span className="w-5 shrink-0 font-mono text-xs text-primary">
                 {i + 1}
               </span>
-              {step}
+              {step({}, { locale })}
             </li>
           ))}
         </ol>
@@ -51,14 +54,14 @@ export function StepSetup({ onBack }: StepSetupProps) {
               />
             }
           >
-            Back
+            {m.getting_started_back({}, { locale })}
           </Button>
 
           <a
             href={selfHostCommunity.href}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:gap-2.5 transition-all group"
           >
-            Follow the self-hosting quickstart
+            {m.getting_started_quickstart({}, { locale })}
             <ArrowRightIcon
               className="w-3 h-3 group-hover:translate-x-0.5 transition-transform"
               aria-hidden="true"

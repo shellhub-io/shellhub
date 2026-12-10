@@ -30,6 +30,9 @@ export const translatedPaths: Record<
 > = {
   "pt-BR": [
     "/",
+    "/getting-started",
+    "/enterprise",
+    "/about",
     "/help",
     "/pricing",
     "/product",
