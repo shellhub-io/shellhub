@@ -286,6 +286,14 @@ func TestConfirmEmailChange(t *testing.T) {
 			expected: NewErrUserNotFound("000000000000000000000000", nil),
 		},
 		{
+			description: "returns a store failure resolving the user as it is, not as not found",
+			email:       "james@example.test",
+			mocks: func(m *storemock.MockStore) {
+				m.On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").Return(nil, store.ErrInternal).Once()
+			},
+			expected: store.ErrInternal,
+		},
+		{
 			description: "refuses the user's recovery email",
 			email:       "Recovery@shellhub.test",
 			mocks: func(m *storemock.MockStore) {

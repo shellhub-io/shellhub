@@ -50,11 +50,30 @@ func TestUpdateUser(t *testing.T) {
 			requiredMocks: func(ctx context.Context) {
 				storeMock.
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
-					Return(nil, NewErrUserNotFound("000000000000000000000000", nil)).
+					Return(nil, store.ErrNoDocuments).
 					Once()
 			},
 			expected: Expected{
 				err: NewErrUserNotFound("000000000000000000000000", nil),
+			},
+		},
+		{
+			description: "returns a store failure resolving the user as it is, not as not found",
+			req: &requests.UpdateUser{
+				UserID:        "000000000000000000000000",
+				Name:          "John Doe",
+				Username:      "john_doe",
+				Email:         "john.doe@test.com",
+				RecoveryEmail: "recovery@test.com",
+			},
+			requiredMocks: func(ctx context.Context) {
+				storeMock.
+					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
+					Return(nil, store.ErrInternal).
+					Once()
+			},
+			expected: Expected{
+				err: store.ErrInternal,
 			},
 		},
 		{
