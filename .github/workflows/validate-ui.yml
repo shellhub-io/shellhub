@@ -40,6 +40,12 @@ jobs:
         id: changes
         with:
           filters: |
+            ui-ci: &ui-ci
+              - '.github/workflows/validate-ui.yml'
+              - '.github/actions/ui-setup/**'
+              - '.github/actions/node-setup/**'
+              - '.github/actions/ui-deps/**'
+              - 'versions.env'
             console:
               - 'ui/apps/console/**'
               - 'ui/packages/**'
@@ -47,10 +53,8 @@ jobs:
               - 'ui/package-lock.json'
               - 'ui/eslint.config.js'
               - 'openapi/spec/**'
-              - '.github/workflows/validate-ui.yml'
-              - '.github/actions/ui-setup/**'
-              - '.github/actions/node-setup/**'
-              - 'versions.env'
+              - 'ui/scripts/generate-client.sh'
+              - *ui-ci
             docs:
               - 'ui/apps/docs/**'
               - 'ui/packages/**'
@@ -58,42 +62,30 @@ jobs:
               - 'ui/package-lock.json'
               - 'ui/eslint.config.js'
               - 'ui/scripts/install-vale.sh'
-              - '.github/workflows/validate-ui.yml'
-              - '.github/actions/ui-setup/**'
-              - '.github/actions/node-setup/**'
-              - 'versions.env'
+              - 'openapi/spec/**'
+              - 'openapi/redocly.yaml'
+              - 'openapi/plugins/customer-filter.js'
+              - *ui-ci
             website:
               - 'ui/apps/website/**'
               - 'ui/packages/**'
               - 'ui/package.json'
               - 'ui/package-lock.json'
               - 'ui/eslint.config.js'
-              - '.github/workflows/validate-ui.yml'
-              - '.github/actions/ui-setup/**'
-              - '.github/actions/node-setup/**'
-              - 'versions.env'
+              - *ui-ci
             design-system:
               - 'ui/packages/design-system/**'
-              - '.github/workflows/validate-ui.yml'
-              - '.github/actions/ui-setup/**'
-              - '.github/actions/node-setup/**'
-              - 'versions.env'
+              - *ui-ci
             agents:
               - 'ui/packages/agents/**'
               - 'ui/package.json'
               - 'ui/package-lock.json'
               - 'ui/eslint.config.js'
-              - '.github/workflows/validate-ui.yml'
-              - '.github/actions/ui-setup/**'
-              - '.github/actions/node-setup/**'
-              - 'versions.env'
+              - *ui-ci
             ui:
               - 'ui/**'
               - 'openapi/spec/**'
-              - '.github/workflows/validate-ui.yml'
-              - '.github/actions/ui-setup/**'
-              - '.github/actions/node-setup/**'
-              - 'versions.env'
+              - *ui-ci
 
   console-test:
     name: console test (${{ matrix.shard }}/${{ strategy.job-total }})
