@@ -1165,6 +1165,39 @@ func TestService_AuthLocalUser(t *testing.T) {
 			},
 		},
 		{
+			description: "returns a store failure resolving the user as it is, not as unauthorized",
+			sourceIP:    "127.0.0.1",
+			req: &requests.AuthLocalUser{
+				Identifier: "john_doe",
+				Password:   "secret",
+			},
+			requiredMocks: func() {
+				mock.
+					On("SystemGet", ctx).
+					Return(
+						&models.System{
+							Authentication: &models.SystemAuthentication{
+								Local: &models.SystemAuthenticationLocal{
+									Enabled: true,
+								},
+							},
+						},
+						nil,
+					).
+					Once()
+				mock.
+					On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").
+					Return(nil, store.ErrInternal).
+					Once()
+			},
+			expected: Expected{
+				res:      nil,
+				lockout:  0,
+				mfaToken: "",
+				err:      store.ErrInternal,
+			},
+		},
+		{
 			description: "fails when email is not found",
 			sourceIP:    "127.0.0.1",
 			req: &requests.AuthLocalUser{
@@ -3230,6 +3263,31 @@ func TestAuthAPIKey_DeletedNamespaceRejectsACachedKey(t *testing.T) {
 	rejected, err := service.AuthAPIKey(ctx, testKeyPlaintext)
 	require.Nil(t, rejected)
 	require.Equal(t, NewErrAPIKeyInvalid("dev"), err)
+}
+
+func TestAuthAPIKey_NamespaceStoreFailureIsNotAnInvalidKey(t *testing.T) {
+	ctx := context.Background()
+	storeMock, service := newAPIKeyAuthFixture(t, newFakeAPIKeyCache())
+
+	storeMock.
+		On("APIKeyResolve", ctx, testifymock.Anything, store.APIKeyDigestResolver, testKeyDigest).
+		Return(&models.APIKey{
+			Digest:    testKeyDigest,
+			Name:      "dev",
+			TenantID:  "00000000-0000-4000-0000-000000000000",
+			Role:      authorizer.RoleAdministrator,
+			ExpiresIn: time.Date(3000, 0o1, 0o1, 12, 0o0, 0o0, 0o0, time.UTC).Unix(),
+		}, nil).
+		Once()
+	storeMock.
+		On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
+		Return(nil, store.ErrInternal).
+		Once()
+
+	rejected, err := service.AuthAPIKey(ctx, testKeyPlaintext)
+	require.Nil(t, rejected)
+	require.ErrorIs(t, err, store.ErrInternal)
+	require.NotErrorIs(t, err, ErrAuthInvalid)
 }
 
 func TestAuthAPIKey_RoleDowngradeTakesEffectOnTheNextRequest(t *testing.T) {

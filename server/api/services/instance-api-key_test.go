@@ -250,6 +250,42 @@ func TestAuthInstanceAPIKey(t *testing.T) {
 			},
 		},
 		{
+			description: "fails as invalid when the creator no longer exists",
+			key:         plain,
+			requiredMocks: func(ctx context.Context) {
+				storeMock.
+					On("InstanceAPIKeyResolve", ctx, store.InstanceAPIKeyIDResolver, digest).
+					Return(&models.InstanceAPIKey{ID: digest, Name: "orphaned", CreatedBy: "user-1", ExpiresAt: now.Add(time.Hour)}, nil).
+					Once()
+				storeMock.
+					On("UserResolve", ctx, store.UserIDResolver, "user-1").
+					Return(nil, store.ErrNoDocuments).
+					Once()
+			},
+			expected: Expected{
+				res: nil,
+				err: NewErrInstanceAPIKeyInvalid("orphaned"),
+			},
+		},
+		{
+			description: "returns a store failure resolving the creator as it is, not as an invalid key",
+			key:         plain,
+			requiredMocks: func(ctx context.Context) {
+				storeMock.
+					On("InstanceAPIKeyResolve", ctx, store.InstanceAPIKeyIDResolver, digest).
+					Return(&models.InstanceAPIKey{ID: digest, Name: "dev", CreatedBy: "user-1", ExpiresAt: now.Add(time.Hour)}, nil).
+					Once()
+				storeMock.
+					On("UserResolve", ctx, store.UserIDResolver, "user-1").
+					Return(nil, store.ErrInternal).
+					Once()
+			},
+			expected: Expected{
+				res: nil,
+				err: store.ErrInternal,
+			},
+		},
+		{
 			description: "succeeds when the key is valid and its creator is still an administrator",
 			key:         plain,
 			requiredMocks: func(ctx context.Context) {

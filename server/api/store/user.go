@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/shellhub-io/shellhub/pkg/models"
@@ -83,7 +84,9 @@ type UserStore interface {
 // because usernames may legally contain "@" (see the username rule in pkg/validator).
 // Resolving such an identifier only by email locks those accounts out of their own username.
 //
-// It returns the error of the last attempted resolver when no user matches.
+// It returns ErrNoDocuments when no user matches, and the first resolver error other than
+// ErrNoDocuments as it is, without trying the next resolver, so a store failure is never
+// reported as an unknown identifier.
 func UserResolveByAuthIdentifier(ctx context.Context, s UserStore, identifier models.UserAuthIdentifier) (*models.User, error) {
 	resolvers := []UserResolver{UserUsernameResolver}
 	if identifier.IsEmail() {
@@ -97,6 +100,10 @@ func UserResolveByAuthIdentifier(ctx context.Context, s UserStore, identifier mo
 		var user *models.User
 		if user, err = s.UserResolve(ctx, resolver, value); err == nil {
 			return user, nil
+		}
+
+		if !errors.Is(err, ErrNoDocuments) {
+			return nil, err
 		}
 	}
 

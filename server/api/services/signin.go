@@ -36,8 +36,10 @@ type SignInService interface {
 	// [ErrAuthUnathorized] for an unknown identifier, a user without local authentication, a
 	// lockout or a wrong password, [ErrUserNotConfirmed] for an unconfirmed user and
 	// [ErrUserAwaitingApproval] for a user an admin has not approved yet, both only once the
-	// password matched. It returns [ErrSignInCheckUnavailable], wrapping the cache's error and
-	// without checking the password, when the lockout for sourceIP and the user cannot be read.
+	// password matched. It returns the store's error unchanged when resolving the identifier fails
+	// for any reason other than no user matching it. It returns [ErrSignInCheckUnavailable],
+	// wrapping the cache's error and without checking the password, when the lockout for sourceIP
+	// and the user cannot be read.
 	// It returns [ErrTokenSigned] when the token cannot be signed, and
 	// [ErrUserUpdate] when the upgrade of a legacy password hash, the user's last login or
 	// preferred namespace cannot be saved.
@@ -124,8 +126,12 @@ func (s *service) AuthLocalUser(ctx context.Context, req *requests.AuthLocalUser
 	}
 
 	user, err := store.UserResolveByAuthIdentifier(ctx, s.store, req.Identifier)
-	if err != nil {
+	if errors.Is(err, store.ErrNoDocuments) {
 		return nil, 0, "", NewErrAuthUnathorized(nil)
+	}
+
+	if err != nil {
+		return nil, 0, "", err
 	}
 
 	if !slices.Contains(user.Preferences.AuthMethods, models.UserAuthMethodLocal) {
