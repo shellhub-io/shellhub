@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/labstack/echo/v5"
+	"github.com/shellhub-io/shellhub/server/api/routes/routetable/routetabletest"
 	"github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/stretchr/testify/assert"
 )
@@ -12,7 +13,7 @@ import (
 func assertNoOperatorRoute(t *testing.T, router *echo.Echo) {
 	t.Helper()
 
-	for _, route := range router.Router().Routes() {
+	for _, route := range routetabletest.Mounted(t, router) {
 		for _, prefix := range []string{"/internal", "/metrics"} {
 			assert.False(t, route.Path == prefix || strings.HasPrefix(route.Path, prefix+"/"),
 				"%s %s is mounted on the router every client reaches", route.Method, route.Path)
