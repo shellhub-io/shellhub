@@ -49,6 +49,7 @@ schedule and release tags.
 | `.github/workflows/security.yml` | **Semgrep** | Static analysis via `p/golang`, `p/dockerfile`, `p/ci`; PR mode uses `--baseline-commit` so only _new_ findings block | PR + tags + daily |
 | `.github/workflows/codeql.yml` | **CodeQL** | Semantic Go analysis across all modules; SARIF uploaded to GitHub Security tab | Tags + daily |
 | `.github/workflows/build-agent.yml` | **Trivy (image, amd64)** | Agent image CVEs as part of the agent build pipeline | Push to master + tags |
+| `.github/workflows/security.yml` | **Trivy (fs)** | npm CVEs in `ui/package-lock.json`, production dependencies only; the `ui` image holds only the Vite bundle, which Trivy cannot read | Same as govulncheck |
 
 All workflows upload SARIF reports to the GitHub Security tab (skipped on fork PRs because
 those lack the necessary `security-events: write` permission).

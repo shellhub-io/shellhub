@@ -221,17 +221,19 @@ jobs:
           cache-to: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && 'type=gha,scope=security-agent,mode=max' || '' }}
           no-cache-filters: runtime-utils
 
-      - name: Scan the images with Trivy
+      - name: Scan the images and the ui npm lockfile with Trivy
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
         run: |
           mkdir -p "$HOME/.cache/trivy"
 
           trivy() {
+              target=$1
+              shift
               docker run --rm \
                 -v /var/run/docker.sock:/var/run/docker.sock \
                 -v "$GITHUB_WORKSPACE:/work" \
                 -v "$HOME/.cache/trivy:/root/.cache/trivy" \
-                ghcr.io/aquasecurity/trivy:0.63.0 image \
+                ghcr.io/aquasecurity/trivy:0.63.0 "$target" \
                   --severity CRITICAL,HIGH \
                   --ignore-unfixed \
                   --scanners vuln \
@@ -248,14 +250,26 @@ jobs:
               fi
 
               echo "::group::trivy ($image)"
-              if ! trivy --format sarif --output "/work/trivy-$image.sarif" "shellhub/$image:scan"; then
+              if ! trivy image --format sarif --output "/work/trivy-$image.sarif" "shellhub/$image:scan"; then
                   rm -f "trivy-$image.sarif"
                   echo "::error title=trivy ($image)::trivy could not scan the image"
                   failed=1
               fi
-              trivy --exit-code 1 "shellhub/$image:scan" || { echo "::error title=trivy ($image)::vulnerabilities found"; failed=1; }
+              trivy image --exit-code 1 "shellhub/$image:scan" || { echo "::error title=trivy ($image)::vulnerabilities found"; failed=1; }
               echo "::endgroup::"
           done
+
+          echo "::group::trivy (ui-npm)"
+          if ! trivy fs --format sarif --output /work/trivy-ui-npm.raw.sarif /work/ui/package-lock.json \
+              || ! jq '(.runs[].results[].locations[].physicalLocation.artifactLocation) |= {uri: "ui/package-lock.json"}
+                  | del(.runs[].originalUriBaseIds)' trivy-ui-npm.raw.sarif >trivy-ui-npm.sarif; then
+              rm -f trivy-ui-npm.sarif
+              echo "::error title=trivy (ui-npm)::trivy could not scan the lockfile"
+              failed=1
+          fi
+          rm -f trivy-ui-npm.raw.sarif
+          trivy fs --exit-code 1 /work/ui/package-lock.json || { echo "::error title=trivy (ui-npm)::vulnerabilities found"; failed=1; }
+          echo "::endgroup::"
 
           exit "$failed"
 
@@ -266,7 +280,7 @@ jobs:
 
           failed=0
           for report in govulncheck-root govulncheck-server govulncheck-agent govulncheck-openapi \
-              govulncheck-tests trivy-server trivy-ui trivy-agent; do
+              govulncheck-tests trivy-server trivy-ui trivy-agent trivy-ui-npm; do
               [ -f "$report.sarif" ] || continue
               if ! jq --arg id "$report/" '
                 if (.runs | length) != 1 then error("expected one run, found \(.runs | length)") else . end
