@@ -143,12 +143,25 @@ jobs:
 
       - name: Run TestCloudBilling
         working-directory: shellhub/tests
-        run: gotestsum --format testname -- -run '^TestCloudBilling$' -timeout 30m .
+        run: |
+          gotestsum --format testname --jsonfile "$RUNNER_TEMP/billing.json" -- \
+              -run '^TestCloudBilling$' -count=1 -timeout 30m .
         env:
           TESTCONTAINERS_RYUK_DISABLED: true
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
           STRIPE_PRICE_ID: ${{ secrets.STRIPE_TEST_PRICE_ID }}
           SHELLHUB_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_TEST_PUBLISHABLE_KEY }}
+
+      - name: Fail unless TestCloudBilling ran and passed
+        run: |
+          jq -rs '
+              ([.[] | select(.Test == "TestCloudBilling" and .Action == "pass")] | length) as $top
+              | ([.[] | select(.Action == "pass" and ((.Test // "") | startswith("TestCloudBilling/")))] | length) as $sub
+              | if $top == 1
+                then "TestCloudBilling: 1 of 1 passed, \($sub) subtests passed"
+                else error("TestCloudBilling did not pass: \($top) top-level pass events, expected 1")
+                end
+          ' "$RUNNER_TEMP/billing.json"
 
       - name: Upload the stack logs of the failed test
         if: failure() || cancelled()
@@ -157,6 +170,15 @@ jobs:
           name: billing-stack-logs
           path: shellhub/tests/.stack/*.log
           include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload the go test event stream of the failed run
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: billing-test-events
+          path: ${{ runner.temp }}/billing.json
           if-no-files-found: ignore
           retention-days: 14
 
