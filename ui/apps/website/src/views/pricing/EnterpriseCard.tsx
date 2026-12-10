@@ -2,29 +2,30 @@ import { useState } from "react";
 import { Button } from "@shellhub/design-system/primitives";
 import { FeatureListItem, Segmented } from "@/components";
 import { talkToSales } from "@/links";
-
-const sales = talkToSales("pricing-enterprise");
+import { localeHref } from "@/lib/locale";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 const DEPLOYMENTS = [
   {
     value: "managed",
-    label: "Managed by us",
-    body: "A dedicated instance, operated by us. Only your namespaces are on it, and we keep it up to date.",
+    label: m.pricing_enterprise_managed,
+    body: m.pricing_enterprise_managed_body,
   },
   {
     value: "premises",
-    label: "On premises",
-    body: "A dedicated instance on your own infrastructure, behind your firewall, operated by your team with our support.",
+    label: m.pricing_enterprise_premises,
+    body: m.pricing_enterprise_premises_body,
   },
 ] as const;
 
 const features = [
-  "A dedicated instance, with no other customer on it",
-  "As many namespaces as you need",
-  "SAML single sign-on",
-  "Instance admin panel",
-  "Priority support by chat and email",
-  "Rollout help from the ShellHub team",
+  m.pricing_enterprise_f1,
+  m.pricing_enterprise_f2,
+  m.pricing_enterprise_f3,
+  m.pricing_enterprise_f4,
+  m.pricing_enterprise_f5,
+  m.pricing_enterprise_f6,
 ];
 
 /**
@@ -33,6 +34,8 @@ const features = [
  * the same for both.
  */
 export function EnterpriseCard() {
+  const locale = useLocale();
+  const sales = talkToSales("pricing-enterprise", locale);
   const [deployment, setDeployment] =
     useState<(typeof DEPLOYMENTS)[number]["value"]>("managed");
   const current =
@@ -43,33 +46,44 @@ export function EnterpriseCard() {
       <div className="mb-6 flex min-h-8 flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-bold">Enterprise</h3>
         <Segmented
-          label="How Enterprise runs"
-          options={DEPLOYMENTS}
+          label={m.pricing_enterprise_switch({}, { locale })}
+          options={DEPLOYMENTS.map((d) => ({
+            value: d.value,
+            label: d.label({}, { locale }),
+          }))}
           value={deployment}
           onChange={setDeployment}
         />
       </div>
       <div>
         <p className="text-[2.75rem] font-bold leading-none tracking-[-0.03em]">
-          Custom
+          {m.pricing_enterprise_price({}, { locale })}
         </p>
         <p className="mt-2 text-sm text-text-secondary">
-          a fixed subscription, priced by fleet size.
+          {m.pricing_enterprise_price_note({}, { locale })}
         </p>
         <p className="mt-6 text-sm leading-relaxed text-text-secondary">
-          {current.body}
+          {current.body({}, { locale })}
         </p>
       </div>
       <p className="mt-8 border-t border-border pt-8 text-sm text-text-secondary">
-        Everything in Cloud, plus
+        {m.pricing_enterprise_plus({}, { locale })}
       </p>
       <ul className="mb-8 mt-3 space-y-2.5">
         {features.map((f) => (
-          <FeatureListItem key={f}>{f}</FeatureListItem>
+          <FeatureListItem key={f({}, { locale: "en" })}>
+            {f({}, { locale })}
+          </FeatureListItem>
         ))}
       </ul>
       <div>
-        <Button as="a" href={sales.to} variant="surface" size="lg" fullWidth>
+        <Button
+          as="a"
+          href={localeHref(sales.to, locale)}
+          variant="surface"
+          size="lg"
+          fullWidth
+        >
           {sales.label}
         </Button>
       </div>

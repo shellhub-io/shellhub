@@ -1,5 +1,7 @@
 import { PlusIcon, MinusIcon } from "@heroicons/react/24/outline";
 import { Reveal } from "@shellhub/design-system/components";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 import { Section } from "./Section";
 import { SectionHeader } from "./SectionHeader";
 
@@ -40,9 +42,10 @@ export function FAQ({
   items: { q: string; a: string }[];
   bordered?: boolean;
 }) {
+  const locale = useLocale();
   return (
     <Section bordered={bordered} containerClassName="max-w-3xl">
-      <SectionHeader title="Frequently asked questions" />
+      <SectionHeader title={m.faq_title({}, { locale })} />
 
       <div>
         {items.map((faq, i) => (

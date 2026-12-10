@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { DeviceSlider } from "@/components/DeviceSlider";
 import { Segmented } from "@/components";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
+import { localeFacts, type Locale } from "@/lib/locale";
 
 type Currency = "USD" | "BRL" | "INR";
 
@@ -42,8 +45,8 @@ function monthlyPrice(devices: number, currency: Currency): number {
   return total;
 }
 
-function money(value: number, currency: Currency): string {
-  return `${SYMBOL[currency]}${value.toLocaleString("en-US", {
+function money(value: number, currency: Currency, locale: Locale): string {
+  return `${SYMBOL[currency]}${value.toLocaleString(localeFacts[locale].lang, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -51,11 +54,15 @@ function money(value: number, currency: Currency): string {
 
 /**
  * The Cloud card's calculator: a slider for the number of devices, a currency switch, and the
- * monthly total for that fleet.
+ * monthly total for that fleet, in the page language's number format. A Portuguese page starts
+ * in reais, an English one in dollars.
  */
 export function CloudCalculator() {
+  const locale = useLocale();
   const [devices, setDevices] = useState(10);
-  const [currency, setCurrency] = useState<Currency>("USD");
+  const [currency, setCurrency] = useState<Currency>(
+    locale === "pt-BR" ? "BRL" : "USD",
+  );
   const total = monthlyPrice(devices, currency);
   const free = devices <= FREE_DEVICES;
 
@@ -64,16 +71,20 @@ export function CloudCalculator() {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <p className="text-[2.75rem] font-bold leading-none tabular-nums tracking-[-0.03em]">
-            {free ? "Free" : money(total, currency)}
+            {free
+              ? m.pricing_calc_free({}, { locale })
+              : money(total, currency, locale)}
           </p>
           <p className="mt-2 text-sm text-text-secondary">
             {free
-              ? `for ${devices === 1 ? "one device" : `${devices} devices`}. The first three are free for as long as you like.`
-              : `per month for ${devices} devices, the first three free.`}
+              ? devices === 1
+                ? m.pricing_calc_free_one({}, { locale })
+                : m.pricing_calc_free_many({ count: devices }, { locale })
+              : m.pricing_calc_paid({ count: devices }, { locale })}
           </p>
         </div>
         <Segmented
-          label="Currency"
+          label={m.pricing_calc_currency({}, { locale })}
           options={CURRENCIES}
           value={currency}
           onChange={setCurrency}
@@ -86,9 +97,13 @@ export function CloudCalculator() {
           max={MAX_DEVICES}
           value={devices}
           onChange={setDevices}
-          valueText={devices === 1 ? "1 device" : `${devices} devices`}
-          minLabel="1 device"
-          maxLabel={`${MAX_DEVICES}+ devices`}
+          valueText={
+            devices === 1
+              ? m.pricing_calc_one_device({}, { locale })
+              : m.pricing_calc_devices({ count: devices }, { locale })
+          }
+          minLabel={m.pricing_calc_one_device({}, { locale })}
+          maxLabel={m.pricing_calc_max({ count: MAX_DEVICES }, { locale })}
         />
       </div>
     </div>
