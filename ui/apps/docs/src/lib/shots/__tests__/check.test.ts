@@ -62,10 +62,28 @@ describe("unreferencedImages", () => {
     expect(unreferencedImages(publicDir(), outDir())).toEqual([]);
   });
 
-  it("proposes nothing when there is no build to read", () => {
+  it("refuses to judge owned images when there is no build to read", () => {
     image("img/shots", "device-list.png");
 
-    expect(unreferencedImages(publicDir(), join(root, "nowhere"))).toEqual([]);
+    expect(() => unreferencedImages(publicDir(), join(root, "nowhere"))).toThrow(
+      /references any of the 1 images/,
+    );
+  });
+
+  it("refuses to judge owned images when the build references none of them", () => {
+    image("img/shots", "device-list.png");
+    image("img/manual", "mfa-setup.png");
+    page('<img src="/assets/device-list.4f2a.png"><img src="/img/logos/shellhub.svg">');
+
+    expect(() => unreferencedImages(publicDir(), outDir())).toThrow(
+      /references any of the 2 images/,
+    );
+  });
+
+  it("finds nothing unused when the docs own no images", () => {
+    page("<p>no images here</p>");
+
+    expect(unreferencedImages(publicDir(), outDir())).toEqual([]);
   });
 
   it("ignores directories the docs do not own", () => {
