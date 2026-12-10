@@ -25,8 +25,7 @@ jobs:
     runs-on: ubuntu-latest
 
     outputs:
-      e2e: ${{ steps.filter.outputs.e2e }}
-      images: ${{ steps.filter.outputs.images }}
+      run: ${{ steps.filter.outputs.e2e == 'true' || steps.filter.outputs.images == 'true' }}
 
     steps:
       - name: Check out code
@@ -59,7 +58,7 @@ jobs:
   e2e:
     name: e2e
     needs: changes
-    if: ${{ !failure() && !cancelled() && github.event_name != 'push' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.e2e == 'true') }}
+    if: ${{ !failure() && !cancelled() && github.event_name != 'push' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.run == 'true') }}
     permissions:
       contents: read
       packages: write
@@ -76,7 +75,7 @@ jobs:
   e2e-master:
     name: e2e
     needs: changes
-    if: ${{ !failure() && !cancelled() && github.event_name == 'push' && (needs.changes.outputs.e2e == 'true' || needs.changes.outputs.images == 'true') }}
+    if: ${{ !failure() && !cancelled() && github.event_name == 'push' && needs.changes.outputs.run == 'true' }}
     permissions:
       contents: read
       packages: write
