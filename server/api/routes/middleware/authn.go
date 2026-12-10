@@ -14,6 +14,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/api/pkg/authctx"
 	routes "github.com/shellhub-io/shellhub/server/api/routes/errors"
 	"github.com/shellhub-io/shellhub/server/api/services"
+	"github.com/shellhub-io/shellhub/server/api/store"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -90,11 +91,20 @@ func (a *Authenticator) UnregisteredRoutes(routes echo.Routes) []string {
 
 // Middleware authenticates the request. Register it with echo's Use so it runs
 // after routing, where the matched route pattern is available.
+//
+// On a route that demands a credential it returns a routes unauthorized error when the
+// request carries no credential or one the server refused, a routes forbidden error for a
+// device token off the device allowlist, and the error [Authenticator.Resolve] returns when
+// the server could not check the credential. On an anonymous route every one of these
+// lets the request through without an identity.
 func (a *Authenticator) Middleware(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		anonymous := a.anonymous.contains(c)
 
-		caller := a.Resolve(c)
+		caller, err := a.Resolve(c)
+		if err != nil && !anonymous {
+			return err
+		}
 
 		if caller != nil && caller.DeviceUID != "" && !a.devices.contains(c) {
 			if !anonymous {
@@ -125,31 +135,32 @@ func (a *Authenticator) Middleware(next echo.HandlerFunc) echo.HandlerFunc {
 
 const adminAPIPrefix = "/admin/api"
 
-// Resolve turns the request's credential into an identity. It returns nil when the request carries
-// no credential, or one it cannot honour. For a user token it also puts the bearer on c's request
-// context and, when the token names a tenant, the namespace's device limit; the device limit is set
-// before the user is checked, so it stays on the context even when Resolve then returns nil.
-func (a *Authenticator) Resolve(c *echo.Context) *identity.Identity {
+// Resolve turns the request's credential into an identity. It returns a nil identity and a nil
+// error when the request carries no credential, or one the server checked and refused. It returns a
+// non-nil error, and no identity, when a credential was presented and the server could not check
+// it: the store failed, the cache failed, the request's context ended, or the service answered an
+// error that is not a refusal. That error is a [routes.ErrInternal] wrapping the cause, so it
+// answers 500, and it also matches [store.ErrInternal] when the store failed. For a user token it
+// also puts the bearer on c's request context and, when the token names a tenant, the namespace's
+// device limit; the device limit is set before the user is checked, so it stays on the context even
+// when Resolve then returns no identity.
+func (a *Authenticator) Resolve(c *echo.Context) (*identity.Identity, error) {
 	if key := c.Request().Header.Get("X-API-Key"); key != "" {
 		if strings.HasPrefix(key, models.InstanceAPIKeyPrefix) {
 			if !strings.HasPrefix(c.Path(), adminAPIPrefix) {
-				return nil
+				return nil, nil
 			}
 
 			if _, err := a.service.AuthInstanceAPIKey(c.Request().Context(), key); err != nil {
-				log.WithError(err).Warn("failed to resolve the instance API key")
-
-				return nil
+				return nil, refuseOrFail(err, log.Fields{}, "the instance API key")
 			}
 
-			return &identity.Identity{APIKey: key, Admin: true}
+			return &identity.Identity{APIKey: key, Admin: true}, nil
 		}
 
 		apiKey, err := a.service.AuthAPIKey(c.Request().Context(), key)
 		if err != nil {
-			log.WithError(err).Warn("failed to resolve the API key")
-
-			return nil
+			return nil, refuseOrFail(err, log.Fields{}, "the API key")
 		}
 
 		return &identity.Identity{
@@ -157,48 +168,41 @@ func (a *Authenticator) Resolve(c *echo.Context) *identity.Identity {
 			Role:     apiKey.Role,
 			APIKey:   key,
 			APIKeyID: apiKey.ID,
-		}
+		}, nil
 	}
 
 	bearer := c.Request().Header.Get("Authorization")
 	if bearer == "" {
-		return nil
+		return nil, nil
 	}
 
 	claims, err := jwttoken.ClaimsFromBearerToken(a.service.PublicKey(), bearer)
 	if err != nil {
-		return nil
+		return nil, nil //nolint:nilerr // a token that does not parse or verify is a refused credential, not a failure
 	}
 
 	switch claims := claims.(type) {
 	case *authorizer.DeviceClaims:
 		if err := a.service.AuthDeviceToken(c.Request().Context(), claims, c.Request().Host); err != nil {
-			entry := log.WithError(err).WithFields(log.Fields{"device_uid": claims.UID, "tenant_id": claims.TenantID})
-			switch {
-			case errors.Is(err, services.ErrLicenseHostNotAllowed):
-				entry.Debug("refused a device token under a host the license does not allow")
-			case errors.Is(err, services.ErrAuthUnathorized):
-				entry.Warn("refused a device token")
-			default:
-				entry.Error("failed to check a device token")
+			fields := log.Fields{"device_uid": claims.UID, "tenant_id": claims.TenantID}
+			if errors.Is(err, services.ErrLicenseHostNotAllowed) {
+				log.WithError(err).WithFields(fields).Debug("refused a device token under a host the license does not allow")
+
+				return nil, nil
 			}
 
-			return nil
+			return nil, refuseOrFail(err, fields, "a device token")
 		}
 
 		return &identity.Identity{
 			DeviceUID: claims.UID,
 			TenantID:  claims.TenantID,
-		}
+		}, nil
 	case *authorizer.UserClaims:
 		if claims.TenantID != "" {
 			ns, role, err := a.service.ResolveNamespaceRole(c.Request().Context(), claims.TenantID, claims.ID)
 			if err != nil {
-				log.WithError(err).
-					WithFields(log.Fields{"user_id": claims.ID, "tenant_id": claims.TenantID}).
-					Warn("failed to resolve the token's role")
-
-				return nil
+				return nil, refuseOrFail(err, log.Fields{"user_id": claims.ID, "tenant_id": claims.TenantID}, "the token's role")
 			}
 
 			claims.Role = authorizer.RoleFromString(role)
@@ -210,11 +214,7 @@ func (a *Authenticator) Resolve(c *echo.Context) *identity.Identity {
 
 		user, err := a.service.AuthUserClaims(c.Request().Context(), claims)
 		if err != nil {
-			log.WithError(err).
-				WithField("user_id", claims.ID).
-				Warn("refused the token: its user is gone, unreachable or had its tokens revoked")
-
-			return nil
+			return nil, refuseOrFail(err, log.Fields{"user_id": claims.ID}, "the token's user")
 		}
 
 		c.SetRequest(c.Request().WithContext(
@@ -227,8 +227,45 @@ func (a *Authenticator) Resolve(c *echo.Context) *identity.Identity {
 			TenantID: claims.TenantID,
 			Role:     claims.Role,
 			Admin:    user.Admin,
+		}, nil
+	}
+
+	return nil, nil
+}
+
+var credentialRefusals = []error{
+	services.ErrAPIKeyNotFound,
+	services.ErrInstanceAPIKeyNotFound,
+	services.ErrAuthInvalid,
+	services.ErrAuthUnathorized,
+	services.ErrUserNotFound,
+	services.ErrNamespaceMemberNotFound,
+	store.ErrNoDocuments,
+}
+
+func isCredentialRefusal(err error) bool {
+	if errors.Is(err, store.ErrInternal) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false
+	}
+
+	for _, refusal := range credentialRefusals {
+		if errors.Is(err, refusal) {
+			return true
 		}
 	}
 
-	return nil
+	return false
+}
+
+func refuseOrFail(err error, fields log.Fields, credential string) error {
+	entry := log.WithError(err).WithFields(fields)
+	if isCredentialRefusal(err) {
+		entry.Warn("refused " + credential)
+
+		return nil
+	}
+
+	entry.Error("could not check " + credential)
+
+	return routes.NewErrInternal(err)
 }

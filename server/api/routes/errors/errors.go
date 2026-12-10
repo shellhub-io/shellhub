@@ -19,9 +19,11 @@ const (
 	ErrCodeNotFound            = errors.CodeNotFound
 	ErrCodeTooManyRequests     = errors.CodeTooManyRequests
 	ErrCodePaymentRequired     = errors.CodePayment
+	ErrCodeInternal            = errors.CodeInternal
 )
 
-// The route layer's own failures, raised before a request reaches a service.
+// The route layer's own failures, the errors a route answers with itself rather than passing on a
+// service's.
 var (
 	ErrUnprocessableEntity = errors.New("unprocessable entity", ErrLayer, ErrCodeUnprocessableEntity)
 	ErrInvalidEntity       = errors.New("invalid entity", ErrLayer, ErrCodeInvalidEntity)
@@ -30,6 +32,7 @@ var (
 	ErrNotFound            = errors.New("not found", ErrLayer, ErrCodeNotFound)
 	ErrTooManyRequests     = errors.New("too many requests", ErrLayer, ErrCodeTooManyRequests)
 	ErrPaymentRequired     = errors.New("payment required", ErrLayer, ErrCodePaymentRequired)
+	ErrInternal            = errors.New("internal server error", ErrLayer, ErrCodeInternal)
 )
 
 // NewErrUnprocessableEntity returns an error when input model has syntax errors.
@@ -77,4 +80,13 @@ func NewErrTooManyRequests(err error) error {
 // belongs to this layer and not to the service one.
 func NewErrPaymentRequired(err error) error {
 	return errors.Wrap(ErrPaymentRequired, err)
+}
+
+// NewErrInternal returns an error for a request the route could not answer because a step it
+// depends on failed, with err kept in the chain for the request log and, when err is a store
+// failure, for the handler's Sentry report. It answers 500 with the generic body. ErrInternal comes
+// first in the chain, so a service or route error inside err, such as a not-found, does not set the
+// status. An echo status error inside err still does, because the handler checks those first.
+func NewErrInternal(err error) error {
+	return errors.Wrap(ErrInternal, err)
 }

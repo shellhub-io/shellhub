@@ -67,11 +67,13 @@ func authenticatedRequest(e *echo.Echo, bearer string) (*echo.Context, *httptest
 
 func TestAuthenticatorResolveUserClaims(t *testing.T) {
 	bearer, privateKey := userBearer(t)
+	connectionRefused := errors.New("connection refused")
 
 	cases := []struct {
 		description   string
 		requiredMocks func(service *mocks.MockService)
 		expected      *identity.Identity
+		failure       error
 	}{
 		{
 			description: "succeeds when both role and admin resolve",
@@ -105,20 +107,22 @@ func TestAuthenticatorResolveUserClaims(t *testing.T) {
 			expected: nil,
 		},
 		{
-			description: "yields no identity when the store is unreachable",
+			description: "fails when the store is unreachable",
 			requiredMocks: func(service *mocks.MockService) {
-				service.On("ResolveNamespaceRole", mock.Anything, testTenant, testUserID).Return(nil, "", errors.New("connection refused")).Once()
+				service.On("ResolveNamespaceRole", mock.Anything, testTenant, testUserID).Return(nil, "", connectionRefused).Once()
 			},
 			expected: nil,
+			failure:  connectionRefused,
 		},
 		{
-			description: "yields no identity when the request is cancelled",
+			description: "fails when the request times out",
 			requiredMocks: func(service *mocks.MockService) {
 				service.On("ResolveNamespaceRole", mock.Anything, testTenant, testUserID).
 					Return(&models.Namespace{TenantID: testTenant}, "owner", nil).Once()
 				service.On("AuthUserClaims", mock.Anything, claimsOf(testUserID)).Return(nil, context.DeadlineExceeded).Once()
 			},
 			expected: nil,
+			failure:  context.DeadlineExceeded,
 		},
 	}
 
@@ -130,7 +134,14 @@ func TestAuthenticatorResolveUserClaims(t *testing.T) {
 
 			c, _ := authenticatedRequest(echo.New(), bearer)
 
-			assert.Equal(t, tc.expected, NewAuthenticator(service).Resolve(c))
+			caller, err := NewAuthenticator(service).Resolve(c)
+
+			assert.Equal(t, tc.expected, caller)
+			if tc.failure != nil {
+				require.ErrorIs(t, err, tc.failure)
+			} else {
+				require.NoError(t, err)
+			}
 
 			service.AssertExpectations(t)
 		})
@@ -151,7 +162,8 @@ func TestAuthenticatorResolveForwardsNamespace(t *testing.T) {
 
 	c, _ := authenticatedRequest(echo.New(), bearer)
 
-	NewAuthenticator(service).Resolve(c)
+	_, err := NewAuthenticator(service).Resolve(c)
+	require.NoError(t, err)
 
 	forwarded, ok := authctx.NamespaceDeviceLimit(c.Request().Context(), testTenant)
 	require.True(t, ok)
@@ -181,7 +193,8 @@ func TestAuthenticatorResolveForwardsTokenVersion(t *testing.T) {
 
 	c, _ := authenticatedRequest(echo.New(), bearer)
 
-	NewAuthenticator(service).Resolve(c)
+	_, err = NewAuthenticator(service).Resolve(c)
+	require.NoError(t, err)
 
 	forwarded, ok := authctx.UserTokenVersion(c.Request().Context(), testUserID)
 	require.True(t, ok)
@@ -405,32 +418,6 @@ func TestAuthenticatorMiddlewareRefusesADeviceTokenTheServiceNoLongerHonours(t *
 	service := mocks.NewMockService(t)
 	service.On("PublicKey").Return(&privateKey.PublicKey).Once()
 	service.On("AuthDeviceToken", mock.Anything, mock.Anything, mock.Anything).Return(services.NewErrAuthUnathorized(nil)).Once()
-
-	c, rec := authenticatedRequest(echo.New(), bearer)
-
-	authenticator := NewAuthenticator(service)
-	authenticator.AllowDevice(http.MethodGet, "/api/namespaces")
-
-	next := func(c *echo.Context) error { return c.NoContent(http.StatusOK) }
-	renderRefusal(t, c, authenticator.Middleware(next)(c))
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Result().StatusCode)
-	_, authenticated := identity.FromContext(c.Request().Context())
-	assert.False(t, authenticated)
-}
-
-func TestAuthenticatorMiddlewareRefusesADeviceTokenItCannotCheck(t *testing.T) {
-	const deviceUID = "a3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-
-	privateKey, err := testSigningKey()
-	require.NoError(t, err)
-
-	bearer, err := jwttoken.EncodeDeviceClaims(authorizer.DeviceClaims{UID: deviceUID, TenantID: testTenant}, "http://localhost", privateKey, clock.New().Now())
-	require.NoError(t, err)
-
-	service := mocks.NewMockService(t)
-	service.On("PublicKey").Return(&privateKey.PublicKey).Once()
-	service.On("AuthDeviceToken", mock.Anything, mock.Anything, mock.Anything).Return(errors.New("store down")).Once()
 
 	c, rec := authenticatedRequest(echo.New(), bearer)
 

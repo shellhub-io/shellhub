@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -11,6 +10,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/identity"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	"github.com/stretchr/testify/assert"
@@ -55,7 +55,7 @@ func TestAuthenticatorResolveInstanceAPIKey(t *testing.T) {
 			key:         instanceKey,
 			requiredMocks: func(service *mocks.MockService) {
 				service.On("AuthInstanceAPIKey", mock.Anything, instanceKey).
-					Return(nil, errors.New("unauthorized")).
+					Return(nil, services.NewErrInstanceAPIKeyInvalid("license-sync")).
 					Once()
 			},
 			expected: nil,
@@ -87,7 +87,10 @@ func TestAuthenticatorResolveInstanceAPIKey(t *testing.T) {
 			service := new(mocks.MockService)
 			tc.requiredMocks(service)
 
-			assert.Equal(t, tc.expected, NewAuthenticator(service).Resolve(apiKeyRequest(echo.New(), tc.key)))
+			caller, err := NewAuthenticator(service).Resolve(apiKeyRequest(echo.New(), tc.key))
+			require.NoError(t, err)
+
+			assert.Equal(t, tc.expected, caller)
 
 			service.AssertExpectations(t)
 		})
@@ -105,7 +108,10 @@ func TestAuthenticatorResolveInstanceAPIKeyOffAdminSurface(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			service := new(mocks.MockService)
 
-			assert.Nil(t, NewAuthenticator(service).Resolve(apiKeyRequestTo(echo.New(), path, instanceKey)))
+			caller, err := NewAuthenticator(service).Resolve(apiKeyRequestTo(echo.New(), path, instanceKey))
+			require.NoError(t, err)
+
+			assert.Nil(t, caller)
 
 			service.AssertNotCalled(t, "AuthInstanceAPIKey", mock.Anything, mock.Anything)
 			service.AssertExpectations(t)
@@ -128,7 +134,8 @@ func TestAuthenticatorResolveNamespaceAPIKeyIsNeverAdmin(t *testing.T) {
 				Return(&models.APIKey{Digest: "digest", Name: "ci", TenantID: testTenant, Role: role}, nil).
 				Once()
 
-			identity := NewAuthenticator(service).Resolve(apiKeyRequest(echo.New(), namespaceKey))
+			identity, err := NewAuthenticator(service).Resolve(apiKeyRequest(echo.New(), namespaceKey))
+			require.NoError(t, err)
 			require.NotNil(t, identity)
 
 			assert.False(t, identity.Admin, "a namespace API key must never carry the admin flag")
