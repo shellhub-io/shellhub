@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CheckCircleIcon, CheckIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Button, Checkbox } from "@shellhub/design-system/primitives";
@@ -15,6 +15,7 @@ import {
 import { watchDemo } from "@/links";
 import { DeviceSlider } from "@/components/DeviceSlider";
 import { useHydrated } from "@/lib/hydration";
+import { track } from "@/lib/analytics";
 import { TextLink } from "@/components/TextLink";
 import { chapters } from "./watch/chapters";
 
@@ -315,6 +316,16 @@ export function DemoForm({
   const [consent, setConsent] = useState(false);
   const [platformMissing, setPlatformMissing] = useState(false);
   const hydrated = useHydrated();
+  const started = useRef(false);
+
+  const start = () => {
+    if (started.current) return;
+    started.current = true;
+    track({
+      event: "form_start",
+      params: { intent: origin.intent, from: origin.page },
+    });
+  };
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -328,6 +339,14 @@ export function DemoForm({
     try {
       await submitSalesLead(lead);
       setStatus("sent");
+      track({
+        event: "generate_lead",
+        params: {
+          intent: lead.intent,
+          from: lead.page,
+          fleet_size: lead.devices,
+        },
+      });
       onSent?.();
     } catch (err) {
       console.error("demo form: the request was not sent", err);
@@ -358,6 +377,7 @@ export function DemoForm({
     <form
       data-markdown-skip
       onSubmit={(e) => void submit(e)}
+      onInput={start}
       className="rounded-2xl border border-border bg-card"
     >
       <div className="space-y-6 p-6 sm:p-8">
@@ -444,8 +464,8 @@ export function DemoForm({
           What you send here is stored by O.S. Systems, the company behind
           ShellHub, and used to answer this request. To prepare the call, we
           also look up public information about your company, as our{" "}
-          <TextLink href="/legal/privacy-policy">Privacy Policy</TextLink> explains.
-          Rather write?{" "}
+          <TextLink href="/legal/privacy-policy">Privacy Policy</TextLink>{" "}
+          explains. Rather write?{" "}
           <TextLink href={`mailto:${SALES_EMAIL}`}>{SALES_EMAIL}</TextLink>
         </p>
         <p className="text-xs leading-relaxed text-text-muted">

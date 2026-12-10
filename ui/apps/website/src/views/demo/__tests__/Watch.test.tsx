@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { consentStorageKey } from "@/links";
 import Watch from "../watch";
 
 function playing() {
@@ -10,6 +11,8 @@ function playing() {
 
 afterEach(() => {
   window.history.replaceState(null, "", "/");
+  window.localStorage.clear();
+  delete window.dataLayer;
 });
 
 describe("Watch", () => {
@@ -34,6 +37,55 @@ describe("Watch", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Access policies" }),
     ).toBeInTheDocument();
+  });
+
+  it("plays and reports the first chapter when it is picked on a fresh page", async () => {
+    window.localStorage.setItem(consentStorageKey, "granted");
+    window.dataLayer = [];
+    const user = userEvent.setup();
+    render(<Watch />);
+
+    await user.click(
+      screen.getByRole("button", { name: /How the gateway works/ }),
+    );
+
+    expect(playing().searchParams.get("autoplay")).toBe("1");
+    expect(window.dataLayer).toEqual([
+      {
+        event: "demo_chapter_play",
+        chapter: "How the gateway works",
+        index: 0,
+      },
+    ]);
+  });
+
+  it("reports a chapter once when it is picked again while playing", async () => {
+    window.localStorage.setItem(consentStorageKey, "granted");
+    window.dataLayer = [];
+    const user = userEvent.setup();
+    render(<Watch />);
+
+    await user.click(screen.getByRole("button", { name: /Access policies/ }));
+    await user.click(screen.getByRole("button", { name: /Access policies/ }));
+
+    expect(window.dataLayer).toHaveLength(1);
+  });
+
+  it("reports the chapter picked to a visitor who accepted cookies", async () => {
+    window.localStorage.setItem(consentStorageKey, "granted");
+    window.dataLayer = [];
+    const user = userEvent.setup();
+    render(<Watch />);
+
+    await user.click(screen.getByRole("button", { name: /Access policies/ }));
+
+    expect(window.dataLayer).toEqual([
+      {
+        event: "demo_chapter_play",
+        chapter: "Access policies",
+        index: 6,
+      },
+    ]);
   });
 
   it("moves to the next chapter, and ends on Cloud after the last", async () => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { statusPage } from "@/links";
+import { consentStorageKey, statusPage } from "@/links";
 import Demo from "..";
 
 function at(search: string) {
@@ -88,6 +88,8 @@ afterEach(() => {
   at("");
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  localStorage.clear();
+  delete window.dataLayer;
 });
 
 describe("Demo", () => {
@@ -100,6 +102,23 @@ describe("Demo", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: title }),
     ).toBeInTheDocument();
+  });
+
+  it("reports the started and the sent request to a visitor who accepted cookies", async () => {
+    localStorage.setItem(consentStorageKey, "granted");
+    window.dataLayer = [];
+
+    await sendFrom("?intent=sales&from=pricing");
+
+    expect(window.dataLayer).toEqual([
+      { event: "form_start", intent: "sales", from: "pricing" },
+      {
+        event: "generate_lead",
+        intent: "sales",
+        from: "pricing",
+        fleet_size: "250",
+      },
+    ]);
   });
 
   it("titles the browser tab for sales when the link asks for sales", () => {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ActionButton } from "@/components";
 import { watchDemo } from "@/links";
+import { track } from "@/lib/analytics";
 import { chapters, totalMinutes } from "./watch/chapters";
 
 const SHOWN = "demo-exit-offer-shown";
@@ -43,6 +44,7 @@ export function ExitOffer({ disabled = false }: { disabled?: boolean }) {
       shown = true;
       rememberShown();
       setOpen(true);
+      track({ event: "exit_offer_shown", params: {} });
     };
     page.addEventListener("mouseleave", onLeave);
     return () => page.removeEventListener("mouseleave", onLeave);
