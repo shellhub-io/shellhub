@@ -54,8 +54,49 @@ func TestReadAllowlist(t *testing.T) {
 	}
 }
 
+func TestParseFlags(t *testing.T) {
+	cases := []struct {
+		description      string
+		args             []string
+		wantRequireCloud bool
+	}{
+		{
+			description:      "a missing cloud checkout fails unless the caller opts out",
+			args:             nil,
+			wantRequireCloud: true,
+		},
+		{
+			description:      "-require-cloud=false opts out",
+			args:             []string{"-require-cloud=false"},
+			wantRequireCloud: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			opts, err := parseFlags(tc.args)
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantRequireCloud, opts.requireCloud)
+		})
+	}
+}
+
+func TestRunFailsWithoutCloud(t *testing.T) {
+	workspace := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(workspace, "shellhub"), 0o750))
+
+	err := run(t.Context(), options{workspace: workspace, requireCloud: true, tagSets: []string{"enterprise"}})
+	require.ErrorContains(t, err, "cloud checkout not found")
+}
+
 func TestReport(t *testing.T) {
 	dead := finding{repo: "shellhub", path: "pkg/a.go", line: 3, symbol: "Unused", kind: "var"}
+	analyzed := []coverage{
+		{tags: "enterprise,docker", packages: map[string]int{"shellhub": 412, "cloud": 87}},
+		{tags: "enterprise,native", packages: map[string]int{"shellhub": 410, "cloud": 87}},
+	}
+	counted := "analyzed 2 tag sets: enterprise,docker 412 shellhub and 87 cloud packages; " +
+		"enterprise,native 410 shellhub and 87 cloud packages"
 
 	cases := []struct {
 		description string
@@ -68,20 +109,20 @@ func TestReport(t *testing.T) {
 			description: "passes with nothing dead",
 			dead:        map[string]finding{},
 			allowed:     map[string]string{},
-			wantLines:   []string{"no dead code"},
+			wantLines:   []string{"no dead code; " + counted},
 		},
 		{
 			description: "passes when every dead symbol is allowed",
 			dead:        map[string]finding{dead.key(): dead},
 			allowed:     map[string]string{dead.key(): "shellhub/.deadcode-allow:1"},
-			wantLines:   []string{"no dead code"},
+			wantLines:   []string{"no dead code; " + counted},
 		},
 		{
 			description: "fails on a dead symbol nobody allowed, naming where it is",
 			dead:        map[string]finding{dead.key(): dead},
 			allowed:     map[string]string{},
 			wantErr:     true,
-			wantLines:   []string{"shellhub/pkg/a.go:3: unused var Unused"},
+			wantLines:   []string{"shellhub/pkg/a.go:3: unused var Unused", counted},
 		},
 		{
 			description: "fails on an allowlist entry that is no longer dead, naming the entry",
@@ -95,7 +136,9 @@ func TestReport(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.description, func(t *testing.T) {
 			var out strings.Builder
-			err := report(&out, findProblems(tc.dead, tc.allowed), 0)
+			found := findProblems(tc.dead, tc.allowed)
+			found.analyzed = analyzed
+			err := report(&out, found, 0)
 
 			if tc.wantErr {
 				require.ErrorIs(t, err, errDeadCode)
@@ -110,17 +153,60 @@ func TestReport(t *testing.T) {
 	}
 }
 
+func TestReportRefusesAnEmptyAnalysis(t *testing.T) {
+	cases := []struct {
+		description string
+		analyzed    []coverage
+		wantErr     string
+	}{
+		{
+			description: "no tag set",
+			analyzed:    nil,
+			wantErr:     "no package was analyzed",
+		},
+		{
+			description: "a tag set that loaded no cloud package",
+			analyzed: []coverage{
+				{tags: "enterprise,docker", packages: map[string]int{"shellhub": 155, "cloud": 73}},
+				{tags: "enterprise,native", packages: map[string]int{"shellhub": 155, "cloud": 0}},
+			},
+			wantErr: `tags "enterprise,native" analyzed no cloud package`,
+		},
+		{
+			description: "a tag set that does not name shellhub",
+			analyzed:    []coverage{{tags: "enterprise,docker", packages: map[string]int{"cloud": 73}}},
+			wantErr:     `tags "enterprise,docker" analyzed no shellhub package`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			found := findProblems(map[string]finding{}, map[string]string{})
+			found.analyzed = tc.analyzed
+
+			var out strings.Builder
+			err := report(&out, found, 0)
+
+			require.ErrorIs(t, err, errNothingAnalyzed)
+			require.ErrorContains(t, err, tc.wantErr)
+			assert.NotContains(t, out.String(), "no dead code")
+		})
+	}
+}
+
 func TestSince(t *testing.T) {
 	pending := finding{repo: "shellhub", path: "pkg/a.go", line: 3, symbol: "Pending", kind: "func"}
 	moved := finding{repo: "shellhub", path: "pkg/a.go", line: 9, symbol: "Pending", kind: "func"}
 	orphaned := finding{repo: "cloud", path: "pkg/b.go", line: 7, symbol: "Orphaned", kind: "func"}
 
+	analyzed := []coverage{{tags: "enterprise", packages: map[string]int{"shellhub": 1, "cloud": 1}}}
 	base := problems{
 		dead:  map[string]finding{pending.key(): pending},
 		stale: map[string]string{"shellhub/pkg/c.go Adopted": "shellhub/.deadcode-allow:1"},
 	}
 	head := problems{
-		dead: map[string]finding{moved.key(): moved, orphaned.key(): orphaned},
+		analyzed: analyzed,
+		dead:     map[string]finding{moved.key(): moved, orphaned.key(): orphaned},
 		stale: map[string]string{
 			"shellhub/pkg/c.go Adopted": "shellhub/.deadcode-allow:1",
 			"cloud/pkg/d.go Revived":    "cloud/.deadcode-allow:2",
@@ -131,6 +217,7 @@ func TestSince(t *testing.T) {
 
 	assert.Equal(t, map[string]finding{orphaned.key(): orphaned}, introduced.dead, "a symbol dead at the base stays unreported after moving lines")
 	assert.Equal(t, map[string]string{"cloud/pkg/d.go Revived": "cloud/.deadcode-allow:2"}, introduced.stale)
+	assert.Equal(t, analyzed, introduced.analyzed, "the change is measured on what HEAD analyzed")
 
 	var out strings.Builder
 	require.ErrorIs(t, report(&out, introduced, head.count()-introduced.count()), errDeadCode)
@@ -268,6 +355,16 @@ const (
 
 func Parse(s string) Status { return Status(s) }
 `,
+		"status/status_test.go": `package status_test
+
+import (
+	"testing"
+
+	"github.com/shellhub-io/fixture/status"
+)
+
+func TestParse(t *testing.T) { _ = status.Parse("active") }
+`,
 		"phase/phase.go": `package phase
 
 type Phase string
@@ -306,8 +403,9 @@ func (MockBackend) Call() {}
 		require.NoError(t, os.WriteFile(filepath.Join(root, name), []byte(content), 0o600))
 	}
 
-	found, err := unusedDeclarations(t.Context(), root, []repository{{name: "shellhub", root: root}}, "off", "")
+	found, counted, err := unusedDeclarations(t.Context(), root, []repository{{name: "shellhub", root: root}}, "off", "")
 	require.NoError(t, err)
+	assert.Equal(t, map[string]int{"shellhub": 5}, counted, "each package counts once, its test variants and external test package included")
 
 	var symbols []string
 	for _, f := range found {
@@ -319,4 +417,20 @@ func (MockBackend) Call() {}
 		"kind/kind.go KindB",
 		"backend/backend.go Orphan",
 	}, symbols, "an enum member is live while its type or a sibling is used, and a mocked interface is live")
+}
+
+func TestUnusedDeclarationsRefusesARepositoryWithNoPackages(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{
+		"go.mod": "module github.com/shellhub-io/fixture\n\ngo 1.22\n",
+		"a/a.go": "package a\n\nfunc A() {}\n",
+	}
+	for name, content := range files {
+		require.NoError(t, os.MkdirAll(filepath.Join(root, filepath.Dir(name)), 0o750))
+		require.NoError(t, os.WriteFile(filepath.Join(root, name), []byte(content), 0o600))
+	}
+
+	repos := []repository{{name: "shellhub", root: root}, {name: "cloud", root: t.TempDir()}}
+	_, _, err := unusedDeclarations(t.Context(), root, repos, "off", "")
+	require.ErrorContains(t, err, "cloud: no package loaded")
 }
