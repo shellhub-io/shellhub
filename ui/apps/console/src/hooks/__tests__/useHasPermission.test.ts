@@ -13,6 +13,12 @@ describe("useHasPermission", () => {
     expect(result.current).toBe(true);
   });
 
+  it("denies an empty list of permissions", () => {
+    useAuthStore.setState({ role: "owner" });
+    const { result } = renderHook(() => useHasPermission([]));
+    expect(result.current).toBe(false);
+  });
+
   it("denies when there is no role", () => {
     const { result } = renderHook(() => useHasPermission("DeviceConnect"));
     expect(result.current).toBe(false);

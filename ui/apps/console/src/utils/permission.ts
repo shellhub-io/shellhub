@@ -17,7 +17,8 @@ export const isValidRole = (role: string | null): role is Role =>
 
 /**
  * Whether a role holds every permission given, the Go authorizer's own check for the routes the
- * UI calls. A role that is not valid holds none. This decides what the UI offers, not what the
+ * UI calls. A role that is not valid holds none. An empty list denies: it names nothing to
+ * check, so it grants nothing. This decides what the UI offers, not what the
  * API permits: the server checks again, and this only keeps a control from being shown that
  * would fail.
  */
@@ -28,5 +29,6 @@ export function hasPermission(
   if (!isValidRole(role)) return false;
   const held: readonly Permission[] = rolePermissions[role];
   const wanted: readonly Permission[] = typeof required === "string" ? [required] : required;
+  if (wanted.length === 0) return false;
   return wanted.every((permission) => held.includes(permission));
 }

@@ -47,4 +47,8 @@ describe("hasPermission", () => {
     expect(hasPermission("operator", ["TagCreate", "TagDelete"])).toBe(true);
     expect(hasPermission("operator", ["TagCreate", "DeviceRemove"])).toBe(false);
   });
+
+  it.each(roles)("denies %s an empty list", (role) => {
+    expect(hasPermission(role, [])).toBe(false);
+  });
 });
