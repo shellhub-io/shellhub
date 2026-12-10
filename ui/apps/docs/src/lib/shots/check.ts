@@ -39,21 +39,31 @@ function referencedImages(outDir: string): Set<string> {
   return found;
 }
 
-/** Files in the owned directories that the built site never asks for. */
-export function unreferencedImages(publicDir: string, outDir: string): string[] {
-  const referenced = referencedImages(outDir);
-
-  if (referenced.size === 0) return [];
-
-  const orphans: string[] = [];
-
-  for (const dir of OWNED_DIRS) {
+function ownedImages(publicDir: string): string[] {
+  return OWNED_DIRS.flatMap((dir) => {
     const path = join(publicDir, dir);
-    if (!existsSync(path)) continue;
+    if (!existsSync(path)) return [];
 
-    for (const file of readdirSync(path)) {
-      if (!referenced.has(`/${dir}/${file}`)) orphans.push(`${dir}/${file}`);
-    }
+    return readdirSync(path).map((file) => `${dir}/${file}`);
+  });
+}
+
+/**
+ * unreferencedImages returns the entries directly inside the owned directories,
+ * of any type, a subdirectory included, whose `/`-prefixed path no text file
+ * under `outDir` mentions; `[]` when the owned directories hold no entry. It
+ * throws when they hold entries and none is mentioned, and filesystem errors
+ * propagate.
+ */
+export function unreferencedImages(publicDir: string, outDir: string): string[] {
+  const owned = ownedImages(publicDir);
+  const referenced = referencedImages(outDir);
+  const orphans = owned.filter((file) => !referenced.has(`/${file}`));
+
+  if (owned.length > 0 && orphans.length === owned.length) {
+    throw new Error(
+      `no page in ${outDir} references any of the ${owned.length} images in ${OWNED_DIRS.join(", ")}`,
+    );
   }
 
   return orphans.sort();
