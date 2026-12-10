@@ -16,7 +16,7 @@ export default defineConfig({
   integrations: [
     react(),
     sitemap({
-      filter: (page) => new URL(page).pathname !== "/404",
+      filter: (page) => !new URL(page).pathname.endsWith("/404"),
       i18n: { defaultLocale: "en", locales: { en: "en", "pt-br": "pt-BR" } },
     }),
     agents(),

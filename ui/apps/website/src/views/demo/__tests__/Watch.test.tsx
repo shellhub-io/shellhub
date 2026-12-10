@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { LocaleProvider } from "@/components/Locale";
 import { consentStorageKey } from "@/links";
 import Watch from "../watch";
 
-function playing() {
-  const player = screen.getByRole("region", { name: "Now playing" });
+function playing(region = "Now playing") {
+  const player = screen.getByRole("region", { name: region });
   return new URL(within(player).getByTitle(/./).getAttribute("src") ?? "");
 }
 
@@ -24,6 +25,24 @@ describe("Watch", () => {
     expect(
       screen.getByRole("button", { name: /How the gateway works/ }),
     ).toHaveAttribute("aria-current", "true");
+  });
+
+  it("plays the chapter picked from the Portuguese list", async () => {
+    const user = userEvent.setup();
+    render(
+      <LocaleProvider value="pt-BR">
+        <Watch />
+      </LocaleProvider>,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: /Políticas de acesso/ }),
+    );
+
+    expect(
+      screen.getByRole("button", { name: /Políticas de acesso/ }),
+    ).toHaveAttribute("aria-current", "true");
+    expect(playing("Tocando agora").pathname).toBe("/embed/IgyitvsPYp0");
   });
 
   it("plays the chapter picked from the list", async () => {

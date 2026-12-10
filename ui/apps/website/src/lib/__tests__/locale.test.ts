@@ -31,7 +31,11 @@ describe("localeHref", () => {
       "/pt-br/legal/privacy-policy#cookie-settings",
     ],
     ["/nowhere", "pt-BR", "/nowhere"],
-    ["/demo?from=help&intent=sales", "pt-BR", "/demo?from=help&intent=sales"],
+    [
+      "/demo?from=help&intent=sales",
+      "pt-BR",
+      "/pt-br/demo?from=help&intent=sales",
+    ],
     ["https://docs.shellhub.io", "pt-BR", "https://docs.shellhub.io"],
     ["/help", "en", "/help"],
   ] as const)("links %s from a %s page to %s", (href, locale, expected) => {
@@ -57,12 +61,22 @@ describe("alternatesOf", () => {
   });
 });
 
-const sharedPrefixes = ["nav_", "footer_", "link_", "action_", "cta_", "faq_"];
+const sharedPrefixes = [
+  "nav_",
+  "footer_",
+  "link_",
+  "action_",
+  "cta_",
+  "faq_",
+  "not_found_",
+];
 const pagePrefixes: Record<string, string> = {
   "/": "landing_",
   "/help": "help_",
   "/getting-started": "getting_started_",
   "/enterprise": "enterprise_",
+  "/demo": "demo_",
+  "/demo/watch": "watch_",
   "/pricing": "pricing_",
   "/product": "product_",
   "/use-cases": "use_cases_",

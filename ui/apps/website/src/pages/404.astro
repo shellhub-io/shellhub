@@ -1,8 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
 import NotFound from "../views/not-found";
+import { m } from "../paraglide/messages";
 ---
 
-<Base title="Page not found | ShellHub" description="Nothing lives at this address on the ShellHub site.">
-  <NotFound client:load />
+<Base title={m.not_found_page_title({}, { locale: "en" })} description={m.not_found_description({}, { locale: "en" })}>
+  <NotFound client:load locale="en" />
 </Base>

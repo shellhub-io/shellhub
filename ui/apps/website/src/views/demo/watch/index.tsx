@@ -7,7 +7,9 @@ import { PageTitle } from "@/components/PageTitle";
 import { DIRECT_VISIT, demoOrigin, startOnCloud, talkToSales } from "@/links";
 import { useHydrated, useLocationSearch } from "@/lib/hydration";
 import { track } from "@/lib/analytics";
-import { chapters, parts, totalMinutes, type Chapter } from "./chapters";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
+import { chapters, partsIn, totalMinutes, type Chapter } from "./chapters";
 
 function duration(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -46,13 +48,16 @@ function Player({
  * the prerendered page never shows it to that reader.
  */
 export default function Watch() {
+  const locale = useLocale();
+  const parts = partsIn(locale);
+  const localChapters = parts.flatMap((p) => p.chapters);
   const [current, setCurrent] = useState(0);
   const [picked, setPicked] = useState(false);
   const { page } = demoOrigin(useLocationSearch());
   const invited = page === "email";
   const hydrated = useHydrated();
-  const chapter = chapters[current];
-  const next = chapters[current + 1];
+  const chapter = localChapters[current];
+  const next = localChapters[current + 1];
   const play = (index: number) => {
     if (picked && index === current) return;
     setCurrent(index);
@@ -68,20 +73,27 @@ export default function Watch() {
       <section className="relative overflow-clip pt-28 sm:pt-32">
         <PageGlow />
         <div className="relative mx-auto max-w-7xl px-4 pb-24 sm:px-8">
-          <PageTitle>ShellHub in {chapters.length} short videos</PageTitle>
+          <PageTitle>
+            {m.watch_title({ count: chapters.length }, { locale })}
+          </PageTitle>
           <p className="mt-5 max-w-2xl text-pretty text-[18px] leading-relaxed text-text-secondary">
-            About {totalMinutes} minutes: how you reach the devices, who gets
-            in, what stays on record, and running a fleet.
+            {m.watch_lead({ minutes: totalMinutes }, { locale })}
           </p>
 
           <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:gap-12">
-            <section aria-label="Now playing" className="lg:order-2">
+            <section
+              aria-label={m.watch_now_playing({}, { locale })}
+              className="lg:order-2"
+            >
               <div className="lg:sticky lg:top-28">
                 <Player chapter={chapter} autoplay={picked} />
                 <div className="mt-6">
                   <p className="font-mono text-xs text-text-muted">
-                    Chapter {current + 1} of {chapters.length} ·{" "}
-                    {duration(chapter.seconds)}
+                    {m.watch_chapter_of(
+                      { index: current + 1, count: chapters.length },
+                      { locale },
+                    )}{" "}
+                    · {duration(chapter.seconds)}
                   </p>
                   <h2 className="mt-2 text-xl font-semibold">
                     {chapter.title}
@@ -94,6 +106,7 @@ export default function Watch() {
                       <ActionButton
                         action={talkToSales(
                           page === DIRECT_VISIT ? "demo-watch" : page,
+                          locale,
                         )}
                         size="lg"
                       />
@@ -104,7 +117,7 @@ export default function Watch() {
                         onClick={() => play(current + 1)}
                         className="group inline-flex items-center gap-1.5 text-[15px] font-medium text-primary hover:underline"
                       >
-                        Next: {next.title}
+                        {m.watch_next({ title: next.title }, { locale })}
                         <ArrowRightIcon
                           aria-hidden="true"
                           strokeWidth={2}
@@ -113,10 +126,10 @@ export default function Watch() {
                       </button>
                     ) : (
                       <a
-                        href={startOnCloud().href}
+                        href={startOnCloud(locale).href}
                         className="text-[15px] font-medium text-primary hover:underline"
                       >
-                        {startOnCloud().label}
+                        {startOnCloud(locale).label}
                       </a>
                     )}
                   </div>
@@ -124,7 +137,10 @@ export default function Watch() {
               </div>
             </section>
 
-            <nav aria-label="Chapters" className="lg:order-1">
+            <nav
+              aria-label={m.watch_chapters({}, { locale })}
+              className="lg:order-1"
+            >
               {parts.map((part) => (
                 <div key={part.title} className="mb-8 last:mb-0">
                   <h2 className="mb-2 text-sm font-semibold text-text-primary">
@@ -132,7 +148,7 @@ export default function Watch() {
                   </h2>
                   <ol className="space-y-1">
                     {part.chapters.map((c) => {
-                      const index = chapters.indexOf(c);
+                      const index = localChapters.indexOf(c);
                       const active = index === current;
                       return (
                         <li key={c.video}>

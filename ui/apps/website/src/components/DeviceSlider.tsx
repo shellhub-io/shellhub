@@ -1,5 +1,8 @@
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
+
 /**
- * DeviceSlider is a range input labelled "Devices", with the two ends labelled under it. value runs
+ * DeviceSlider is a range input labelled "Devices" in the page's language, with the two ends labelled under it. value runs
  * from min to max and is either a device count or a step into a list of fleet sizes; valueText is
  * what assistive technology reads for it, and minLabel and maxLabel name the two ends.
  */
@@ -20,6 +23,7 @@ export function DeviceSlider({
   minLabel: string;
   maxLabel: string;
 }) {
+  const locale = useLocale();
   return (
     <>
       <input
@@ -28,7 +32,7 @@ export function DeviceSlider({
         max={max}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        aria-label="Devices"
+        aria-label={m.demo_form_devices_slider({}, { locale })}
         aria-valuetext={valueText}
         className="h-1.5 w-full cursor-pointer accent-primary"
       />

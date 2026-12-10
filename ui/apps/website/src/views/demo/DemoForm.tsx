@@ -16,6 +16,9 @@ import { DeviceSlider } from "@/components/DeviceSlider";
 import { useHydrated } from "@/lib/hydration";
 import { reportLead, track } from "@/lib/analytics";
 import { TextLink } from "@/components/TextLink";
+import { useLocale } from "@/components/Locale";
+import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages";
 
 type Status = "idle" | "sending" | "sent" | "failed";
 
@@ -28,20 +31,51 @@ interface Choice {
   detail?: string;
 }
 
-const plain = (values: readonly string[]): Choice[] =>
-  values.map((value) => ({ value, title: value }));
+type Label = (
+  inputs: Record<string, never>,
+  options: { locale: Locale },
+) => string;
 
-const HOSTING_DETAIL: Record<(typeof HOSTING)[number], string> = {
-  "Managed by ShellHub": "A dedicated server we run",
-  "Self-hosted": "On your own infrastructure",
-  "Not sure yet": "We help you choose",
+const LABEL: Record<string, Label> = {
+  "Remote access to a device fleet": m.demo_use_remote,
+  "Services behind a device (databases, APIs, other ports)":
+    m.demo_use_services,
+  "Web interfaces at a URL": m.demo_use_web,
+  "AI agents working on the fleet": m.demo_use_ai,
+  "Something else": m.demo_use_other,
+  "Linux distribution (Debian, Ubuntu, RHEL…)": m.demo_platform_distro,
+  "Custom embedded Linux": m.demo_platform_custom,
+  "SSH and web terminal": m.demo_feature_ssh,
+  "File transfer (SCP / SFTP)": m.demo_feature_files,
+  "Port forwarding and web endpoints": m.demo_feature_ports,
+  "Access policies and SSH key approval": m.demo_feature_policies,
+  "SSO (SAML) and MFA": m.demo_feature_sso,
+  "Session recording and audit": m.demo_feature_recording,
+  "API, MCP and automation": m.demo_feature_api,
+  "Provisioning devices at scale": m.demo_feature_provisioning,
+  "Managed by ShellHub": m.demo_hosting_managed,
+  "Self-hosted": m.demo_hosting_self,
 };
 
-const HOSTING_CHOICES: Choice[] = HOSTING.map((value) => ({
-  value,
-  title: value,
-  detail: HOSTING_DETAIL[value],
-}));
+const title = (value: string, locale: Locale): string =>
+  LABEL[value]?.({}, { locale }) ??
+  (value === "Not sure yet" ? m.demo_platform_unsure({}, { locale }) : value);
+
+const plain = (values: readonly string[], locale: Locale): Choice[] =>
+  values.map((value) => ({ value, title: title(value, locale) }));
+
+const HOSTING_DETAIL: Record<(typeof HOSTING)[number], Label> = {
+  "Managed by ShellHub": m.demo_hosting_managed_detail,
+  "Self-hosted": m.demo_hosting_self_detail,
+  "Not sure yet": m.demo_hosting_unsure_detail,
+};
+
+const hostingChoices = (locale: Locale): Choice[] =>
+  HOSTING.map((value) => ({
+    value,
+    title: title(value, locale),
+    detail: HOSTING_DETAIL[value]({}, { locale }),
+  }));
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -66,13 +100,16 @@ function Legend({ children, hint }: { children: ReactNode; hint?: string }) {
 const DEFAULT_FLEET = FLEET_SIZES.indexOf("100");
 
 function FleetSlider() {
+  const locale = useLocale();
   const [step, setStep] = useState(DEFAULT_FLEET);
   const size = FLEET_SIZES[step];
   return (
     <fieldset>
       <legend className="mb-3 flex w-full items-baseline justify-between gap-4 text-sm font-medium text-text-secondary">
-        How many devices do you want to reach?
-        <span className="font-semibold text-text-primary">{size} devices</span>
+        {m.demo_form_devices({}, { locale })}
+        <span className="font-semibold text-text-primary">
+          {m.demo_form_devices_value({ size }, { locale })}
+        </span>
       </legend>
       <input type="hidden" name="devices" value={size} />
       <DeviceSlider
@@ -80,7 +117,7 @@ function FleetSlider() {
         max={FLEET_SIZES.length - 1}
         value={step}
         onChange={setStep}
-        valueText={`${size} devices`}
+        valueText={m.demo_form_devices_value({ size }, { locale })}
         minLabel={FLEET_SIZES[0]}
         maxLabel={FLEET_SIZES[FLEET_SIZES.length - 1]}
       />
@@ -309,6 +346,7 @@ export function DemoForm({
   origin: Pick<SalesLead, "page" | "intent">;
   onSent?: () => void;
 }) {
+  const locale = useLocale();
   const [status, setStatus] = useState<Status>("idle");
   const [consent, setConsent] = useState(false);
   const [platformMissing, setPlatformMissing] = useState(false);
@@ -354,10 +392,11 @@ export function DemoForm({
           aria-hidden="true"
           className="mx-auto h-10 w-10 text-accent-green"
         />
-        <h2 className="mt-4 text-xl font-semibold">Thanks, we got it</h2>
+        <h2 className="mt-4 text-xl font-semibold">
+          {m.demo_form_sent_title({}, { locale })}
+        </h2>
         <p className="mx-auto mt-2 max-w-sm text-[15px] text-text-secondary">
-          Someone from the ShellHub team will write to you at the email you
-          gave.
+          {m.demo_form_sent_body({}, { locale })}
         </p>
       </div>
     );
@@ -372,7 +411,7 @@ export function DemoForm({
     >
       <div className="space-y-6 p-6 sm:p-8">
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Your name">
+          <Field label={m.demo_form_name({}, { locale })}>
             <input
               name="name"
               required
@@ -382,7 +421,7 @@ export function DemoForm({
               className={FIELD}
             />
           </Field>
-          <Field label="Work email">
+          <Field label={m.demo_form_email({}, { locale })}>
             <input
               name="email"
               type="email"
@@ -394,7 +433,7 @@ export function DemoForm({
           </Field>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Company">
+          <Field label={m.demo_form_company({}, { locale })}>
             <input
               name="company"
               required
@@ -404,7 +443,7 @@ export function DemoForm({
               className={FIELD}
             />
           </Field>
-          <Field label="Company website">
+          <Field label={m.demo_form_website({}, { locale })}>
             <input
               name="website"
               maxLength={200}
@@ -416,51 +455,53 @@ export function DemoForm({
         </div>
         <FleetSlider />
         <RadioOptions
-          legend="What is your main use case?"
+          legend={m.demo_form_use_case({}, { locale })}
           name="useCase"
-          choices={plain(USE_CASES)}
+          choices={plain(USE_CASES, locale)}
           columns={1}
         />
         <Chips
-          legend="What runs on your devices?"
-          hint="Pick all that apply"
+          legend={m.demo_form_platform({}, { locale })}
+          hint={m.demo_form_pick_all({}, { locale })}
           name="platform"
-          choices={plain(PLATFORMS)}
-          error={platformMissing ? "Pick at least one." : undefined}
+          choices={plain(PLATFORMS, locale)}
+          error={
+            platformMissing ? m.demo_form_pick_one({}, { locale }) : undefined
+          }
           onChange={() => setPlatformMissing(false)}
         />
         <CheckboxOptions
-          legend="Which features are you interested in?"
-          hint="Optional"
+          legend={m.demo_form_features({}, { locale })}
+          hint={m.demo_form_optional({}, { locale })}
           name="features"
-          choices={plain(FEATURES)}
+          choices={plain(FEATURES, locale)}
         />
         <RadioOptions
-          legend="How do you want to run ShellHub?"
+          legend={m.demo_form_hosting({}, { locale })}
           name="hosting"
-          choices={HOSTING_CHOICES}
+          choices={hostingChoices(locale)}
           columns={3}
         />
-        <Field label="Anything else?">
+        <Field label={m.demo_form_message({}, { locale })}>
           <textarea
             name="message"
             rows={3}
             maxLength={2000}
-            placeholder="Your network setup, who needs to reach the devices, a deadline, anything that helps us prepare"
+            placeholder={m.demo_form_message_placeholder({}, { locale })}
             className={FIELD}
           />
         </Field>
         <p className="text-xs leading-relaxed text-text-muted">
-          What you send here is stored by O.S. Systems, the company behind
-          ShellHub, and used to answer this request. To prepare the call, we
-          also look up public information about your company, as our{" "}
-          <TextLink href="/legal/privacy-policy">Privacy Policy</TextLink>{" "}
-          explains. Rather write?{" "}
+          {m.demo_form_privacy_before({}, { locale })}{" "}
+          <TextLink href="/legal/privacy-policy">
+            {m.demo_form_privacy_link({}, { locale })}
+          </TextLink>
+          {m.demo_form_privacy_after({}, { locale })}{" "}
           <TextLink href={`mailto:${SALES_EMAIL}`}>{SALES_EMAIL}</TextLink>
         </p>
         {status === "failed" && (
           <p role="alert" className="text-sm text-accent-red">
-            We could not send this. Try again, or write to{" "}
+            {m.demo_form_failed({}, { locale })}{" "}
             <a href={`mailto:${SALES_EMAIL}`} className="underline">
               {SALES_EMAIL}
             </a>
@@ -481,7 +522,7 @@ export function DemoForm({
             checked={consent}
             onChange={setConsent}
           />
-          <span>I agree to be emailed about this request.</span>
+          <span>{m.demo_form_consent({}, { locale })}</span>
         </label>
         <Button
           type="submit"
@@ -490,7 +531,9 @@ export function DemoForm({
           className="shrink-0 sm:min-w-28"
           disabled={!hydrated || status === "sending"}
         >
-          {status === "sending" ? "Sending…" : "Send"}
+          {status === "sending"
+            ? m.demo_form_sending({}, { locale })
+            : m.demo_form_send({}, { locale })}
         </Button>
       </div>
     </form>

@@ -1,3 +1,7 @@
+import type { Locale } from "@/lib/locale";
+import { overlay } from "@/lib/overlay";
+import { partsText } from "./chapters.pt-BR";
+
 /**
  * Chapter is one video of the demo: the YouTube video it plays, its length in seconds, the title
  * the chapter list shows for it, and the line shown under the player while it plays.
@@ -116,3 +120,10 @@ export const chapters: Chapter[] = parts.flatMap((p) => p.chapters);
 export const totalMinutes = Math.round(
   chapters.reduce((sum, c) => sum + c.seconds, 0) / 60,
 );
+
+/**
+ * partsIn returns the demo's parts in locale, in the order it plays. A string partsText leaves out,
+ * and every locale but pt-BR, keeps the English copy.
+ */
+export const partsIn = (locale: Locale): Part[] =>
+  locale === "pt-BR" ? overlay(parts, partsText) : parts;

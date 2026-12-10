@@ -37,7 +37,7 @@ const llmsTxt = (pages: Map<string, RenderedPage>): string =>
   ].join("\n");
 
 const website: MarkdownSite = {
-  accept: (path) => path !== "/404",
+  accept: (path) => !path.endsWith("/404"),
   render: (html, path) =>
     renderPage(html, absoluteUrl(path), { content: CONTENT }),
 };
@@ -45,8 +45,8 @@ const website: MarkdownSite = {
 /**
  * The Astro integration that makes the built website readable by agents, the same way the
  * documentation is. After the build it writes a Markdown copy of every page beside its HTML
- * (`/pricing` → `/pricing.md`), read from the page's main element, then `/llms.txt`. The 404 page
- * gets neither. The dev server answers the same Markdown addresses by rendering the page on
+ * (`/pricing` → `/pricing.md`), read from the page's main element, then `/llms.txt`. The 404 pages
+ * get neither. The dev server answers the same Markdown addresses by rendering the page on
  * request.
  */
 export function agents(): AstroIntegration {
