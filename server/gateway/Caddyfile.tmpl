@@ -210,6 +210,12 @@ http://idp.{{ $cfg.Domain }} {
 	}
 }
 
+http://keycloak.{{ $cfg.Domain }} {
+	reverse_proxy {{ index .Upstreams "keycloak" }} {
+		import forwarded
+	}
+}
+
 http://mail.{{ $cfg.Domain }} {
 	reverse_proxy {{ index .Upstreams "mail" }} {
 		import forwarded

@@ -25,6 +25,7 @@ var defaultUpstreams = map[string]string{
 	"website":       "ui:8082",
 	"docs":          "ui:8083",
 	"idp":           "saml-idp:8080",
+	"keycloak":      "keycloak:8080",
 	"mail":          "mailpit:8025",
 }
 
