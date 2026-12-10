@@ -6,11 +6,14 @@ import { SiteLayout } from "@/components";
 import { FAQ } from "@/components/FAQ";
 import { TextLink } from "@/components/TextLink";
 import { requestDemo, selfHostCommunity, startOnCloud } from "@/links";
+import { NavAnchor } from "@/components/NavAnchor";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 import {
-  cases,
-  fleetConnection,
-  remoteAccess,
-  useCasesFaq,
+  casesIn,
+  fleetConnectionIn,
+  remoteAccessIn,
+  useCasesFaqIn,
   type Case,
   type Point,
 } from "./cases";
@@ -121,20 +124,26 @@ function Problem({
  * strip, the closing and one FAQ that takes the strongest objections from every use case.
  */
 export default function SolutionsOverview() {
-  const fleet = remoteAccess;
+  const locale = useLocale();
+  const cases = casesIn(locale);
+  const fleetConnection = fleetConnectionIn(locale);
+  const fleet = remoteAccessIn(locale);
   const problems = cases.filter((c) => c.slug !== fleet.slug);
   return (
     <SiteLayout>
       <CaseBar
-        page="Use cases"
+        page={m.use_cases_crumb({}, { locale })}
         entries={cases.map((c) => ({ slug: c.slug, name: c.name }))}
       />
       <PageHero
-        crumb="Use cases"
-        title="Connect to devices behind networks you do not control."
-        lead="ShellHub gives each device an address your team can SSH to, through the connection the device keeps open itself. No port to open, no VPN to install, no drive to the site."
+        crumb={m.use_cases_crumb({}, { locale })}
+        title={m.use_cases_title({}, { locale })}
+        lead={m.use_cases_lead({}, { locale })}
       >
-        <HeroTiles label="Use cases on this page" tiles={cases} />
+        <HeroTiles
+          label={m.use_cases_tiles_label({}, { locale })}
+          tiles={cases}
+        />
         {fleet.hero.visual && (
           <div className="mt-12">
             <VisualView visual={fleet.hero.visual} />
@@ -164,8 +173,8 @@ export default function SolutionsOverview() {
           ...fleet.points,
           {
             icon: IconRobot,
-            title: "Or hand it to your AI assistant",
-            body: "The assistant finds the unit over MCP and opens the same session as an API key, under a policy.",
+            title: m.use_cases_ai_title({}, { locale }),
+            body: m.use_cases_ai_body({}, { locale }),
             href: "#ai-agents",
           },
         ]}
@@ -177,32 +186,35 @@ export default function SolutionsOverview() {
       <section className="border-t border-border bg-surface">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-12 sm:px-8">
           <p className="text-[clamp(1.25rem,2vw,1.5rem)] font-semibold tracking-[-0.02em]">
-            Every feature behind these use cases.
+            {m.use_cases_features_line({}, { locale })}
           </p>
-          <a
+          <NavAnchor
             href="/product"
             className="text-[15px] font-medium text-primary hover:underline"
           >
-            See the product
-          </a>
+            {m.use_cases_features_link({}, { locale })}
+          </NavAnchor>
         </div>
       </section>
 
       <PlatformStrip />
       <Closing
-        title="Every device you shipped, one SSH command away."
+        title={m.use_cases_closing_title({}, { locale })}
         lead={
           <>
-            Free to start on Cloud, with three devices. Or run the{" "}
+            {m.landing_free_before({}, { locale })}{" "}
             <TextLink href={selfHostCommunity.href}>
-              open-source Community edition
+              {m.landing_free_link({}, { locale })}
             </TextLink>{" "}
-            yourself.
+            {m.landing_free_after({}, { locale })}
           </>
         }
-        cta={{ primary: startOnCloud(), secondary: requestDemo("use-cases") }}
+        cta={{
+          primary: startOnCloud(locale),
+          secondary: requestDemo("use-cases", locale),
+        }}
       />
-      <FAQ items={useCasesFaq} bordered />
+      <FAQ items={useCasesFaqIn(locale)} bordered />
     </SiteLayout>
   );
 }

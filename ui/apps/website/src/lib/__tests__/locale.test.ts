@@ -62,6 +62,8 @@ const pagePrefixes: Record<string, string> = {
   "/": "landing_",
   "/help": "help_",
   "/pricing": "pricing_",
+  "/product": "product_",
+  "/use-cases": "use_cases_",
 };
 
 describe("pt-BR messages", () => {

@@ -1,7 +1,7 @@
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { Section } from "@/components";
 import { SectionIntro } from "@/components/SectionIntro";
-import { cases } from "@/views/solutions/cases";
+import { casesIn } from "@/views/solutions/cases";
 import { NavAnchor } from "@/components/NavAnchor";
 import { useLocale } from "@/components/Locale";
 import { m } from "@/paraglide/messages";
@@ -21,7 +21,7 @@ export function UseCases() {
       />
 
       <ul className="mt-12 border-b border-border">
-        {cases.map((c) => (
+        {casesIn(locale).map((c) => (
           <li key={c.slug} className="border-t border-border">
             <NavAnchor
               href={`/use-cases#${c.slug}`}

@@ -32,6 +32,8 @@ export const translatedPaths: Record<
     "/",
     "/help",
     "/pricing",
+    "/product",
+    "/use-cases",
     "/legal",
     "/legal/terms",
     "/legal/privacy-policy",

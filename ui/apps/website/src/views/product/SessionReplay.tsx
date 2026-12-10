@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { PauseIcon, PlayIcon } from "@heroicons/react/24/solid";
 import { cn } from "@shellhub/design-system/cn";
 import { useReducedMotion } from "@/lib/motion";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 import { sessionCast } from "./session-cast";
 
 type Style = { color: number; bold: boolean };
@@ -129,6 +131,7 @@ function clock(seconds: number): string {
  * waits for a press of play.
  */
 export function SessionReplay() {
+  const locale = useLocale();
   const duration = sessionCast.events[sessionCast.events.length - 1][0];
   const still = useReducedMotion();
   const [elapsed, setElapsed] = useState(0);
@@ -244,7 +247,11 @@ export function SessionReplay() {
         <button
           type="button"
           onClick={toggle}
-          aria-label={playing ? "Pause" : "Play"}
+          aria-label={
+            playing
+              ? m.product_replay_pause({}, { locale })
+              : m.product_replay_play({}, { locale })
+          }
           className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-white"
         >
           {playing ? (
@@ -263,7 +270,7 @@ export function SessionReplay() {
           step={0.1}
           value={at}
           onChange={(e) => seek(Number(e.target.value))}
-          aria-label="Position in the recording"
+          aria-label={m.product_replay_position({}, { locale })}
           className="h-1 flex-1 cursor-pointer accent-primary"
         />
         <span>1×</span>
