@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { statusPage } from "@/links";
 import Demo from "..";
 
 function at(search: string) {
@@ -46,8 +47,19 @@ async function fillAndSend(
   await user.click(screen.getByRole("button", { name: "Send" }));
 }
 
+function formRequests(fetch: ReturnType<typeof vi.fn>) {
+  const calls = fetch.mock.calls as unknown as [string, RequestInit][];
+  return calls.filter(([url]) => !url.startsWith(statusPage.url));
+}
+
+function formRequest(fetch: ReturnType<typeof vi.fn>) {
+  const [call] = formRequests(fetch);
+  if (!call) throw new Error("the form sent no request");
+  return call;
+}
+
 function sentData(fetch: ReturnType<typeof vi.fn>) {
-  const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+  const [, init] = formRequest(fetch);
   return JSON.parse(init.body as string) as {
     surveyId: string;
     finished: boolean;
@@ -127,7 +139,7 @@ describe("Demo", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Thanks, we got it",
     );
-    const [url] = fetch.mock.calls[0] as unknown as [string];
+    const [url] = formRequest(fetch);
     expect(new URL(url).pathname).toBe(
       "/api/v1/client/cmfd2n0m9000kty01q2p8tmp9/responses",
     );
@@ -200,7 +212,7 @@ describe("Demo", () => {
     await fillAndSend({ platforms: [] });
 
     expect(screen.getByRole("alert")).toHaveTextContent("Pick at least one.");
-    expect(fetch).not.toHaveBeenCalled();
+    expect(formRequests(fetch)).toEqual([]);
   });
 
   it("drops the platform alert once a platform is picked", async () => {

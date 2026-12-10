@@ -62,6 +62,7 @@ interface FooterProps {
   docsUrl?: string;
   columns?: FooterColumn[];
   tagline?: string;
+  status?: React.ReactNode;
 }
 
 function isSameApp(href: string, origin: string) {
@@ -72,7 +73,8 @@ function isSameApp(href: string, origin: string) {
  * Site footer shared by the website and the docs. app names which of the two is rendering it,
  * so a link that stays inside that app can be routed by linkComponent while a link crossing
  * to the other origin stays a plain anchor and reloads. columns and tagline replace the default
- * link columns and the line under the logo.
+ * link columns and the line under the logo. status, when given, opens the bottom row before the
+ * copyright line, for an app that can show the live state of its service.
  */
 export function Footer({
   app = "website",
@@ -81,6 +83,7 @@ export function Footer({
   docsUrl = "https://docs.shellhub.io",
   columns = columnsFor(websiteUrl, docsUrl),
   tagline = DEFAULT_TAGLINE,
+  status,
 }: FooterProps) {
   const origin = app === "docs" ? docsUrl : websiteUrl;
   const linkCls =
@@ -131,21 +134,24 @@ export function Footer({
       <div className="border-t border-border py-6">
         <div className="max-w-7xl mx-auto px-8">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-            <span
-              suppressHydrationWarning
-              className="text-2xs font-mono text-text-secondary"
-            >
-              &copy; {CURRENT_YEAR}{" "}
-              <a
-                href="https://ossystems.tech"
-                className={linkCls}
-                target="_blank"
-                rel="noopener noreferrer"
+            <div className="flex flex-col sm:flex-row items-center gap-x-6 gap-y-3">
+              {status}
+              <span
+                suppressHydrationWarning
+                className="text-2xs font-mono text-text-secondary"
               >
-                O.S. Systems Software LTDA
-              </a>
-              . All rights reserved.
-            </span>
+                &copy; {CURRENT_YEAR}{" "}
+                <a
+                  href="https://ossystems.tech"
+                  className={linkCls}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  O.S. Systems Software LTDA
+                </a>
+                . All rights reserved.
+              </span>
+            </div>
             <div className="flex gap-4">
               {SOCIAL_LINKS.map(({ label, href, Icon }) => (
                 <a
