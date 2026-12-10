@@ -24,7 +24,17 @@ import (
 
 const allowlistName = ".deadcode-allow"
 
-var errDeadCode = errors.New("dead code found")
+var (
+	errDeadCode        = errors.New("dead code found")
+	errNothingAnalyzed = errors.New("no package was analyzed, so the absence of dead code proves nothing")
+)
+
+const (
+	shellhubName = "shellhub"
+	cloudName    = "cloud"
+)
+
+var repositoryNames = []string{shellhubName, cloudName}
 
 type repository struct {
 	name    string
@@ -44,31 +54,55 @@ func (f finding) key() string {
 	return f.repo + "/" + f.path + " " + f.symbol
 }
 
-func main() {
-	workspace := flag.String("workspace", "", "directory holding the shellhub and cloud checkouts (default: this shellhub checkout, with cloud next to its main checkout)")
-	requireCloud := flag.Bool("require-cloud", false, "fail instead of skipping when the cloud checkout is missing")
-	tagSets := flag.String("tags", "enterprise,docker;enterprise,native", "semicolon-separated build tag sets; code counts as dead only when it is dead under every set")
-	base := flag.String("base", "", "git ref each checkout is measured against through its merge base with HEAD, such as origin/master; report only what the change introduces")
-	flag.Parse()
+type options struct {
+	workspace    string
+	base         string
+	requireCloud bool
+	tagSets      []string
+}
 
-	if err := run(context.Background(), *workspace, *base, *requireCloud, strings.Split(*tagSets, ";")); err != nil {
+func parseFlags(args []string) (options, error) {
+	flags := flag.NewFlagSet("deadcode", flag.ContinueOnError)
+	workspace := flags.String("workspace", "", "directory holding the shellhub and cloud checkouts (default: this shellhub checkout, with cloud next to its main checkout)")
+	requireCloud := flags.Bool("require-cloud", true, "fail when the cloud checkout is missing; -require-cloud=false skips the analysis instead")
+	tagSets := flags.String("tags", "enterprise,docker;enterprise,native", "semicolon-separated build tag sets; code counts as dead only when it is dead under every set")
+	base := flags.String("base", "", "git ref each checkout is measured against through its merge base with HEAD, such as origin/master; report only what the change introduces")
+
+	if err := flags.Parse(args); err != nil {
+		return options{}, err
+	}
+
+	return options{workspace: *workspace, base: *base, requireCloud: *requireCloud, tagSets: strings.Split(*tagSets, ";")}, nil
+}
+
+func main() {
+	opts, err := parseFlags(os.Args[1:])
+	if errors.Is(err, flag.ErrHelp) {
+		return
+	}
+
+	if err != nil {
+		os.Exit(2)
+	}
+
+	if err := run(context.Background(), opts); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, workspace, baseRef string, requireCloud bool, tagSets []string) error {
-	shellhubRoot, cloudRoot, err := checkouts(workspace)
+func run(ctx context.Context, opts options) error {
+	shellhubRoot, cloudRoot, err := checkouts(opts.workspace)
 	if err != nil {
 		return err
 	}
 
 	if _, err := os.Stat(filepath.Join(cloudRoot, "go.mod")); err != nil {
-		if requireCloud {
-			return fmt.Errorf("cloud checkout not found at %s", cloudRoot)
+		if opts.requireCloud {
+			return fmt.Errorf("cloud checkout not found at %s; shellhub alone cannot tell dead code from code only cloud calls (-require-cloud=false skips the analysis)", cloudRoot)
 		}
 
-		fmt.Fprintf(os.Stderr, "skipping: cloud is not checked out next to shellhub (%s), and shellhub alone cannot tell dead code from code only cloud calls\n", cloudRoot)
+		fmt.Fprintf(os.Stderr, "skipping: 0 packages analyzed; cloud is not checked out next to shellhub (%s), and shellhub alone cannot tell dead code from code only cloud calls\n", cloudRoot)
 
 		return nil
 	}
@@ -78,12 +112,12 @@ func run(ctx context.Context, workspace, baseRef string, requireCloud bool, tagS
 		return err
 	}
 
-	head, err := analyze(ctx, shellhubRoot, cloudRoot, tagSets, deadcode)
+	head, err := analyze(ctx, shellhubRoot, cloudRoot, opts.tagSets, deadcode)
 	if err != nil {
 		return err
 	}
 
-	if baseRef == "" {
+	if opts.base == "" {
 		return report(os.Stdout, head, 0)
 	}
 
@@ -93,13 +127,13 @@ func run(ctx context.Context, workspace, baseRef string, requireCloud bool, tagS
 	}
 	defer func() { _ = os.RemoveAll(baseline) }()
 
-	for name, root := range map[string]string{"shellhub": shellhubRoot, "cloud": cloudRoot} {
-		if err := exportMergeBase(ctx, root, baseRef, filepath.Join(baseline, name)); err != nil {
+	for name, root := range map[string]string{shellhubName: shellhubRoot, cloudName: cloudRoot} {
+		if err := exportMergeBase(ctx, root, opts.base, filepath.Join(baseline, name)); err != nil {
 			return err
 		}
 	}
 
-	base, err := analyze(ctx, filepath.Join(baseline, "shellhub"), filepath.Join(baseline, "cloud"), tagSets, deadcode)
+	base, err := analyze(ctx, filepath.Join(baseline, shellhubName), filepath.Join(baseline, cloudName), opts.tagSets, deadcode)
 	if err != nil {
 		return fmt.Errorf("base: %w", err)
 	}
@@ -125,12 +159,12 @@ func deadcodeBinary(ctx context.Context, shellhubRoot string) (string, error) {
 
 func analyze(ctx context.Context, shellhubRoot, cloudRoot string, tagSets []string, deadcode string) (problems, error) {
 	shellhub := repository{
-		name:    "shellhub",
+		name:    shellhubName,
 		root:    shellhubRoot,
 		modules: []string{".", "server", "agent", "openapi", "tests"},
 	}
 	cloud := repository{
-		name:    "cloud",
+		name:    cloudName,
 		root:    cloudRoot,
 		modules: []string{"."},
 	}
@@ -142,8 +176,16 @@ func analyze(ctx context.Context, shellhubRoot, cloudRoot string, tagSets []stri
 	}
 	defer func() { _ = os.RemoveAll(filepath.Dir(work)) }()
 
+	var analyzed []coverage
 	dead, err := deadUnderEvery(tagSets, func(tags string) (map[string]finding, error) {
-		return collect(ctx, shellhub.root, repos, work, tags, deadcode)
+		found, counted, err := collect(ctx, shellhub.root, repos, work, tags, deadcode)
+		if err != nil {
+			return nil, fmt.Errorf("tags %q: %w", tags, err)
+		}
+
+		analyzed = append(analyzed, coverage{tags: tags, packages: counted})
+
+		return found, nil
 	})
 	if err != nil {
 		return problems{}, err
@@ -156,7 +198,10 @@ func analyze(ctx context.Context, shellhubRoot, cloudRoot string, tagSets []stri
 		}
 	}
 
-	return findProblems(dead, allowed), nil
+	found := findProblems(dead, allowed)
+	found.analyzed = analyzed
+
+	return found, nil
 }
 
 func exportMergeBase(ctx context.Context, root, ref, dest string) error {
@@ -364,24 +409,24 @@ func modulePath(dir string) (string, error) {
 	return "", fmt.Errorf("%s/go.mod declares no module", dir)
 }
 
-func collect(ctx context.Context, dir string, repos []repository, work, tags, deadcode string) (map[string]finding, error) {
+func collect(ctx context.Context, dir string, repos []repository, work, tags, deadcode string) (map[string]finding, map[string]int, error) {
 	found := map[string]finding{}
 
 	funcs, err := unreachableFuncs(ctx, dir, repos, work, tags, deadcode)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	decls, err := unusedDeclarations(ctx, dir, repos, work, tags)
+	decls, counted, err := unusedDeclarations(ctx, dir, repos, work, tags)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	for _, f := range append(funcs, decls...) {
 		found[f.key()] = f
 	}
 
-	return found, nil
+	return found, counted, nil
 }
 
 func deadUnderEvery(tagSets []string, collect func(tags string) (map[string]finding, error)) (map[string]finding, error) {
@@ -468,7 +513,7 @@ func unreachableFuncs(ctx context.Context, dir string, repos []repository, work,
 	return found, nil
 }
 
-func unusedDeclarations(ctx context.Context, dir string, repos []repository, work, tags string) ([]finding, error) {
+func unusedDeclarations(ctx context.Context, dir string, repos []repository, work, tags string) ([]finding, map[string]int, error) {
 	cfg := &packages.Config{
 		Context:    ctx,
 		Mode:       packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo,
@@ -480,11 +525,16 @@ func unusedDeclarations(ctx context.Context, dir string, repos []repository, wor
 
 	pkgs, err := packages.Load(cfg, "github.com/shellhub-io/...")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	if packages.PrintErrors(pkgs) > 0 {
-		return nil, errors.New("packages failed to load")
+		return nil, nil, errors.New("packages failed to load")
+	}
+
+	counted, err := countPackages(repos, pkgs)
+	if err != nil {
+		return nil, nil, err
 	}
 
 	declared := map[string]finding{}
@@ -600,7 +650,34 @@ func unusedDeclarations(ctx context.Context, dir string, repos []repository, wor
 		}
 	}
 
-	return found, nil
+	return found, counted, nil
+}
+
+func countPackages(repos []repository, pkgs []*packages.Package) (map[string]int, error) {
+	paths := map[string]map[string]bool{}
+	for _, pkg := range pkgs {
+		for _, file := range pkg.GoFiles {
+			if repo, _, ok := relate(repos, file); ok {
+				if paths[repo.name] == nil {
+					paths[repo.name] = map[string]bool{}
+				}
+
+				paths[repo.name][strings.TrimSuffix(pkg.PkgPath, "_test")] = true
+
+				break
+			}
+		}
+	}
+
+	counted := map[string]int{}
+	for _, repo := range repos {
+		counted[repo.name] = len(paths[repo.name])
+		if counted[repo.name] == 0 {
+			return nil, fmt.Errorf("%s: no package loaded from %s", repo.name, repo.root)
+		}
+	}
+
+	return counted, nil
 }
 
 func declaredTypes(pkg *packages.Package, file *ast.File) []types.Type {
@@ -655,9 +732,31 @@ func readAllowlist(repo repository, allowed map[string]string) error {
 	return scanner.Err()
 }
 
+type coverage struct {
+	tags     string
+	packages map[string]int
+}
+
 type problems struct {
-	dead  map[string]finding
-	stale map[string]string
+	analyzed []coverage
+	dead     map[string]finding
+	stale    map[string]string
+}
+
+func (p problems) coverageLine() string {
+	sets := make([]string, 0, len(p.analyzed))
+	for _, set := range p.analyzed {
+		repos := make([]string, 0, len(set.packages))
+		for _, name := range repositoryNames {
+			if n, ok := set.packages[name]; ok {
+				repos = append(repos, fmt.Sprintf("%d %s", n, name))
+			}
+		}
+
+		sets = append(sets, fmt.Sprintf("%s %s packages", set.tags, strings.Join(repos, " and ")))
+	}
+
+	return fmt.Sprintf("analyzed %d tag sets: %s", len(p.analyzed), strings.Join(sets, "; "))
 }
 
 func findProblems(dead map[string]finding, allowed map[string]string) problems {
@@ -679,7 +778,7 @@ func findProblems(dead map[string]finding, allowed map[string]string) problems {
 }
 
 func (p problems) since(base problems) problems {
-	introduced := problems{dead: map[string]finding{}, stale: map[string]string{}}
+	introduced := problems{analyzed: p.analyzed, dead: map[string]finding{}, stale: map[string]string{}}
 
 	for key, f := range p.dead {
 		if _, ok := base.dead[key]; !ok {
@@ -701,6 +800,18 @@ func (p problems) count() int {
 }
 
 func report(w io.Writer, found problems, atBase int) error {
+	if len(found.analyzed) == 0 {
+		return errNothingAnalyzed
+	}
+
+	for _, set := range found.analyzed {
+		for _, name := range repositoryNames {
+			if set.packages[name] <= 0 {
+				return fmt.Errorf("tags %q analyzed no %s package: %w", set.tags, name, errNothingAnalyzed)
+			}
+		}
+	}
+
 	var lines, stale []string
 
 	for _, f := range found.dead {
@@ -722,8 +833,9 @@ func report(w io.Writer, found problems, atBase int) error {
 	failed := found.count() > 0
 	if failed {
 		fmt.Fprintf(&out, "\nRemove the dead code. If it must stay, add \"<path> <symbol> <reason>\" to that repository's %s.\n", allowlistName)
+		out.WriteString(found.coverageLine() + "\n")
 	} else {
-		out.WriteString("no dead code\n")
+		out.WriteString("no dead code; " + found.coverageLine() + "\n")
 	}
 
 	if atBase > 0 {
