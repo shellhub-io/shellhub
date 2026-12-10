@@ -3,6 +3,7 @@ docker-compose.override.yml
 
 *~
 **/tmp
+**/.e2e-executed
 *.orig
 
 # UI build and dependencies artifacts

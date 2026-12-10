@@ -1,4 +1,4 @@
-import { type Page, type Route, expect, test } from "@playwright/test";
+import { type Page, type Route, expect } from "@playwright/test";
 import { getUserInfo } from "@/client";
 import {
   choiceElement,
@@ -10,6 +10,7 @@ import { buildRequestContext, loginAs } from "./api";
 import { isEnterprise } from "./env";
 import { chooseRadio, createTeam, signIn, signOut } from "./helpers";
 import { password } from "./seed";
+import { test } from "./test";
 
 const surveyApi = "https://forms.e2e.test/api/v1/client/workspace";
 const enterpriseReason = "enterprise never asks the onboarding survey";

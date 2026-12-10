@@ -1,4 +1,4 @@
-import { type Locator, type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect } from "@playwright/test";
 import { createPublicKey, verify } from "node:crypto";
 import {
   adminUpdateUser,
@@ -39,6 +39,7 @@ import {
   waitForSessionToken,
 } from "./saml";
 import { buildShortId, composeExec, password } from "./seed";
+import { test } from "./test";
 
 test.skip(!isEnterprise, samlReason);
 test.afterEach(disableSaml);

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   apiKeyList,
   getStats,
@@ -8,6 +8,7 @@ import {
 import { isCommunity } from "./env";
 import { createTeam, generateKey, signInAndOpen } from "./helpers";
 import { buildRequestContext, expectStatus } from "./api";
+import { test } from "./test";
 
 function expectListedWithoutKey(keys: { name: string }[], name: string) {
   const listed = keys.find((k) => k.name === name);

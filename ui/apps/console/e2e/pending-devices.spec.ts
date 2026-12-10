@@ -1,8 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { getDevice } from "@/client";
 import { buildRequestContext } from "./api";
 import { enrollDevice } from "./devices";
 import { createTeamWithMember, signInAndOpen } from "./helpers";
+import { test } from "./test";
 
 test("an operator reaches a device registered with the tenant ID from the device list through its key's activity and accepts it", async ({
   page,

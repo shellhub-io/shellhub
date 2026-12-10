@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { listNamespaceMembers, removeNamespaceMember } from "@/client";
 import { accountLockoutBaseMs, adminUser, isCloud, isEnterprise } from "./env";
@@ -14,6 +14,7 @@ import {
 } from "./helpers";
 import { password, buildShortId, createNamespace, createUser } from "./seed";
 import { buildRequestContext, expectStatus, invite, loginAs } from "./api";
+import { test } from "./test";
 
 test.describe("authentication", () => {
   test("rejects invalid credentials", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { type Page, expect, test } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import { listAccessPolicies } from "@/client";
 import { isCommunity } from "./env";
 import {
@@ -11,6 +11,7 @@ import {
   switchNamespace,
 } from "./helpers";
 import { buildRequestContext, createApiKey } from "./api";
+import { test } from "./test";
 
 const isApiKeyList = (url: URL) => url.pathname === "/api/namespaces/api-key";
 

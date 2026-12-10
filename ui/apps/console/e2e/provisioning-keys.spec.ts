@@ -1,9 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { authDevice, getDevices, provisioningKeyCreate } from "@/client";
 import { createTeam, signInAndOpen } from "./helpers";
 import { buildShortId } from "./seed";
 import { buildRequestContext } from "./api";
 import { buildDeviceAuthRequest, signDeviceAuth } from "./devices";
+import { test } from "./test";
 
 test.describe("Provisioning key plaintext", () => {
   test("a key's page reveals the plaintext an agent enrolls with", async ({
