@@ -45,6 +45,7 @@ export function checkLinks(rootDirectory) {
   const htmlFiles = filesUnder(root).filter((file) => file.endsWith(".html"));
   const documents = new Map();
   const errors = [];
+  let links = 0;
 
   const documentFor = (file) => {
     if (!documents.has(file)) {
@@ -65,6 +66,7 @@ export function checkLinks(rootDirectory) {
       const url = new URL(value, `${localOrigin}${route}`);
       if (url.origin !== localOrigin) continue;
 
+      links += 1;
       const target = targetFor(root, url.pathname);
       if (!target) {
         errors.push(`${route}: ${value} does not exist`);
@@ -79,7 +81,10 @@ export function checkLinks(rootDirectory) {
     }
   }
 
-  return [...new Set(errors)].sort();
+  if (htmlFiles.length === 0) errors.push(`${rootDirectory}: no HTML pages found`);
+  else if (links === 0) errors.push(`${rootDirectory}: no internal links found`);
+
+  return { pages: htmlFiles.length, links, errors: [...new Set(errors)].sort() };
 }
 
 export function externalLinks(rootDirectory) {
@@ -103,13 +108,20 @@ export function externalLinks(rootDirectory) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === "--external") {
-    for (const link of externalLinks(process.argv[3] ?? "dist")) console.log(link);
-    process.exit(0);
-  }
-
-  const errors = checkLinks(process.argv[2] ?? "dist");
-  if (errors.length > 0) {
-    for (const error of errors) console.error(error);
-    process.exitCode = 1;
+    const root = process.argv[3] ?? "dist";
+    const links = externalLinks(root);
+    for (const link of links) console.log(link);
+    console.error(`${links.length} external links found`);
+    if (links.length === 0) {
+      console.error(`${root}: no external links found`);
+      process.exitCode = 1;
+    }
+  } else {
+    const { pages, links, errors } = checkLinks(process.argv[2] ?? "dist");
+    console.log(`${pages} pages, ${links} internal links checked`);
+    if (errors.length > 0) {
+      for (const error of errors) console.error(error);
+      process.exitCode = 1;
+    }
   }
 }

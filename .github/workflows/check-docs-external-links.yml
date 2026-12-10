@@ -40,7 +40,15 @@ jobs:
 
       - name: Collect external links
         working-directory: ui/apps/docs
-        run: node scripts/check-links.mjs --external dist | sed 's|.*|<&>|' > /tmp/docs-external-links.md
+        shell: bash
+        run: |
+          node scripts/check-links.mjs --external dist | sed 's|.*|<&>|' > /tmp/docs-external-links.md
+          count=$(wc -l < /tmp/docs-external-links.md)
+          echo "$count external URLs collected"
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No external URLs collected from dist"
+            exit 1
+          fi
 
       - name: Check external links
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
