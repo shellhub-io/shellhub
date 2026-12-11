@@ -80,19 +80,21 @@ const (
 	HandleSSHClosePath = "/api/sessions/:uid/close"
 )
 
-// HandleSSHClose asks for an SSH session to be closed. It dials the device to end the session
-// there, choosing the correct transport version, and then answers according to whether this
-// process still owns the session.
+// HandleSSHClose asks for an SSH session to be closed. It first looks the session up in the
+// caller's namespace, then dials the device to end the session there, choosing the correct
+// transport version, and answers according to whether this process still owns the session.
 //
-// It returns the binding error for a malformed request, and 403 when the caller's role may not
-// close sessions. It returns 202 when a gateway still holds the session, because that gateway sees
-// the device end it, closes the client's connection within five seconds and then deactivates it,
-// and ErrDeviceTunnelDial when the device backing such a session cannot be reached.
+// It returns the binding error for a malformed request, 403 when the caller's role may not close
+// sessions or the caller's tenant does not form a scope, and the lookup's error, which is 404 for
+// a session not in the caller's namespace. A session outside it is left untouched and causes no
+// dial, whether or not a gateway holds it, so the answer never reveals another tenant's session.
+//
+// It returns 202 when a gateway still holds the session, because that gateway sees the device end
+// it, closes the client's connection within five seconds and then deactivates it, and
+// ErrDeviceTunnelDial when the device backing such a session cannot be reached.
 //
 // Nothing else would ever deactivate a session no gateway holds, so for one this call does. It
-// returns 200 once the session is deactivated, 403 when the caller's tenant does not form a
-// scope, the lookup's error, which is 404 for a session not in the caller's namespace and leaves
-// it untouched, and the error from deactivating it.
+// returns 200 once the session is deactivated, and the error from deactivating it.
 //
 // The device's answer never decides this. A device ignores a close for a session it does not
 // have, so the dial succeeding says nothing about whether the session existed.
@@ -113,11 +115,18 @@ func (h *Handlers) HandleSSHClose(c *echo.Context) error {
 		return routeserrors.NewErrForbidden(nil)
 	}
 
-	tenant := caller.TenantID
+	sc, err := scope.NewBounded(caller.TenantID)
+	if err != nil {
+		return routeserrors.NewErrForbidden(err)
+	}
+
+	if _, err := h.Service.GetSession(ctx, sc, requests.SessionGet{UID: data.UID}); err != nil {
+		return err
+	}
 
 	owned := h.Sessions.Has(data.UID)
 
-	conn, err := h.Dialer.DialTo(ctx, tenant, data.Device, dialer.SSHCloseTarget{SessionID: data.UID})
+	conn, err := h.Dialer.DialTo(ctx, caller.TenantID, data.Device, dialer.SSHCloseTarget{SessionID: data.UID})
 	if err != nil {
 		logger := log.WithError(err).
 			WithFields(log.Fields{"session": data.UID, "device": data.Device})
@@ -139,15 +148,6 @@ func (h *Handlers) HandleSSHClose(c *echo.Context) error {
 
 	if owned {
 		return c.NoContent(http.StatusAccepted)
-	}
-
-	sc, err := scope.NewBounded(tenant)
-	if err != nil {
-		return routeserrors.NewErrForbidden(err)
-	}
-
-	if _, err := h.Service.GetSession(ctx, sc, requests.SessionGet{UID: data.UID}); err != nil {
-		return err
 	}
 
 	if err := h.Service.DeactivateSession(ctx, sc, models.UID(data.UID)); err != nil {

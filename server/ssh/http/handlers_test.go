@@ -45,6 +45,16 @@ func newCloseRequest(t *testing.T, role string) (*echo.Context, *httptest.Respon
 	return c, rec
 }
 
+func sessionInCallersNamespace(t *testing.T) *servicemocks.MockService {
+	t.Helper()
+
+	service := servicemocks.NewMockService(t)
+	service.On("GetSession", mock.Anything, scope.MustBounded("tenant-id"), requests.SessionGet{UID: "session-uid"}).
+		Return(&models.Session{UID: "session-uid", TenantID: "tenant-id"}, nil).Once()
+
+	return service
+}
+
 // TestHandleSSHCloseAsksTheTunnelToCloseTheSession pins what the handler states at the call
 // site: the device the session is on, and that the connection is for closing that session.
 func TestHandleSSHCloseAsksTheTunnelToCloseTheSession(t *testing.T) {
@@ -54,7 +64,7 @@ func TestHandleSSHCloseAsksTheTunnelToCloseTheSession(t *testing.T) {
 	registry.Add("session-uid")
 
 	agent := dialertest.NewAgent(t)
-	h := &Handlers{Dialer: agent, Sessions: registry} //nolint:exhaustruct // an owned session never reaches the service
+	h := &Handlers{Dialer: agent, Service: sessionInCallersNamespace(t), Sessions: registry} //nolint:exhaustruct // the close path reaches neither the tunnel registry nor the config
 
 	require.NoError(t, h.HandleSSHClose(c))
 	assert.Equal(t, http.StatusAccepted, rec.Code)
@@ -74,8 +84,8 @@ func TestHandleSSHCloseReportsAnUnreachableDevice(t *testing.T) {
 			registry := session.NewRegistry()
 			registry.Add("session-uid")
 
-			stub := &dialertest.Stub{Err: failure}           //nolint:exhaustruct // the recording field starts empty and is appended to under the mutex
-			h := &Handlers{Dialer: stub, Sessions: registry} //nolint:exhaustruct // an owned session never reaches the service
+			stub := &dialertest.Stub{Err: failure}                                                  //nolint:exhaustruct // the recording field starts empty and is appended to under the mutex
+			h := &Handlers{Dialer: stub, Service: sessionInCallersNamespace(t), Sessions: registry} //nolint:exhaustruct // the close path reaches neither the tunnel registry nor the config
 
 			require.ErrorIs(t, h.HandleSSHClose(c), ErrDeviceTunnelDial)
 
@@ -113,9 +123,7 @@ func TestHandleSSHCloseAuthorization(t *testing.T) {
 func TestHandleSSHCloseRetiresASessionNobodyOwns(t *testing.T) {
 	c, rec := newCloseRequest(t, "administrator")
 
-	service := servicemocks.NewMockService(t)
-	service.On("GetSession", mock.Anything, scope.MustBounded("tenant-id"), requests.SessionGet{UID: "session-uid"}).
-		Return(&models.Session{UID: "session-uid", TenantID: "tenant-id"}, nil).Once()
+	service := sessionInCallersNamespace(t)
 	service.On("DeactivateSession", mock.Anything, scope.MustBounded("tenant-id"), models.UID("session-uid")).Return(nil).Once()
 
 	h := &Handlers{ //nolint:exhaustruct // the close path reaches neither the tunnel registry nor the config
@@ -131,26 +139,45 @@ func TestHandleSSHCloseRetiresASessionNobodyOwns(t *testing.T) {
 }
 
 func TestHandleSSHCloseLeavesAnotherNamespacesSessionAlone(t *testing.T) {
-	c, rec := newCloseRequest(t, "administrator")
-
-	service := servicemocks.NewMockService(t)
-	service.On("GetSession", mock.Anything, scope.MustBounded("tenant-id"), requests.SessionGet{UID: "session-uid"}).
-		Return(nil, services.NewErrSessionNotFound("session-uid", store.ErrNoDocuments)).Once()
-
-	h := &Handlers{ //nolint:exhaustruct // the close path reaches neither the tunnel registry nor the config
-		Dialer:   dialertest.NewAgent(t),
-		Service:  service,
-		Sessions: session.NewRegistry(),
+	cases := []struct {
+		name  string
+		owned bool
+	}{
+		{"a session no gateway holds", false},
+		{"a live session this gateway holds", true},
 	}
 
-	c.Echo().HTTPErrorHandler(c, h.HandleSSHClose(c))
-	assert.Equal(t, http.StatusNotFound, rec.Code, "a session outside the caller's namespace is not the caller's to retire")
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, rec := newCloseRequest(t, "administrator")
 
-	body := responses.Error{} //nolint:exhaustruct // the decoder fills it from the response body
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), "a refusal must answer a JSON error body")
-	assert.NotEmpty(t, body.Message, "a refusal's body must say why")
+			registry := session.NewRegistry()
+			if tc.owned {
+				registry.Add("session-uid")
+			}
 
-	service.AssertNotCalled(t, "DeactivateSession", mock.Anything, mock.Anything, mock.Anything)
+			service := servicemocks.NewMockService(t)
+			service.On("GetSession", mock.Anything, scope.MustBounded("tenant-id"), requests.SessionGet{UID: "session-uid"}).
+				Return(nil, services.NewErrSessionNotFound("session-uid", store.ErrNoDocuments)).Once()
+
+			agent := dialertest.NewAgent(t)
+			h := &Handlers{ //nolint:exhaustruct // the close path reaches neither the tunnel registry nor the config
+				Dialer:   agent,
+				Service:  service,
+				Sessions: registry,
+			}
+
+			c.Echo().HTTPErrorHandler(c, h.HandleSSHClose(c))
+			assert.Equal(t, http.StatusNotFound, rec.Code, "a session outside the caller's namespace must answer as one that does not exist")
+			assert.Empty(t, agent.Dials(), "a session outside the caller's namespace must not cause a dial")
+
+			body := responses.Error{} //nolint:exhaustruct // the decoder fills it from the response body
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), "a refusal must answer a JSON error body")
+			assert.NotEmpty(t, body.Message, "a refusal's body must say why")
+
+			service.AssertNotCalled(t, "DeactivateSession", mock.Anything, mock.Anything, mock.Anything)
+		})
+	}
 }
 
 func TestHandleSSHCloseDelegatesASessionItOwns(t *testing.T) {
@@ -161,7 +188,7 @@ func TestHandleSSHCloseDelegatesASessionItOwns(t *testing.T) {
 
 	h := &Handlers{ //nolint:exhaustruct // the close path reaches neither the tunnel registry nor the config
 		Dialer:   dialertest.NewAgent(t),
-		Service:  servicemocks.NewMockService(t),
+		Service:  sessionInCallersNamespace(t),
 		Sessions: registry,
 	}
 
@@ -179,7 +206,7 @@ func TestHandleSSHCloseKeepsADialFailureAnErrorForAnOwnedSession(t *testing.T) {
 
 	h := &Handlers{ //nolint:exhaustruct // the close path reaches neither the tunnel registry nor the config
 		Dialer:   stub,
-		Service:  servicemocks.NewMockService(t),
+		Service:  sessionInCallersNamespace(t),
 		Sessions: registry,
 	}
 
