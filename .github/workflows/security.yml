@@ -56,7 +56,7 @@ jobs:
               - 'ui/sws.toml'
               - 'ui/scripts/**'
               - 'versions.env'
-              - '.trivyignore'
+              - '.trivyignore.yaml'
               - '.github/workflows/security.yml'
 
       - name: Decide whether the dependency scans run
@@ -214,7 +214,7 @@ jobs:
                   --severity CRITICAL,HIGH \
                   --ignore-unfixed \
                   --scanners vuln \
-                  --ignorefile /work/.trivyignore \
+                  --ignorefile /work/.trivyignore.yaml \
                   "$@"
           }
 

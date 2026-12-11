@@ -88,7 +88,7 @@ jobs:
               --ignore-unfixed \
               --scanners vuln \
               --exit-code 1 \
-              --ignorefile /work/.trivyignore \
+              --ignorefile /work/.trivyignore.yaml \
               shellhubio/agent:scan-amd64
 
       - name: Build and push multiarch image

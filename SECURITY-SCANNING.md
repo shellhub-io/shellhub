@@ -23,7 +23,7 @@ This document describes the security scanning infrastructure for ShellHub.
 Security runs it as its only job, on every PR: Semgrep always, govulncheck and Trivy only when
 the PR changes a file the scanned images are built from other than source code:
 
-- a `go.mod`, `go.sum` or Dockerfile, `versions.env` or `.trivyignore`
+- a `go.mod`, `go.sum` or Dockerfile, `versions.env` or `.trivyignore.yaml`
 - an npm manifest of the UI: `ui/package.json`, `ui/package-lock.json`,
   `ui/apps/*/package.json` or `ui/packages/*/package.json`
 - the build context filter `.dockerignore`
@@ -61,19 +61,27 @@ those lack the necessary `security-events: write` permission).
 Two baseline files gate new suppressions behind a team-lead code-owner review
 (see `.github/CODEOWNERS`).
 
-### `.trivyignore` — Trivy CVE suppression
+### `.trivyignore.yaml` — Trivy CVE suppression
 
+```yaml
+vulnerabilities:
+  - id: CVE-YYYY-NNNNN
+    purls:
+      - pkg:golang/github.com/example/module
+    statement: >-
+      Why this finding does not apply here.
 ```
-# CVE-YYYY-NNNNN  # owner: @handle — reason; tracked: ISSUE-123
-```
+
+Scope each entry to the package it covers with `purls`, so the same ID in another package
+still fails the scan.
 
 **How to add an entry:**
 
 1. Verify the CVE is genuinely not exploitable in this context (e.g., the affected
-   component is not reachable, or a mitigating control already exists).
-2. Add a line in the format above with your GitHub handle as `owner` and a brief
-   justification.
-3. Open a PR — `.github/CODEOWNERS` routes `.trivyignore` changes to
+   component is not reachable, a mitigating control already exists, or the scanner
+   misreads a Go pseudo-version as older than the fix).
+2. Add an entry in the format above, with the justification in `statement`.
+3. Open a PR — `.github/CODEOWNERS` routes `.trivyignore.yaml` changes to
    `@shellhub-io/team-lead` for mandatory review.
 4. Schedule a quarterly review to remove the entry once the vulnerability is patched.
 
@@ -162,8 +170,8 @@ The agent image is a multi-arch build (`linux/amd64`, `linux/arm64/v8`, `linux/a
 **Residual risk:** architecture-specific CVEs for `arm` and `386` variants are **not
 blocked by CI**.  They are surfaced by the daily scheduled scan
 (`.github/workflows/security.yml` scans the `agent` image) and tracked
-manually.  If a CVE affects a non-amd64 variant only, add it to `.trivyignore` with an
-explicit `owner` and architectural scope note.
+manually.  If a CVE affects a non-amd64 variant only, add it to `.trivyignore.yaml` with
+an architectural scope note in its `statement`.
 
 ---
 
@@ -190,7 +198,7 @@ branch or workflow:
    do not yet mark them as required checks in branch protection.  Let the scans accumulate
    data for at least one week.
 
-2. **Seed the baseline files** — review findings from step 1 and populate `.trivyignore`
+2. **Seed the baseline files** — review findings from step 1 and populate `.trivyignore.yaml`
    and `.semgrepignore` with justified suppressions for any pre-existing issues that cannot
    be fixed immediately.  Each entry requires an owner and justification comment.  For
    govulncheck findings, dismiss the alert in the GitHub Security tab with a reason — no
@@ -205,7 +213,7 @@ branch or workflow:
    GitHub repository settings → Branches → Branch protection rules for `master`:
    - Under "Require status checks to pass before merging", add **`security-gate`** (the
      exact frozen name). Security reports it on every PR.
-   - Enable **"Require review from Code Owners"** so that changes to `.trivyignore`
+   - Enable **"Require review from Code Owners"** so that changes to `.trivyignore.yaml`
      and `.semgrepignore` always go through `@shellhub-io/team-lead`.
 
 > **Note:** Steps 1–3 are performed by contributors; step 4 requires a repository admin.
