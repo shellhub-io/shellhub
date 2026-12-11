@@ -156,6 +156,10 @@ jobs:
         with:
           generate-client: true
 
+      - name: Compile the website's messages
+        working-directory: ui
+        run: npm run i18n -w @shellhub/website
+
       - name: Unused files, exports and dependencies
         working-directory: ui
         run: npm run knip

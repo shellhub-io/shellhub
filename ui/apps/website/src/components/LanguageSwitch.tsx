@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
 import { useCurrentPath } from "@/components/CurrentPath";
 import { useLocale } from "@/components/Locale";
-import { alternatesOf, localeStorageKey, type Locale } from "@/lib/locale";
+import { useLocationSearch } from "@/lib/hydration";
+import { alternatesOf, localeLinkProps, type Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 
 const FLAG: Record<Locale, ReactNode> = {
@@ -38,26 +39,20 @@ const FLAG: Record<Locale, ReactNode> = {
   ),
 };
 
-function remember(locale: Locale) {
-  try {
-    localStorage.setItem(localeStorageKey, locale);
-  } catch {
-    return;
-  }
-}
-
 /**
  * LanguageSwitch links the page being rendered in each other language it has a page in, each
  * named in its own language beside its flag. The flag is a mark, never the only sign, since a
- * flag names a country and a language has readers in many. A click remembers the choice, so the
- * script in the page head stops sending this visitor to the language their browser prefers. A
- * page that exists in one language renders nothing.
+ * flag names a country and a language has readers in many. A click remembers the choice, so
+ * LanguageSuggestion stops offering this visitor the language their browser prefers, and carries
+ * the page's query and fragment. A page that exists in one language, and the 404 page, render
+ * nothing.
  */
 export function LanguageSwitch({ className }: { className?: string }) {
   const path = useCurrentPath();
   const locale = useLocale();
+  const search = useLocationSearch();
   const others = alternatesOf(path).filter((a) => a.locale !== locale);
-  if (others.length === 0) return null;
+  if (path === "/404" || others.length === 0) return null;
 
   return (
     <div
@@ -68,10 +63,8 @@ export function LanguageSwitch({ className }: { className?: string }) {
       {others.map((other) => (
         <a
           key={other.locale}
-          href={other.href}
-          hrefLang={other.lang}
+          {...localeLinkProps(other, search)}
           lang={other.lang}
-          onClick={() => remember(other.locale)}
           className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] font-medium text-text-secondary transition-colors hover:text-text-primary"
         >
           {FLAG[other.locale]}

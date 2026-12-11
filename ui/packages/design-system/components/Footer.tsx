@@ -64,6 +64,7 @@ interface FooterProps {
   tagline?: string;
   status?: React.ReactNode;
   rightsReserved?: string;
+  homeHref?: string;
 }
 
 function isSameApp(href: string, origin: string) {
@@ -76,7 +77,8 @@ function isSameApp(href: string, origin: string) {
  * to the other origin stays a plain anchor and reloads. columns and tagline replace the default
  * link columns and the line under the logo. status, when given, opens the bottom row before the
  * copyright line, for an app that can show the live state of its service. rightsReserved is the
- * sentence after the company name, for a page in another language.
+ * sentence after the company name, and homeHref the logo's link, both for a page in another
+ * language.
  */
 export function Footer({
   app = "website",
@@ -87,6 +89,7 @@ export function Footer({
   tagline = DEFAULT_TAGLINE,
   status,
   rightsReserved = "All rights reserved.",
+  homeHref = websiteUrl,
 }: FooterProps) {
   const origin = app === "docs" ? docsUrl : websiteUrl;
   const linkCls =
@@ -97,7 +100,7 @@ export function Footer({
       <div className="max-w-7xl mx-auto px-8">
         <div className="flex flex-wrap gap-10 mb-10">
           <div className="w-full md:flex-[2]">
-            <Link href={websiteUrl} className="inline-block mb-4">
+            <Link href={homeHref} className="inline-block mb-4">
               <ShellHubLogo className="h-8" />
             </Link>
             <p className="text-xs text-text-secondary max-w-[220px] leading-relaxed">

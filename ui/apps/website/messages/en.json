@@ -440,5 +440,13 @@
   "status_operational": "All systems operational",
   "status_degraded": "Some systems degraded",
   "status_offline": "Some systems offline",
-  "github_stars": "{count} stars"
+  "github_stars": "{count} stars",
+  "visual_namespaces_note": "members, policies and keys stay inside each one",
+  "visual_keys_title": "SSH identities",
+  "visual_key_approved": "approved",
+  "visual_key_waiting": "waiting",
+  "visual_key_unknown": "unknown",
+  "og_image_alt": "ShellHub: one gateway between your team and every device in the field",
+  "language_suggestion": "This site is available in Portuguese.",
+  "language_suggestion_link": "See it in Portuguese →"
 }

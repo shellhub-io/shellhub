@@ -147,10 +147,12 @@ function onLinkClick(handle: (link: HTMLAnchorElement) => void): () => void {
  * trackLinkClicks listens on the document for clicks on links and sends the event linkEvent
  * names for each, so a page adds no code of its own to report its calls to action. A middle click,
  * which opens the link in a new tab, counts; a click with any other non-primary button does not.
- * It returns the function that stops listening.
+ * A language switch link, marked data-language-switch, sends nothing, though its path names the
+ * same page in the other language. It returns the function that stops listening.
  */
 export function trackLinkClicks(): () => void {
   return onLinkClick((link) => {
+    if (link.hasAttribute("data-language-switch")) return;
     const tracked = linkEvent(link.getAttribute("href") ?? "");
     if (tracked) track(tracked);
   });

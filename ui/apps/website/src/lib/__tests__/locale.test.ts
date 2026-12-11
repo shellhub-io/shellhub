@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
-import en from "../../../messages/en.json";
-import ptBR from "../../../messages/pt-BR.json";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   alternatesOf,
   localeHref,
   localeOfPath,
-  translatedPaths,
   withoutLocale,
 } from "../locale";
 
@@ -61,49 +60,25 @@ describe("alternatesOf", () => {
   });
 });
 
-const sharedPrefixes = [
-  "nav_",
-  "footer_",
-  "link_",
-  "action_",
-  "cta_",
-  "faq_",
-  "not_found_",
-  "status_",
-  "github_",
-];
-const pagePrefixes: Record<string, string> = {
-  "/": "landing_",
-  "/help": "help_",
-  "/getting-started": "getting_started_",
-  "/enterprise": "enterprise_",
-  "/demo": "demo_",
-  "/demo/watch": "watch_",
-  "/pricing": "pricing_",
-  "/product": "product_",
-  "/use-cases": "use_cases_",
-};
+const messageKeys = (locale: string): string[] =>
+  Object.keys(
+    JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), "messages", `${locale}.json`),
+        "utf8",
+      ),
+    ) as object,
+  );
 
 describe("pt-BR messages", () => {
-  const english = Object.keys(en).filter((key) => key !== "$schema");
-  const portuguese = new Set(Object.keys(ptBR));
+  const english = messageKeys("en");
+  const portuguese = messageKeys("pt-BR");
 
-  it("has no key that English does not have", () => {
-    expect(
-      [...portuguese].filter((key) => key !== "$schema" && !(key in en)),
-    ).toEqual([]);
+  it("translates every English message, so no page falls back to English", () => {
+    expect(english.filter((key) => !portuguese.includes(key))).toEqual([]);
   });
 
-  it("translates the header, the footer and every page it has", () => {
-    const pages = translatedPaths["pt-BR"].filter(
-      (path) => path in pagePrefixes,
-    );
-    const required = english.filter(
-      (key) =>
-        sharedPrefixes.some((prefix) => key.startsWith(prefix)) ||
-        pages.some((path) => key.startsWith(pagePrefixes[path])) ||
-        pages.some((path) => key.startsWith(`route_${pagePrefixes[path]}`)),
-    );
-    expect(required.filter((key) => !portuguese.has(key))).toEqual([]);
+  it("has no message that English does not have", () => {
+    expect(portuguese.filter((key) => !english.includes(key))).toEqual([]);
   });
 });

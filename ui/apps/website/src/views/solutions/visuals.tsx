@@ -3,6 +3,8 @@ import { cn } from "@shellhub/design-system/cn";
 import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
 import { C } from "@shellhub/design-system/constants";
 import { withAlpha } from "@/lib/color";
+import { useLocale } from "@/components/Locale";
+import { m } from "@/paraglide/messages";
 
 interface Node {
   label: string;
@@ -153,6 +155,7 @@ function ArtFrame({ children }: { children: ReactNode }) {
 }
 
 function Namespaces() {
+  const locale = useLocale();
   const spaces = [
     { name: "acme", devices: 4 },
     { name: "globex", devices: 3 },
@@ -179,7 +182,7 @@ function Namespaces() {
         ))}
       </div>
       <p className="mt-3 text-center text-[10.5px] text-text-muted">
-        members, policies and keys stay inside each one
+        {m.visual_namespaces_note({}, { locale })}
       </p>
     </ArtFrame>
   );
@@ -210,13 +213,22 @@ function KeyRow({
 }
 
 function Keys() {
+  const locale = useLocale();
+  const approved = m.visual_key_approved({}, { locale });
   return (
     <ArtFrame>
-      <p className="mb-2 text-[10.5px] text-text-muted">SSH identities</p>
-      <KeyRow name="laptop-2026" owner="ana" state="approved" tone="ok" />
-      <KeyRow name="workstation-lab" owner="ana" state="approved" tone="ok" />
-      <KeyRow name="deploy" owner="api key" state="approved" tone="ok" />
-      <KeyRow name="SHA256:9f2c…" owner="unknown" state="waiting" tone="warn" />
+      <p className="mb-2 text-[10.5px] text-text-muted">
+        {m.visual_keys_title({}, { locale })}
+      </p>
+      <KeyRow name="laptop-2026" owner="ana" state={approved} tone="ok" />
+      <KeyRow name="workstation-lab" owner="ana" state={approved} tone="ok" />
+      <KeyRow name="deploy" owner="api key" state={approved} tone="ok" />
+      <KeyRow
+        name="SHA256:9f2c…"
+        owner={m.visual_key_unknown({}, { locale })}
+        state={m.visual_key_waiting({}, { locale })}
+        tone="warn"
+      />
     </ArtFrame>
   );
 }

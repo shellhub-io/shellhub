@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { baseLocale, locales, type Locale } from "@/paraglide/runtime";
 
 export { baseLocale, locales, type Locale };
@@ -47,14 +48,15 @@ export const translatedPaths: Record<
 };
 
 /**
- * Whether path has a page in locale. Every path has one in English.
+ * hasPage reports whether path has a page in locale. Every path has one in English.
  */
 export function hasPage(path: string, locale: Locale): boolean {
   return locale === baseLocale || translatedPaths[locale].includes(path);
 }
 
 /**
- * The language a site path is in, read from its prefix. A path with no prefix is English.
+ * localeOfPath returns the language a site path is in, read from its prefix. A path with no prefix
+ * is English.
  */
 export function localeOfPath(pathname: string): Locale {
   return (
@@ -69,7 +71,8 @@ export function localeOfPath(pathname: string): Locale {
 }
 
 /**
- * A site path with its language prefix taken off: /pt-br/help is /help, and /pt-br is /.
+ * withoutLocale returns a site path with its language prefix taken off: /pt-br/help is /help, and
+ * /pt-br is /.
  */
 export function withoutLocale(pathname: string): string {
   const { prefix } = localeFacts[localeOfPath(pathname)];
@@ -110,7 +113,54 @@ export function alternatesOf(
 }
 
 /**
- * The localStorage key that holds the language a visitor picked in the language switch. The
- * script in the page head reads it before the browser's own languages.
+ * localeStorageKey is the localStorage key that holds the language a visitor picked in the
+ * language switch or the suggestion bar.
  */
 export const localeStorageKey = "shellhub-locale";
+
+/**
+ * storedLocale returns the language the visitor picked, or null when they picked none, the stored
+ * value is not a language of the site, or the browser refuses local storage.
+ */
+export function storedLocale(): Locale | null {
+  try {
+    const stored = localStorage.getItem(localeStorageKey);
+    return locales.find((locale) => locale === stored) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * rememberLocale stores the language the visitor picked. Where the browser refuses local storage
+ * the choice lasts only for the page.
+ */
+export function rememberLocale(locale: Locale): void {
+  try {
+    localStorage.setItem(localeStorageKey, locale);
+  } catch {
+    return;
+  }
+}
+
+/**
+ * localeLinkProps returns the props of a link to alternate, the same page in another language:
+ * the href with search, the page's query string as rendered, hreflang, and a click handler that
+ * remembers the language and points the link at the page's query and fragment as they are at the
+ * click. The data-language-switch mark tells the click tracker the link changes language rather
+ * than going to the page its path names.
+ */
+export function localeLinkProps(
+  alternate: { locale: Locale; lang: string; href: string },
+  search: string,
+) {
+  return {
+    href: `${alternate.href}${search}`,
+    hrefLang: alternate.lang,
+    "data-language-switch": "",
+    onClick: (e: MouseEvent<HTMLAnchorElement>) => {
+      rememberLocale(alternate.locale);
+      e.currentTarget.href = `${alternate.href}${location.search}${location.hash}`;
+    },
+  };
+}
