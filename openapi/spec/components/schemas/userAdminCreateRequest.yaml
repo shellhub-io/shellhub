@@ -18,7 +18,7 @@ properties:
     description: User's admin status.
     type: boolean
   max_namespaces:
-    $ref: maxNamespaces.yaml
+    $ref: maxNamespacesRequest.yaml
 required:
   - name
   - email

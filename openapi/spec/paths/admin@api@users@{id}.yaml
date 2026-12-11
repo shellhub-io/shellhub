@@ -94,9 +94,7 @@ get:
               id:
                 $ref: ../components/schemas/userID.yaml
               status:
-                description: User's account status
-                type: string
-                enum: [confirmed, not-confirmed]
+                $ref: ../components/schemas/userStatus.yaml
               admin:
                 description: Whether the user has admin privileges
                 type: boolean
