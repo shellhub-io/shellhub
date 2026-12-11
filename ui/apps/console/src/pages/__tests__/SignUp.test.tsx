@@ -490,7 +490,7 @@ describe("SignUp", () => {
       await user.click(screen.getByRole("button", { name: "Reject all" }));
 
       expect(tagManagerScripts()).toHaveLength(0);
-      expect(localStorage.getItem("cookie-consent")).toBe("denied");
+      expect(localStorage.getItem("cookie-consent")).toBe("none");
     });
   });
 

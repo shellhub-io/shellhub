@@ -4,25 +4,27 @@ import {
   cookieChoice,
   loadTagManager,
   measuresSignUps,
+  purposes,
   saveCookieChoice,
-  type CookieChoice,
+  type ConsentPurpose,
 } from "@/utils/tagManager";
 
 const PRIVACY_POLICY_URL = "https://www.shellhub.io/legal/privacy-policy";
 
 /**
  * CookieConsentBanner runs Tag Manager on a sign-up page of a console that measures sign-ups. It
- * loads the container once the visitor accepted cookies, and asks a visitor who has not chosen
- * with the website's banner, reserving its height at the bottom of the page so it covers nothing.
+ * loads the container once the visitor accepted a purpose, and asks a visitor who has not chosen,
+ * accepting both purposes or none, reserving its height at the bottom of the page so it covers
+ * nothing. A visitor who chose purpose by purpose does so on the website, which passes the choice.
  * On a console that does not measure sign-ups it renders nothing and loads nothing.
  */
 export default function CookieConsentBanner() {
-  const [choice, setChoice] = useState<CookieChoice | null>(cookieChoice);
+  const [choice, setChoice] = useState<ConsentPurpose[] | null>(cookieChoice);
   const banner = useRef<HTMLDivElement>(null);
   const asking = measuresSignUps() && choice === null;
 
   useEffect(() => {
-    if (choice === "granted") loadTagManager();
+    loadTagManager();
   }, [choice]);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export default function CookieConsentBanner() {
 
   if (!asking) return null;
 
-  const choose = (answer: CookieChoice) => {
+  const choose = (answer: ConsentPurpose[]) => {
     saveCookieChoice(answer);
     setChoice(answer);
   };
@@ -68,14 +70,14 @@ export default function CookieConsentBanner() {
         <Button
           variant="secondary"
           className="flex-1"
-          onClick={() => choose("denied")}
+          onClick={() => choose([])}
         >
           Reject all
         </Button>
         <Button
           variant="secondary"
           className="flex-1"
-          onClick={() => choose("granted")}
+          onClick={() => choose([...purposes])}
         >
           Accept all
         </Button>
