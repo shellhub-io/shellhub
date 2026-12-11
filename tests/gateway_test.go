@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	tcexec "github.com/testcontainers/testcontainers-go/exec"
+	"golang.org/x/crypto/ssh"
 	"golang.org/x/net/websocket"
 )
 
@@ -352,7 +353,12 @@ func TestGateway(t *testing.T) {
 	})
 
 	t.Run("a plain GET to the reverse dial pickup of a waiting dial is answered with a single 400", func(t *testing.T) {
-		device := authDevice(t, compose, newDeviceAuthRequest(t, "plain-pickup", "02:00:00:00:27:02"))
+		request := newDeviceAuthRequest(t, "plain-pickup", "02:00:00:00:27:02")
+		request.Info.Version = "latest"
+
+		device := authDevice(t, compose, request)
+		compose.UpdateDeviceStatus(t, device.UID, environment.DeviceActionAccept)
+		signer := registerDeviceKey(t, t.Context(), compose)
 
 		config, err := websocket.NewConfig(strings.Replace(compose.BaseURL(), "http", "ws", 1)+"/ssh/connection", compose.BaseURL())
 		require.NoError(t, err)
@@ -365,16 +371,21 @@ func TestGateway(t *testing.T) {
 
 		tunnel.PayloadType = websocket.BinaryFrame
 
-		compose.AwaitDeviceOnline(t, device.UID)
+		online := compose.AwaitDeviceOnline(t, device.UID)
 
-		closed := make(chan struct{})
+		login := make(chan error, 1)
 
 		go func() {
-			defer close(closed)
+			client, err := dialClientOnce(context.WithoutCancel(t.Context()), compose.SSHAddress(), &ssh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+				User:            deviceSSHID(&online),
+				Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
+				HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+			})
+			if err == nil {
+				_ = client.Close()
+			}
 
-			_, _ = compose.R(context.WithoutCancel(t.Context())).
-				SetBody(map[string]string{"device": device.UID}).
-				Post("/api/sessions/" + uuid.Generate() + "/close")
+			login <- err
 		}()
 
 		pickup := awaitRevdialConnReady(t, tunnel)
@@ -391,7 +402,8 @@ func TestGateway(t *testing.T) {
 		require.NoError(t, err)
 
 		select {
-		case <-closed:
+		case err := <-login:
+			require.Error(t, err, "a login whose dial failed must not succeed")
 		case <-time.After(30 * time.Second):
 			t.Fatal("the dial the pickup left waiting never ended")
 		}
