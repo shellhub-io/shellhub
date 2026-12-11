@@ -16,10 +16,16 @@ properties:
     minLength: 5
     maxLength: 32
     example: example
+  status:
+    description: >-
+      User's account status. When confirmed is also set, confirmed decides
+      the status and this field is ignored.
+    allOf:
+      - $ref: userStatus.yaml
   confirmed:
     $ref: userConfirmedEmail.yaml
   admin:
     description: User's admin status.
     type: boolean
   max_namespaces:
-    $ref: maxNamespaces.yaml
+    $ref: maxNamespacesRequest.yaml

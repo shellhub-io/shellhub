@@ -1,0 +1,4 @@
+allOf:
+  - $ref: maxNamespaces.yaml
+minimum: -1
+maximum: 10000
