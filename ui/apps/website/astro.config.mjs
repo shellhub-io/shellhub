@@ -6,6 +6,7 @@ import babel from "@rolldown/plugin-babel";
 import Icons from "unplugin-icons/vite";
 import { agents } from "./src/lib/agents.ts";
 import { SITE } from "./src/lib/site.ts";
+import { textEdits } from "./src/lib/textEdits.ts";
 
 export default defineConfig({
   site: SITE,
@@ -20,6 +21,7 @@ export default defineConfig({
       i18n: { defaultLocale: "en", locales: { en: "en", "pt-br": "pt-BR" } },
     }),
     agents(),
+    textEdits(),
   ],
   vite: {
     plugins: [

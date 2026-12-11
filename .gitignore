@@ -11,6 +11,7 @@ docker-compose.override.yml
 **/.vite
 **/.astro
 **/src/paraglide
+**/.text-edits.*
 **/project.inlang/*
 !**/project.inlang/settings.json
 **/*.map
