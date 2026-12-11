@@ -37,14 +37,19 @@ describe("routes", () => {
   it.each(translatedPaths["pt-BR"].filter((p) => !p.startsWith("/legal")))(
     "renders %s in Portuguese",
     (path) => {
+      const { unmount } = render(<App path={path} locale="en" />);
+      const english = screen.getByRole("heading", { level: 1 }).textContent;
+      unmount();
+
       render(<App path={path} locale="pt-BR" />);
 
-      expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
-      expect(document.body.textContent).toContain("Entrar");
+      expect(screen.getByRole("heading", { level: 1 }).textContent).not.toBe(
+        english,
+      );
     },
   );
 
-  it("shows /help in Portuguese at /pt-br/help", () => {
+  it("shows the help page in Portuguese", () => {
     render(<App path="/help" locale="pt-BR" />);
 
     expect(

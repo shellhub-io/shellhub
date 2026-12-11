@@ -7,12 +7,12 @@ import { TextLink } from "@/components/TextLink";
 import { demoOrigin, watchDemo } from "@/links";
 import { useLocationSearch } from "@/lib/hydration";
 import type { Intent } from "@/lib/salesLead";
+import { useLocale } from "@/components/Locale";
+import { localeHref, type Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages";
 import { DemoForm } from "./DemoForm";
 import { ExitOffer } from "./ExitOffer";
 import { chapters, partsIn, totalMinutes } from "./watch/chapters";
-import { useLocale } from "@/components/Locale";
-import type { Locale } from "@/lib/locale";
-import { m } from "@/paraglide/messages";
 
 const COPY: Record<
   Intent,
@@ -34,7 +34,7 @@ function RecordedDemo() {
   const summaryId = useId();
   return (
     <a
-      href={watchDemo("demo")}
+      href={localeHref(watchDemo("demo"), locale)}
       aria-labelledby={titleId}
       aria-describedby={summaryId}
       className="group mt-10 block max-w-md overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"

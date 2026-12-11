@@ -1,10 +1,12 @@
 import { cn } from "@shellhub/design-system/cn";
-import { SiteHeader } from "@/components/SiteHeader";
-import { docsUrl, websiteUrl } from "@/links";
 import { Footer } from "@shellhub/design-system/components";
+import { SiteHeader } from "@/components/SiteHeader";
+import { LanguageSuggestion } from "@/components/LanguageSuggestion";
+import { docsUrl, websiteUrl } from "@/links";
 import { footerColumns, footerTagline } from "@/components/navData";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useLocale } from "@/components/Locale";
+import { localeFacts } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 
 /**
@@ -31,6 +33,7 @@ export function SiteLayout({
       )}
     >
       <SiteHeader />
+      <LanguageSuggestion />
       <main className={mainClassName}>{children}</main>
       <Footer
         websiteUrl={websiteUrl}
@@ -39,6 +42,7 @@ export function SiteLayout({
         tagline={footerTagline(locale)}
         status={<StatusBadge />}
         rightsReserved={m.footer_rights({}, { locale })}
+        homeHref={`${websiteUrl}${localeFacts[locale].prefix}`}
       />
     </div>
   );

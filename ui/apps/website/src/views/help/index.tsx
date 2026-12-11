@@ -24,7 +24,7 @@ import {
   statusPage,
   talkToSales,
 } from "@/links";
-import type { Locale } from "@/lib/locale";
+import { localeHref, type Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 
 const CONTACT_EMAIL = "contact@shellhub.io";
@@ -143,7 +143,7 @@ export default function Help() {
               <ChannelCard key={c.title} channel={c} />
             ))}
             <a
-              href={sales.to}
+              href={localeHref(sales.to, locale)}
               className="group flex flex-col gap-6 rounded-2xl border border-primary/30 bg-primary/[0.06] p-8 transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:col-span-full sm:flex-row sm:items-center sm:p-10"
             >
               <div className="flex-1">

@@ -3,12 +3,12 @@ import "../index.css";
 import { normalizePath } from "@shellhub/agents/paths";
 import { SITE } from "../lib/site";
 import CookieConsent from "../components/CookieConsent.astro";
+import { m } from "../paraglide/messages";
 import {
   alternatesOf,
   baseLocale,
   localeFacts,
   localeOfPath,
-  localeStorageKey,
   withoutLocale,
 } from "../lib/locale";
 
@@ -24,16 +24,6 @@ const locale = localeOfPath(pathname);
 const lang = localeFacts[locale].lang;
 const alternates = alternatesOf(withoutLocale(pathname));
 const english = alternates.find((a) => a.locale === baseLocale);
-const twins =
-  locale === baseLocale && alternates.length > 1
-    ? JSON.stringify(
-        Object.fromEntries(
-          alternates
-            .filter((a) => a.locale !== baseLocale)
-            .map((a) => [a.locale, a.href]),
-        ),
-      )
-    : undefined;
 
 const canonical = new URL(pathname, SITE).href;
 const ogImage = new URL("/og.png", SITE).href;
@@ -47,37 +37,9 @@ const published =
 ---
 
 <!doctype html>
-<html
-  lang={lang}
-  translate="no"
-  data-twins={twins}
-  data-locale-key={twins && localeStorageKey}
->
+<html lang={lang} translate="no">
   <head>
     <meta charset="UTF-8" />
-    {
-      twins && (
-        <script is:inline>
-          (function () {
-            try {
-              var root = document.documentElement;
-              var twins = JSON.parse(root.dataset.twins);
-              var want = localStorage.getItem(root.dataset.localeKey);
-              if (!want) {
-                if (document.referrer && new URL(document.referrer).origin === location.origin) return;
-                var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
-                for (var i = 0; i < langs.length && !want; i++) {
-                  var tag = String(langs[i]).toLowerCase();
-                  if (tag === "en" || tag.indexOf("en-") === 0) want = "en";
-                  else if (tag === "pt" || tag.indexOf("pt-") === 0) want = "pt-BR";
-                }
-              }
-              if (want && twins[want]) location.replace(twins[want] + location.search + location.hash);
-            } catch (error) {}
-          })();
-        </script>
-      )
-    }
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="32x32" />
@@ -107,7 +69,7 @@ const published =
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="ShellHub: one gateway between your team and every device in the field" />
+    <meta property="og:image:alt" content={m.og_image_alt({}, { locale })} />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
