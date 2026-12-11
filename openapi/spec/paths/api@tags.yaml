@@ -1,7 +1,9 @@
 get:
   operationId: getTags
   summary: List tags
-  description: List all tags.
+  description: |
+    List all tags. The `filter` parameter accepts the `name` field with the `contains`, `eq` and
+    `ne` operators; any other field or operator is rejected with 400.
   tags:
     - community
     - tags
@@ -12,6 +14,18 @@ get:
     - $ref: ../components/parameters/query/filterQuery.yaml
     - $ref: ../components/parameters/query/pageQuery.yaml
     - $ref: ../components/parameters/query/perPageQuery.yaml
+    - name: sort_by
+      description: The property to sort by; any other value is rejected with 400.
+      schema:
+        type: string
+        enum:
+          - name
+          - created_at
+          - updated_at
+        default: created_at
+      required: false
+      in: query
+    - $ref: ../components/parameters/query/orderByQuery.yaml
   responses:
     '200':
       description: Success to get tag list.

@@ -122,6 +122,18 @@ func TestGetLegacyTagsTenantScope(t *testing.T) {
 	}
 }
 
+func listsTagsFilteredBy(name, operator string, value any) any {
+	return gomock.MatchedBy(func(req *requests.ListTags) bool {
+		if len(req.Filters.Data) != 1 {
+			return false
+		}
+
+		property, ok := req.Filters.Data[0].Params.(*query.FilterProperty)
+
+		return ok && property.Name == name && property.Operator == operator && property.Value == value
+	})
+}
+
 func TestGetTags(t *testing.T) {
 	svcMock := mocks.NewMockService(t)
 
@@ -140,7 +152,7 @@ func TestGetTags(t *testing.T) {
 			expectedStatus: http.StatusBadRequest,
 		},
 		{
-			description: "fails when filter contains a name+contains property filter",
+			description: "succeeds and passes a name+contains property filter to the service",
 			query: "filter=" + encodeFilter(t, []query.Filter{
 				{
 					Type: query.FilterTypeProperty,
@@ -148,6 +160,129 @@ func TestGetTags(t *testing.T) {
 						Name:     "name",
 						Operator: "contains",
 						Value:    "foo",
+					},
+				},
+			}),
+			requiredMocks: func() {
+				svcMock.
+					On("ListTags", gomock.Anything, listsTagsFilteredBy("name", "contains", "foo")).
+					Return([]models.Tag{{Name: "foo"}}, int64(1), nil).
+					Once()
+			},
+			expectedStatus: http.StatusOK,
+			expectedCount:  1,
+		},
+		{
+			description: "succeeds and passes a name+eq property filter to the service",
+			query: "filter=" + encodeFilter(t, []query.Filter{
+				{
+					Type: query.FilterTypeProperty,
+					Params: &query.FilterProperty{
+						Name:     "name",
+						Operator: "eq",
+						Value:    "foo",
+					},
+				},
+			}),
+			requiredMocks: func() {
+				svcMock.
+					On("ListTags", gomock.Anything, listsTagsFilteredBy("name", "eq", "foo")).
+					Return([]models.Tag{{Name: "foo"}}, int64(1), nil).
+					Once()
+			},
+			expectedStatus: http.StatusOK,
+			expectedCount:  1,
+		},
+		{
+			description: "succeeds and passes a name+ne property filter to the service",
+			query: "filter=" + encodeFilter(t, []query.Filter{
+				{
+					Type: query.FilterTypeProperty,
+					Params: &query.FilterProperty{
+						Name:     "name",
+						Operator: "ne",
+						Value:    "foo",
+					},
+				},
+			}),
+			requiredMocks: func() {
+				svcMock.
+					On("ListTags", gomock.Anything, listsTagsFilteredBy("name", "ne", "foo")).
+					Return([]models.Tag{{Name: "foo"}}, int64(1), nil).
+					Once()
+			},
+			expectedStatus: http.StatusOK,
+			expectedCount:  1,
+		},
+		{
+			description: "fails when filter contains a name+gt property filter",
+			query: "filter=" + encodeFilter(t, []query.Filter{
+				{
+					Type: query.FilterTypeProperty,
+					Params: &query.FilterProperty{
+						Name:     "name",
+						Operator: "gt",
+						Value:    "foo",
+					},
+				},
+			}),
+			requiredMocks:  func() {},
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			description: "fails when a name+contains property filter compares against a number",
+			query: "filter=" + encodeFilter(t, []query.Filter{
+				{
+					Type: query.FilterTypeProperty,
+					Params: &query.FilterProperty{
+						Name:     "name",
+						Operator: "contains",
+						Value:    1.0,
+					},
+				},
+			}),
+			requiredMocks:  func() {},
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			description: "fails when a name+contains property filter compares against a bool",
+			query: "filter=" + encodeFilter(t, []query.Filter{
+				{
+					Type: query.FilterTypeProperty,
+					Params: &query.FilterProperty{
+						Name:     "name",
+						Operator: "contains",
+						Value:    true,
+					},
+				},
+			}),
+			requiredMocks:  func() {},
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			description: "fails when a name+contains property filter compares against null",
+			query: "filter=" + encodeFilter(t, []query.Filter{
+				{
+					Type: query.FilterTypeProperty,
+					Params: &query.FilterProperty{
+						Name:     "name",
+						Operator: "contains",
+						Value:    nil,
+					},
+				},
+			}),
+			requiredMocks:  func() {},
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			description: "fails when a name+contains property filter compares against an array",
+			query: "filter=" + encodeFilter(t, []query.Filter{
+				{
+					Type: query.FilterTypeProperty,
+					Params: &query.FilterProperty{
+						Name:     "name",
+						Operator: "contains",
+						Value:    []any{"foo"},
 					},
 				},
 			}),

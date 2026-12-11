@@ -596,6 +596,40 @@ func TestValidateFiltersRejectsANonTimestampOnATimestampField(t *testing.T) {
 	}
 }
 
+func TestValidateFiltersRejectsANonStringContainsOnAStringField(t *testing.T) {
+	allowed := NewFieldConstraints(map[string][]string{
+		"name":      {"contains", "eq"},
+		"tags.name": {"contains"},
+	}).WithStrings("name")
+
+	property := func(name, operator string, value any) *Filters {
+		return &Filters{Data: []Filter{{
+			Type:   FilterTypeProperty,
+			Params: &FilterProperty{Name: name, Operator: operator, Value: value},
+		}}}
+	}
+
+	cases := []struct {
+		name    string
+		filters *Filters
+		wantErr error
+	}{
+		{"string", property("name", "contains", "web"), nil},
+		{"empty string", property("name", "contains", ""), nil},
+		{"number", property("name", "contains", 1.0), ErrFilterPropertyInvalid},
+		{"bool", property("name", "contains", true), ErrFilterPropertyInvalid},
+		{"null", property("name", "contains", nil), ErrFilterPropertyInvalid},
+		{"array", property("name", "contains", []any{"web"}), ErrFilterPropertyInvalid},
+		{"field declaring no strings takes an array", property("tags.name", "contains", []any{"prod"}), nil},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.wantErr, ValidateFilters(tc.filters, allowed))
+		})
+	}
+}
+
 func groupedFilter(items int) []Filter {
 	inner := make(FilterGroup, items-1)
 	for i := range inner {

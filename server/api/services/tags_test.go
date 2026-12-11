@@ -1275,9 +1275,17 @@ func TestService_DeleteTag(t *testing.T) {
 }
 
 func TestListTags(t *testing.T) {
-	t.Run("TagFilterFields rejects any field and operator", func(t *testing.T) {
-		assert.False(t, TagFilterFields.Allows("name", "eq"))
-		assert.False(t, TagFilterFields.Allows("name", "contains"))
+	t.Run("TagFilterFields allows name with contains, eq and ne", func(t *testing.T) {
+		assert.True(t, TagFilterFields.Allows("name", "contains"))
+		assert.True(t, TagFilterFields.Allows("name", "eq"))
+		assert.True(t, TagFilterFields.Allows("name", "ne"))
+	})
+
+	t.Run("TagFilterFields rejects other operators on name", func(t *testing.T) {
+		assert.False(t, TagFilterFields.Allows("name", "gt"))
+	})
+
+	t.Run("TagFilterFields rejects unknown field", func(t *testing.T) {
 		assert.False(t, TagFilterFields.Allows("unknown", "eq"))
 	})
 
