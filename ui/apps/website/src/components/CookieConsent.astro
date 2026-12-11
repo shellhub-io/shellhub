@@ -1,125 +1,124 @@
 ---
-import { Button } from "@shellhub/design-system/primitives";
-import { consentStorageKey, cookieSettingsHash } from "../links";
+import type { Translation } from "vanilla-cookieconsent";
+import { m } from "../paraglide/messages";
+import { localeFacts, type Locale } from "../lib/locale";
+import type { BannerOptions } from "../lib/cookieBanner";
 
-interface Props {
-  gtmId?: string;
-  chatwoot?: { url: string; token: string };
-  lang?: string;
-}
+type Props = Omit<BannerOptions, "translation">;
 
-const COPY = {
-  en: {
-    label: "Cookie consent",
-    text: "We use cookies for analytics, to measure our ads and for the support chat. They load only if you accept.",
-    policy: "Privacy policy",
-    href: "/legal/privacy-policy",
-    accept: "Accept all",
-    reject: "Reject all",
+const { locale, gtmId, chatwoot, record } = Astro.props;
+const t = (message: (inputs: object, options: { locale: Locale }) => string) =>
+  message({}, { locale });
+
+const policyHref = `${localeFacts[locale].prefix}/legal/privacy-policy`;
+const policyLink = `<a href="${policyHref}">${t(m.cookie_policy)}</a>`;
+
+const translation: Translation = {
+  consentModal: {
+    label: t(m.cookie_banner_label),
+    title: t(m.cookie_banner_title),
+    description: t(m.cookie_banner_text),
+    acceptAllBtn: t(m.cookie_accept_all),
+    acceptNecessaryBtn: t(m.cookie_reject_all),
+    showPreferencesBtn: t(m.cookie_choose),
+    footer: policyLink,
   },
-  pt: {
-    label: "Consentimento de cookies",
-    text: "Usamos cookies para analytics, para medir nossos anúncios e para o chat de suporte. Eles só carregam se você aceitar.",
-    policy: "Política de privacidade",
-    href: "/pt-br/legal/privacy-policy",
-    accept: "Aceitar todos",
-    reject: "Recusar todos",
+  preferencesModal: {
+    title: t(m.cookie_preferences_title),
+    acceptAllBtn: t(m.cookie_accept_all),
+    acceptNecessaryBtn: t(m.cookie_reject_all),
+    savePreferencesBtn: t(m.cookie_save),
+    closeIconLabel: t(m.cookie_close),
+    sections: [
+      { description: t(m.cookie_preferences_intro) },
+      {
+        title: t(m.cookie_essential_title),
+        description: t(m.cookie_essential_text),
+        linkedCategory: "necessary",
+      },
+      {
+        title: t(m.cookie_analytics_title),
+        description: t(m.cookie_analytics_text),
+        linkedCategory: "analytics",
+      },
+      {
+        title: t(m.cookie_marketing_title),
+        description: t(m.cookie_marketing_text),
+        linkedCategory: "marketing",
+      },
+      {
+        title: t(m.cookie_chat_title),
+        description: t(m.cookie_chat_text),
+        linkedCategory: "chat",
+      },
+      { description: `${t(m.cookie_more)} ${policyLink}.` },
+    ],
   },
 };
 
-const { gtmId = "", chatwoot = null, lang = "en" } = Astro.props;
-const copy = lang.startsWith("pt") ? COPY.pt : COPY.en;
+const config = JSON.stringify({
+  locale,
+  translation,
+  gtmId,
+  chatwoot,
+  record,
+} satisfies BannerOptions);
 ---
 
-<div
-  id="cookie-consent"
-  role="dialog"
-  aria-label={copy.label}
-  hidden
-  class="fixed inset-x-4 bottom-4 z-banner rounded-xl border border-border bg-surface p-5 text-sm shadow-showcase sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[380px]"
->
-  <p class="leading-relaxed text-text-secondary">
-    {copy.text} <a href={copy.href} class="text-primary hover:underline">{copy.policy}</a>
-  </p>
-  <div class="mt-4 flex gap-3">
-    <Button variant="secondary" className="flex-1" data-consent="denied">{copy.reject}</Button>
-    <Button variant="secondary" className="flex-1" data-consent="granted">{copy.accept}</Button>
-  </div>
-</div>
+<div id="cookie-banner-config" data-config={config} hidden></div>
 
-<script is:inline define:vars={{ gtmId, chatwoot, cookieSettingsHash, consentStorageKey }}>
-  (function () {
-    var KEY = consentStorageKey;
-    var banner = document.getElementById("cookie-consent");
-    var loaded = false;
+<script>
+  import "vanilla-cookieconsent/dist/cookieconsent.css";
+  import { startCookieBanner } from "../lib/cookieBanner";
 
-    function read() {
-      try {
-        return localStorage.getItem(KEY);
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function save(choice) {
-      try {
-        localStorage.setItem(KEY, choice);
-      } catch (e) {}
-    }
-
-    function reserveSpace() {
-      document.body.style.paddingBottom = banner.hidden
-        ? ""
-        : banner.offsetHeight + 24 + "px";
-    }
-
-    function show(open) {
-      banner.hidden = !open;
-      reserveSpace();
-    }
-
-    function loadScript(src, onload) {
-      var script = document.createElement("script");
-      script.async = true;
-      script.src = src;
-      if (onload) script.onload = onload;
-      document.head.appendChild(script);
-    }
-
-    function loadConsented() {
-      if (loaded) return;
-      loaded = true;
-      if (gtmId) {
-        window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
-        loadScript("https://www.googletagmanager.com/gtm.js?id=" + gtmId);
-      }
-      if (chatwoot) {
-        loadScript(chatwoot.url + "/packs/js/sdk.js", function () {
-          window.chatwootSDK.run({ websiteToken: chatwoot.token, baseUrl: chatwoot.url });
-        });
-      }
-    }
-
-    banner.addEventListener("click", function (e) {
-      var choice = e.target.closest("[data-consent]");
-      if (!choice) return;
-      save(choice.dataset.consent);
-      show(false);
-      if (choice.dataset.consent === "granted") loadConsented();
-      else if (loaded) location.replace(location.pathname + location.search);
-    });
-
-    document.addEventListener("click", function (e) {
-      var link = e.target.closest('a[href$="' + cookieSettingsHash + '"]');
-      if (!link) return;
-      e.preventDefault();
-      show(true);
-    });
-
-    var choice = read();
-    if (choice === "granted") loadConsented();
-    if (choice === null || location.hash === cookieSettingsHash) show(true);
-    window.addEventListener("resize", reserveSpace);
-  })();
+  const config = document.getElementById("cookie-banner-config")?.dataset.config;
+  if (config) void startCookieBanner(JSON.parse(config));
 </script>
+
+<style is:global>
+  #cc-main {
+    --cc-font-family: inherit;
+    --cc-modal-border-radius: 0.75rem;
+    --cc-btn-border-radius: 0.5rem;
+    --cc-z-index: theme("zIndex.banner");
+    --cc-bg: rgb(var(--c-surface));
+    --cc-primary-color: rgb(var(--c-text-primary));
+    --cc-secondary-color: rgb(var(--c-text-secondary));
+    --cc-link-color: rgb(var(--color-primary-rgb));
+    --cc-separator-border-color: rgb(var(--c-border));
+    --cc-overlay-bg: var(--dialog-backdrop-bg);
+    --cc-btn-primary-bg: rgb(var(--c-card));
+    --cc-btn-primary-color: rgb(var(--c-text-primary));
+    --cc-btn-primary-border-color: rgb(var(--c-border-light));
+    --cc-btn-primary-hover-bg: rgb(var(--c-border));
+    --cc-btn-primary-hover-color: rgb(var(--c-text-primary));
+    --cc-btn-primary-hover-border-color: rgb(var(--c-border-light));
+    --cc-btn-secondary-bg: rgb(var(--c-card));
+    --cc-btn-secondary-color: rgb(var(--c-text-primary));
+    --cc-btn-secondary-border-color: rgb(var(--c-border-light));
+    --cc-btn-secondary-hover-bg: rgb(var(--c-border));
+    --cc-btn-secondary-hover-color: rgb(var(--c-text-primary));
+    --cc-btn-secondary-hover-border-color: rgb(var(--c-border-light));
+    --cc-toggle-on-bg: rgb(var(--color-primary-rgb));
+    --cc-toggle-off-bg: rgb(var(--c-border-light));
+    --cc-toggle-on-knob-bg: rgb(var(--c-text-primary));
+    --cc-toggle-off-knob-bg: rgb(var(--c-text-primary));
+    --cc-toggle-enabled-icon-color: rgb(var(--c-surface));
+    --cc-toggle-disabled-icon-color: rgb(var(--c-surface));
+    --cc-toggle-readonly-bg: rgb(var(--c-border));
+    --cc-toggle-readonly-knob-bg: rgb(var(--c-text-muted));
+    --cc-toggle-readonly-knob-icon-color: rgb(var(--c-border));
+    --cc-section-category-border: rgb(var(--c-border));
+    --cc-cookie-category-block-bg: rgb(var(--c-card));
+    --cc-cookie-category-block-border: rgb(var(--c-border));
+    --cc-cookie-category-block-hover-bg: rgb(var(--c-border));
+    --cc-cookie-category-block-hover-border: rgb(var(--c-border-light));
+    --cc-cookie-category-expanded-block-bg: rgb(var(--c-card));
+    --cc-cookie-category-expanded-block-hover-bg: rgb(var(--c-border));
+    --cc-footer-bg: rgb(var(--c-card));
+    --cc-footer-color: rgb(var(--c-text-secondary));
+    --cc-footer-border-color: rgb(var(--c-border));
+    --cc-webkit-scrollbar-bg: rgb(var(--c-scrollbar));
+    --cc-webkit-scrollbar-hover-bg: rgb(var(--c-scrollbar-hover));
+  }
+</style>

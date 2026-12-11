@@ -58,8 +58,9 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: ui/apps/website
           command: >-
-            pages deploy ui/apps/website/dist
+            pages deploy dist
             --project-name=shellhub-website
             --branch=${{ github.head_ref || github.ref_name }}
 

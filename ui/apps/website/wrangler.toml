@@ -1,0 +1,8 @@
+name = "shellhub-website"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "CONSENTS"
+database_name = "shellhub-consents"
+database_id = "12b748d4-289b-4899-a659-1ef4c4a781e7"

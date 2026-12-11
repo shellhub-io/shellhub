@@ -127,13 +127,7 @@ export const talkToSales = (
 export const isExternal = (href: string): boolean => !href.startsWith("/");
 
 /**
- * The fragment that reopens the cookie banner: a link whose href ends with it opens the banner
- * instead of navigating, and a page loaded with it shows the banner.
+ * The fragment that opens the cookie preferences: a link whose href ends with it opens them
+ * instead of navigating, and a page loaded with it shows them.
  */
 export const cookieSettingsHash = "#cookie-settings";
-
-/**
- * The localStorage key that holds the visitor's cookie choice, "granted" or "denied"; with no
- * entry the visitor has not answered.
- */
-export const consentStorageKey = "cookie-consent";

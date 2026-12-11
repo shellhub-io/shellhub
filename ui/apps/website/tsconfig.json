@@ -10,6 +10,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": [".astro/types.d.ts", "src", "astro.config.mjs", "vitest.config.ts"],
+  "include": [".astro/types.d.ts", "src", "functions", "astro.config.mjs", "vitest.config.ts"],
   "exclude": ["dist"]
 }

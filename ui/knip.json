@@ -20,7 +20,7 @@
       "ignore": ["test/fixtures/**"]
     },
     "apps/website": {
-      "entry": ["src/layouts/Legal.astro"],
+      "entry": ["src/layouts/Legal.astro", "functions/**/*.ts"],
       "ignoreDependencies": ["@iconify/json", "@svgr/plugin-jsx"],
       "ignoreUnresolved": ["^~icons/"],
       "ignore": ["src/paraglide/**"]

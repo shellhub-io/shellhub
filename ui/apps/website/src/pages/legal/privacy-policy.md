@@ -42,13 +42,15 @@ off.
 
 - **Connection data.** Our websites are served by Cloudflare, which processes your IP address,
   browser and the pages you request in order to deliver them and protect them from abuse.
-- **Analytics and ad measurement, only with your consent.** If you accept the cookie banner, Google
-  Tag Manager loads Google Analytics, which records the pages you visit, how you arrived and a
-  pseudonymous identifier. It also loads the ad tags of Google Ads, LinkedIn and Reddit, which
-  record whether a visit from one of our ads led to a demo request or to a click to sign up for
-  ShellHub Cloud. When you send the demo form, these services receive a SHA-256 hash of your email
-  address, never the address itself, so that they can match the request to an account of theirs.
-  If you reject the banner or make no choice, none of this loads. The sign-up pages of ShellHub
+- **Analytics and ad measurement, only with your consent.** The cookie banner asks for each
+  purpose separately. With Analytics on, Google Tag Manager loads Google Analytics, which records
+  the pages you visit, how you arrived and a pseudonymous identifier. With Ad measurement on, it
+  loads the ad tags of Google Ads, LinkedIn and Reddit, which record whether a visit from one of
+  our ads led to a demo request or to a click to sign up for ShellHub Cloud, and when you send the
+  demo form these services receive a SHA-256 hash of your email address, never the address itself,
+  so that they can match the request to an account of theirs. Google Tag Manager tells each tag
+  which purposes you allowed, through Google Consent Mode. If you reject the banner or make no
+  choice, none of this loads. The sign-up pages of ShellHub
   Cloud at cloud.shellhub.io, and its sign-in page when signing in with an identity provider
   creates your account, load the same tags, under the choice you made on shellhub.io or, if
   you made none, after the same banner, and tell them when an account is created. Once loaded,
@@ -56,6 +58,11 @@ off.
   opening the console in a new visit loads none of them. You can change your choice at any
   time with the Cookie settings link at the bottom of every page of shellhub.io. Withdrawing consent does not
   affect what was collected before.
+- **Record of your cookie choice.** When you choose on the banner, and each time you change your
+  choice, we store a random identifier the banner gives your browser, the purposes you accepted,
+  the version of the banner, the language and path of the page, and the time. The record has no IP
+  address and nothing else that identifies you. We keep it to show that you gave the consent we
+  act on.
 - **Embedded videos.** The page with the demo videos embeds them from youtube-nocookie.com. Your
   browser connects to YouTube when that page opens, so YouTube receives your IP address.
 
@@ -67,7 +74,7 @@ off.
   publicly available information about your company.
 - **Chat.** The chat on our websites and in the console stores the messages you send and, when you
   are signed in to the console, your name, email and namespace, so that we can answer you. On
-  shellhub.io the chat loads only after you accept the cookie banner.
+  shellhub.io the chat loads only after you turn on Support chat on the cookie banner.
 - **Email.** When you write to us, we keep the messages to answer you and to follow up.
 
 ### 3.3 ShellHub Cloud account holders
@@ -128,6 +135,8 @@ at [docs.shellhub.io/selfhosted/telemetry](https://docs.shellhub.io/selfhosted/t
 | Answer demo requests, sales questions and support | Steps you asked for before a contract |
 | Research your company before a demo call | Legitimate interest: preparing a demo that fits your case |
 | Website analytics and ad measurement | Consent |
+| Support chat on shellhub.io | Consent |
+| Keep a record of your cookie choice | Regular exercise of rights: proving the consent we act on |
 | Product news by email | Consent |
 | Protect the Service from abuse and attacks | Legitimate interest: keeping the Service and its users secure |
 | Improve the product with aggregate usage statistics | Legitimate interest: deciding what to build and support |
@@ -186,6 +195,7 @@ protection, so transfers from the EU to us need no further safeguard.
 | Access records | At least 6 months, as the Marco Civil da Internet requires, then deleted |
 | Billing and tax records | 5 years, as Brazilian tax law requires |
 | Demo requests and sales conversations | As long as necessary to answer you and follow up on the conversation, or until you ask us to delete them |
+| Records of cookie choices | 5 years from the choice, as proof of consent, then deleted |
 | Usage statistics | 365 days per event, then only monthly totals without the instance ID |
 | Backups | 30 days, after which each backup is deleted |
 
@@ -193,12 +203,14 @@ protection, so transfers from the EU to us need no further safeguard.
 
 | Name | Set by | Purpose | When |
 |---|---|---|---|
-| `cookie-consent` (local storage) | shellhub.io, cloud.shellhub.io | Remembers your choice on the cookie banner | Always |
-| `_ga`, `_ga_*` | Google Analytics | Website analytics | Only after you accept |
-| `_gcl_au` | Google Ads | Ad measurement | Only after you accept |
-| `li_fat_id`, `lidc`, `bcookie` | LinkedIn | Ad measurement | Only after you accept |
-| `_rdt_uuid` | Reddit | Ad measurement | Only after you accept |
-| `cw_conversation`, `cw_user_*` | Chatwoot (our own) | Keeps your chat conversation | Only after you accept |
+| `shellhub-consent` (local storage) | shellhub.io | Remembers your choice on the cookie banner, for up to a year | Always |
+| `shellhub-locale` (local storage) | shellhub.io | Remembers the language you picked | When you switch language |
+| `cookie-consent` (local storage) | cloud.shellhub.io | Remembers your choice on the cookie banner | Always |
+| `_ga`, `_ga_*` | Google Analytics | Website analytics | Only with Analytics on |
+| `_gcl_au` | Google Ads | Ad measurement | Only with Ad measurement on |
+| `li_fat_id`, `lidc`, `bcookie` | LinkedIn | Ad measurement | Only with Ad measurement on |
+| `_rdt_uuid` | Reddit | Ad measurement | Only with Ad measurement on |
+| `cw_conversation`, `cw_user_*` | Chatwoot (our own) | Keeps your chat conversation | Only with Support chat on |
 | Console session (local storage) | cloud.shellhub.io | Keeps you signed in | When you sign in |
 
 The sign-up pages of ShellHub Cloud at cloud.shellhub.io, and its sign-in page when signing in

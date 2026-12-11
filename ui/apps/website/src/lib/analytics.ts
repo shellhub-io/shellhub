@@ -1,10 +1,10 @@
+import { demoOrigin, githubUrl, selfHostCommunity, signupUrl } from "@/links";
 import {
-  consentStorageKey,
-  demoOrigin,
-  githubUrl,
-  selfHostCommunity,
-  signupUrl,
-} from "@/links";
+  accepted,
+  acceptedCategories,
+  consentParam,
+  loadsTagManager,
+} from "@/lib/consent";
 import type { Intent, SalesLead } from "@/lib/salesLead";
 import { SITE } from "@/lib/site";
 import { withoutLocale } from "@/lib/locale";
@@ -37,15 +37,7 @@ type Tracked = {
 
 declare global {
   interface Window {
-    dataLayer?: Record<string, unknown>[];
-  }
-}
-
-function storedChoice(): string | null {
-  try {
-    return localStorage.getItem(consentStorageKey);
-  } catch {
-    return null;
+    dataLayer?: unknown[];
   }
 }
 
@@ -54,12 +46,14 @@ function isSignUpLink(href: string): boolean {
 }
 
 function consented(): boolean {
-  return storedChoice() === "granted";
+  return loadsTagManager(acceptedCategories() ?? []);
 }
 
 /**
- * track pushes an event onto the Tag Manager data layer when the visitor has accepted cookies,
- * and does nothing otherwise, so a visitor who rejected or has not answered sends nothing.
+ * track pushes an event onto the Tag Manager data layer when the visitor accepted analytics or
+ * marketing, the purposes Tag Manager loads for, and does nothing otherwise, so a visitor who
+ * rejected both or has not answered sends nothing. Each tag in the container decides from Consent
+ * Mode whether the event reaches it.
  */
 export function track({ event, params }: Tracked): void {
   if (!consented()) return;
@@ -75,9 +69,10 @@ async function hashEmail(email: string): Promise<string> {
 }
 
 /**
- * reportLead tracks generate_lead for a sent demo request when the visitor accepted cookies, and
- * does nothing otherwise. The event carries the hex SHA-256 of the email trimmed and lowercased,
- * never the address itself. When the browser cannot hash, it logs why and reports the lead
+ * reportLead tracks generate_lead for a sent demo request when track would send it, and does
+ * nothing otherwise. With marketing accepted the event also carries the hex SHA-256 of the email
+ * trimmed and lowercased, never the address itself, for the ad platforms to match; without it the
+ * email is not hashed at all. When the browser cannot hash, it logs why and reports the lead
  * without the hash. It never rejects.
  */
 export async function reportLead(
@@ -89,6 +84,10 @@ export async function reportLead(
     from: lead.page,
     fleet_size: lead.devices,
   };
+  if (!accepted("marketing")) {
+    track({ event: "generate_lead", params });
+    return;
+  }
   try {
     const email_sha256 = await hashEmail(lead.email);
     track({ event: "generate_lead", params: { ...params, email_sha256 } });
@@ -160,20 +159,20 @@ export function trackLinkClicks(): () => void {
 
 /**
  * passCookieChoiceToSignUp listens on the document for clicks on links to the Cloud sign-up and
- * adds the visitor's cookie choice to the navigation that click starts, as `consent`, so the
- * console applies it instead of asking again. It acts on a click and a middle click, never another
- * button, and puts the link's address back right after, so a copy of the link never carries the
- * choice. Before the visitor chose it leaves the link alone. It returns the function that stops
- * listening.
+ * adds the visitor's cookie choice to the navigation that click starts, as `consent`, in the form
+ * consentParam gives, so the console applies it instead of asking again. It acts on a click and a
+ * middle click, never another button, and puts the link's address back right after, so a copy of
+ * the link never carries the choice. Before the visitor chose it leaves the link alone. It returns
+ * the function that stops listening.
  */
 export function passCookieChoiceToSignUp(): () => void {
   return onLinkClick((link) => {
-    const choice = storedChoice();
-    if (choice !== "granted" && choice !== "denied") return;
+    const categories = acceptedCategories();
+    if (categories === null) return;
     if (!isSignUpLink(link.getAttribute("href") ?? "")) return;
     const original = link.getAttribute("href") ?? "";
     const url = new URL(link.href);
-    url.searchParams.set("consent", choice);
+    url.searchParams.set("consent", consentParam(categories));
     link.href = url.toString();
     setTimeout(() => link.setAttribute("href", original));
   });

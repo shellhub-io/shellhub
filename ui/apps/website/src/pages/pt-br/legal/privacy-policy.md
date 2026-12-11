@@ -43,21 +43,29 @@ Enviam apenas as estatísticas de uso descritas na seção 3.6, e um administrad
 
 - **Dados de conexão.** Nossos sites são servidos pela Cloudflare, que trata seu endereço IP, seu
   navegador e as páginas que você acessa para entregá-las e protegê-las contra abuso.
-- **Analytics e medição de anúncios, só com seu consentimento.** Se você aceitar o aviso de cookies,
-  o Google Tag Manager carrega o Google Analytics, que registra as páginas que você visita, como
-  chegou até elas e um identificador pseudônimo. Ele também carrega as tags de anúncio do Google Ads,
-  da LinkedIn e do Reddit, que registram se uma visita vinda de um anúncio nosso levou a um pedido de
-  demonstração ou a um clique para se cadastrar no ShellHub Cloud. Quando você envia o formulário de
-  demonstração, esses serviços recebem um hash SHA-256 do seu e-mail, nunca o endereço em si, para
-  associar o pedido a uma conta deles. Se você recusar ou não escolher, nada disso carrega. As
+- **Analytics e medição de anúncios, só com seu consentimento.** O aviso de cookies pede cada
+  finalidade separadamente. Com Analytics ligado, o Google Tag Manager carrega o Google Analytics,
+  que registra as páginas que você visita, como chegou até elas e um identificador pseudônimo. Com
+  Medição de anúncios ligada, ele carrega as tags de anúncio do Google Ads, da LinkedIn e do Reddit,
+  que registram se uma visita vinda de um anúncio nosso levou a um pedido de demonstração ou a um
+  clique para se cadastrar no ShellHub Cloud, e, quando você envia o formulário de demonstração,
+  esses serviços recebem um hash SHA-256 do seu e-mail, nunca o endereço em si, para associar o
+  pedido a uma conta deles. O Google Tag Manager informa a cada tag quais finalidades você
+  permitiu, pelo Modo de Consentimento do Google. Se você recusar ou não escolher, nada disso
+  carrega. As
   páginas de cadastro do ShellHub Cloud em cloud.shellhub.io, e a página de login quando entrar
   com um provedor de identidade cria a sua conta, carregam as mesmas tags, conforme a
   escolha que você fez em shellhub.io ou, se não fez nenhuma, depois do mesmo aviso, e avisam a
   elas quando uma conta é criada. Depois de carregadas, elas continuam rodando naquela aba do
   navegador até o fim da visita, inclusive depois que você entra; abrir o console numa nova
   visita não carrega nenhuma delas. Você pode mudar sua
-  escolha a qualquer momento pelo link Cookie settings no rodapé de todas as páginas de shellhub.io. Retirar o
+  escolha a qualquer momento pelo link Configurações de cookies no rodapé de todas as páginas de shellhub.io. Retirar o
   consentimento não afeta o que já foi coletado.
+- **Registro da sua escolha de cookies.** Quando você escolhe no aviso, e a cada vez que muda a
+  escolha, guardamos um identificador aleatório que o aviso dá ao seu navegador, as finalidades que
+  você aceitou, a versão do aviso, o idioma e o caminho da página, e o horário. O registro não tem
+  endereço IP nem nada mais que identifique você. Guardamos para comprovar o consentimento com base
+  no qual agimos.
 - **Vídeos incorporados.** A página com os vídeos de demonstração os incorpora de
   youtube-nocookie.com. Seu navegador se conecta ao YouTube quando essa página abre, e o YouTube
   recebe seu endereço IP.
@@ -70,7 +78,7 @@ Enviam apenas as estatísticas de uso descritas na seção 3.6, e um administrad
   serviço de IA (Anthropic) que resume informações públicas sobre a sua empresa.
 - **Chat.** O chat dos nossos sites e do console guarda as mensagens que você envia e, quando você
   está logado no console, seu nome, e-mail e namespace, para que possamos responder. Em
-  shellhub.io o chat só carrega depois que você aceita o aviso de cookies.
+  shellhub.io o chat só carrega depois que você liga Chat de suporte no aviso de cookies.
 - **E-mail.** Quando você nos escreve, guardamos as mensagens para responder e dar continuidade.
 
 ### 3.3 Titulares de conta no ShellHub Cloud
@@ -135,6 +143,8 @@ qualquer servidor ShellHub que você rode, definir `SHELLHUB_TELEMETRY=false` de
 | Responder pedidos de demonstração, contato comercial e suporte | Procedimentos preliminares a pedido do titular |
 | Pesquisar sua empresa antes de uma demonstração | Legítimo interesse: preparar uma demonstração adequada ao seu caso |
 | Analytics do site e medição de anúncios | Consentimento |
+| Chat de suporte em shellhub.io | Consentimento |
+| Guardar o registro da sua escolha de cookies | Exercício regular de direitos: comprovar o consentimento com base no qual agimos |
 | Novidades do produto por e-mail | Consentimento |
 | Proteger o Serviço contra abuso e ataques | Legítimo interesse: manter o Serviço e seus usuários seguros |
 | Melhorar o produto com estatísticas agregadas de uso | Legítimo interesse: decidir o que construir e manter |
@@ -202,6 +212,7 @@ Europeia para nós não precisam de outra salvaguarda.
 | Registros de acesso | No mínimo 6 meses, como exige o Marco Civil da Internet; depois são apagados |
 | Registros de cobrança e fiscais | 5 anos, como exige a legislação tributária brasileira |
 | Pedidos de demonstração e conversas comerciais | Pelo tempo necessário para responder e dar continuidade à conversa, ou até você pedir a exclusão |
+| Registros de escolhas de cookies | 5 anos a partir da escolha, como prova do consentimento; depois são apagados |
 | Estatísticas de uso | 365 dias por evento; depois, só totais mensais sem o identificador da instância |
 | Backups | 30 dias; depois cada backup é apagado |
 
@@ -209,12 +220,14 @@ Europeia para nós não precisam de outra salvaguarda.
 
 | Nome | Definido por | Finalidade | Quando |
 |---|---|---|---|
-| `cookie-consent` (armazenamento local) | shellhub.io, cloud.shellhub.io | Lembra sua escolha no aviso de cookies | Sempre |
-| `_ga`, `_ga_*` | Google Analytics | Analytics do site | Só depois que você aceita |
-| `_gcl_au` | Google Ads | Medição de anúncios | Só depois que você aceita |
-| `li_fat_id`, `lidc`, `bcookie` | LinkedIn | Medição de anúncios | Só depois que você aceita |
-| `_rdt_uuid` | Reddit | Medição de anúncios | Só depois que você aceita |
-| `cw_conversation`, `cw_user_*` | Chatwoot (hospedado por nós) | Mantém sua conversa no chat | Só depois que você aceita |
+| `shellhub-consent` (armazenamento local) | shellhub.io | Lembra sua escolha no aviso de cookies, por até um ano | Sempre |
+| `shellhub-locale` (armazenamento local) | shellhub.io | Lembra o idioma que você escolheu | Quando você troca de idioma |
+| `cookie-consent` (armazenamento local) | cloud.shellhub.io | Lembra sua escolha no aviso de cookies | Sempre |
+| `_ga`, `_ga_*` | Google Analytics | Analytics do site | Só com Analytics ligado |
+| `_gcl_au` | Google Ads | Medição de anúncios | Só com Medição de anúncios ligada |
+| `li_fat_id`, `lidc`, `bcookie` | LinkedIn | Medição de anúncios | Só com Medição de anúncios ligada |
+| `_rdt_uuid` | Reddit | Medição de anúncios | Só com Medição de anúncios ligada |
+| `cw_conversation`, `cw_user_*` | Chatwoot (hospedado por nós) | Mantém sua conversa no chat | Só com Chat de suporte ligado |
 | Sessão do console (armazenamento local) | cloud.shellhub.io | Mantém você logado | Quando você faz login |
 
 As páginas de cadastro do ShellHub Cloud em cloud.shellhub.io, e a página de login quando entrar
