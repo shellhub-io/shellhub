@@ -75,10 +75,10 @@ function isSameApp(href: string, origin: string) {
  * Site footer shared by the website and the docs. app names which of the two is rendering it,
  * so a link that stays inside that app can be routed by linkComponent while a link crossing
  * to the other origin stays a plain anchor and reloads. columns and tagline replace the default
- * link columns and the line under the logo. status, when given, opens the bottom row before the
- * copyright line, for an app that can show the live state of its service. rightsReserved is the
- * sentence after the company name, and homeHref the logo's link, both for a page in another
- * language.
+ * link columns and the line under the logo, which the social links follow. A bar below the
+ * columns holds the copyright line on the left and status, when given, for an app that can show
+ * the live state of its service, on the right. rightsReserved is the sentence after the company
+ * name, and homeHref the logo's link, both for a page in another language.
  */
 export function Footer({
   app = "website",
@@ -96,19 +96,36 @@ export function Footer({
     "text-text-secondary hover:text-text-primary transition-colors";
 
   return (
-    <footer className="border-t border-border pt-14">
+    <footer className="border-t border-border pt-14 pb-4">
       <div className="max-w-7xl mx-auto px-8">
-        <div className="flex flex-wrap gap-10 mb-10">
-          <div className="w-full md:flex-[2]">
-            <Link href={homeHref} className="inline-block mb-4">
+        <div
+          style={{ "--footer-columns": columns.length } as React.CSSProperties}
+          className="grid grid-cols-2 gap-10 md:grid-cols-[minmax(0,1.4fr)_repeat(var(--footer-columns),minmax(0,1fr))]"
+        >
+          <div className="col-span-2 flex flex-col gap-4 md:col-span-1">
+            <Link href={homeHref} className="inline-block self-start">
               <ShellHubLogo className="h-8" />
             </Link>
             <p className="text-xs text-text-secondary max-w-[220px] leading-relaxed">
               {tagline}
             </p>
+            <div className="flex items-center gap-4">
+              {SOCIAL_LINKS.map(({ label, href, Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  className={linkCls}
+                  aria-label={label}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Icon className="w-4 h-4" />
+                </a>
+              ))}
+            </div>
           </div>
           {columns.map((col) => (
-            <div key={col.title} className="flex-1 min-w-[140px] text-xs">
+            <div key={col.title} className="text-xs">
               <h5 className="text-2xs font-mono font-semibold uppercase tracking-[0.15em] text-text-secondary mb-3">
                 {col.title}
               </h5>
@@ -135,44 +152,23 @@ export function Footer({
             </div>
           ))}
         </div>
-      </div>
-
-      <div className="border-t border-border py-6">
-        <div className="max-w-7xl mx-auto px-8">
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div className="flex flex-col sm:flex-row items-center gap-x-6 gap-y-3">
-              {status}
-              <span
-                suppressHydrationWarning
-                className="text-2xs font-mono text-text-secondary"
-              >
-                &copy; {CURRENT_YEAR}{" "}
-                <a
-                  href="https://ossystems.tech"
-                  className={linkCls}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  O.S. Systems Software LTDA
-                </a>
-                . {rightsReserved}
-              </span>
-            </div>
-            <div className="flex gap-4">
-              {SOCIAL_LINKS.map(({ label, href, Icon }) => (
-                <a
-                  key={label}
-                  href={href}
-                  className={linkCls}
-                  aria-label={label}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Icon className="w-4 h-4" />
-                </a>
-              ))}
-            </div>
-          </div>
+        <div className="mt-4 flex flex-col items-start gap-4 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <span
+            suppressHydrationWarning
+            className="text-2xs font-mono text-text-secondary"
+          >
+            &copy; {CURRENT_YEAR}{" "}
+            <a
+              href="https://ossystems.tech"
+              className={linkCls}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              O.S. Systems Software LTDA
+            </a>
+            . {rightsReserved}
+          </span>
+          {status}
         </div>
       </div>
     </footer>
