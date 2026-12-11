@@ -250,7 +250,7 @@ jobs:
 
           exit "$failed"
 
-      - name: Stamp each govulncheck and Trivy SARIF report with its category
+      - name: Stamp each govulncheck and Trivy SARIF report with its category and drop duplicate stacks
         if: ${{ !cancelled() && env.UPLOAD_SARIF == 'true' }}
         run: |
           mkdir -p sarif
@@ -262,6 +262,7 @@ jobs:
               if ! jq --arg id "$report/" '
                 if (.runs | length) != 1 then error("expected one run, found \(.runs | length)") else . end
                 | .runs[0].automationDetails = {id: $id}
+                | .runs[0].results |= map(if has("stacks") then .stacks |= unique else . end)
               ' "$report.sarif" >"sarif/$report.sarif"; then
                   rm -f "sarif/$report.sarif"
                   echo "::error title=SARIF ($report)::the report could not be stamped with its category"
