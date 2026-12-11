@@ -14,10 +14,10 @@ import (
 )
 
 // TagFilterFields maps each filter field the tag list endpoint accepts to the
-// set of operators valid for it. Tags currently have no filterable fields, so
-// this is an empty FieldConstraints that causes all filter attempts to be
-// rejected at the handler level.
-var TagFilterFields = query.NewFieldConstraints(map[string][]string{})
+// set of operators valid for it. The handler refuses any other field or operator.
+var TagFilterFields = query.NewFieldConstraints(map[string][]string{
+	"name": {"contains", "eq", "ne"},
+}).WithStrings("name")
 
 // TagSortFields is the set of field names accepted in the sort_by query
 // parameter when listing tags.

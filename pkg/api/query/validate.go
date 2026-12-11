@@ -63,6 +63,7 @@ type FieldConstraints struct {
 	uuids        FieldSet
 	numbers      FieldSet
 	times        FieldSet
+	strings      FieldSet
 }
 
 // NewFieldConstraints returns a FieldConstraints initialized with the given
@@ -143,6 +144,16 @@ func (c FieldConstraints) WithNumbers(names ...string) FieldConstraints {
 	return c
 }
 
+// WithStrings returns a copy of the constraints where each named field accepts only a string
+// under contains. Declare it for a field backed by a text column: without it a number, bool, null
+// or array reaches the store, which cannot match it against text and answers a 500 rather than a
+// 400. Leave out a field backed by an array column, which takes an array under contains.
+func (c FieldConstraints) WithStrings(names ...string) FieldConstraints {
+	c.strings = NewFieldSet(names...)
+
+	return c
+}
+
 // WithTimes returns a copy of the constraints where each named field accepts only an RFC 3339
 // timestamp string at or after 0001-01-01T00:00:00Z under gt and lt. Declare it, or
 // [FieldConstraints.WithNumbers], for every field allowed under gt or lt: a field with neither
@@ -192,9 +203,10 @@ func ValidateSorter(sorter *Sorter, allowed FieldSet) error {
 // [FieldConstraints.WithValues]), compares a number field under gt or lt against anything but a
 // finite number (see [FieldConstraints.WithNumbers]), compares a timestamp field under gt or lt
 // against anything but an RFC 3339 string at or after 0001-01-01T00:00:00Z (see
-// [FieldConstraints.WithTimes]), compares under bool a value that is not bool-convertible, carries
-// a non-primitive Value, or exceeds the configured size limits. Operator filters (and/or) are left
-// to the store to parse.
+// [FieldConstraints.WithTimes]), compares a string field under contains against anything but a
+// string (see [FieldConstraints.WithStrings]), compares under bool a value that is not
+// bool-convertible, carries a non-primitive Value, or exceeds the configured size limits. Operator
+// filters (and/or) are left to the store to parse.
 //
 // The shape is invalid when the filter holds more than [MaxFilterItems] nodes, counting each group
 // and every node inside it, when a node has an unknown type or Params of the wrong shape, when a
@@ -285,6 +297,12 @@ func (c FieldConstraints) allowsProperty(prop *FilterProperty) bool {
 
 	if (prop.Operator == "gt" || prop.Operator == "lt") && c.times.Allows(prop.Name) && !isTimestamp(prop.Value) {
 		return false
+	}
+
+	if prop.Operator == "contains" && c.strings.Allows(prop.Name) {
+		_, ok := prop.Value.(string)
+
+		return ok
 	}
 
 	if prop.Operator != "eq" && prop.Operator != "ne" {
