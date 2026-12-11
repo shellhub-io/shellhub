@@ -26,10 +26,14 @@ export function withTagManager() {
 
 /** tagManagerScripts is every Tag Manager container script on the page. */
 export function tagManagerScripts() {
-  return document.querySelectorAll('script[src*="googletagmanager.com/gtm.js"]');
+  return document.querySelectorAll(
+    'script[src*="googletagmanager.com/gtm.js"]',
+  );
 }
 
 /** signUpsPushed is every sign_up the page pushed onto the data layer. */
 export function signUpsPushed() {
-  return (window.dataLayer ?? []).filter((e) => e.event === "sign_up");
+  return (window.dataLayer ?? []).filter(
+    (e) => (e as { event?: unknown }).event === "sign_up",
+  );
 }

@@ -6,8 +6,9 @@ import {
   cookieChoice,
   loadTagManager,
   reportSignUp,
+  parseCookieChoice,
   saveCookieChoice,
-  type CookieChoice,
+  type ConsentPurpose,
 } from "../tagManager";
 
 function configure(edition: Edition, tagManagerId = "GTM-TEST") {
@@ -29,9 +30,26 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+describe("parseCookieChoice", () => {
+  it.each<[string | null, ConsentPurpose[] | null]>([
+    ["analytics,marketing", ["analytics", "marketing"]],
+    ["marketing,analytics", ["analytics", "marketing"]],
+    ["analytics", ["analytics"]],
+    ["none", []],
+    ["granted", ["analytics", "marketing"]],
+    ["denied", []],
+    ["analytics,chat", null],
+    ["maybe", null],
+    ["", null],
+    [null, null],
+  ])("reads %j as %j", (value, purposes) => {
+    expect(parseCookieChoice(value)).toEqual(purposes);
+  });
+});
+
 describe("loadTagManager", () => {
-  it("loads the container once on cloud after the visitor accepted cookies", () => {
-    saveCookieChoice("granted");
+  it("loads the container once on cloud after the visitor accepted a purpose", () => {
+    saveCookieChoice(["analytics"]);
 
     expect(loadTagManager()).toBe(true);
     expect(loadTagManager()).toBe(true);
@@ -43,14 +61,46 @@ describe("loadTagManager", () => {
     ).toBe("GTM-TEST");
   });
 
-  it.each<[string, Edition, string, CookieChoice]>([
-    ["on community", "community", "GTM-TEST", "granted"],
-    ["on enterprise", "enterprise", "GTM-TEST", "granted"],
-    ["without a container ID", "cloud", "", "granted"],
-    ["after the visitor rejected cookies", "cloud", "GTM-TEST", "denied"],
-  ])("loads nothing %s", (_, edition, id, choice) => {
+  it("denies every Consent Mode signal by default, then grants only what the visitor accepted", () => {
+    saveCookieChoice(["marketing"]);
+
+    loadTagManager();
+
+    const consent = (window.dataLayer ?? [])
+      .map((entry) => Array.from(entry as ArrayLike<unknown>))
+      .filter((args) => args[0] === "consent");
+    expect(consent).toEqual([
+      [
+        "consent",
+        "default",
+        {
+          analytics_storage: "denied",
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+        },
+      ],
+      [
+        "consent",
+        "update",
+        {
+          analytics_storage: "denied",
+          ad_storage: "granted",
+          ad_user_data: "granted",
+          ad_personalization: "granted",
+        },
+      ],
+    ]);
+  });
+
+  it.each<[string, Edition, string, ConsentPurpose[]]>([
+    ["on community", "community", "GTM-TEST", ["analytics", "marketing"]],
+    ["on enterprise", "enterprise", "GTM-TEST", ["analytics", "marketing"]],
+    ["without a container ID", "cloud", "", ["analytics", "marketing"]],
+    ["after the visitor rejected every purpose", "cloud", "GTM-TEST", []],
+  ])("loads nothing %s", (_, edition, id, accepted) => {
     configure(edition, id);
-    saveCookieChoice(choice);
+    saveCookieChoice(accepted);
 
     expect(loadTagManager()).toBe(false);
     expect(tagManagerScripts()).toHaveLength(0);
@@ -64,41 +114,53 @@ describe("loadTagManager", () => {
 
 describe("adoptCookieChoiceFromUrl", () => {
   it("keeps the choice the website passed and drops it from the address", () => {
-    window.history.replaceState(null, "", "/sign-up?consent=granted&_gl=abc");
+    window.history.replaceState(null, "", "/sign-up?consent=analytics&_gl=abc");
 
     adoptCookieChoiceFromUrl();
 
-    expect(cookieChoice()).toBe("granted");
+    expect(cookieChoice()).toEqual(["analytics"]);
     expect(window.location.search).toBe("?_gl=abc");
   });
 
-  it("takes a rejection made later on the website over an acceptance kept on the console", () => {
-    saveCookieChoice("granted");
-    window.history.replaceState(null, "", "/sign-up?consent=denied");
-
-    adoptCookieChoiceFromUrl();
-
-    expect(cookieChoice()).toBe("denied");
-  });
-
-  it("keeps a rejection made on the console over an acceptance in the address", () => {
-    saveCookieChoice("denied");
+  it("keeps a choice passed in the old all-or-nothing form", () => {
     window.history.replaceState(null, "", "/sign-up?consent=granted");
 
     adoptCookieChoiceFromUrl();
 
-    expect(cookieChoice()).toBe("denied");
+    expect(cookieChoice()).toEqual(["analytics", "marketing"]);
+  });
+
+  it("takes a withdrawal made later on the website over an acceptance kept on the console", () => {
+    saveCookieChoice(["analytics", "marketing"]);
+    window.history.replaceState(null, "", "/sign-up?consent=analytics");
+
+    adoptCookieChoiceFromUrl();
+
+    expect(cookieChoice()).toEqual(["analytics"]);
+  });
+
+  it("keeps a purpose refused on the console refused despite the address", () => {
+    saveCookieChoice(["analytics"]);
+    window.history.replaceState(
+      null,
+      "",
+      "/sign-up?consent=analytics,marketing",
+    );
+
+    adoptCookieChoiceFromUrl();
+
+    expect(cookieChoice()).toEqual(["analytics"]);
     expect(window.location.search).toBe("");
   });
 
   it("leaves the address alone on a console that does not measure sign-ups", () => {
     configure("community");
-    window.history.replaceState(null, "", "/sign-up?consent=granted");
+    window.history.replaceState(null, "", "/sign-up?consent=analytics");
 
     adoptCookieChoiceFromUrl();
 
     expect(cookieChoice()).toBeNull();
-    expect(window.location.search).toBe("?consent=granted");
+    expect(window.location.search).toBe("?consent=analytics");
   });
 
   it("ignores a value that is not a choice", () => {
@@ -108,11 +170,19 @@ describe("adoptCookieChoiceFromUrl", () => {
 
     expect(cookieChoice()).toBeNull();
   });
+
+  it("drops a consent value that is not a choice from the address", () => {
+    window.history.replaceState(null, "", "/sign-up?consent=maybe");
+
+    adoptCookieChoiceFromUrl();
+
+    expect(window.location.search).toBe("");
+  });
 });
 
 describe("reportSignUp", () => {
-  it("loads the container and pushes sign_up once the visitor accepted cookies", () => {
-    saveCookieChoice("granted");
+  it("loads the container and pushes sign_up once the visitor accepted a purpose", () => {
+    saveCookieChoice(["analytics", "marketing"]);
 
     reportSignUp("github");
 
