@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { consentStorageKey, statusPage } from "@/links";
+import { statusPage } from "@/links";
+import { acceptAll } from "@/test/consent";
 import Demo from "..";
 
 function at(search: string) {
@@ -105,7 +106,7 @@ describe("Demo", () => {
   });
 
   it("reports the started and the sent request to a visitor who accepted cookies", async () => {
-    localStorage.setItem(consentStorageKey, "granted");
+    acceptAll();
     window.dataLayer = [];
 
     await sendFrom("?intent=sales&from=pricing");

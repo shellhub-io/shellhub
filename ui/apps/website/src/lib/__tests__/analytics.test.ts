@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
-  consentStorageKey,
   githubUrl,
   selfHostCommunity,
   signupUrl,
@@ -10,6 +9,8 @@ import {
   requestDemo,
   watchDemo,
 } from "@/links";
+import type { ConsentCategory } from "@/lib/consent";
+import { acceptAll, storeConsent } from "@/test/consent";
 import {
   linkEvent,
   passCookieChoiceToSignUp,
@@ -27,7 +28,7 @@ describe("reportLead", () => {
   };
 
   beforeEach(() => {
-    localStorage.setItem(consentStorageKey, "granted");
+    acceptAll();
     window.dataLayer = [];
   });
 
@@ -62,6 +63,23 @@ describe("reportLead", () => {
     await reportLead(lead);
 
     expect(window.dataLayer).toEqual([]);
+    expect(digest).not.toHaveBeenCalled();
+  });
+
+  it("reports the lead without hashing the email when marketing was not accepted", async () => {
+    storeConsent(["analytics"]);
+    const digest = vi.spyOn(crypto.subtle, "digest");
+
+    await reportLead(lead);
+
+    expect(window.dataLayer).toEqual([
+      {
+        event: "generate_lead",
+        intent: "sales",
+        from: "pricing",
+        fleet_size: "250",
+      },
+    ]);
     expect(digest).not.toHaveBeenCalled();
   });
 
@@ -136,16 +154,22 @@ describe("track", () => {
     delete window.dataLayer;
   });
 
-  it("pushes the event once the visitor accepted cookies", () => {
-    localStorage.setItem(consentStorageKey, "granted");
+  it.each<[ConsentCategory]>([["analytics"], ["marketing"]])(
+    "pushes the event once the visitor accepted %s",
+    (category) => {
+      storeConsent([category]);
 
-    track({ event: "start_cloud_click", params: {} });
+      track({ event: "start_cloud_click", params: {} });
 
-    expect(window.dataLayer).toEqual([{ event: "start_cloud_click" }]);
-  });
+      expect(window.dataLayer).toEqual([{ event: "start_cloud_click" }]);
+    },
+  );
 
-  it("pushes nothing when the visitor rejected cookies", () => {
-    localStorage.setItem(consentStorageKey, "denied");
+  it.each<[string, ConsentCategory[]]>([
+    ["rejected every purpose", []],
+    ["accepted only the chat", ["chat"]],
+  ])("pushes nothing when the visitor %s", (_, categories) => {
+    storeConsent(categories);
 
     track({ event: "start_cloud_click", params: {} });
 
@@ -173,7 +197,7 @@ describe("trackLinkClicks", () => {
     ["a click", "[MouseLeft]"],
     ["a middle click", "[MouseMiddle]"],
   ])("reports %s on a tracked link anywhere on the page", async (_, keys) => {
-    localStorage.setItem(consentStorageKey, "granted");
+    acceptAll();
     const stop = trackLinkClicks();
     document.body.innerHTML = `<a href="${signupUrl}"><span>Start free on Cloud</span></a>`;
 
@@ -186,7 +210,7 @@ describe("trackLinkClicks", () => {
   });
 
   it("ignores a right click on a tracked link", async () => {
-    localStorage.setItem(consentStorageKey, "granted");
+    acceptAll();
     const stop = trackLinkClicks();
     document.body.innerHTML = `<a href="${signupUrl}">Start free on Cloud</a>`;
 
@@ -235,21 +259,27 @@ describe("passCookieChoiceToSignUp", () => {
     document.body.innerHTML = "";
   });
 
-  it.each(["granted", "denied"])(
-    "carries a %s choice on the navigation a click starts, and nowhere after it",
-    async (choice) => {
-      localStorage.setItem(consentStorageKey, choice);
+  it.each<[ConsentCategory[], string]>([
+    [["analytics", "marketing", "chat"], "granted"],
+    [["analytics"], "analytics"],
+    [["marketing", "chat"], "marketing"],
+    [["chat"], "denied"],
+    [[], "denied"],
+  ])(
+    "carries a choice of %j as %s on the navigation a click starts, and nowhere after it",
+    async (categories, passed) => {
+      storeConsent(categories);
       const link = mountSignUpLink();
 
       await userEvent.setup().click(link);
 
-      expect(consentNavigatedWith()).toBe(choice);
+      expect(consentNavigatedWith()).toBe(passed);
       await vi.waitFor(() => expect(link).toHaveAttribute("href", signupUrl));
     },
   );
 
   it("carries no choice on a right click, so a copied address has none", async () => {
-    localStorage.setItem(consentStorageKey, "granted");
+    acceptAll();
     const link = mountSignUpLink();
 
     await userEvent.setup().pointer({ keys: "[MouseRight]", target: link });

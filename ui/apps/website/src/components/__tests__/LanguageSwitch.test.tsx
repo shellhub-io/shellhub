@@ -6,7 +6,7 @@ import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { LocaleProvider } from "@/components/Locale";
 import { trackLinkClicks } from "@/lib/analytics";
 import { localeStorageKey, type Locale } from "@/lib/locale";
-import { consentStorageKey } from "@/links";
+import { acceptAll } from "@/test/consent";
 
 function show(path: string, locale: Locale) {
   render(
@@ -49,7 +49,7 @@ describe("LanguageSwitch", () => {
 
   it("reports no call to action when it switches the language of /demo", async () => {
     const user = userEvent.setup();
-    localStorage.setItem(consentStorageKey, "granted");
+    acceptAll();
     window.dataLayer = [];
     const stop = trackLinkClicks();
     show("/demo", "en");

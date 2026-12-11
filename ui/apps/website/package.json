@@ -17,7 +17,8 @@
     "@astrojs/sitemap": "^3.7.7",
     "@shellhub/agents": "*",
     "@shellhub/design-system": "*",
-    "astro": "^7.4.12"
+    "astro": "^7.4.12",
+    "vanilla-cookieconsent": "3.3.1"
   },
   "devDependencies": {
     "@iconify/json": "^2.2.557",

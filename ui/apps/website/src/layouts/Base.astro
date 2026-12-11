@@ -75,9 +75,10 @@ const published =
   <body>
     <slot />
     <CookieConsent
+      locale={locale}
       gtmId={published ? GTM_ID : undefined}
       chatwoot={published ? { url: CHATWOOT_URL, token: CHATWOOT_TOKEN } : undefined}
-      lang={lang}
+      record={published}
     />
     <script>
       import {

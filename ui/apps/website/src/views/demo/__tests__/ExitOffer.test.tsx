@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { consentStorageKey } from "@/links";
+import { acceptAll } from "@/test/consent";
 import { ExitOffer } from "../ExitOffer";
 
 function leaveThroughTop() {
@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe("ExitOffer", () => {
   it("reports the offer opening to a visitor who accepted cookies", () => {
-    window.localStorage.setItem(consentStorageKey, "granted");
+    acceptAll();
     window.dataLayer = [];
     render(<ExitOffer />);
 

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LocaleProvider } from "@/components/Locale";
-import { consentStorageKey } from "@/links";
+import { acceptAll } from "@/test/consent";
 import Watch from "../watch";
 
 function playing(region = "Now playing") {
@@ -59,7 +59,7 @@ describe("Watch", () => {
   });
 
   it("plays and reports the first chapter when it is picked on a fresh page", async () => {
-    window.localStorage.setItem(consentStorageKey, "granted");
+    acceptAll();
     window.dataLayer = [];
     const user = userEvent.setup();
     render(<Watch />);
@@ -79,7 +79,7 @@ describe("Watch", () => {
   });
 
   it("reports a chapter once when it is picked again while playing", async () => {
-    window.localStorage.setItem(consentStorageKey, "granted");
+    acceptAll();
     window.dataLayer = [];
     const user = userEvent.setup();
     render(<Watch />);
@@ -91,7 +91,7 @@ describe("Watch", () => {
   });
 
   it("reports the chapter picked to a visitor who accepted cookies", async () => {
-    window.localStorage.setItem(consentStorageKey, "granted");
+    acceptAll();
     window.dataLayer = [];
     const user = userEvent.setup();
     render(<Watch />);
