@@ -1,0 +1,30 @@
+vulnerabilities:
+  - id: CVE-2026-34040
+    purls:
+      - pkg:golang/github.com/docker/docker
+    statement: >-
+      Moby AuthZ plugin body-size bypass, fixed in v29.3.1, a tag Go cannot
+      import. The agent pins backport commit 31a1689cb0a1, which carries the
+      fix, and uses docker/docker only as a client; the AuthZ middleware is
+      daemon code it never runs.
+  - id: CVE-2020-26290
+    purls:
+      - pkg:golang/github.com/dexidp/dex
+    statement: >-
+      Fixed in Dex v2.27.0. The dex module has no /v2 suffix, so Go pins it as
+      a v0.0.0 pseudo-version that Trivy ranks below 2.27.0; the pinned commit
+      is newer than the fix.
+  - id: CVE-2020-27847
+    purls:
+      - pkg:golang/github.com/dexidp/dex
+    statement: >-
+      Fixed in Dex v2.27.0. The dex module has no /v2 suffix, so Go pins it as
+      a v0.0.0 pseudo-version that Trivy ranks below 2.27.0; the pinned commit
+      is newer than the fix.
+  - id: CVE-2022-39222
+    purls:
+      - pkg:golang/github.com/dexidp/dex
+    statement: >-
+      Fixed in Dex v2.35.0. The dex module has no /v2 suffix, so Go pins it as
+      a v0.0.0 pseudo-version that Trivy ranks below 2.35.0; the pinned commit
+      is newer than the fix.

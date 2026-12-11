@@ -152,7 +152,7 @@ jobs:
               --ignore-unfixed \
               --scanners vuln \
               --exit-code 1 \
-              --ignorefile /work/shellhub/.trivyignore \
+              --ignorefile /work/shellhub/.trivyignore.yaml \
               ${{ steps.image.outputs.name }}:${{ env.RELEASE_VERSION }}
 
       - name: Push '${{ matrix.project }}' image (same digest as scanned)

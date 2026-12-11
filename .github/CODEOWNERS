@@ -3,5 +3,5 @@ server/ @shellhub-io/backend-owners
 ui/ @shellhub-io/frontend-owners
 
 # Security scanner ignore files — reviewed by team lead.
-.trivyignore @shellhub-io/team-lead
+.trivyignore.yaml @shellhub-io/team-lead
 .semgrepignore @shellhub-io/team-lead
