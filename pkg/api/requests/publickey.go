@@ -19,7 +19,7 @@ type ListPublicKeys struct {
 // without moving the stored one.
 type PublicKeyFilter struct {
 	Hostname string   `json:"hostname,omitempty" validate:"required_without=Tags,excluded_with=Tags,regexp"`
-	Tags     []string `json:"tags,omitempty" validate:"required_without=Hostname"`
+	Tags     []string `json:"tags,omitempty" validate:"required_without=Hostname,omitempty,min=1"`
 }
 
 // PublicKeyCreate is the structure to represent the request data for create public key endpoint.
