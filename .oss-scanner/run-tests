@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+
+set -u
+
+results=${RESULTS:-/out/tests}
+failures="$results/failures.txt"
+steps_json=()
+vacuous=()
+unusable_reports=()
+
+if ! { mkdir -p "$results" && : > "$failures"; }; then
+    echo "ERROR: cannot create the results in $results"
+    exit 1
+fi
+
+report_unusable() {
+    echo "ERROR: $1: $2"
+    unusable_reports+=("$1")
+}
+
+is_count() {
+    [[ "$1" =~ ^[0-9]+$ ]]
+}
+
+record() {
+    local step=$1 status=$2 passed=$3 failed=$4 skipped=$5 failed_packages=$6 output=$7
+
+    echo "== $step: exit $status, $passed passed, $failed failed, $skipped skipped, $failed_packages packages failed"
+    steps_json+=("$(printf '{"step":"%s","exit":%d,"passed":%d,"failed":%d,"skipped":%d,"failed_packages":%d}' \
+        "$step" "$status" "$passed" "$failed" "$skipped" "$failed_packages")")
+
+    if [ "$status" -eq 0 ]; then
+        return
+    fi
+    if ! grep -q "^$step: " "$failures" \
+        && ! echo "$step: exit $status with no failed test, see $output" >> "$failures"; then
+        report_unusable "$step" "cannot write $failures"
+    fi
+    echo "WARNING: $step reported failures, see $failures"
+}
+
+go_step() {
+    local step=$1 dir=$2 log status counts passed failed skipped failed_packages
+    shift 2
+    log="$results/$step.json"
+
+    if ! rm -f "$log"; then
+        report_unusable "$step" "cannot remove the old $log"
+        return
+    fi
+
+    (cd "$dir" && go test -json "$@") > "$log" 2> "$results/$step.stderr"
+    status=$?
+
+    if ! counts=$(jq -Rrn '
+        [inputs | fromjson? | select(type == "object")] as $events
+        | [$events[] | select(.Test != null)] as $tests
+        | [
+            ($tests | map(select(.Action == "pass")) | length),
+            ($tests | map(select(.Action == "fail")) | length),
+            ($tests | map(select(.Action == "skip")) | length),
+            ($events | map(select(.Test == null and .Action == "fail")) | length)
+          ]
+        | @tsv
+    ' "$log"); then
+        report_unusable "$step" "cannot read $log"
+        return
+    fi
+    IFS=$'\t' read -r passed failed skipped failed_packages <<< "$counts"
+    if ! is_count "$passed" || ! is_count "$failed" || ! is_count "$skipped" || ! is_count "$failed_packages"; then
+        report_unusable "$step" "cannot count the tests in $log"
+        return
+    fi
+
+    if ! jq -Rrn --arg step "$step" '
+        inputs | fromjson? | select(type == "object" and .Action == "fail")
+        | if .Test != null then "\($step): test \(.Package) \(.Test)"
+          else "\($step): package \(.Package)" end
+    ' "$log" >> "$failures"; then
+        report_unusable "$step" "cannot write $failures"
+        return
+    fi
+
+    record "$step" "$status" "$passed" "$failed" "$skipped" "$failed_packages" "$results/$step.stderr"
+    if [ "$passed" -eq 0 ]; then
+        vacuous+=("$step")
+    fi
+}
+
+vet_step() {
+    local step=$1 dir=$2 status
+
+    (cd "$dir" && go vet ./...) > "$results/$step.log" 2>&1
+    status=$?
+    if [ "$status" -ne 0 ] && ! echo "$step: go vet failed, see $results/$step.log" >> "$failures"; then
+        report_unusable "$step" "cannot write $failures"
+        return
+    fi
+    record "$step" "$status" 0 0 0 0 "$results/$step.log"
+}
+
+console_step() {
+    local step=$1 dir=$2 log status counts passed failed skipped
+    log="$results/$step.json"
+
+    if ! rm -f "$log"; then
+        report_unusable "$step" "cannot remove the old $log"
+        return
+    fi
+
+    (cd "$dir" && npm test -- --reporter=default --reporter=json --outputFile.json="$log") \
+        > "$results/$step.log" 2>&1
+    status=$?
+
+    if [ ! -s "$log" ]; then
+        report_unusable "$step" "npm test (exit $status) wrote no $log"
+        return
+    fi
+
+    if ! counts=$(jq -r '
+        [.numPassedTests, .numFailedTests, (.numPendingTests + .numTodoTests)] | @tsv
+    ' "$log"); then
+        report_unusable "$step" "cannot read $log"
+        return
+    fi
+    IFS=$'\t' read -r passed failed skipped <<< "$counts"
+    if ! is_count "$passed" || ! is_count "$failed" || ! is_count "$skipped"; then
+        report_unusable "$step" "cannot count the tests in $log"
+        return
+    fi
+
+    if ! jq -r --arg step "$step" --arg output "$results/$step.log" '
+        .testResults[]
+        | . as $file
+        | [.assertionResults[]? | select(.status == "failed")] as $failed
+        | ($failed[] | "\($step): test \($file.name) \(.fullName)"),
+          (select($file.status == "failed"
+              and (($failed | length) == 0 or ($file.message // "") != ""))
+            | "\($step): file \($file.name) \((($file.message // "") | split("\n") | map(select(test("\\S"))) | .[0]) // "no message, see \($output)")")
+    ' "$log" >> "$failures"; then
+        report_unusable "$step" "cannot write $failures"
+        return
+    fi
+
+    record "$step" "$status" "$passed" "$failed" "$skipped" 0 "$results/$step.log"
+    if [ "$passed" -eq 0 ]; then
+        vacuous+=("$step")
+    fi
+}
+
+go_step pkg . ./pkg/...
+go_step server server -timeout 30m ./...
+go_step agent agent -tags docker ./...
+vet_step tests-vet tests
+console_step console ui/apps/console
+
+if ! (IFS=,; printf '{"steps":[%s]}\n' "${steps_json[*]}") > "$results/summary.json"; then
+    report_unusable summary "cannot write $results/summary.json"
+fi
+
+echo "== Failures ($(wc -l < "$failures")):"
+cat "$failures"
+echo "== Results in $results"
+
+status=0
+if [ ${#unusable_reports[@]} -ne 0 ]; then
+    echo "ERROR: no usable result from: ${unusable_reports[*]}"
+    status=1
+fi
+if [ ${#vacuous[@]} -ne 0 ]; then
+    echo "ERROR: no test passed in: ${vacuous[*]}"
+    status=1
+fi
+exit "$status"

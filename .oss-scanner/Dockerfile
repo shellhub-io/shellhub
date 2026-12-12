@@ -8,7 +8,7 @@ ENV PATH="/root/go/bin:/usr/local/go/bin:${PATH}" \
     GOTOOLCHAIN=local
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates git build-essential \
+      ca-certificates git build-essential jq \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . /src
@@ -31,8 +31,4 @@ RUN cd openapi && redocly bundle spec/openapi.yaml -o ../ui/apps/console/openapi
 ENV GOPROXY=off \
     GOSUMDB=off
 
-RUN (go test ./pkg/... || echo "WARNING: pkg tests reported failures") \
-    && (cd server && go test -timeout 30m ./... || echo "WARNING: server tests reported failures") \
-    && (cd agent && go test -tags docker ./... || echo "WARNING: agent tests reported failures") \
-    && (cd tests && go vet ./... || echo "WARNING: tests/ does not compile") \
-    && (cd ui/apps/console && npm test || echo "WARNING: console tests reported failures")
+RUN .oss-scanner/run-tests
