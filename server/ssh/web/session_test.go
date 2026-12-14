@@ -12,6 +12,7 @@ import (
 	"time"
 
 	gliderssh "github.com/gliderlabs/ssh"
+	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/banner"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/challenge"
 	"github.com/shellhub-io/shellhub/server/ssh/web/mocks"
@@ -759,6 +760,51 @@ func TestServeSessionEndsADroppedShellAfterTheTimeout(t *testing.T) {
 
 		return !kept
 	}, 5*time.Second, 10*time.Millisecond, "a terminal that timed out cannot be resumed")
+}
+
+func TestServeSessionKeepsADroppedShellForADay(t *testing.T) {
+	ended := make(chan struct{})
+	now := clock.NewFixed(time.Date(2026, 12, 4, 8, 0, 0, 0, time.UTC))
+	open := newTerminals(detachTimeout)
+	open.clock = now
+
+	browser, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		defer close(ended)
+
+		echoShell(s)
+	}), open)
+
+	awaitOutput(t, output, "[80x24]")
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+
+	dropped := now.Now()
+
+	for _, since := range []time.Duration{5 * time.Minute, 24*time.Hour - time.Nanosecond} {
+		now.Set(dropped.Add(since))
+
+		select {
+		case <-ended:
+			t.Fatalf("the dropped shell had ended %s after the drop", since)
+		case <-time.After(100 * time.Millisecond):
+		}
+
+		listed := open.of(theCaller)
+		require.Len(t, listed, 1, "a terminal dropped %s ago is still listed", since)
+		assert.False(t, listed[0].Attached)
+	}
+
+	now.Set(dropped.Add(24 * time.Hour))
+
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the dropped shell outlived a day")
+	}
+
+	assert.Eventually(t, func() bool {
+		return len(open.of(theCaller)) == 0
+	}, 5*time.Second, 10*time.Millisecond, "a terminal dropped a day ago is no longer listed")
 }
 
 func TestServeSessionForgetsADroppedShellThatExits(t *testing.T) {
