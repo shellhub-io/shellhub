@@ -3,38 +3,31 @@ import { CpuChipIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import DistroIcon from "./DistroIcon";
 
-interface DeviceChipBaseProps {
+interface DeviceChipProps {
+  uid: string;
   name: string;
   online?: boolean;
   osId?: string;
-}
-
-interface DeviceChipLinkProps extends DeviceChipBaseProps {
-  uid: string;
-  disableLink?: false;
   onClick?: (e: React.MouseEvent) => void;
 }
 
-interface DeviceChipNoLinkProps extends DeviceChipBaseProps {
-  uid?: string;
-  disableLink: true;
-  onClick?: never;
-}
-
-type DeviceChipProps = DeviceChipLinkProps | DeviceChipNoLinkProps;
-
-const BASE =
-  "inline-flex items-center gap-1.5 px-2 py-1 bg-surface border border-border rounded-md text-xs font-mono font-medium text-text-secondary";
-
 /**
- * A device as an inline chip: its name, its status dot and its OS mark. Used where a device is
- * mentioned rather than listed — in a session row, an event, a palette result.
+ * A device as an inline chip: its name, its status dot and its OS mark, linking to the device.
+ * Used where a device is mentioned rather than listed, as in a session's row and its page.
  */
-export default function DeviceChip(props: DeviceChipProps) {
-  const { name, online, osId } = props;
-
-  const inner = (
-    <>
+export default function DeviceChip({
+  uid,
+  name,
+  online,
+  osId,
+  onClick,
+}: DeviceChipProps) {
+  return (
+    <Link
+      to={`/devices/${uid}`}
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 px-2 py-1 bg-surface border border-border rounded-md text-xs font-mono font-medium text-text-secondary hover:text-text-primary hover:border-primary/40 hover:bg-primary/5 transition-all duration-150 group/chip"
+    >
       {osId ? (
         <DistroIcon
           id={osId}
@@ -59,23 +52,6 @@ export default function DeviceChip(props: DeviceChipProps) {
           )}
         />
       )}
-    </>
-  );
-
-  if (props.disableLink) {
-    return <span className={BASE}>{inner}</span>;
-  }
-
-  return (
-    <Link
-      to={`/devices/${props.uid}`}
-      onClick={props.onClick}
-      className={cn(
-        BASE,
-        "hover:text-text-primary hover:border-primary/40 hover:bg-primary/5 transition-all duration-150 group/chip",
-      )}
-    >
-      {inner}
     </Link>
   );
 }

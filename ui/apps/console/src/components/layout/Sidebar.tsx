@@ -29,9 +29,9 @@ function pickBadge(item: NavItem): ReactNode | undefined {
 }
 
 /**
- * The main navigation. Links the role cannot use are shown disabled rather than hidden, so the
- * shape of the product does not change with permissions. withAccount false leaves the account
- * menu out, for the mobile drawer, whose page already has it beside the tabs.
+ * The main navigation. Following a link minimises open terminals and then calls onClose, so a
+ * drawer hosting it can shut. withAccount false leaves the account menu out, for the mobile
+ * drawer, whose page already has it beside the tabs.
  */
 export default function Sidebar({
   expanded,

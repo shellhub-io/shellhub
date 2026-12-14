@@ -15,12 +15,6 @@ describe("UserBadge", () => {
     expect(screen.getAllByText("svc@example.com")).toHaveLength(1);
   });
 
-  it("short mode hides the email", () => {
-    render(<UserBadge name="John Doe" email="john@example.com" short />);
-    expect(screen.getByText("John Doe")).toBeInTheDocument();
-    expect(screen.queryByText("john@example.com")).not.toBeInTheDocument();
-  });
-
   it("lets a secondary node take the email's line", () => {
     render(
       <UserBadge

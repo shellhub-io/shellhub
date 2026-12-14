@@ -1,4 +1,4 @@
-import { ReactNode, RefObject, useEffect, useEffectEvent, useRef } from "react";
+import { ReactNode, useEffect, useEffectEvent, useRef } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@shellhub/design-system/cn";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
@@ -47,8 +47,6 @@ export interface BaseDialogProps {
 
   canClose?: () => boolean;
 
-  focusOnOpen?: boolean;
-
   size?: DialogSize;
 
   "aria-labelledby"?: string;
@@ -58,8 +56,6 @@ export interface BaseDialogProps {
   "aria-label"?: string;
 
   className?: string;
-
-  dialogRef?: RefObject<HTMLDialogElement | null>;
 
   children: ReactNode;
 }
@@ -77,17 +73,14 @@ export default function BaseDialog({
   onClose,
   onBackdropClose,
   canClose: canCloseProp,
-  focusOnOpen = true,
   size = "sm",
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
   "aria-label": ariaLabel,
   className,
-  dialogRef: externalRef,
   children,
 }: BaseDialogProps) {
-  const internalRef = useRef<HTMLDialogElement>(null);
-  const ref = externalRef ?? internalRef;
+  const ref = useRef<HTMLDialogElement>(null);
 
   const canClose = () => (canCloseProp ? canCloseProp() : true);
 
@@ -97,11 +90,7 @@ export default function BaseDialog({
     canClose,
   );
   const isFull = size === "full";
-  useFocusTrap(
-    ref,
-    open,
-    focusOnOpen && !isFull && !(open && fillsPhoneScreen()),
-  );
+  useFocusTrap(ref, open, !isFull && !(open && fillsPhoneScreen()));
 
   useEffect(() => {
     const dialog = ref.current;

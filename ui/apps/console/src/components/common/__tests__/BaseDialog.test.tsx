@@ -2,7 +2,6 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 vi.unmock("@/hooks/useFocusTrap");
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef } from "react";
 import BaseDialog from "../BaseDialog";
 function renderDialog(
   open: boolean,
@@ -198,17 +197,6 @@ describe("BaseDialog", () => {
     });
   });
 
-  describe("dialogRef prop", () => {
-    it("forwards dialogRef to the underlying <dialog> element", () => {
-      const ref = createRef<HTMLDialogElement>();
-      render(
-        <BaseDialog open={true} onClose={vi.fn()} dialogRef={ref}>
-          <p>content</p>
-        </BaseDialog>,
-      );
-      expect(ref.current).toBeInstanceOf(HTMLDialogElement);
-    });
-  });
   describe("focus on open", () => {
     const narrow = (matches: boolean) => vi.fn().mockReturnValue({ matches });
 

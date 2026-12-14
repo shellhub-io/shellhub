@@ -24,7 +24,7 @@ function CreateNamespaceTrail({ eyebrow }: { eyebrow: string }) {
             <NamespaceCreateForm />
           </div>
         </TrailStep>
-        <UpcomingDeviceSteps start={2} />
+        <UpcomingDeviceSteps />
       </Trail>
     </FirstRunLayout>
   );

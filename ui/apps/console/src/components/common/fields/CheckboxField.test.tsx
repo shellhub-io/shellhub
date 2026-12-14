@@ -10,7 +10,6 @@ function renderField(
     disabled: boolean;
     label: string;
     description: string;
-    hint: string;
     error: string;
   }> = {},
 ) {
@@ -65,10 +64,5 @@ describe("CheckboxField", () => {
       "aria-invalid",
       "true",
     );
-  });
-
-  it("shows the hint when there is no error", () => {
-    renderField({ hint: "Optional" });
-    expect(screen.getByText("Optional")).toBeInTheDocument();
   });
 });

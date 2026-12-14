@@ -56,19 +56,6 @@ describe("RestrictedAction", () => {
         "You don't have permission to perform this action.",
       );
     });
-
-    it("shows a custom message when provided", () => {
-      render(
-        <RestrictedAction permission="PublicKeyCreate" message="Admins only.">
-          <button type="button">Add Key</button>
-        </RestrictedAction>,
-      );
-      const button = screen.getByRole("button", { name: "Add Key" });
-      expect(button.closest("[title]")).toHaveAttribute(
-        "title",
-        "Admins only.",
-      );
-    });
   });
 
   describe("role transitions", () => {

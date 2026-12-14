@@ -5,20 +5,18 @@ import type { NavItem, NavSection } from "./navSections";
 
 /**
  * The sidebar's link groups, each under its title when it has one and named by it for assistive
- * technology. Collapsed, a title turns into a divider. disabled greys out every link; badge adds a marker after a link's label.
+ * technology. Collapsed, a title turns into a divider. badge adds a marker after a link's label.
  */
-export default function NavSectionList<T extends NavItem>({
+export default function NavSectionList({
   sections,
   expanded,
-  disabled,
   onNavClick,
   badge,
 }: {
-  sections: NavSection<T>[];
+  sections: NavSection[];
   expanded: boolean;
-  disabled?: boolean;
   onNavClick?: () => void;
-  badge?: (item: T) => ReactNode | undefined;
+  badge?: (item: NavItem) => ReactNode | undefined;
 }) {
   return sections.map((section, idx) => (
     <div
@@ -52,7 +50,6 @@ export default function NavSectionList<T extends NavItem>({
             key={item.to}
             item={item}
             expanded={expanded}
-            disabled={disabled}
             onClick={onNavClick}
             badge={badge?.(item)}
           />
