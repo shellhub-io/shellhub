@@ -125,16 +125,17 @@ func (c *client) signDeviceAuth(ctx context.Context, signed *signedDeviceAuth) e
 	return nil
 }
 
-func (c *client) AuthPublicKey(req *models.PublicKeyAuthRequest, token string) (*models.PublicKeyAuthResponse, error) {
+func (c *client) AuthPublicKey(ctx context.Context, req *models.PublicKeyAuthRequest, token string) (*models.PublicKeyAuthResponse, error) {
 	var res *models.PublicKeyAuthResponse
 
 	response, err := c.http.R().
+		SetContext(ctx).
 		SetBody(req).
 		SetResult(&res).
 		SetAuthToken(token).
 		Post("/api/auth/ssh")
 
-	return responseResult(res, response, err)
+	return responseResultUntil(ctx, res, response, err)
 }
 
 func (c *client) CreateDeviceLoginCode(token string) (*models.DeviceLoginCode, error) {

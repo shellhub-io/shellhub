@@ -233,7 +233,7 @@ func (a *Authenticator) PublicKey(ctx gliderssh.Context, username string, key gl
 	sigHash := sha256.Sum256(sigBytes)
 
 	fingerprint := gossh.FingerprintLegacyMD5(key)
-	res, err := a.api.AuthPublicKey(&models.PublicKeyAuthRequest{
+	res, err := a.api.AuthPublicKey(ctx, &models.PublicKeyAuthRequest{
 		Fingerprint: fingerprint,
 		Data:        string(sigBytes),
 	}, a.authData.Token)
