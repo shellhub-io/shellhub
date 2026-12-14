@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { AccessPolicy, ApiKey } from "@/client";
+import { connectionRole, describeAbilities } from "../connectionAbilities";
 import { mcpReach } from "../mcpReach";
 
 const KEY_ID = "c629572a-b643-4301-90fe-4572b00d007e";
@@ -32,14 +33,14 @@ function policy(overrides: Partial<AccessPolicy>): AccessPolicy {
 }
 
 describe("mcpReach", () => {
-  it("calls an observer key read-only whatever the policies say", () => {
-    expect(mcpReach(connection("observer"), [policy({})])).toEqual({
-      kind: "read-only",
+  it("shows nothing for a key with no SSH key, whatever its role and policies", () => {
+    expect(mcpReach(connection("administrator"), [policy({})], false)).toEqual({
+      kind: "no-commands",
     });
   });
 
-  it("says a key that may run commands but has no policy reaches nothing", () => {
-    expect(mcpReach(connection("operator"), [])).toEqual({ kind: "none" });
+  it("says a key with an SSH key but no policy reaches nothing", () => {
+    expect(mcpReach(connection("observer"), [], true)).toEqual({ kind: "none" });
   });
 
   it("ignores policies naming someone else, roles, or denying", () => {
@@ -49,7 +50,7 @@ describe("mcpReach", () => {
       policy({ action: "deny" }),
     ];
 
-    expect(mcpReach(connection("operator"), policies)).toEqual({
+    expect(mcpReach(connection("observer"), policies, true)).toEqual({
       kind: "none",
     });
   });
@@ -66,10 +67,36 @@ describe("mcpReach", () => {
       }),
     ];
 
-    expect(mcpReach(connection("administrator"), policies)).toEqual({
+    expect(mcpReach(connection("observer"), policies, true)).toEqual({
       kind: "grants",
       summary:
         "any device as deploy, readonly; devices tagged prod, edge as any login",
     });
+  });
+});
+
+describe("describeAbilities", () => {
+  it.each([
+    ["observer", false, "Reads the fleet"],
+    ["administrator", false, "Reads and manages the fleet"],
+    ["observer", true, "Reads the fleet and runs commands"],
+    ["administrator", true, "Reads and manages the fleet, and runs commands"],
+  ])("describes a %s key that runs commands: %s", (role, runs, words) => {
+    expect(describeAbilities(role, runs, false)).toBe(words);
+  });
+
+  it("says no connection runs commands in a legacy namespace", () => {
+    expect(describeAbilities("administrator", true, true)).toBe(
+      "Reads and manages the fleet",
+    );
+  });
+});
+
+describe("connectionRole", () => {
+  it.each([
+    [false, "observer"],
+    [true, "administrator"],
+  ])("mints a key that manages the fleet (%s) as %s", (manage, role) => {
+    expect(connectionRole(manage)).toBe(role);
   });
 });

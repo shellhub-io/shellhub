@@ -1,27 +1,10 @@
 import { useState } from "react";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import CopyButton from "@/components/common/CopyButton";
-import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
-import { useSshEndpoint } from "@/hooks/useSshEndpoint";
-import { DEFAULT_SSH_PORT } from "@/utils/sshid";
 import { LABEL } from "@/utils/styles";
 import { MCP_CLIENTS, KEY_PLACEHOLDER } from "./mcpClients";
 
-type McpSshSetup = { name: string; login: string };
-
-function sshHostEntry(
-  alias: string,
-  keyFile: string,
-  endpoint: { host: string; port: number },
-): string {
-  return [
-    `Host ${alias}`,
-    `  HostName ${endpoint.host}`,
-    ...(endpoint.port === DEFAULT_SSH_PORT ? [] : [`  Port ${endpoint.port}`]),
-    `  IdentityFile ~/.ssh/${keyFile}`,
-    "  IdentitiesOnly yes",
-  ].join("\n");
-}
+type McpSshSetup = { name: string };
 
 function mcpUrl(): string {
   return `${window.location.origin}/mcp`;
@@ -43,28 +26,14 @@ function CodeBlock({ filename, value }: { filename: string; value: string }) {
   );
 }
 
-function SshSetup({ name, login }: McpSshSetup) {
-  const endpoint = useSshEndpoint();
-  const { namespace } = useCurrentNamespace();
-  const alias = `shellhub-${name}`;
-
+function SshSetup({ name }: McpSshSetup) {
   return (
-    <div className="mt-6 space-y-3.5">
-      <p className="text-xs text-text-muted leading-relaxed">
-        Save the private half of the key you pasted as{" "}
-        <code className="font-mono text-text-secondary">~/.ssh/{name}</code>{" "}
-        on the machine the AI client runs on, and add this entry. The client
-        runs commands with plain ssh, as this connection.
-      </p>
-      <CodeBlock
-        filename="~/.ssh/config"
-        value={sshHostEntry(alias, name, endpoint)}
-      />
-      <CodeBlock
-        filename="Terminal"
-        value={`ssh ${login}@${namespace?.name ?? "<namespace>"}.<device>@${alias}`}
-      />
-    </div>
+    <p className="mt-6 text-xs text-text-muted leading-relaxed">
+      Save the private half of the key you pasted as{" "}
+      <code className="font-mono text-text-secondary">~/.ssh/{name}</code> on
+      the machine the AI client runs on. The client runs commands with plain
+      ssh and that key, as this connection.
+    </p>
   );
 }
 
@@ -145,12 +114,7 @@ function McpConfigPanel({
           </a>
         )}
 
-        {command && (
-          <CodeBlock
-            filename={client.commandLabel ?? "Terminal"}
-            value={command}
-          />
-        )}
+        {command && <CodeBlock filename="Terminal" value={command} />}
 
         {client.configFile && config && (
           <CodeBlock filename={client.configFile} value={config} />

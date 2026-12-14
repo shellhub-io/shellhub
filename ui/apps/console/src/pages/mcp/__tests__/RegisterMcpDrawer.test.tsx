@@ -116,13 +116,15 @@ describe("RegisterMcpDrawer", () => {
     await user.type(screen.getByLabelText("Name"), "a.b.c");
 
     expect(
-      await screen.findByText("Name can only contain letters, numbers, - and _."),
+      await screen.findByText(
+        "Name can only contain letters, numbers, - and _.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /register/i })).toBeDisabled();
     expect(keyBodies).toEqual([]);
   });
 
-  it("gives a key that runs commands the operator role, the pasted SSH key and a policy naming it", async () => {
+  it("leaves a key that runs commands read-only and gives it the pasted SSH key and a policy naming it", async () => {
     const user = userEvent.setup();
     renderDrawer();
 
@@ -135,7 +137,7 @@ describe("RegisterMcpDrawer", () => {
     await user.type(screen.getByLabelText("Public key"), PUBLIC_KEY);
     await register(user);
 
-    expect(keyBodies).toEqual([expect.objectContaining({ role: "operator" })]);
+    expect(keyBodies).toEqual([expect.objectContaining({ role: "observer" })]);
     await waitFor(() =>
       expect(identityBodies).toEqual([
         {
@@ -153,7 +155,7 @@ describe("RegisterMcpDrawer", () => {
         }),
       ]),
     );
-    expect(await screen.findByText("~/.ssh/config")).toBeInTheDocument();
+    expect(await screen.findByText("~/.ssh/claude")).toBeInTheDocument();
   });
 
   it("says which step failed when the SSH key cannot be enrolled", async () => {
@@ -175,6 +177,26 @@ describe("RegisterMcpDrawer", () => {
       await screen.findByText(/its SSH key could not be enrolled/i),
     ).toBeInTheDocument();
     expect(policyBodies).toEqual([]);
+  });
+
+  it("says which step failed when the access policy cannot be created", async () => {
+    server.use(
+      http.post("*/api/access-policies", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderDrawer();
+
+    await user.type(screen.getByLabelText("Name"), "claude");
+    await user.click(await runCommands());
+    await user.type(screen.getByLabelText("As these Unix logins"), "deploy");
+    await user.type(screen.getByLabelText("Public key"), PUBLIC_KEY);
+    await register(user);
+
+    expect(
+      await screen.findByText(/its access policy could not be created/i),
+    ).toBeInTheDocument();
   });
 
   it("refuses to register a key that runs commands as no login", async () => {

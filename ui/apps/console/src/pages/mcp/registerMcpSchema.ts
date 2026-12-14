@@ -87,7 +87,7 @@ export function buildRegisterMcpKeyBody(
 ): ApiKeyCreate {
   return {
     name: values.name.trim(),
-    role: connectionRole(values.run, values.manage),
+    role: connectionRole(values.manage),
     expires_at: Number(values.expiresIn) as ApiKeyCreate["expires_at"],
     type: "mcp",
   };
