@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -470,15 +471,19 @@ func newDisconnectableSession(t *testing.T, sessionID string) (*fakeSession, fun
 	return sess, func() { close(conn.disconnected) }
 }
 
-func TestDisconnect_KillsTheCommandsBackgroundChildren(t *testing.T) {
-	cases := []struct {
-		description string
-		prepare     func(sess *fakeSession, script string)
-		run         func(s *Sessioner, sess *fakeSession) error
-	}{
+type disconnectCase struct {
+	description string
+	prepare     func(t *testing.T, sess *fakeSession, script string)
+	run         func(s *Sessioner, sess *fakeSession) error
+}
+
+func disconnectCases() []disconnectCase {
+	return []disconnectCase{
 		{
 			description: "exec without a pty",
-			prepare: func(sess *fakeSession, script string) {
+			prepare: func(t *testing.T, sess *fakeSession, script string) {
+				t.Helper()
+
 				sess.command = []string{"sh"}
 				sess.rawCommand = script
 			},
@@ -486,54 +491,102 @@ func TestDisconnect_KillsTheCommandsBackgroundChildren(t *testing.T) {
 		},
 		{
 			description: "heredoc",
-			prepare: func(sess *fakeSession, script string) {
+			prepare: func(t *testing.T, sess *fakeSession, script string) {
+				t.Helper()
+
+				if err := exec.CommandContext(t.Context(), "/bin/sh", "--login", "-c", "true").Run(); err != nil {
+					t.Skip("/bin/sh rejects --login, the flag a heredoc session starts its shell with")
+				}
+
 				sess.stdin = strings.NewReader(script + "\n")
 			},
 			run: func(s *Sessioner, sess *fakeSession) error { return s.Heredoc(sess) },
 		},
 	}
+}
 
-	for _, tc := range cases {
+func rootSessioner(t *testing.T) *Sessioner {
+	t.Helper()
+
+	osauthMock := &osauthMocks.MockBackend{}
+	osauth.Set(t, osauthMock)
+
+	osauthMock.On("LookupUser", mock.AnythingOfType("string")).Return(&osauth.User{
+		UID:      0,
+		GID:      0,
+		Username: "root",
+		Shell:    "/bin/sh",
+		HomeDir:  "/root",
+	}, nil).Maybe()
+	osauthMock.On("ListGroups", mock.AnythingOfType("string")).Return([]uint32{}, nil).Maybe()
+
+	deviceName := "test-device"
+
+	return NewSessioner(&deviceName, nil)
+}
+
+func runInBackground(run func() error) <-chan struct{} {
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		_ = run()
+	}()
+
+	return done
+}
+
+func requireEnds(t *testing.T, done <-chan struct{}) {
+	t.Helper()
+
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the session never ended after the connection closed")
+	}
+}
+
+func TestDisconnect_KillsTheCommandsBackgroundChildren(t *testing.T) {
+	for _, tc := range disconnectCases() {
 		t.Run(tc.description, func(t *testing.T) {
-			osauthMock := &osauthMocks.MockBackend{}
-			osauth.Set(t, osauthMock)
-
-			osauthMock.On("LookupUser", mock.AnythingOfType("string")).Return(&osauth.User{
-				UID:      0,
-				GID:      0,
-				Username: "root",
-				Shell:    "/bin/sh",
-				HomeDir:  "/root",
-			}, nil).Maybe()
-			osauthMock.On("ListGroups", mock.AnythingOfType("string")).Return([]uint32{}, nil).Maybe()
-
-			deviceName := "test-device"
-			s := NewSessioner(&deviceName, nil)
-
+			s := rootSessioner(t)
 			sess, disconnect := newDisconnectableSession(t, "session-disconnect")
 			script, childPID := backgroundChildScript(t)
-			tc.prepare(sess, script)
+			tc.prepare(t, sess, script)
 
-			done := make(chan struct{})
-
-			go func() {
-				defer close(done)
-
-				_ = tc.run(s, sess)
-			}()
-
+			done := runInBackground(func() error { return tc.run(s, sess) })
 			child := childPID()
 
 			disconnect()
 
 			require.Eventually(t, func() bool { return processGone(child) }, 10*time.Second, 10*time.Millisecond,
 				"the command's background child outlived the connection")
+			requireEnds(t, done)
+		})
+	}
+}
 
-			select {
-			case <-done:
-			case <-time.After(10 * time.Second):
-				t.Fatal("the session never ended after the connection closed")
-			}
+func TestDisconnect_EndsTheSessionWhenAProcessOutsideTheGroupHoldsThePipes(t *testing.T) {
+	if _, err := exec.LookPath("setsid"); err != nil {
+		t.Skip("setsid is not available on this system")
+	}
+
+	for _, tc := range disconnectCases() {
+		t.Run(tc.description, func(t *testing.T) {
+			s := rootSessioner(t)
+			sess, disconnect := newDisconnectableSession(t, "session-disconnect-detached")
+			script, childPID := childScript(t, "setsid sleep 60 & echo $! > %[1]s.tmp && mv %[1]s.tmp %[1]s")
+			tc.prepare(t, sess, script)
+
+			done := runInBackground(func() error { return tc.run(s, sess) })
+			child := childPID()
+			t.Cleanup(func() { _ = syscall.Kill(child, syscall.SIGKILL) })
+
+			disconnect()
+
+			requireEnds(t, done)
+			assert.False(t, processGone(child), "the disconnect killed a process that had left the command's process group")
 		})
 	}
 }
@@ -588,9 +641,15 @@ func TestDisconnect_AfterTheSessionEndedSignalsNothing(t *testing.T) {
 func backgroundChildScript(t *testing.T) (string, func() int) {
 	t.Helper()
 
+	return childScript(t, "sleep 60 & echo $! > %[1]s.tmp && mv %[1]s.tmp %[1]s; wait")
+}
+
+func childScript(t *testing.T, format string) (string, func() int) {
+	t.Helper()
+
 	dir := t.TempDir()
 	pidFile := filepath.Join(dir, "child.pid")
-	script := fmt.Sprintf("sleep 60 & echo $! > %[1]s.tmp && mv %[1]s.tmp %[1]s; wait", pidFile)
+	script := fmt.Sprintf(format, pidFile)
 
 	return script, func() int {
 		var pid int

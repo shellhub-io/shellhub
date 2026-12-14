@@ -63,8 +63,8 @@ func PtyFailureHint(err error) string {
 	return ""
 }
 
-func reapOnDisconnect(session gliderssh.Session, cmd *exec.Cmd) (wait func() error, err error) {
-	stop, err := armReap(session, cmd)
+func reapOnDisconnect(session gliderssh.Session, cmd *exec.Cmd, pipes ...io.Closer) (wait func() error, err error) {
+	stop, err := armReap(session, cmd, pipes...)
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +72,7 @@ func reapOnDisconnect(session gliderssh.Session, cmd *exec.Cmd) (wait func() err
 	return func() error { return waitThenStopReap(cmd, stop) }, nil
 }
 
-func armReap(session gliderssh.Session, cmd *exec.Cmd) (stop func(), err error) {
+func armReap(session gliderssh.Session, cmd *exec.Cmd, pipes ...io.Closer) (stop func(), err error) {
 	serverConn, ok := session.Context().Value(gliderssh.ContextKeyConn).(*gossh.ServerConn)
 	if !ok {
 		return nil, errors.New("failed to get server connection from session context")
@@ -91,6 +91,10 @@ func armReap(session gliderssh.Session, cmd *exec.Cmd) (stop func(), err error) 
 
 		if !stopped {
 			killCommand(cmd)
+
+			for _, pipe := range pipes {
+				_ = pipe.Close()
+			}
 		}
 	}()
 
@@ -202,13 +206,17 @@ func (s *Sessioner) Shell(session gliderssh.Session) error {
 	return nil
 }
 
+func copyFailed(err error) bool {
+	return err != nil && !errors.Is(err, os.ErrClosed)
+}
+
 func relayOutput(wg *sync.WaitGroup, session gliderssh.Session, stdout, stderr io.Reader) {
 	wg.Add(2)
 
 	go func() {
 		defer wg.Done()
 
-		if _, err := io.Copy(session, stdout); err != nil {
+		if _, err := io.Copy(session, stdout); copyFailed(err) {
 			fmt.Println(err) //nolint:forbidigo
 		}
 	}()
@@ -216,7 +224,7 @@ func relayOutput(wg *sync.WaitGroup, session gliderssh.Session, stdout, stderr i
 	go func() {
 		defer wg.Done()
 
-		if _, err := io.Copy(session.Stderr(), stderr); err != nil {
+		if _, err := io.Copy(session.Stderr(), stderr); copyFailed(err) {
 			fmt.Println(err) //nolint:forbidigo
 		}
 	}()
@@ -259,7 +267,7 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 		return err
 	}
 
-	waitCommand, err := reapOnDisconnect(session, cmd)
+	waitCommand, err := reapOnDisconnect(session, cmd, stdin, stdout, stderr)
 	if err != nil {
 		return err
 	}
@@ -267,7 +275,7 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 	stopSignals := forwardSignals(session, processGroup(cmd))
 
 	go func() {
-		if _, err := io.Copy(stdin, session); err != nil {
+		if _, err := io.Copy(stdin, session); copyFailed(err) {
 			fmt.Println(err) //nolint:forbidigo
 		}
 
@@ -334,14 +342,18 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 
 	cmd := command.NewCmd(user, shell, term, *s.deviceName, sessionEnv(session.Environ()), shell, "-c", session.RawCommand())
 
+	var pipes []io.Closer
+
 	wg := &sync.WaitGroup{}
 	if !sIsPty {
 		stdout, _ := cmd.StdoutPipe()
 		stdin, _ := cmd.StdinPipe()
 		stderr, _ := cmd.StderrPipe()
 
+		pipes = []io.Closer{stdin, stdout, stderr}
+
 		go func() {
-			if _, err := io.Copy(stdin, session); err != nil {
+			if _, err := io.Copy(stdin, session); copyFailed(err) {
 				fmt.Println(err) //nolint:forbidigo
 			}
 
@@ -381,7 +393,7 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 		}
 	}
 
-	waitCommand, err := reapOnDisconnect(session, cmd)
+	waitCommand, err := reapOnDisconnect(session, cmd, pipes...)
 	if err != nil {
 		return err
 	}
