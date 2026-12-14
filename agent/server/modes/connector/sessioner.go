@@ -42,6 +42,11 @@ func NewSessioner(container *string, docker dockerclient.APIClient) *Sessioner {
 }
 
 // Shell handles the server's SSH shell session when server is running in connector mode.
+//
+// When the client disconnects, Shell closes the attach connection and kills the shell if it is
+// still running. It returns ErrUserNotFound when the session carries no authenticated user,
+// ErrServerConnNotFound when it carries no SSH server connection, and the Docker client's error
+// when the exec cannot be created or attached.
 func (s *Sessioner) Shell(session gliderssh.Session) error {
 	sspty, _, _ := session.Pty()
 
@@ -52,11 +57,18 @@ func (s *Sessioner) Shell(session gliderssh.Session) error {
 		return ErrUserNotFound
 	}
 
+	serverConn, err := sessionServerConn(session)
+	if err != nil {
+		return err
+	}
+
 	resp, id, err := attachShellToContainer(session.Context(), s.docker, container, user, [2]int{sspty.Window.Height, sspty.Window.Width})
 	if err != nil {
 		return err
 	}
 	defer resp.Close()
+
+	go closeOnDisconnect(serverConn, resp)
 
 	go func() {
 		defer resp.Close()
@@ -64,7 +76,7 @@ func (s *Sessioner) Shell(session gliderssh.Session) error {
 		copyInput(resp.Conn, session)
 	}()
 
-	if _, err := io.Copy(session, resp.Conn); err != nil && !errors.Is(err, io.EOF) {
+	if _, err := io.Copy(session, resp.Conn); copyFailed(err) {
 		log.WithError(err).Error("connector session I/O failed")
 	}
 
