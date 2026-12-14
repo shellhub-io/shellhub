@@ -83,11 +83,4 @@ describe("SearchField", () => {
     expect(first.id).toBeTruthy();
     expect(second.id).toBeTruthy();
   });
-
-  it("uses the provided id to bind the label and input", () => {
-    renderSearchField({ id: "my-search", "aria-label": "My search" });
-
-    const input = screen.getByRole("searchbox", { name: "My search" });
-    expect(input).toHaveAttribute("id", "my-search");
-  });
 });

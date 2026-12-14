@@ -214,7 +214,7 @@ export default function Setup() {
             </div>
           </form>
         </TrailStep>
-        <UpcomingDeviceSteps start={2} />
+        <UpcomingDeviceSteps />
       </Trail>
     </FirstRunLayout>
   );

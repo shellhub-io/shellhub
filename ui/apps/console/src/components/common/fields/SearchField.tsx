@@ -9,7 +9,6 @@ interface SearchFieldProps {
   placeholder: string;
   "aria-label": string;
   className?: string;
-  id?: string;
   full?: boolean;
   toolbar?: boolean;
 }
@@ -24,12 +23,10 @@ export default function SearchField({
   placeholder,
   "aria-label": ariaLabel,
   className,
-  id,
   full = false,
   toolbar = false,
 }: SearchFieldProps) {
-  const generatedId = useId();
-  const inputId = id ?? generatedId;
+  const inputId = useId();
 
   const wrapperClasses = cn(!full && "max-w-sm w-full", className);
 

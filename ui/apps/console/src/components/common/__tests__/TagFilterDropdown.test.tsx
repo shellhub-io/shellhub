@@ -11,7 +11,7 @@ function renderDropdown(
     onAdd: (tag: string) => void;
     onRemove: (tag: string) => void;
     onClearAll: () => void;
-    onManageTags: (() => void) | undefined;
+    onManageTags: () => void;
   }> = {},
 ) {
   const defaults = {
@@ -19,7 +19,7 @@ function renderDropdown(
     onAdd: vi.fn(),
     onRemove: vi.fn(),
     onClearAll: vi.fn(),
-    onManageTags: undefined,
+    onManageTags: vi.fn(),
   };
   const props = { ...defaults, ...overrides };
   return {
@@ -163,15 +163,6 @@ describe("TagFilterDropdown", () => {
   });
 
   describe("manage tags button", () => {
-    it("is NOT rendered when onManageTags is not provided", async () => {
-      renderDropdown({ onManageTags: undefined });
-      await userEvent.click(screen.getByRole("button", { name: /tags/i }));
-      await screen.findByPlaceholderText("Search tags...");
-      expect(
-        screen.queryByRole("button", { name: /manage tags/i }),
-      ).not.toBeInTheDocument();
-    });
-
     it("calls onManageTags when the button is clicked", async () => {
       const onManageTags = vi.fn();
       renderDropdown({ onManageTags });

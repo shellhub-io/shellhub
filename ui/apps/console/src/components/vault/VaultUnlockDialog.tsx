@@ -9,14 +9,13 @@ import DialogHeader from "@/components/common/DialogHeader";
 interface Props {
   open: boolean;
   onClose: () => void;
-  onReset?: () => void;
 }
 
 interface FormProps extends Props {
   instanceId: string;
 }
 
-function UnlockForm({ open, onClose, onReset, instanceId }: FormProps) {
+function UnlockForm({ open, onClose, instanceId }: FormProps) {
   const loading = useVaultStore((s) => s.loading);
   const error = useVaultStore((s) => s.error);
   const unlock = useVaultStore((s) => s.unlock);
@@ -62,22 +61,13 @@ function UnlockForm({ open, onClose, onReset, instanceId }: FormProps) {
           errorRole="alert"
         />
 
-        <div className="flex items-center justify-between pt-2">
-          {onReset ? (
-            <Button variant="ghost" size="sm" onClick={onReset}>
-              Forgot password? Reset vault
-            </Button>
-          ) : (
-            <div />
-          )}
-          <div className="flex gap-2">
-            <Button variant="ghost" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!canSubmit} loading={loading}>
-              Unlock
-            </Button>
-          </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={!canSubmit} loading={loading}>
+            Unlock
+          </Button>
         </div>
       </form>
       </div>
@@ -86,10 +76,9 @@ function UnlockForm({ open, onClose, onReset, instanceId }: FormProps) {
 }
 
 /**
- * Asks for the vault passphrase. onReset is the way out for someone who has lost it, and it
- * destroys the keys rather than recovering them.
+ * Asks for the vault passphrase and closes once the vault unlocks.
  */
-export default function VaultUnlockDialog({ open, onClose, onReset }: Props) {
+export default function VaultUnlockDialog({ open, onClose }: Props) {
   const instanceId = useId();
   const titleId = `vault-unlock-title-${instanceId}`;
 
@@ -105,7 +94,6 @@ export default function VaultUnlockDialog({ open, onClose, onReset }: Props) {
         key={String(open)}
         open={open}
         onClose={onClose}
-        onReset={onReset}
         instanceId={instanceId}
       />
     </BaseDialog>

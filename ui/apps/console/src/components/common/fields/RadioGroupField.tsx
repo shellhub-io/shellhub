@@ -4,7 +4,6 @@ import FieldError from "@/components/common/fields/FieldError";
 import { LABEL } from "@/utils/styles";
 
 type Props<T extends string> = {
-  id?: string;
   value: T;
   onChange: (v: T) => void;
   containerClassName?: string;
@@ -20,7 +19,6 @@ type Props<T extends string> = {
  * as they would in a native group.
  */
 export default function RadioGroupField<T extends string>({
-  id,
   label,
   labelledBy,
   value,
@@ -29,8 +27,7 @@ export default function RadioGroupField<T extends string>({
   children,
   error,
 }: Props<T>) {
-  const autoId = useId();
-  const groupId = id ?? autoId;
+  const groupId = useId();
   const internalLabelId = `${groupId}-label`;
   const errorId = `${groupId}-error`;
   const ariaLabelledBy = labelledBy ?? internalLabelId;

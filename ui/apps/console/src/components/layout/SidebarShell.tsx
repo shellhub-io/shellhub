@@ -10,8 +10,8 @@ const navActive = "bg-primary/10 text-primary border border-primary/20";
 const navIdle =
   "text-text-secondary hover:text-text-primary hover:bg-hover-subtle border border-transparent";
 /**
- * Added to a link the current role may not follow. It dims and blocks the pointer, but the link
- * stays in place — see Sidebar.
+ * Added to an admin nav item that someone who is not an instance admin may not open. It dims
+ * and blocks the pointer, but the item stays in place.
  */
 export const navDisabled = "text-text-muted/50 cursor-not-allowed";
 const navIcon = "w-[18px] h-[18px]";
@@ -30,7 +30,6 @@ export const SIDEBAR_EXPANDED_PX = 220;
 interface NavItemLinkProps {
   item: NavItem;
   expanded: boolean;
-  disabled?: boolean;
   onClick?: () => void;
   badge?: ReactNode;
 }
@@ -43,7 +42,6 @@ interface NavItemLinkProps {
 export function NavItemLink({
   item,
   expanded,
-  disabled,
   onClick,
   badge,
 }: NavItemLinkProps) {
@@ -57,15 +55,6 @@ export function NavItemLink({
       {item.label}
     </span>
   );
-
-  if (disabled) {
-    return (
-      <span aria-disabled="true" className={cn(navBase, navDisabled)}>
-        <item.icon className={navIcon} />
-        {label}
-      </span>
-    );
-  }
 
   return (
     <NavLink

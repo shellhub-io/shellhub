@@ -16,23 +16,24 @@ export function Trail({ children }: { children: ReactNode }) {
 }
 
 /**
- * The device steps still ahead of a user who has not reached them, numbered from `start`.
+ * The device steps still ahead of a user who has not reached them, numbered 2 to 4 after the
+ * page's own first step.
  */
-export function UpcomingDeviceSteps({ start }: { start: number }) {
+export function UpcomingDeviceSteps() {
   return (
     <>
       <TrailStep
-        number={start}
+        number={2}
         title={DEVICE_STEP_TITLES.install}
         state="upcoming"
       />
       <TrailStep
-        number={start + 1}
+        number={3}
         title={DEVICE_STEP_TITLES.pair}
         state="upcoming"
       />
       <TrailStep
-        number={start + 2}
+        number={4}
         title={DEVICE_STEP_TITLES.shell}
         state="upcoming"
       />

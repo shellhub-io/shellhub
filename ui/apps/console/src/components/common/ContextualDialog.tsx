@@ -9,7 +9,6 @@ import {
   Button,
   Dropdown,
   IconBadge,
-  type Palette,
 } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
 
@@ -19,14 +18,12 @@ import { cn } from "@shellhub/design-system/cn";
  */
 export function ContextualDialogHeader({
   icon,
-  iconColor = "primary",
   title,
   description,
   titleId,
   descriptionId,
 }: {
   icon: ReactNode;
-  iconColor?: Palette;
   title: string;
   description: ReactNode;
   titleId: string;
@@ -36,7 +33,6 @@ export function ContextualDialogHeader({
     <div className="flex items-center gap-2.5 px-3.5 pt-3">
       <IconBadge
         size="sm"
-        color={iconColor}
         className="w-7 h-7 rounded-md [&>svg]:w-4 [&>svg]:h-4"
       >
         {icon}
@@ -78,7 +74,6 @@ export function KeyHint({ action }: { action: string }) {
 export interface ContextualDialogProps {
   trigger: ReactElement;
   icon: ReactNode;
-  iconColor?: Palette;
   title: string;
   description: ReactNode;
   submitLabel: string;
@@ -104,7 +99,6 @@ function keepInside(e: KeyboardEvent) {
 export default function ContextualDialog({
   trigger,
   icon,
-  iconColor = "primary",
   title,
   description,
   submitLabel,
@@ -175,7 +169,6 @@ export default function ContextualDialog({
         >
           <ContextualDialogHeader
             icon={icon}
-            iconColor={iconColor}
             title={title}
             description={description}
             titleId={titleId}

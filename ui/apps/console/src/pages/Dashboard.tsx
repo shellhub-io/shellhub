@@ -16,12 +16,15 @@ interface Figure {
   value: string;
   detail?: string;
   accent?: string;
-  to?: string;
+  to: string;
 }
 
 function FigureCell({ label, value, detail, accent, to }: Figure) {
-  const body = (
-    <>
+  return (
+    <Link
+      to={to}
+      className="block px-5 py-3 transition-colors hover:bg-hover-medium"
+    >
       <span className="block text-3xs font-mono font-semibold uppercase tracking-label text-text-muted">
         {label}
       </span>
@@ -38,17 +41,6 @@ function FigureCell({ label, value, detail, accent, to }: Figure) {
           <span className="font-mono text-xs text-text-muted">{detail}</span>
         )}
       </span>
-    </>
-  );
-
-  if (!to) return <div className="px-5 py-3">{body}</div>;
-
-  return (
-    <Link
-      to={to}
-      className="block px-5 py-3 transition-colors hover:bg-hover-medium"
-    >
-      {body}
     </Link>
   );
 }

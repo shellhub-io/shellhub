@@ -5,7 +5,6 @@ import type { Permission } from "@/utils/permission";
 interface RestrictedActionProps {
   permission?: Permission;
   children: ReactNode;
-  message?: string;
 }
 
 /**
@@ -23,7 +22,6 @@ interface RestrictedActionProps {
 export default function RestrictedAction({
   permission,
   children,
-  message = "You don't have permission to perform this action.",
 }: RestrictedActionProps) {
   const allowed = useHasPermission(permission);
 
@@ -33,7 +31,7 @@ export default function RestrictedAction({
 
   return (
     <span
-      title={message}
+      title="You don't have permission to perform this action."
       aria-disabled="true"
       className="inline-flex cursor-not-allowed"
     >

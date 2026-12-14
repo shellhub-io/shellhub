@@ -2,7 +2,6 @@ import { InputHTMLAttributes, ReactNode } from "react";
 import { Checkbox } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
 import FieldError from "@/components/common/fields/FieldError";
-import FieldHint from "@/components/common/fields/FieldHint";
 
 type CheckboxProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -16,14 +15,13 @@ type Props = CheckboxProps & {
   description?: ReactNode;
   checked: boolean;
   onChange: (checked: boolean) => void;
-  hint?: string;
   error?: string;
   labelSize?: "sm" | "md";
 };
 
 /**
- * A checkbox with its label, hint and error wired up by id, so the control and its description
- * are associated for a screen reader.
+ * A checkbox with its label and error wired up by id, so a screen reader announces the error
+ * with the control.
  */
 export default function CheckboxField({
   id,
@@ -32,7 +30,6 @@ export default function CheckboxField({
   description,
   checked,
   onChange,
-  hint,
   error,
   required,
   title,
@@ -40,8 +37,7 @@ export default function CheckboxField({
   ...rest
 }: Props) {
   const errorId = `${id}-error`;
-  const hintId = `${id}-hint`;
-  const describedBy = error ? errorId : hint ? hintId : undefined;
+  const describedBy = error ? errorId : undefined;
   const alignment = description ? "items-start" : "items-center";
 
   return (
@@ -89,11 +85,7 @@ export default function CheckboxField({
           )}
         </span>
       </label>
-      {error ? (
-        <FieldError id={errorId}>{error}</FieldError>
-      ) : (
-        <FieldHint id={hintId}>{hint}</FieldHint>
-      )}
+      <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
 }
