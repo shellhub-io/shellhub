@@ -310,6 +310,11 @@ func NewErrTagNotFound(tag string, next error) error {
 	return NewErrNotFound(ErrTagNameNotFound, tag, next)
 }
 
+// NewErrTagLimit returns an error when a device already holds limit tags and may take no more.
+func NewErrTagLimit(limit int, next error) error {
+	return NewErrLimit(ErrMaxTagReached, limit, next)
+}
+
 // NewErrTagDuplicated returns an error when the tag is duplicated. conflicts names the request
 // field(s) already taken, e.g. ["name"].
 func NewErrTagDuplicated(conflicts []string, next error) error {

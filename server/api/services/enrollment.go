@@ -234,7 +234,7 @@ func (s *service) adoptPresentedKey(ctx context.Context, device *models.Device, 
 	device.EnrollWith(key)
 
 	if len(key.TagIDs) > 0 {
-		s.applyProvisioningKeyTags(ctx, uid, key.TagIDs)
+		s.applyProvisioningKeyTags(ctx, sc, uid, key.TagIDs)
 	}
 
 	s.decideEnrollment(ctx, device, key, req, uid, hostname, true)

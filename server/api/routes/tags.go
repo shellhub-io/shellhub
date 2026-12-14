@@ -137,7 +137,10 @@ func (h *Handler) DeleteTag(c *gateway.Context) error {
 // PushTagToDevice attaches an existing tag to a device and answers 204. It returns the binding or
 // validation error for a malformed request, ErrNamespaceNotFound, ErrTagNameNotFound,
 // ErrDeviceNotFound when the device does not exist or the tag is deleted while it is being
-// attached, and the store's error from attaching the tag.
+// attached, ErrMaxTagReached when the device has no room left for another tag,
+// ErrDeviceSelectorOutOfReach when a device selector holds the tag and the caller's role lacks
+// its source's EditPermission, and the store's error from the transaction, from reading and
+// locking the device, from listing those selectors or from attaching the tag.
 func (h *Handler) PushTagToDevice(c *gateway.Context) error {
 	req := new(requests.PushTag)
 

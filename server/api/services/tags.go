@@ -47,14 +47,20 @@ type TagsService interface {
 	// a [DeviceSelector] holds the tag whose source's EditPermission the role of the caller identity
 	// on ctx lacks. A ctx carrying no identity holds no permission. Any failure listing those rules,
 	// or other errors if the operation fails, is returned unchanged.
+	//
+	// A device holds at most three tags through this call: one more is refused with
+	// [ErrMaxTagReached], while a tag the device already carries is accepted again whatever the
+	// count. The device is counted and the tag attached in one transaction under the device's row
+	// lock, so concurrent calls on one device take turns and cannot pass the limit together.
 	PushTagTo(ctx context.Context, target store.TagTarget, req *requests.PushTag) (err error)
 
 	// PullTagFrom removes a tag from a target document in a namespace. The tag itself is not deleted.
 	// If no other documents reference the tag, it becomes orphaned but remains available for future use.
 	//
 	// It fails as [TagsService.PushTagTo] does, ErrDeviceSelectorOutOfReach included, except that
-	// ErrTagNameNotFound replaces ErrDeviceNotFound and ErrPublicKeyNotFound: it is returned when the
-	// target does not exist, does not carry the tag, or the tag is deleted while it is being detached.
+	// it never returns ErrMaxTagReached, and ErrTagNameNotFound replaces ErrDeviceNotFound and
+	// ErrPublicKeyNotFound: it is returned when the target does not exist, does not carry the tag,
+	// or the tag is deleted while it is being detached.
 	PullTagFrom(ctx context.Context, target store.TagTarget, req *requests.PullTag) (err error)
 
 	// ListTags retrieves a batch of tags that belong to the given namespace.
