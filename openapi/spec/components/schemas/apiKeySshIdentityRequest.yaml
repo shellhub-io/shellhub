@@ -10,8 +10,10 @@ properties:
     example: deploy
   data:
     description: |
-      The SSH public key to enroll, in OpenSSH `authorized_keys` format.
+      The SSH public key to enroll, in OpenSSH `authorized_keys` format: at most 16384 bytes,
+      plus a trailing newline.
     type: string
+    maxLength: 16385
     example: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILqk ci@pipeline
   expires_in:
     description: |

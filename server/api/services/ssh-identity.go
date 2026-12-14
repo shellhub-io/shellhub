@@ -1,6 +1,7 @@
 package services
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -66,7 +67,8 @@ type SSHIdentityService interface {
 
 	// CreateSSHIdentity manually enrolls a pasted OpenSSH public key for the
 	// caller and returns the stored identity. It returns ErrForbidden when the
-	// tenant is empty, ErrSSHIdentityInvalid when the key does not parse,
+	// tenant is empty, ErrSSHIdentityInvalid when the key does not parse or its
+	// authorized-key form is longer than 16384 bytes before its trailing newline,
 	// ErrSSHIdentityDuplicated when the fingerprint is already enrolled in the
 	// namespace, ErrSSHIdentityLimitReached when the caller already holds 100 live
 	// identities there, ctx's error when ctx ends, and the store's error otherwise.
@@ -82,7 +84,8 @@ type SSHIdentityService interface {
 	// naming the key by name and storing the identity against its id. It returns
 	// ErrForbidden when the tenant is empty or an API key enrols against a key other
 	// than itself, ErrAPIKeyNotFound when the key cannot be resolved, whatever the
-	// store's error, ErrSSHIdentityInvalid when the key does not parse,
+	// store's error, ErrSSHIdentityInvalid when the key does not parse or its
+	// authorized-key form is longer than 16384 bytes before its trailing newline,
 	// ErrSSHIdentityDuplicated when the fingerprint is already enrolled there,
 	// ErrSSHIdentityLimitReached when the key already holds 100 live identities,
 	// ctx's error when ctx ends after the key is resolved, and the store's error
@@ -135,7 +138,10 @@ func (s *service) ConsumeSSHIdentity(ctx context.Context, tenantID, fingerprint 
 	return s.store.SSHIdentityConsume(ctx, tenantID, fingerprint)
 }
 
-const maxSSHIdentitiesPerPrincipal = 100
+const (
+	maxSSHIdentitiesPerPrincipal = 100
+	maxSSHIdentityDataLength     = 16384
+)
 
 func (s *service) enrollSSHIdentity(ctx context.Context, identity *models.SSHIdentity) (*models.SSHIdentity, error) {
 	existing, err := s.resolveEnrolledSSHIdentity(ctx, identity.TenantID, identity.Fingerprint)
@@ -181,7 +187,15 @@ func (s *service) resolveEnrolledSSHIdentity(ctx context.Context, tenantID, fing
 	return existing, nil
 }
 
+func sshIdentityDataTooLong(data []byte) bool {
+	return len(bytes.TrimRight(data, "\n")) > maxSSHIdentityDataLength
+}
+
 func (s *service) persistSSHIdentity(ctx context.Context, identity *models.SSHIdentity) (*models.SSHIdentity, error) {
+	if sshIdentityDataTooLong(identity.Data) {
+		return nil, NewErrSSHIdentityInvalid("", nil)
+	}
+
 	if identity.Name == "" {
 		identity.Name = defaultSSHIdentityName(identity.Fingerprint, identity.Data)
 	}

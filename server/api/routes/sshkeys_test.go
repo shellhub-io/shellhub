@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/identity/identitytest"
 	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
+	"github.com/shellhub-io/shellhub/pkg/api/responses"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	svc "github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/api/services/mocks"
@@ -244,5 +246,98 @@ func TestDeletePublicKey(t *testing.T) {
 
 			assert.Equal(t, tc.expected.status, rec.Result().StatusCode)
 		})
+	}
+}
+
+func TestPublicKeyFieldBounds(t *testing.T) {
+	const fingerprint = "8e:b3:e2:ce:3c:6c:27:ff:51:c9:5d:77:af:92:2f:d8"
+
+	key := func(length int) []byte {
+		const prefix = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILBk "
+
+		return []byte(prefix + strings.Repeat("x", length-len(prefix)))
+	}
+
+	routes := []struct {
+		method        string
+		url           string
+		serviceMethod string
+		expectCall    func(svcMock *mocks.MockService)
+	}{
+		{
+			method:        http.MethodPost,
+			url:           "/api/sshkeys/public-keys",
+			serviceMethod: "CreatePublicKey",
+			expectCall: func(svcMock *mocks.MockService) {
+				svcMock.
+					On("CreatePublicKey", gomock.Anything, gomock.AnythingOfType("requests.PublicKeyCreate"), "00000000-0000-4000-0000-000000000000").
+					Return(&responses.PublicKeyCreate{}, nil).
+					Once()
+			},
+		},
+		{
+			method:        http.MethodPut,
+			url:           "/api/sshkeys/public-keys/" + fingerprint,
+			serviceMethod: "UpdatePublicKey",
+			expectCall: func(svcMock *mocks.MockService) {
+				svcMock.
+					On("UpdatePublicKey", gomock.Anything, fingerprint, "00000000-0000-4000-0000-000000000000", gomock.AnythingOfType("requests.PublicKeyUpdate")).
+					Return(&models.PublicKey{}, nil).
+					Once()
+			},
+		},
+	}
+
+	cases := []struct {
+		description string
+		fields      map[string]any
+		createOnly  bool
+		accepted    bool
+	}{
+		{"accepts a username pattern at the length limit", map[string]any{"username": strings.Repeat("u", 1024)}, false, true},
+		{"rejects a username pattern over 1024 characters", map[string]any{"username": strings.Repeat("u", 1025)}, false, false},
+		{"accepts a hostname pattern at the length limit", map[string]any{"filter": map[string]any{"hostname": strings.Repeat("h", 1024)}}, false, true},
+		{"rejects a hostname pattern over 1024 characters", map[string]any{"filter": map[string]any{"hostname": strings.Repeat("h", 1025)}}, false, false},
+		{"accepts a key at the size limit", map[string]any{"data": key(16384)}, true, true},
+		{"rejects a key over 16384 bytes", map[string]any{"data": key(16385)}, true, false},
+	}
+
+	for _, route := range routes {
+		for _, tc := range cases {
+			if tc.createOnly && route.method != http.MethodPost {
+				continue
+			}
+
+			t.Run(route.serviceMethod+" "+tc.description, func(t *testing.T) {
+				svcMock := mocks.NewMockService(t)
+				if tc.accepted {
+					route.expectCall(svcMock)
+				}
+
+				body := map[string]any{
+					"name":     "deploy",
+					"data":     key(80),
+					"username": ".*",
+					"filter":   map[string]any{"hostname": ".*"},
+				}
+				maps.Copy(body, tc.fields)
+
+				data, err := json.Marshal(body)
+				require.NoError(t, err)
+
+				req := httptest.NewRequestWithContext(t.Context(), route.method, route.url, strings.NewReader(string(data)))
+				req.Header.Set("Content-Type", "application/json")
+				req = identitytest.As(req, identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner, ID: "000000000000000000000000"})
+
+				rec := httptest.NewRecorder()
+				newTestRouter(t, svcMock).ServeHTTP(rec, req)
+
+				if tc.accepted {
+					require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+				} else {
+					require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+				}
+			})
+		}
 	}
 }

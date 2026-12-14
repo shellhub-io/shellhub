@@ -23,7 +23,9 @@ const SSHApprovalTTL = 90 * time.Second
 type SSHApprovalService interface {
 	// CreateSSHApproval stores a pending approval and returns a short-lived code
 	// the SSH gateway shows on its approval prompt. The code itself is the
-	// secret; it expires with a short TTL.
+	// secret; it expires with a short TTL. It returns ErrSSHIdentityInvalid when
+	// the key's authorized-key form is longer than 16384 bytes before its trailing
+	// newline, and the store's error otherwise.
 	CreateSSHApproval(ctx context.Context, req *requests.SSHApprovalCreate) (*models.SSHApprovalCreated, error)
 
 	// GetSSHApprovalStatus reports the decision to the gateway waiting on it. An
@@ -77,6 +79,10 @@ type SSHApprovalService interface {
 }
 
 func (s *service) CreateSSHApproval(ctx context.Context, req *requests.SSHApprovalCreate) (*models.SSHApprovalCreated, error) {
+	if sshIdentityDataTooLong(req.Data) {
+		return nil, NewErrSSHIdentityInvalid("", nil)
+	}
+
 	code := pairingcode.New(pairingcode.DeviceCodeLength)
 
 	now := s.clock.Now()

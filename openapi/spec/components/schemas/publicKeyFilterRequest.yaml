@@ -12,6 +12,7 @@ oneOf:
       hostname:
         description: Public key's hostname regexp, which must match the whole device name.
         type: string
+        maxLength: 1024
         example: .*
     required:
       - hostname

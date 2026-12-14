@@ -16,18 +16,21 @@ type ListPublicKeys struct {
 
 // PublicKeyFilter is the device selector attached to a key: either a hostname pattern or a tag
 // set, never both. It mirrors models.PublicKeyFilter, kept apart so the wire shape can change
-// without moving the stored one.
+// without moving the stored one. A hostname pattern longer than 1024 characters is rejected.
 type PublicKeyFilter struct {
-	Hostname string   `json:"hostname,omitempty" validate:"required_without=Tags,excluded_with=Tags,regexp"`
+	Hostname string   `json:"hostname,omitempty" validate:"required_without=Tags,excluded_with=Tags,max=1024,regexp"`
 	Tags     []string `json:"tags,omitempty" validate:"required_without=Hostname"`
 }
 
 // PublicKeyCreate is the structure to represent the request data for create public key endpoint.
+// It is rejected when the key, as an authorized_keys line, is longer than 16384 bytes or when the
+// username pattern is longer than 1024 characters, since a page of the key list returns up to 100
+// keys with both fields complete.
 type PublicKeyCreate struct {
-	Data        []byte          `json:"data" validate:"required"`
+	Data        []byte          `json:"data" validate:"required,max=16384"`
 	Filter      PublicKeyFilter `json:"filter" validate:"required"`
 	Name        string          `json:"name" validate:"required,name"`
-	Username    string          `json:"username" validate:"required,regexp"`
+	Username    string          `json:"username" validate:"required,max=1024,regexp"`
 	TenantID    string          `json:"-"`
 	Fingerprint string          `json:"-"`
 }
@@ -37,8 +40,8 @@ type PublicKeyUpdate struct {
 	FingerprintParam
 	// Name is the public key's name.
 	Name string `json:"name" validate:"required,name"`
-	// Username is the public key's username.
-	Username string `json:"username" validate:"required,regexp"`
+	// Username is the public key's username pattern, no longer than 1024 characters.
+	Username string `json:"username" validate:"required,max=1024,regexp"`
 	// Filter is the public key's filter.
 	Filter PublicKeyFilter `json:"filter" validate:"required"`
 }

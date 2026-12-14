@@ -18,8 +18,8 @@ type SSHIdentityCreate struct {
 	TenantID string `json:"-"`
 	UserID   string `json:"-"`
 	Name     string `json:"name" validate:"omitempty,name"`
-	// Data is the OpenSSH public key to enroll.
-	Data string `json:"data" validate:"required"`
+	// Data is the OpenSSH public key to enroll, no longer than 16384 bytes before its trailing newline.
+	Data string `json:"data" validate:"required,max=16385"`
 	// Source says whether this is a key somebody pasted or the web terminal
 	// enrolling its own browser-held one, defaulting to the former. The caller
 	// asserts it, so it may only ever label the identity — the approval path is
@@ -40,8 +40,8 @@ type APIKeySSHIdentityCreate struct {
 	KeyName  string `param:"name" json:"-" validate:"required,max=255"`
 	TenantID string `json:"-"`
 	Name     string `json:"name" validate:"omitempty,name"`
-	// Data is the OpenSSH public key to enroll.
-	Data string `json:"data" validate:"required"`
+	// Data is the OpenSSH public key to enroll, no longer than 16384 bytes before its trailing newline.
+	Data string `json:"data" validate:"required,max=16385"`
 	// ExpiresIn is how many days the key should keep working, at most 365, omitted for a key
 	// that never expires.
 	ExpiresIn *int `json:"expires_in" validate:"omitempty,min=1,max=365"`
