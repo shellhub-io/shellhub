@@ -165,12 +165,33 @@ func (s *service) guardDeviceTag(ctx context.Context, sc scope.Scope, target sto
 	return nil
 }
 
+const maxTagsPerDevice = 3
+
 func (s *service) attachTag(ctx context.Context, sc scope.Scope, target store.TagTarget, tagID, targetID string) error {
 	if err := s.guardDeviceTag(ctx, sc, target, tagID); err != nil {
 		return err
 	}
 
-	return s.store.TagPushToTarget(ctx, tagID, target, targetID)
+	if target != store.TagTargetDevice {
+		return s.store.TagPushToTarget(ctx, tagID, target, targetID)
+	}
+
+	return s.pushDeviceTag(ctx, sc, tagID, targetID)
+}
+
+func (s *service) pushDeviceTag(ctx context.Context, sc scope.Scope, tagID, deviceUID string) error {
+	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		device, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, deviceUID, s.store.Options().ForUpdate())
+		if err != nil {
+			return err
+		}
+
+		if !slices.Contains(device.TagIDs, tagID) && len(device.TagIDs) >= maxTagsPerDevice {
+			return NewErrTagLimit(maxTagsPerDevice, nil)
+		}
+
+		return s.store.TagPushToTarget(ctx, tagID, store.TagTargetDevice, deviceUID)
+	})
 }
 
 func (s *service) detachTag(ctx context.Context, sc scope.Scope, target store.TagTarget, tagID, targetID string) error {

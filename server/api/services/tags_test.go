@@ -141,10 +141,22 @@ func TestService_PushTagTo(t *testing.T) {
 	storeMock := storemock.NewMockStore(t)
 	queryOptionsMock := storemock.NewMockQueryOptions(t)
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
+	queryOptionsMock.On("ForUpdate").Return(nil).Maybe()
 	storeMock.On("PublicKeyList", mock.Anything, mock.Anything).Return([]models.PublicKey{}, int64(0), nil).Maybe()
 	storeMock.On("AccessPolicyList", mock.Anything, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe()
 
 	ctx := context.TODO()
+
+	resolvesDeviceInTransaction := func(device *models.Device, err error) {
+		storeMock.
+			On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+			Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+			Once()
+		storeMock.
+			On("DeviceResolve", ctx, scope.MustBounded("tenant1"), store.DeviceUIDResolver, "device_00000000-0000-4000-0000-000000000000", mock.Anything).
+			Return(device, err).
+			Once()
+	}
 
 	cases := []struct {
 		description   string
@@ -190,6 +202,27 @@ func TestService_PushTagTo(t *testing.T) {
 			expected: NewErrTagNotFound("production", errors.New("error")),
 		},
 		{
+			description: "fails when the device cannot be resolved",
+			target:      store.TagTargetDevice,
+			req: &requests.PushTag{
+				Name:     "production",
+				TenantID: "tenant1",
+				TargetID: "device_00000000-0000-4000-0000-000000000000",
+			},
+			requiredMocks: func() {
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
+					Return(&models.Namespace{}, nil).
+					Once()
+				storeMock.
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
+					Once()
+				resolvesDeviceInTransaction(nil, errors.New("error"))
+			},
+			expected: errors.New("error"),
+		},
+		{
 			description: "fails when tag push fails",
 			target:      store.TagTargetDevice,
 			req: &requests.PushTag{
@@ -206,6 +239,7 @@ func TestService_PushTagTo(t *testing.T) {
 					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
+				resolvesDeviceInTransaction(&models.Device{}, nil)
 				storeMock.
 					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetDevice, "device_00000000-0000-4000-0000-000000000000").
 					Return(errors.New("error")).
@@ -230,12 +264,129 @@ func TestService_PushTagTo(t *testing.T) {
 					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
+				resolvesDeviceInTransaction(nil, store.ErrNoDocuments)
+			},
+			expected: NewErrDeviceNotFound("device_00000000-0000-4000-0000-000000000000", store.ErrNoDocuments),
+		},
+		{
+			description: "fails with device not found when the tag is deleted while it is being attached",
+			target:      store.TagTargetDevice,
+			req: &requests.PushTag{
+				Name:     "production",
+				TenantID: "tenant1",
+				TargetID: "device_00000000-0000-4000-0000-000000000000",
+			},
+			requiredMocks: func() {
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
+					Return(&models.Namespace{}, nil).
+					Once()
+				storeMock.
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
+					Once()
+				resolvesDeviceInTransaction(&models.Device{}, nil)
 				storeMock.
 					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetDevice, "device_00000000-0000-4000-0000-000000000000").
 					Return(store.ErrNoDocuments).
 					Once()
 			},
 			expected: NewErrDeviceNotFound("device_00000000-0000-4000-0000-000000000000", store.ErrNoDocuments),
+		},
+		{
+			description: "fails when the device already carries the maximum number of tags",
+			target:      store.TagTargetDevice,
+			req: &requests.PushTag{
+				Name:     "production",
+				TenantID: "tenant1",
+				TargetID: "device_00000000-0000-4000-0000-000000000000",
+			},
+			requiredMocks: func() {
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
+					Return(&models.Namespace{}, nil).
+					Once()
+				storeMock.
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
+					Once()
+				resolvesDeviceInTransaction(&models.Device{TagIDs: []string{"tag1", "tag2", "tag3"}}, nil)
+			},
+			expected: NewErrTagLimit(maxTagsPerDevice, nil),
+		},
+		{
+			description: "succeeds pushing a tag the device already carries along with the maximum number of tags",
+			target:      store.TagTargetDevice,
+			req: &requests.PushTag{
+				Name:     "production",
+				TenantID: "tenant1",
+				TargetID: "device_00000000-0000-4000-0000-000000000000",
+			},
+			requiredMocks: func() {
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
+					Return(&models.Namespace{}, nil).
+					Once()
+				storeMock.
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
+					Once()
+				resolvesDeviceInTransaction(&models.Device{TagIDs: []string{"tag1", "tag2", "tag_00000000-0000-4000-0000-000000000000"}}, nil)
+				storeMock.
+					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetDevice, "device_00000000-0000-4000-0000-000000000000").
+					Return(nil).
+					Once()
+			},
+			expected: nil,
+		},
+		{
+			description: "succeeds pushing the last tag the device has room for",
+			target:      store.TagTargetDevice,
+			req: &requests.PushTag{
+				Name:     "production",
+				TenantID: "tenant1",
+				TargetID: "device_00000000-0000-4000-0000-000000000000",
+			},
+			requiredMocks: func() {
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
+					Return(&models.Namespace{}, nil).
+					Once()
+				storeMock.
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
+					Once()
+				resolvesDeviceInTransaction(&models.Device{TagIDs: []string{"tag1", "tag2"}}, nil)
+				storeMock.
+					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetDevice, "device_00000000-0000-4000-0000-000000000000").
+					Return(nil).
+					Once()
+			},
+			expected: nil,
+		},
+		{
+			description: "succeeds pushing tag to a public key, which has no limit",
+			target:      store.TagTargetPublicKey,
+			req: &requests.PushTag{
+				Name:     "production",
+				TenantID: "tenant1",
+				TargetID: "fingerprint",
+			},
+			requiredMocks: func() {
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
+					Return(&models.Namespace{}, nil).
+					Once()
+				storeMock.
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
+					Once()
+				storeMock.
+					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetPublicKey, "fingerprint").
+					Return(nil).
+					Once()
+			},
+			expected: nil,
 		},
 		{
 			description: "succeeds pushing tag",
@@ -254,6 +405,7 @@ func TestService_PushTagTo(t *testing.T) {
 					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
+				resolvesDeviceInTransaction(&models.Device{}, nil)
 				storeMock.
 					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetDevice, "device_00000000-0000-4000-0000-000000000000").
 					Return(nil).

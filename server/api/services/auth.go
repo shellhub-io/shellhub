@@ -151,9 +151,9 @@ func deviceHostname(hostname, mac string) string {
 	return outsideDeviceName.ReplaceAllLiteralString(mac, "-")
 }
 
-func (s *service) applyProvisioningKeyTags(ctx context.Context, deviceUID string, tagIDs []string) {
+func (s *service) applyProvisioningKeyTags(ctx context.Context, sc scope.Scope, deviceUID string, tagIDs []string) {
 	for _, tagID := range tagIDs {
-		if err := s.store.TagPushToTarget(ctx, tagID, store.TagTargetDevice, deviceUID); err != nil {
+		if err := s.pushDeviceTag(ctx, sc, tagID, deviceUID); err != nil {
 			log.WithError(err).WithField("tag_id", tagID).Warn("failed to apply provisioning key tag to device")
 		}
 	}
@@ -631,7 +631,7 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 		}
 
 		if provisioningKey != nil && len(provisioningKey.TagIDs) > 0 {
-			s.applyProvisioningKeyTags(ctx, uid, provisioningKey.TagIDs)
+			s.applyProvisioningKeyTags(ctx, sc, uid, provisioningKey.TagIDs)
 		}
 
 		device.Status = s.applyEnrollmentDecision(ctx, s.evaluateEnrollment(ctx, provisioningKey, req, uid, hostname, enrollment.paired), provisioningKey, req, device, hostname, enrollment, false, true)
@@ -689,7 +689,7 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 				device = revived
 
 				if provisioningKey != nil && len(provisioningKey.TagIDs) > 0 {
-					s.applyProvisioningKeyTags(ctx, uid, provisioningKey.TagIDs)
+					s.applyProvisioningKeyTags(ctx, sc, uid, provisioningKey.TagIDs)
 				}
 
 				decision := s.evaluateEnrollment(ctx, provisioningKey, req, uid, hostname, enrollment.paired)

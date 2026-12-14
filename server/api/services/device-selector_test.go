@@ -106,6 +106,12 @@ func TestDeviceTagLinkFollowsTheRulesSelectingByTheTag(t *testing.T) {
 				storeMock.On("PublicKeyList", ctx, mock.Anything).Return(tc.publicKeys, int64(len(tc.publicKeys)), nil).Maybe()
 
 				if tc.linked && attach {
+					queryOptionsMock := storemock.NewMockQueryOptions(t)
+					queryOptionsMock.On("ForUpdate").Return(nil).Once()
+					storeMock.On("Options").Return(queryOptionsMock).Once()
+					storeMock.On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+						Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+					storeMock.On("DeviceResolve", ctx, scope.MustBounded("tenant1"), store.DeviceUIDResolver, selectorDeviceUID, mock.Anything).Return(&models.Device{}, nil).Once()
 					storeMock.On("TagPushToTarget", ctx, selectorTagID, store.TagTargetDevice, selectorDeviceUID).Return(nil).Once()
 				}
 

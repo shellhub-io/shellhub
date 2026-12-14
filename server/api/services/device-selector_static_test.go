@@ -29,10 +29,10 @@ const (
 
 var deviceSelectorInputWriters = []string{
 	"attachTag",
+	"pushDeviceTag",
 	"detachTag",
 	"detachUnheldTag",
 	"renameDevice",
-	"applyProvisioningKeyTags",
 	"mergeDevice",
 	"reloadName",
 }
