@@ -31,19 +31,85 @@ func newConnectedSession(t *testing.T, tunnel dialer.TunnelDialer) (*Session, *s
 	return sess, service
 }
 
-// TestFinishLeavesTheSSHTransportIntact is what the seam was missing. Finalisation used to
-// write a raw HTTP request onto the connection the SSH client owns, which the agent cannot
-// account for as an SSH packet and which breaks the transport out from under any seat still
-// on it. The close request belongs on its own connection, the way the close handler sends it.
-func TestFinishLeavesTheSSHTransportIntact(t *testing.T) {
+// TestFinishHangsUpTheSSHTransport pins how finalisation ends the gateway's connection to the
+// device: it closes it, so the gateway does not depend on the device to free it. It must hang up
+// rather than break the transport: bytes written onto the connection the SSH client owns that are
+// not an SSH packet end the transport on a parse error, not a clean close.
+func TestFinishHangsUpTheSSHTransport(t *testing.T) {
 	agent := dialertest.NewAgent(t)
 	sess, _ := newConnectedSession(t, agent)
 
 	require.True(t, agent.Serving(100*time.Millisecond), "the agent must be reachable before finalisation")
 	require.NoError(t, sess.Finish())
 
-	assert.True(t, agent.Serving(2*time.Second),
-		"finalisation must not write onto the SSH transport the client owns")
+	assert.True(t, agent.HungUp(5*time.Second), "finalisation must close the SSH transport cleanly")
+}
+
+// TestFinishHangsUpWhenTheCloseCannotBeDelivered covers the device whose tunnel no longer takes
+// the close request. Its SSH transport is still held on the gateway, and only the gateway can
+// release it.
+func TestFinishHangsUpWhenTheCloseCannotBeDelivered(t *testing.T) {
+	agent := dialertest.NewAgent(t)
+	sess, _ := newConnectedSession(t, agent)
+	stub := &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct // the recording field starts empty and is appended to under the mutex
+	sess.dialer = stub
+
+	require.NoError(t, sess.Finish())
+
+	assert.True(t, agent.HungUp(5*time.Second), "the transport must be closed though the close was not delivered")
+	assert.Equal(t, []dialertest.Dial{
+		{Tenant: "tenant-id", UID: "device-uid", Target: dialer.SSHCloseTarget{SessionID: "test-uid"}},
+	}, stub.Dials())
+}
+
+// TestFinishDuringTheHandshakeDropsTheStream covers a session that ends while the gateway is
+// still waiting for the device to answer its handshake: the stream already dialled is closed,
+// so the handshake fails at once instead of holding it until the connect deadline.
+func TestFinishDuringTheHandshakeDropsTheStream(t *testing.T) {
+	Configure(Config{ConnectTimeout: 30 * time.Second})        //nolint:exhaustruct // only the handshake timeout matters to this test
+	t.Cleanup(func() { Configure(Config{ConnectTimeout: 0}) }) //nolint:exhaustruct // only the handshake timeout matters to this test
+
+	service := servicemocks.NewMockService(t)
+	agent := dialertest.NewSilentAgent(t)
+	sess := newTestSession(service, agent)
+	sess.Events = NewEvents(sess.UID, tenantScope, service)
+	t.Cleanup(sess.closingOnAgent.Wait)
+
+	connected := make(chan error, 1)
+	go func() { connected <- sess.connect(newStubContext(), credential{}) }()
+
+	require.Eventually(t, func() bool {
+		return len(agent.Dials()) == 1
+	}, 5*time.Second, 10*time.Millisecond, "the gateway must have dialled the device")
+
+	require.NoError(t, sess.Finish())
+
+	select {
+	case err := <-connected:
+		require.Error(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the handshake must end when the session finishes")
+	}
+}
+
+// TestHandshakeAfterFinishHangsUp covers a handshake that completes after the session finished:
+// the client it built has no session left to serve, so it is closed and the connect fails.
+func TestHandshakeAfterFinishHangsUp(t *testing.T) {
+	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the handshake timeout matters to this test
+
+	service := servicemocks.NewMockService(t)
+	agent := dialertest.NewAgent(t)
+	sess := newTestSession(service, agent)
+	sess.Events = NewEvents(sess.UID, tenantScope, service)
+
+	require.NoError(t, sess.Dial(newStubContext()))
+
+	sess.agent.connMu.Lock()
+	sess.agent.finished = true
+	sess.agent.connMu.Unlock()
+
+	require.ErrorIs(t, sess.connect(newStubContext(), credential{}), ErrClientClosing)
+	assert.True(t, agent.HungUp(5*time.Second), "the client built after finish must be closed")
 }
 
 // TestFinishAsksTheTunnelToCloseTheSession pins where the close request goes instead: a
