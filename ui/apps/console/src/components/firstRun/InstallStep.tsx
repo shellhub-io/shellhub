@@ -35,8 +35,6 @@ export default function InstallStep({
   return (
     <div className="flex flex-col gap-5">
       <WindowChrome
-        variant="terminal"
-        size="sm"
         title="Run on the device"
         titleBarSlot={<CopyButton text={installCmd} showLabel />}
       >

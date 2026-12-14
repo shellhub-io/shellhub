@@ -89,8 +89,6 @@ export default function Install() {
 
           <Step number={1} title="Run this on the device">
             <WindowChrome
-              variant="terminal"
-              size="sm"
               titleBarSlot={<CopyButton text={command} showLabel />}
             >
               <pre className="text-accent-cyan whitespace-pre overflow-x-auto">

@@ -51,8 +51,6 @@ function ConnectorCommand({ provisioningKey }: { provisioningKey: string }) {
   return (
     <div className="space-y-3">
       <WindowChrome
-        variant="terminal"
-        size="sm"
         title="Run on the Docker host"
         titleBarSlot={<CopyButton text={command} showLabel />}
       >

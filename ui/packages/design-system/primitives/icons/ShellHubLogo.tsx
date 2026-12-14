@@ -1,18 +1,15 @@
 import type { SVGProps } from "react";
-import { type BrandVariant, brandFill } from "../brandColor";
+import { brandFill } from "../brandColor";
 
 /**
- * The ShellHub wordmark. Unlike the third-party marks it does not inherit currentColor: a brand
- * mark renders in one of two fixed fills, chosen by variant.
+ * The ShellHub wordmark. Unlike the third-party marks it does not inherit currentColor: it renders
+ * in the brand's primary fill.
  */
-export function ShellHubLogo({
-  variant = "primary",
-  ...props
-}: SVGProps<SVGSVGElement> & { variant?: BrandVariant }) {
+export function ShellHubLogo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       viewBox="0 0 179 47"
-      fill={brandFill(variant)}
+      fill={brandFill("primary")}
       role="img"
       aria-label="ShellHub"
       {...props}

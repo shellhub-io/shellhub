@@ -17,30 +17,12 @@ describe("StatusDot", () => {
       expect(halo).not.toBeNull();
     });
 
-    it("applies green glow shadow by default", () => {
+    it("applies the green glow shadow", () => {
       render(<StatusDot data-testid="dot" />);
       const outer = screen.getByRole("img", { name: "Online" });
       const solidDot = outer.children[1] as HTMLElement;
       expect(solidDot.className).toContain(
         "shadow-[0_0_6px_rgba(130,165,104,0.4)]",
-      );
-    });
-
-    it("applies primary glow shadow when color=primary", () => {
-      render(<StatusDot color="primary" />);
-      const outer = screen.getByRole("img", { name: "Online" });
-      const solidDot = outer.children[1] as HTMLElement;
-      expect(solidDot.className).toContain(
-        "shadow-[0_0_6px_rgba(102,122,204,0.4)]",
-      );
-    });
-
-    it("applies yellow glow shadow when color=yellow", () => {
-      render(<StatusDot color="yellow" />);
-      const outer = screen.getByRole("img", { name: "Online" });
-      const solidDot = outer.children[1] as HTMLElement;
-      expect(solidDot.className).toContain(
-        "shadow-[0_0_6px_rgba(191,140,93,0.4)]",
       );
     });
 
