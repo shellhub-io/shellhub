@@ -495,6 +495,28 @@ func (pg *Pg) SessionEventsList(ctx context.Context, uid models.UID, seat int, e
 	return events, count, nil
 }
 
+// SessionEventSeats implements [store.SessionStore].
+func (pg *Pg) SessionEventSeats(ctx context.Context, sc scope.Scope, uid models.UID) ([]int, error) {
+	tenantID, err := requireBounded(sc)
+	if err != nil {
+		return nil, err
+	}
+
+	seats := make([]int, 0)
+
+	if err := pg.GetConnection(ctx).NewSelect().
+		Model((*entity.SessionEvent)(nil)).
+		ColumnExpr("DISTINCT seat").
+		Where("session_id = ?", string(uid)).
+		Where("EXISTS (SELECT 1 FROM sessions WHERE sessions.id = ? AND sessions.namespace_id = ?)", string(uid), tenantID).
+		OrderExpr("seat ASC").
+		Scan(ctx, &seats); err != nil {
+		return nil, fromSQLError(err)
+	}
+
+	return seats, nil
+}
+
 // SessionEventsTimeline implements [store.SessionStore].
 func (pg *Pg) SessionEventsTimeline(ctx context.Context, uid models.UID, limit, maxBytes int64) ([]models.SessionEvent, error) {
 	events := make([]models.SessionEvent, 0)
@@ -664,6 +686,20 @@ var sessionChannelOpeningEvents = []string{
 	string(models.SessionEventTypeSubsystem),
 }
 
+var sessionKnownEvents = func() []string {
+	known := make([]string, 0, len(models.SessionEventTypes))
+	for _, kind := range models.SessionEventTypes {
+		known = append(known, string(kind))
+	}
+
+	return known
+}()
+
+const (
+	sessionEventTypesLimit = 64
+	sessionEventSeatsLimit = 4096
+)
+
 // SessionSelectQuery applies the standard session SELECT decorations: relations,
 // computed columns (active, event_types, event_seats, event_first), and the active_sessions JOIN.
 // The caller provides the base query with the desired model (core or cloud entity).
@@ -684,15 +720,27 @@ func SessionSelectQuery(q *bun.SelectQuery) *bun.SelectQuery {
 		ColumnExpr("session.*").
 		ColumnExpr("CASE WHEN active_session.session_id IS NOT NULL THEN true ELSE false END AS active").
 		ColumnExpr(`COALESCE((
-			SELECT string_agg(DISTINCT type::text, ',')
-			FROM session_events
-			WHERE session_id = session.id
-		), '') AS event_types`).
+			SELECT string_agg(listed.type::text, ',' ORDER BY listed.type)
+			FROM (
+				SELECT type
+				FROM session_events
+				WHERE session_id = session.id
+				GROUP BY type
+				ORDER BY type IN (?) DESC, type ASC
+				LIMIT ?
+			) AS listed
+		), '') AS event_types`, bun.List(sessionKnownEvents), sessionEventTypesLimit).
 		ColumnExpr(`COALESCE((
-			SELECT string_agg(DISTINCT seat::text, ',')
-			FROM session_events
-			WHERE session_id = session.id
-		), '') AS event_seats`).
+			SELECT string_agg(listed.seat::text, ',' ORDER BY listed.seat)
+			FROM (
+				SELECT seat
+				FROM session_events
+				WHERE session_id = session.id
+				GROUP BY seat
+				ORDER BY count(*) FILTER (WHERE type = ?) > 0 DESC, seat ASC
+				LIMIT ?
+			) AS listed
+		), '') AS event_seats`, string(models.SessionEventTypePtyRequest), sessionEventSeatsLimit).
 		ColumnExpr(`COALESCE((
 			SELECT type::text
 			FROM session_events

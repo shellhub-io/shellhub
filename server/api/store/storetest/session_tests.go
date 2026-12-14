@@ -1117,7 +1117,8 @@ func (s *Suite) TestSessionEventsFirst(t *testing.T) {
 }
 
 // TestSessionEventsSummary tests that resolving and listing a session report the distinct event
-// types and seats it recorded, and nothing of another session's.
+// types and seats it recorded, and nothing of another session's, and that a session with more of
+// either than a summary carries still reports the types and the seats that readers depend on.
 func (s *Suite) TestSessionEventsSummary(t *testing.T) {
 	ctx := context.Background()
 	st := s.provider.Store()
@@ -1147,6 +1148,44 @@ func (s *Suite) TestSessionEventsSummary(t *testing.T) {
 
 	silent := s.CreateSession(t)
 
+	const listedTypes, listedSeats = 64, 4096
+
+	crowded := s.CreateSession(t)
+	seed(t, crowded, 0, models.SessionEventTypeShell)
+
+	crowdedTypes := make([]string, 0, listedTypes)
+	for i := range 100 {
+		name := fmt.Sprintf("a-%03d", i)
+		seed(t, crowded, 0, models.SessionEventType(name))
+
+		if len(crowdedTypes) < listedTypes-3 {
+			crowdedTypes = append(crowdedTypes, name)
+		}
+	}
+
+	crowdedSeats := make([]int, 0, listedSeats)
+	execs := make([]models.SessionEvent, 0, listedSeats+88)
+	for seat := range listedSeats + 88 {
+		if seat > 0 {
+			recordedAt = recordedAt.Add(time.Millisecond)
+			execs = append(execs, models.SessionEvent{
+				Session:   string(crowded),
+				Type:      models.SessionEventTypeExec,
+				Timestamp: recordedAt,
+				Data:      map[string]any{},
+				Seat:      seat,
+			})
+		}
+
+		if len(crowdedSeats) < listedSeats-1 {
+			crowdedSeats = append(crowdedSeats, seat)
+		}
+	}
+
+	require.NoError(t, st.SessionEventsCreateMany(ctx, s.sessionScope(t, crowded), execs))
+
+	seed(t, crowded, listedSeats+88, models.SessionEventTypePtyRequest)
+
 	want := map[models.UID]models.SessionEvents{
 		recorded: {
 			Types: []string{"exec", "pty-output", "pty-req", "shell"},
@@ -1154,6 +1193,11 @@ func (s *Suite) TestSessionEventsSummary(t *testing.T) {
 			First: models.SessionEventTypePtyRequest,
 		},
 		silent: {Types: []string{}, Seats: []int{}},
+		crowded: {
+			Types: append(crowdedTypes, "exec", "pty-req", "shell"),
+			Seats: append(crowdedSeats, listedSeats+88),
+			First: models.SessionEventTypeShell,
+		},
 	}
 
 	t.Run("resolving a session", func(t *testing.T) {
@@ -1448,4 +1492,43 @@ func (s *Suite) TestSessionUIDsByDevice(t *testing.T) {
 		_, err := st.SessionUIDsByDevice(ctx, scope.Scope{}, []string{"device"})
 		require.ErrorIs(t, err, store.ErrInvalidScope)
 	})
+}
+
+// TestSessionEventSeats tests that every seat of a session is listed once, lowest first, beyond
+// the cap on the summary, that a session with no events lists none, and that another namespace
+// sees none of them.
+func (s *Suite) TestSessionEventSeats(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	require.NoError(t, s.provider.CleanDatabase(t))
+
+	uid := s.CreateSession(t)
+	session, err := st.SessionResolve(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.SessionUIDResolver, string(uid))
+	require.NoError(t, err)
+	sc := scope.MustBounded(session.TenantID)
+
+	seats, err := st.SessionEventSeats(ctx, sc, uid)
+	require.NoError(t, err)
+	require.Empty(t, seats)
+
+	const total = 4100
+	events := make([]models.SessionEvent, 0, total+1)
+	for seat := total - 1; seat >= 0; seat-- {
+		events = append(events, models.SessionEvent{Session: string(uid), Type: models.SessionEventTypePtyRequest, Timestamp: s.Clock().Now(), Data: map[string]any{}, Seat: seat})
+	}
+
+	events = append(events, models.SessionEvent{Session: string(uid), Type: models.SessionEventTypePtyOutput, Timestamp: s.Clock().Now(), Data: map[string]any{}, Seat: 0})
+
+	require.NoError(t, st.SessionEventsCreateMany(ctx, sc, events))
+
+	seats, err = st.SessionEventSeats(ctx, sc, uid)
+	require.NoError(t, err)
+	require.Len(t, seats, total)
+	require.Equal(t, 0, seats[0])
+	require.Equal(t, total-1, seats[total-1])
+
+	seats, err = st.SessionEventSeats(ctx, scope.MustBounded(s.CreateNamespace(t)), uid)
+	require.NoError(t, err)
+	require.Empty(t, seats)
 }

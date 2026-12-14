@@ -96,6 +96,7 @@ var Groups = []Group{
 		(*Suite).TestSessionEventsFirst,
 		(*Suite).TestSessionEventsSummary,
 		(*Suite).TestSessionEventsTimeline,
+		(*Suite).TestSessionEventSeats,
 		(*Suite).TestSessionCleanup,
 		(*Suite).TestSessionUIDsByDevice,
 		(*Suite).TestSessionKeepAlive,

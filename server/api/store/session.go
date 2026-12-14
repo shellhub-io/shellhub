@@ -92,6 +92,12 @@ type SessionStore interface {
 	// It returns ctx's error when ctx ends, and an error wrapping [ErrInternal] for any other
 	// database failure.
 	SessionEventsTimeline(ctx context.Context, uid models.UID, limit, maxBytes int64) ([]models.SessionEvent, error)
+	// SessionEventSeats returns every seat that recorded an event in the session, lowest first, with
+	// no cap: unlike the summary SessionResolve carries, it suits a caller that must visit each seat.
+	// It returns an empty slice for a session that recorded nothing or lies outside the namespace sc
+	// is bounded to, [ErrInvalidScope] when sc is not bounded, ctx's error when ctx ends, and an
+	// error wrapping [ErrInternal] for any other database failure.
+	SessionEventSeats(ctx context.Context, sc scope.Scope, uid models.UID) ([]int, error)
 
 	// SessionUpdateDeviceUID updates device UID references across sessions. It returns an error if any.
 	SessionUpdateDeviceUID(ctx context.Context, oldUID models.UID, newUID models.UID) error
