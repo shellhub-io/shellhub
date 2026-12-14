@@ -77,6 +77,103 @@ func TestFixed(t *testing.T) {
 
 		assert.Contains(t, set, c.Now())
 	})
+
+	t.Run("AfterFunc runs once Advance reaches its deadline", func(t *testing.T) {
+		t.Parallel()
+
+		c := clock.NewFixed(start)
+
+		ran := 0
+		c.AfterFunc(time.Hour, func() { ran++ })
+
+		c.Advance(time.Hour - time.Nanosecond)
+		assert.Equal(t, 0, ran)
+
+		c.Advance(time.Nanosecond)
+		assert.Equal(t, 1, ran)
+
+		c.Advance(time.Hour)
+		assert.Equal(t, 1, ran)
+	})
+
+	t.Run("AfterFunc runs once Set passes its deadline", func(t *testing.T) {
+		t.Parallel()
+
+		c := clock.NewFixed(start)
+
+		ran := false
+		c.AfterFunc(time.Hour, func() { ran = true })
+		c.Set(start.Add(2 * time.Hour))
+
+		assert.True(t, ran)
+	})
+
+	t.Run("AfterFunc runs due functions in deadline order", func(t *testing.T) {
+		t.Parallel()
+
+		c := clock.NewFixed(start)
+
+		var order []string
+		c.AfterFunc(2*time.Hour, func() { order = append(order, "second") })
+		c.AfterFunc(time.Hour, func() { order = append(order, "first") })
+		c.AfterFunc(3*time.Hour, func() { order = append(order, "never") })
+		c.Advance(2 * time.Hour)
+
+		assert.Equal(t, []string{"first", "second"}, order)
+	})
+
+	t.Run("a function AfterFunc runs can read the clock", func(t *testing.T) {
+		t.Parallel()
+
+		c := clock.NewFixed(start)
+
+		var read time.Time
+		c.AfterFunc(time.Hour, func() { read = c.Now() })
+		c.Advance(time.Hour)
+
+		assert.Equal(t, start.Add(time.Hour), read)
+	})
+
+	t.Run("Stop keeps a pending function from running", func(t *testing.T) {
+		t.Parallel()
+
+		c := clock.NewFixed(start)
+
+		ran := false
+		timer := c.AfterFunc(time.Hour, func() { ran = true })
+
+		assert.True(t, timer.Stop())
+		assert.False(t, timer.Stop())
+
+		c.Advance(time.Hour)
+		assert.False(t, ran)
+	})
+
+	t.Run("Stop keeps a function due in the same move from running", func(t *testing.T) {
+		t.Parallel()
+
+		c := clock.NewFixed(start)
+
+		var second clock.Timer
+		stopped, ran := false, false
+		c.AfterFunc(time.Hour, func() { stopped = second.Stop() })
+		second = c.AfterFunc(time.Hour, func() { ran = true })
+		c.Advance(time.Hour)
+
+		assert.True(t, stopped)
+		assert.False(t, ran)
+	})
+
+	t.Run("Stop reports a function that already ran", func(t *testing.T) {
+		t.Parallel()
+
+		c := clock.NewFixed(start)
+
+		timer := c.AfterFunc(time.Hour, func() {})
+		c.Advance(time.Hour)
+
+		assert.False(t, timer.Stop())
+	})
 }
 
 func TestNew(t *testing.T) {
@@ -88,4 +185,19 @@ func TestNew(t *testing.T) {
 
 	assert.False(t, now.Before(before))
 	assert.False(t, now.After(after))
+}
+
+func TestNewAfterFunc(t *testing.T) {
+	t.Parallel()
+
+	ran := make(chan struct{})
+	clock.New().AfterFunc(time.Millisecond, func() { close(ran) })
+
+	select {
+	case <-ran:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the wall clock never ran the function")
+	}
+
+	assert.True(t, clock.New().AfterFunc(time.Hour, func() {}).Stop())
 }

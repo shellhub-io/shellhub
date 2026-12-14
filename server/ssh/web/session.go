@@ -435,7 +435,7 @@ const terminalsPerUser = 128
 
 type terminals struct {
 	timeout time.Duration
-	clock   clock.Clock
+	clock   clock.Timers
 
 	mu    sync.Mutex
 	byUID map[string]*terminal
@@ -582,7 +582,7 @@ type terminal struct {
 	writes     sync.Mutex
 	conn       atomic.Pointer[Conn]
 	output     *outputLog
-	expiry     *time.Timer
+	expiry     clock.Timer
 	detachedAt atomic.Pointer[time.Time]
 
 	relays sync.WaitGroup
@@ -615,7 +615,7 @@ func (t *terminal) serve(conn *Conn, logger *log.Entry, open *terminals) {
 		return
 	}
 
-	t.detach(conn, open.timeout, open.clock.Now())
+	t.detach(conn, open)
 }
 
 var replaced = &Message{Kind: messageKindError, Data: ErrTerminalReplaced.Error()}
@@ -665,7 +665,7 @@ func (t *terminal) replay(conn *Conn, offset int64) bool {
 	return true
 }
 
-func (t *terminal) detach(conn *Conn, timeout time.Duration, at time.Time) {
+func (t *terminal) detach(conn *Conn, open *terminals) {
 	conn.Close() //nolint:errcheck // the socket already dropped; closing it fails a write stalled on it, which holds writes
 
 	t.writes.Lock()
@@ -681,8 +681,9 @@ func (t *terminal) detach(conn *Conn, timeout time.Duration, at time.Time) {
 		return
 	}
 
+	at := open.clock.Now()
 	t.detachedAt.Store(&at)
-	t.expiry = time.AfterFunc(timeout, func() {
+	t.expiry = open.clock.AfterFunc(open.timeout, func() {
 		t.session.Close() //nolint:errcheck // closing is what ends Wait; an error means the shell already ended
 	})
 }
