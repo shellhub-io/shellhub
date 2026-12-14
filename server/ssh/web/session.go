@@ -427,6 +427,8 @@ func serveSession(ctx context.Context, conn *Conn, connection *ssh.Client, dim D
 		term.end()
 	}()
 
+	go term.writeInput(logger)
+
 	term.serve(conn, logger, open)
 
 	return nil
@@ -578,6 +580,7 @@ type terminal struct {
 	client     *ssh.Client
 	session    *ssh.Session
 	stdin      io.Writer
+	input      chan []byte
 	owner      owner
 	device     string
 	deviceName string
@@ -786,6 +789,7 @@ func startTerminal(client *ssh.Client, session *ssh.Session, by owner, conn *Con
 		client:  client,
 		session: session,
 		stdin:   stdin,
+		input:   make(chan []byte),
 		owner:   by,
 		output:  &outputLog{size: recentOutputSize},
 		done:    make(chan struct{}),
@@ -796,6 +800,23 @@ func startTerminal(client *ssh.Client, session *ssh.Session, by owner, conn *Con
 	term.relays.Go(func() { term.relayOutput(stderr) })
 
 	return term, nil
+}
+
+func (t *terminal) writeInput(logger *log.Entry) {
+	for {
+		select {
+		case input := <-t.input:
+			if _, err := t.stdin.Write(input); err != nil {
+				logger.WithError(err).Error("failed to write the message data on the SSH session")
+
+				t.session.Close() //nolint:errcheck // closing is what ends Wait; an error means the shell already ended
+
+				return
+			}
+		case <-t.done:
+			return
+		}
+	}
 }
 
 func (t *terminal) relayInput(conn *Conn, logger *log.Entry) (dropped bool) {
@@ -822,9 +843,11 @@ func (t *terminal) relayInput(conn *Conn, logger *log.Entry) (dropped bool) {
 				return false
 			}
 
-			if _, err := t.stdin.Write([]byte(buffer)); err != nil {
-				logger.WithError(err).Error("failed to write the message data on the SSH session")
-
+			select {
+			case t.input <- []byte(buffer):
+			case <-conn.closed:
+				return true
+			case <-t.done:
 				return false
 			}
 		case messageKindResize:
