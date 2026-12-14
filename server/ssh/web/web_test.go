@@ -301,19 +301,55 @@ func TestNewSSHServerBridge_FailedOpenSpendsTheToken(t *testing.T) {
 	}
 }
 
-func TestWebSessionRouteBoundsThePasswordAt190Bytes(t *testing.T) {
-	service := servicemocks.NewMockService(t)
-	service.On("GetDevice", mock.Anything, mock.Anything, models.UID("device-uid")).
-		Return(deviceInNamespace(true)).Twice()
+func TestWebSessionRouteBoundsTheCredentialsBeforeTheDeviceLookup(t *testing.T) {
+	tests := []struct {
+		description string
+		longest     string
+		tooLong     string
+		err         error
+	}{
+		{
+			description: "a password of 190 bytes",
+			longest:     `{"device":"device-uid","username":"root","password":"` + strings.Repeat("a", 190) + `"}`,
+			tooLong:     `{"device":"device-uid","username":"root","password":"` + strings.Repeat("a", 191) + `"}`,
+			err:         ErrCredentialsPasswordTooLong,
+		},
+		{
+			description: "a username of 64 characters",
+			longest:     `{"device":"device-uid","username":"` + strings.Repeat("é", 64) + `","password":"secret"}`,
+			tooLong:     `{"device":"device-uid","username":"` + strings.Repeat("é", 65) + `","password":"secret"}`,
+			err:         ErrCredentialsUsernameTooLong,
+		},
+		{
+			description: "a public key of 8 KiB",
+			longest:     `{"device":"device-uid","username":"root","fingerprint":"fingerprint","public_key":"` + strings.Repeat("a", 8<<10) + `"}`,
+			tooLong:     `{"device":"device-uid","username":"root","fingerprint":"fingerprint","public_key":"` + strings.Repeat("a", 8<<10+1) + `"}`,
+			err:         ErrCredentialsPublicKeyTooLong,
+		},
+		{
+			description: "a fingerprint of 128 bytes",
+			longest:     `{"device":"device-uid","username":"root","fingerprint":"` + strings.Repeat("a", 128) + `"}`,
+			tooLong:     `{"device":"device-uid","username":"root","fingerprint":"` + strings.Repeat("a", 129) + `"}`,
+			err:         ErrCredentialsFingerprintTooLong,
+		},
+	}
 
-	server := startBridge(t, service)
+	for _, tc := range tests {
+		t.Run(tc.description, func(t *testing.T) {
+			service := servicemocks.NewMockService(t)
+			service.On("GetDevice", mock.Anything, mock.Anything, models.UID("device-uid")).
+				Return(deviceInNamespace(true)).Once()
 
-	status, _ := postSession(t, server.URL, `{"device":"device-uid","username":"root","password":"`+strings.Repeat("a", 190)+`"}`)
-	assert.Equal(t, http.StatusOK, status)
+			server := startBridge(t, service)
 
-	status, reply := postSession(t, server.URL, `{"device":"device-uid","username":"root","password":"`+strings.Repeat("a", 191)+`"}`)
-	assert.Equal(t, http.StatusBadRequest, status)
-	assert.Contains(t, reply.Error, ErrCredentialsPasswordTooLong.Error())
+			status, _ := postSession(t, server.URL, tc.longest)
+			assert.Equal(t, http.StatusOK, status)
+
+			status, reply := postSession(t, server.URL, tc.tooLong)
+			assert.Equal(t, http.StatusBadRequest, status)
+			assert.Contains(t, reply.Error, tc.err.Error())
+		})
+	}
 }
 
 func startBridge(t *testing.T, service *servicemocks.MockService) *httptest.Server {
