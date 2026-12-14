@@ -616,3 +616,23 @@ func TestMCPLimitsRequestBodies(t *testing.T) {
 		mock.AssertNotCalled(t, "GetNamespace", gomock.Anything, gomock.Anything, gomock.Anything)
 	})
 }
+
+func TestMCPTellsEveryClientHowToReachADeviceOverSSH(t *testing.T) {
+	service := new(mocks.MockService)
+
+	rec := mcpCall(t, service, mcpCallerTenant, authorizer.RoleObserver,
+		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18",`+
+			`"capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	var env struct {
+		Result struct {
+			Instructions string `json:"instructions"`
+		} `json:"result"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &env), rec.Body.String())
+
+	assert.Contains(t, env.Result.Instructions, "<login>@<namespace>.<device>@")
+	assert.Contains(t, env.Result.Instructions, "ssh -i ~/.ssh/<connection> -o IdentitiesOnly=yes")
+	assert.Contains(t, env.Result.Instructions, "shellhub_list_devices")
+}

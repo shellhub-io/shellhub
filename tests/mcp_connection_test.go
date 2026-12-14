@@ -171,7 +171,7 @@ func TestMCPConnection(t *testing.T) {
 	})
 
 	t.Run("a connection reaches a device over native SSH with the key enrolled on it, as the connection", func(t *testing.T) {
-		key := newMCPKey(t, compose, "agent", authorizer.RoleOperator)
+		key := newMCPKey(t, compose, "agent", authorizer.RoleObserver)
 		signer := enrollSSHKeyOnAPIKey(t, compose, key.Name)
 
 		requireRefusedAtAuth(t, compose, sshid, signer)
