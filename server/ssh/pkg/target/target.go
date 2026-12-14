@@ -3,12 +3,17 @@ package target
 import (
 	"errors"
 	"strings"
+	"unicode/utf8"
 )
+
+// MaxUsernameLength is how many characters the username of a target may have at most.
+const MaxUsernameLength = 64
 
 // Reasons an SSHID cannot be read as a target.
 var (
-	ErrSplitTarget = errors.New("could not split the target into two parts")
-	ErrNotSSHID    = errors.New("target is not from SSHID type")
+	ErrSplitTarget     = errors.New("could not split the target into two parts")
+	ErrNotSSHID        = errors.New("target is not from SSHID type")
+	ErrUsernameTooLong = errors.New("target's username is too long")
 )
 
 // Target is a parsed SSHID: the username to log in as, and the device to reach, written as
@@ -19,7 +24,10 @@ type Target struct {
 	Data     string
 }
 
-// NewTarget splits an SSHID at its last @, so that a username containing an @ still parses.
+// NewTarget splits an SSHID at its first @: the username holds no @, and the device half may.
+//
+// The error is [ErrSplitTarget] for an SSHID without an @, and [ErrUsernameTooLong] for one whose
+// username has more than [MaxUsernameLength] characters.
 func NewTarget(sshid string) (*Target, error) {
 	const USERNAME = 0
 	const DATA = 1
@@ -27,6 +35,10 @@ func NewTarget(sshid string) (*Target, error) {
 	parts := strings.SplitN(sshid, "@", 2)
 	if len(parts) != 2 {
 		return nil, ErrSplitTarget
+	}
+
+	if utf8.RuneCountInString(parts[USERNAME]) > MaxUsernameLength {
+		return nil, ErrUsernameTooLong
 	}
 
 	return &Target{Username: parts[USERNAME], Data: parts[DATA]}, nil

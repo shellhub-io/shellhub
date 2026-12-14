@@ -1,6 +1,7 @@
 package target
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -23,6 +24,25 @@ func TestNewTarget(t *testing.T) {
 			expected: Expected{
 				target: nil,
 				err:    ErrSplitTarget,
+			},
+		},
+		{
+			description: "fails when the username is longer than the maximum",
+			sshid:       strings.Repeat("a", MaxUsernameLength+1) + "@namespace.device",
+			expected: Expected{
+				target: nil,
+				err:    ErrUsernameTooLong,
+			},
+		},
+		{
+			description: "succeeds when the username is exactly as long as the maximum",
+			sshid:       strings.Repeat("é", MaxUsernameLength) + "@namespace.device",
+			expected: Expected{
+				target: &Target{
+					Username: strings.Repeat("é", MaxUsernameLength),
+					Data:     "namespace.device",
+				},
+				err: nil,
 			},
 		},
 		{
