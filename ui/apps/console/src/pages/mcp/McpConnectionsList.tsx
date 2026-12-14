@@ -10,6 +10,7 @@ import { cn } from "@shellhub/design-system/cn";
 import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
+import { useSSHIdentities } from "@/hooks/useSSHIdentityRequests";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { paginatedQueryOptions } from "@/api/pagination";
@@ -32,7 +33,7 @@ import McpConfigPanel from "./McpConfigPanel";
 import { describeAbilities } from "./connectionAbilities";
 
 function RunsOnCell({ reach }: { reach: McpReach | null }) {
-  if (!reach || reach.kind === "read-only") {
+  if (!reach || reach.kind === "no-commands") {
     return <span className="text-xs text-text-muted">&mdash;</span>;
   }
 
@@ -78,6 +79,13 @@ function McpConnectionsList({ onRegister }: { onRegister: () => void }) {
     error: policiesError,
   } = useAccessPolicies();
   const legacy = useNamespaceLegacy();
+  const { identities } = useSSHIdentities();
+  const runsCommands = (connection: ApiKey) =>
+    identities.some(
+      (identity) =>
+        identity.principal_type === "api-key" &&
+        identity.principal_id === connection.id,
+    );
   const invalidateKeys = useInvalidateByIds("apiKeyList");
   const deleteKey = useMutation({
     ...apiKeyDeleteMutation(),
@@ -125,7 +133,7 @@ function McpConnectionsList({ onRegister }: { onRegister: () => void }) {
       header: "Can",
       render: (connection) => (
         <span className="text-xs text-text-secondary">
-          {describeAbilities(connection.role, legacy)}
+          {describeAbilities(connection.role, runsCommands(connection), legacy)}
         </span>
       ),
     },
@@ -134,7 +142,11 @@ function McpConnectionsList({ onRegister }: { onRegister: () => void }) {
       header: "Runs commands on",
       render: (connection) => (
         <RunsOnCell
-          reach={policiesKnown ? mcpReach(connection, policies) : null}
+          reach={
+            policiesKnown
+              ? mcpReach(connection, policies, runsCommands(connection))
+              : null
+          }
         />
       ),
     },

@@ -56,7 +56,11 @@ function RegisterMcpDrawer({
     ...apiKeyCreateMutation(),
     onSuccess: invalidateKeys,
   });
-  const createIdentity = useMutation(createApiKeySshIdentityMutation());
+  const invalidateIdentities = useInvalidateByIds("listSshIdentities");
+  const createIdentity = useMutation({
+    ...createApiKeySshIdentityMutation(),
+    onSuccess: invalidateIdentities,
+  });
   const createPolicy = useMutation({
     ...createAccessPolicyMutation(),
     onSuccess: invalidatePolicies,
@@ -73,9 +77,7 @@ function RegisterMcpDrawer({
   const reach = useWatch({ control, name: "reach" });
   const [generatedKey, setGeneratedKey] = useState("");
   const [grantError, setGrantError] = useState("");
-  const [sshSetup, setSshSetup] = useState<
-    { name: string; login: string } | undefined
-  >();
+  const [sshSetup, setSshSetup] = useState<{ name: string } | undefined>();
 
   useResetOnOpen(open, () => {
     setGeneratedKey("");
@@ -125,7 +127,7 @@ function RegisterMcpDrawer({
     const policy = buildRegisterMcpPolicyBody(submitted, created.id);
     if (!policy) return;
 
-    setSshSetup({ name: created.name, login: policy.logins[0] });
+    setSshSetup({ name: created.name });
 
     try {
       await createPolicy.mutateAsync({ body: policy });

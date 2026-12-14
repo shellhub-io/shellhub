@@ -1,4 +1,4 @@
-/** Stands in for the key in a connection's setup, since the key is readable only once, when it is created. */
+/** Stands in for the key in a connection's setup. */
 export const KEY_PLACEHOLDER = "<your-api-key>";
 
 /**
@@ -14,7 +14,6 @@ export interface McpClient {
   docsUrl?: string;
   config?: (url: string, apiKey: string) => string;
   command?: (url: string, apiKey: string) => string;
-  commandLabel?: string;
   deepLink?: (url: string, apiKey: string) => string;
 }
 

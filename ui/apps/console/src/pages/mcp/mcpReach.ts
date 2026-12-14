@@ -1,12 +1,12 @@
 import type { AccessPolicy, ApiKey } from "@/client";
 
 /**
- * Where a connection runs commands, in words. `none` is a connection allowed to run commands that
- * no policy reaches, so every session it opens is refused; `read-only` is one whose role cannot
- * run commands at all.
+ * Where a connection runs commands, in words. `none` is a connection with an SSH identity that no
+ * policy reaches, so every session it opens is refused; `no-commands` is one with no SSH identity,
+ * which cannot open a session at all.
  */
 export type McpReach =
-  | { kind: "read-only" }
+  | { kind: "no-commands" }
   | { kind: "none" }
   | { kind: "grants"; summary: string };
 
@@ -32,12 +32,16 @@ function mcpGrants(
   );
 }
 
-/** Summarizes what a connection reaches through its grants. */
+/**
+ * Summarizes what a connection reaches through its grants. A connection runs commands only when it
+ * holds an SSH identity, whatever its role.
+ */
 export function mcpReach(
   connection: ApiKey,
   policies: AccessPolicy[],
+  runsCommands: boolean,
 ): McpReach {
-  if (connection.role === "observer") return { kind: "read-only" };
+  if (!runsCommands) return { kind: "no-commands" };
 
   const grants = mcpGrants(connection, policies);
   if (grants.length === 0) return { kind: "none" };
