@@ -12,9 +12,11 @@ import (
 	"crypto/rand"
 	"crypto/x509"
 	"encoding/pem"
+	"errors"
 	"io"
 	"net"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -44,6 +46,7 @@ type Agent struct {
 
 	broken     chan struct{}
 	brokenOnce sync.Once
+	hungUp     atomic.Bool
 
 	ready     chan struct{}
 	readyOnce sync.Once
@@ -141,7 +144,9 @@ func (a *Agent) serve(device net.Conn) {
 
 	go gossh.DiscardRequests(reqs)
 	go func() {
-		_ = conn.Wait()
+		if errors.Is(conn.Wait(), io.EOF) {
+			a.hungUp.Store(true)
+		}
 
 		a.breakDown()
 	}()
@@ -219,6 +224,18 @@ func (a *Agent) Serving(grace time.Duration) bool {
 		defer a.mu.Unlock()
 
 		return a.conn != nil
+	}
+}
+
+// HungUp reports whether the server closed the session transport, waiting up to grace for it
+// to end. A transport that ended on bytes the SSH protocol cannot parse did not hang up, so this
+// is false for the write [Agent.Serving] guards against, and false while the transport is open.
+func (a *Agent) HungUp(grace time.Duration) bool {
+	select {
+	case <-a.broken:
+		return a.hungUp.Load()
+	case <-time.After(grace):
+		return false
 	}
 }
 
