@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -521,4 +522,70 @@ func TestMCPReplaysOnlyTheAPIKey(t *testing.T) {
 	require.NotNil(t, replayed)
 	assert.Equal(t, mcpSessionAPIKey, replayed.Get("X-API-Key"))
 	assert.Empty(t, replayed.Get("Authorization"))
+}
+
+func TestMCPDoesNotHoldASubscriptionOpen(t *testing.T) {
+	logger, _ := test.NewNullLogger()
+	handler := newMCPHandler(newTestRouter(t, mocks.NewMockService(t)), time.Minute, logrus.NewEntry(logger))
+	t.Cleanup(func() { _ = handler.Shutdown(context.Background()) })
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/mcp", bytes.NewBufferString(
+		`{"jsonrpc":"2.0","id":1,"method":"subscriptions/listen","params":{`+
+			`"notifications":{"toolsListChanged":true,"promptsListChanged":true,"resourcesListChanged":true,"resourceSubscriptions":["file:///x"]},`+
+			`"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28",`+
+			`"io.modelcontextprotocol/clientInfo":{"name":"test","version":"1"},`+
+			`"io.modelcontextprotocol/clientCapabilities":{}}}}`))
+	req = identitytest.As(req, identity.Identity{TenantID: mcpCallerTenant, Role: authorizer.RoleObserver, APIKey: mcpSessionAPIKey})
+
+	served := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		served <- mcpServe(handler, req, http.Header{
+			"Mcp-Session-Id":       nil,
+			"Mcp-Protocol-Version": []string{"2026-07-28"},
+			"Mcp-Method":           []string{"subscriptions/listen"},
+		})
+	}()
+
+	select {
+	case rec := <-served:
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		assert.Contains(t, rec.Body.String(), `"notifications":{}`)
+		assert.Contains(t, rec.Body.String(), `"result"`)
+	case <-time.After(5 * time.Second):
+		cancel()
+		<-served
+		require.FailNow(t, "the subscription request was still open after five seconds")
+	}
+}
+
+func TestMCPLimitsRequestBodies(t *testing.T) {
+	call := mcpToolCall("shellhub_get_namespace", `{}`)
+
+	t.Run("serves a body of the limit", func(t *testing.T) {
+		mock := mocks.NewMockService(t)
+		mock.
+			On("GetNamespace", gomock.Anything, scope.MustBounded(mcpCallerTenant), mcpCallerTenant).
+			Return(&models.Namespace{TenantID: mcpCallerTenant, Name: "dev"}, nil).
+			Once()
+
+		rec := mcpCall(t, mock, mcpCallerTenant, authorizer.RoleObserver,
+			call+strings.Repeat(" ", mcpBodyLimit-len(call)))
+
+		text, isErr := mcpToolResult(t, rec)
+		assert.False(t, isErr, text)
+		assert.Contains(t, text, mcpCallerTenant)
+	})
+
+	t.Run("refuses a body over the limit", func(t *testing.T) {
+		mock := mocks.NewMockService(t)
+
+		rec := mcpCall(t, mock, mcpCallerTenant, authorizer.RoleObserver,
+			call+strings.Repeat(" ", mcpBodyLimit-len(call)+1))
+
+		assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code, rec.Body.String())
+		mock.AssertNotCalled(t, "GetNamespace", gomock.Anything, gomock.Anything, gomock.Anything)
+	})
 }

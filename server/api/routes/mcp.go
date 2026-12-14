@@ -32,6 +32,8 @@ type mcpCaller struct {
 
 const mcpSessionIdleTTL = 10 * time.Minute
 
+const mcpBodyLimit = 64 << 10
+
 // SetupMCPRoutes mounts the MCP Streamable HTTP server at /mcp and /mcp/*. It serves only a caller
 // that authenticated with a namespace API key, and each tool call it replays carries that key and no
 // other credential. A request with no credential, or one the authenticator cannot honour, gets 401
@@ -40,8 +42,9 @@ const mcpSessionIdleTTL = 10 * time.Minute
 // no request for mcpSessionIdleTTL is removed within half that again, by a sweeper goroutine that
 // runs for the life of the process. An open GET stream does not count as a request. Each later
 // request carrying the removed session's ID still runs, but without the client info and other
-// per-session state the old session held. The transport writes only its warnings and errors,
-// through the standard logrus logger.
+// per-session state the old session held. The transport answers 413 to a request whose body is
+// larger than mcpBodyLimit. The transport writes only its warnings and errors, through the standard
+// logrus logger.
 func SetupMCPRoutes(router *echo.Echo) {
 	streamable := newMCPHandler(router, mcpSessionIdleTTL, logrus.NewEntry(logrus.StandardLogger()))
 
@@ -64,6 +67,7 @@ func newMCPHandler(router http.Handler, idleTTL time.Duration, log *logrus.Entry
 	return mcpserver.NewStreamableHTTPServer(s,
 		mcpserver.WithHTTPContextFunc(httpCtxFn),
 		mcpserver.WithSessionIdleTTL(idleTTL),
+		mcpserver.WithMaxRequestBodyBytes(mcpBodyLimit),
 		mcpserver.WithStreamableHTTPLogger(newMCPLogger(log)),
 	)
 }
@@ -90,7 +94,7 @@ func (h warnAndAbove) WithGroup(name string) slog.Handler {
 
 func buildMCPServer(router http.Handler, opts ...mcpserver.ServerOption) *mcpserver.MCPServer {
 	s := mcpserver.NewMCPServer("shellhub", "1.0.0",
-		append([]mcpserver.ServerOption{mcpserver.WithToolCapabilities(true)}, opts...)...,
+		append([]mcpserver.ServerOption{mcpserver.WithToolCapabilities(false)}, opts...)...,
 	)
 
 	addDeviceTools(s, router)
