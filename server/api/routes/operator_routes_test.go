@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/labstack/echo/v5"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/shellhub-io/shellhub/server/api/routes/routetable/routetabletest"
 	"github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/stretchr/testify/assert"
@@ -29,6 +30,6 @@ func TestRouterMountsNoOperatorRoute(t *testing.T) {
 	}
 
 	t.Run("with request metrics recorded", func(t *testing.T) {
-		assertNoOperatorRoute(t, newTestRouter(t, mocks.NewMockService(t), WithMetrics()))
+		assertNoOperatorRoute(t, newTestRouter(t, mocks.NewMockService(t), WithMetrics(prometheus.NewRegistry())))
 	})
 }
