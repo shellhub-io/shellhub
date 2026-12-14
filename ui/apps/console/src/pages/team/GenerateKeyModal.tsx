@@ -1,7 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
 import { isSdkError } from "@/api/errors";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { apiKeyCreateMutation } from "@/client";
+import { useCreateApiKey } from "@/hooks/useApiKeyRequests";
 import GenerateApiKeyModal from "@/components/common/GenerateApiKeyModal";
 import {
   FormInputField,
@@ -30,11 +28,7 @@ function GenerateKeyModal({
   open: boolean;
   onClose: () => void;
 }) {
-  const invalidateKeys = useInvalidateByIds("apiKeyList");
-  const createKey = useMutation({
-    ...apiKeyCreateMutation(),
-    onSuccess: invalidateKeys,
-  });
+  const createKey = useCreateApiKey();
   const form = useDrawerForm(open, generateKeySchema, GENERATE_KEY_DEFAULTS);
   const { control, setError } = form;
 

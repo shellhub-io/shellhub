@@ -28,15 +28,10 @@ export function connectionRole(manage: boolean): AssignableRole {
 
 /**
  * What a connection can do, in words: what its role allows on the fleet, and whether it runs
- * commands, which the caller decides from its policies and SSH keys. In a legacy namespace no
- * connection runs commands.
+ * commands, which the caller decides from the namespace, its policies and its SSH keys.
  */
-export function describeAbilities(
-  role: string,
-  runsCommands: boolean,
-  legacy: boolean | undefined,
-): string {
+export function describeAbilities(role: string, runsCommands: boolean): string {
   const abilities = ABILITIES[role as AssignableRole] ?? ABILITIES.observer;
 
-  return legacy || !runsCommands ? abilities.onFleet : abilities.withCommands;
+  return runsCommands ? abilities.withCommands : abilities.onFleet;
 }

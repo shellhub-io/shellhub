@@ -1,6 +1,7 @@
 import type {
   AcceptDevicePairingResponse,
   AccessPolicy,
+  ApiKey,
   Device,
   DeviceLocation,
   FirewallRulesResponse,
@@ -16,6 +17,7 @@ import type {
   Namespace,
   PublicKeyResponse,
   Session,
+  SshIdentity,
   Tag,
   UserAdminResponse,
   UserAuth,
@@ -314,6 +316,44 @@ export function mockAccessPolicy(
     subject_matches: true,
     created_at: "2024-01-01T00:00:00Z",
     updated_at: "2024-01-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+/**
+ * Builds an API key for a test: an `mcp` connection named claude with the observer role that never
+ * expires.
+ */
+export function mockApiKey(overrides: Partial<ApiKey> = {}): ApiKey {
+  return {
+    id: "c629572a-b643-4301-90fe-4572b00d007e",
+    name: "claude",
+    role: "observer",
+    type: "mcp",
+    tenant_id: "00000000-0000-4000-0000-000000000000",
+    expires_in: 0,
+    created_at: "2024-01-01T00:00:00Z",
+    updated_at: "2024-01-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+/**
+ * Builds an SSH identity for a test: a key a person enrolled by hand.
+ */
+export function mockSshIdentity(
+  overrides: Partial<SshIdentity> = {},
+): SshIdentity {
+  return {
+    id: "identity-1",
+    principal_id: "user-1",
+    principal_name: "admin",
+    principal_email: "admin@example.com",
+    principal_type: "user",
+    fingerprint: "SHA256:abc",
+    name: "laptop",
+    source: "manual",
+    created_at: "2024-01-01T00:00:00Z",
     ...overrides,
   };
 }

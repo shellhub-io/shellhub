@@ -23,8 +23,8 @@ import { useCurrentNamespace, type NamespaceMember } from "@/hooks/useNamespaceR
 import { useApiKeys } from "@/hooks/useApiKeyRequests";
 import { useTags } from "@/hooks/useTagRequests";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useCreateAccessPolicy } from "@/hooks/useAccessPolicyRequests";
 import {
-  createAccessPolicyMutation,
   updateAccessPolicyMutation,
   type AccessPolicy,
   type AccessPolicyRequest,
@@ -359,10 +359,7 @@ function AccessPolicyModal({
   const { tags: allTagObjects } = useTags();
   const allTags = allTagObjects.map((t) => t.name);
   const invalidatePolicies = useInvalidateByIds("listAccessPolicies");
-  const createPolicy = useMutation({
-    ...createAccessPolicyMutation(),
-    onSuccess: invalidatePolicies,
-  });
+  const createPolicy = useCreateAccessPolicy();
   const updatePolicy = useMutation({
     ...updateAccessPolicyMutation(),
     onSuccess: invalidatePolicies,

@@ -18,3 +18,11 @@ export function useNamespaceLegacy(): boolean | undefined {
   if (!namespace) return undefined;
   return isLegacyNamespace(namespace);
 }
+
+/**
+ * Whether commands can run in the active namespace, over SSH identities and access policies: true
+ * once it has loaded and is new, false while it loads and in a legacy namespace.
+ */
+export function useCommandsAvailable(): boolean {
+  return useNamespaceLegacy() === false;
+}
