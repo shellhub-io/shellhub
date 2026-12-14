@@ -19,6 +19,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/challenge"
 	"github.com/shellhub-io/shellhub/server/ssh/web/mocks"
 	log "github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	gossh "golang.org/x/crypto/ssh"
@@ -65,6 +66,18 @@ func TestRelayOutput_Regression_EndNegative(t *testing.T) {
 	assert.NotPanics(t, func() {
 		terminalOn(conn).relayOutput(reader)
 	}, "relayOutput must not panic when end becomes -1 (all UTF-8 continuation bytes)")
+}
+
+func TestRelayOutput_Regression_LoneContinuationBytesAreNotLogged(t *testing.T) {
+	hook := logtest.NewGlobal()
+	t.Cleanup(hook.Reset)
+
+	term := &terminal{output: &outputLog{size: recentOutputSize}}
+
+	term.relayOutput(iotest.OneByteReader(strings.NewReader("\x80\x80\x80\x80\x80a")))
+
+	assert.Empty(t, hook.AllEntries(), "relayOutput must not log on UTF-8 continuation bytes, which the shell chooses")
+	assert.Equal(t, "\U0000FFFD\U0000FFFD\U0000FFFD\U0000FFFD\U0000FFFDa", string(term.output.kept))
 }
 
 func TestRelayOutput_Regression_ZeroReadThenEOF(t *testing.T) {

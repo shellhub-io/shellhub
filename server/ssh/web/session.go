@@ -904,14 +904,6 @@ func (t *terminal) relayOutput(rd io.Reader) {
 		}
 
 		if end < 0 {
-			log.WithFields(log.Fields{
-				"buf":    buf,
-				"buflen": buflen,
-				"start":  start,
-				"end":    end,
-				"nr":     nr,
-			}).Warn("end is negative, skipping write to avoid panic")
-
 			end = 0
 		}
 
