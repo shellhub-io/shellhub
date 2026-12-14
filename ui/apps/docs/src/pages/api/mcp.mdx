@@ -17,25 +17,56 @@ The MCP server is in Community and is registered unconditionally, on every editi
 
 ## Connecting
 
-Point an MCP-capable client at your server's `/mcp` endpoint and give it an API key.
+Register the assistant on the **MCP** page of the console, under Management. Each assistant gets a
+connection of its own: an API key of type `mcp`, which works on `/mcp` and is refused on the rest
+of the API. Registering asks what the connection may do:
+
+- **Read the fleet**, always on: list devices and sessions, read the namespace.
+- **Run commands on devices**: on every device or on devices with up to three tags, as the Unix
+  logins you name. Registering writes the access policy that allows it.
+- **Manage the fleet**: accept, reject, rename and remove devices.
+
+The key is shown once, with ready-made configuration for Claude Code, Codex, Cursor, VS Code and
+Claude Desktop. Claude Code gets the ShellHub plugin in one command that carries the address and
+the key.
 
 ```
 https://cloud.shellhub.io/mcp
 ```
 
+An ordinary API key still works on `/mcp`, so a connection set up before key types existed keeps
+working.
+
 ## Authentication is API-key only
 
-This is the part to understand before wiring anything up.
+**MCP authenticates with an API key and nothing else.** There is no way to connect an assistant
+"as yourself" with your session; it connects as its key, and the sessions it opens are recorded as
+that key, not as you.
 
-**MCP authenticates with an API key and nothing else.** The user-identity headers that the rest of
-the API accepts do not apply here and are deliberately omitted. There is no way to connect an
-assistant "as yourself" with your session — it connects as an API key.
-
-The consequence: **the assistant can do whatever the key's role can do.** Give it an observer key
-if it should look and not touch. Give it an operator key only if you have decided you want it
-acting.
+The assistant can do whatever the key's role can do, and its tool list holds only the tools that
+role can call: an observer key sees the read tools, an operator key also accepts, rejects and
+renames devices, an administrator key also removes them.
 
 See [API keys](/api#creating-a-key) and [User Roles](/manage/team/user-roles).
+
+## Running commands
+
+No MCP tool runs a command. The assistant runs commands with a plain `ssh` client and an SSH key of
+its own, signing in as the connection through the gateway like any other SSH login.
+
+The `shellhub_get_connection` tool names the connection, the port the gateway answers SSH on, and
+the file its key lives in, `~/.ssh/shellhub-<server>.<namespace>.<connection>`, so two connections
+on one machine never share a key. A connection's name therefore cannot change once registered. The first time, the assistant creates the key in that file and asks ShellHub to enroll it on
+the connection with the `shellhub_request_ssh_key` tool. The tool returns a console link; open it and
+choose **Allow key**. The page names the connection, the key's fingerprint and the address that
+asked, and the request lapses after ten minutes. Only a member who manages SSH identities can allow
+it, and the key expires with the connection. The connection's row on the MCP page counts its keys,
+and its menu's **SSH access** lists and revokes them.
+
+From then on the assistant reaches a device as
+`ssh -p <ssh port> -i <key file> -o IdentitiesOnly=yes -o BatchMode=yes <login>@<namespace>.<device>@<server>`. The access
+policies naming the connection decide which devices and logins it reaches; its role plays no part
+in that. The MCP server tells every client how to do this when it connects.
 
 ## How authorization is enforced
 
@@ -52,17 +83,18 @@ The routes that refuse API keys refuse MCP too. See
 
 ## What it exposes
 
-Tools covering the namespace's resources — devices among them. The set grows with releases; ask
-your client to enumerate the available tools, since MCP is self-describing.
+Tools covering the namespace's resources, devices among them, and `shellhub_request_ssh_key`. The
+set grows with releases; ask your client to enumerate the available tools, since MCP is
+self-describing.
 
 ## Being deliberate about it
 
 An assistant with an operator key can change things in your namespace. That is the point, and it
 is worth a moment's thought:
 
-- Start with an **observer** key. Most of the value is in asking questions.
-- Use a **separate key** for the assistant, named for it, so you can revoke it without touching
-  anything else.
+- Start with a connection that only reads. Most of the value is in asking questions.
+- Give each assistant its **own connection**, so you can revoke it without touching anything else.
+  Deleting it also stops its SSH keys.
 - Give it an **expiry**.
 - The key is in your assistant's configuration. Treat that file as holding a credential.
 
