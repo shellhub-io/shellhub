@@ -772,7 +772,7 @@ func (s *Server) routerOptions(ctx context.Context, geoipSource string) ([]route
 	if s.env.Metrics {
 		log.Info("Enabling metrics endpoint")
 
-		opts = append(opts, routes.WithMetrics())
+		opts = append(opts, routes.WithMetrics(prometheus.DefaultRegisterer))
 	}
 
 	if mode := envs.OpenAPIValidationMode(s.env.OpenAPIValidation, s.env.Development()); mode != envs.OpenAPIValidationOff {

@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"github.com/getsentry/sentry-go"
 	"github.com/labstack/echo-contrib/v5/echoprometheus"
 	"github.com/labstack/echo/v5"
 	echoMiddleware "github.com/labstack/echo/v5/middleware"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	pkgmiddleware "github.com/shellhub-io/shellhub/pkg/middleware"
 	"github.com/shellhub-io/shellhub/server/api/pkg/echo/handlers"
@@ -65,14 +67,41 @@ func WithReporter(reporter *sentry.Client) Option {
 	}
 }
 
-// WithMetrics records request metrics into the default Prometheus registry. It serves nothing:
-// the registry is published on the operator listener, never on this router.
-func WithMetrics() Option {
+// WithMetrics records request metrics into registerer. It serves nothing: the registry is
+// published on the operator listener, never on this router. No label takes a value
+// the client chooses: the host is left empty, a method outside the standard HTTP set is recorded as
+// OTHER, and a request that matches no route shares one url label with every other such request.
+func WithMetrics(registerer prometheus.Registerer) Option {
 	return func(e *echo.Echo, _ *Handler) error {
-		e.Use(echoprometheus.NewMiddleware("api"))
+		e.Use(echoprometheus.NewMiddlewareWithConfig(metricsConfig(registerer)))
 
 		return nil
 	}
+}
+
+func metricsConfig(registerer prometheus.Registerer) echoprometheus.MiddlewareConfig {
+	return echoprometheus.MiddlewareConfig{
+		Subsystem:                 "api",
+		Registerer:                registerer,
+		DoNotUseRequestPathFor404: true,
+		LabelFuncs: map[string]echoprometheus.LabelValueFunc{
+			"host":   func(*echo.Context, error) string { return "" },
+			"method": metricsMethod,
+		},
+	}
+}
+
+var metricsMethods = []string{
+	http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut, http.MethodPatch,
+	http.MethodDelete, http.MethodConnect, http.MethodOptions, http.MethodTrace,
+}
+
+func metricsMethod(c *echo.Context, _ error) string {
+	if method := c.Request().Method; slices.Contains(metricsMethods, method) {
+		return method
+	}
+
+	return "OTHER"
 }
 
 // WithOpenAPIValidator validates every response against the published spec. In strict mode the
