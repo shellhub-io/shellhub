@@ -19,7 +19,7 @@ type SSHApprovalCreate struct {
 	// existing identity's re-auth window.
 	Kind        models.SSHApprovalKind `json:"kind" validate:"required,oneof=identity reauth"`
 	Fingerprint string                 `json:"fingerprint" validate:"required"`
-	Data        []byte                 `json:"data" validate:"required"`
+	Data        []byte                 `json:"data" validate:"required,max=16385"`
 	// ReauthPeriod carries the policy's window so the console can say how long
 	// confirming lasts. Only meaningful for the reauth kind.
 	ReauthPeriod *int `json:"reauth_period" validate:""`

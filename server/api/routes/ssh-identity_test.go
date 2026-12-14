@@ -173,6 +173,53 @@ func TestSSHIdentityExpiresInIsAtMost365Days(t *testing.T) {
 	}
 }
 
+func TestSSHIdentityDataIsAtMost16384CharactersAndANewline(t *testing.T) {
+	const key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILBk "
+
+	endpoints := []struct {
+		description   string
+		url           string
+		serviceMethod string
+	}{
+		{"create SSH identity", "/api/ssh-identities", "CreateSSHIdentity"},
+		{"create API key SSH identity", "/api/namespaces/api-key/ci/ssh-identities", "CreateAPIKeySSHIdentity"},
+	}
+
+	cases := []struct {
+		description string
+		length      int
+		expected    int
+	}{
+		{"16384 characters and their newline reach the service", 16385, http.StatusOK},
+		{"16385 characters and their newline are refused before the service", 16386, http.StatusBadRequest},
+	}
+
+	for _, endpoint := range endpoints {
+		for _, tc := range cases {
+			t.Run(endpoint.description+": "+tc.description, func(t *testing.T) {
+				svcMock := servicemock.NewMockService(t)
+				if tc.expected == http.StatusOK {
+					svcMock.On(endpoint.serviceMethod, mock.Anything, mock.Anything).Return(&models.SSHIdentity{ID: "id1"}, nil).Once()
+				}
+
+				body := strings.NewReader(`{"data":"` + key + strings.Repeat("x", tc.length-len(key)-1) + `\n"}`)
+				req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, endpoint.url, body)
+				req.Header.Set("Content-Type", "application/json")
+				req = identitytest.As(req, identity.Identity{
+					ID:       "11111111-1111-4111-1111-111111111111",
+					TenantID: "00000000-0000-4000-0000-000000000000",
+					Role:     authorizer.RoleOwner,
+				})
+
+				rec := httptest.NewRecorder()
+				newTestRouter(t, svcMock).ServeHTTP(rec, req)
+
+				require.Equal(t, tc.expected, rec.Result().StatusCode)
+			})
+		}
+	}
+}
+
 func TestCreateSSHIdentityAtTheCapAnswersTheLimitMessage(t *testing.T) {
 	const (
 		userID   = "11111111-1111-4111-1111-111111111111"

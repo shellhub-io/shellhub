@@ -60,6 +60,47 @@ func TestCreateSSHApproval(t *testing.T) {
 	storeMock.AssertExpectations(t)
 }
 
+func TestCreateSSHApprovalAcceptsAKeyOf16KiBWithItsNewline(t *testing.T) {
+	storeMock := new(storemock.MockStore)
+	storeMock.On("SSHApprovalCreate", mock.Anything, mock.Anything).Return(nil).Once()
+	service := NewService(storeMock, privateKey, publicKey, new(cachemock.MockCache), WithClock(clock.NewFixed(now)))
+
+	_, err := service.CreateSSHApproval(context.TODO(), &requests.SSHApprovalCreate{
+		SessionUID:  "session1",
+		SSHID:       "root@namespace.device",
+		TenantID:    "tenant1",
+		DeviceUID:   "device1",
+		Username:    "root",
+		IPAddress:   "10.0.0.1",
+		Kind:        models.SSHApprovalIdentity,
+		Fingerprint: "SHA256:abc",
+		Data:        append(make([]byte, 16384), '\n'),
+	})
+	require.NoError(t, err)
+
+	storeMock.AssertExpectations(t)
+}
+
+func TestCreateSSHApprovalRefusesAKeyOver16KiB(t *testing.T) {
+	storeMock := new(storemock.MockStore)
+	service := NewService(storeMock, privateKey, publicKey, new(cachemock.MockCache), WithClock(clock.NewFixed(now)))
+
+	_, err := service.CreateSSHApproval(context.TODO(), &requests.SSHApprovalCreate{
+		SessionUID:  "session1",
+		SSHID:       "root@namespace.device",
+		TenantID:    "tenant1",
+		DeviceUID:   "device1",
+		Username:    "root",
+		IPAddress:   "10.0.0.1",
+		Kind:        models.SSHApprovalIdentity,
+		Fingerprint: "SHA256:abc",
+		Data:        make([]byte, 16385),
+	})
+	require.ErrorIs(t, err, ErrSSHIdentityInvalid)
+
+	storeMock.AssertNotCalled(t, "SSHApprovalCreate", mock.Anything, mock.Anything)
+}
+
 func TestGetSSHApprovalStatus(t *testing.T) {
 	type Expected struct {
 		status *models.SSHApprovalStatus

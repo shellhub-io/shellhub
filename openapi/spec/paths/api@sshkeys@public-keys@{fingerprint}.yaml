@@ -25,6 +25,7 @@ put:
             username:
               description: Public key's username.
               type: string
+              maxLength: 1024
               example: example
             filter:
               $ref: ../components/schemas/publicKeyFilterRequest.yaml

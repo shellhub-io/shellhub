@@ -1,7 +1,11 @@
 type: object
 properties:
   data:
-    $ref: publicKeyData.yaml
+    description: |
+      Public key's data, limited to 16384 bytes counted before the `base64` encoding.
+    allOf:
+      - $ref: publicKeyData.yaml
+    maxLength: 21848
   filter:
     $ref: publicKeyFilterRequest.yaml
   name:
@@ -11,7 +15,9 @@ properties:
     maxLength: 64
     example: example
   username:
-    $ref: publicKeyUsername.yaml
+    allOf:
+      - $ref: publicKeyUsername.yaml
+    maxLength: 1024
 required:
   - data
   - filter
