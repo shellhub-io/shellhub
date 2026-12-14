@@ -38,8 +38,12 @@ const (
 	// Tokens minted at once below the limit can still overrun it: the socket then
 	// refuses with ErrTerminalLimit, before the device session opens when the
 	// limit was reached by then, or right after the shell starts when terminals
-	// started together reach it. A password too long is refused with 400 and
-	// ErrCredentialsPasswordTooLong.
+	// started together reach it. A password, a username, a public key or a
+	// fingerprint too long is refused with 400 and ErrCredentialsPasswordTooLong,
+	// ErrCredentialsUsernameTooLong, ErrCredentialsPublicKeyTooLong or
+	// ErrCredentialsFingerprintTooLong, before the device is looked up: the bridge
+	// holds the credentials until their token is spent or expires, so it accepts
+	// none of them at an unbounded length.
 	WebSessionRoute = "/ws/ssh/session"
 	// WebSessionResumeRoute mints a token that reattaches a browser to a web terminal kept
 	// after its socket dropped, and that WebsocketSSHBridgeRoute accepts once within 30 seconds.
@@ -188,6 +192,12 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 				return
 			}
 
+			if err := request.checkLengths(); err != nil {
+				response(res, http.StatusBadRequest, Fail{Error: err.Error()})
+
+				return
+			}
+
 			caller, _ := identity.FromContext(req.Context())
 
 			request.UserID = caller.ID
@@ -215,11 +225,7 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 
 			request.DeviceName = device.Name
 
-			if err := request.encryptPassword(); err != nil {
-				response(res, http.StatusBadRequest, Fail{Error: err.Error()})
-
-				return
-			}
+			request.encryptPassword()
 
 			token := uuid.Generate()
 

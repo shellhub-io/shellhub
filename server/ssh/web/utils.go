@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/hex"
 	"errors"
+	"unicode/utf8"
 
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/magickey"
 )
@@ -51,20 +52,39 @@ func (c *Credentials) owner() owner {
 	return owner{userID: c.UserID, tenantID: c.TenantID}
 }
 
-const maxPasswordLength = 190
+const (
+	maxPasswordLength    = 190
+	maxUsernameLength    = 64
+	maxPublicKeyLength   = 8 << 10
+	maxFingerprintLength = 128
+)
 
-func (c *Credentials) encryptPassword() error {
-	if c.Password == "" {
-		return nil
-	}
-
+func (c *Credentials) checkLengths() error {
 	if len(c.Password) > maxPasswordLength {
 		return ErrCredentialsPasswordTooLong
 	}
 
-	c.Password = hex.EncodeToString(magickey.Seal([]byte(c.Password)))
+	if utf8.RuneCountInString(c.Username) > maxUsernameLength {
+		return ErrCredentialsUsernameTooLong
+	}
+
+	if len(c.PublicKey) > maxPublicKeyLength {
+		return ErrCredentialsPublicKeyTooLong
+	}
+
+	if len(c.Fingerprint) > maxFingerprintLength {
+		return ErrCredentialsFingerprintTooLong
+	}
 
 	return nil
+}
+
+func (c *Credentials) encryptPassword() {
+	if c.Password == "" {
+		return
+	}
+
+	c.Password = hex.EncodeToString(magickey.Seal([]byte(c.Password)))
 }
 
 func (c *Credentials) decryptPassword() error {

@@ -85,6 +85,18 @@ var (
 // maxPasswordLength bytes.
 var ErrCredentialsPasswordTooLong = fmt.Errorf("the password is longer than %d bytes", maxPasswordLength)
 
+// ErrCredentialsUsernameTooLong is returned for a web terminal username longer than
+// maxUsernameLength characters.
+var ErrCredentialsUsernameTooLong = fmt.Errorf("the username is longer than %d characters", maxUsernameLength)
+
+// ErrCredentialsPublicKeyTooLong is returned for a web terminal public key longer than
+// maxPublicKeyLength bytes.
+var ErrCredentialsPublicKeyTooLong = fmt.Errorf("the public key is longer than %d bytes", maxPublicKeyLength)
+
+// ErrCredentialsFingerprintTooLong is returned for a web terminal public key fingerprint longer
+// than maxFingerprintLength bytes.
+var ErrCredentialsFingerprintTooLong = fmt.Errorf("the fingerprint is longer than %d bytes", maxFingerprintLength)
+
 // Refusals the browser is shown, as opposed to internal failures.
 var (
 	ErrAccessDenied = errors.New("access to the device has been denied")

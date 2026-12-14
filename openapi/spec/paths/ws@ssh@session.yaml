@@ -24,7 +24,8 @@ post:
               description: The UID of the target device
             username:
               type: string
-              description: The username on the device's OS
+              maxLength: 64
+              description: The username on the device's OS, at most 64 characters
             resumable:
               type: boolean
               description: |
@@ -46,10 +47,12 @@ post:
               properties:
                 fingerprint:
                   type: string
-                  description: The fingerprint of the public key used for authentication
+                  maxLength: 128
+                  description: The fingerprint of the public key used for authentication, at most 128 bytes
                 public_key:
                   type: string
-                  description: The browser's enrolled SSH public key line (new namespaces)
+                  maxLength: 8192
+                  description: The browser's enrolled SSH public key line (new namespaces), at most 8192 bytes
   responses:
     '200':
       description: Successfully created a web SSH session token
