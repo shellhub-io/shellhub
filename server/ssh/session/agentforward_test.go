@@ -322,3 +322,43 @@ func TestForwardAgentKeepsRelayingAfterTheClientRefusesAnAgentUse(t *testing.T) 
 
 	require.NoError(t, sess.agent.Close())
 }
+
+func TestForwardAgentRefusesMoreAgentUsesThanASessionRelays(t *testing.T) {
+	verifyNoLeakedGoroutines(t)
+
+	agent := dialertest.NewAgent(t)
+	sess, _ := newConnectedSession(t, agent)
+	client, laptop := laptopOverLoopback(t)
+
+	sess.ForwardAgent(client, copyBothWays)
+
+	type agentUse struct{ device, laptop gossh.Channel }
+
+	held := make([]agentUse, 0, maxAgentForwards)
+
+	for range maxAgentForwards {
+		opened := openFromDevice(t, agent)
+		forwarded := acceptForward(t, laptop)
+		held = append(held, agentUse{device: opened(), laptop: forwarded})
+	}
+
+	_, err := agent.OpenChannel(AuthRequestOpenSSHChannel)
+
+	var rejection *gossh.OpenChannelError
+	require.ErrorAs(t, err, &rejection, "the device must learn its agent use was refused")
+	assert.Equal(t, gossh.ResourceShortage, rejection.Reason)
+
+	require.NoError(t, held[0].device.Close())
+	require.NoError(t, held[0].laptop.Close())
+	require.Eventually(t, func() bool { return sess.agentForwards.Load() < maxAgentForwards }, forwardWait, time.Millisecond)
+
+	opened := openFromDevice(t, agent)
+	forwarded := acceptForward(t, laptop)
+	device := opened()
+
+	_, err = device.Write([]byte("sign"))
+	require.NoError(t, err)
+	assert.Equal(t, "sign", readWithin(t, forwarded, len("sign")))
+
+	require.NoError(t, sess.agent.Close())
+}

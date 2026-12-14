@@ -372,6 +372,43 @@ func TestEvaluateHandsTheFirewallBothTheClientAndTheDeviceAddress(t *testing.T) 
 	require.NoError(t, sess.Evaluate(newStubContext()))
 }
 
+func TestNewSeatRefusesMoreSeatsThanASessionHolds(t *testing.T) {
+	sess := newTestSession(servicemocks.NewMockService(t), nil)
+
+	held := make([]int, 0, maxSeats)
+
+	for range maxSeats {
+		seat, err := sess.NewSeat()
+		require.NoError(t, err)
+
+		held = append(held, seat)
+	}
+
+	_, err := sess.NewSeat()
+	require.ErrorIs(t, err, ErrTooManySeats)
+
+	sess.ReleaseSeat(held[0])
+
+	seat, err := sess.NewSeat()
+	require.NoError(t, err, "a released seat makes room for another")
+	assert.NotContains(t, held, seat)
+}
+
+func TestNewForwardRefusesMoreForwardsThanASessionHolds(t *testing.T) {
+	sess := new(Session)
+
+	for range maxForwards {
+		require.NoError(t, sess.NewForward())
+	}
+
+	require.ErrorIs(t, sess.NewForward(), ErrTooManyForwards)
+	require.ErrorIs(t, sess.NewForward(), ErrTooManyForwards, "a refused forward is not counted")
+
+	sess.ReleaseForward()
+
+	require.NoError(t, sess.NewForward(), "a forward that ended makes room for another")
+}
+
 func TestFirstForwardToAnswersTrueOncePerDestination(t *testing.T) {
 	sess := new(Session)
 

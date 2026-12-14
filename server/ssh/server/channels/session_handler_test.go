@@ -27,6 +27,7 @@ type fakeSession struct {
 
 	newSeat       int
 	newSeatErr    error
+	newForwardErr error
 	agentChanErr  error
 	clientChanErr error
 	recordedErr   error
@@ -73,6 +74,14 @@ func (f *fakeSession) NewSeat() (int, error) {
 
 	return f.newSeat, f.newSeatErr
 }
+
+func (f *fakeSession) NewForward() error {
+	f.record("NewForward")
+
+	return f.newForwardErr
+}
+
+func (f *fakeSession) ReleaseForward() { f.record("ReleaseForward") }
 
 func (f *fakeSession) FirstForwardTo(dest string) bool {
 	f.mu.Lock()
@@ -304,6 +313,18 @@ func TestSessionChannelRejectsWhenTheSeatCannotBeCreated(t *testing.T) {
 	assert.False(t, sess.called("NewAgentChannel"), "no agent channel for a session with no seat")
 }
 
+func TestSessionChannelRejectsWithResourceShortageWhenTheSessionHoldsTooManySeats(t *testing.T) {
+	sess := &fakeSession{newSeatErr: session.ErrTooManySeats}
+	newChan := new(rejectingNewChannel)
+
+	sessionChannel(newStubContext(), sess, newChan)
+
+	assert.True(t, newChan.rejected, "the channel must be rejected")
+	assert.Equal(t, gossh.ResourceShortage, newChan.reason)
+	assert.False(t, newChan.accepted, "the client channel must not be accepted")
+	assert.False(t, sess.called("NewAgentChannel"), "no agent channel for a session with no seat")
+}
+
 // The agent channel is opened before the client's is accepted, so a device that
 // dropped can still be reported: rejecting after accepting reaches nobody.
 func TestSessionChannelRejectsWhenTheAgentChannelFails(t *testing.T) {
@@ -425,6 +446,47 @@ func TestDirectTCPIPChannelRejectsWhenTheAgentCannotDial(t *testing.T) {
 	assert.Equal(t, gossh.ConnectionFailed, newChan.reason)
 	assert.False(t, newChan.accepted, "the client channel must not be accepted")
 	assert.Empty(t, sess.events, "a forward the agent could not open is not a port forward")
+}
+
+func TestDirectTCPIPChannelRejectsWhenTheSessionHoldsTooManyForwards(t *testing.T) {
+	newChan := &rejectingNewChannel{extraData: forwardPayload(t)}
+	sess := &fakeSession{newForwardErr: session.ErrTooManyForwards}
+
+	allow := func(gliderssh.Context, string, uint32) bool { return true }
+	directTCPIPChannel(newStubContext(), sess, newChan, allow)
+
+	assert.True(t, newChan.rejected, "the channel must be rejected")
+	assert.Equal(t, gossh.ResourceShortage, newChan.reason)
+	assert.False(t, newChan.accepted, "the client channel must not be accepted")
+	assert.False(t, sess.called("DialAgent"), "a refused forward must not reach the agent")
+	assert.False(t, sess.called("ReleaseForward"), "a forward that was not counted is not given back")
+}
+
+func TestDirectTCPIPChannelGivesItsForwardBack(t *testing.T) {
+	cases := map[string]func(t *testing.T, sess *fakeSession){
+		"when the forward ends": func(t *testing.T, sess *fakeSession) {
+			t.Helper()
+
+			openForward(t, sess, forwardPayload(t))
+		},
+		"when the agent cannot dial": func(t *testing.T, sess *fakeSession) {
+			t.Helper()
+
+			allow := func(gliderssh.Context, string, uint32) bool { return true }
+			directTCPIPChannel(newStubContext(), sess, &rejectingNewChannel{extraData: forwardPayload(t)}, allow)
+		},
+	}
+
+	for name, forward := range cases {
+		t.Run(name, func(t *testing.T) {
+			sess := new(fakeSession)
+
+			forward(t, sess)
+
+			require.True(t, sess.called("NewForward"))
+			assert.True(t, sess.called("ReleaseForward"))
+		})
+	}
 }
 
 func openForward(t *testing.T, sess *fakeSession, payload []byte) *rejectingNewChannel {
@@ -671,6 +733,30 @@ func TestSessionChannelEndsWhenItsChannelsEndBeforeAShellOrExecStarts(t *testing
 	case <-time.After(5 * time.Second):
 		t.Fatal("the session channel outlived both of its ends")
 	}
+}
+
+func TestSessionChannelGivesItsSeatBackWhenTheClientClosesBeforeAnyRequest(t *testing.T) {
+	device := &clientEnd{fakeChannel: newFakeChannel(), requests: make(chan *gossh.Request)} //nolint:exhaustruct // mu, sent and closeOnce start at their zero values
+	sess := &fakeSession{
+		agent:  &session.AgentChannel{Channel: device, Requests: device.requests},
+		client: &session.ClientChannel{Channel: &nopChannel{}, Requests: closedRequests()},
+	}
+
+	ended := make(chan struct{})
+
+	go func() {
+		defer close(ended)
+
+		sessionChannel(newStubContext(), sess, new(rejectingNewChannel))
+	}()
+
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the session channel kept its seat after the client closed it")
+	}
+
+	assert.True(t, sess.called("ReleaseSeat"))
 }
 
 type clientEnd struct {
