@@ -72,6 +72,8 @@ const (
 	SessionEventTypeWindowChange SessionEventType = "window-change"
 
 	SessionEventTypeExitStatus SessionEventType = "exit-status"
+	SessionEventTypeExitSignal SessionEventType = "exit-signal"
+	SessionEventTypeSignal     SessionEventType = "signal"
 
 	SessionEventTypeEnv       SessionEventType = "env"
 	SessionEventTypeShell     SessionEventType = "shell"
@@ -82,6 +84,22 @@ const (
 
 	SessionEventTypeAuthAgentRequest SessionEventType = "auth-agent-req@openssh.com"
 )
+
+// SessionEventTypes lists every [SessionEventType] the gateway records by name.
+var SessionEventTypes = []SessionEventType{
+	SessionEventTypePtyOutput,
+	SessionEventTypePtyRequest,
+	SessionEventTypeWindowChange,
+	SessionEventTypeExitStatus,
+	SessionEventTypeExitSignal,
+	SessionEventTypeSignal,
+	SessionEventTypeEnv,
+	SessionEventTypeShell,
+	SessionEventTypeExec,
+	SessionEventTypeSubsystem,
+	SessionEventTypeDirectTCPIP,
+	SessionEventTypeAuthAgentRequest,
+}
 
 // SessionEvent represents a session event.
 type SessionEvent struct {
@@ -101,9 +119,12 @@ type SessionEvent struct {
 
 // SessionEvents stores the events registered in a session.
 type SessionEvents struct {
-	// Types field is a set of sessions type to simplify the indexing on the database.
+	// Types field is a set of sessions type to simplify the indexing on the database. The set has
+	// a maximum size: when a session recorded more types than fit, the types in [SessionEventTypes]
+	// take precedence over every other name.
 	Types []string `json:"types"`
-	// Seats contains a list of seats of events.
+	// Seats contains a list of seats of events. The list has a maximum size as well: seats that
+	// requested a terminal take precedence, and the lowest of the remaining seats follow.
 	Seats []int `json:"seats"`
 	// First is the type of the event the session opened with, taken from the request types that
 	// open a channel: pty-req, shell, exec and subsystem. It is empty when the session recorded
