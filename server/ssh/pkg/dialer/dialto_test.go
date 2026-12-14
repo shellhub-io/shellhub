@@ -198,6 +198,92 @@ func TestDialToGivesUpOnADeviceThatNeverDialsBack(t *testing.T) {
 	}
 }
 
+// TestDialToClosingEndsAReadTheDeviceNeverAnswers pins Close on a V2 stream whose device keeps its
+// own side open: yamux half-closes, which alone leaves a pending read waiting on the device.
+func TestDialToClosingEndsAReadTheDeviceNeverAnswers(t *testing.T) {
+	cases := []struct {
+		description string
+		target      Target
+		agent       func(stream net.Conn)
+	}{
+		{
+			description: "a web endpoint's connection",
+			target:      HTTPProxyTarget{Host: "127.0.0.1", Port: 3000},
+			agent:       func(stream net.Conn) { answerHTTPProxy(stream, okReply) },
+		},
+		{
+			description: "the raw stream",
+			target:      nil,
+			agent:       func(net.Conn) {},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			session, peer := yamuxPair(t)
+
+			go func() {
+				if stream, err := peer.Accept(); err == nil {
+					tc.agent(stream)
+				}
+			}()
+
+			d := newDialerWith(t, NewKey("tenant", "device"), session)
+
+			conn, err := d.DialTo(t.Context(), "tenant", "device", tc.target)
+			require.NoError(t, err)
+
+			read := make(chan error, 1)
+			go func() {
+				_, err := conn.Read(make([]byte, 1))
+				read <- err
+			}()
+
+			require.NoError(t, conn.Close())
+
+			select {
+			case err := <-read:
+				require.Error(t, err)
+			case <-time.After(5 * time.Second):
+				require.FailNow(t, "closing the connection must end a read the device never answers")
+			}
+		})
+	}
+}
+
+// TestDialToReturnsWhenTheCallerGivesUpOnTheHandshake pins the same half-close one step earlier:
+// a caller that cancels while the agent owes its reply must not sit out the handshake deadline.
+func TestDialToReturnsWhenTheCallerGivesUpOnTheHandshake(t *testing.T) {
+	session, peer := yamuxPair(t)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	go func() {
+		if stream, err := peer.Accept(); err == nil {
+			answerHTTPProxy(stream, "")
+
+			cancel()
+		}
+	}()
+
+	d := newDialerWith(t, NewKey("tenant", "device"), session)
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := d.DialTo(ctx, "tenant", "device", HTTPProxyTarget{Host: "127.0.0.1", Port: 3000})
+		done <- err
+	}()
+
+	select {
+	case err := <-done:
+		require.ErrorIs(t, err, ErrUnreachable)
+		require.ErrorIs(t, err, context.Canceled)
+	case <-time.After(5 * time.Second):
+		require.FailNow(t, "DialTo must return when its caller gives up on an agent that never answers")
+	}
+}
+
 // TestDescribeNamesEachFailure keeps the three modes distinguishable to an operator reading the
 // log, which is the only place the difference surfaces today.
 func TestDescribeNamesEachFailure(t *testing.T) {

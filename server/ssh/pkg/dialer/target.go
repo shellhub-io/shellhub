@@ -10,7 +10,6 @@ import (
 	"net"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/multiformats/go-multistream"
 	"github.com/shellhub-io/shellhub/pkg/tunnelproto"
@@ -77,13 +76,7 @@ type lazySelection struct {
 func (l *lazySelection) Read(p []byte) (int, error)  { return l.lazy.Read(p) }
 func (l *lazySelection) Write(p []byte) (int, error) { return l.lazy.Write(p) }
 
-func (l *lazySelection) Close() error {
-	_ = l.Conn.SetReadDeadline(aLongTimeAgo)
-
-	return l.Conn.Close()
-}
-
-var aLongTimeAgo = time.Unix(1, 0)
+func (l *lazySelection) Close() error { return l.Conn.Close() }
 
 // SSHCloseTarget prepares a connection to request closing an existing SSH session.
 type SSHCloseTarget struct{ SessionID string }
