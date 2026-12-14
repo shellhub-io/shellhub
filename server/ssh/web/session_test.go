@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -334,7 +335,7 @@ func TestDeniedChallengeCarriesTheReasonToTheBrowser(t *testing.T) {
 
 const sessionUID = "the-session-uid"
 
-func dialShell(t *testing.T, handler gliderssh.Handler) *gossh.Client {
+func dialShell(t *testing.T, handler gliderssh.Handler, options ...func(*gliderssh.Server)) *gossh.Client {
 	t.Helper()
 
 	listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
@@ -347,6 +348,10 @@ func dialShell(t *testing.T, handler gliderssh.Handler) *gossh.Client {
 				return true, []byte(sessionUID)
 			},
 		},
+	}
+
+	for _, option := range options {
+		option(server)
 	}
 
 	go server.Serve(listener) //nolint:errcheck // Close ends Serve, and the test does not care how
@@ -385,7 +390,7 @@ func serveBrowser(t *testing.T, client *gossh.Client, open *terminals) (*websock
 	t.Helper()
 
 	return browse(t, func(conn *Conn) error {
-		return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theCredentials)
+		return serveSession(t.Context(), conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theCredentials)
 	})
 }
 
@@ -631,7 +636,7 @@ func TestServeSessionEndsAShellNoOneCanResumeWhenTheBrowserDrops(t *testing.T) {
 			})
 
 			browser, output, served := browse(t, func(conn *Conn) error {
-				return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, &test.opened)
+				return serveSession(t.Context(), conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, &test.opened)
 			})
 
 			awaitOutput(t, output, "[80x24]")
@@ -653,6 +658,100 @@ func TestServeSessionEndsAShellNoOneCanResumeWhenTheBrowserDrops(t *testing.T) {
 	}
 }
 
+func TestServeSessionEndsWhenTheBrowserLeavesBeforeTheShellOpens(t *testing.T) {
+	asked := make(chan struct{})
+
+	client := dialShell(t, echoShell, func(server *gliderssh.Server) {
+		server.ChannelHandlers = map[string]gliderssh.ChannelHandler{
+			"session": func(_ *gliderssh.Server, _ *gossh.ServerConn, _ gossh.NewChannel, ctx gliderssh.Context) {
+				close(asked)
+				<-ctx.Done()
+			},
+		}
+	})
+
+	ctx, leave := context.WithCancel(t.Context())
+	defer leave()
+
+	open := newTerminals(time.Minute)
+
+	_, _, served := browse(t, func(conn *Conn) error {
+		return serveSession(ctx, conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theCredentials)
+	})
+
+	select {
+	case <-asked:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the device was never asked for a session")
+	}
+
+	select {
+	case err := <-served:
+		t.Fatalf("the terminal ended (%v) while its browser waited for the device", err)
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	leave()
+
+	select {
+	case err := <-served:
+		require.ErrorIs(t, err, ErrSession)
+	case <-time.After(5 * time.Second):
+		t.Fatal("a terminal without a shell outlived its browser")
+	}
+
+	closed := make(chan struct{})
+
+	go func() {
+		defer close(closed)
+
+		client.Wait() //nolint:errcheck // the connection is closed whatever Wait reports
+	}()
+
+	select {
+	case <-closed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the connection to the device outlived the browser")
+	}
+
+	_, kept := open.get(sessionUID)
+	assert.False(t, kept, "a terminal without a shell cannot be resumed")
+}
+
+func TestServeSessionKeepsTheShellWhenTheBrowserStopsAnsweringAfterItOpened(t *testing.T) {
+	ended := make(chan struct{})
+	open := newTerminals(time.Minute)
+
+	client := dialShell(t, func(s gliderssh.Session) {
+		defer close(ended)
+
+		echoShell(s)
+	})
+
+	ctx, leave := context.WithCancel(t.Context())
+	defer leave()
+
+	browser, output, served := browse(t, func(conn *Conn) error {
+		return serveSession(ctx, conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theCredentials)
+	})
+
+	awaitOutput(t, output, "[80x24]")
+
+	leave()
+
+	select {
+	case <-ended:
+		t.Fatal("the shell ended when its browser stopped answering")
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	_, kept := open.get(sessionUID)
+	assert.True(t, kept, "a terminal whose browser stopped answering has to be found to be resumed")
+
+	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+}
+
 func TestServeSessionKeepsTheShellWhenTheBrowserGoesSilent(t *testing.T) {
 	ended := make(chan struct{})
 	open := newTerminals(time.Minute)
@@ -666,7 +765,7 @@ func TestServeSessionKeepsTheShellWhenTheBrowserGoesSilent(t *testing.T) {
 	_, output, served := browse(t, func(conn *Conn) error {
 		conn.Socket.(*websocket.Conn).SetReadDeadline(time.Now().Add(200 * time.Millisecond)) //nolint:errcheck,forbidigo,forcetypeassert // a socket deadline is wall-clock time, browse serves a WebSocket, and a deadline that failed to set keeps the terminal serving, which awaitServed fails on
 
-		return serveSession(conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theCredentials)
+		return serveSession(t.Context(), conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theCredentials)
 	})
 
 	go func() {

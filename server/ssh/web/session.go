@@ -300,7 +300,7 @@ func newSession(ctx context.Context, service services.Service, handoff *webhando
 		return err
 	}
 
-	return serveSession(conn, connection, dim, logger, open, creds)
+	return serveSession(ctx, conn, connection, dim, logger, open, creds)
 }
 
 func dialDevice(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, info Info, hostKey ssh.HostKeyCallback, gateway string, logger *log.Entry) (*ssh.Client, error) {
@@ -369,8 +369,11 @@ func dialDevice(ctx context.Context, service services.Service, handoff *webhando
 	return ssh.NewClient(sshConn, chans, reqs), nil
 }
 
-func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry, open *terminals, creds *Credentials) error {
+func serveSession(ctx context.Context, conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry, open *terminals, creds *Credentials) error {
 	by := creds.owner()
+
+	stopClosingOnCancel := context.AfterFunc(ctx, func() { _ = connection.Close() })
+	defer stopClosingOnCancel()
 
 	var uid string
 
@@ -403,6 +406,8 @@ func serveSession(conn *Conn, connection *ssh.Client, dim Dimensions, logger *lo
 
 		return err
 	}
+
+	stopClosingOnCancel()
 
 	term.device, term.deviceName, term.username, term.openedAt = creds.Device, creds.DeviceName, creds.Username, open.clock.Now()
 
