@@ -8,6 +8,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/iotest"
 	"time"
@@ -750,6 +751,92 @@ func TestServeSessionKeepsTheShellWhenTheBrowserStopsAnsweringAfterItOpened(t *t
 
 	require.NoError(t, browser.Close())
 	awaitServed(t, served)
+}
+
+func TestServeSessionNoticesTheBrowserDropWhileTheShellDoesNotReadItsInput(t *testing.T) {
+	tests := []struct {
+		description string
+		opened      Credentials
+		kept        bool
+	}{
+		{
+			description: "a terminal no one can resume ends",
+			opened:      Credentials{UserID: theOwner.userID, TenantID: tenantID},
+			kept:        false,
+		},
+		{
+			description: "a terminal that can be resumed is detached",
+			opened:      *theCredentials,
+			kept:        true,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.description, func(t *testing.T) {
+			ended := make(chan struct{})
+			open := newTerminals(time.Minute)
+			client := dialShell(t, func(s gliderssh.Session) {
+				defer close(ended)
+
+				<-s.Context().Done()
+			})
+
+			conns := make(chan *Conn, 1)
+
+			browser, output, served := browse(t, func(conn *Conn) error {
+				conns <- conn
+
+				return serveSession(t.Context(), conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, &test.opened)
+			})
+
+			go func() {
+				for range output {
+				}
+			}()
+
+			var sent atomic.Int64
+
+			go func() {
+				input := Message{Kind: messageKindInput, Data: strings.Repeat("x", TermniosMaxLineLength)}
+
+				for {
+					if err := websocket.JSON.Send(browser, input); err != nil {
+						return
+					}
+
+					sent.Add(1)
+				}
+			}()
+
+			require.Eventually(t, func() bool {
+				before := sent.Load()
+				time.Sleep(100 * time.Millisecond)
+
+				return before > 0 && sent.Load() == before
+			}, 30*time.Second, 10*time.Millisecond, "the shell never stopped taking input")
+
+			require.NoError(t, browser.SetWriteDeadline(aLongTimeAgo), "the terminal reads no close frame while it waits on the shell")
+			browser.Close() //nolint:errcheck // the close frame cannot reach a terminal that is not reading
+
+			go (<-conns).KeepAlive()
+
+			awaitServed(t, served)
+
+			if test.kept {
+				term, kept := open.get(sessionUID)
+				require.True(t, kept, "a dropped terminal has to be found to be resumed")
+				assert.NotNil(t, term.detachedAt.Load(), "the terminal did not notice that its browser dropped")
+
+				return
+			}
+
+			select {
+			case <-ended:
+			case <-time.After(5 * time.Second):
+				t.Fatal("a terminal no one can resume outlived its dropped browser")
+			}
+		})
+	}
 }
 
 func TestServeSessionKeepsTheShellWhenTheBrowserGoesSilent(t *testing.T) {

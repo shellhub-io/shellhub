@@ -265,13 +265,16 @@ func (c *Conn) CloseWith(last *Message) error {
 	return c.closeErr
 }
 
-// KeepAlive pings on every tick until the connection is closed. It is meant to be run in its
-// own goroutine.
+// KeepAlive pings on every tick until the connection is closed, and closes it itself when a ping
+// fails: a failed ping means the browser left, and closing is what tells a terminal that is
+// waiting on its shell rather than reading the socket. It is meant to be run in its own goroutine.
 func (c *Conn) KeepAlive() {
 	socket, ok := c.Socket.(*websocket.Conn)
 	if !ok {
 		return
 	}
+
+	defer c.Close() //nolint:errcheck // either the browser left or the connection is closed already, so a close failure has no one to go to
 
 	for {
 		if !c.extendDeadline(socket) {
