@@ -69,16 +69,18 @@ var ErrParseAddress = errors.New("could not parse the address to the required fo
 //
 // The client retries indefinitely, backing off on the server's Retry-After when it sends one and on
 // a random delay when it does not, so an agent left running against a server that is down reconnects
-// on its own. An outage costs two log lines, one when the server stops answering and one when it
-// answers again; every attempt in between is logged at debug level.
+// on its own. Each attempt gets 30 seconds, so a server that takes the request and never answers
+// fails that attempt and is retried as a network error is. An outage costs two log lines, one when
+// the server stops answering and one when it answers again; every attempt in between is logged at
+// debug level.
 //
 // The client dials the server through the proxy WithProxy selects. Without WithProxy it reads
 // HTTPS_PROXY, HTTP_PROXY and NO_PROXY through proxy.FromEnvironment and returns its error,
 // proxy.ErrUnsupportedScheme or proxy.ErrInvalidURL, when a value cannot work. Every connection
 // to a proxied server, REST and tunnel alike, goes through a CONNECT tunnel or a SOCKS5
-// connection, and a *proxy.Error is retried as a network error is. A dial whose context has no
-// deadline gives up after one minute, and a TLS handshake after the transport's
-// TLSHandshakeTimeout.
+// connection, and a *proxy.Error is retried as a network error is. A REST dial counts against its
+// attempt's 30 seconds, a tunnel dial whose context has no deadline gives up after one minute, and
+// a TLS handshake after the transport's TLSHandshakeTimeout.
 //
 // Body-less requests go out with Content-Length: 0 rather than an empty chunked body, which proxies
 // and request binders handle far more predictably.
@@ -91,6 +93,8 @@ func NewClient(address string, opts ...Opt) (Client, error) {
 	const RetryAfterHeader string = "Retry-After"
 
 	const MaxRetryWaitTime time.Duration = 1 * time.Hour
+
+	const AttemptTimeout time.Duration = 30 * time.Second
 
 	randomWaitTimeSecs := func() time.Duration {
 		const MinRetryAfterSecs int64 = 5
@@ -106,6 +110,7 @@ func NewClient(address string, opts ...Opt) (Client, error) {
 	client.retryWait = randomWaitTimeSecs
 	client.http = resty.New()
 	client.http.SetRetryCount(math.MaxInt32)
+	client.http.SetTimeout(AttemptTimeout)
 	client.http.SetRedirectPolicy(sameHostRedirectPolicy())
 	client.http.SetBaseURL(uri.String())
 	client.http.SetContentLength(true)
