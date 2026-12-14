@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
@@ -131,6 +132,11 @@ func redactURI(requestURI string) string {
 // It runs the error handler itself rather than returning the error, so the status that handler
 // writes is already on the response by the time the line is built, and it unwraps echo's
 // [http.ResponseWriter] to read that status and the byte count back out.
+//
+// The line's level follows that status, so an operator can alert on error-level lines: a 5xx logs
+// at error and a 4xx at warn, whether or not the handler returned an error. A handler error under
+// any other status, one returned after a success was already written or with no status read back,
+// logs at error, and anything else at info.
 func Log(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		start := time.Now() //nolint:forbidigo // a deadline or an elapsed-time measurement needs the wall clock
@@ -177,12 +183,23 @@ func Log(next echo.HandlerFunc) echo.HandlerFunc {
 
 		if err != nil {
 			fields["error"] = err.Error()
-
-			logrus.WithFields(fields).Error()
-		} else {
-			logrus.WithFields(fields).Info()
 		}
 
+		logrus.WithFields(fields).Log(levelOf(status, err))
+
 		return nil
+	}
+}
+
+func levelOf(status int, err error) logrus.Level {
+	switch {
+	case status >= http.StatusInternalServerError:
+		return logrus.ErrorLevel
+	case status >= http.StatusBadRequest:
+		return logrus.WarnLevel
+	case err != nil:
+		return logrus.ErrorLevel
+	default:
+		return logrus.InfoLevel
 	}
 }

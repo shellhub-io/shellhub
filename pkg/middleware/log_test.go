@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -216,6 +217,101 @@ func TestLogRedactsCredentialsInTheQuery(t *testing.T) {
 			entry := hook.LastEntry()
 			require.NotNil(t, entry)
 			assert.Equal(t, tc.expected, entry.Data["uri"])
+		})
+	}
+}
+
+func TestLogLevelFollowsTheResponseStatus(t *testing.T) {
+	cases := []struct {
+		description   string
+		handler       echo.HandlerFunc
+		expectedLevel logrus.Level
+		status        int
+		failed        bool
+	}{
+		{
+			description:   "logs a success at info",
+			handler:       func(c *echo.Context) error { return c.NoContent(http.StatusOK) },
+			expectedLevel: logrus.InfoLevel,
+			status:        http.StatusOK,
+		},
+		{
+			description:   "logs a response without a body at info",
+			handler:       func(c *echo.Context) error { return c.NoContent(http.StatusNoContent) },
+			expectedLevel: logrus.InfoLevel,
+			status:        http.StatusNoContent,
+		},
+		{
+			description:   "logs a rejected credential at warn",
+			handler:       func(*echo.Context) error { return echo.ErrUnauthorized },
+			expectedLevel: logrus.WarnLevel,
+			status:        http.StatusUnauthorized,
+			failed:        true,
+		},
+		{
+			description:   "logs a missing resource at warn",
+			handler:       func(*echo.Context) error { return echo.ErrNotFound },
+			expectedLevel: logrus.WarnLevel,
+			status:        http.StatusNotFound,
+			failed:        true,
+		},
+		{
+			description:   "logs a client error written without an error at warn",
+			handler:       func(c *echo.Context) error { return c.NoContent(http.StatusBadRequest) },
+			expectedLevel: logrus.WarnLevel,
+			status:        http.StatusBadRequest,
+		},
+		{
+			description:   "logs an unexpected handler error at error",
+			handler:       func(*echo.Context) error { return errors.New("store unavailable") },
+			expectedLevel: logrus.ErrorLevel,
+			status:        http.StatusInternalServerError,
+			failed:        true,
+		},
+		{
+			description: "logs a handler that fails after writing a success at error",
+			handler: func(c *echo.Context) error {
+				if err := c.NoContent(http.StatusOK); err != nil {
+					return err
+				}
+
+				return errors.New("stream interrupted")
+			},
+			expectedLevel: logrus.ErrorLevel,
+			status:        http.StatusOK,
+			failed:        true,
+		},
+		{
+			description:   "logs a server error written without an error at error",
+			handler:       func(c *echo.Context) error { return c.NoContent(http.StatusServiceUnavailable) },
+			expectedLevel: logrus.ErrorLevel,
+			status:        http.StatusServiceUnavailable,
+		},
+	}
+
+	logger := logrus.StandardLogger()
+	hook := new(test.Hook)
+	previousHooks := logger.ReplaceHooks(logrus.LevelHooks{})
+	logger.AddHook(hook)
+	t.Cleanup(func() { logger.ReplaceHooks(previousHooks) })
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			hook.Reset()
+
+			router := echo.New()
+			router.Use(Log)
+			router.GET("/", tc.handler)
+
+			router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
+
+			entry := hook.LastEntry()
+			require.NotNil(t, entry)
+			assert.Equal(t, tc.expectedLevel, entry.Level)
+			assert.Equal(t, tc.status, entry.Data["status"])
+
+			_, hasError := entry.Data["error"]
+			assert.Equal(t, tc.failed, hasError)
 		})
 	}
 }
