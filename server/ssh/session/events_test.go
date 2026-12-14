@@ -61,6 +61,26 @@ func TestEventsStartsNoWriterUntilSomethingIsRecorded(t *testing.T) {
 	require.NoError(t, events.Close())
 }
 
+func TestEventsAllocatesNoQueueUntilSomethingIsRecorded(t *testing.T) {
+	service, written := collectEvents(t, nil)
+
+	events := NewEvents("session-uid", tenantScope, service)
+
+	assert.Nil(t, events.queue, "a session that has recorded nothing must hold no event queue")
+
+	events.Write(models.SessionEvent{
+		Session:   "session-uid",
+		Type:      models.SessionEventTypePtyOutput,
+		Timestamp: time.Unix(0, 0),
+		Seat:      0,
+	})
+
+	assert.Equal(t, eventQueueSize, cap(events.queue))
+
+	require.NoError(t, events.Close())
+	assert.Len(t, written(), 1)
+}
+
 func TestEventsWritesEverythingQueued(t *testing.T) {
 	service, written := collectEvents(t, nil)
 

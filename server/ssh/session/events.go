@@ -50,7 +50,6 @@ func NewEvents(session string, sc scope.Scope, service services.Service) *Events
 		session: session,
 		sc:      sc,
 		service: service,
-		queue:   make(chan models.SessionEvent, eventQueueSize),
 	}
 }
 
@@ -65,6 +64,8 @@ func (e *Events) Write(event models.SessionEvent) {
 	}
 
 	e.start.Do(func() {
+		e.queue = make(chan models.SessionEvent, eventQueueSize)
+
 		e.wg.Add(1)
 
 		go e.run()
@@ -96,7 +97,7 @@ func (e *Events) Closed() bool {
 }
 
 // Close stops accepting events and waits for the ones already queued to be written.
-// It is safe to call more than once.
+// It is safe to call more than once, and on a stream that never recorded an event.
 func (e *Events) Close() error {
 	e.mu.Lock()
 	if e.closed {
@@ -106,7 +107,11 @@ func (e *Events) Close() error {
 	}
 
 	e.closed = true
-	close(e.queue)
+
+	if e.queue != nil {
+		close(e.queue)
+	}
+
 	e.mu.Unlock()
 
 	drained := make(chan struct{})
