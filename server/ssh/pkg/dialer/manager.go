@@ -179,6 +179,8 @@ const defaultPingInterval = 35 * time.Second
 
 const connectionWriteTimeout = 15 * time.Second
 
+const streamCloseTimeout = 15 * time.Second
+
 func (m *Manager) pingInterval() time.Duration {
 	return EffectivePingInterval(m.PingInterval)
 }
@@ -215,7 +217,7 @@ func (m *Manager) Bind(tenant string, uid string, conn *wsconnadapter.Adapter) e
 		KeepAliveInterval:      tunnel.interval,
 		ConnectionWriteTimeout: connectionWriteTimeout,
 		MaxStreamWindowSize:    256 * 1024,
-		StreamCloseTimeout:     5 * time.Minute,
+		StreamCloseTimeout:     streamCloseTimeout,
 		StreamOpenTimeout:      75 * time.Second,
 		LogOutput:              os.Stderr,
 	})
@@ -415,8 +417,20 @@ func (m *Manager) Dial(ctx context.Context, key string) (net.Conn, TransportVers
 			return nil, TransportVersionUnknown, err
 		}
 
-		return conn, TransportVersion2, nil
+		return &stream{Conn: conn}, TransportVersion2, nil
 	}
 
 	return nil, TransportVersionUnknown, ErrNoConnection
 }
+
+type stream struct {
+	net.Conn
+}
+
+func (s *stream) Close() error {
+	_ = s.Conn.SetReadDeadline(aLongTimeAgo)
+
+	return s.Conn.Close()
+}
+
+var aLongTimeAgo = time.Unix(1, 0)
