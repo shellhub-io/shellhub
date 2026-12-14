@@ -139,6 +139,7 @@ var Groups = []Group{
 		(*Suite).TestSSHApprovalDecideIsClaimedOnce,
 		(*Suite).TestSSHApprovalRedeemTakesTheConfirmedApprovalOnce,
 		(*Suite).TestSSHApprovalCleanupRemovesOnlyTheExpired,
+		(*Suite).TestSSHApprovalKeepsTheAPIKeyThatAsked,
 	}},
 	{Name: "AccessPolicyStore", Tests: []TestFunc{
 		(*Suite).TestAccessPolicyTagFilterRoundTrip,

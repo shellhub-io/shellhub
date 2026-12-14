@@ -67,6 +67,8 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodGet, Path: GetDevicePairingStatusURL, Endpoint: gateway.Legacy(h.GetDevicePairingStatus), Access: routetable.Anonymous},
 		{Method: http.MethodPost, Path: AcceptDevicePairingURL, Endpoint: gateway.Legacy(h.AcceptDevicePairing), Access: routetable.PathCode},
 
+		{Method: http.MethodGet, Path: GetCallingAPIKeyURL, Endpoint: gateway.Legacy(h.GetCallingAPIKey), Access: routetable.NamespaceAPIKey},
+		{Method: http.MethodPost, Path: RequestSSHApprovalURL, Endpoint: gateway.Legacy(h.RequestAPIKeySSHIdentity), Access: routetable.NamespaceAPIKey},
 		{Method: http.MethodGet, Path: GetSSHApprovalURL, Endpoint: gateway.Legacy(h.GetSSHApproval), Access: routetable.PathCode},
 		{Method: http.MethodPost, Path: ConfirmSSHApprovalURL, Endpoint: gateway.Legacy(h.ConfirmSSHApproval), Access: routetable.PathCode},
 		{Method: http.MethodPost, Path: RejectSSHApprovalURL, Endpoint: gateway.Legacy(h.RejectSSHApproval), Access: routetable.PathCode},

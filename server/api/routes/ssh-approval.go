@@ -9,10 +9,12 @@ import (
 	errs "github.com/shellhub-io/shellhub/server/api/routes/errors"
 )
 
-// The SSH approval routes. Create and status are internal endpoints the SSH gateway calls;
-// get, confirm and reject require a user token (the approving user must be logged in) and
-// are authorized in the service against the target namespace.
+// The SSH approval routes. Request takes an API key asking to enroll an SSH key on itself, and
+// refuses everyone else. Get, confirm and reject require a user token (the approving user must be
+// logged in) and are authorized in the service against the target namespace. Create and status,
+// which the SSH gateway calls, are internal and mounted elsewhere.
 const (
+	RequestSSHApprovalURL = "/ssh-approvals"
 	GetSSHApprovalURL     = "/ssh-approvals/:code"
 	ConfirmSSHApprovalURL = "/ssh-approvals/:code/confirm"
 	RejectSSHApprovalURL  = "/ssh-approvals/:code/reject"
@@ -43,8 +45,9 @@ func (h *Handler) GetSSHApproval(c *gateway.Context) error {
 	return c.JSON(http.StatusOK, approval)
 }
 
-// ConfirmSSHApproval approves a pending login. Authorization against the target's
-// namespace happens in the service, since the session may be scoped elsewhere.
+// ConfirmSSHApproval approves a pending approval: a login, or an API key's request to enroll an
+// SSH key. Authorization against the target's namespace happens in the service, since the session
+// may be scoped elsewhere.
 func (h *Handler) ConfirmSSHApproval(c *gateway.Context) error {
 	req := new(requests.SSHApprovalConfirm)
 	if err := c.Bind(req); err != nil {
@@ -68,7 +71,8 @@ func (h *Handler) ConfirmSSHApproval(c *gateway.Context) error {
 	return c.JSON(http.StatusOK, models.SSHApprovalConfirmation{ConfirmationCode: confirmationCode})
 }
 
-// RejectSSHApproval rejects a pending login.
+// RejectSSHApproval rejects a pending approval: a login, or an API key's request to enroll an SSH
+// key.
 func (h *Handler) RejectSSHApproval(c *gateway.Context) error {
 	req := new(requests.SSHApprovalReject)
 	if err := c.Bind(req); err != nil {
@@ -89,4 +93,42 @@ func (h *Handler) RejectSSHApproval(c *gateway.Context) error {
 	}
 
 	return c.NoContent(http.StatusOK)
+}
+
+// RequestAPIKeySSHIdentity opens an approval for the calling API key to enroll public_key on
+// itself, which a member allows on the console's approval page, and answers 201 with the outcome
+// opened and its code. It answers 200, opening nothing, with enrolled when the key is already one
+// of the API key's live identities, or lapsed when the API key's own copy of it expired or was used
+// up. Its row admits only a namespace's API key. It returns ErrForbidden when the request names no
+// namespace, a bind or validation error for the body, ErrSSHIdentityInvalid for a key that does not
+// parse, ErrAPIKeyNotFound, ErrNamespaceNotFound, ErrNamespaceLegacy in a legacy namespace,
+// ErrSSHIdentityDuplicated when another principal holds the key, and any store error, a ctx
+// cancelled or past its deadline included.
+func (h *Handler) RequestAPIKeySSHIdentity(c *gateway.Context) error {
+	req := new(requests.APIKeySSHIdentityRequest)
+	if err := c.Bind(req); err != nil {
+		return err
+	}
+
+	if err := c.Validate(req); err != nil {
+		return err
+	}
+
+	if c.Tenant() != nil {
+		req.TenantID = c.Tenant().ID
+	}
+
+	req.APIKeyID = c.APIKeyID()
+	req.IPAddress = c.RealIP()
+
+	requested, err := h.service.RequestAPIKeySSHIdentity(c.Ctx(), req)
+	if err != nil {
+		return err
+	}
+
+	if requested.Outcome != models.APIKeySSHIdentityOpened {
+		return c.JSON(http.StatusOK, requested)
+	}
+
+	return c.JSON(http.StatusCreated, requested)
 }

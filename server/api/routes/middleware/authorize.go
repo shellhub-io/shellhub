@@ -58,6 +58,20 @@ func RequiresAPIKey(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
+// RequiresNamespaceAPIKey refuses with [routes.ErrForbidden] a request whose resolved identity did
+// not authenticate with an API key of a namespace, the instance's API key and a request with no
+// identity included. Like [RequiresAPIKey], it reads only the identity the authenticator put on the
+// request's context, so it must run after the authenticator.
+func RequiresNamespaceAPIKey(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		if caller, ok := identity.FromContext(c.Request().Context()); !ok || caller.APIKeyID == "" || caller.TenantID == "" {
+			return routes.NewErrForbidden(nil)
+		}
+
+		return next(c)
+	}
+}
+
 // RequiresAnyPermission refuses the request with [routes.ErrForbidden] unless the caller's role
 // holds at least one of permissions, or when no gateway context was installed. Given no
 // permissions, it refuses every request.

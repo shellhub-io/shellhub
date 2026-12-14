@@ -4,7 +4,9 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"net"
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -15,7 +17,6 @@ import (
 	"github.com/shellhub-io/shellhub/tests/environment"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/crypto/ssh"
 )
 
 func newMCPKey(t *testing.T, compose *environment.DockerCompose, name string, role authorizer.Role) *responses.CreateAPIKey {
@@ -30,20 +31,6 @@ func newMCPKey(t *testing.T, compose *environment.DockerCompose, name string, ro
 	require.Equal(t, models.APIKeyTypeMCP, key.Type)
 
 	return key
-}
-
-func enrollSSHKeyOnAPIKey(t *testing.T, compose *environment.DockerCompose, name string) ssh.Signer {
-	t.Helper()
-
-	signer, data := newSigner(t)
-
-	resp, err := compose.R(t.Context()).
-		SetBody(map[string]any{"name": name, "data": data}).
-		Post("/api/namespaces/api-key/" + name + "/ssh-identities")
-	require.NoError(t, err)
-	require.Equal(t, http.StatusOK, resp.StatusCode(), resp.String())
-
-	return signer
 }
 
 type mcpClient struct {
@@ -170,11 +157,9 @@ func TestMCPConnection(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode(), resp.String())
 	})
 
-	t.Run("a connection reaches a device over native SSH with the key enrolled on it, as the connection", func(t *testing.T) {
+	t.Run("a connection reaches a device over native SSH with a key it asked for and a member allowed", func(t *testing.T) {
 		key := newMCPKey(t, compose, "agent", authorizer.RoleObserver)
-		signer := enrollSSHKeyOnAPIKey(t, compose, key.Name)
-
-		requireRefusedAtAuth(t, compose, sshid, signer)
+		signer, publicKey := newSigner(t)
 
 		grant(t, compose, &requests.AccessPolicyCreate{
 			Name:    "agent",
@@ -182,6 +167,33 @@ func TestMCPConnection(t *testing.T) {
 			Filter:  requests.AccessPolicyFilter{All: true},
 			Logins:  []string{"*"},
 		})
+
+		requireRefusedAtAuth(t, compose, sshid, signer)
+
+		named := newMCPClient(t, compose, key.Key).call(t, "shellhub_get_connection", map[string]any{})
+		require.False(t, named.IsError, named.Content[0].Text)
+
+		var connection struct {
+			SSHKeyFile string `json:"ssh_key_file"`
+			SSHPort    string `json:"ssh_port"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(named.Content[0].Text), &connection), named.Content[0].Text)
+		_, sshPort, err := net.SplitHostPort(compose.SSHAddress())
+		require.NoError(t, err)
+		assert.Equal(t, sshPort, connection.SSHPort, "the agent learns the port the gateway answers SSH on")
+		assert.True(t, strings.HasSuffix(connection.SSHKeyFile, ".agent"), connection.SSHKeyFile)
+
+		asked := newMCPClient(t, compose, key.Key).call(t, "shellhub_request_ssh_key", map[string]any{"public_key": publicKey})
+		require.False(t, asked.IsError, asked.Content[0].Text)
+
+		code := regexp.MustCompile(`/ssh-identities/new/([0-9A-Z]+)`).FindStringSubmatch(asked.Content[0].Text)
+		require.Len(t, code, 2, asked.Content[0].Text)
+
+		requireRefusedAtAuth(t, compose, sshid, signer)
+
+		resp, err := compose.R(t.Context()).Post("/api/ssh-approvals/" + code[1] + "/confirm")
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, resp.StatusCode(), resp.String())
 
 		requireStraightThrough(t, compose, sshid, signer)
 

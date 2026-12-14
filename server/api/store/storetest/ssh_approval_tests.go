@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	"github.com/stretchr/testify/assert"
@@ -162,4 +163,42 @@ func (s *Suite) TestSSHApprovalCleanupRemovesOnlyTheExpired(t *testing.T) {
 	alive, err := st.SSHApprovalGet(ctx, "DDDD4444", now)
 	require.NoError(t, err)
 	assert.Equal(t, "DDDD4444", alive.Code)
+}
+
+// TestSSHApprovalKeepsTheAPIKeyThatAsked verifies an API key's request to enroll an SSH key
+// remembers the key that asked, and goes when that key is deleted.
+func (s *Suite) TestSSHApprovalKeepsTheAPIKeyThatAsked(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	require.NoError(t, s.provider.CleanDatabase(t))
+
+	tenantID := s.CreateNamespace(t)
+	apiKeyID := s.CreateAPIKeyID(t, tenantID)
+	now := s.Clock().Now().UTC().Truncate(time.Second)
+
+	require.NoError(t, st.SSHApprovalCreate(ctx, &models.SSHApproval{
+		Code:        "CCCC3333",
+		TenantID:    tenantID,
+		Kind:        models.SSHApprovalAPIKey,
+		APIKeyID:    apiKeyID,
+		IPAddress:   "10.0.0.1",
+		Fingerprint: "SHA256:CCCC3333",
+		Data:        []byte("ssh-ed25519 AAAA"),
+		State:       models.SSHApprovalPending,
+		RequestedAt: now,
+		ExpiresAt:   now.Add(time.Minute),
+	}))
+
+	approval, err := st.SSHApprovalGet(ctx, "CCCC3333", now)
+	require.NoError(t, err)
+	assert.Equal(t, models.SSHApprovalAPIKey, approval.Kind)
+	assert.Equal(t, apiKeyID, approval.APIKeyID)
+
+	apiKey, err := st.APIKeyResolve(ctx, scope.MustBounded(tenantID), store.APIKeyUUIDResolver, apiKeyID)
+	require.NoError(t, err)
+	require.NoError(t, st.APIKeyDelete(ctx, apiKey))
+
+	_, err = st.SSHApprovalGet(ctx, "CCCC3333", now)
+	assert.ErrorIs(t, err, store.ErrNoDocuments, "deleting the API key takes its pending request with it")
 }

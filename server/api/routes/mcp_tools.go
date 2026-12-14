@@ -23,7 +23,7 @@ func (t *mcpTools) addGated(permission authorizer.Permission, tool mcp.Tool, han
 }
 
 func (t *mcpTools) forRole(ctx context.Context, tools []mcp.Tool) []mcp.Tool {
-	caller, _ := ctx.Value(mcpCallerKey{}).(mcpCaller)
+	caller := callerFromCtx(ctx)
 
 	listed := make([]mcp.Tool, 0, len(tools))
 	for _, tool := range tools {

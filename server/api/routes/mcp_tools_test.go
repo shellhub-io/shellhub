@@ -1,15 +1,23 @@
 package routes
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"net"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
+	"time"
 
-	"github.com/labstack/echo/v5"
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
+	"github.com/shellhub-io/shellhub/pkg/api/identity"
+	"github.com/shellhub-io/shellhub/pkg/api/identity/identitytest"
+	"github.com/shellhub-io/shellhub/server/api/pkg/origin"
 	"github.com/shellhub-io/shellhub/server/api/services/mocks"
+	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -41,6 +49,7 @@ func TestMCPListsOnlyTheToolsTheCallersRoleCanCall(t *testing.T) {
 	read := []string{
 		"shellhub_list_devices", "shellhub_get_device", "shellhub_get_stats",
 		"shellhub_list_sessions", "shellhub_get_session", "shellhub_get_namespace",
+		"shellhub_get_connection", "shellhub_request_ssh_key",
 	}
 	manage := []string{"shellhub_update_device_status", "shellhub_rename_device"}
 
@@ -60,43 +69,68 @@ func TestMCPListsOnlyTheToolsTheCallersRoleCanCall(t *testing.T) {
 	}
 }
 
-func TestMCPReplayEndsWhenTheToolCallDoes(t *testing.T) {
-	ended := make(chan struct{})
-	probe := echo.New()
-	probe.GET("/probe", func(c *echo.Context) error {
-		<-c.Request().Context().Done()
-		close(ended)
+func serveMCPToolCall(t *testing.T, api http.Handler, ctx context.Context) *httptest.ResponseRecorder {
+	t.Helper()
 
-		return c.NoContent(http.StatusNoContent)
+	logger, _ := test.NewNullLogger()
+	handler := newMCPHandler(api, time.Minute, logrus.NewEntry(logger))
+	t.Cleanup(func() { _ = handler.Shutdown(context.Background()) })
+
+	req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/mcp",
+		bytes.NewBufferString(mcpToolCall("shellhub_get_stats", `{}`)))
+	req = identitytest.As(req, identity.Identity{TenantID: mcpCallerTenant, Role: authorizer.RoleOwner, APIKey: mcpSessionAPIKey})
+
+	return mcpServe(handler, req, nil)
+}
+
+func TestMCPReplayEndsWhenTheToolCallDoes(t *testing.T) {
+	entered := make(chan struct{})
+	ended := make(chan struct{})
+	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(entered)
+		<-r.Context().Done()
+		close(ended)
 	})
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
 
 	go func() {
-		mcpAPICall(ctx, probe, http.MethodGet, "/probe", nil)
+		serveMCPToolCall(t, api, ctx)
 		close(done)
 	}()
 
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		require.FailNow(t, "the tool call must reach the replayed route")
+	}
 	cancel()
 
-	<-ended
-	<-done
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		require.FailNow(t, "the replayed request must end when the tool call is cancelled")
+	}
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		require.FailNow(t, "the tool call must return once its replay ends")
+	}
 }
 
 func TestMCPReplayCarriesTheCallersAddress(t *testing.T) {
-	probe := echo.New()
-	probe.GET("/probe", func(c *echo.Context) error {
-		return c.String(http.StatusOK, c.RealIP())
+	var replayedFrom string
+	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		replayedFrom, _, _ = net.SplitHostPort(r.RemoteAddr)
+		_, _ = w.Write([]byte(`{}`))
 	})
 
-	ctx := context.WithValue(context.Background(), mcpCallerKey{}, mcpCaller{
-		tenantID: mcpCallerTenant,
-		apiKey:   "key",
-		ip:       "198.51.100.9",
-	})
+	ctx := origin.NewContext(t.Context(), origin.Origin{IP: "198.51.100.9"})
 
-	rec := mcpAPICall(ctx, probe, http.MethodGet, "/probe", nil)
+	text, isErr := mcpToolResult(t, serveMCPToolCall(t, api, ctx))
+	require.False(t, isErr, text)
 
-	assert.Equal(t, "198.51.100.9", rec.Body.String(), "anything the replay records sees the AI client's address")
+	assert.Equal(t, "198.51.100.9", replayedFrom, "anything the replay records sees the AI client's address")
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	storemock "github.com/shellhub-io/shellhub/server/api/store/mocks"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
@@ -1187,4 +1188,82 @@ func TestDeleteAPIKey(t *testing.T) {
 	}
 
 	storeMock.AssertExpectations(t)
+}
+
+func TestGetCallingAPIKey(t *testing.T) {
+	errStoreDown := errors.New("connection refused")
+
+	const (
+		tenantID = "00000000-0000-4000-0000-000000000000"
+		keyID    = "c629572a-b643-4301-90fe-4572b00d007e"
+	)
+
+	cases := []struct {
+		description string
+		tenantID    string
+		stored      *models.APIKey
+		resolveErr  error
+		role        authorizer.Role
+		expected    error
+		notFound    bool
+	}{
+		{
+			description: "reads a key stored as owner as administrator",
+			tenantID:    tenantID,
+			stored:      &models.APIKey{ID: keyID, Name: "claude", TenantID: tenantID, Role: authorizer.RoleOwner},
+			role:        authorizer.RoleAdministrator,
+		},
+		{
+			description: "keeps an observer key's role",
+			tenantID:    tenantID,
+			stored:      &models.APIKey{ID: keyID, Name: "claude", TenantID: tenantID, Role: authorizer.RoleObserver},
+			role:        authorizer.RoleObserver,
+		},
+		{
+			description: "fails with not found when the key is gone",
+			tenantID:    tenantID,
+			resolveErr:  store.ErrNoDocuments,
+			expected:    ErrAPIKeyNotFound,
+			notFound:    true,
+		},
+		{
+			description: "fails as forbidden with no tenant",
+			expected:    ErrForbidden,
+		},
+		{
+			description: "returns the store's error when the store fails",
+			tenantID:    tenantID,
+			resolveErr:  errStoreDown,
+			expected:    errStoreDown,
+		},
+	}
+
+	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			storeMock := storemock.NewMockStore(t)
+			if tc.tenantID != "" {
+				storeMock.
+					On("APIKeyResolve", mock.Anything, scope.MustBounded(tc.tenantID), store.APIKeyUUIDResolver, keyID).
+					Return(tc.stored, tc.resolveErr).
+					Once()
+			}
+
+			s := NewService(storeMock, privateKey, &privateKey.PublicKey, cachemock.NewMockCache(t))
+
+			apiKey, err := s.GetCallingAPIKey(context.Background(), tc.tenantID, keyID)
+			if tc.expected != nil {
+				require.ErrorIs(t, err, tc.expected)
+				assert.Equal(t, tc.notFound, errors.Is(err, ErrAPIKeyNotFound))
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, "claude", apiKey.Name)
+			assert.Equal(t, tc.role, apiKey.Role)
+		})
+	}
 }

@@ -1,0 +1,113 @@
+post:
+  operationId: requestApiKeySshIdentity
+  summary: Ask to enroll an SSH key on the calling API key
+  description: |
+    Open an `api-key` approval for the API key that calls to enroll an SSH
+    public key on itself. Nothing binds until a member who manages SSH
+    identities confirms it on the console's approval page, at
+    `/ssh-identities/new/{code}`; the key then becomes an identity of the API
+    key, expiring with it. The approval lapses after ten minutes.
+
+    Only an API key may call it, whatever its role: a person enrolls their own
+    keys on `/api/ssh-identities`, and gets 403 here. A live key the API key
+    already holds opens nothing and answers the outcome `enrolled`; one it held
+    that has since expired or been used up opens nothing and answers `lapsed`,
+    so the caller makes a new key. A key another principal holds in the namespace
+    returns 409, and a legacy namespace, where no SSH key of an API key is
+    ever used, returns 403.
+  tags:
+    - community
+    - ssh-identities
+  security:
+    - api-key: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - public_key
+          properties:
+            public_key:
+              description: The OpenSSH public key to enroll.
+              type: string
+              maxLength: 16384
+              example: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILBk agent
+  responses:
+    '200':
+      description: |
+        No approval was needed: the key is already one of the API key's live
+        identities (`enrolled`), or it was one that has since lapsed (`lapsed`).
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - outcome
+            properties:
+              outcome:
+                description: |
+                  `opened` when an approval was opened; `enrolled` when the key
+                  is already one of the API key's live identities; `lapsed`
+                  when it was one that has since expired or been used up, so
+                  the caller needs a new key.
+                type: string
+                enum:
+                  - opened
+                  - enrolled
+                  - lapsed
+                example: opened
+              code:
+                description: The approval code, present only when `outcome` is `opened`.
+                type: string
+                example: WXYZ2K7Q
+              expires_in_seconds:
+                description: |
+                  How long the approval waits for a member, present only when
+                  `outcome` is `opened`.
+                type: integer
+                example: 600
+    '201':
+      description: The approval was opened; `outcome` is `opened`.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - outcome
+            properties:
+              outcome:
+                description: |
+                  `opened` when an approval was opened; `enrolled` when the key
+                  is already one of the API key's live identities; `lapsed`
+                  when it was one that has since expired or been used up, so
+                  the caller needs a new key.
+                type: string
+                enum:
+                  - opened
+                  - enrolled
+                  - lapsed
+                example: opened
+              code:
+                description: The approval code, present only when `outcome` is `opened`.
+                type: string
+                example: WXYZ2K7Q
+              expires_in_seconds:
+                description: |
+                  How long the approval waits for a member, present only when
+                  `outcome` is `opened`.
+                type: integer
+                example: 600
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '409':
+      $ref: ../components/responses/409.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

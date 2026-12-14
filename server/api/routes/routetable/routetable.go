@@ -42,9 +42,10 @@ const (
 	pathCode
 	permission
 	admin
+	namespaceAPIKey
 )
 
-var kindNames = map[kind]string{
+var kindNames = map[kind]string{ //nolint:gosec // G101 reads "api-key" as a credential; these are the accesses' display names
 	anonymous:       "anonymous",
 	deviceToken:     "device-token",
 	ownAccount:      "own-account",
@@ -52,6 +53,7 @@ var kindNames = map[kind]string{
 	pathCode:        "path-code",
 	permission:      "permission",
 	admin:           "admin",
+	namespaceAPIKey: "namespace-api-key",
 }
 
 // Access is who may call a route. Its zero value states nobody, and [Mount] refuses it, so a row
@@ -76,6 +78,9 @@ var (
 	// PathCode admits any authenticated user holding the code the path carries, which the handler
 	// checks, and refuses API keys.
 	PathCode = Access{kind: pathCode}
+	// NamespaceAPIKey admits only an API key of the caller's namespace, reading itself or acting
+	// for itself, whatever its role. It refuses users and the instance's API key.
+	NamespaceAPIKey = Access{kind: namespaceAPIKey}
 )
 
 // Requires admits a caller whose role holds at least one of permissions. Given none, it states no
@@ -102,7 +107,7 @@ func (a Access) String() string {
 
 func (a Access) stated() bool {
 	switch a.kind {
-	case anonymous, deviceToken, ownAccount, namespaceMember, pathCode:
+	case anonymous, deviceToken, ownAccount, namespaceMember, pathCode, namespaceAPIKey:
 		return true
 	case permission:
 		return len(a.permissions) > 0
@@ -138,6 +143,7 @@ var admittedCallers = map[kind][]gateway.CallerKind{
 	namespaceMember: {gateway.CallerPrincipal, gateway.CallerMember},
 	permission:      {gateway.CallerPrincipal, gateway.CallerMember},
 	admin:           {gateway.CallerAdmin},
+	namespaceAPIKey: {gateway.CallerPrincipal},
 }
 
 func (r Route) check() error {
@@ -185,6 +191,8 @@ func (r Route) chain() []echo.MiddlewareFunc {
 		chain = append(chain, middleware.RequiresAnyPermission(r.Access.permissions...))
 	case namespaceMember:
 		chain = append(chain, middleware.Authorize)
+	case namespaceAPIKey:
+		chain = append(chain, middleware.Authorize, middleware.RequiresNamespaceAPIKey)
 	case admin:
 		chain = append(chain, r.Access.guard)
 	case deviceToken:
@@ -203,8 +211,8 @@ const namePrefix = "routetable:"
 // device-token rows on authn so they open without a credential or to a device.
 //
 // An endpoint naming its caller must take one the row's access admits: [gateway.Anonymous] on
-// [Anonymous], [gateway.Principal] or [gateway.Member] on [NamespaceMember] and [Requires], and
-// [gateway.Admin] on [Admin]. An endpoint naming none, [gateway.Legacy] or [gateway.Raw], mounts on
+// [Anonymous], [gateway.Principal] or [gateway.Member] on [NamespaceMember] and [Requires],
+// [gateway.Principal] on [NamespaceAPIKey], and [gateway.Admin] on [Admin]. An endpoint naming none, [gateway.Legacy] or [gateway.Raw], mounts on
 // any access.
 //
 // authn may be nil when the router authenticates nothing. It mounts nothing and returns an error
@@ -240,7 +248,7 @@ func Mount(group *echo.Group, authn *middleware.Authenticator, table []Route) er
 			authn.AllowAnonymous(allowlistMethod(info.Method), info.Path)
 		case deviceToken:
 			authn.AllowDevice(allowlistMethod(info.Method), info.Path)
-		case unstated, ownAccount, namespaceMember, pathCode, permission, admin:
+		case unstated, ownAccount, namespaceMember, pathCode, permission, admin, namespaceAPIKey:
 		}
 	}
 

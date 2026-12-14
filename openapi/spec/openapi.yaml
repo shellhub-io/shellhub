@@ -178,6 +178,10 @@ paths:
     $ref: paths/api@devices@pairing@{code}@status.yaml
   /api/devices/pairing/{code}/accept:
     $ref: paths/api@devices@pairing@{code}@accept.yaml
+  /api/api-key:
+    $ref: paths/api@api-key.yaml
+  /api/ssh-approvals:
+    $ref: paths/api@ssh-approvals.yaml
   /api/ssh-approvals/{code}:
     $ref: paths/api@ssh-approvals@{code}.yaml
   /api/ssh-approvals/{code}/confirm:

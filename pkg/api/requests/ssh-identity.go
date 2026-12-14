@@ -89,3 +89,13 @@ type SSHIdentityDelete struct {
 	// allowing them to revoke another member's identity.
 	Manage bool `json:"-"`
 }
+
+// APIKeySSHIdentityRequest is an API key asking to enroll an SSH key on itself. The key binds
+// only once a member allows it in the console.
+type APIKeySSHIdentityRequest struct {
+	TenantID  string `json:"-"`
+	APIKeyID  string `json:"-"`
+	IPAddress string `json:"-"`
+	// Data is the OpenSSH public key to enroll.
+	Data string `json:"public_key" validate:"required,max=16384"`
+}
