@@ -388,14 +388,48 @@ func (pg *Pg) SessionEventsCreateMany(ctx context.Context, sc scope.Scope, event
 		return nil
 	}
 
-	db := pg.GetConnection(ctx)
+	entities, rest := sessionEventRows(events)
+	if len(rest) == 0 {
+		return pg.sessionEventsInsert(ctx, tenantID, entities)
+	}
 
+	return pg.WithSavepoint(ctx, func(ctx context.Context) error {
+		for {
+			if err := pg.sessionEventsInsert(ctx, tenantID, entities); err != nil {
+				return err
+			}
+
+			if len(rest) == 0 {
+				return nil
+			}
+
+			entities, rest = sessionEventRows(rest)
+		}
+	})
+}
+
+const sessionEventsStatementBytes = 4 << 20
+
+func sessionEventRows(events []models.SessionEvent) ([]*entity.SessionEvent, []models.SessionEvent) {
 	entities := make([]*entity.SessionEvent, 0, len(events))
+
+	size := 0
 	for i := range events {
+		if size >= sessionEventsStatementBytes {
+			return entities, events[i:]
+		}
+
 		e := entity.SessionEventFromModel(&events[i])
 		e.ID = uuid.Generate()
 		entities = append(entities, e)
+		size += len(e.Data)
 	}
+
+	return entities, nil
+}
+
+func (pg *Pg) sessionEventsInsert(ctx context.Context, tenantID string, entities []*entity.SessionEvent) error {
+	db := pg.GetConnection(ctx)
 
 	batch := db.NewValues(&entities).Column("id", "session_id", "type", "seat", "data", "created_at")
 	result, err := db.NewRaw(`
@@ -462,21 +496,29 @@ func (pg *Pg) SessionEventsList(ctx context.Context, uid models.UID, seat int, e
 }
 
 // SessionEventsTimeline implements [store.SessionStore].
-func (pg *Pg) SessionEventsTimeline(ctx context.Context, uid models.UID, limit int64) ([]models.SessionEvent, error) {
+func (pg *Pg) SessionEventsTimeline(ctx context.Context, uid models.UID, limit, maxBytes int64) ([]models.SessionEvent, error) {
 	events := make([]models.SessionEvent, 0)
-	if limit <= 0 {
+	if limit <= 0 || maxBytes <= 0 {
 		return events, nil
 	}
 
 	db := pg.GetConnection(ctx)
 
-	entities := make([]entity.SessionEvent, 0)
-	if err := db.NewSelect().
-		Model(&entities).
+	timeline := db.NewSelect().
+		Model((*entity.SessionEvent)(nil)).
+		ColumnExpr("session_event.*").
+		ColumnExpr("COALESCE(SUM(OCTET_LENGTH(session_event.data)) OVER (ORDER BY session_event.created_at ASC, session_event.id ASC), 0) AS timeline_bytes").
 		Where("session_id = ?", string(uid)).
 		Where("type <> ?", string(models.SessionEventTypePtyOutput)).
 		Order("created_at ASC", "id ASC").
-		Limit(limit).
+		Limit(limit)
+
+	entities := make([]entity.SessionEvent, 0)
+	if err := db.NewSelect().
+		Model(&entities).
+		ModelTableExpr("(?) AS session_event", timeline).
+		Where("timeline_bytes <= ?", maxBytes).
+		Order("created_at ASC", "id ASC").
 		Scan(ctx); err != nil {
 		return nil, fromSQLError(err)
 	}
