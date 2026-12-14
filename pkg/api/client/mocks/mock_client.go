@@ -126,8 +126,8 @@ func (_c *MockClient_AuthDevice_Call) RunAndReturn(run func(ctx context.Context,
 }
 
 // AuthPublicKey provides a mock function for the type MockClient
-func (_mock *MockClient) AuthPublicKey(req *models.PublicKeyAuthRequest, token string) (*models.PublicKeyAuthResponse, error) {
-	ret := _mock.Called(req, token)
+func (_mock *MockClient) AuthPublicKey(ctx context.Context, req *models.PublicKeyAuthRequest, token string) (*models.PublicKeyAuthResponse, error) {
+	ret := _mock.Called(ctx, req, token)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AuthPublicKey")
@@ -135,18 +135,18 @@ func (_mock *MockClient) AuthPublicKey(req *models.PublicKeyAuthRequest, token s
 
 	var r0 *models.PublicKeyAuthResponse
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(*models.PublicKeyAuthRequest, string) (*models.PublicKeyAuthResponse, error)); ok {
-		return returnFunc(req, token)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.PublicKeyAuthRequest, string) (*models.PublicKeyAuthResponse, error)); ok {
+		return returnFunc(ctx, req, token)
 	}
-	if returnFunc, ok := ret.Get(0).(func(*models.PublicKeyAuthRequest, string) *models.PublicKeyAuthResponse); ok {
-		r0 = returnFunc(req, token)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.PublicKeyAuthRequest, string) *models.PublicKeyAuthResponse); ok {
+		r0 = returnFunc(ctx, req, token)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*models.PublicKeyAuthResponse)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(*models.PublicKeyAuthRequest, string) error); ok {
-		r1 = returnFunc(req, token)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *models.PublicKeyAuthRequest, string) error); ok {
+		r1 = returnFunc(ctx, req, token)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -159,25 +159,31 @@ type MockClient_AuthPublicKey_Call struct {
 }
 
 // AuthPublicKey is a helper method to define mock.On call
+//   - ctx context.Context
 //   - req *models.PublicKeyAuthRequest
 //   - token string
-func (_e *MockClient_Expecter) AuthPublicKey(req any, token any) *MockClient_AuthPublicKey_Call {
-	return &MockClient_AuthPublicKey_Call{Call: _e.mock.On("AuthPublicKey", req, token)}
+func (_e *MockClient_Expecter) AuthPublicKey(ctx any, req any, token any) *MockClient_AuthPublicKey_Call {
+	return &MockClient_AuthPublicKey_Call{Call: _e.mock.On("AuthPublicKey", ctx, req, token)}
 }
 
-func (_c *MockClient_AuthPublicKey_Call) Run(run func(req *models.PublicKeyAuthRequest, token string)) *MockClient_AuthPublicKey_Call {
+func (_c *MockClient_AuthPublicKey_Call) Run(run func(ctx context.Context, req *models.PublicKeyAuthRequest, token string)) *MockClient_AuthPublicKey_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *models.PublicKeyAuthRequest
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(*models.PublicKeyAuthRequest)
+			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 *models.PublicKeyAuthRequest
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(*models.PublicKeyAuthRequest)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -188,7 +194,7 @@ func (_c *MockClient_AuthPublicKey_Call) Return(publicKeyAuthResponse *models.Pu
 	return _c
 }
 
-func (_c *MockClient_AuthPublicKey_Call) RunAndReturn(run func(req *models.PublicKeyAuthRequest, token string) (*models.PublicKeyAuthResponse, error)) *MockClient_AuthPublicKey_Call {
+func (_c *MockClient_AuthPublicKey_Call) RunAndReturn(run func(ctx context.Context, req *models.PublicKeyAuthRequest, token string) (*models.PublicKeyAuthResponse, error)) *MockClient_AuthPublicKey_Call {
 	_c.Call.Return(run)
 	return _c
 }

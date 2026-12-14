@@ -36,7 +36,7 @@ func TestPublicKey(t *testing.T) {
 		name          string
 		user          string
 		key           gliderssh.PublicKey
-		requiredMocs  func(apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend)
+		requiredMocs  func(ctx gliderssh.Context, apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend)
 		expected      bool
 	}{
 		{
@@ -50,7 +50,7 @@ func TestPublicKey(t *testing.T) {
 			name: "return false when user is not found",
 			user: "",
 			key:  nil,
-			requiredMocs: func(_ *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
+			requiredMocs: func(_ gliderssh.Context, _ *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
 				osauthMock.On("LookupUser", "").Return(nil, osauth.ErrUserNotFound).Once()
 			},
 			expected: false,
@@ -66,7 +66,7 @@ func TestPublicKey(t *testing.T) {
 			name: "return false when the account has expired",
 			user: "",
 			key:  key,
-			requiredMocs: func(_ *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
+			requiredMocs: func(_ gliderssh.Context, _ *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
 				osauthMock.On("LookupUser", "test").Return(&osauth.User{Username: "test"}, nil).Once()
 				osauthMock.On("AccountExpired", "test").Return(true).Once()
 			},
@@ -87,10 +87,10 @@ func TestPublicKey(t *testing.T) {
 			name: "return false when public key api request fails",
 			user: "",
 			key:  key,
-			requiredMocs: func(apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
+			requiredMocs: func(ctx gliderssh.Context, apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
 				osauthMock.On("LookupUser", "test").Return(&osauth.User{Username: "test"}, nil).Once()
 				osauthMock.On("AccountExpired", "test").Return(false).Once()
-				apiMock.On("AuthPublicKey", mock.Anything, "token").Return(nil, errors.New("error")).Once()
+				apiMock.On("AuthPublicKey", ctx, mock.Anything, "token").Return(nil, errors.New("error")).Once()
 			},
 			expected: false,
 		},
@@ -109,10 +109,10 @@ func TestPublicKey(t *testing.T) {
 			name: "return false when public key signature is invalid",
 			user: "",
 			key:  key,
-			requiredMocs: func(apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
+			requiredMocs: func(ctx gliderssh.Context, apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
 				osauthMock.On("LookupUser", "test").Return(&osauth.User{Username: "test"}, nil).Once()
 				osauthMock.On("AccountExpired", "test").Return(false).Once()
-				apiMock.On("AuthPublicKey", mock.Anything, "token").Return(&models.PublicKeyAuthResponse{
+				apiMock.On("AuthPublicKey", ctx, mock.Anything, "token").Return(&models.PublicKeyAuthResponse{
 					Signature: "signature",
 				}, nil).Once()
 			},
@@ -133,10 +133,10 @@ func TestPublicKey(t *testing.T) {
 			name: "return true when public key signature does not implement crypto.PublicKey",
 			user: "",
 			key:  key,
-			requiredMocs: func(apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
+			requiredMocs: func(ctx gliderssh.Context, apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
 				osauthMock.On("LookupUser", "test").Return(&osauth.User{Username: "test"}, nil).Once()
 				osauthMock.On("AccountExpired", "test").Return(false).Once()
-				apiMock.On("AuthPublicKey", mock.Anything, "token").Return(&models.PublicKeyAuthResponse{
+				apiMock.On("AuthPublicKey", ctx, mock.Anything, "token").Return(&models.PublicKeyAuthResponse{
 					Signature: base64.StdEncoding.EncodeToString([]byte("signature")),
 				}, nil).Once()
 			},
@@ -157,10 +157,10 @@ func TestPublicKey(t *testing.T) {
 			name: "fail when public key returned by crypto.PublicKey is not a pointer to a rsa.PublicKey",
 			user: "",
 			key:  key,
-			requiredMocs: func(apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
+			requiredMocs: func(ctx gliderssh.Context, apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
 				osauthMock.On("LookupUser", "test").Return(&osauth.User{Username: "test"}, nil).Once()
 				osauthMock.On("AccountExpired", "test").Return(false).Once()
-				apiMock.On("AuthPublicKey", mock.Anything, "token").Return(&models.PublicKeyAuthResponse{
+				apiMock.On("AuthPublicKey", ctx, mock.Anything, "token").Return(&models.PublicKeyAuthResponse{
 					Signature: base64.StdEncoding.EncodeToString([]byte("signature")),
 				}, nil).Once()
 			},
@@ -181,10 +181,10 @@ func TestPublicKey(t *testing.T) {
 			name: "return false when public key returned by crypto.PublicKey does not pass on rsa.VerifyPKCS1v15",
 			user: "",
 			key:  key,
-			requiredMocs: func(apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
+			requiredMocs: func(ctx gliderssh.Context, apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
 				osauthMock.On("LookupUser", "test").Return(&osauth.User{Username: "test"}, nil).Once()
 				osauthMock.On("AccountExpired", "test").Return(false).Once()
-				apiMock.On("AuthPublicKey", mock.Anything, "token").Return(&models.PublicKeyAuthResponse{
+				apiMock.On("AuthPublicKey", ctx, mock.Anything, "token").Return(&models.PublicKeyAuthResponse{
 					Signature: base64.StdEncoding.EncodeToString([]byte("signature")),
 				}, nil).Once()
 			},
@@ -205,7 +205,7 @@ func TestPublicKey(t *testing.T) {
 			name: "return true when public key signature is valid",
 			user: "",
 			key:  key,
-			requiredMocs: func(apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
+			requiredMocs: func(ctx gliderssh.Context, apiMock *clientMocks.MockClient, osauthMock *osauthMocks.MockBackend) {
 				osauthMock.On("LookupUser", "test").Return(&osauth.User{Username: "test"}, nil).Once()
 				osauthMock.On("AccountExpired", "test").Return(false).Once()
 
@@ -224,7 +224,7 @@ func TestPublicKey(t *testing.T) {
 
 				signature, _ := rsa.SignPKCS1v15(rand.Reader, privKey, crypto.SHA256, digest[:])
 
-				apiMock.On("AuthPublicKey", &models.PublicKeyAuthRequest{
+				apiMock.On("AuthPublicKey", ctx, &models.PublicKeyAuthRequest{
 					Fingerprint: gossh.FingerprintLegacyMD5(key),
 					Data:        string(sigBytes),
 				}, "token").Return(&models.PublicKeyAuthResponse{
@@ -239,7 +239,7 @@ func TestPublicKey(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			apiMock, isMock := tt.authenticator.api.(*clientMocks.MockClient)
 			require.True(t, isMock)
-			tt.requiredMocs(apiMock, osauthMock)
+			tt.requiredMocs(tt.ctx, apiMock, osauthMock)
 
 			ok := tt.authenticator.PublicKey(tt.ctx, tt.user, tt.key)
 			assert.Equal(t, tt.expected, ok)

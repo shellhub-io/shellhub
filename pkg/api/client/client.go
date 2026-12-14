@@ -27,7 +27,7 @@ import (
 type publicAPI interface {
 	GetInfo(agentVersion string) (*models.Info, error)
 	AuthDevice(ctx context.Context, req *models.DeviceAuthRequest, key crypto.Signer) (*models.DeviceAuthResponse, error)
-	AuthPublicKey(req *models.PublicKeyAuthRequest, token string) (*models.PublicKeyAuthResponse, error)
+	AuthPublicKey(ctx context.Context, req *models.PublicKeyAuthRequest, token string) (*models.PublicKeyAuthResponse, error)
 	CreateDeviceLoginCode(token string) (*models.DeviceLoginCode, error)
 	GetDeviceAuthStatus(token string) (*models.DeviceAuthStatus, error)
 	CreateDevicePairing(ctx context.Context, req *models.DevicePairingRequest) (*models.DevicePairing, error)

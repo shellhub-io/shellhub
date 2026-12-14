@@ -513,7 +513,7 @@ func TestAuthPublicKey(t *testing.T) {
 
 			test.requiredMocks(client.http.GetClient())
 
-			response, err := cli.AuthPublicKey(test.request, test.token)
+			response, err := cli.AuthPublicKey(context.Background(), test.request, test.token)
 			assert.Equal(t, test.expected, Expected{response, err})
 		})
 	}
@@ -684,7 +684,7 @@ func TestAuthDeviceProvesTheKeyOnEveryAttempt(t *testing.T) {
 	})
 }
 
-func TestPairingCallsEndWhenTheirContextEnds(t *testing.T) {
+func TestCallsEndWhenTheirContextEnds(t *testing.T) {
 	tests := []struct {
 		description string
 		method      string
@@ -707,6 +707,16 @@ func TestPairingCallsEndWhenTheirContextEnds(t *testing.T) {
 			path:        "/api/devices/pairing/ABCD1234/status",
 			call: func(ctx context.Context, cli Client) error {
 				_, err := cli.GetDevicePairingStatus(ctx, "ABCD1234")
+
+				return err
+			},
+		},
+		{
+			description: "authenticating a public key",
+			method:      "POST",
+			path:        "/api/auth/ssh",
+			call: func(ctx context.Context, cli Client) error {
+				_, err := cli.AuthPublicKey(ctx, &models.PublicKeyAuthRequest{Fingerprint: "fingerprint", Data: "data"}, "token")
 
 				return err
 			},
