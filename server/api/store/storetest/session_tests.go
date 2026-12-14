@@ -1175,8 +1175,8 @@ func (s *Suite) TestSessionEventsSummary(t *testing.T) {
 	})
 }
 
-// TestSessionEventsTimeline tests that a session's timeline is ordered, capped, and free of the
-// terminal output that the recording carries.
+// TestSessionEventsTimeline tests that a session's timeline is ordered, capped in events and in
+// bytes, and free of terminal output.
 func (s *Suite) TestSessionEventsTimeline(t *testing.T) {
 	ctx := context.Background()
 	st := s.provider.Store()
@@ -1214,7 +1214,7 @@ func (s *Suite) TestSessionEventsTimeline(t *testing.T) {
 		seed(t, uid, models.SessionEventTypePtyOutput, 3*time.Millisecond)
 		seed(t, uid, models.SessionEventTypeExitStatus, 4*time.Millisecond)
 
-		events, err := st.SessionEventsTimeline(ctx, uid, 100)
+		events, err := st.SessionEventsTimeline(ctx, uid, 100, 1<<20)
 		require.NoError(t, err)
 		assert.Equal(t, []models.SessionEventType{
 			models.SessionEventTypePtyRequest,
@@ -1231,7 +1231,7 @@ func (s *Suite) TestSessionEventsTimeline(t *testing.T) {
 		seed(t, uid, models.SessionEventTypeExec, time.Millisecond)
 		seed(t, uid, models.SessionEventTypeEnv, 0)
 
-		events, err := st.SessionEventsTimeline(ctx, uid, 100)
+		events, err := st.SessionEventsTimeline(ctx, uid, 100, 1<<20)
 		require.NoError(t, err)
 		assert.Equal(t, []models.SessionEventType{
 			models.SessionEventTypeEnv,
@@ -1248,12 +1248,58 @@ func (s *Suite) TestSessionEventsTimeline(t *testing.T) {
 		seed(t, uid, models.SessionEventTypeShell, time.Millisecond)
 		seed(t, uid, models.SessionEventTypeExitStatus, 2*time.Millisecond)
 
-		events, err := st.SessionEventsTimeline(ctx, uid, 2)
+		events, err := st.SessionEventsTimeline(ctx, uid, 2, 1<<20)
 		require.NoError(t, err)
 		assert.Equal(t, []models.SessionEventType{
 			models.SessionEventTypePtyRequest,
 			models.SessionEventTypeShell,
 		}, types(events))
+	})
+
+	t.Run("ends before the event that takes the payloads past the byte budget", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		uid := s.CreateSession(t)
+		seed(t, uid, models.SessionEventTypePtyRequest, 0)
+		seed(t, uid, models.SessionEventTypeExec, 1001*time.Millisecond)
+		seed(t, uid, models.SessionEventTypeExitStatus, 2*time.Second)
+
+		events, err := st.SessionEventsTimeline(ctx, uid, 100, 49)
+		require.NoError(t, err)
+		assert.Equal(t, []models.SessionEventType{
+			models.SessionEventTypePtyRequest,
+			models.SessionEventTypeExec,
+			models.SessionEventTypeExitStatus,
+		}, types(events), "the payloads are stored in 15, 19 and 15 bytes, which is 49 exactly")
+
+		events, err = st.SessionEventsTimeline(ctx, uid, 100, 48)
+		require.NoError(t, err)
+		assert.Equal(t, []models.SessionEventType{
+			models.SessionEventTypePtyRequest,
+			models.SessionEventTypeExec,
+		}, types(events))
+
+		events, err = st.SessionEventsTimeline(ctx, uid, 100, 30)
+		require.NoError(t, err)
+		assert.Equal(t, []models.SessionEventType{models.SessionEventTypePtyRequest}, types(events),
+			"the first and the third event fit in the budget together, but a timeline skips nothing")
+
+		events, err = st.SessionEventsTimeline(ctx, uid, 100, 14)
+		require.NoError(t, err)
+		assert.NotNil(t, events)
+		assert.Empty(t, events)
+	})
+
+	t.Run("does not count the terminal output against the byte budget", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		uid := s.CreateSession(t)
+		seed(t, uid, models.SessionEventTypePtyOutput, 0)
+		seed(t, uid, models.SessionEventTypeShell, time.Millisecond)
+
+		events, err := st.SessionEventsTimeline(ctx, uid, 100, 16)
+		require.NoError(t, err)
+		assert.Equal(t, []models.SessionEventType{models.SessionEventTypeShell}, types(events))
 	})
 
 	t.Run("returns an empty slice rather than nil when there is nothing to show", func(t *testing.T) {
@@ -1262,7 +1308,7 @@ func (s *Suite) TestSessionEventsTimeline(t *testing.T) {
 		uid := s.CreateSession(t)
 		seed(t, uid, models.SessionEventTypePtyOutput, 0)
 
-		events, err := st.SessionEventsTimeline(ctx, uid, 100)
+		events, err := st.SessionEventsTimeline(ctx, uid, 100, 1<<20)
 		require.NoError(t, err)
 		assert.NotNil(t, events)
 		assert.Empty(t, events)
@@ -1277,7 +1323,7 @@ func (s *Suite) TestSessionEventsTimeline(t *testing.T) {
 		uid := s.CreateSession(t)
 		seed(t, uid, models.SessionEventTypeShell, time.Millisecond)
 
-		events, err := st.SessionEventsTimeline(ctx, uid, 100)
+		events, err := st.SessionEventsTimeline(ctx, uid, 100, 1<<20)
 		require.NoError(t, err)
 		assert.Equal(t, []models.SessionEventType{models.SessionEventTypeShell}, types(events))
 	})
@@ -1288,7 +1334,7 @@ func (s *Suite) TestSessionEventsTimeline(t *testing.T) {
 		uid := s.CreateSession(t)
 		seed(t, uid, models.SessionEventTypeExec, 0)
 
-		events, err := st.SessionEventsTimeline(ctx, uid, 100)
+		events, err := st.SessionEventsTimeline(ctx, uid, 100, 1<<20)
 		require.NoError(t, err)
 		require.Len(t, events, 1)
 		assert.Equal(t, map[string]any{"offset": "0s"}, events[0].Data)

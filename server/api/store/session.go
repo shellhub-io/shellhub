@@ -72,7 +72,8 @@ type SessionStore interface {
 
 	// SessionEventsCreate creates a session event. It returns an error if any.
 	SessionEventsCreate(ctx context.Context, event *models.SessionEvent) error
-	// SessionEventsCreateMany creates session events in a single statement. Events
+	// SessionEventsCreateMany creates session events in a single statement, or, when the batch's
+	// payloads are too large for one statement to carry, in several inside one transaction. Events
 	// carry their own timestamp, so a batch does not reorder anything a reader
 	// sees. The batch is written whole or not at all: it returns ErrNoDocuments, and writes
 	// nothing, when any event's session is outside the namespace sc is bounded to. It returns
@@ -84,10 +85,13 @@ type SessionStore interface {
 	// SessionEventsDelete removes session events based on filters. It returns an error if any.
 	SessionEventsDelete(ctx context.Context, uid models.UID, seat int, event models.SessionEventType) error
 	// SessionEventsTimeline returns a session's events oldest first, across every seat, at most
-	// limit of them, and never the terminal output type. It returns an empty slice when the
-	// session recorded nothing a reader can follow, and a limit that is not positive returns
-	// nothing.
-	SessionEventsTimeline(ctx context.Context, uid models.UID, limit int64) ([]models.SessionEvent, error)
+	// limit of them, and never the terminal output type. Between them the returned events carry at
+	// most maxBytes of stored payload: the timeline stops before the first event that would push it
+	// over, even when limit would allow more. It returns an empty slice when the session recorded
+	// nothing a reader can follow, and a limit or a maxBytes that is not positive returns nothing.
+	// It returns ctx's error when ctx ends, and an error wrapping [ErrInternal] for any other
+	// database failure.
+	SessionEventsTimeline(ctx context.Context, uid models.UID, limit, maxBytes int64) ([]models.SessionEvent, error)
 
 	// SessionUpdateDeviceUID updates device UID references across sessions. It returns an error if any.
 	SessionUpdateDeviceUID(ctx context.Context, oldUID models.UID, newUID models.UID) error

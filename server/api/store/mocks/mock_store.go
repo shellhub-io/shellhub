@@ -8146,8 +8146,8 @@ func (_c *MockStore_SessionEventsList_Call) RunAndReturn(run func(ctx context.Co
 }
 
 // SessionEventsTimeline provides a mock function for the type MockStore
-func (_mock *MockStore) SessionEventsTimeline(ctx context.Context, uid models.UID, limit int64) ([]models.SessionEvent, error) {
-	ret := _mock.Called(ctx, uid, limit)
+func (_mock *MockStore) SessionEventsTimeline(ctx context.Context, uid models.UID, limit int64, maxBytes int64) ([]models.SessionEvent, error) {
+	ret := _mock.Called(ctx, uid, limit, maxBytes)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SessionEventsTimeline")
@@ -8155,18 +8155,18 @@ func (_mock *MockStore) SessionEventsTimeline(ctx context.Context, uid models.UI
 
 	var r0 []models.SessionEvent
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, models.UID, int64) ([]models.SessionEvent, error)); ok {
-		return returnFunc(ctx, uid, limit)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, models.UID, int64, int64) ([]models.SessionEvent, error)); ok {
+		return returnFunc(ctx, uid, limit, maxBytes)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, models.UID, int64) []models.SessionEvent); ok {
-		r0 = returnFunc(ctx, uid, limit)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, models.UID, int64, int64) []models.SessionEvent); ok {
+		r0 = returnFunc(ctx, uid, limit, maxBytes)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]models.SessionEvent)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, models.UID, int64) error); ok {
-		r1 = returnFunc(ctx, uid, limit)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, models.UID, int64, int64) error); ok {
+		r1 = returnFunc(ctx, uid, limit, maxBytes)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -8182,11 +8182,12 @@ type MockStore_SessionEventsTimeline_Call struct {
 //   - ctx context.Context
 //   - uid models.UID
 //   - limit int64
-func (_e *MockStore_Expecter) SessionEventsTimeline(ctx any, uid any, limit any) *MockStore_SessionEventsTimeline_Call {
-	return &MockStore_SessionEventsTimeline_Call{Call: _e.mock.On("SessionEventsTimeline", ctx, uid, limit)}
+//   - maxBytes int64
+func (_e *MockStore_Expecter) SessionEventsTimeline(ctx any, uid any, limit any, maxBytes any) *MockStore_SessionEventsTimeline_Call {
+	return &MockStore_SessionEventsTimeline_Call{Call: _e.mock.On("SessionEventsTimeline", ctx, uid, limit, maxBytes)}
 }
 
-func (_c *MockStore_SessionEventsTimeline_Call) Run(run func(ctx context.Context, uid models.UID, limit int64)) *MockStore_SessionEventsTimeline_Call {
+func (_c *MockStore_SessionEventsTimeline_Call) Run(run func(ctx context.Context, uid models.UID, limit int64, maxBytes int64)) *MockStore_SessionEventsTimeline_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -8200,10 +8201,15 @@ func (_c *MockStore_SessionEventsTimeline_Call) Run(run func(ctx context.Context
 		if args[2] != nil {
 			arg2 = args[2].(int64)
 		}
+		var arg3 int64
+		if args[3] != nil {
+			arg3 = args[3].(int64)
+		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -8214,7 +8220,7 @@ func (_c *MockStore_SessionEventsTimeline_Call) Return(sessionEvents []models.Se
 	return _c
 }
 
-func (_c *MockStore_SessionEventsTimeline_Call) RunAndReturn(run func(ctx context.Context, uid models.UID, limit int64) ([]models.SessionEvent, error)) *MockStore_SessionEventsTimeline_Call {
+func (_c *MockStore_SessionEventsTimeline_Call) RunAndReturn(run func(ctx context.Context, uid models.UID, limit int64, maxBytes int64) ([]models.SessionEvent, error)) *MockStore_SessionEventsTimeline_Call {
 	_c.Call.Return(run)
 	return _c
 }

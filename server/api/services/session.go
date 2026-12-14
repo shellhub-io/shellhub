@@ -77,7 +77,10 @@ func (s *service) ListSessions(ctx context.Context, sc scope.Scope, req *request
 	return s.store.SessionList(ctx, sc, opts...)
 }
 
-const sessionTimelineMaxEvents = 1000
+const (
+	sessionTimelineMaxEvents = 1000
+	sessionTimelineMaxBytes  = 4 << 20
+)
 
 func (s *service) GetSession(ctx context.Context, sc scope.Scope, req requests.SessionGet) (*models.Session, error) {
 	uid := models.UID(req.UID)
@@ -91,7 +94,7 @@ func (s *service) GetSession(ctx context.Context, sc scope.Scope, req requests.S
 		return session, nil
 	}
 
-	events, err := s.store.SessionEventsTimeline(ctx, uid, sessionTimelineMaxEvents)
+	events, err := s.store.SessionEventsTimeline(ctx, uid, sessionTimelineMaxEvents, sessionTimelineMaxBytes)
 	if err != nil {
 		log.WithError(err).
 			WithField("session_uid", session.UID).

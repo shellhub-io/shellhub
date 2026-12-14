@@ -2,6 +2,7 @@ package storetest
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -1022,6 +1023,32 @@ func (s *Suite) TestScopeIsolationSessionEventsCreateMany(t *testing.T) {
 
 	require.NoError(t, st.SessionEventsCreateMany(ctx, scope.MustBounded(owner), []models.SessionEvent{event(ownerSession), event(ownerSession)}))
 	assert.Equal(t, int64(2), count(ownerSession))
+
+	large := func(uid models.UID) models.SessionEvent {
+		e := event(uid)
+		e.Data = strings.Repeat("a", 3<<20)
+
+		return e
+	}
+
+	require.ErrorIs(t,
+		st.SessionEventsCreateMany(ctx, scope.MustBounded(owner), []models.SessionEvent{large(ownerSession), large(ownerSession), large(ownerSession), event(otherSession)}),
+		store.ErrNoDocuments)
+	assert.Equal(t, int64(2), count(ownerSession), "a batch written in several statements with one event outside the namespace writes none of it")
+	assert.Equal(t, int64(0), count(otherSession))
+
+	require.NoError(t, st.SessionEventsCreateMany(ctx, scope.MustBounded(owner), []models.SessionEvent{large(ownerSession), large(ownerSession), large(ownerSession)}))
+	assert.Equal(t, int64(5), count(ownerSession), "a batch written in several statements is written whole")
+
+	var refused error
+	require.NoError(t, st.WithTransaction(ctx, func(txCtx context.Context) error {
+		refused = st.SessionEventsCreateMany(txCtx, scope.MustBounded(owner), []models.SessionEvent{large(ownerSession), large(ownerSession), large(ownerSession), event(otherSession)})
+
+		return nil
+	}))
+	require.ErrorIs(t, refused, store.ErrNoDocuments)
+	assert.Equal(t, int64(5), count(ownerSession), "a batch refused inside a transaction leaves none of it for the transaction to commit")
+	assert.Equal(t, int64(0), count(otherSession))
 }
 
 func (s *Suite) sessionLastSeen(t *testing.T, tenantID string, uid models.UID) time.Time {

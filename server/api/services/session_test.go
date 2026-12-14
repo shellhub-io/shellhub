@@ -324,7 +324,7 @@ func TestGetSession(t *testing.T) {
 				session := &models.Session{UID: "uid", TenantID: "00000000-0000-4000-0000-000000000000"}
 				storeMock.On("SessionResolve", ctx, boundedScope, store.SessionUIDResolver, "uid").
 					Return(session, nil).Once()
-				storeMock.On("SessionEventsTimeline", ctx, models.UID("uid"), int64(sessionTimelineMaxEvents)).
+				storeMock.On("SessionEventsTimeline", ctx, models.UID("uid"), int64(sessionTimelineMaxEvents), int64(sessionTimelineMaxBytes)).
 					Return([]models.SessionEvent{}, nil).Once()
 			},
 			expected: Expected{
@@ -344,7 +344,7 @@ func TestGetSession(t *testing.T) {
 			requiredMocks: func(storeMock *storemock.MockStore) {
 				storeMock.On("SessionResolve", ctx, boundedScope, store.SessionUIDResolver, "uid").
 					Return(&models.Session{UID: "uid"}, nil).Once()
-				storeMock.On("SessionEventsTimeline", ctx, models.UID("uid"), int64(sessionTimelineMaxEvents)).
+				storeMock.On("SessionEventsTimeline", ctx, models.UID("uid"), int64(sessionTimelineMaxEvents), int64(sessionTimelineMaxBytes)).
 					Return([]models.SessionEvent{{Type: models.SessionEventTypeShell}}, nil).Once()
 			},
 			expected: Expected{
@@ -365,7 +365,7 @@ func TestGetSession(t *testing.T) {
 			requiredMocks: func(storeMock *storemock.MockStore) {
 				storeMock.On("SessionResolve", ctx, boundedScope, store.SessionUIDResolver, "uid").
 					Return(&models.Session{UID: "uid"}, nil).Once()
-				storeMock.On("SessionEventsTimeline", ctx, models.UID("uid"), int64(sessionTimelineMaxEvents)).
+				storeMock.On("SessionEventsTimeline", ctx, models.UID("uid"), int64(sessionTimelineMaxEvents), int64(sessionTimelineMaxBytes)).
 					Return(nil, goerrors.New("error")).Once()
 			},
 			expected: Expected{
