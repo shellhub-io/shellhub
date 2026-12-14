@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
+	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	storecache "github.com/shellhub-io/shellhub/pkg/cache"
 	"github.com/shellhub-io/shellhub/pkg/clock"
@@ -1331,6 +1332,55 @@ func TestListAccessPoliciesReportsASubjectThatMatchesNobody(t *testing.T) {
 		"h": true,
 		"i": false,
 	}, matches)
+}
+
+func TestNamespaceHasAccessPoliciesReadsOneRow(t *testing.T) {
+	ctx := context.TODO()
+
+	const tenantID = "00000000-0000-4000-0000-000000000000"
+
+	cases := []struct {
+		description string
+		policies    []models.AccessPolicy
+		count       int64
+		expected    bool
+	}{
+		{
+			description: "a namespace without policies",
+			policies:    []models.AccessPolicy{},
+			count:       0,
+			expected:    false,
+		},
+		{
+			description: "a namespace with many policies",
+			policies:    []models.AccessPolicy{{ID: "a"}},
+			count:       20000,
+			expected:    true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			storeMock := storemock.NewMockStore(t)
+			queryOptionsMock := storemock.NewMockQueryOptions(t)
+			storeMock.On("Options").Return(queryOptionsMock).Once()
+
+			queryOptionsMock.
+				On("Paginate", &query.Paginator{Page: 1, PerPage: 1}).
+				Return(nil).
+				Once()
+			storeMock.
+				On("AccessPolicyList", ctx, mock.Anything, mock.AnythingOfType("[]store.QueryOption")).
+				Return(tc.policies, tc.count, nil).
+				Once()
+
+			service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
+
+			has, err := service.NamespaceHasAccessPolicies(ctx, tenantID)
+			require.NoError(t, err)
+			require.Equal(t, tc.expected, has)
+		})
+	}
 }
 
 func TestAccessPolicyReadPathsReportASubjectThatMatchesNobody(t *testing.T) {

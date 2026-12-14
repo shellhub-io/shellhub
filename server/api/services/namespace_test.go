@@ -1346,7 +1346,7 @@ func TestUpgradeNamespace(t *testing.T) {
 					Return(nil).
 					Once()
 				storeMock.
-					On("AccessPolicyList", ctx, mock.Anything).
+					On("AccessPolicyList", ctx, mock.Anything, mock.AnythingOfType("[]store.QueryOption")).
 					Return([]models.AccessPolicy{}, int64(0), nil).
 					Once()
 				storeMock.
@@ -1369,7 +1369,7 @@ func TestUpgradeNamespace(t *testing.T) {
 					Return(nil).
 					Once()
 				storeMock.
-					On("AccessPolicyList", ctx, mock.Anything).
+					On("AccessPolicyList", ctx, mock.Anything, mock.AnythingOfType("[]store.QueryOption")).
 					Return([]models.AccessPolicy{{ID: "existing"}}, int64(1), nil).
 					Once()
 			},
@@ -1398,6 +1398,7 @@ func TestUpgradeNamespace(t *testing.T) {
 			storeMock := new(storemock.MockStore)
 			queryOptionsMock := new(storemock.MockQueryOptions)
 			storeMock.On("Options").Return(queryOptionsMock).Maybe()
+			queryOptionsMock.On("Paginate", &query.Paginator{Page: 1, PerPage: 1}).Return(nil).Maybe()
 
 			tc.mocks(ctx, storeMock)
 

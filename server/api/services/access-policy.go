@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
+	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
@@ -44,7 +45,8 @@ type AccessPolicyService interface {
 	// NamespaceHasAccessPolicies reports whether the namespace has any access
 	// policy. The gateway uses it to refuse a new namespace's login before minting
 	// an approval when no policy could ever grant access (default-deny), so the
-	// user is not asked to approve a login that is certain to be denied.
+	// user is not asked to approve a login that is certain to be denied. It returns [ErrForbidden]
+	// for an empty tenant and the store's error when the policies cannot be counted.
 	NamespaceHasAccessPolicies(ctx context.Context, tenantID string) (bool, error)
 
 	// GetAccessPolicy returns a single access policy by id within the namespace.
@@ -250,7 +252,9 @@ func (s *service) NamespaceHasAccessPolicies(ctx context.Context, tenantID strin
 		return false, err
 	}
 
-	_, count, err := s.store.AccessPolicyList(ctx, sc)
+	one := s.store.Options().Paginate(&query.Paginator{Page: 1, PerPage: 1})
+
+	_, count, err := s.store.AccessPolicyList(ctx, sc, one)
 	if err != nil {
 		return false, err
 	}
@@ -613,17 +617,12 @@ func (s *service) resolveAccessPolicyFilter(ctx context.Context, sc scope.Scope,
 }
 
 func (s *service) seedAccessPolicy(ctx context.Context, tenantID, ownerID string) error {
-	sc, err := BoundTo(tenantID)
+	has, err := s.NamespaceHasAccessPolicies(ctx, tenantID)
 	if err != nil {
 		return err
 	}
 
-	_, count, err := s.store.AccessPolicyList(ctx, sc)
-	if err != nil {
-		return err
-	}
-
-	if count > 0 {
+	if has {
 		return nil
 	}
 
