@@ -107,6 +107,28 @@ func TestRootAliasesDoNotMatchAsSuffix(t *testing.T) {
 	}
 }
 
+func TestContainersAliasIgnoresQueryTail(t *testing.T) {
+	for _, target := range []string{
+		"/api/info?x=/api/containers",
+		"/api/info?x=/api/containers?y=1",
+		"/api/info?x=/api/containers/pairing/CODE/status",
+	} {
+		t.Run(target, func(t *testing.T) {
+			router, _, service := authenticatedRouter(t)
+			service.
+				On("GetSystemInfo", mock.Anything, mock.Anything).
+				Return(&responses.SystemInfo{}, nil).
+				Once()
+
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+
+			assert.Equal(t, http.StatusOK, rec.Code)
+		})
+	}
+}
+
 // TestInstallScriptRejectsMalformedQuery guards the anonymous installer route: its query
 // parameters are rendered into a script the operator pipes into a root shell, so a value outside
 // the shape the parameter is known to have never reaches the renderer (GHSA-w6jh-83pc-x59g). The
