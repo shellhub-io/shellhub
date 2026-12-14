@@ -283,6 +283,8 @@ func (r *sessionRelay) forwardToClient(req *gossh.Request) {
 }
 
 func (r *sessionRelay) serveClientRequests() {
+	defer r.agent.Close() //nolint:errcheck // the device side may have closed first; either way the relay is over
+
 	for {
 		select {
 		case <-r.ctx.Done():

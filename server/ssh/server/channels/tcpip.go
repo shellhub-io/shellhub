@@ -69,6 +69,15 @@ func directTCPIPChannel(ctx gliderssh.Context, sess Session, newChan gossh.NewCh
 		return
 	}
 
+	if err := sess.NewForward(); err != nil {
+		newChan.Reject(gossh.ResourceShortage, "too many port forwards are open on this connection") //nolint:errcheck // a refused open has no one left to report a failure to
+		logger.WithError(err).Warn("refusing a port forward, the session holds too many")
+
+		return
+	}
+
+	defer sess.ReleaseForward()
+
 	dest := net.JoinHostPort(data.DestAddr, strconv.FormatInt(int64(data.DestPort), 10))
 
 	agent, err := sess.DialAgent(ctx, "tcp", dest)

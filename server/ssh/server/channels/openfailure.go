@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/shellhub-io/shellhub/server/ssh/session"
 	log "github.com/sirupsen/logrus"
 	gossh "golang.org/x/crypto/ssh"
 )
@@ -17,6 +18,10 @@ func denyRequest(logger *log.Entry, req *gossh.Request) {
 func openFailureReason(err error) gossh.RejectionReason {
 	if openErr, ok := errors.AsType[*gossh.OpenChannelError](err); ok {
 		return openErr.Reason
+	}
+
+	if errors.Is(err, session.ErrTooManySeats) {
+		return gossh.ResourceShortage
 	}
 
 	return gossh.ConnectionFailed

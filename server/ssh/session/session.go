@@ -158,6 +158,9 @@ type Session struct {
 
 	forwarded sync.Map
 
+	forwards      atomic.Int32
+	agentForwards atomic.Int32
+
 	challenge *challenge
 
 	registered bool
@@ -181,6 +184,12 @@ type Seat struct {
 	Type string
 }
 
+const (
+	maxSeats         = 64
+	maxForwards      = 256
+	maxAgentForwards = 64
+)
+
 type seats struct {
 	mu      *sync.Mutex
 	counter *atomic.Int32
@@ -199,6 +208,18 @@ func newSeats() seats {
 func (s *seats) NewSeat() (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
+	held := 0
+
+	s.items.Range(func(_, _ any) bool {
+		held++
+
+		return true
+	})
+
+	if held >= maxSeats {
+		return 0, ErrTooManySeats
+	}
 
 	id := int(s.counter.Load())
 	defer s.counter.Add(1)
@@ -900,9 +921,37 @@ func (s *Session) join(ctx gliderssh.Context, g grant) error {
 	return nil
 }
 
-// NewSeat allocates a seat for a new shell or exec within this session, returning its id.
+// NewSeat allocates a seat for a new shell or exec within this session, returning its id. A
+// session that already holds as many seats as it may gets [ErrTooManySeats] instead, until
+// [Session.ReleaseSeat] frees one.
 func (s *Session) NewSeat() (int, error) {
 	return s.seats.NewSeat()
+}
+
+// NewForward takes a place for one more port forward on this session, to be given back with
+// [Session.ReleaseForward] when the forward ends. A session that already holds as many forwards
+// as it may gets [ErrTooManyForwards], and nothing is counted. It is safe for concurrent use.
+func (s *Session) NewForward() error {
+	if !takeSlot(&s.forwards, maxForwards) {
+		return ErrTooManyForwards
+	}
+
+	return nil
+}
+
+func takeSlot(held *atomic.Int32, limit int32) bool {
+	if held.Add(1) > limit {
+		held.Add(-1)
+
+		return false
+	}
+
+	return true
+}
+
+// ReleaseForward gives back the place one successful [Session.NewForward] took.
+func (s *Session) ReleaseForward() {
+	s.forwards.Add(-1)
 }
 
 // FirstForwardTo reports whether dest, a host:port, is a destination this connection has not

@@ -32,7 +32,8 @@ const AuthRequestOpenSSHChannel = "auth-agent@openssh.com"
 //
 // Each agent use runs relay in a goroutine of its own, so relay must be safe to run
 // concurrently, and both channels are closed once it returns. A use the client refuses is
-// rejected towards the device, and relaying carries on with the next one.
+// rejected towards the device, as is one the device opens while maxAgentForwards others are
+// still being relayed, and relaying carries on with the next one.
 func (s *Session) ForwardAgent(client gossh.Conn, relay func(device, client gossh.Channel)) {
 	s.agentForwarding.Do(func() {
 		forwards := s.agent.client.HandleChannelOpen(AuthRequestOpenSSHChannel)
@@ -45,7 +46,19 @@ func (s *Session) relayAgentForwards(forwards <-chan gossh.NewChannel, client go
 	logger := log.WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID})
 
 	for forward := range forwards {
-		go relayAgentForward(logger, forward, client, relay)
+		if !takeSlot(&s.agentForwards, maxAgentForwards) {
+			logger.Warn("refusing an agent forwarding channel, the device has too many open")
+
+			_ = forward.Reject(gossh.ResourceShortage, "too many agent forwarding channels open")
+
+			continue
+		}
+
+		go func() {
+			defer s.agentForwards.Add(-1)
+
+			relayAgentForward(logger, forward, client, relay)
+		}()
 	}
 
 	logger.Trace("agent forwarding done")
