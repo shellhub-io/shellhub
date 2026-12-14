@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -283,10 +284,12 @@ func runInBackground(run func() error) <-chan error {
 }
 
 var sessionHandlers = []struct {
-	name  string
-	isPty bool
-	run   func(s *Sessioner, session gliderssh.Session) error
+	name           string
+	isPty          bool
+	endsOnStdinEOF bool
+	run            func(s *Sessioner, session gliderssh.Session) error
 }{
+	{name: "shell", isPty: true, endsOnStdinEOF: true, run: (*Sessioner).Shell},
 	{name: "exec without a pty", run: (*Sessioner).Exec},
 	{name: "exec with a pty", isPty: true, run: (*Sessioner).Exec},
 	{name: "heredoc", run: (*Sessioner).Heredoc},
@@ -314,8 +317,48 @@ func TestDisconnect_KillsTheCommandAndEndsTheSession(t *testing.T) {
 	}
 }
 
+func TestDisconnect_EndsTheSessionWhoseInputIsNotRead(t *testing.T) {
+	for _, handler := range sessionHandlers {
+		t.Run(handler.name, func(t *testing.T) {
+			pid := startSleep(t)
+			attached := newAttachedExec(t, &runningExecDockerClient{pid: pid}, handler.isPty)
+
+			done := runInBackground(func() error { return handler.run(attached.sessioner, attached.session) })
+
+			var written atomic.Int64
+			go func() {
+				chunk := make([]byte, 32*1024)
+				for {
+					n, err := attached.stdin.Write(chunk)
+					written.Add(int64(n))
+					if err != nil {
+						return
+					}
+				}
+			}()
+			require.Eventually(t, func() bool {
+				before := written.Load()
+				time.Sleep(100 * time.Millisecond)
+
+				return before > 0 && written.Load() == before
+			}, 10*time.Second, 10*time.Millisecond, "the input never filled the attach connection")
+
+			attached.disconnect()
+
+			require.Eventually(t, func() bool { return processGone(pid) }, 10*time.Second, 10*time.Millisecond,
+				"the command outlived the connection")
+
+			require.NoError(t, receiveWithin(t, done, "the session never ended after the connection closed"))
+		})
+	}
+}
+
 func TestStdinEOF_KeepsTheCommandRunningWhileConnected(t *testing.T) {
 	for _, handler := range sessionHandlers {
+		if handler.endsOnStdinEOF {
+			continue
+		}
+
 		t.Run(handler.name, func(t *testing.T) {
 			pid := startSleep(t)
 			attached := newAttachedExec(t, &runningExecDockerClient{pid: pid}, handler.isPty)
