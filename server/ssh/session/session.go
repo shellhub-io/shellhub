@@ -782,7 +782,9 @@ func groupCode(code string) string {
 // registered as, or it returns ErrInvalidSessionState without reaching the device; one that
 // would need an approval returns ErrInvalidSessionState too. Otherwise it returns Evaluate's
 // error, the redemption's, the registration's, the connection's, or ErrInvalidSessionState
-// from a state that cannot authenticate.
+// from a state that cannot authenticate. The connection's error is ErrClientClosing when the
+// session finished before the stream to the device arrived or just as the handshake completed,
+// and the handshake's transport error when it finished during the handshake.
 func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 	sess, state := ObtainSession(ctx)
 
@@ -823,7 +825,10 @@ func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 // redeemed; ErrSSHIdentityLimit when binding the key would give the approver
 // more live SSH identities than allowed; and otherwise the service's error from
 // binding the key, consuming the identity or registering the session, or the
-// error from reaching the device.
+// error from reaching the device. That error is ErrClientClosing when the
+// session finished before the stream to the device arrived or just as the
+// handshake completed, and the handshake's transport error when it finished
+// during the handshake.
 func (s *Session) Resume(ctx gliderssh.Context, approval Approval) error {
 	sess, state := ObtainSession(ctx)
 	if state != StateChallenged || sess.challenge == nil {
@@ -1043,7 +1048,8 @@ func (s *Session) Announce(client gossh.Channel) error {
 }
 
 // Finish tears the session down: it stops the event stream, asks the device to close the
-// session over a connection dialled for that purpose, and deactivates the session on the API.
+// session over a connection dialled for that purpose, then closes its own connection to the
+// device whether that request got through or not, and deactivates the session on the API.
 // A login abandoned before it authenticated never registered and has nothing to deactivate,
 // so that step is skipped rather than reported as a failure.
 //

@@ -56,15 +56,32 @@ type Agent struct {
 	channels map[int]*AgentChannel
 }
 
-// Close closes the underlying ssh client connection.
+// Close closes the connection to the agent in whatever state it reached: the SSH client and its
+// channels once the handshake finished, the tunnel stream while the handshake is still running,
+// and nothing before the device was dialled. It returns the error from closing the client or the
+// stream, an error too when the device already closed it, and drops the errors from closing the
+// channels. A client the handshake builds after the session finished is closed by the handshake
+// itself.
 func (a *Agent) Close() error {
+	a.connMu.Lock()
+	client, conn := a.client, a.conn
+	a.connMu.Unlock()
+
+	if client == nil {
+		if conn == nil {
+			return nil
+		}
+
+		return conn.Close()
+	}
+
 	a.mu.Lock()
 	for _, channel := range a.channels {
 		channel.Close() //nolint:errcheck
 	}
 	a.mu.Unlock()
 
-	return a.client.Close()
+	return client.Close()
 }
 
 // NewAgentChannel opens a session channel on the device and sets it on seat. It returns
@@ -111,15 +128,32 @@ func (s *Session) clientConfig() (*gossh.ClientConfig, error) {
 	}, nil
 }
 
-func (s *Session) attachAgent(ctx gliderssh.Context, conn gossh.Conn, chans <-chan gossh.NewChannel, reqs <-chan *gossh.Request) {
+func (s *Session) attachAgent(ctx gliderssh.Context, conn gossh.Conn, chans <-chan gossh.NewChannel, reqs <-chan *gossh.Request) error {
 	ch := make(chan *gossh.Request)
 	close(ch)
 
-	s.agent.client = gossh.NewClient(conn, chans, ch)
+	client := gossh.NewClient(conn, chans, ch)
+
+	s.agent.connMu.Lock()
+	s.agent.client = client
+	finished := s.agent.finished
+	s.agent.connMu.Unlock()
 
 	clientConn, _ := ctx.Value(connCtxKey{}).(net.Conn)
 
 	go s.drainAgentRequests(ctx, reqs, clientConn)
+
+	if finished {
+		if err := client.Close(); err != nil {
+			log.WithError(err).
+				WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
+				Debug("failed to close the connection to the device of a session that finished during the handshake")
+		}
+
+		return ErrClientClosing
+	}
+
+	return nil
 }
 
 func (s *Session) connect(ctx gliderssh.Context, cred credential) error {
@@ -133,9 +167,7 @@ func (s *Session) connect(ctx gliderssh.Context, cred credential) error {
 		return err
 	}
 
-	s.attachAgent(ctx, conn, chans, reqs)
-
-	return nil
+	return s.attachAgent(ctx, conn, chans, reqs)
 }
 
 func (s *Session) login(ctx gliderssh.Context, config *gossh.ClientConfig, cred credential) (gossh.Conn, <-chan gossh.NewChannel, <-chan *gossh.Request, error) { //nolint:ireturn // gossh.Conn is the interface x/crypto hands out
@@ -384,6 +416,14 @@ const closeRequestTimeout = 10 * time.Second
 func (s *Session) closeOnAgent() {
 	logger := log.WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID})
 
+	s.askAgentToClose(logger)
+
+	if err := s.agent.Close(); err != nil {
+		logger.WithError(err).Debug("failed to close the connection to the device, which the device may have closed first")
+	}
+}
+
+func (s *Session) askAgentToClose(logger *log.Entry) {
 	ctx, cancel := context.WithTimeout(context.Background(), closeRequestTimeout)
 	defer cancel()
 
