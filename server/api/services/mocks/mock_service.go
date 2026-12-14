@@ -3722,6 +3722,80 @@ func (_c *MockService_GetAccessPolicy_Call) RunAndReturn(run func(ctx context.Co
 	return _c
 }
 
+// GetCallingAPIKey provides a mock function for the type MockService
+func (_mock *MockService) GetCallingAPIKey(ctx context.Context, tenantID string, id string) (*models.APIKey, error) {
+	ret := _mock.Called(ctx, tenantID, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetCallingAPIKey")
+	}
+
+	var r0 *models.APIKey
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (*models.APIKey, error)); ok {
+		return returnFunc(ctx, tenantID, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) *models.APIKey); ok {
+		r0 = returnFunc(ctx, tenantID, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.APIKey)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, tenantID, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_GetCallingAPIKey_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetCallingAPIKey'
+type MockService_GetCallingAPIKey_Call struct {
+	*mock.Call
+}
+
+// GetCallingAPIKey is a helper method to define mock.On call
+//   - ctx context.Context
+//   - tenantID string
+//   - id string
+func (_e *MockService_Expecter) GetCallingAPIKey(ctx any, tenantID any, id any) *MockService_GetCallingAPIKey_Call {
+	return &MockService_GetCallingAPIKey_Call{Call: _e.mock.On("GetCallingAPIKey", ctx, tenantID, id)}
+}
+
+func (_c *MockService_GetCallingAPIKey_Call) Run(run func(ctx context.Context, tenantID string, id string)) *MockService_GetCallingAPIKey_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_GetCallingAPIKey_Call) Return(aPIKey *models.APIKey, err error) *MockService_GetCallingAPIKey_Call {
+	_c.Call.Return(aPIKey, err)
+	return _c
+}
+
+func (_c *MockService_GetCallingAPIKey_Call) RunAndReturn(run func(ctx context.Context, tenantID string, id string) (*models.APIKey, error)) *MockService_GetCallingAPIKey_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetDevice provides a mock function for the type MockService
 func (_mock *MockService) GetDevice(ctx context.Context, sc scope.Scope, uid models.UID) (*models.Device, error) {
 	ret := _mock.Called(ctx, sc, uid)
@@ -7115,6 +7189,74 @@ func (_c *MockService_ReportBilling_Call) Return(err error) *MockService_ReportB
 }
 
 func (_c *MockService_ReportBilling_Call) RunAndReturn(run func(ctx context.Context, tenant string, action services.BillingAction) error) *MockService_ReportBilling_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RequestAPIKeySSHIdentity provides a mock function for the type MockService
+func (_mock *MockService) RequestAPIKeySSHIdentity(ctx context.Context, req *requests.APIKeySSHIdentityRequest) (*models.APIKeySSHIdentityRequested, error) {
+	ret := _mock.Called(ctx, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RequestAPIKeySSHIdentity")
+	}
+
+	var r0 *models.APIKeySSHIdentityRequested
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *requests.APIKeySSHIdentityRequest) (*models.APIKeySSHIdentityRequested, error)); ok {
+		return returnFunc(ctx, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *requests.APIKeySSHIdentityRequest) *models.APIKeySSHIdentityRequested); ok {
+		r0 = returnFunc(ctx, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.APIKeySSHIdentityRequested)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *requests.APIKeySSHIdentityRequest) error); ok {
+		r1 = returnFunc(ctx, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_RequestAPIKeySSHIdentity_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RequestAPIKeySSHIdentity'
+type MockService_RequestAPIKeySSHIdentity_Call struct {
+	*mock.Call
+}
+
+// RequestAPIKeySSHIdentity is a helper method to define mock.On call
+//   - ctx context.Context
+//   - req *requests.APIKeySSHIdentityRequest
+func (_e *MockService_Expecter) RequestAPIKeySSHIdentity(ctx any, req any) *MockService_RequestAPIKeySSHIdentity_Call {
+	return &MockService_RequestAPIKeySSHIdentity_Call{Call: _e.mock.On("RequestAPIKeySSHIdentity", ctx, req)}
+}
+
+func (_c *MockService_RequestAPIKeySSHIdentity_Call) Run(run func(ctx context.Context, req *requests.APIKeySSHIdentityRequest)) *MockService_RequestAPIKeySSHIdentity_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *requests.APIKeySSHIdentityRequest
+		if args[1] != nil {
+			arg1 = args[1].(*requests.APIKeySSHIdentityRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_RequestAPIKeySSHIdentity_Call) Return(aPIKeySSHIdentityRequested *models.APIKeySSHIdentityRequested, err error) *MockService_RequestAPIKeySSHIdentity_Call {
+	_c.Call.Return(aPIKeySSHIdentityRequested, err)
+	return _c
+}
+
+func (_c *MockService_RequestAPIKeySSHIdentity_Call) RunAndReturn(run func(ctx context.Context, req *requests.APIKeySSHIdentityRequest) (*models.APIKeySSHIdentityRequested, error)) *MockService_RequestAPIKeySSHIdentity_Call {
 	_c.Call.Return(run)
 	return _c
 }

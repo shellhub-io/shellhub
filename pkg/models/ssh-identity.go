@@ -76,3 +76,8 @@ func (i *SSHIdentity) Active(now time.Time) bool {
 
 	return true
 }
+
+// HeldBy reports whether the identity belongs to the API key apiKeyID.
+func (i *SSHIdentity) HeldBy(apiKeyID string) bool {
+	return i.PrincipalType == PrincipalAPIKey && i.PrincipalID == apiKeyID
+}

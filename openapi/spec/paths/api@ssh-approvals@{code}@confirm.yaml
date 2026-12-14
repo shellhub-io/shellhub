@@ -11,6 +11,12 @@ post:
     A key that is already another member's identity in the namespace returns
     409.
 
+    An `api-key` approval binds the key to the API key that asked as soon as it
+    is confirmed, expiring with that key, and returns an empty confirmation
+    code, since no login waits on it. Confirming one also takes a role that
+    manages SSH identities, and the `expires_in` body is ignored. When that API
+    key is gone or has expired, confirming binds nothing and returns 404.
+
     A `reauth` approval is not confirmable here. Releasing one means proving a
     factor, which happens on the web terminal re-auth endpoint. Accepting a bare
     confirm would skip the factor, so a `reauth` code returns 403, as does a

@@ -21,6 +21,7 @@ const (
 	DeleteAPIKeyURL = "/namespaces/api-key/:name"
 
 	CreateAPIKeySSHIdentityURL = "/namespaces/api-key/:name/ssh-identities"
+	GetCallingAPIKeyURL        = "/api-key"
 	ListAPIKeySSHIdentitiesURL = "/namespaces/api-key/:name/ssh-identities"
 )
 
@@ -160,4 +161,22 @@ func (h *Handler) ListAPIKeySSHIdentities(c *gateway.Context) error {
 	}
 
 	return c.JSON(http.StatusOK, identities)
+}
+
+// GetCallingAPIKey returns the API key the request authenticated with: its name, role, type and
+// expiry, never its digest. Its row admits only a namespace's API key. It returns ErrForbidden when
+// the request names no namespace, ErrAPIKeyNotFound when the key is gone, and the store's error
+// otherwise, a ctx cancelled or past its deadline included.
+func (h *Handler) GetCallingAPIKey(c *gateway.Context) error {
+	var tenantID string
+	if c.Tenant() != nil {
+		tenantID = c.Tenant().ID
+	}
+
+	apiKey, err := h.service.GetCallingAPIKey(c.Ctx(), tenantID, c.APIKeyID())
+	if err != nil {
+		return err
+	}
+
+	return c.JSON(http.StatusOK, apiKey)
 }

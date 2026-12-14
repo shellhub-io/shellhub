@@ -23,6 +23,7 @@ type SSHApproval struct {
 	IPAddress         string    `bun:"ip_address"`
 	Fingerprint       string    `bun:"fingerprint"`
 	Data              []byte    `bun:"data,type:bytea"`
+	APIKeyID          *string   `bun:"api_key_id,type:uuid"`
 	ReauthPeriod      *int      `bun:"reauth_period"`
 	State             string    `bun:"state"`
 	DecidedBy         *string   `bun:"decided_by,type:uuid"`
@@ -58,6 +59,10 @@ func SSHApprovalFromModel(model *models.SSHApproval) *SSHApproval {
 		approval.DecidedBy = &model.DecidedBy
 	}
 
+	if model.APIKeyID != "" {
+		approval.APIKeyID = &model.APIKeyID
+	}
+
 	return approval
 }
 
@@ -85,6 +90,10 @@ func SSHApprovalToModel(e *SSHApproval) *models.SSHApproval {
 
 	if e.DecidedBy != nil {
 		approval.DecidedBy = *e.DecidedBy
+	}
+
+	if e.APIKeyID != nil {
+		approval.APIKeyID = *e.APIKeyID
 	}
 
 	return approval

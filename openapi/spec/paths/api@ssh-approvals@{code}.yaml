@@ -1,18 +1,21 @@
 get:
   operationId: getSshApproval
-  summary: Get an SSH login approval
+  summary: Get an SSH approval
   description: |
-    Return the details of a pending SSH login approval so the user can review it
-    before deciding. The gateway holds a pure-OpenSSH login open at its approval
-    prompt, where it shows the code and this URL.
+    Return the details of a pending SSH approval so the user can review it
+    before deciding. For a login, the gateway holds a pure-OpenSSH login open at
+    its approval prompt, where it shows the code and this URL; for an API key's
+    request, the API key hands the URL to the person.
 
-    An approval is one of two kinds. An `identity` approval binds the presented
+    An approval is one of three kinds. An `identity` approval binds the presented
     key as a new identity. A `reauth` approval creates nothing: an access policy
     demands a fresh re-authentication, and confirming refreshes the window of an
-    identity that already exists.
+    identity that already exists. An `api-key` approval is an API key asking to
+    enroll an SSH key on itself; no login waits on it.
 
-    Only a member of the namespace the login targeted can read the request.
-    Unknown, expired or already-decided codes return 404, as does a non-member,
+    Only a member of the approval's namespace can read the request. An
+    `api-key` approval whose API key was deleted returns 404. Unknown,
+    expired or already-decided codes return 404, as does a non-member,
     so a code alone never discloses the request.
   tags:
     - community
@@ -24,7 +27,7 @@ get:
       in: path
       required: true
       schema:
-        description: SSH login approval code.
+        description: SSH approval code.
         type: string
         example: WXYZ-2K7Q
   responses:
@@ -45,11 +48,13 @@ get:
                 description: |
                   What confirming does. `identity` binds the presented key as a
                   new identity; `reauth` refreshes the re-auth window of an
-                  identity that already exists, creating nothing.
+                  identity that already exists, creating nothing; `api-key`
+                  binds the key to the API key that asked.
                 type: string
                 enum:
                   - identity
                   - reauth
+                  - api-key
                 example: identity
               fingerprint:
                 description: |
@@ -67,6 +72,12 @@ get:
                   lapses.
                 type: integer
                 example: 43200
+              api_key_name:
+                description: |
+                  Name of the API key that asked, present only on an `api-key`
+                  approval.
+                type: string
+                example: claude
               sshid:
                 description: The SSHID of the login being decided.
                 type: string

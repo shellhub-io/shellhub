@@ -1,0 +1,29 @@
+get:
+  operationId: getCallingApiKey
+  summary: Get the calling API key
+  description: |
+    Return the API key the request authenticated with: its name, role, type and
+    expiry. An AI client reads it to learn its connection's name, which names the
+    SSH key file it keeps.
+
+    Only an API key may call it, whatever its role; a person gets 403.
+  tags:
+    - community
+    - api-keys
+  security:
+    - api-key: []
+  responses:
+    '200':
+      description: The API key the request authenticated with.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiKey.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

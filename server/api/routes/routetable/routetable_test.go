@@ -99,6 +99,8 @@ func TestMountGuardsEachRouteByTheAccessItStates(t *testing.T) {
 	observer := &identity.Identity{ID: "user", TenantID: "tenant", Role: authorizer.RoleObserver}
 	userWithoutNamespace := &identity.Identity{ID: "user"}
 	apiKey := &identity.Identity{ID: "user", TenantID: "tenant", Role: authorizer.RoleOwner, APIKey: "key"}
+	namespaceKey := &identity.Identity{TenantID: "tenant", Role: authorizer.RoleObserver, APIKey: "key", APIKeyID: "key-id"}
+	instanceKey := &identity.Identity{APIKey: "key", Admin: true}
 
 	router := newRouter()
 	require.NoError(t, routetable.Mount(router.Group("/api"), nil, []routetable.Route{
@@ -107,6 +109,7 @@ func TestMountGuardsEachRouteByTheAccessItStates(t *testing.T) {
 		{Method: http.MethodGet, Path: "/account", Endpoint: ok, Access: routetable.OwnAccount},
 		{Method: http.MethodGet, Path: "/no-api-key", Endpoint: ok, Access: routetable.NamespaceMember, NoAPIKey: true},
 		{Method: http.MethodGet, Path: "/admin", Endpoint: ok, Access: routetable.Admin(denyAll)},
+		{Method: http.MethodGet, Path: "/key", Endpoint: ok, Access: routetable.NamespaceAPIKey},
 	}))
 
 	cases := []struct {
@@ -125,6 +128,9 @@ func TestMountGuardsEachRouteByTheAccessItStates(t *testing.T) {
 		{name: "an API key is refused a route closed to API keys", path: "/api/no-api-key", caller: apiKey, status: http.StatusForbidden},
 		{name: "a route closed to API keys still serves a user", path: "/api/no-api-key", caller: owner, status: http.StatusOK},
 		{name: "an admin route answers through its guard", path: "/api/admin", caller: owner, status: http.StatusForbidden},
+		{name: "a namespace's API key passes an API key route", path: "/api/key", caller: namespaceKey, status: http.StatusOK},
+		{name: "a user is refused an API key route", path: "/api/key", caller: owner, status: http.StatusForbidden},
+		{name: "the instance's API key is refused an API key route", path: "/api/key", caller: instanceKey, status: http.StatusForbidden},
 	}
 
 	for _, tc := range cases {
@@ -272,6 +278,7 @@ func TestMountRefusesARowWhoseAccessDisagreesWithItsCaller(t *testing.T) {
 			admitted: []gateway.CallerKind{gateway.CallerUnstated, gateway.CallerPrincipal, gateway.CallerMember},
 		},
 		{access: routetable.PathCode, admitted: []gateway.CallerKind{gateway.CallerUnstated}},
+		{access: routetable.NamespaceAPIKey, admitted: []gateway.CallerKind{gateway.CallerUnstated, gateway.CallerPrincipal}},
 		{
 			access:   routetable.Requires(authorizer.DeviceUpdate),
 			admitted: []gateway.CallerKind{gateway.CallerUnstated, gateway.CallerPrincipal, gateway.CallerMember},

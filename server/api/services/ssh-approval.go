@@ -11,15 +11,22 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/pairingcode"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	log "github.com/sirupsen/logrus"
+	"golang.org/x/crypto/ssh"
 )
 
-// SSHApprovalTTL is how long an approval can be confirmed for. A caller holding
-// a login open while someone decides must outlast it, or it cuts off a person
-// the console would still accept.
+// SSHApprovalTTL is how long an approval the SSH gateway opens can be confirmed
+// for. A caller holding a login open while someone decides must outlast it, or it
+// cuts off a person the console would still accept. An API key's approval lasts
+// [APIKeySSHApprovalTTL] instead.
 const SSHApprovalTTL = 90 * time.Second
 
-// SSHApprovalService mediates connections that need a person to approve them: the gateway
-// parks the request behind a prompt, and the console confirms it with a code the person types back.
+// APIKeySSHApprovalTTL is how long an API key's request to enroll an SSH key waits for a member to
+// allow it before it expires.
+const APIKeySSHApprovalTTL = 10 * time.Minute
+
+// SSHApprovalService mediates what needs a person to approve it in the console: a login the
+// gateway parks behind a prompt, which the person releases with a code they type back, and an API
+// key's request to enroll an SSH key on itself, which binds when a member allows it.
 type SSHApprovalService interface {
 	// CreateSSHApproval stores a pending approval and returns a short-lived code
 	// the SSH gateway shows on its approval prompt. The code itself is the
@@ -32,27 +39,59 @@ type SSHApprovalService interface {
 	// unknown or expired code returns not found.
 	GetSSHApprovalStatus(ctx context.Context, req *requests.SSHApprovalStatus) (*models.SSHApprovalStatus, error)
 
-	// GetSSHApproval returns the request details the console renders, for a
-	// member of the namespace the login targeted. It is not-found for everyone
-	// else, so a code alone never discloses the request.
+	// GetSSHApproval returns the request details the console renders, for a member of the
+	// approval's namespace; on an API key approval it also names the API key that asked. It
+	// returns ErrSSHApprovalCodeNotFound for an unknown or expired code, for a caller outside
+	// that namespace, and for an API key approval whose API key is gone. Any failure reading the
+	// approval or its namespace, a ctx cancelled or past its deadline included, also answers
+	// ErrSSHApprovalCodeNotFound; a failure reading that API key is returned as it is.
 	GetSSHApproval(ctx context.Context, userID, code string) (*models.SSHApprovalRequest, error)
+
+	// RequestAPIKeySSHIdentity opens an approval for the calling API key to enroll an SSH key on
+	// itself and answers APIKeySSHIdentityOpened with its code, which the console's approval page
+	// takes. The key binds to that API key, and only once a member allows it. A key the API key
+	// already holds opens nothing: it answers APIKeySSHIdentityEnrolled while the key is live and
+	// APIKeySSHIdentityLapsed once it has expired or been used up.
+	//
+	// It returns ErrSSHIdentityInvalid when the data is not an OpenSSH public key; ErrForbidden
+	// when the request names no namespace; ErrAPIKeyNotFound when the calling key is gone;
+	// ErrNamespaceNotFound when its namespace cannot be read; ErrNamespaceLegacy in a legacy
+	// namespace, where no SSH key of an API key is ever used;
+	// ErrSSHIdentityDuplicated when another principal holds the key in the namespace; and the
+	// store's error otherwise. A ctx cancelled or past its deadline fails the step it reaches with
+	// that step's error, and no approval is stored unless the insert completed.
+	RequestAPIKeySSHIdentity(ctx context.Context, req *requests.APIKeySSHIdentityRequest) (*models.APIKeySSHIdentityRequested, error)
 
 	// ConfirmSSHApproval confirms a pending approval and binds the approving user
 	// to it. The user must be a member of the target's namespace with the session
 	// approve permission. On an identity approval it binds no key: the key becomes
-	// an identity only when RedeemSSHApproval receives the code.
+	// an identity only when RedeemSSHApproval receives the code. On an API key
+	// approval the key binds to the API key that asked, at once and expiring with
+	// it, and the user must also be able to manage SSH identities.
 	//
 	// It returns the confirmation code to show the approver, which they carry to
-	// the terminal the login is waiting at. It returns ErrSSHApprovalCodeNotFound
+	// the terminal the login is waiting at, and an empty code on an API key
+	// approval, where no login waits. It returns ErrSSHApprovalCodeNotFound
 	// for a malformed, unknown, expired or already decided code;
 	// ErrNamespaceNotFound when the target namespace is gone;
 	// ErrNamespaceMemberNotFound for a user outside it; ErrRoleForbidden for a
-	// role that cannot approve logins or add SSH keys; ErrForbidden for a reauth
-	// approval, which only the step-up route releases; ErrSSHIdentityDuplicated
-	// when the key is already another account's identity in the namespace;
-	// ErrSSHIdentityLimitReached when the key is not yet the user's and they
-	// already hold 100 live identities; and the store's error otherwise. The
-	// limit is read without a lock, so RedeemSSHApproval checks it again.
+	// role that cannot approve logins or add SSH keys, or manage SSH identities on
+	// an API key approval; ErrAPIKeyNotFound when the API key that asked is gone or has expired;
+	// ErrForbidden for a reauth approval, which only the step-up route releases;
+	// ErrSSHIdentityDuplicated when the key is already another account's identity
+	// in the namespace, or on an API key approval when anyone else holds it or the
+	// API key's own copy expired or was used up; an API key approval for a live
+	// key the API key already holds binds nothing and succeeds;
+	// ErrSSHIdentityLimitReached when the key is
+	// not yet the user's and they already hold 100 live identities, or on an API
+	// key approval when the API key does; and the store's error otherwise. On an
+	// identity approval the limit is read without a lock, so RedeemSSHApproval
+	// checks it again; on an API key approval it is read under the lock that binds
+	// the key. A ctx cancelled or past its deadline while reading the approval
+	// answers ErrSSHApprovalCodeNotFound, and while reading its namespace
+	// ErrNamespaceNotFound; at any later step it fails with that step's error. On an
+	// API key approval the claim and the bind share one transaction, so a
+	// cancellation leaves the approval pending and the key unbound.
 	ConfirmSSHApproval(ctx context.Context, userID string, req *requests.SSHApprovalConfirm) (string, error)
 
 	// RedeemSSHApproval binds the key of a confirmed identity approval to the
@@ -146,7 +185,21 @@ func (s *service) GetSSHApproval(ctx context.Context, userID, code string) (*mod
 		return nil, NewErrSSHApprovalCodeNotFound(code, nil)
 	}
 
+	var apiKeyName string
+	if approval.Kind == models.SSHApprovalAPIKey {
+		apiKey, err := s.resolveAPIKeyByID(ctx, approval.TenantID, approval.APIKeyID)
+		switch {
+		case errors.Is(err, ErrAPIKeyNotFound):
+			return nil, NewErrSSHApprovalCodeNotFound(code, err)
+		case err != nil:
+			return nil, err
+		}
+
+		apiKeyName = apiKey.Name
+	}
+
 	return &models.SSHApprovalRequest{
+		APIKeyName:   apiKeyName,
 		SSHID:        approval.SSHID,
 		DeviceName:   approval.DeviceName,
 		Username:     approval.Username,
@@ -163,27 +216,83 @@ func (s *service) GetSSHApproval(ctx context.Context, userID, code string) (*mod
 }
 
 func (s *service) ConfirmSSHApproval(ctx context.Context, userID string, req *requests.SSHApprovalConfirm) (string, error) {
-	confirmationCode := pairingcode.New(pairingcode.DeviceCodeLength)
-
-	if err := s.decideSSHApproval(ctx, req.Code, models.SSHApprovalDecision{
+	return s.decideSSHApproval(ctx, req.Code, models.SSHApprovalDecision{
 		State:             models.SSHApprovalConfirmed,
 		DecidedBy:         userID,
-		ConfirmationCode:  confirmationCode,
 		IdentityExpiresIn: req.ExpiresIn,
-	}); err != nil {
-		return "", err
+	})
+}
+
+func (s *service) RequestAPIKeySSHIdentity(ctx context.Context, req *requests.APIKeySSHIdentityRequest) (*models.APIKeySSHIdentityRequested, error) {
+	pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(req.Data)) //nolint:dogsled // only the public key is enrolled; comment, options and rest are unused
+	if err != nil {
+		return nil, NewErrSSHIdentityInvalid(req.Data, err)
 	}
 
-	return confirmationCode, nil
+	apiKey, err := s.resolveAPIKeyByID(ctx, req.TenantID, req.APIKeyID)
+	if err != nil {
+		return nil, err
+	}
+
+	namespace, err := s.store.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, req.TenantID)
+	if err != nil {
+		return nil, NewErrNamespaceNotFound(req.TenantID, err)
+	}
+
+	if namespace.Settings.IsLegacy() {
+		return nil, NewErrNamespaceLegacy(req.TenantID)
+	}
+
+	fingerprint := ssh.FingerprintSHA256(pubKey)
+
+	existing, err := s.resolveEnrolledSSHIdentity(ctx, req.TenantID, fingerprint)
+	if err != nil {
+		return nil, err
+	}
+
+	outcome, foreign := heldKeyOutcome(existing, apiKey.ID, s.clock.Now())
+	if foreign {
+		return nil, NewErrSSHIdentityDuplicated(fingerprint, nil)
+	}
+
+	if outcome != "" {
+		return &models.APIKeySSHIdentityRequested{Outcome: outcome}, nil
+	}
+
+	code := pairingcode.New(pairingcode.DeviceCodeLength)
+	now := s.clock.Now()
+
+	if err := s.store.SSHApprovalCreate(ctx, &models.SSHApproval{
+		Code:        code,
+		TenantID:    req.TenantID,
+		Kind:        models.SSHApprovalAPIKey,
+		APIKeyID:    apiKey.ID,
+		IPAddress:   req.IPAddress,
+		Fingerprint: fingerprint,
+		Data:        ssh.MarshalAuthorizedKey(pubKey),
+		State:       models.SSHApprovalPending,
+		RequestedAt: now,
+		ExpiresAt:   now.Add(APIKeySSHApprovalTTL),
+	}); err != nil {
+		return nil, err
+	}
+
+	return &models.APIKeySSHIdentityRequested{
+		Outcome:   models.APIKeySSHIdentityOpened,
+		Code:      code,
+		ExpiresIn: int(APIKeySSHApprovalTTL.Seconds()),
+	}, nil
 }
 
 func (s *service) RejectSSHApproval(ctx context.Context, userID string, req *requests.SSHApprovalReject) error {
-	return s.decideSSHApproval(ctx, req.Code, models.SSHApprovalDecision{
+	_, err := s.decideSSHApproval(ctx, req.Code, models.SSHApprovalDecision{
 		State:             models.SSHApprovalRejected,
 		DecidedBy:         userID,
 		ConfirmationCode:  "",
 		IdentityExpiresIn: nil,
 	})
+
+	return err
 }
 
 func (s *service) RedeemSSHApproval(ctx context.Context, req *requests.SSHApprovalRedeem) error {
@@ -221,47 +330,76 @@ func (s *service) redeemSSHApproval(ctx context.Context, code, confirmationCode 
 	})
 }
 
-func (s *service) decideSSHApproval(ctx context.Context, code string, decision models.SSHApprovalDecision) error {
+func (s *service) decideSSHApproval(ctx context.Context, code string, decision models.SSHApprovalDecision) (string, error) {
 	code = pairingcode.Normalize(code)
 	if !pairingcode.IsValid(code, pairingcode.DeviceCodeLength) {
-		return NewErrSSHApprovalCodeNotFound(code, nil)
+		return "", NewErrSSHApprovalCodeNotFound(code, nil)
 	}
 
 	now := s.clock.Now()
 
 	approval, err := s.store.SSHApprovalGet(ctx, code, now)
 	if err != nil {
-		return NewErrSSHApprovalCodeNotFound(code, err)
+		return "", NewErrSSHApprovalCodeNotFound(code, err)
 	}
 
 	namespace, err := s.store.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, approval.TenantID)
 	if err != nil {
-		return NewErrNamespaceNotFound(approval.TenantID, err)
+		return "", NewErrNamespaceNotFound(approval.TenantID, err)
 	}
 
 	member, ok := namespace.FindMember(decision.DecidedBy)
 	if !ok {
-		return NewErrNamespaceMemberNotFound(decision.DecidedBy, nil)
+		return "", NewErrNamespaceMemberNotFound(decision.DecidedBy, nil)
 	}
 
 	if !member.Role.HasPermission(authorizer.SessionApprove) {
+		return "", NewErrRoleForbidden()
+	}
+
+	if decision.State != models.SSHApprovalConfirmed {
+		return "", s.claimSSHApproval(ctx, code, decision, now)
+	}
+
+	switch approval.Kind {
+	case models.SSHApprovalReauth:
+		return "", NewErrForbidden(ErrForbidden, nil)
+	case models.SSHApprovalAPIKey:
+		return "", s.confirmAPIKeySSHApproval(ctx, code, approval, member.Role, decision, now)
+	default:
+		return s.confirmIdentitySSHApproval(ctx, code, approval, member.Role, decision, now)
+	}
+}
+
+func (s *service) confirmIdentitySSHApproval(ctx context.Context, code string, approval *models.SSHApproval, role authorizer.Role, decision models.SSHApprovalDecision, now time.Time) (string, error) {
+	if !role.HasPermission(authorizer.SSHIdentityAdd) {
+		return "", NewErrRoleForbidden()
+	}
+
+	if err := s.requireSSHApprovalKeyBindable(ctx, approval, decision.DecidedBy); err != nil {
+		return "", err
+	}
+
+	decision.ConfirmationCode = pairingcode.New(pairingcode.DeviceCodeLength)
+
+	return decision.ConfirmationCode, s.claimSSHApproval(ctx, code, decision, now)
+}
+
+func (s *service) confirmAPIKeySSHApproval(ctx context.Context, code string, approval *models.SSHApproval, role authorizer.Role, decision models.SSHApprovalDecision, now time.Time) error {
+	if !role.HasPermission(authorizer.SSHIdentityManage) {
 		return NewErrRoleForbidden()
 	}
 
-	if decision.State == models.SSHApprovalConfirmed {
-		if approval.Kind == models.SSHApprovalReauth {
-			return NewErrForbidden(ErrForbidden, nil)
-		}
-
-		if !member.Role.HasPermission(authorizer.SSHIdentityAdd) {
-			return NewErrRoleForbidden()
-		}
-
-		if err := s.requireSSHApprovalKeyBindable(ctx, approval, decision.DecidedBy); err != nil {
+	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		if err := s.claimSSHApproval(ctx, code, decision, now); err != nil {
 			return err
 		}
-	}
 
+		return s.bindAPIKeySSHApprovalKey(ctx, approval)
+	})
+}
+
+func (s *service) claimSSHApproval(ctx context.Context, code string, decision models.SSHApprovalDecision, now time.Time) error {
 	claimed, err := s.store.SSHApprovalDecide(ctx, code, decision, now)
 	if err != nil {
 		return err
@@ -272,6 +410,57 @@ func (s *service) decideSSHApproval(ctx context.Context, code string, decision m
 	}
 
 	return nil
+}
+
+func heldKeyOutcome(existing *models.SSHIdentity, apiKeyID string, now time.Time) (outcome models.APIKeySSHIdentityOutcome, foreign bool) {
+	switch {
+	case existing == nil:
+		return "", false
+	case !existing.HeldBy(apiKeyID):
+		return "", true
+	case existing.Active(now):
+		return models.APIKeySSHIdentityEnrolled, false
+	default:
+		return models.APIKeySSHIdentityLapsed, false
+	}
+}
+
+func (s *service) bindAPIKeySSHApprovalKey(ctx context.Context, approval *models.SSHApproval) error {
+	apiKey, err := s.resolveAPIKeyByID(ctx, approval.TenantID, approval.APIKeyID)
+	if err != nil {
+		return err
+	}
+
+	if !apiKey.IsValid(s.clock.Now()) {
+		return NewErrAPIKeyNotFound(apiKey.ID, nil)
+	}
+
+	existing, err := s.resolveEnrolledSSHIdentity(ctx, approval.TenantID, approval.Fingerprint)
+	if err != nil {
+		return err
+	}
+
+	if outcome, _ := heldKeyOutcome(existing, apiKey.ID, s.clock.Now()); outcome == models.APIKeySSHIdentityEnrolled {
+		return nil
+	}
+
+	var expiresAt *time.Time
+	if apiKey.ExpiresIn > 0 {
+		at := time.Unix(apiKey.ExpiresIn, 0)
+		expiresAt = &at
+	}
+
+	_, err = s.enrollSSHIdentity(ctx, &models.SSHIdentity{
+		TenantID:      approval.TenantID,
+		PrincipalID:   apiKey.ID,
+		PrincipalType: models.PrincipalAPIKey,
+		Fingerprint:   approval.Fingerprint,
+		Data:          approval.Data,
+		Source:        models.SSHIdentitySourceApproval,
+		ExpiresAt:     expiresAt,
+	})
+
+	return err
 }
 
 func (s *service) requireSSHApprovalBinder(ctx context.Context, approval *models.SSHApproval) error {

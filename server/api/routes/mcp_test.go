@@ -19,7 +19,9 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/server/api/pkg/responses"
 	routesmiddleware "github.com/shellhub-io/shellhub/server/api/routes/middleware"
+	"github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/sirupsen/logrus"
 	"github.com/sirupsen/logrus/hooks/test"
@@ -313,11 +315,7 @@ func TestMCPUpdateDeviceStatus(t *testing.T) {
 	mock.AssertExpectations(t)
 }
 
-// TestMCPUpdateDeviceStatusForbidden is the crux of the parity work: an
-// observer lacks DeviceStatusUpdate, so RequiresAnyPermission on the route
-// returns 403 before the handler runs. The tool no longer checks permissions
-// itself -- the middleware does. The service must never be reached.
-func TestMCPUpdateDeviceStatusForbidden(t *testing.T) {
+func TestMCPHidesUpdateDeviceStatusFromAnObserver(t *testing.T) {
 	mock := mocks.NewMockService(t)
 
 	rec := mcpCall(t, mock, mcpCallerTenant, authorizer.RoleObserver,
@@ -618,7 +616,7 @@ func TestMCPLimitsRequestBodies(t *testing.T) {
 }
 
 func TestMCPTellsEveryClientHowToReachADeviceOverSSH(t *testing.T) {
-	service := new(mocks.MockService)
+	service := mocks.NewMockService(t)
 
 	rec := mcpCall(t, service, mcpCallerTenant, authorizer.RoleObserver,
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18",`+
@@ -632,7 +630,143 @@ func TestMCPTellsEveryClientHowToReachADeviceOverSSH(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &env), rec.Body.String())
 
-	assert.Contains(t, env.Result.Instructions, "<login>@<namespace>.<device>@")
-	assert.Contains(t, env.Result.Instructions, "ssh -i ~/.ssh/<connection> -o IdentitiesOnly=yes")
-	assert.Contains(t, env.Result.Instructions, "shellhub_list_devices")
+	for _, want := range []string{
+		"<login>@<namespace>.<device>@<server>",
+		"shellhub_get_connection",
+		"ssh-keygen",
+		"shellhub_request_ssh_key",
+		"ssh -p <ssh_port> -i <ssh_key_file> -o IdentitiesOnly=yes -o BatchMode=yes",
+	} {
+		assert.Contains(t, env.Result.Instructions, want)
+	}
+}
+
+func TestMCPRequestSSHKeyRefusals(t *testing.T) {
+	const apiKeyID = "33333333-3333-4333-3333-333333333333"
+
+	cases := []struct {
+		name string
+		err  error
+		says string
+	}{
+		{"a key that does not parse", services.NewErrSSHIdentityInvalid("agent", nil), "not an OpenSSH public key"},
+		{"a key another principal holds", services.NewErrSSHIdentityDuplicated("SHA256:abc", nil), "do not overwrite its file"},
+		{"a legacy namespace", services.NewErrNamespaceLegacy(mcpCallerTenant), "legacy namespace"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			service := mocks.NewMockService(t)
+			service.On("RequestAPIKeySSHIdentity", gomock.Anything, gomock.Anything).
+				Return(nil, tc.err).Once()
+
+			rec := mcpCallAsKey(t, service, apiKeyID, mcpToolCall("shellhub_request_ssh_key", `{"public_key":"ssh-ed25519 AAAA agent"}`))
+
+			text, isError := mcpToolResult(t, rec)
+			require.True(t, isError, text)
+			assert.Contains(t, text, tc.says)
+		})
+	}
+}
+
+func mcpCallAsKey(t *testing.T, service *mocks.MockService, apiKeyID, body string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	return mcpCallAsKeyAt(t, service, apiKeyID, "example.com", body)
+}
+
+func mcpCallAsKeyAt(t *testing.T, service *mocks.MockService, apiKeyID, host, body string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	const callerKey = "mcp-test-api-key"
+
+	service.On("AuthAPIKey", gomock.Anything, callerKey).
+		Return(&models.APIKey{ID: apiKeyID, TenantID: mcpCallerTenant, Role: authorizer.RoleObserver, Type: models.APIKeyTypeMCP}, nil).
+		Maybe()
+
+	router := newTestRouter(t, service, WithAuthentication(routesmiddleware.NewAuthenticator(service)))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/mcp", bytes.NewBufferString(body))
+	req.Host = host
+
+	return mcpServe(router, req, http.Header{"X-API-Key": []string{callerKey}})
+}
+
+func TestMCPRequestSSHKeyAnswers(t *testing.T) {
+	const apiKeyID = "33333333-3333-4333-3333-333333333333"
+
+	cases := []struct {
+		name      string
+		requested *models.APIKeySSHIdentityRequested
+		says      string
+		omits     string
+	}{
+		{"a new key gets the link a member allows it at", &models.APIKeySSHIdentityRequested{Outcome: models.APIKeySSHIdentityOpened, Code: "WXYZ2K7Q", ExpiresIn: 600}, "http://example.com/ssh-identities/new/WXYZ2K7Q", ""},
+		{"a key already enrolled is ready", &models.APIKeySSHIdentityRequested{Outcome: models.APIKeySSHIdentityEnrolled}, "already enrolled", "/ssh-identities/new/"},
+		{"a lapsed key asks for a new one", &models.APIKeySSHIdentityRequested{Outcome: models.APIKeySSHIdentityLapsed}, "Delete the key file", "/ssh-identities/new/"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			service := mocks.NewMockService(t)
+			service.On("RequestAPIKeySSHIdentity", gomock.Anything, gomock.MatchedBy(func(req *requests.APIKeySSHIdentityRequest) bool {
+				return req.APIKeyID == apiKeyID && req.TenantID == mcpCallerTenant && req.Data == "ssh-ed25519 AAAA agent"
+			})).Return(tc.requested, nil).Once()
+
+			rec := mcpCallAsKey(t, service, apiKeyID, mcpToolCall("shellhub_request_ssh_key", `{"public_key":"ssh-ed25519 AAAA agent"}`))
+
+			text, isError := mcpToolResult(t, rec)
+			require.False(t, isError, text)
+			assert.Contains(t, text, tc.says)
+			if tc.omits != "" {
+				assert.NotContains(t, text, tc.omits)
+			}
+		})
+	}
+}
+
+func TestMCPGetConnectionNamesItsSSHKeyFile(t *testing.T) {
+	const apiKeyID = "33333333-3333-4333-3333-333333333333"
+
+	cases := []struct {
+		host      string
+		namespace string
+		key       string
+		file      string
+	}{
+		{"example.com", "dev", "claude", "~/.ssh/shellhub-example.com.dev.claude"},
+		{"example.com:8080", "dev", "claude", "~/.ssh/shellhub-example.com.dev.claude"},
+		{"[::1]:443", "dev", "claude", "~/.ssh/shellhub-1.dev.claude"},
+		{"%zz/../x", "dev", "claude", "~/.ssh/shellhub-zz..x.dev.claude"},
+		{"example.com", "prod", "web-claude", "~/.ssh/shellhub-example.com.prod.web-claude"},
+		{"example.com", "prod-web", "claude", "~/.ssh/shellhub-example.com.prod-web.claude"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.host+" "+tc.namespace+" "+tc.key, func(t *testing.T) {
+			service := mocks.NewMockService(t)
+			service.On("GetCallingAPIKey", gomock.Anything, mcpCallerTenant, apiKeyID).
+				Return(&models.APIKey{ID: apiKeyID, Name: tc.key, Role: authorizer.RoleObserver, Type: models.APIKeyTypeMCP}, nil).Once()
+			service.On("GetNamespace", gomock.Anything, scope.MustBounded(mcpCallerTenant), mcpCallerTenant).
+				Return(&models.Namespace{TenantID: mcpCallerTenant, Name: tc.namespace}, nil).Once()
+			service.On("GetSystemInfo", gomock.Anything, gomock.Anything).
+				Return(&responses.SystemInfo{Endpoints: &responses.SystemEndpointsInfo{SSH: "example.com:2222"}}, nil).Once()
+
+			rec := mcpCallAsKeyAt(t, service, apiKeyID, tc.host, mcpToolCall("shellhub_get_connection", `{}`))
+
+			text, isError := mcpToolResult(t, rec)
+			require.False(t, isError, text)
+
+			var connection struct {
+				Name       string `json:"name"`
+				Namespace  string `json:"namespace"`
+				SSHKeyFile string `json:"ssh_key_file"`
+				SSHPort    string `json:"ssh_port"`
+			}
+			require.NoError(t, json.Unmarshal([]byte(text), &connection), text)
+			assert.Equal(t, tc.key, connection.Name)
+			assert.Equal(t, tc.namespace, connection.Namespace)
+			assert.Equal(t, tc.file, connection.SSHKeyFile)
+			assert.Equal(t, "2222", connection.SSHPort)
+		})
+	}
 }

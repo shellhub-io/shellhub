@@ -715,7 +715,7 @@ func (s *Session) EnrollInstruction() string {
 		"",
 		"  Open the link to add it to your identities:",
 		"",
-		"    " + consoleURL("/ssh-identities/new/"+s.ApprovalCode),
+		"    " + consoleURL(models.SSHApprovalNewPath(s.ApprovalCode)),
 		"",
 		"  Security code:  " + groupCode(s.ApprovalCode),
 		"  Key:            " + s.challengedFingerprint(),

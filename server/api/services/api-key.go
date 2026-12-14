@@ -70,6 +70,12 @@ type APIKeyService interface {
 	// authenticate until apiKeyCacheTTL lapses, so the caller must not report the revocation as
 	// complete.
 	DeleteAPIKey(ctx context.Context, req *requests.DeleteAPIKey) (err error)
+
+	// GetCallingAPIKey returns the API key with id in the tenant's namespace, for an API key
+	// reading itself, with the role it authenticates with, so a key stored as owner reads as
+	// administrator. It returns ErrForbidden when tenantID is empty, ErrAPIKeyNotFound when the
+	// key is gone, and the store's error otherwise, a ctx cancelled or past its deadline included.
+	GetCallingAPIKey(ctx context.Context, tenantID, id string) (*models.APIKey, error)
 }
 
 func (s *service) CreateAPIKey(ctx context.Context, req *requests.CreateAPIKey) (*responses.CreateAPIKey, error) {
@@ -254,4 +260,32 @@ func apiKeyRoleLimit(role authorizer.Role) authorizer.Role {
 	}
 
 	return authorizer.RoleAdministrator
+}
+
+func (s *service) resolveAPIKeyByID(ctx context.Context, tenantID, id string) (*models.APIKey, error) {
+	sc, err := BoundTo(tenantID)
+	if err != nil {
+		return nil, err
+	}
+
+	apiKey, err := s.store.APIKeyResolve(ctx, sc, store.APIKeyUUIDResolver, id)
+	switch {
+	case errors.Is(err, store.ErrNoDocuments):
+		return nil, NewErrAPIKeyNotFound(id, err)
+	case err != nil:
+		return nil, err
+	}
+
+	return apiKey, nil
+}
+
+func (s *service) GetCallingAPIKey(ctx context.Context, tenantID, id string) (*models.APIKey, error) {
+	apiKey, err := s.resolveAPIKeyByID(ctx, tenantID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	apiKey.Role = apiKeyRoleLimit(apiKey.Role)
+
+	return apiKey, nil
 }
