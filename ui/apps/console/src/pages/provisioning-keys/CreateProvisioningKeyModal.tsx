@@ -155,8 +155,6 @@ function CreateProvisioningKeyModal({
           <div>
             <span className={LABEL}>Install with this key</span>
             <WindowChrome
-              variant="terminal"
-              size="sm"
               titleBarSlot={<CopyButton text={installCommand} showLabel />}
             >
               <pre className="text-accent-cyan whitespace-pre overflow-x-auto">

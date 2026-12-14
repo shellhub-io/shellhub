@@ -18,18 +18,9 @@ export type { Palette, IconBadgeSize, IconBadgeProps } from "./IconBadge";
 export { Spinner } from "./Spinner";
 export type { SpinnerSize, SpinnerTone } from "./Spinner";
 export { StatusDot } from "./StatusDot";
-export type {
-  StatusDotColor,
-  StatusDotSize,
-  StatusDotProps,
-} from "./StatusDot";
+export type { StatusDotSize, StatusDotProps } from "./StatusDot";
 export { WindowChrome } from "./WindowChrome";
-export type {
-  WindowChromeVariant,
-  WindowChromeSize,
-  WindowChromeAccent,
-  WindowChromeProps,
-} from "./WindowChrome";
+export type { WindowChromeProps } from "./WindowChrome";
 export { Callout } from "./Callout";
 export type { CalloutVariant, CalloutProps } from "./Callout";
 export { Dropdown } from "./Dropdown";
