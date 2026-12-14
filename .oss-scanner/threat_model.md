@@ -102,3 +102,5 @@ impact is Low at most.
 - An owner or administrator acting within their own namespace, since they already hold that
   authority.
 - Findings that need the server host, its database or its secrets already compromised.
+- An install or pairing link that a third party composes and the victim runs by hand. A finding
+  in this area counts only when the console or the API hands a user that link itself.
