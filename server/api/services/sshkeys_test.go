@@ -346,7 +346,7 @@ func TestGetPublicKeys(t *testing.T) {
 			fingerprint: "fingerprint",
 			tenantID:    InvalidTenantID,
 			requiredMocks: func() {
-				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, InvalidTenantID).Return(nil, errors.New("error", "", 0)).Once()
+				storeMock.On("NamespaceGetWithoutMembers", ctx, InvalidTenantID).Return(nil, errors.New("error", "", 0)).Once()
 			},
 			expected: Expected{nil, NewErrNamespaceNotFound(InvalidTenantID, errors.New("error", "", 0))},
 		},
@@ -358,7 +358,7 @@ func TestGetPublicKeys(t *testing.T) {
 			requiredMocks: func() {
 				namespace := models.Namespace{TenantID: "tenant1"}
 
-				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, namespace.TenantID).Return(&namespace, nil).Once()
+				storeMock.On("NamespaceGetWithoutMembers", ctx, namespace.TenantID).Return(&namespace, nil).Once()
 				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, InvalidFingerprint).Return(nil, errors.New("error", "", 0)).Once()
 			},
 			expected: Expected{nil, errors.New("error", "", 0)},
@@ -371,7 +371,7 @@ func TestGetPublicKeys(t *testing.T) {
 			requiredMocks: func() {
 				namespace := models.Namespace{TenantID: "tenant1"}
 
-				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, namespace.TenantID).Return(&namespace, nil).Once()
+				storeMock.On("NamespaceGetWithoutMembers", ctx, namespace.TenantID).Return(&namespace, nil).Once()
 				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, "fingerprint").Return(nil, store.ErrNoDocuments).Once()
 			},
 			expected: Expected{nil, NewErrPublicKeyNotFound("fingerprint", store.ErrNoDocuments)},
@@ -386,7 +386,7 @@ func TestGetPublicKeys(t *testing.T) {
 				key := models.PublicKey{
 					Data: []byte("teste"), Fingerprint: "fingerprint", CreatedAt: clk.Now(), TenantID: "tenant1", Name: "teste",
 				}
-				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, namespace.TenantID).Return(&namespace, nil).Once()
+				storeMock.On("NamespaceGetWithoutMembers", ctx, namespace.TenantID).Return(&namespace, nil).Once()
 				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, "fingerprint").Return(&key, nil).Once()
 			},
 			expected: Expected{&models.PublicKey{

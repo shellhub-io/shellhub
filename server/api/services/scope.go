@@ -53,11 +53,17 @@ func missingDocument(err error) bool {
 }
 
 func (s *service) resolveWithin(ctx context.Context, sc scope.Scope, tenantID string, notFound func(error) bool) (*models.Namespace, error) {
+	return resolveWithinBy(sc, tenantID, notFound, func() (*models.Namespace, error) {
+		return s.store.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, tenantID)
+	})
+}
+
+func resolveWithinBy(sc scope.Scope, tenantID string, notFound func(error) bool, read func() (*models.Namespace, error)) (*models.Namespace, error) {
 	if err := withinScope(sc, tenantID); err != nil {
 		return nil, err
 	}
 
-	namespace, err := s.store.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, tenantID)
+	namespace, err := read()
 	switch {
 	case err == nil && namespace != nil:
 		return namespace, nil

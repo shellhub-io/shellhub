@@ -1101,8 +1101,8 @@ func TestLookupDevice(t *testing.T) {
 			device:      &models.Device{UID: "uid", Name: "name", TenantID: "tenant", Identity: &models.DeviceIdentity{MAC: "00:00:00:00:00:00"}, Status: "accepted"},
 			requiredMocks: func(_ *models.Device, namespace string) {
 				storeMock.
-					On("NamespaceResolve", ctx, store.NamespaceNameResolver, namespace).
-					Return(nil, errors.New("error", "", 0)).
+					On("NamespaceGetTenantID", ctx, namespace).
+					Return("", errors.New("error", "", 0)).
 					Once()
 			},
 			expected: Expected{
@@ -1116,8 +1116,8 @@ func TestLookupDevice(t *testing.T) {
 			device:      &models.Device{UID: "uid", Name: "name", TenantID: "tenant", Identity: &models.DeviceIdentity{MAC: "00:00:00:00:00:00"}, Status: "accepted"},
 			requiredMocks: func(device *models.Device, namespace string) {
 				storeMock.
-					On("NamespaceResolve", ctx, store.NamespaceNameResolver, namespace).
-					Return(&models.Namespace{TenantID: "00000000-0000-0000-0000-000000000000"}, nil).
+					On("NamespaceGetTenantID", ctx, namespace).
+					Return("00000000-0000-0000-0000-000000000000", nil).
 					Once()
 				queryOptionsMock.
 					On("WithDeviceStatus", models.DeviceStatusAccepted).
@@ -1145,8 +1145,8 @@ func TestLookupDevice(t *testing.T) {
 			device:      &models.Device{UID: "uid", Name: "name", TenantID: "tenant", Identity: &models.DeviceIdentity{MAC: "00:00:00:00:00:00"}, Status: "accepted"},
 			requiredMocks: func(device *models.Device, namespace string) {
 				storeMock.
-					On("NamespaceResolve", ctx, store.NamespaceNameResolver, namespace).
-					Return(&models.Namespace{TenantID: "00000000-0000-0000-0000-000000000000"}, nil).
+					On("NamespaceGetTenantID", ctx, namespace).
+					Return("00000000-0000-0000-0000-000000000000", nil).
 					Once()
 				queryOptionsMock.
 					On("WithDeviceStatus", models.DeviceStatusAccepted).

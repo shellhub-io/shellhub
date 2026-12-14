@@ -38,6 +38,7 @@ var Groups = []Group{
 		(*Suite).TestNamespaceResolve,
 		(*Suite).TestNamespaceGetDeviceLimit,
 		(*Suite).TestNamespaceGetWithoutMembers,
+		(*Suite).TestNamespaceGetTenantID,
 		(*Suite).TestNamespaceGetPreferred,
 		(*Suite).TestNamespaceCreate,
 		(*Suite).TestNamespaceCreateDuplicate,

@@ -218,6 +218,21 @@ func (pg *Pg) NamespaceGetWithoutMembers(ctx context.Context, tenantID string) (
 	return entity.NamespaceToModel(ns), nil
 }
 
+// NamespaceGetTenantID implements [store.NamespaceStore].
+func (pg *Pg) NamespaceGetTenantID(ctx context.Context, name string) (string, error) {
+	var tenantID string
+
+	if err := pg.GetConnection(ctx).NewSelect().
+		Model((*entity.Namespace)(nil)).
+		Column("id").
+		Where("name = ?", name).
+		Scan(ctx, &tenantID); err != nil {
+		return "", fromSQLError(err)
+	}
+
+	return tenantID, nil
+}
+
 // NamespaceGetDeviceLimit implements [store.NamespaceStore].
 func (pg *Pg) NamespaceGetDeviceLimit(ctx context.Context, tenantID string) (models.NamespaceDeviceLimit, error) {
 	db := pg.GetConnection(ctx)

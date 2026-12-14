@@ -447,6 +447,46 @@ func TestGetNamespace(t *testing.T) {
 	storeMock.AssertExpectations(t)
 }
 
+func TestGetNamespaceWithoutMembers(t *testing.T) {
+	ctx := context.Background()
+
+	const tenantID = "00000000-0000-4000-0000-000000000000"
+
+	namespace := &models.Namespace{TenantID: tenantID, Name: "namespace", Settings: &models.NamespaceSettings{SessionRecord: true}}
+
+	cases := []struct {
+		description string
+		stored      *models.Namespace
+		storeErr    error
+		expected    error
+	}{
+		{description: "fails when the store has no such namespace", storeErr: store.ErrNoDocuments, expected: ErrNamespaceNotFound},
+		{description: "fails as not found whatever the store's error", storeErr: errors.New("error"), expected: ErrNamespaceNotFound},
+		{description: "fails as not found when the store returns nothing", expected: ErrNamespaceNotFound},
+		{description: "succeeds with the member-less read alone", stored: namespace},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			storeMock := storemock.NewMockStore(t)
+			storeMock.On("NamespaceGetWithoutMembers", ctx, tenantID).Return(tc.stored, tc.storeErr).Once()
+
+			s := NewService(storeMock, privateKey, publicKey, storecache.NewNullCache())
+
+			ns, err := s.GetNamespaceWithoutMembers(ctx, scope.MustBounded(tenantID), tenantID)
+			if tc.expected != nil {
+				require.ErrorIs(t, err, tc.expected)
+				assert.Nil(t, ns)
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.stored, ns)
+		})
+	}
+}
+
 func TestCreateNamespace(t *testing.T) {
 	storeMock := storemock.NewMockStore(t)
 	storeMock.On("ProvisioningKeyCreate", mock.Anything, mock.Anything).Return("", nil).Maybe()
@@ -1947,6 +1987,11 @@ func TestNamespaceServicesRefuseATenantOutsideTheirScope(t *testing.T) {
 	calls := map[string]func(Service, scope.Scope) error{
 		"GetNamespace": func(s Service, sc scope.Scope) error {
 			_, err := s.GetNamespace(ctx, sc, tenantID)
+
+			return err
+		},
+		"GetNamespaceWithoutMembers": func(s Service, sc scope.Scope) error {
+			_, err := s.GetNamespaceWithoutMembers(ctx, sc, tenantID)
 
 			return err
 		},
