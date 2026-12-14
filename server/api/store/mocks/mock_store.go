@@ -6519,6 +6519,72 @@ func (_c *MockStore_PublicKeyList_Call) RunAndReturn(run func(ctx context.Contex
 	return _c
 }
 
+// PublicKeyLockNamespace provides a mock function for the type MockStore
+func (_mock *MockStore) PublicKeyLockNamespace(ctx context.Context, sc scope.Scope) (int64, error) {
+	ret := _mock.Called(ctx, sc)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PublicKeyLockNamespace")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) (int64, error)); ok {
+		return returnFunc(ctx, sc)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) int64); ok {
+		r0 = returnFunc(ctx, sc)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope) error); ok {
+		r1 = returnFunc(ctx, sc)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_PublicKeyLockNamespace_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PublicKeyLockNamespace'
+type MockStore_PublicKeyLockNamespace_Call struct {
+	*mock.Call
+}
+
+// PublicKeyLockNamespace is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+func (_e *MockStore_Expecter) PublicKeyLockNamespace(ctx any, sc any) *MockStore_PublicKeyLockNamespace_Call {
+	return &MockStore_PublicKeyLockNamespace_Call{Call: _e.mock.On("PublicKeyLockNamespace", ctx, sc)}
+}
+
+func (_c *MockStore_PublicKeyLockNamespace_Call) Run(run func(ctx context.Context, sc scope.Scope)) *MockStore_PublicKeyLockNamespace_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_PublicKeyLockNamespace_Call) Return(held int64, err error) *MockStore_PublicKeyLockNamespace_Call {
+	_c.Call.Return(held, err)
+	return _c
+}
+
+func (_c *MockStore_PublicKeyLockNamespace_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope) (int64, error)) *MockStore_PublicKeyLockNamespace_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // PublicKeyResolve provides a mock function for the type MockStore
 func (_mock *MockStore) PublicKeyResolve(ctx context.Context, sc scope.Scope, resolver store.PublicKeyResolver, value string, opts ...store.QueryOption) (*models.PublicKey, error) {
 	var tmpRet mock.Arguments

@@ -17,7 +17,7 @@ properties:
   username:
     allOf:
       - $ref: publicKeyUsername.yaml
-    maxLength: 1024
+    maxLength: 255
 required:
   - data
   - filter

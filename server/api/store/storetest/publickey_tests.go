@@ -85,6 +85,48 @@ func (s *Suite) TestPublicKeyList(t *testing.T) {
 	})
 }
 
+// TestPublicKeyLockNamespace tests that the lock counts the keys of its namespace alone and fails
+// outside a transaction.
+func (s *Suite) TestPublicKeyLockNamespace(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	require.NoError(t, s.provider.CleanDatabase(t))
+	tenantID := s.CreateNamespace(t)
+	otherTenantID := s.CreateNamespace(t)
+
+	s.CreatePublicKey(t, WithPublicKeyTenant(tenantID))
+	s.CreatePublicKey(t, WithPublicKeyTenant(tenantID))
+	s.CreatePublicKey(t, WithPublicKeyTenant(otherTenantID))
+
+	held := func(t *testing.T, tenantID string) int64 {
+		t.Helper()
+
+		var held int64
+		require.NoError(t, st.WithTransaction(ctx, func(ctx context.Context) error {
+			var err error
+			held, err = st.PublicKeyLockNamespace(ctx, scope.MustBounded(tenantID))
+
+			return err
+		}))
+
+		return held
+	}
+
+	assert.Equal(t, int64(2), held(t, tenantID))
+	assert.Equal(t, int64(1), held(t, otherTenantID))
+
+	_, err := st.PublicKeyLockNamespace(ctx, scope.MustBounded(tenantID))
+	require.ErrorIs(t, err, store.ErrLockOutsideTransaction)
+
+	err = st.WithTransaction(ctx, func(ctx context.Context) error {
+		_, err := st.PublicKeyLockNamespace(ctx, scope.NewUnbounded(reasonTestQueryMechanics))
+
+		return err
+	})
+	require.ErrorIs(t, err, store.ErrInvalidScope)
+}
+
 // TestPublicKeyCreate exercises PublicKeyCreate against the store under test.
 func (s *Suite) TestPublicKeyCreate(t *testing.T) {
 	ctx := context.Background()

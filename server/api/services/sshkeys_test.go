@@ -776,6 +776,11 @@ func TestCreatePublicKeys(t *testing.T) {
 
 	pubKey, _ := ssh.NewPublicKey(publicKey)
 
+	holdsPublicKeys := func(held int64) {
+		storeMock.On("WithTransaction", ctx, mock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+		storeMock.On("PublicKeyLockNamespace", ctx, scope.MustBounded("tenant")).Return(held, nil).Once()
+	}
+
 	type Expected struct {
 		res *responses.PublicKeyCreate
 		err error
@@ -914,6 +919,35 @@ func TestCreatePublicKeys(t *testing.T) {
 			expected: Expected{nil, NewErrPublicKeyDuplicated([]string{ssh.FingerprintLegacyMD5(pubKey)}, nil)},
 		},
 		{
+			description: "fail to create a public key when the namespace holds as many as the limit",
+			tenantID:    "tenant",
+			req: requests.PublicKeyCreate{
+				Data:        ssh.MarshalAuthorizedKey(pubKey),
+				Fingerprint: ssh.FingerprintLegacyMD5(pubKey),
+				TenantID:    "tenant",
+			},
+			requiredMocks: func() {
+				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, ssh.FingerprintLegacyMD5(pubKey)).Return(nil, store.ErrNoDocuments).Once()
+				holdsPublicKeys(maxPublicKeysPerNamespace)
+			},
+			expected: Expected{nil, NewErrPublicKeyLimitReached(maxPublicKeysPerNamespace, nil)},
+		},
+		{
+			description: "fail to create a public key when the namespace's keys cannot be locked",
+			tenantID:    "tenant",
+			req: requests.PublicKeyCreate{
+				Data:        ssh.MarshalAuthorizedKey(pubKey),
+				Fingerprint: ssh.FingerprintLegacyMD5(pubKey),
+				TenantID:    "tenant",
+			},
+			requiredMocks: func() {
+				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, ssh.FingerprintLegacyMD5(pubKey)).Return(nil, store.ErrNoDocuments).Once()
+				storeMock.On("WithTransaction", ctx, mock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+				storeMock.On("PublicKeyLockNamespace", ctx, scope.MustBounded("tenant")).Return(int64(0), errors.New("error", "", 0)).Once()
+			},
+			expected: Expected{nil, errors.New("error", "", 0)},
+		},
+		{
 			description: "fail to create a public key when filter is hostname",
 			tenantID:    "tenant",
 			req: requests.PublicKeyCreate{
@@ -946,9 +980,26 @@ func TestCreatePublicKeys(t *testing.T) {
 				}
 
 				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, keyWithHostname.Fingerprint).Return(nil, store.ErrNoDocuments).Once()
+				holdsPublicKeys(0)
 				storeMock.On("PublicKeyCreate", ctx, &keyWithHostnameModel).Return("", errors.New("error", "", 0)).Once()
 			},
 			expected: Expected{nil, errors.New("error", "", 0)},
+		},
+		{
+			description: "reports a key another request created at the same time as duplicated",
+			tenantID:    "tenant",
+			req: requests.PublicKeyCreate{
+				Data:        ssh.MarshalAuthorizedKey(pubKey),
+				Fingerprint: ssh.FingerprintLegacyMD5(pubKey),
+				TenantID:    "tenant",
+				Filter:      requests.PublicKeyFilter{Hostname: ".*"},
+			},
+			requiredMocks: func() {
+				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, ssh.FingerprintLegacyMD5(pubKey)).Return(nil, store.ErrNoDocuments).Once()
+				holdsPublicKeys(0)
+				storeMock.On("PublicKeyCreate", ctx, mock.Anything).Return("", store.ErrDuplicate).Once()
+			},
+			expected: Expected{nil, NewErrPublicKeyDuplicated([]string{ssh.FingerprintLegacyMD5(pubKey)}, store.ErrDuplicate)},
 		},
 		{
 			description: "success to create a public key when filter is hostname",
@@ -983,6 +1034,7 @@ func TestCreatePublicKeys(t *testing.T) {
 				}
 
 				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, keyWithHostname.Fingerprint).Return(nil, store.ErrNoDocuments).Once()
+				holdsPublicKeys(0)
 				storeMock.On("PublicKeyCreate", ctx, &keyWithHostnameModel).Return(ssh.FingerprintLegacyMD5(pubKey), nil).Once()
 			},
 			expected: Expected{&responses.PublicKeyCreate{
@@ -1035,6 +1087,7 @@ func TestCreatePublicKeys(t *testing.T) {
 
 				storeMock.On("TagList", ctx, mock.Anything).Return(tags, int64(len(tags)), nil).Once()
 				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, keyWithTags.Fingerprint).Return(nil, store.ErrNoDocuments).Once()
+				holdsPublicKeys(0)
 				storeMock.On("PublicKeyCreate", ctx, &keyWithTagsModel).Return("", errors.New("error", "", 0)).Once()
 			},
 			expected: Expected{nil, errors.New("error", "", 0)},
@@ -1077,6 +1130,7 @@ func TestCreatePublicKeys(t *testing.T) {
 
 				storeMock.On("TagList", ctx, mock.Anything).Return(tags, int64(len(tags)), nil).Once()
 				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, keyWithTags.Fingerprint).Return(nil, store.ErrNoDocuments).Once()
+				holdsPublicKeys(0)
 				storeMock.On("PublicKeyCreate", ctx, &keyWithTagsModel).Return(ssh.FingerprintLegacyMD5(pubKey), nil).Once()
 			},
 			expected: Expected{&responses.PublicKeyCreate{

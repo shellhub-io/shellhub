@@ -35,7 +35,11 @@ get:
 post:
   operationId: createPublicKey
   summary: Create an SSH public key
-  description: Create an SSH public key.
+  description: |
+    Create an SSH public key.
+
+    A namespace holds at most 100 public keys. Once it holds that many, a request to add
+    another is refused with `403`.
   tags:
     - community
     - public-keys

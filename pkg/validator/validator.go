@@ -33,6 +33,9 @@ type Tag string
 const (
 	// RegexpTag indicates that the regexp must be valide.
 	RegexpTag = "regexp"
+	// AccessPatternTag indicates that the value must be a pattern an access rule may hold, that
+	// is, pass [CheckRegexp].
+	AccessPatternTag = "access_pattern"
 	// NameTag contains the rule to validate the user's name.
 	NameTag = "name"
 	// UserNameTag contains the rule to validate the user's username.
@@ -77,6 +80,13 @@ var Rules = []Rule{
 			return err == nil
 		},
 		Error: errors.New("the regexp is invalid"),
+	},
+	{
+		Tag: AccessPatternTag,
+		Handler: func(field validator.FieldLevel) bool {
+			return CheckRegexp(field.Field().String()) == nil
+		},
+		Error: errors.New("the pattern is invalid or too large"),
 	},
 	{
 		Tag: NameTag,

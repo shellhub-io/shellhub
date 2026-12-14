@@ -27,6 +27,14 @@ type SSHKeysService interface {
 	EvaluateKeyUsername(ctx context.Context, key *models.PublicKey, username string) (bool, error)
 	ListPublicKeys(ctx context.Context, req *requests.ListPublicKeys) ([]models.PublicKey, int64, error)
 	GetPublicKey(ctx context.Context, fingerprint, tenant string) (*models.PublicKey, error)
+	// CreatePublicKey adds a public key to the namespace tenant and returns it as stored. It returns
+	// ErrForbidden for an empty tenant, ErrNoTags when the namespace's tags cannot be listed,
+	// ErrTagNameNotFound for a tag name the namespace does not hold, ErrPublicKeyDataInvalid when
+	// the key does not parse, ErrPublicKeyNotFound when the fingerprint lookup fails,
+	// ErrPublicKeyDuplicated when the namespace already holds the key, also when a request made at
+	// the same time stored it first, ErrPublicKeyLimitReached
+	// when the namespace already holds 100 keys, and the store's error otherwise. Requests made at
+	// the same time do not get past that cap together.
 	CreatePublicKey(ctx context.Context, req requests.PublicKeyCreate, tenant string) (*responses.PublicKeyCreate, error)
 	// UpdatePublicKey replaces the name, username and filter of the public key carrying fingerprint
 	// in the namespace tenant and returns it as stored. It returns ErrForbidden for an empty tenant,
@@ -88,6 +96,8 @@ func (s *service) GetPublicKey(ctx context.Context, fingerprint, tenant string) 
 	return publicKey, nil
 }
 
+const maxPublicKeysPerNamespace = 100
+
 func (s *service) CreatePublicKey(ctx context.Context, req requests.PublicKeyCreate, tenant string) (*responses.PublicKeyCreate, error) {
 	sc, err := BoundTo(tenant)
 	if err != nil {
@@ -147,7 +157,26 @@ func (s *service) CreatePublicKey(ctx context.Context, req requests.PublicKeyCre
 		},
 	}
 
-	if _, err := s.store.PublicKeyCreate(ctx, &model); err != nil {
+	if err := s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		held, err := s.store.PublicKeyLockNamespace(ctx, sc)
+		if err != nil {
+			return err
+		}
+
+		if held >= maxPublicKeysPerNamespace {
+			return NewErrPublicKeyLimitReached(maxPublicKeysPerNamespace, nil)
+		}
+
+		if _, err := s.store.PublicKeyCreate(ctx, &model); err != nil {
+			if errors.Is(err, store.ErrDuplicate) {
+				return NewErrPublicKeyDuplicated([]string{req.Fingerprint}, err)
+			}
+
+			return err
+		}
+
+		return nil
+	}); err != nil {
 		return nil, err
 	}
 
