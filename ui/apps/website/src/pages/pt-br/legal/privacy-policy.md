@@ -7,7 +7,7 @@ lang: pt-BR
 
 # Política de Privacidade do ShellHub
 
-Última atualização: 10 de dezembro de 2026. Also available in [English](/legal/privacy-policy).
+Última atualização: 14 de dezembro de 2026. Also available in [English](/legal/privacy-policy).
 
 Esta política explica quais dados pessoais a O.S. Systems Software LTDA ("ShellHub", "nós") coleta
 pelo site shellhub.io, pela documentação em docs.shellhub.io e pelo serviço hospedado ShellHub Cloud
@@ -86,6 +86,12 @@ Enviam apenas as estatísticas de uso descritas na seção 3.6, e um administrad
 - **Conta.** Seu nome, nome de usuário, e-mail, e-mail de recuperação opcional, um hash irreversível
   da sua senha, suas configurações de autenticação multifator, a data do último login e se você quer
   receber novidades do produto por e-mail.
+- **Login com Google ou GitHub.** Quando você entra com Google ou GitHub, recebemos seu nome e
+  e-mail e guardamos o identificador da sua conta no provedor. Só aceitamos o login se o provedor
+  tiver verificado esse e-mail. Usamos o identificador só para fazer seu login. Numa conta criada
+  pelo provedor, o nome e o e-mail passam a ser os da conta, e cada login os atualiza para os que o
+  provedor envia. Entrar numa conta existente adiciona o identificador e mantém o nome e o e-mail
+  dela. Não recebemos sua senha e não acessamos mais nada na sua conta do Google ou do GitHub.
 - **Cobrança.** Quando você assina um plano, a Stripe recebe seu nome, e-mail e um identificador do
   seu namespace, e coleta os dados do cartão diretamente. Não guardamos números de cartão.
 - **Questionário de boas-vindas.** Quando você começa a usar o console, podemos perguntar sobre o seu
@@ -179,6 +185,8 @@ políticas de privacidade:
 | Google (YouTube) | Quando você abre a página com os vídeos de demonstração | Estados Unidos |
 | Google Fonts | Quando o console ou nossos e-mails carregam fontes | Estados Unidos |
 | OpenFreeMap | Quando você abre o mapa de dispositivos no console | Rede de distribuição de conteúdo |
+| Login com Google | Quando você entra no ShellHub Cloud com o Google | Estados Unidos |
+| GitHub | Quando você entra no ShellHub Cloud com o GitHub | Estados Unidos |
 
 Também divulgamos dados pessoais quando a lei ou uma ordem judicial exige, e a um sucessor em caso de
 venda ou fusão do nosso negócio.
@@ -229,6 +237,7 @@ Europeia para nós não precisam de outra salvaguarda.
 | `_rdt_uuid` | Reddit | Medição de anúncios | Só com Medição de anúncios ligada |
 | `cw_conversation`, `cw_user_*` | Chatwoot (hospedado por nós) | Mantém sua conversa no chat | Só com Chat de suporte ligado |
 | Sessão do console (armazenamento local) | cloud.shellhub.io | Mantém você logado | Quando você faz login |
+| `__Host-shellhub_sso_browser` | cloud.shellhub.io | Liga um login com Google ou GitHub ao navegador que o começou, por até 20 minutos | Quando você entra com Google ou GitHub |
 
 As páginas de cadastro do ShellHub Cloud em cloud.shellhub.io, e a página de login quando entrar
 com um provedor de identidade cria a sua conta, gravam os mesmos cookies de analytics
