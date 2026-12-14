@@ -43,7 +43,7 @@ function Missing({
   icon: React.ReactNode;
   title: string;
   children: React.ReactNode;
-  action: React.ReactNode;
+  action?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center text-center gap-3 py-7 px-4 border border-dashed border-border rounded-xl">
@@ -77,7 +77,8 @@ function Trait({
 /**
  * SSH access for one API key: the credentials it connects with, and the policies that say
  * where. Both halves are here because either one alone reaches nothing, and until now they
- * lived on two pages that never mentioned each other.
+ * lived on two pages that never mentioned each other. An MCP connection's keys are listed and
+ * revoked here but never added: its AI client asks for its own.
  */
 function KeySshAccessModal({
   open,
@@ -88,6 +89,7 @@ function KeySshAccessModal({
   apiKey: ApiKey | null;
   onClose: () => void;
 }) {
+  const addsKeys = apiKey?.type !== "mcp";
   const keyName = apiKey?.name ?? "";
   const { identities, isLoading } = useApiKeySshIdentities(keyName, open);
   const { policies } = useAccessPolicies();
@@ -137,7 +139,7 @@ function KeySshAccessModal({
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className={SECTION}>Credentials</span>
-              {identities.length > 0 && (
+              {addsKeys && identities.length > 0 && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -151,6 +153,14 @@ function KeySshAccessModal({
 
             {isLoading ? (
               <div className="h-16 rounded-xl bg-surface animate-pulse" />
+            ) : identities.length === 0 && !addsKeys ? (
+              <Missing
+                icon={<KeyIcon className="w-5 h-5" strokeWidth={1.5} />}
+                title="No SSH key yet"
+              >
+                The AI client asks for its own key the first time it runs a
+                command, with a link you open to allow it.
+              </Missing>
             ) : identities.length === 0 ? (
               <Missing
                 icon={<KeyIcon className="w-5 h-5" strokeWidth={1.5} />}

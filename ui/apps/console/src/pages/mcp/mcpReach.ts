@@ -1,9 +1,9 @@
 import type { AccessPolicy, ApiKey } from "@/client";
 
 /**
- * Where a connection runs commands, in words. `none` is a connection with an SSH identity that no
- * policy reaches, so every session it opens is refused; `no-commands` is one with no SSH identity,
- * which cannot open a session at all.
+ * Where a connection runs commands, in words. `none` is a connection that runs commands, by
+ * {@link runsCommands}, that no allow policy reaches, so every session it opens is refused;
+ * `no-commands` is one that does not run commands at all.
  */
 export type McpReach =
   | { kind: "no-commands" }
@@ -33,8 +33,8 @@ function mcpGrants(
 }
 
 /**
- * Summarizes what a connection reaches through its grants. A connection runs commands only when it
- * holds an SSH identity, whatever its role.
+ * Summarizes what a connection reaches through its grants, given whether it runs commands, which
+ * {@link runsCommands} decides.
  */
 export function mcpReach(
   connection: ApiKey,
@@ -52,4 +52,16 @@ export function mcpReach(
       .map((p) => `${describeDevices(p)} as ${describeLogins(p)}`)
       .join("; "),
   };
+}
+
+/**
+ * Whether a connection runs commands: it does once a policy allows it, before its AI client has
+ * asked for an SSH key, and once it holds one. Its role plays no part.
+ */
+export function runsCommands(
+  connection: ApiKey,
+  policies: AccessPolicy[],
+  sshKeys: number,
+): boolean {
+  return mcpGrants(connection, policies).length > 0 || sshKeys > 0;
 }

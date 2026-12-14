@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
+import { Button } from "@shellhub/design-system/primitives";
 import CopyButton from "@/components/common/CopyButton";
 import { LABEL } from "@/utils/styles";
 import { MCP_CLIENTS, KEY_PLACEHOLDER } from "./mcpClients";
-
-type McpSshSetup = { name: string };
 
 function mcpUrl(): string {
   return `${window.location.origin}/mcp`;
@@ -26,30 +26,28 @@ function CodeBlock({ filename, value }: { filename: string; value: string }) {
   );
 }
 
-function SshSetup({ name }: McpSshSetup) {
+function SshSetup() {
   return (
     <p className="mt-6 text-xs text-text-muted leading-relaxed">
-      Save the private half of the key you pasted as{" "}
-      <code className="font-mono text-text-secondary">~/.ssh/{name}</code> on
-      the machine the AI client runs on. The client runs commands with plain
-      ssh and that key, as this connection.
+      The first time it runs a command, the AI client creates its own SSH key
+      and gives you a link to allow it. It then signs in as this connection,
+      with that key.
     </p>
   );
 }
 
 /**
- * Renders the connection details for an MCP key across the supported clients.
- * A horizontal tab strip selects the client; the snippets below update to that
- * client's CLI command and/or config file. When `apiKey` is omitted the
- * snippets use a placeholder, since the key is only returned once at creation.
- * With `ssh`, it adds the SSH host entry a connection that runs commands signs in through.
+ * Renders the connection details for an MCP key for the chosen client: its command, its config
+ * file, and a one-click install link where the client has one. When `apiKey` is omitted the
+ * snippets use a placeholder and the install links are hidden. With `runsCommands`, it says how
+ * the AI client gets the SSH key it signs in to devices with.
  */
 function McpConfigPanel({
   apiKey,
-  ssh,
+  runsCommands,
 }: {
   apiKey?: string;
-  ssh?: McpSshSetup;
+  runsCommands?: boolean;
 }) {
   const [clientKey, setClientKey] = useState(MCP_CLIENTS[0].key);
   const client = MCP_CLIENTS.find((c) => c.key === clientKey) ?? MCP_CLIENTS[0];
@@ -84,11 +82,12 @@ function McpConfigPanel({
               key={c.key}
               type="button"
               onClick={() => setClientKey(c.key)}
-              className={`px-3 py-2.5 -mb-px text-xs font-medium whitespace-nowrap border-b-2 transition-colors ${
+              className={cn(
+                "px-3 py-2.5 -mb-px text-xs font-medium whitespace-nowrap border-b-2 transition-colors",
                 active
                   ? "text-text-primary border-primary"
-                  : "text-text-muted border-transparent hover:text-text-secondary"
-              }`}
+                  : "text-text-muted border-transparent hover:text-text-secondary",
+              )}
             >
               {c.label}
             </button>
@@ -104,14 +103,14 @@ function McpConfigPanel({
 
       <div className="space-y-3.5">
         {deepLink && (
-          <a
+          <Button
+            as="a"
             href={deepLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-600 text-white rounded-lg text-sm font-semibold transition-all"
           >
             Add to {client.label}
-          </a>
+          </Button>
         )}
 
         {command && <CodeBlock filename="Terminal" value={command} />}
@@ -135,7 +134,7 @@ function McpConfigPanel({
         </div>
       )}
 
-      {ssh && <SshSetup {...ssh} />}
+      {runsCommands && <SshSetup />}
     </div>
   );
 }

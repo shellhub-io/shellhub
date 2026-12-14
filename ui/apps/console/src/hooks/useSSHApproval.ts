@@ -13,9 +13,10 @@ import {
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 
 /**
- * Drives the SSH login approval modal: fetch the request the gateway is holding
- * open, then let the user confirm or reject it. This is self-service — the
- * person who started the SSH login decides on their own login.
+ * Drives the SSH approval modal: fetch the pending request, then let the member
+ * confirm or reject it. A login the gateway holds open is decided by the person
+ * who started it; a connection's request for its own SSH key is allowed only by
+ * the owner or an administrator of its namespace.
  *
  *  loading   → fetching the request details
  *  pending   → request is open; show details + Confirm/Reject + countdown
@@ -28,10 +29,11 @@ export type ApprovalPhase =
   "loading" | "pending" | "confirmed" | "rejected" | "expired" | "error";
 
 /** What confirming does. The whole screen branches on this. */
-export type ApprovalKind = "identity" | "reauth";
+export type ApprovalKind = "identity" | "reauth" | "api-key";
 
 /**
- * What is being approved: which device, as whom, and from where. The IP address is what a user
+ * What is being approved: on a login, which device, as whom, and from where; on a connection's key
+ * request, which connection asks to enroll which key, and from where. The IP address is what a user
  * checks the request against, so it is shown rather than merely logged.
  */
 export interface ApprovalDetails {
@@ -45,6 +47,20 @@ export interface ApprovalDetails {
   kind: ApprovalKind;
   reauthPeriod: number;
   namespace: string;
+  apiKeyName: string;
+}
+
+function decisionErrorMessage(err: unknown, kind: ApprovalKind | undefined) {
+  if (isIdentityLimitReached(err)) return SSH_IDENTITY_LIMIT_MESSAGE;
+  if (kind !== "api-key") return "Something went wrong. Please try again.";
+  if (isSdkError(err) && err.status === 403) {
+    return "Your role cannot allow this. Ask an administrator or the owner.";
+  }
+  if (isSdkError(err) && err.status === 409) {
+    return "Another account or connection already holds this key, or this connection's copy of it expired. Ask the AI client for a new key.";
+  }
+
+  return "Something went wrong. Please try again.";
 }
 
 /** Fallback window when the server does not report one. */
@@ -64,7 +80,10 @@ export function useSSHApproval(code: string) {
   const [actionError, setActionError] = useState("");
   const [confirmationCode, setConfirmationCode] = useState("");
   const expiresAtRef = useRef(0);
-  const invalidateIdentities = useInvalidateByIds("listSshIdentities");
+  const invalidateIdentities = useInvalidateByIds(
+    "listSshIdentities",
+    "listApiKeySshIdentities",
+  );
   const confirmMutation = useMutation({
     ...confirmSshApprovalMutation(),
     onSuccess: invalidateIdentities,
@@ -96,9 +115,10 @@ export function useSSHApproval(code: string) {
           requestedAt: data.requested_at ?? "",
           fingerprint: data.fingerprint ?? "",
           code: data.code ?? code,
-          kind: data.kind === "reauth" ? "reauth" : "identity",
+          kind: data.kind ?? "identity",
           reauthPeriod: data.reauth_period ?? 0,
           namespace: data.namespace ?? "",
+          apiKeyName: data.api_key_name ?? "",
         });
 
         if (data.state === "confirmed") {
@@ -166,11 +186,7 @@ export function useSSHApproval(code: string) {
         setPhase("expired");
         return null;
       }
-      setActionError(
-        isIdentityLimitReached(err)
-          ? SSH_IDENTITY_LIMIT_MESSAGE
-          : "Something went wrong. Please try again.",
-      );
+      setActionError(decisionErrorMessage(err, details?.kind));
 
       return null;
     } finally {

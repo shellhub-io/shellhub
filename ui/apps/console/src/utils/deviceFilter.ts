@@ -22,8 +22,8 @@ const MAX_FILTER_TAGS = 3;
 
 /**
  * addDeviceFilterIssues adds the device filter's issues to a schema refinement: a hostname filter
- * needs a valid pattern, and a tags filter needs between one and three tags. Issues are reported
- * on the "hostname" and "tags" paths.
+ * needs a valid pattern, and a tags filter needs between one and MAX_FILTER_TAGS tags. Issues are
+ * reported on the "hostname" and "tags" paths.
  */
 export function addDeviceFilterIssues(
   values: DeviceFilterValues,
@@ -34,20 +34,27 @@ export function addDeviceFilterIssues(
     if (message) ctx.addIssue({ code: "custom", path: ["hostname"], message });
   }
 
-  if (values.filterOption === "tags") {
-    if (values.tags.length === 0) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["tags"],
-        message: "Select at least one tag",
-      });
-    } else if (values.tags.length > MAX_FILTER_TAGS) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["tags"],
-        message: `You can select up to ${MAX_FILTER_TAGS} tags`,
-      });
-    }
+  if (values.filterOption === "tags") addTagFilterIssues(values.tags, ctx);
+}
+
+/**
+ * addTagFilterIssues adds the issues of a filter by tags to a schema refinement: it needs between
+ * one and MAX_FILTER_TAGS tags, the most an access policy's filter holds. Issues are reported on the
+ * "tags" path.
+ */
+export function addTagFilterIssues(tags: string[], ctx: z.RefinementCtx) {
+  if (tags.length === 0) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["tags"],
+      message: "Select at least one tag",
+    });
+  } else if (tags.length > MAX_FILTER_TAGS) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["tags"],
+      message: `You can select up to ${MAX_FILTER_TAGS} tags`,
+    });
   }
 }
 

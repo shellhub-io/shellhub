@@ -1,6 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { apiKeyList, apiKeyListQueryKey } from "@/client";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  apiKeyCreateMutation,
+  apiKeyDeleteMutation,
+  apiKeyList,
+  apiKeyListQueryKey,
+} from "@/client";
 import { paginatedQueryOptions } from "@/api/pagination";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 
 /**
  * The namespace's first hundred API keys, newest first, for naming a key by its id. Empty while
@@ -14,4 +20,22 @@ export function useApiKeys() {
   );
 
   return data?.data ?? [];
+}
+
+/**
+ * Creates an API key and refreshes every API key list once it exists.
+ */
+export function useCreateApiKey() {
+  const invalidateKeys = useInvalidateByIds("apiKeyList");
+
+  return useMutation({ ...apiKeyCreateMutation(), onSuccess: invalidateKeys });
+}
+
+/**
+ * Deletes an API key by name and refreshes every API key list once it is gone.
+ */
+export function useDeleteApiKey() {
+  const invalidateKeys = useInvalidateByIds("apiKeyList");
+
+  return useMutation({ ...apiKeyDeleteMutation(), onSuccess: invalidateKeys });
 }

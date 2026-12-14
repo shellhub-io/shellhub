@@ -1,12 +1,11 @@
 import { z } from "zod";
 import { validateKeyName } from "@/utils/validation";
-import { isPublicKeyValid } from "@/utils/sshKeys";
-import type {
-  AccessPolicyRequest,
-  ApiKeyCreate,
-  ApiKeySshIdentityRequest,
-} from "@/client";
+import { addTagFilterIssues } from "@/utils/deviceFilter";
+import type { AccessPolicyRequest, ApiKeyCreate } from "@/client";
 import { connectionRole } from "./connectionAbilities";
+
+const MAX_POLICY_LOGINS = 32;
+const MAX_LOGIN_LENGTH = 32;
 
 function parseLogins(value: string): string[] {
   return value
@@ -16,9 +15,9 @@ function parseLogins(value: string): string[] {
 }
 
 /**
- * Validates the register-connection form. A connection that runs commands needs an OpenSSH public
- * key to sign in with and at least one login, and one reaching tagged devices needs at least one
- * tag, or its policy would reach nothing.
+ * Validates the register-connection form. A connection that runs commands needs one to 32 logins
+ * of up to 32 characters each, and one reaching tagged devices needs the tags addTagFilterIssues
+ * accepts.
  */
 export const registerMcpSchema = z
   .object({
@@ -31,36 +30,34 @@ export const registerMcpSchema = z
     reach: z.enum(["all", "tags"]),
     tags: z.array(z.string()),
     logins: z.string(),
-    publicKey: z.string(),
     expiresIn: z.string(),
   })
   .superRefine((values, ctx) => {
     if (!values.run) return;
-    if (parseLogins(values.logins).length === 0) {
+    const logins = parseLogins(values.logins);
+    if (logins.length === 0) {
       ctx.addIssue({
         code: "custom",
         path: ["logins"],
         message: "Name at least one login.",
       });
-    }
-    if (!isPublicKeyValid(values.publicKey)) {
+    } else if (
+      logins.length > MAX_POLICY_LOGINS ||
+      logins.some((login) => login.length > MAX_LOGIN_LENGTH)
+    ) {
       ctx.addIssue({
         code: "custom",
-        path: ["publicKey"],
-        message: "Paste an OpenSSH public key, such as the contents of ~/.ssh/id_ed25519.pub.",
+        path: ["logins"],
+        message: `Name up to ${MAX_POLICY_LOGINS} logins of up to ${MAX_LOGIN_LENGTH} characters each.`,
       });
     }
-    if (values.reach === "tags" && values.tags.length === 0) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["tags"],
-        message: "Pick at least one tag.",
-      });
-    }
+    if (values.reach === "tags") addTagFilterIssues(values.tags, ctx);
   });
 
 /**
- * The register-connection form's values, derived from the schema.
+ * The register-connection form's values. Once the schema passes, a form with `run` names one to 32
+ * logins of up to 32 characters each, and one reaching tagged devices names the tags
+ * addTagFilterIssues accepts.
  */
 export type RegisterMcpFormValues = z.infer<typeof registerMcpSchema>;
 
@@ -74,7 +71,6 @@ export const REGISTER_MCP_DEFAULTS: RegisterMcpFormValues = {
   reach: "all",
   tags: [],
   logins: "",
-  publicKey: "",
   expiresIn: "365",
 };
 
@@ -90,24 +86,6 @@ export function buildRegisterMcpKeyBody(
     role: connectionRole(values.manage),
     expires_at: Number(values.expiresIn) as ApiKeyCreate["expires_at"],
     type: "mcp",
-  };
-}
-
-/**
- * Builds the request that enrolls the pasted public key as the key's SSH identity, expiring with
- * the key, or null for a connection that does not run commands.
- */
-export function buildRegisterMcpIdentityBody(
-  values: RegisterMcpFormValues,
-): ApiKeySshIdentityRequest | null {
-  if (!values.run) return null;
-
-  const days = Number(values.expiresIn);
-
-  return {
-    name: values.name.trim(),
-    data: values.publicKey.trim(),
-    ...(days > 0 ? { expires_in: days } : {}),
   };
 }
 

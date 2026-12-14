@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import {
   ChevronRightIcon,
   KeyIcon,
@@ -8,14 +7,13 @@ import {
 } from "@heroicons/react/24/outline";
 import { Button, IconButton } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useDeleteApiKey } from "@/hooks/useApiKeyRequests";
 import { useRowAction } from "@/hooks/useRowAction";
 import { paginatedQueryOptions } from "@/api/pagination";
 import { useApiKeySshIdentities } from "@/hooks/useSSHIdentityRequests";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useTableSort } from "@/hooks/useTableSort";
 import {
-  apiKeyDeleteMutation,
   apiKeyList,
   apiKeyListQueryKey,
   type ApiKey,
@@ -108,11 +106,7 @@ function ApiKeysTab() {
   });
   const page = params.page;
 
-  const invalidateKeys = useInvalidateByIds("apiKeyList");
-  const deleteKeyMutation = useMutation({
-    ...apiKeyDeleteMutation(),
-    onSuccess: invalidateKeys,
-  });
+  const deleteKeyMutation = useDeleteApiKey();
   const deleteKey = useRowAction({
     item: "API key",
     run: (key: ApiKey) =>

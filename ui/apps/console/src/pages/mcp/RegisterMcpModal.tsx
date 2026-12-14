@@ -1,14 +1,8 @@
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
 import { SparklesIcon, CheckIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
 import { isSdkError } from "@/api/errors";
-import {
-  apiKeyCreateMutation,
-  createAccessPolicyMutation,
-  createApiKeySshIdentityMutation,
-} from "@/client";
 import Modal from "@/components/common/Modal";
 import CheckboxField from "@/components/common/fields/CheckboxField";
 import RadioPill from "@/components/common/fields/RadioPill";
@@ -18,12 +12,13 @@ import {
   FormInputField,
   FormRadioGroupField,
   FormTagsSelector,
-  FormTextareaField,
 } from "@/components/common/fields/rhf";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
+import { useCreateAccessPolicy } from "@/hooks/useAccessPolicyRequests";
+import { useCreateApiKey } from "@/hooks/useApiKeyRequests";
+import { useCommandsAvailable } from "@/hooks/useNamespaceLegacy";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import { KEY_NAME_HINT, KEY_NAME_MAX_LENGTH } from "@/utils/validation";
 import { EXPIRY_OPTIONS } from "../team/helpers";
 import McpConfigPanel from "./McpConfigPanel";
@@ -31,41 +26,29 @@ import {
   registerMcpSchema,
   REGISTER_MCP_DEFAULTS,
   buildRegisterMcpKeyBody,
-  buildRegisterMcpIdentityBody,
   buildRegisterMcpPolicyBody,
   type RegisterMcpFormValues,
 } from "./registerMcpSchema";
 
 /**
- * Registers a connection in one gesture: mints an MCP-typed API key with the role its
- * abilities need, enrolls the pasted public key as the key's SSH identity, writes the access
- * policy that lets it open sessions, and shows the key once. A step that fails after the key
- * exists is named on the result screen, and the steps after it are skipped. Nothing can read the key back afterwards, so it stays on screen until
- * the user closes it.
+ * Registers a connection in one gesture: mints an MCP-typed API key with the role its abilities
+ * need, writes the access policy that lets it open sessions when it runs commands, and shows the
+ * key once, until the user closes it. A policy that fails to write is named on the result screen
+ * beside the key. The AI client asks for its own SSH key later, through MCP, and a member allows it
+ * then.
  */
-function RegisterMcpDrawer({
+function RegisterMcpModal({
   open,
   onClose,
 }: {
   open: boolean;
   onClose: () => void;
 }) {
-  const invalidateKeys = useInvalidateByIds("apiKeyList");
-  const invalidatePolicies = useInvalidateByIds("listAccessPolicies");
-  const createKey = useMutation({
-    ...apiKeyCreateMutation(),
-    onSuccess: invalidateKeys,
-  });
-  const invalidateIdentities = useInvalidateByIds("listSshIdentities");
-  const createIdentity = useMutation({
-    ...createApiKeySshIdentityMutation(),
-    onSuccess: invalidateIdentities,
-  });
-  const createPolicy = useMutation({
-    ...createAccessPolicyMutation(),
-    onSuccess: invalidatePolicies,
-  });
-  const legacy = useNamespaceLegacy();
+  const createKey = useCreateApiKey();
+  const createPolicy = useCreateAccessPolicy();
+  const commandsAvailable = useCommandsAvailable();
+  const writesPolicies = useHasPermission("AccessPolicyManage");
+  const offersCommands = commandsAvailable && writesPolicies;
   const {
     control,
     handleSubmit,
@@ -77,15 +60,13 @@ function RegisterMcpDrawer({
   const reach = useWatch({ control, name: "reach" });
   const [generatedKey, setGeneratedKey] = useState("");
   const [grantError, setGrantError] = useState("");
-  const [sshSetup, setSshSetup] = useState<{ name: string } | undefined>();
 
   useResetOnOpen(open, () => {
     setGeneratedKey("");
     setGrantError("");
-    setSshSetup(undefined);
   });
 
-  const runs = legacy === false && run;
+  const runs = offersCommands && run;
 
   const onValid = async (values: RegisterMcpFormValues) => {
     clearErrors("root");
@@ -99,9 +80,15 @@ function RegisterMcpDrawer({
     } catch (err) {
       if (isSdkError(err) && err.status === 400) {
         setError("name", { message: KEY_NAME_HINT });
+      } else if (isSdkError(err) && err.status === 403) {
+        setError("root", {
+          message:
+            "Your role cannot register a connection that does this. Ask an administrator or the owner.",
+        });
       } else {
         setError("root", {
-          message: "Failed to register MCP connection. The name may already exist.",
+          message:
+            "Failed to register MCP connection. The name may already exist.",
         });
       }
       return;
@@ -109,25 +96,8 @@ function RegisterMcpDrawer({
 
     setGeneratedKey(created.key);
 
-    const identity = buildRegisterMcpIdentityBody(submitted);
-    if (!identity) return;
-
-    try {
-      await createIdentity.mutateAsync({
-        path: { name: created.name },
-        body: identity,
-      });
-    } catch {
-      setGrantError(
-        "The connection was registered, but its SSH key could not be enrolled. Add it in SSH Identities, then add an access policy for the key.",
-      );
-      return;
-    }
-
     const policy = buildRegisterMcpPolicyBody(submitted, created.id);
     if (!policy) return;
-
-    setSshSetup({ name: created.name });
 
     try {
       await createPolicy.mutateAsync({ body: policy });
@@ -182,7 +152,7 @@ function RegisterMcpDrawer({
             </div>
           </div>
           <FormRootError message={grantError} />
-          <McpConfigPanel apiKey={generatedKey} ssh={sshSetup} />
+          <McpConfigPanel apiKey={generatedKey} runsCommands={runs} />
         </div>
       ) : (
         <form
@@ -209,7 +179,7 @@ function RegisterMcpDrawer({
               disabled
               onChange={() => undefined}
             />
-            {legacy === false && (
+            {offersCommands && (
               <FormCheckboxField
                 name="run"
                 control={control}
@@ -244,18 +214,10 @@ function RegisterMcpDrawer({
                   label="As these Unix logins"
                   placeholder="e.g. deploy, readonly"
                 />
-                <FormTextareaField
-                  name="publicKey"
-                  control={control}
-                  id="register-mcp-public-key"
-                  label="Public key"
-                  rows={3}
-                  placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..."
-                  className="font-mono text-xs"
-                />
                 <p className="text-2xs text-text-muted leading-relaxed">
-                  The AI client signs in over SSH with the private half of this
-                  key, on these devices as these logins, and nowhere else.
+                  The AI client signs in over SSH as this connection, on these
+                  devices as these logins, and nowhere else. It asks for its own
+                  SSH key the first time, and you allow it in the console.
                 </p>
               </div>
             )}
@@ -264,7 +226,7 @@ function RegisterMcpDrawer({
               control={control}
               id="register-mcp-manage"
               label="Manage the fleet"
-              description="Remove devices."
+              description="Accept, reject, rename and remove devices."
             />
           </fieldset>
           <FormRadioGroupField
@@ -288,4 +250,4 @@ function RegisterMcpDrawer({
   );
 }
 
-export default RegisterMcpDrawer;
+export default RegisterMcpModal;

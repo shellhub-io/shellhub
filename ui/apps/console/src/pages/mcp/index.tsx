@@ -4,7 +4,7 @@ import { Button } from "@shellhub/design-system/primitives";
 import PageHeader from "@/components/common/PageHeader";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import McpConnectionsList from "./McpConnectionsList";
-import RegisterMcpDrawer from "./RegisterMcpDrawer";
+import RegisterMcpModal from "./RegisterMcpModal";
 
 /**
  * The MCP page: the endpoint an AI client points at, and the connections that may use it.
@@ -32,7 +32,7 @@ export default function Mcp() {
 
       <McpConnectionsList onRegister={() => setRegisterOpen(true)} />
 
-      <RegisterMcpDrawer
+      <RegisterMcpModal
         open={registerOpen}
         onClose={() => setRegisterOpen(false)}
       />

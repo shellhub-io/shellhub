@@ -58,12 +58,13 @@ const FLOWS = {
 type Flow = keyof typeof FLOWS;
 
 /**
- * Modal for a login the gateway is holding open. A native client is shown a URL
- * in its terminal and opens it here, already signed in, so the question is not
- * "was this you" but "which account does this key become". The screen leads with
- * the account the key attaches to, since the plausible mistake is deciding while
- * signed in as the wrong one. The same surface serves the re-auth, which creates
- * nothing.
+ * Modal for an SSH approval a member resolves in the console. For a login the
+ * gateway holds open, a native client is shown a URL in its terminal and opens it
+ * here, already signed in, so the question is not "was this you" but "which
+ * account does this key become", and the screen leads with the account the key
+ * attaches to. The same surface serves the re-auth, which creates nothing, and a
+ * connection's request for its own SSH key, which attaches the key to the
+ * connection rather than to the member allowing it.
  *
  * The web terminal mounts it inline over itself instead of routing to it, so the
  * code and the close handler can come in as props; on a route they come from the
@@ -109,6 +110,7 @@ export default function SSHApproval({
   };
 
   const reauth = flow === "confirm";
+  const copy = resultCopy(details);
 
   const decided = (confirmationCode: string | null) => {
     if (confirmationCode !== null && !routed) onDecided?.(confirmationCode);
@@ -147,17 +149,12 @@ export default function SSHApproval({
           <ResultMessage
             tone="success"
             icon={<CheckCircleIcon className="w-7 h-7" strokeWidth={1.5} />}
-            title={reauth ? "Re-authenticated" : "Approved"}
-            description={
-              (routed && confirmationCode
-                ? reauth
-                  ? "Type this code at your terminal to continue the login."
-                  : "Type this code at your terminal. The key joins your SSH Identities once it does."
-                : reauth
-                  ? "Your terminal can continue the login."
-                  : "The key joins your SSH Identities once your terminal continues the login.") +
-              (reauth ? reauthWindowSentence(details?.reauthPeriod ?? 0) : "")
-            }
+            title={copy.confirmedTitle(reauth)}
+            description={copy.confirmed(
+              details,
+              reauth,
+              routed && Boolean(confirmationCode),
+            )}
             action={<DoneButton onClick={close} />}
           >
             {routed && confirmationCode && (
@@ -171,7 +168,7 @@ export default function SSHApproval({
             tone="error"
             icon={<NoSymbolIcon className="w-7 h-7" strokeWidth={1.5} />}
             title="Rejected"
-            description="The login won't go through. Nothing was changed."
+            description={copy.rejected}
             action={<DoneButton onClick={close} />}
           />
         )}
@@ -181,7 +178,7 @@ export default function SSHApproval({
             tone="error"
             icon={<XCircleIcon className="w-7 h-7" strokeWidth={1.5} />}
             title="Request expired"
-            description="This request is no longer valid. Start the SSH login again to get a new one."
+            description={copy.expired}
             action={<DoneButton onClick={close} />}
           />
         )}
@@ -198,6 +195,50 @@ export default function SSHApproval({
       </div>
     </BaseDialog>
   );
+}
+
+type ResultCopy = {
+  confirmedTitle: (reauth: boolean) => string;
+  confirmed: (
+    details: ApprovalDetails | null,
+    reauth: boolean,
+    showsCode: boolean,
+  ) => string;
+  rejected: string;
+  expired: string;
+};
+
+const LOGIN_COPY: ResultCopy = {
+  confirmedTitle: (reauth) => (reauth ? "Re-authenticated" : "Approved"),
+  confirmed: (details, reauth, showsCode) => {
+    if (reauth) {
+      const next = showsCode
+        ? "Type this code at your terminal to continue the login."
+        : "Your terminal can continue the login.";
+
+      return next + reauthWindowSentence(details?.reauthPeriod ?? 0);
+    }
+
+    return showsCode
+      ? "Type this code at your terminal. The key joins your SSH Identities once it does."
+      : "The key joins your SSH Identities once your terminal continues the login.";
+  },
+  rejected: "The login won't go through. Nothing was changed.",
+  expired:
+    "This request is no longer valid. Start the SSH login again to get a new one.",
+};
+
+const CONNECTION_KEY_COPY: ResultCopy = {
+  confirmedTitle: () => "Allowed",
+  confirmed: (details) =>
+    `${details?.apiKeyName || "The connection"} can sign in with this key now. Its access policies decide where.`,
+  rejected: "The key was not added. Nothing was changed.",
+  expired:
+    "This request is no longer valid, or the connection it came from has expired. Ask the AI client to request the key again, or register a new connection if its own expired.",
+};
+
+function resultCopy(details: ApprovalDetails | null): ResultCopy {
+  return details?.kind === "api-key" ? CONNECTION_KEY_COPY : LOGIN_COPY;
 }
 
 function DoneButton({ onClick }: { onClick: () => void }) {
@@ -264,6 +305,20 @@ function PendingRequest({
           onBack={() => setStep("review")}
         />
       </div>
+    );
+  }
+
+  if (details.kind === "api-key") {
+    return (
+      <ConnectionKeyRequest
+        details={details}
+        secondsLeft={secondsLeft}
+        totalSeconds={totalSeconds}
+        deciding={deciding}
+        actionError={actionError}
+        onConfirm={onConfirm}
+        onReject={onReject}
+      />
     );
   }
 
@@ -371,6 +426,77 @@ function PendingRequest({
             Add key
           </Button>
         )}
+      </div>
+    </div>
+  );
+}
+
+function ConnectionKeyRequest({
+  details,
+  secondsLeft,
+  totalSeconds,
+  deciding,
+  actionError,
+  onConfirm,
+  onReject,
+}: {
+  details: ApprovalDetails;
+  secondsLeft: number;
+  totalSeconds: number;
+  deciding: boolean;
+  actionError: string;
+  onConfirm: () => void;
+  onReject: () => void;
+}) {
+  return (
+    <div>
+      <h2 className="text-lg font-semibold text-text-primary mb-2">
+        Let the connection {details.apiKeyName} sign in to devices with this
+        key?
+      </h2>
+      <p className="text-sm text-text-secondary leading-relaxed mb-5">
+        The AI client using this connection asked to add an SSH key. It signs
+        in as the connection, never as you, and only where the connection&apos;s
+        access policies allow.
+      </p>
+
+      <dl className="rounded-xl border border-border bg-black/20 px-3.5 py-2.5 mb-4">
+        <SpecRow label="key" value={details.fingerprint} mono />
+        <SpecRow label="source ip" value={details.ipAddress} />
+        <SpecRow label="requested" value={formatDateFull(details.requestedAt)} />
+      </dl>
+
+      <p className="text-xs text-text-muted leading-relaxed mb-5">
+        If you did not ask the AI client to run commands, reject it.
+      </p>
+
+      {actionError && (
+        <p className="text-sm text-accent-red mb-4 animate-shake" role="alert">
+          {actionError}
+        </p>
+      )}
+
+      <Countdown secondsLeft={secondsLeft} totalSeconds={totalSeconds} />
+
+      <div className="flex justify-end gap-2">
+        <Button
+          variant="ghost"
+          size="md"
+          disabled={deciding}
+          icon={<NoSymbolIcon className="w-4 h-4" strokeWidth={2} />}
+          onClick={onReject}
+        >
+          Reject
+        </Button>
+        <Button
+          variant="primary"
+          size="md"
+          loading={deciding}
+          icon={<CheckCircleIcon className="w-4 h-4" strokeWidth={2} />}
+          onClick={onConfirm}
+        >
+          Allow key
+        </Button>
       </div>
     </div>
   );
