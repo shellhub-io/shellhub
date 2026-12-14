@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"sync"
 
 	"github.com/docker/docker/api/types"
 	dockerclient "github.com/docker/docker/client"
@@ -68,7 +69,8 @@ func (s *Sessioner) Shell(session gliderssh.Session) error {
 	}
 	defer resp.Close()
 
-	go closeOnDisconnect(serverConn, resp)
+	stopWatch := closeOnDisconnect(serverConn, resp)
+	defer stopWatch()
 
 	go func() {
 		defer resp.Close()
@@ -112,7 +114,8 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 	}
 	defer resp.Close()
 
-	go closeOnDisconnect(serverConn, resp)
+	stopWatch := closeOnDisconnect(serverConn, resp)
+	defer stopWatch()
 
 	go func() {
 		defer resp.CloseWrite() //nolint:errcheck
@@ -165,7 +168,8 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 	}
 	defer resp.Close()
 
-	go closeOnDisconnect(serverConn, resp)
+	stopWatch := closeOnDisconnect(serverConn, resp)
+	defer stopWatch()
 
 	go func() {
 		defer resp.CloseWrite() //nolint:errcheck
@@ -191,10 +195,38 @@ func sessionServerConn(session gliderssh.Session) (*gossh.ServerConn, error) {
 	return serverConn, nil
 }
 
-func closeOnDisconnect(serverConn *gossh.ServerConn, resp *types.HijackedResponse) {
-	serverConn.Wait() //nolint:errcheck // only the disconnect matters, not how the connection ended
+var connWatches sync.Map
 
-	resp.Close()
+func disconnected(serverConn *gossh.ServerConn) <-chan struct{} {
+	gone := make(chan struct{})
+
+	watch, watching := connWatches.LoadOrStore(serverConn, gone)
+	if !watching {
+		go func() {
+			serverConn.Wait() //nolint:errcheck // only the disconnect matters, not how the connection ended
+
+			connWatches.Delete(serverConn)
+			close(gone)
+		}()
+	}
+
+	return watch.(chan struct{}) //nolint:forcetypeassert // connWatches only ever stores chan struct{}
+}
+
+func closeOnDisconnect(serverConn *gossh.ServerConn, resp *types.HijackedResponse) (stop func()) {
+	ended := make(chan struct{})
+
+	go watchDisconnect(disconnected(serverConn), ended, resp)
+
+	return func() { close(ended) }
+}
+
+func watchDisconnect(gone, ended <-chan struct{}, resp *types.HijackedResponse) {
+	select {
+	case <-gone:
+		resp.Close()
+	case <-ended:
+	}
 }
 
 func (s *Sessioner) exit(session gliderssh.Session, id string) {

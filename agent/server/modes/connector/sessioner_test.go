@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -408,6 +409,33 @@ func TestMissingServerConnection_StartsNothingInTheContainer(t *testing.T) {
 			require.ErrorIs(t, err, ErrServerConnNotFound)
 
 			assert.Nil(t, docker.cmd, "an exec started without a connection to watch")
+		})
+	}
+}
+
+func watchersRunning() int {
+	stacks := make([]byte, 1<<20)
+	n := runtime.Stack(stacks, true)
+
+	return bytes.Count(stacks[:n], []byte("connector.watchDisconnect("))
+}
+
+func TestFinishedSession_LeavesNoWatcherOnTheConnection(t *testing.T) {
+	for _, handler := range sessionHandlers {
+		t.Run(handler.name, func(t *testing.T) {
+			pid := startSleep(t)
+			attached := newAttachedExec(t, &runningExecDockerClient{pid: pid, exited: true}, handler.isPty)
+
+			done := runInBackground(func() error { return handler.run(attached.sessioner, attached.session) })
+
+			require.Eventually(t, func() bool { return watchersRunning() > 0 }, 5*time.Second, 10*time.Millisecond,
+				"the running session never started watching its connection")
+
+			require.NoError(t, attached.dockerSide.Close())
+			require.NoError(t, receiveWithin(t, done, "the session never ended after the output closed"))
+
+			require.Eventually(t, func() bool { return watchersRunning() == 0 }, 5*time.Second, 10*time.Millisecond,
+				"a finished session kept waiting for its connection to end")
 		})
 	}
 }
