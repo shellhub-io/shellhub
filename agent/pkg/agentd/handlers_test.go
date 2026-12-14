@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"syscall"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/shellhub-io/shellhub/agent/pkg/keygen"
 	"github.com/shellhub-io/shellhub/agent/pkg/tunnel"
@@ -100,6 +102,35 @@ func TestHTTPProxyHandlerV2AnswersARefusedTargetWithItsCause(t *testing.T) {
 	require.NoError(t, httpProxyHandlerV2(&Agent{})(tunnel.NewContext(t.Context(), stream), stream))
 
 	assert.JSONEq(t, `{"error":"connection refused"}`, stream.out.String())
+}
+
+func TestProxyTargetGivesUpOnATargetThatDoesNotRead(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		proxy, target := net.Pipe()
+
+		defer proxy.Close()  //nolint:errcheck // closing a net.Pipe end never fails
+		defer target.Close() //nolint:errcheck // closing a net.Pipe end never fails
+
+		conn := proxyTarget{proxy}
+
+		go func() {
+			_, _ = io.ReadFull(target, make([]byte, 2))
+		}()
+
+		for range 2 {
+			n, err := conn.Write([]byte{0})
+			require.NoError(t, err)
+			assert.Equal(t, 1, n)
+
+			time.Sleep(2 * proxyWriteTimeout)
+		}
+
+		started := time.Now() //nolint:forbidigo // synctest fakes time.Now, which is the clock the write deadline reads
+
+		_, err := conn.Write([]byte{0})
+		require.ErrorIs(t, err, os.ErrDeadlineExceeded)
+		assert.Equal(t, proxyWriteTimeout, time.Since(started))
+	})
 }
 
 func TestSSHHandlerV2ForgetsASessionWhoseStreamEnded(t *testing.T) {

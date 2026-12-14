@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"sync"
 	"syscall"
+	"time"
 
 	dockerclient "github.com/docker/docker/client"
 	"github.com/labstack/echo/v5"
@@ -43,6 +44,18 @@ func dialFailure(err error) error {
 	default:
 		return ErrProxyDial
 	}
+}
+
+const proxyWriteTimeout = time.Minute
+
+type proxyTarget struct{ net.Conn }
+
+func (t proxyTarget) Write(p []byte) (int, error) {
+	if err := t.SetWriteDeadline(time.Now().Add(proxyWriteTimeout)); err != nil { //nolint:forbidigo // a network deadline needs the wall clock
+		return 0, err
+	}
+
+	return t.Conn.Write(p)
 }
 
 func httpProxyHandlerV2(agent *Agent) tunnel.HandlerFunc {
@@ -159,7 +172,7 @@ func httpProxyHandlerV2(agent *Agent) tunnel.HandlerFunc {
 			defer done()
 			defer wg.Done()
 
-			if _, err := io.Copy(in, rwc); err != nil && !errors.Is(err, io.EOF) {
+			if _, err := io.Copy(proxyTarget{in}, rwc); err != nil && !errors.Is(err, io.EOF) {
 				logger.WithError(err).Error("proxy handler copy from rwc to in failed")
 			}
 		}()
@@ -357,7 +370,7 @@ func httpProxyHandlerV1(agent *Agent) func(c *echo.Context) error {
 			defer done()
 			defer wg.Done()
 
-			io.Copy(in, out) //nolint:errcheck
+			io.Copy(proxyTarget{in}, out) //nolint:errcheck // done() closes both ends whenever either copy returns, a write deadline included
 		}()
 
 		wg.Add(1)
