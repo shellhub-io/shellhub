@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/rsa"
 	"errors"
 	"net"
 	"testing"
@@ -266,6 +267,44 @@ func TestKeyAuthMintsNoKeyForADeviceThatOffersNoKeyLogin(t *testing.T) {
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a loopback test device whose host key is never checked
 	})
 	require.ErrorContains(t, err, "no supported methods remain")
+}
+
+func TestKeyAuthMintsOneKeyForADeviceThatKeepsAnsweringPartialSuccess(t *testing.T) {
+	gatewayKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	serviceMock := servicemocks.NewMockService(t)
+	serviceMock.EXPECT().
+		MintDeviceSigner(mock.Anything, models.UID("device-uid")).
+		Return(gatewayKey, nil).
+		Once()
+
+	sess := newTestSession(serviceMock, nil)
+
+	g, err := AuthPublicKey(newTestSSHKey(t)).Evaluate(sess)
+	require.NoError(t, err)
+
+	gateway, device := tcpPair(t)
+
+	var askAgain func(gossh.ConnMetadata, gossh.PublicKey) (*gossh.Permissions, error)
+
+	askAgain = func(gossh.ConnMetadata, gossh.PublicKey) (*gossh.Permissions, error) {
+		return nil, &gossh.PartialSuccessError{
+			Next: gossh.ServerAuthCallbacks{PublicKeyCallback: askAgain}, //nolint:exhaustruct // the key login is the only one offered
+		}
+	}
+
+	config := &gossh.ServerConfig{PublicKeyCallback: askAgain} //nolint:exhaustruct // only the key login matters to this test
+	config.AddHostKey(ed25519Signer(t))
+
+	go func() { _, _, _, _ = gossh.NewServerConn(device, config) }()
+
+	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{ //nolint:exhaustruct // only the login matters
+		User:            "user",
+		Auth:            sess.authMethods(t.Context(), g.login),
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a loopback test device whose host key is never checked
+	})
+	require.ErrorContains(t, err, "too many authentication attempts")
 }
 
 func expectKeyAdmitted(service *servicemocks.MockService) {

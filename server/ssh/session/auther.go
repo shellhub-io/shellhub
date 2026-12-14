@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	"github.com/Masterminds/semver/v3"
@@ -37,14 +38,14 @@ func (s *Session) authMethods(ctx context.Context, cred credential) []gossh.Auth
 	}
 
 	return []gossh.AuthMethod{
-		gossh.PublicKeysCallback(func() ([]gossh.Signer, error) {
+		gossh.PublicKeysCallback(sync.OnceValues(func() ([]gossh.Signer, error) {
 			signer, err := s.mintSigner(ctx)
 			if err != nil {
 				return nil, err
 			}
 
 			return []gossh.Signer{signer}, nil
-		}),
+		})),
 	}
 }
 
