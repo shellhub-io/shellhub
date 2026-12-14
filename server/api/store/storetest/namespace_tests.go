@@ -277,6 +277,32 @@ func (s *Suite) TestNamespaceGetWithoutMembers(t *testing.T) {
 	})
 }
 
+// TestNamespaceGetTenantID tests that a namespace name resolves to its tenant ID and an unknown one
+// to ErrNoDocuments.
+func (s *Suite) TestNamespaceGetTenantID(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	t.Run("returns the tenant ID of the namespace carrying the name", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		tenantID := s.CreateNamespace(t, WithNamespaceName("namespace-1"))
+		s.CreateNamespace(t, WithNamespaceName("namespace-2"))
+
+		got, err := st.NamespaceGetTenantID(ctx, "namespace-1")
+		require.NoError(t, err)
+		assert.Equal(t, tenantID, got)
+	})
+
+	t.Run("returns ErrNoDocuments for a name no namespace has", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		got, err := st.NamespaceGetTenantID(ctx, "non-existent-namespace")
+		require.ErrorIs(t, err, store.ErrNoDocuments)
+		assert.Empty(t, got)
+	})
+}
+
 // TestNamespaceGetPreferred tests getting user's preferred namespace
 func (s *Suite) TestNamespaceGetPreferred(t *testing.T) {
 	ctx := context.Background()

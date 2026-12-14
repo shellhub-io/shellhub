@@ -45,6 +45,9 @@ type NamespaceService interface {
 	// constructed, and ErrNamespaceNotFound when sc is bounded to another namespace or the namespace
 	// carrying tenantID cannot be resolved, whatever the store's error.
 	GetNamespace(ctx context.Context, sc scope.Scope, tenantID string) (*models.Namespace, error)
+	// GetNamespaceWithoutMembers returns the namespace carrying tenantID with its Members left
+	// empty, under the same scope rules and with the same errors as GetNamespace.
+	GetNamespaceWithoutMembers(ctx context.Context, sc scope.Scope, tenantID string) (*models.Namespace, error)
 	// ListNamespaceMembers returns a page of the members of the namespace carrying req.TenantID. It
 	// returns ErrForbidden when sc was never constructed, ErrNamespaceNotFound when sc is bounded to
 	// another namespace, req.TenantID is empty, or the namespace carrying it cannot be resolved,
@@ -184,6 +187,12 @@ func (s *service) ListNamespaces(ctx context.Context, req *requests.NamespaceLis
 
 func (s *service) GetNamespace(ctx context.Context, sc scope.Scope, tenantID string) (*models.Namespace, error) {
 	return s.resolveWithin(ctx, sc, tenantID, anyResolveError)
+}
+
+func (s *service) GetNamespaceWithoutMembers(ctx context.Context, sc scope.Scope, tenantID string) (*models.Namespace, error) {
+	return resolveWithinBy(sc, tenantID, anyResolveError, func() (*models.Namespace, error) {
+		return s.store.NamespaceGetWithoutMembers(ctx, tenantID)
+	})
 }
 
 func (s *service) ListNamespaceMembers(ctx context.Context, sc scope.Scope, req *requests.MemberList) ([]models.MemberView, int64, error) {

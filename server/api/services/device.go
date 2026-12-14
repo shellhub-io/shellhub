@@ -462,12 +462,12 @@ func deviceStoreError(uid models.UID, err error) error {
 // It receives a context, used to "control" the request flow and, the namespace name from a models.Namespace and a
 // device name from models.Device.
 func (s *service) LookupDevice(ctx context.Context, namespace, name string) (*models.Device, error) {
-	n, err := s.store.NamespaceResolve(ctx, store.NamespaceNameResolver, strings.ToLower(namespace))
+	tenantID, err := s.store.NamespaceGetTenantID(ctx, strings.ToLower(namespace))
 	if err != nil {
 		return nil, NewErrNamespaceNotFound(namespace, err)
 	}
 
-	device, err := s.store.DeviceResolve(ctx, scope.MustBounded(n.TenantID), store.DeviceHostnameResolver, name,
+	device, err := s.store.DeviceResolve(ctx, scope.MustBounded(tenantID), store.DeviceHostnameResolver, name,
 		s.store.Options().WithDeviceStatus(models.DeviceStatusAccepted))
 	if err != nil || device == nil {
 		return nil, NewErrDeviceNotFound(models.UID(name), err)

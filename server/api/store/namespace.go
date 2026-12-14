@@ -42,6 +42,11 @@ type NamespaceStore interface {
 	// failure.
 	NamespaceGetWithoutMembers(ctx context.Context, tenantID string) (*models.Namespace, error)
 
+	// NamespaceGetTenantID translates a namespace's name, compared exactly as given, into its tenant
+	// ID and reads nothing else. It returns [ErrNoDocuments] when no namespace carries that name,
+	// ctx's error when ctx ends, and an error wrapping [ErrInternal] for any other database failure.
+	NamespaceGetTenantID(ctx context.Context, name string) (string, error)
+
 	// NamespaceGetDeviceLimit returns the namespace's device ceiling and its accepted-device
 	// count. It exists so the device-limit check does not have to go through NamespaceResolve,
 	// which carries every membership and its user for callers that never read them.

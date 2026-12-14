@@ -76,7 +76,7 @@ func (s *service) GetPublicKey(ctx context.Context, fingerprint, tenant string) 
 		return nil, err
 	}
 
-	if _, err := s.store.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, tenant); err != nil {
+	if _, err := s.store.NamespaceGetWithoutMembers(ctx, tenant); err != nil {
 		return nil, NewErrNamespaceNotFound(tenant, err)
 	}
 

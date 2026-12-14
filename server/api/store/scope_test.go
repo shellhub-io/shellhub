@@ -42,6 +42,7 @@ var globalMethods = map[string]string{
 	"NamespaceConflicts":           "the namespace root addresses namespaces themselves",
 	"NamespaceResolve":             "the namespace root addresses namespaces themselves",
 	"NamespaceGetPreferred":        "the namespace root addresses namespaces themselves",
+	"NamespaceGetTenantID":         "the namespace root addresses namespaces themselves",
 	"NamespaceLockOwner":           "the namespace root addresses namespaces themselves",
 	"Options":                      "query options plumbing",
 	"WithTransaction":              "transaction plumbing",
