@@ -161,6 +161,7 @@ var Groups = []Group{
 	{Name: "PublicKeyStore", Tests: []TestFunc{
 		(*Suite).TestPublicKeyResolve,
 		(*Suite).TestPublicKeyList,
+		(*Suite).TestPublicKeyLockNamespace,
 		(*Suite).TestPublicKeyCreate,
 		(*Suite).TestPublicKeyUpdate,
 		(*Suite).TestPublicKeyDelete,

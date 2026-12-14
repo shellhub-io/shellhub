@@ -20,6 +20,14 @@ type PublicKeyStore interface {
 	// PublicKeyList retrieves a list of public keys within the given namespace scope, with optional
 	// filtering and pagination.
 	PublicKeyList(ctx context.Context, sc scope.Scope, opts ...QueryOption) ([]models.PublicKey, int64, error)
+	// PublicKeyLockNamespace takes the public key lock of the scope's namespace, waiting for any
+	// other transaction that holds it, keeps it until the transaction in ctx ends, and returns the
+	// number of public keys in the namespace. No other transaction can raise that number before
+	// the caller's transaction ends, so a caller that adds a key may enforce a cap on it. It returns
+	// [ErrInvalidScope] for a scope not bounded to a namespace, [ErrLockOutsideTransaction] when
+	// ctx carries no transaction, ctx's error when it is cancelled or its deadline passes and
+	// [ErrInternal] for any other failure.
+	PublicKeyLockNamespace(ctx context.Context, sc scope.Scope) (held int64, err error)
 	// PublicKeyResolve retrieves a public key by the given resolver type and value, within the given
 	// namespace scope.
 	PublicKeyResolve(ctx context.Context, sc scope.Scope, resolver PublicKeyResolver, value string, opts ...QueryOption) (*models.PublicKey, error)

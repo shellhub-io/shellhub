@@ -1,11 +1,10 @@
 package models
 
 import (
-	"regexp"
 	"slices"
 	"time"
 
-	"github.com/go-playground/validator/v10"
+	pkgvalidator "github.com/shellhub-io/shellhub/pkg/validator"
 )
 
 // PublicKeyFilter contains the filter rule of a Public Key.
@@ -13,7 +12,7 @@ import (
 // A PublicKeyFilter can contain either Hostname, string, or Tags, slice of strings never both.
 // Hostname is a regexp matched against the whole device name; see MatchPattern.
 type PublicKeyFilter struct {
-	Hostname string `json:"hostname,omitempty" validate:"required_without=Tags,excluded_with=Tags,regexp"`
+	Hostname string `json:"hostname,omitempty" validate:"required_without=Tags,excluded_with=Tags,access_pattern"`
 	Taggable `json:",inline"`
 }
 
@@ -48,23 +47,17 @@ func (f PublicKeyFilter) Matches(device *Device) (bool, error) {
 // the key.
 type PublicKeyFields struct {
 	Name     string          `json:"name"`
-	Username string          `json:"username" validate:"regexp"`
+	Username string          `json:"username" validate:"access_pattern"`
 	Filter   PublicKeyFilter `json:"filter" validate:"required"`
 }
 
 // Validate checks the fields, including that Username and the filter's Hostname compile as regular
-// expressions — they are patterns, not literals, and an uncompilable one would silently match
-// nothing. It does not require them to be anchored: MatchPattern anchors them at match time.
+// expressions within the limits of [pkgvalidator.CheckRegexp]. They are patterns, not literals,
+// and an uncompilable one would silently match nothing. It does not require them to be anchored:
+// MatchPattern anchors them at match time. It returns [pkgvalidator.ErrStructureInvalid], which
+// does not name the failing field, when any field fails.
 func (p *PublicKeyFields) Validate() error {
-	v := validator.New()
-
-	_ = v.RegisterValidation("regexp", func(fl validator.FieldLevel) bool {
-		_, err := regexp.Compile(fl.Field().String())
-
-		return err == nil
-	})
-
-	return v.Struct(p)
+	return pkgvalidator.New().Struct(p)
 }
 
 // PublicKey is an SSH key registered in a namespace, and the ACL entry attached to it. Data is the

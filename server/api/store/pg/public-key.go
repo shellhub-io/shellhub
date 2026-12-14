@@ -70,6 +70,28 @@ func (pg *Pg) PublicKeyList(ctx context.Context, sc scope.Scope, opts ...store.Q
 	return publicKeys, count, nil
 }
 
+// PublicKeyLockNamespace implements [store.PublicKeyStore].
+func (pg *Pg) PublicKeyLockNamespace(ctx context.Context, sc scope.Scope) (int64, error) {
+	tenantID, err := requireBounded(sc)
+	if err != nil {
+		return 0, err
+	}
+
+	if err := pg.transactionLock(ctx, "public-key-namespace:"+canonicalTenant(tenantID)); err != nil {
+		return 0, err
+	}
+
+	held, err := pg.GetConnection(ctx).NewSelect().
+		Model((*entity.PublicKey)(nil)).
+		Where("namespace_id = ?", tenantID).
+		Count(ctx)
+	if err != nil {
+		return 0, fromSQLError(err)
+	}
+
+	return held, nil
+}
+
 // PublicKeyUpdate implements [store.PublicKeyStore].
 func (pg *Pg) PublicKeyUpdate(ctx context.Context, publicKey *models.PublicKey) error {
 	return pg.WithTransaction(ctx, func(ctx context.Context) error {

@@ -23,10 +23,9 @@ put:
               maxLength: 64
               example: example
             username:
-              description: Public key's username.
-              type: string
-              maxLength: 1024
-              example: example
+              allOf:
+                - $ref: ../components/schemas/publicKeyUsername.yaml
+              maxLength: 255
             filter:
               $ref: ../components/schemas/publicKeyFilterRequest.yaml
           required:

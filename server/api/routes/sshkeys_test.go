@@ -294,12 +294,15 @@ func TestPublicKeyFieldBounds(t *testing.T) {
 		createOnly  bool
 		accepted    bool
 	}{
-		{"accepts a username pattern at the length limit", map[string]any{"username": strings.Repeat("u", 1024)}, false, true},
-		{"rejects a username pattern over 1024 characters", map[string]any{"username": strings.Repeat("u", 1025)}, false, false},
-		{"accepts a hostname pattern at the length limit", map[string]any{"filter": map[string]any{"hostname": strings.Repeat("h", 1024)}}, false, true},
-		{"rejects a hostname pattern over 1024 characters", map[string]any{"filter": map[string]any{"hostname": strings.Repeat("h", 1025)}}, false, false},
+		{"accepts a username pattern at the length limit", map[string]any{"username": strings.Repeat("u", 255)}, false, true},
+		{"rejects a username pattern over 255 bytes", map[string]any{"username": strings.Repeat("u", 256)}, false, false},
+		{"accepts a hostname pattern at the length limit", map[string]any{"filter": map[string]any{"hostname": strings.Repeat("h", 255)}}, false, true},
+		{"rejects a hostname pattern over 255 bytes", map[string]any{"filter": map[string]any{"hostname": strings.Repeat("h", 256)}}, false, false},
 		{"accepts a key at the size limit", map[string]any{"data": key(16384)}, true, true},
 		{"rejects a key over 16384 bytes", map[string]any{"data": key(16385)}, true, false},
+		{"accepts three filter tags", map[string]any{"filter": map[string]any{"tags": []string{"aaa", "bbb", "ccc"}}}, false, true},
+		{"rejects four filter tags", map[string]any{"filter": map[string]any{"tags": []string{"aaa", "bbb", "ccc", "ddd"}}}, false, false},
+		{"rejects a filter tag over 255 characters", map[string]any{"filter": map[string]any{"tags": []string{strings.Repeat("t", 256)}}}, false, false},
 	}
 
 	for _, route := range routes {
