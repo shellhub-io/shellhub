@@ -12,6 +12,7 @@ import (
 	"errors"
 	"net"
 	"reflect"
+	"regexp"
 	"strings"
 	"time"
 
@@ -140,16 +141,14 @@ type AuthService interface {
 	PublicKey() *rsa.PublicKey
 }
 
+var outsideDeviceName = regexp.MustCompile(`[^a-zA-Z0-9_-]`)
+
 func deviceHostname(hostname, mac string) string {
 	if hostname != "" {
 		return hostname
 	}
 
-	if mac != "" {
-		return strings.ReplaceAll(mac, ":", "-")
-	}
-
-	return ""
+	return outsideDeviceName.ReplaceAllLiteralString(mac, "-")
 }
 
 func (s *service) applyProvisioningKeyTags(ctx context.Context, deviceUID string, tagIDs []string) {
