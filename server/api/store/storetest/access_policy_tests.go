@@ -341,3 +341,62 @@ func (s *Suite) TestAccessPolicyGoesWithTheMembershipItNames(t *testing.T) {
 
 	assert.Equal(t, []string{stayerID}, subjects(), "only the rule naming the member who stayed survives")
 }
+
+// TestAccessPolicyLockNamespace tests that the lock counts the policies of its namespace alone and
+// fails outside a transaction.
+func (s *Suite) TestAccessPolicyLockNamespace(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	require.NoError(t, s.provider.CleanDatabase(t))
+	tenantID := s.CreateNamespace(t)
+	otherTenantID := s.CreateNamespace(t)
+
+	createPolicy := func(t *testing.T, tenantID string) {
+		t.Helper()
+
+		_, err := st.AccessPolicyCreate(ctx, &models.AccessPolicy{
+			TenantID: tenantID,
+			Name:     "everywhere",
+			Subject:  models.PolicySubject{Type: models.PolicySubjectAllMembers},
+			Filter:   models.AccessPolicyFilter{All: true},
+			Logins:   []string{"*"},
+			SourceIP: []string{},
+			Action:   models.PolicyActionAllow,
+		})
+		require.NoError(t, err)
+	}
+
+	held := func(t *testing.T, tenantID string) int64 {
+		t.Helper()
+
+		var held int64
+		require.NoError(t, st.WithTransaction(ctx, func(ctx context.Context) error {
+			var err error
+			held, err = st.AccessPolicyLockNamespace(ctx, scope.MustBounded(tenantID))
+
+			return err
+		}))
+
+		return held
+	}
+
+	before, otherBefore := held(t, tenantID), held(t, otherTenantID)
+
+	createPolicy(t, tenantID)
+	createPolicy(t, tenantID)
+	createPolicy(t, otherTenantID)
+
+	assert.Equal(t, before+2, held(t, tenantID))
+	assert.Equal(t, otherBefore+1, held(t, otherTenantID))
+
+	_, err := st.AccessPolicyLockNamespace(ctx, scope.MustBounded(tenantID))
+	require.ErrorIs(t, err, store.ErrLockOutsideTransaction)
+
+	err = st.WithTransaction(ctx, func(ctx context.Context) error {
+		_, err := st.AccessPolicyLockNamespace(ctx, scope.NewUnbounded(reasonTestQueryMechanics))
+
+		return err
+	})
+	require.ErrorIs(t, err, store.ErrInvalidScope)
+}

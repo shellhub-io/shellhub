@@ -719,6 +719,72 @@ func (_c *MockStore_AccessPolicyList_Call) RunAndReturn(run func(ctx context.Con
 	return _c
 }
 
+// AccessPolicyLockNamespace provides a mock function for the type MockStore
+func (_mock *MockStore) AccessPolicyLockNamespace(ctx context.Context, sc scope.Scope) (int64, error) {
+	ret := _mock.Called(ctx, sc)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AccessPolicyLockNamespace")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) (int64, error)); ok {
+		return returnFunc(ctx, sc)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) int64); ok {
+		r0 = returnFunc(ctx, sc)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope) error); ok {
+		r1 = returnFunc(ctx, sc)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_AccessPolicyLockNamespace_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AccessPolicyLockNamespace'
+type MockStore_AccessPolicyLockNamespace_Call struct {
+	*mock.Call
+}
+
+// AccessPolicyLockNamespace is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+func (_e *MockStore_Expecter) AccessPolicyLockNamespace(ctx any, sc any) *MockStore_AccessPolicyLockNamespace_Call {
+	return &MockStore_AccessPolicyLockNamespace_Call{Call: _e.mock.On("AccessPolicyLockNamespace", ctx, sc)}
+}
+
+func (_c *MockStore_AccessPolicyLockNamespace_Call) Run(run func(ctx context.Context, sc scope.Scope)) *MockStore_AccessPolicyLockNamespace_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_AccessPolicyLockNamespace_Call) Return(held int64, err error) *MockStore_AccessPolicyLockNamespace_Call {
+	_c.Call.Return(held, err)
+	return _c
+}
+
+func (_c *MockStore_AccessPolicyLockNamespace_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope) (int64, error)) *MockStore_AccessPolicyLockNamespace_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // AccessPolicyResolve provides a mock function for the type MockStore
 func (_mock *MockStore) AccessPolicyResolve(ctx context.Context, sc scope.Scope, resolver store.AccessPolicyResolver, value string, opts ...store.QueryOption) (*models.AccessPolicy, error) {
 	var tmpRet mock.Arguments

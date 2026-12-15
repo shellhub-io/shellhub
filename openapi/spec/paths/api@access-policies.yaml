@@ -25,7 +25,11 @@ get:
 post:
   operationId: createAccessPolicy
   summary: Create an access policy
-  description: Create an SSH access policy in the namespace.
+  description: |
+    Create an SSH access policy in the namespace.
+
+    A namespace holds at most 100 access policies. Once it holds that many, a request to add
+    another is refused with `403`.
   tags:
     - community
     - access-policies

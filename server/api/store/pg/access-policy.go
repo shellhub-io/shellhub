@@ -51,6 +51,28 @@ func (pg *Pg) AccessPolicyCreate(ctx context.Context, accessPolicy *models.Acces
 	return e.ID, nil
 }
 
+// AccessPolicyLockNamespace implements [store.AccessPolicyStore].
+func (pg *Pg) AccessPolicyLockNamespace(ctx context.Context, sc scope.Scope) (int64, error) {
+	tenantID, err := requireBounded(sc)
+	if err != nil {
+		return 0, err
+	}
+
+	if err := pg.transactionLock(ctx, "access-policy-namespace:"+canonicalTenant(tenantID)); err != nil {
+		return 0, err
+	}
+
+	held, err := pg.GetConnection(ctx).NewSelect().
+		Model((*entity.AccessPolicy)(nil)).
+		Where("namespace_id = ?", tenantID).
+		Count(ctx)
+	if err != nil {
+		return 0, fromSQLError(err)
+	}
+
+	return held, nil
+}
+
 // AccessPolicyList implements [store.AccessPolicyStore].
 func (pg *Pg) AccessPolicyList(ctx context.Context, sc scope.Scope, opts ...store.QueryOption) ([]models.AccessPolicy, int64, error) {
 	db := pg.GetConnection(ctx)
