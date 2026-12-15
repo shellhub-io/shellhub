@@ -206,18 +206,23 @@ func (pg *Pg) SSHIdentityTouchLastUsed(ctx context.Context, tenantID, fingerprin
 }
 
 // SSHIdentityTouchReauth implements [store.SSHIdentityStore].
-func (pg *Pg) SSHIdentityTouchReauth(ctx context.Context, tenantID, fingerprint string) error {
+func (pg *Pg) SSHIdentityTouchReauth(ctx context.Context, tenantID, id string) error {
 	db := pg.GetConnection(ctx)
 
 	now := pg.clock.Now()
 
-	if _, err := db.NewUpdate().
+	r, err := db.NewUpdate().
 		Model((*entity.SSHIdentity)(nil)).
 		Set("last_reauth_at = ?", now).
+		Where("id = ?", id).
 		Where("namespace_id = ?", tenantID).
-		Where("fingerprint = ?", fingerprint).
-		Exec(ctx); err != nil {
+		Exec(ctx)
+	if err != nil {
 		return fromSQLError(err)
+	}
+
+	if rowsAffected, err := r.RowsAffected(); err != nil || rowsAffected == 0 {
+		return store.ErrNoDocuments
 	}
 
 	return nil
