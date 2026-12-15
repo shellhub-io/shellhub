@@ -167,8 +167,9 @@ func (c *Conn) WriteMessage(message *Message) (int, error) {
 	return wrote, nil
 }
 
-// WriteBinary sends data as a binary frame, which is how terminal output is carried. Non-
-// WebSocket sockets fall back to a plain write.
+// WriteBinary sends data as a binary frame, which is how terminal output is carried. On a WebSocket
+// it returns 0 and [ErrConnReadMessageSocketWrite] joined with the socket's error when the frame is
+// not sent; any other socket falls back to a plain write and returns what its Write returns.
 func (c *Conn) WriteBinary(data []byte) (int, error) {
 	c.writes.Lock()
 	defer c.writes.Unlock()
@@ -178,17 +179,11 @@ func (c *Conn) WriteBinary(data []byte) (int, error) {
 		return c.Socket.Write(data)
 	}
 
-	frame, err := socket.NewFrameWriter(websocket.BinaryFrame)
-	if err != nil {
-		return 0, errors.Join(ErrConnWriteMessageFailedFrame, err)
+	if err := sendFrame(socket, websocket.BinaryFrame, data); err != nil {
+		return 0, errors.Join(ErrConnReadMessageSocketWrite, err)
 	}
 
-	wrote, err := frame.Write(data)
-	if err != nil {
-		return wrote, errors.Join(ErrConnReadMessageSocketWrite, err)
-	}
-
-	return wrote, nil
+	return len(data), nil
 }
 
 // WritePing sends a ping frame, telling the browser the session is still open.
@@ -201,16 +196,17 @@ func (c *Conn) WritePing() error {
 		return nil
 	}
 
-	frame, err := socket.NewFrameWriter(websocket.PingFrame)
-	if err != nil {
-		return err
+	return sendFrame(socket, websocket.PingFrame, nil)
+}
+
+func sendFrame(socket *websocket.Conn, payloadType byte, data []byte) error {
+	frame := websocket.Codec{
+		Marshal: func(any) ([]byte, byte, error) {
+			return data, payloadType, nil
+		},
 	}
 
-	if _, err := frame.Write([]byte{}); err != nil {
-		return err
-	}
-
-	return nil
+	return frame.Send(socket, nil)
 }
 
 func (c *Conn) Read(buffer []byte) (int, error) {
