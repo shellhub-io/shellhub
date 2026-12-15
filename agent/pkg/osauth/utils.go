@@ -5,6 +5,8 @@ import (
 	"strings"
 )
 
+const maxPasswordLength = 1024
+
 // User is one entry of a Unix passwd file, with the hash from shadow when it was readable.
 type User struct {
 	UID      uint32 // The user ID of the account.

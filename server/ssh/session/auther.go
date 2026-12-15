@@ -88,6 +88,8 @@ type Auth interface {
 	// instead, and one with an approval of that kind already open gets
 	// ErrChallengeAlreadyIssued. The identity auths return ErrAccessDenied when no
 	// Access Policy grants the principal, and the error from opening the approval.
+	// The password auth returns ErrPasswordTooLong for a password over the length
+	// it forwards to a device.
 	Evaluate(*Session) (grant, error)
 }
 
@@ -154,13 +156,21 @@ type passwordAuth struct {
 	pwd string
 }
 
+const maxPasswordLength = 1024
+
 // AuthPassword authenticates to the device with pwd, which is forwarded as the client typed
-// it because only the device can check it against its own accounts.
+// it because only the device can check it against its own accounts. The one exception is a
+// password of more than maxPasswordLength bytes: it is refused with ErrPasswordTooLong and
+// the device never sees it.
 func AuthPassword(pwd string) Auth {
 	return &passwordAuth{pwd: pwd}
 }
 
 func (p *passwordAuth) Evaluate(session *Session) (grant, error) {
+	if len(p.pwd) > maxPasswordLength {
+		return grant{}, ErrPasswordTooLong
+	}
+
 	return session.legacyGrant(credential{password: p.pwd, gateway: false}), nil
 }
 
@@ -403,4 +413,8 @@ var (
 	// key, and refusing it would strand a client whose earlier prompt was
 	// dismissed.
 	ErrChallengeAlreadyIssued = errors.New("ssh login already prompted for approval")
+	// ErrPasswordTooLong is returned when the password the client sent has more
+	// than maxPasswordLength bytes. It is refused without being forwarded to the
+	// device.
+	ErrPasswordTooLong = errors.New("ssh password too long")
 )

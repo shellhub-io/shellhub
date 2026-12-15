@@ -90,3 +90,13 @@ func TestVerifyPasswordHashEmptyHash(t *testing.T) {
 	t.Setenv("SHELLHUB_PERMIT_EMPTY_PASSWORDS", "true")
 	assert.True(t, VerifyPasswordHash("", ""))
 }
+
+func TestVerifyPasswordHashLength(t *testing.T) {
+	const (
+		longestHash = "$6$CMWxpgkq.ZosUW8N$HyYEbouQ1FM2o/izimcbBLuHv6NgBy7eWdAvF1XMFKvLAl64NmB8ekSTMGLDhoDLUagAJ1FAvqLQapTtjBZuz."
+		tooLongHash = "$6$CMWxpgkq.ZosUW8N$PJ6qY604sWj0JhAKJlkx.rsXEX48yLj38PgBqrGnC1nfKgZ7zf692JSc2j3akmvPxOAjgpk4WBwZDPzGhOH9s/"
+	)
+
+	assert.True(t, VerifyPasswordHash(longestHash, strings.Repeat("a", maxPasswordLength)))
+	assert.False(t, VerifyPasswordHash(tooLongHash, strings.Repeat("a", maxPasswordLength+1)))
+}

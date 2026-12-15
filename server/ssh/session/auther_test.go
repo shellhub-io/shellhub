@@ -7,6 +7,7 @@ import (
 	"crypto/rsa"
 	"errors"
 	"net"
+	"strings"
 	"testing"
 
 	"github.com/shellhub-io/shellhub/pkg/models"
@@ -364,4 +365,22 @@ func tcpPair(t *testing.T) (net.Conn, net.Conn) {
 	})
 
 	return server, device
+}
+
+func TestPasswordAuthRefusesAPasswordTooLongToForward(t *testing.T) {
+	sess := newIdentitySession(servicemocks.NewMockService(t), true)
+
+	longest := strings.Repeat("a", maxPasswordLength)
+
+	g, err := AuthPassword(longest).Evaluate(sess)
+	require.NoError(t, err)
+	require.Equal(t, credential{password: longest, gateway: false}, g.login)
+
+	ctx := newStubContext()
+	advance(ctx, sess, StateEvaluated)
+
+	require.ErrorIs(t, sess.Auth(ctx, AuthPassword(longest+"a")), ErrPasswordTooLong)
+
+	_, state := ObtainSession(ctx)
+	require.Equal(t, StateEvaluated, state, "a refused password must leave the session where it was")
 }

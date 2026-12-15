@@ -295,7 +295,10 @@ func parseEpochSeconds(value string) (int64, error) {
 	return strconv.ParseInt(value, 10, 64)
 }
 
-// VerifyPasswordHash checks if the password match with the hash.
+// VerifyPasswordHash reports whether password matches hash. An empty hash matches any password
+// when empty passwords are permitted, and nothing otherwise. It returns false for an empty
+// password against a non-empty hash, for an unsupported algorithm, and, without hashing, for a
+// password of more than maxPasswordLength bytes, even one that matches.
 func VerifyPasswordHash(hash, password string) bool {
 	if hash == "" {
 		if PermitEmptyPasswords() {
@@ -317,6 +320,12 @@ func VerifyPasswordHash(hash, password string) bool {
 
 	if hash != "" && password == "" {
 		log.Error("Password entry is empty")
+
+		return false
+	}
+
+	if len(password) > maxPasswordLength {
+		log.Error("Password is too long")
 
 		return false
 	}

@@ -241,7 +241,10 @@ func LookupUserFromPasswd(username string, passwd io.Reader) (*User, error) {
 	return &user, nil
 }
 
-// VerifyPasswordHash checks if the password match with the hash.
+// VerifyPasswordHash reports whether password matches hash. An empty hash matches any password
+// when empty passwords are permitted, and nothing otherwise. It returns false for a locked hash
+// ("!", "*" or one starting with "!"), for an unsupported algorithm, and, without hashing, for a
+// password of more than maxPasswordLength bytes, even one that matches.
 func VerifyPasswordHash(hash, password string) bool {
 	if hash == "" {
 		if PermitEmptyPasswords() {
@@ -263,6 +266,12 @@ func VerifyPasswordHash(hash, password string) bool {
 
 	if strings.HasPrefix(hash, "!") {
 		logrus.Error("Password is locked")
+
+		return false
+	}
+
+	if len(password) > maxPasswordLength {
+		logrus.Error("Password is too long")
 
 		return false
 	}
