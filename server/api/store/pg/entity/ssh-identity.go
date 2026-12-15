@@ -29,6 +29,8 @@ type SSHIdentity struct {
 	SingleUse    bool       `bun:"single_use"`
 	ConsumedAt   *time.Time `bun:"consumed_at"`
 
+	LastReauthTokenVersion *int `bun:"last_reauth_token_version"`
+
 	User       *User       `bun:"rel:belongs-to,join:user_id=id"`
 	APIKey     *APIKey     `bun:"rel:belongs-to,join:api_key_id=id"`
 	OAuthGrant *OAuthGrant `bun:"rel:belongs-to,join:oauth_grant_id=id"`
@@ -55,7 +57,10 @@ func SSHIdentityFromModel(model *models.SSHIdentity) *SSHIdentity {
 	}
 }
 
-// SSHIdentityToModel rebuilds an identity from its row.
+// SSHIdentityToModel rebuilds an identity from its row. Its LastReauthAt is set only when the row
+// was read with its User relation and its last_reauth_token_version equals that user's token
+// version; a stamp from an earlier token version, one with no version, or a row read without the
+// owner comes back nil, so a re-authentication ends when its owner's tokens are revoked.
 func SSHIdentityToModel(e *SSHIdentity) *models.SSHIdentity {
 	identity := &models.SSHIdentity{
 		ID:           e.ID,
@@ -68,7 +73,7 @@ func SSHIdentityToModel(e *SSHIdentity) *models.SSHIdentity {
 		OAuthGrantID: e.OAuthGrantID,
 		CreatedAt:    e.CreatedAt,
 		LastUsedAt:   e.LastUsedAt,
-		LastReauthAt: e.LastReauthAt,
+		LastReauthAt: liveReauthAt(e),
 		ExpiresAt:    e.ExpiresAt,
 		SingleUse:    e.SingleUse,
 		ConsumedAt:   e.ConsumedAt,
@@ -93,6 +98,14 @@ func SSHIdentityToModel(e *SSHIdentity) *models.SSHIdentity {
 	}
 
 	return identity
+}
+
+func liveReauthAt(e *SSHIdentity) *time.Time {
+	if e.User == nil || e.LastReauthTokenVersion == nil || *e.LastReauthTokenVersion != e.User.TokenVersion {
+		return nil
+	}
+
+	return e.LastReauthAt
 }
 
 func userOwner(model *models.SSHIdentity) string {

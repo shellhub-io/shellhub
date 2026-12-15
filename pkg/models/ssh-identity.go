@@ -57,6 +57,8 @@ type SSHIdentity struct {
 	LastUsedAt *time.Time `json:"last_used_at"`
 	// LastReauthAt moves only on a successful re-authentication, so it can gate
 	// an Access Policy's reauth_period freshness window. Distinct from LastUsedAt.
+	// Revoking the owner's tokens, which a password change does, turns it back
+	// to nil: nothing proven before the revocation counts after it.
 	LastReauthAt *time.Time `json:"last_reauth_at"`
 	// ExpiresAt, SingleUse, and ConsumedAt are the key's lifecycle: it is dead
 	// once expired or consumed. Any identity may carry a TTL; only an identity

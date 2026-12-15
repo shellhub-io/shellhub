@@ -8808,16 +8808,16 @@ func (_c *MockStore_SSHIdentityTouchLastUsed_Call) RunAndReturn(run func(ctx con
 }
 
 // SSHIdentityTouchReauth provides a mock function for the type MockStore
-func (_mock *MockStore) SSHIdentityTouchReauth(ctx context.Context, tenantID string, id string) error {
-	ret := _mock.Called(ctx, tenantID, id)
+func (_mock *MockStore) SSHIdentityTouchReauth(ctx context.Context, tenantID string, id string, tokenVersion int) error {
+	ret := _mock.Called(ctx, tenantID, id, tokenVersion)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SSHIdentityTouchReauth")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
-		r0 = returnFunc(ctx, tenantID, id)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, int) error); ok {
+		r0 = returnFunc(ctx, tenantID, id, tokenVersion)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -8833,11 +8833,12 @@ type MockStore_SSHIdentityTouchReauth_Call struct {
 //   - ctx context.Context
 //   - tenantID string
 //   - id string
-func (_e *MockStore_Expecter) SSHIdentityTouchReauth(ctx any, tenantID any, id any) *MockStore_SSHIdentityTouchReauth_Call {
-	return &MockStore_SSHIdentityTouchReauth_Call{Call: _e.mock.On("SSHIdentityTouchReauth", ctx, tenantID, id)}
+//   - tokenVersion int
+func (_e *MockStore_Expecter) SSHIdentityTouchReauth(ctx any, tenantID any, id any, tokenVersion any) *MockStore_SSHIdentityTouchReauth_Call {
+	return &MockStore_SSHIdentityTouchReauth_Call{Call: _e.mock.On("SSHIdentityTouchReauth", ctx, tenantID, id, tokenVersion)}
 }
 
-func (_c *MockStore_SSHIdentityTouchReauth_Call) Run(run func(ctx context.Context, tenantID string, id string)) *MockStore_SSHIdentityTouchReauth_Call {
+func (_c *MockStore_SSHIdentityTouchReauth_Call) Run(run func(ctx context.Context, tenantID string, id string, tokenVersion int)) *MockStore_SSHIdentityTouchReauth_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -8851,10 +8852,15 @@ func (_c *MockStore_SSHIdentityTouchReauth_Call) Run(run func(ctx context.Contex
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
+		var arg3 int
+		if args[3] != nil {
+			arg3 = args[3].(int)
+		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -8865,7 +8871,7 @@ func (_c *MockStore_SSHIdentityTouchReauth_Call) Return(err error) *MockStore_SS
 	return _c
 }
 
-func (_c *MockStore_SSHIdentityTouchReauth_Call) RunAndReturn(run func(ctx context.Context, tenantID string, id string) error) *MockStore_SSHIdentityTouchReauth_Call {
+func (_c *MockStore_SSHIdentityTouchReauth_Call) RunAndReturn(run func(ctx context.Context, tenantID string, id string, tokenVersion int) error) *MockStore_SSHIdentityTouchReauth_Call {
 	_c.Call.Return(run)
 	return _c
 }

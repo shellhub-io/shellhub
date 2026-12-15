@@ -64,10 +64,11 @@ type UserStore interface {
 	UserGetInfo(ctx context.Context, id string) (userInfo *models.UserInfo, err error)
 
 	// UserRevokeTokens advances the user's token version, invalidating every user token issued
-	// before it, and deletes every OAuth grant the user gave, which takes the SSH identities those
-	// grants registered with them. It joins the transaction ctx carries, or runs in one of its own.
-	// Returns [ErrNoDocuments] if no user is found, and the database error otherwise; on an error
-	// nothing is kept.
+	// before it and every re-authentication that was stamped on one of the user's SSH identities
+	// before it (see [SSHIdentityStore.SSHIdentityTouchReauth]), and deletes every OAuth grant the
+	// user gave, which takes the SSH identities those grants registered with them. It joins the
+	// transaction ctx carries, or runs in one of its own. Returns [ErrNoDocuments] if no user is
+	// found, and the database error otherwise; on an error nothing is kept.
 	UserRevokeTokens(ctx context.Context, userID string) error
 
 	// UserUpdateRevokingTokens writes changes as UserUpdate does and revokes every token the user

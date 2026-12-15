@@ -37,7 +37,8 @@ func (h *Handler) UpdateUser(c *gateway.Context) error {
 	return c.NoContent(http.StatusOK)
 }
 
-// RevokeUserTokens revokes every token the caller holds, the one it calls with included.
+// RevokeUserTokens revokes every token the caller holds, the one it calls with included, and ends
+// the re-authentication of every SSH key the caller owns.
 func (h *Handler) RevokeUserTokens(c *gateway.Context) error {
 	var req requests.RevokeUserTokens
 	if err := c.Bind(&req); err != nil {

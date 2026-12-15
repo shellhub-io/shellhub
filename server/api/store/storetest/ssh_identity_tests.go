@@ -497,22 +497,98 @@ func (s *Suite) TestSSHIdentityTouchReauthStampsOnlyTheNamedIdentity(t *testing.
 		return identity
 	}
 
+	tokenVersion := func(userID string) int {
+		t.Helper()
+
+		user, err := st.UserResolve(ctx, store.UserIDResolver, userID)
+		require.NoError(t, err)
+
+		return user.TokenVersion
+	}
+
 	checked := enrol(mallory)
 	require.NoError(t, st.SSHIdentityDelete(ctx, checked))
 	moved := enrol(alice)
 
-	require.ErrorIs(t, st.SSHIdentityTouchReauth(ctx, tenantID, checked.ID), store.ErrNoDocuments)
+	require.ErrorIs(t, st.SSHIdentityTouchReauth(ctx, tenantID, checked.ID, tokenVersion(mallory)), store.ErrNoDocuments)
 
 	identity, err := st.SSHIdentityResolve(ctx, sc, store.SSHIdentityFingerprintResolver, fingerprint)
 	require.NoError(t, err)
 	assert.Equal(t, alice, identity.PrincipalID)
 	assert.Nil(t, identity.LastReauthAt)
 
-	require.ErrorIs(t, st.SSHIdentityTouchReauth(ctx, s.CreateNamespace(t), moved.ID), store.ErrNoDocuments)
+	require.ErrorIs(t, st.SSHIdentityTouchReauth(ctx, s.CreateNamespace(t), moved.ID, tokenVersion(alice)), store.ErrNoDocuments)
 
-	require.NoError(t, st.SSHIdentityTouchReauth(ctx, tenantID, moved.ID))
+	require.NoError(t, st.SSHIdentityTouchReauth(ctx, tenantID, moved.ID, tokenVersion(alice)))
 
 	identity, err = st.SSHIdentityResolve(ctx, sc, store.SSHIdentityIDResolver, moved.ID)
 	require.NoError(t, err)
 	assert.NotNil(t, identity.LastReauthAt)
+}
+
+// TestSSHIdentityReauthEndsWithTheOwnersTokens verifies that the store reads a re-authentication
+// back only for as long as the owner holds the token version it was stamped at. Revoking the
+// owner's tokens, which a password change does, makes the identity read as one that never
+// re-authenticated, and a stamp written at a version the owner has already left never counts.
+func (s *Suite) TestSSHIdentityReauthEndsWithTheOwnersTokens(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	require.NoError(t, s.provider.CleanDatabase(t))
+
+	tenantID := s.CreateNamespace(t)
+	userID := s.CreateUser(t)
+	s.CreateMembership(t, tenantID, userID, "operator")
+
+	authorized, fingerprint := newSSHIdentityKey(t)
+
+	id, err := st.SSHIdentityCreate(ctx, &models.SSHIdentity{
+		TenantID:    tenantID,
+		PrincipalID: userID,
+		Fingerprint: fingerprint,
+		Data:        authorized,
+		Name:        "laptop",
+		Source:      models.SSHIdentitySourceManual,
+	})
+	require.NoError(t, err)
+
+	sc := scope.MustBounded(tenantID)
+
+	lastReauthAt := func(t *testing.T) *time.Time {
+		t.Helper()
+
+		identity, err := st.SSHIdentityResolve(ctx, sc, store.SSHIdentityFingerprintResolver, fingerprint)
+		require.NoError(t, err)
+
+		identities, _, err := st.SSHIdentityList(ctx, sc)
+		require.NoError(t, err)
+		require.Len(t, identities, 1)
+		require.Equal(t, identity.LastReauthAt, identities[0].LastReauthAt)
+
+		return identity.LastReauthAt
+	}
+
+	tokenVersion := func(t *testing.T) int {
+		t.Helper()
+
+		user, err := st.UserResolve(ctx, store.UserIDResolver, userID)
+		require.NoError(t, err)
+
+		return user.TokenVersion
+	}
+
+	require.Nil(t, lastReauthAt(t))
+
+	stale := tokenVersion(t)
+	require.NoError(t, st.SSHIdentityTouchReauth(ctx, tenantID, id, stale))
+	require.NotNil(t, lastReauthAt(t))
+
+	require.NoError(t, st.UserRevokeTokens(ctx, userID))
+	assert.Nil(t, lastReauthAt(t), "a re-authentication outlived the tokens of the account that made it")
+
+	require.NoError(t, st.SSHIdentityTouchReauth(ctx, tenantID, id, stale))
+	assert.Nil(t, lastReauthAt(t), "a re-authentication stamped at a revoked token version counted")
+
+	require.NoError(t, st.SSHIdentityTouchReauth(ctx, tenantID, id, tokenVersion(t)))
+	assert.NotNil(t, lastReauthAt(t))
 }

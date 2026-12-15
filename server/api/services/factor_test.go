@@ -185,7 +185,7 @@ func TestWebReauthVerifyLimitsPasswordGuesses(t *testing.T) {
 			Return(&models.SSHIdentity{ID: identityID, PrincipalID: userID, Fingerprint: fingerprint}, nil).Maybe()
 		storeMock.On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
 			Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Maybe()
-		storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID).Return(nil).Maybe()
+		storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID, 0).Return(nil).Maybe()
 
 		fake := newFakeLockoutCache(now)
 		service := NewService(store.Store(storeMock), privateKey, publicKey, fake, WithClock(clock.NewFixed(now)))

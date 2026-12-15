@@ -34,8 +34,10 @@ func (s *service) WebReauthVerify(ctx context.Context, req *requests.WebReauthVe
 // is one of the user's identities, and only then calls verify, so a request naming a key the user
 // does not own learns nothing about the factor. When verify accepts, it stamps the step-up as
 // [StampWebReauth] does, and the stamp goes on the identity that was confirmed before verify
-// was called, not on whichever identity holds the key afterwards. Exported so the enterprise
-// overlay, which checks TOTP for MFA users, keeps the same order.
+// was called, not on whichever identity holds the key afterwards, at the token version of the
+// user record handed to verify: a factor that ceased to be the account's while it was being checked
+// then proves nothing. Exported so the enterprise overlay, which checks TOTP for MFA users, keeps
+// the same order.
 //
 // It returns [ErrUserNotFound] when the user cannot be resolved, [ErrSSHIdentityNotFound] when the
 // key is not one of the user's identities or that identity was deleted while verify was running,
@@ -55,7 +57,7 @@ func VerifyWebReauth(ctx context.Context, st store.Store, req *requests.WebReaut
 		return "", err
 	}
 
-	return stampWebReauth(ctx, st, req, identity, now)
+	return stampWebReauth(ctx, st, req, identity, user.TokenVersion, now)
 }
 
 // StampWebReauth records a successful step-up on the identity that presented the
@@ -69,19 +71,30 @@ func VerifyWebReauth(ctx context.Context, st store.Store, req *requests.WebReaut
 // waiting login is found by the key's fingerprint, so when the key moves to another
 // account while the login waits, a step-up by that account releases it.
 //
-// It returns [ErrSSHIdentityNotFound] when the key is not one of the caller's
-// identities or that identity is deleted before the stamp, [ErrSSHApprovalCodeNotFound]
-// when the approval code is not a pending re-auth approval for that key in the
-// caller's tenant, and the store's error otherwise. Neither of the first two is a
+// The caller's token version, read at the time of the call, is recorded with
+// the stamp, and the stamp is honoured only as long as the caller still has
+// that version. Revoking the caller's tokens, which a password change does,
+// therefore ends the step-up together with the sessions.
+//
+// It returns [ErrUserNotFound] when the caller cannot be resolved,
+// [ErrSSHIdentityNotFound] when the key is not one of the caller's identities or
+// that identity is deleted before the stamp, [ErrSSHApprovalCodeNotFound] when the
+// approval code is not a pending re-auth approval for that key in the caller's
+// tenant, and the store's error otherwise. None of the first three is a
 // forbidden error, so a 403 from the step-up only ever means a failed factor. now is the instant
 // the approval's expiry is checked against.
 func StampWebReauth(ctx context.Context, st store.Store, req *requests.WebReauthVerify, now time.Time) (string, error) {
+	user, err := st.UserResolve(ctx, store.UserIDResolver, req.UserID)
+	if err != nil {
+		return "", NewErrUserNotFound(req.UserID, err)
+	}
+
 	identity, err := requireOwnSSHIdentity(ctx, st, req)
 	if err != nil {
 		return "", err
 	}
 
-	return stampWebReauth(ctx, st, req, identity, now)
+	return stampWebReauth(ctx, st, req, identity, user.TokenVersion, now)
 }
 
 func requireOwnSSHIdentity(ctx context.Context, st store.Store, req *requests.WebReauthVerify) (*models.SSHIdentity, error) {
@@ -98,11 +111,11 @@ func requireOwnSSHIdentity(ctx context.Context, st store.Store, req *requests.We
 	return identity, nil
 }
 
-func stampWebReauth(ctx context.Context, st store.Store, req *requests.WebReauthVerify, identity *models.SSHIdentity, now time.Time) (string, error) {
+func stampWebReauth(ctx context.Context, st store.Store, req *requests.WebReauthVerify, identity *models.SSHIdentity, tokenVersion int, now time.Time) (string, error) {
 	var confirmationCode string
 
 	err := st.WithTransaction(ctx, func(ctx context.Context) error {
-		if err := st.SSHIdentityTouchReauth(ctx, req.TenantID, identity.ID); err != nil {
+		if err := st.SSHIdentityTouchReauth(ctx, req.TenantID, identity.ID, tokenVersion); err != nil {
 			return sshIdentityStoreError(req.Fingerprint, err)
 		}
 
