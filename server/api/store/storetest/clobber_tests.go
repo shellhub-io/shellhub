@@ -45,33 +45,6 @@ func (s *Suite) TestNamespaceUpdateDoesNotClobberDeviceCounts(t *testing.T) {
 	assert.Equal(t, int64(6), updated.DevicesAcceptedCount, "a device created since the snapshot must stay counted")
 }
 
-// TestDeviceUpdateDoesNotClobberCustomFields ensures a full-model DeviceUpdate carrying a stale
-// custom_fields snapshot cannot drop a concurrently-added custom field.
-func (s *Suite) TestDeviceUpdateDoesNotClobberCustomFields(t *testing.T) {
-	ctx := context.Background()
-	st := s.provider.Store()
-
-	require.NoError(t, s.provider.CleanDatabase(t))
-
-	uid := s.CreateDevice(t)
-	require.NoError(t, st.DeviceSetCustomField(ctx, s.scopeOf(t, uid), string(uid), "first", "1"))
-
-	snapshot, err := st.DeviceResolve(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.DeviceUIDResolver, string(uid))
-	require.NoError(t, err)
-	require.Equal(t, map[string]string{"first": "1"}, snapshot.CustomFields)
-
-	require.NoError(t, st.DeviceSetCustomField(ctx, s.scopeOf(t, uid), string(uid), "second", "2"))
-
-	snapshot.Name = "device-renamed"
-	require.NoError(t, st.DeviceUpdate(ctx, scope.MustBounded(snapshot.TenantID), snapshot))
-
-	updated, err := st.DeviceResolve(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.DeviceUIDResolver, string(uid))
-	require.NoError(t, err)
-	assert.Equal(t, "device-renamed", updated.Name, "the intended field must still be written")
-	assert.Equal(t, map[string]string{"first": "1", "second": "2"}, updated.CustomFields,
-		"concurrently-added custom field must not be clobbered")
-}
-
 // TestDeviceUpdateDoesNotClobberHeartbeat ensures a full-model DeviceUpdate carrying a stale
 // last_seen/disconnected_at snapshot cannot roll a device offline by overwriting a fresher
 // DeviceHeartbeat.

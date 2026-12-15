@@ -301,7 +301,7 @@ func TestTagsAppliedByProvisioningKey(t *testing.T) {
 			description string
 			tags        []string
 		}{
-			{"a name under three characters", []string{"createdfirst", "ab"}},
+			{"a name with a space", []string{"createdfirst", "web prod"}},
 			{"a name with a slash", []string{"createdfirst", "web/prod"}},
 			{"four tags", []string{"createdfirst", "second", "third", "fourth"}},
 		}
@@ -330,7 +330,7 @@ func TestTagsAppliedByProvisioningKey(t *testing.T) {
 		refusal := new(responses.Error)
 
 		resp, err := compose.R(t.Context()).
-			SetBody(map[string]any{"tags": []string{"keptnever", "x"}}).
+			SetBody(map[string]any{"tags": []string{"keptnever", "x@y"}}).
 			SetError(refusal).
 			Patch("/api/namespaces/provisioning-key/keptvalidtag")
 		require.NoError(t, err)

@@ -22,6 +22,7 @@ var sqlMigrations embed.FS
 
 var goMigrations = []migrator.Migration{
 	migrator.Go("022", "vacuum_full_devices", vacuumFullDevices),
+	migrator.Go("080", "custom_fields_to_tags", customFieldsToTags),
 }
 
 func init() {

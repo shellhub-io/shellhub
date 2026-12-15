@@ -8251,6 +8251,63 @@ func (_c *MockService_SetDeviceCustomField_Call) RunAndReturn(run func(ctx conte
 	return _c
 }
 
+// SetDeviceTag provides a mock function for the type MockService
+func (_mock *MockService) SetDeviceTag(ctx context.Context, req *requests.SetDeviceTag) error {
+	ret := _mock.Called(ctx, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetDeviceTag")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *requests.SetDeviceTag) error); ok {
+		r0 = returnFunc(ctx, req)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockService_SetDeviceTag_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetDeviceTag'
+type MockService_SetDeviceTag_Call struct {
+	*mock.Call
+}
+
+// SetDeviceTag is a helper method to define mock.On call
+//   - ctx context.Context
+//   - req *requests.SetDeviceTag
+func (_e *MockService_Expecter) SetDeviceTag(ctx any, req any) *MockService_SetDeviceTag_Call {
+	return &MockService_SetDeviceTag_Call{Call: _e.mock.On("SetDeviceTag", ctx, req)}
+}
+
+func (_c *MockService_SetDeviceTag_Call) Run(run func(ctx context.Context, req *requests.SetDeviceTag)) *MockService_SetDeviceTag_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *requests.SetDeviceTag
+		if args[1] != nil {
+			arg1 = args[1].(*requests.SetDeviceTag)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_SetDeviceTag_Call) Return(err error) *MockService_SetDeviceTag_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockService_SetDeviceTag_Call) RunAndReturn(run func(ctx context.Context, req *requests.SetDeviceTag) error) *MockService_SetDeviceTag_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SettleMemberDeparture provides a mock function for the type MockService
 func (_mock *MockService) SettleMemberDeparture(ctx context.Context, departed *models.MemberDeparted) {
 	_mock.Called(ctx, departed)

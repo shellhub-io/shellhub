@@ -164,7 +164,7 @@ func (pg *Pg) deviceListSelect(ctx context.Context, entities *[]entity.Device, a
 		Model(entities).
 		Column("device.*").
 		Relation("Namespace").
-		Relation("Tags").
+		Relation("Tags.Tag").
 		ColumnExpr(onlineExpr, onlineThreshold).
 		ColumnExpr(deviceExprAcceptable(acceptable))
 }
@@ -225,7 +225,7 @@ func (pg *Pg) DeviceResolve(ctx context.Context, sc scope.Scope, resolver store.
 		Where("? = ?", bun.Ident("device."+column), val).
 		Column("device.*").
 		Relation("Namespace").
-		Relation("Tags").
+		Relation("Tags.Tag").
 		ColumnExpr(onlineExpr, onlineThreshold).
 		ColumnExpr("replacement.replaced_device_uid, replacement.replaced_device_name, replacement.created_at AS replaced_at").
 		Join(`LEFT JOIN LATERAL (
@@ -336,54 +336,6 @@ func (pg *Pg) deviceForgetKeyVerification(ctx context.Context, id, namespaceID s
 		Where("namespace_id = ?", namespaceID).
 		Exec(ctx); err != nil {
 		return fromSQLError(err)
-	}
-
-	return nil
-}
-
-// DeviceSetCustomField implements [store.DeviceStore].
-func (pg *Pg) DeviceSetCustomField(ctx context.Context, sc scope.Scope, uid, key, value string) error {
-	db := pg.GetConnection(ctx)
-
-	query, err := whereBounded(db.NewUpdate().
-		Model((*entity.Device)(nil)).
-		Set("custom_fields = jsonb_set(coalesce(custom_fields, '{}'::jsonb), ?, to_jsonb(?::text))", pgdialect.Array([]string{key}), value).
-		Where("id = ?", uid), sc, "namespace_id")
-	if err != nil {
-		return err
-	}
-
-	r, err := query.Exec(ctx)
-	if err != nil {
-		return fromSQLError(err)
-	}
-
-	if rowsAffected, err := r.RowsAffected(); err != nil || rowsAffected == 0 {
-		return store.ErrNoDocuments
-	}
-
-	return nil
-}
-
-// DeviceDeleteCustomField implements [store.DeviceStore].
-func (pg *Pg) DeviceDeleteCustomField(ctx context.Context, sc scope.Scope, uid, key string) error {
-	db := pg.GetConnection(ctx)
-
-	query, err := whereBounded(db.NewUpdate().
-		Model((*entity.Device)(nil)).
-		Set("custom_fields = coalesce(custom_fields, '{}'::jsonb) - ?", key).
-		Where("id = ?", uid), sc, "namespace_id")
-	if err != nil {
-		return err
-	}
-
-	r, err := query.Exec(ctx)
-	if err != nil {
-		return fromSQLError(err)
-	}
-
-	if rowsAffected, err := r.RowsAffected(); err != nil || rowsAffected == 0 {
-		return store.ErrNoDocuments
 	}
 
 	return nil

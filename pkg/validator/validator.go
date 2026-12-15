@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"strings"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
@@ -57,6 +58,14 @@ const (
 	// InstanceAPIKeyExpiresAtTag contains the rule to validate an instance API key's expiration
 	// value. It is the API key rule without -1: an instance key must always expire.
 	InstanceAPIKeyExpiresAtTag = "instance-api-key_expires-at"
+	// TagNameTag contains the rule a new tag name follows: 1 to 64 ASCII letters, digits, `-`, `_`
+	// and `.`, not all of them dots. No `/`, so a user name never takes a reserved prefix such as
+	// shellhub.io/.
+	TagNameTag = "tag_name"
+	// TagRefTag contains the rule a tag name follows where it refers to an existing tag. It accepts
+	// names of up to 255 characters, which the rule before [TagNameTag] allowed, and refuses a name
+	// of only dots as [TagNameTag] does.
+	TagRefTag = "tag_ref"
 	// MemberRoleTag contains the rule to validate a namespace member's role.
 	MemberRoleTag = "member_role"
 	// DevicePairingCodeTag contains the rule to validate a device pairing code, as a user may type it.
@@ -65,6 +74,25 @@ const (
 	// -1 for one that never expires, or 1 through [MaxWebEndpointTTL].
 	WebEndpointTTLTag = "web-endpoint_ttl"
 )
+
+var (
+	tagName = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,64}$`)
+	tagRef  = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,255}$`)
+)
+
+// IsTagName reports whether name follows the [TagNameTag] rule, so a new tag may take it.
+func IsTagName(name string) bool {
+	return tagName.MatchString(name) && !onlyDots(name)
+}
+
+// IsTagRef reports whether name follows the [TagRefTag] rule, so it may name an existing tag.
+func IsTagRef(name string) bool {
+	return tagRef.MatchString(name) && !onlyDots(name)
+}
+
+func onlyDots(name string) bool {
+	return strings.Trim(name, ".") == ""
+}
 
 // MaxWebEndpointTTL is the largest web endpoint time to live, in seconds, that the database
 // stores.
@@ -122,6 +150,20 @@ var Rules = []Rule{
 			return regexp.MustCompile(`^([a-zA-Z0-9:_.-]){1,64}$`).MatchString(field.Field().String())
 		},
 		Error: errors.New("the device identity can only contain `:`, `.`, `_`, `-` and alpha numeric characters"),
+	},
+	{
+		Tag: TagNameTag,
+		Handler: func(field validator.FieldLevel) bool {
+			return IsTagName(field.Field().String())
+		},
+		Error: errors.New("the tag name must be between 1 and 64 characters, can only contain letters, numbers, `-`, `_` and `.`, and cannot be only dots"),
+	},
+	{
+		Tag: TagRefTag,
+		Handler: func(field validator.FieldLevel) bool {
+			return IsTagRef(field.Field().String())
+		},
+		Error: errors.New("the tag name must be between 1 and 255 characters, can only contain letters, numbers, `-`, `_` and `.`, and cannot be only dots"),
 	},
 	{
 		Tag: APIKeyNameTag,

@@ -35,8 +35,8 @@ type DeviceUpdate struct {
 	Name     string `json:"name" validate:"omitempty,device_name"`
 }
 
-// DeviceSetCustomField is the request to set one custom key/value on a device. Setting an existing
-// key overwrites it, so this is an upsert rather than an insert.
+// DeviceSetCustomField is the deprecated request to set one custom key/value on a device. The key
+// names a tag, created when missing, and the value is the one the tag holds on the device.
 type DeviceSetCustomField struct {
 	TenantID string `identity:"tenant" json:"-"`
 	DeviceParam
@@ -44,11 +44,22 @@ type DeviceSetCustomField struct {
 	Value string `json:"value" validate:"max=256"`
 }
 
-// DeviceDeleteCustomField is the request to remove one custom key from a device.
+// DeviceDeleteCustomField is the deprecated request to remove one custom key from a device, which
+// detaches the tag of that name when it holds a value there.
 type DeviceDeleteCustomField struct {
 	TenantID string `identity:"tenant" json:"-"`
 	DeviceParam
 	Key string `param:"key" json:"-" validate:"required,min=1,max=64"`
+}
+
+// SetDeviceTag is the request to attach a tag of the namespace's vocabulary to a device, when the
+// device does not carry it yet, and to set the value it holds there. A nil Value leaves a plain
+// label.
+type SetDeviceTag struct {
+	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
+	DeviceParam
+	Name  string  `param:"name" json:"-" validate:"required,tag_ref"`
+	Value *string `json:"value" validate:"omitempty,max=256"`
 }
 
 // DeviceParam is a structure to represent and validate a device UID as path param.

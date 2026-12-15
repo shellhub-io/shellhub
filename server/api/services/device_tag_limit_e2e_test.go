@@ -98,7 +98,7 @@ func TestProvisioningKeyTagsRespectTheDeviceTagLimit(t *testing.T) {
 		return id
 	}
 
-	first, second, third, fromKey := tagID("first"), tagID("second"), tagID("third"), tagID("from-key")
+	first, fromKey := tagID("first"), tagID("from-key")
 
 	e.provisioningKey(t, digest(0x71), "first-key", models.ProvisioningKeyModeManual, models.ProvisioningKeyTypeUser, func(k *models.ProvisioningKey) {
 		clearSecret(k)
@@ -110,8 +110,9 @@ func TestProvisioningKeyTagsRespectTheDeviceTagLimit(t *testing.T) {
 	})
 
 	uid := e.enroll(t, mac, plaintextFor(0x71))
-	require.NoError(t, e.st.TagPushToTarget(ctx, second, store.TagTargetDevice, uid))
-	require.NoError(t, e.st.TagPushToTarget(ctx, third, store.TagTargetDevice, uid))
+	for i := range maxTagsPerDevice - 1 {
+		require.NoError(t, e.st.TagPushToTarget(ctx, tagID(fmt.Sprintf("filler%d", i)), store.TagTargetDevice, uid))
+	}
 
 	require.Equal(t, uid, e.enroll(t, mac, plaintextFor(0x72)))
 

@@ -168,15 +168,6 @@ type DeviceStore interface {
 	// any other database failure.
 	DeviceSweepStalePresence(ctx context.Context, sc scope.Scope, staleBefore time.Time, limit int64) (stamped int64, err error)
 
-	// DeviceSetCustomField sets or updates a single custom_fields entry on the device atomically. It
-	// returns ErrInvalidScope, writing nothing, when sc is not bounded, [ErrNoDocuments] when sc
-	// holds no such device, and the store's error when the update fails.
-	DeviceSetCustomField(ctx context.Context, sc scope.Scope, uid, key, value string) error
-	// DeviceDeleteCustomField removes a single custom_fields entry from the device atomically.
-	// It is idempotent: removing a non-existent key is not an error. It returns the errors
-	// DeviceSetCustomField does.
-	DeviceDeleteCustomField(ctx context.Context, sc scope.Scope, uid, key string) error
-
 	// DeviceSetOwner ties the device to the member ownerID, or makes it a team device when ownerID
 	// is empty. It returns [ErrNoDocuments] when the scope holds no such device. An owner who is not
 	// a member of the namespace fails when the enclosing transaction commits.

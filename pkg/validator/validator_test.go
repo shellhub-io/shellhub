@@ -1,6 +1,7 @@
 package validator
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -734,6 +735,61 @@ func TestDevicePairingCode(t *testing.T) {
 			ok := New().Struct(data) == nil
 
 			assert.Equal(t, tt.want, ok)
+		})
+	}
+}
+
+func TestTagName(t *testing.T) {
+	tests := []struct {
+		description string
+		value       string
+		want        bool
+	}{
+		{description: "a single character is a name", value: "a", want: true},
+		{description: "letters, digits, -, _ and . make a name", value: "Rack_2.serial-number", want: true},
+		{description: "64 characters is a name", value: strings.Repeat("a", 64), want: true},
+		{description: "an empty name is refused", value: "", want: false},
+		{description: "65 characters is refused", value: strings.Repeat("a", 65), want: false},
+		{description: "a slash is refused, so a name never takes a reserved prefix", value: "shellhub.io/os", want: false},
+		{description: "a space is refused", value: "serial number", want: false},
+		{description: "a non-ASCII letter is refused", value: "café", want: false},
+		{description: "a single dot is refused, since a client resolves it as a path segment", value: ".", want: false},
+		{description: "two dots are refused, since a client resolves them as a path segment", value: "..", want: false},
+		{description: "a name of only dots is refused", value: "....", want: false},
+		{description: "dots around other characters make a name", value: "..a..", want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.description, func(t *testing.T) {
+			data := struct {
+				Name string `validate:"required,tag_name"`
+			}{Name: tt.value}
+
+			assert.Equal(t, tt.want, New().Struct(data) == nil)
+		})
+	}
+}
+
+func TestTagRef(t *testing.T) {
+	tests := []struct {
+		description string
+		value       string
+		want        bool
+	}{
+		{description: "a name under today's rule is a reference", value: "serial-number", want: true},
+		{description: "a 255 character name from the old rule is a reference", value: strings.Repeat("a", 255), want: true},
+		{description: "256 characters is refused", value: strings.Repeat("a", 256), want: false},
+		{description: "a slash is refused", value: "shellhub.io/os", want: false},
+		{description: "two dots are refused", value: "..", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.description, func(t *testing.T) {
+			data := struct {
+				Name string `validate:"required,tag_ref"`
+			}{Name: tt.value}
+
+			assert.Equal(t, tt.want, New().Struct(data) == nil)
 		})
 	}
 }

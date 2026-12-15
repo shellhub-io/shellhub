@@ -1625,75 +1625,6 @@ func (_c *MockStore_DeviceDelete_Call) RunAndReturn(run func(ctx context.Context
 	return _c
 }
 
-// DeviceDeleteCustomField provides a mock function for the type MockStore
-func (_mock *MockStore) DeviceDeleteCustomField(ctx context.Context, sc scope.Scope, uid string, key string) error {
-	ret := _mock.Called(ctx, sc, uid, key)
-
-	if len(ret) == 0 {
-		panic("no return value specified for DeviceDeleteCustomField")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string, string) error); ok {
-		r0 = returnFunc(ctx, sc, uid, key)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockStore_DeviceDeleteCustomField_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeviceDeleteCustomField'
-type MockStore_DeviceDeleteCustomField_Call struct {
-	*mock.Call
-}
-
-// DeviceDeleteCustomField is a helper method to define mock.On call
-//   - ctx context.Context
-//   - sc scope.Scope
-//   - uid string
-//   - key string
-func (_e *MockStore_Expecter) DeviceDeleteCustomField(ctx any, sc any, uid any, key any) *MockStore_DeviceDeleteCustomField_Call {
-	return &MockStore_DeviceDeleteCustomField_Call{Call: _e.mock.On("DeviceDeleteCustomField", ctx, sc, uid, key)}
-}
-
-func (_c *MockStore_DeviceDeleteCustomField_Call) Run(run func(ctx context.Context, sc scope.Scope, uid string, key string)) *MockStore_DeviceDeleteCustomField_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 scope.Scope
-		if args[1] != nil {
-			arg1 = args[1].(scope.Scope)
-		}
-		var arg2 string
-		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		var arg3 string
-		if args[3] != nil {
-			arg3 = args[3].(string)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-		)
-	})
-	return _c
-}
-
-func (_c *MockStore_DeviceDeleteCustomField_Call) Return(err error) *MockStore_DeviceDeleteCustomField_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockStore_DeviceDeleteCustomField_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, uid string, key string) error) *MockStore_DeviceDeleteCustomField_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // DeviceDeleteMany provides a mock function for the type MockStore
 func (_mock *MockStore) DeviceDeleteMany(ctx context.Context, sc scope.Scope, uids []string) ([]string, error) {
 	ret := _mock.Called(ctx, sc, uids)
@@ -2837,81 +2768,6 @@ func (_c *MockStore_DeviceSessionsSeen_Call) Return(n int64, err error) *MockSto
 }
 
 func (_c *MockStore_DeviceSessionsSeen_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, device models.UID, uids []models.UID, at time.Time) (int64, error)) *MockStore_DeviceSessionsSeen_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// DeviceSetCustomField provides a mock function for the type MockStore
-func (_mock *MockStore) DeviceSetCustomField(ctx context.Context, sc scope.Scope, uid string, key string, value string) error {
-	ret := _mock.Called(ctx, sc, uid, key, value)
-
-	if len(ret) == 0 {
-		panic("no return value specified for DeviceSetCustomField")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string, string, string) error); ok {
-		r0 = returnFunc(ctx, sc, uid, key, value)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockStore_DeviceSetCustomField_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeviceSetCustomField'
-type MockStore_DeviceSetCustomField_Call struct {
-	*mock.Call
-}
-
-// DeviceSetCustomField is a helper method to define mock.On call
-//   - ctx context.Context
-//   - sc scope.Scope
-//   - uid string
-//   - key string
-//   - value string
-func (_e *MockStore_Expecter) DeviceSetCustomField(ctx any, sc any, uid any, key any, value any) *MockStore_DeviceSetCustomField_Call {
-	return &MockStore_DeviceSetCustomField_Call{Call: _e.mock.On("DeviceSetCustomField", ctx, sc, uid, key, value)}
-}
-
-func (_c *MockStore_DeviceSetCustomField_Call) Run(run func(ctx context.Context, sc scope.Scope, uid string, key string, value string)) *MockStore_DeviceSetCustomField_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 scope.Scope
-		if args[1] != nil {
-			arg1 = args[1].(scope.Scope)
-		}
-		var arg2 string
-		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		var arg3 string
-		if args[3] != nil {
-			arg3 = args[3].(string)
-		}
-		var arg4 string
-		if args[4] != nil {
-			arg4 = args[4].(string)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-			arg4,
-		)
-	})
-	return _c
-}
-
-func (_c *MockStore_DeviceSetCustomField_Call) Return(err error) *MockStore_DeviceSetCustomField_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockStore_DeviceSetCustomField_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, uid string, key string, value string) error) *MockStore_DeviceSetCustomField_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -10498,6 +10354,63 @@ func (_c *MockStore_TagList_Call) RunAndReturn(run func(ctx context.Context, sc 
 	return _c
 }
 
+// TagLockNamespace provides a mock function for the type MockStore
+func (_mock *MockStore) TagLockNamespace(ctx context.Context, sc scope.Scope) error {
+	ret := _mock.Called(ctx, sc)
+
+	if len(ret) == 0 {
+		panic("no return value specified for TagLockNamespace")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) error); ok {
+		r0 = returnFunc(ctx, sc)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_TagLockNamespace_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TagLockNamespace'
+type MockStore_TagLockNamespace_Call struct {
+	*mock.Call
+}
+
+// TagLockNamespace is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+func (_e *MockStore_Expecter) TagLockNamespace(ctx any, sc any) *MockStore_TagLockNamespace_Call {
+	return &MockStore_TagLockNamespace_Call{Call: _e.mock.On("TagLockNamespace", ctx, sc)}
+}
+
+func (_c *MockStore_TagLockNamespace_Call) Run(run func(ctx context.Context, sc scope.Scope)) *MockStore_TagLockNamespace_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_TagLockNamespace_Call) Return(err error) *MockStore_TagLockNamespace_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_TagLockNamespace_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope) error) *MockStore_TagLockNamespace_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // TagPullFromTarget provides a mock function for the type MockStore
 func (_mock *MockStore) TagPullFromTarget(ctx context.Context, id string, target store.TagTarget, targetIDs ...string) error {
 	var tmpRet mock.Arguments
@@ -10736,6 +10649,81 @@ func (_c *MockStore_TagResolve_Call) Return(tag *models.Tag, err error) *MockSto
 }
 
 func (_c *MockStore_TagResolve_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, resolver store.TagResolver, value string, opts ...store.QueryOption) (*models.Tag, error)) *MockStore_TagResolve_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// TagSetOnDevice provides a mock function for the type MockStore
+func (_mock *MockStore) TagSetOnDevice(ctx context.Context, sc scope.Scope, id string, deviceUID string, value *string) error {
+	ret := _mock.Called(ctx, sc, id, deviceUID, value)
+
+	if len(ret) == 0 {
+		panic("no return value specified for TagSetOnDevice")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string, string, *string) error); ok {
+		r0 = returnFunc(ctx, sc, id, deviceUID, value)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_TagSetOnDevice_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TagSetOnDevice'
+type MockStore_TagSetOnDevice_Call struct {
+	*mock.Call
+}
+
+// TagSetOnDevice is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - id string
+//   - deviceUID string
+//   - value *string
+func (_e *MockStore_Expecter) TagSetOnDevice(ctx any, sc any, id any, deviceUID any, value any) *MockStore_TagSetOnDevice_Call {
+	return &MockStore_TagSetOnDevice_Call{Call: _e.mock.On("TagSetOnDevice", ctx, sc, id, deviceUID, value)}
+}
+
+func (_c *MockStore_TagSetOnDevice_Call) Run(run func(ctx context.Context, sc scope.Scope, id string, deviceUID string, value *string)) *MockStore_TagSetOnDevice_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		var arg4 *string
+		if args[4] != nil {
+			arg4 = args[4].(*string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_TagSetOnDevice_Call) Return(err error) *MockStore_TagSetOnDevice_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_TagSetOnDevice_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, id string, deviceUID string, value *string) error) *MockStore_TagSetOnDevice_Call {
 	_c.Call.Return(run)
 	return _c
 }

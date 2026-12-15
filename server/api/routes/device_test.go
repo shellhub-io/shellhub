@@ -832,3 +832,38 @@ func TestGetDeviceListAcceptsEveryDeviceStatus(t *testing.T) {
 		})
 	}
 }
+
+func TestListDevicesSearchingTagValues(t *testing.T) {
+	filter := func(name, operator string, value any) string {
+		raw, err := json.Marshal([]map[string]any{{"type": "property", "params": map[string]any{"name": name, "operator": operator, "value": value}}})
+		require.NoError(t, err)
+
+		return base64.StdEncoding.EncodeToString(raw)
+	}
+
+	cases := []struct {
+		description string
+		params      url.Values
+		status      int
+	}{
+		{description: "searches every value", params: url.Values{"filter": {filter("tags.value", "contains", "ABC")}}, status: http.StatusOK},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			svcMock := new(mocks.MockService)
+			if tc.status == http.StatusOK {
+				svcMock.On("ListDevices", gomock.Anything, gomock.Anything, gomock.AnythingOfType("*requests.DeviceList")).Return([]models.Device{}, int64(0), nil).Once()
+			}
+
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/devices?"+tc.params.Encode(), nil)
+			req = identitytest.As(req, identity.Identity{Role: authorizer.RoleOwner, ID: "000000000000000000000000", TenantID: "00000000-0000-4000-0000-000000000000"})
+
+			rec := httptest.NewRecorder()
+			newTestRouter(t, svcMock).ServeHTTP(rec, req)
+
+			assert.Equal(t, tc.status, rec.Result().StatusCode)
+			svcMock.AssertExpectations(t)
+		})
+	}
+}

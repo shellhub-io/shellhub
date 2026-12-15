@@ -195,7 +195,7 @@ func (pg *Pg) countDeviceKinds(ctx context.Context, db bun.IDB, _ time.Time, usa
 		SELECT
 			count(*) FILTER (WHERE ephemeral),
 			count(*) FILTER (WHERE owner_id IS NOT NULL),
-			count(*) FILTER (WHERE custom_fields IS NOT NULL AND custom_fields <> '{}'::jsonb),
+			count(*) FILTER (WHERE EXISTS (SELECT 1 FROM device_tags WHERE device_tags.device_id = devices.id AND device_tags.value IS NOT NULL)),
 			count(*) FILTER (WHERE EXISTS (SELECT 1 FROM device_tags WHERE device_tags.device_id = devices.id)),
 			count(*) FILTER (WHERE key_verified_at IS NOT NULL)
 		FROM devices WHERE status = 'accepted'`).Scan(ctx,

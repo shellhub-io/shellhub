@@ -59,10 +59,7 @@ post:
             - name
           properties:
             name:
-              type: string
-              minLength: 3
-              maxLength: 255
-              example: dev
+              $ref: ../components/schemas/newTagName.yaml
   responses:
     '201':
       description: Tag successfully created

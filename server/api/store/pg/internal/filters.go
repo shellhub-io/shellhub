@@ -176,8 +176,8 @@ func ParseFilterProperty(fp *query.FilterProperty, tableAlias string, onlineCuto
 		return fromTagsFilter(fp.Operator, fp.Value)
 	}
 
-	if fp.Name == "custom_fields" {
-		return fromCustomFieldsFilter(fp.Operator, fp.Value)
+	if fp.Name == TagValueSearchField || fp.Name == "custom_fields" {
+		return fromTagValueSearch(fp.Operator, fp.Value)
 	}
 
 	var condition string
@@ -307,7 +307,10 @@ func fromNe(column string, value any, tableAlias string) (string, []any) {
 	return "? <> ?", []any{qualifyColumn(column, tableAlias), value}
 }
 
-func fromCustomFieldsFilter(operator string, value any) (string, []any, bool, error) {
+// TagValueSearchField is the filter field matching part of a value under any tag.
+const TagValueSearchField = "tags.value"
+
+func fromTagValueSearch(operator string, value any) (string, []any, bool, error) {
 	if operator != "contains" {
 		return "", nil, false, nil
 	}
@@ -317,7 +320,7 @@ func fromCustomFieldsFilter(operator string, value any) (string, []any, bool, er
 		return "", nil, false, ErrUnsupportedContainsType
 	}
 
-	const sql = `EXISTS (SELECT 1 FROM jsonb_each_text("device"."custom_fields") WHERE value ILIKE ?)`
+	const sql = `"device"."id" IN (SELECT "device_tags"."device_id" FROM "device_tags" WHERE "device_tags"."value" ILIKE ?)`
 
 	return sql, []any{"%" + v + "%"}, true, nil
 }

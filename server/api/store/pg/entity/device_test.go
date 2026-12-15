@@ -115,9 +115,9 @@ func TestDeviceFromModel(t *testing.T) {
 				t.Helper()
 
 				require.Len(t, result.Tags, 2)
-				assert.Equal(t, "tag-1", result.Tags[0].ID)
-				assert.Equal(t, "prod", result.Tags[0].Name)
-				assert.Equal(t, "tag-2", result.Tags[1].ID)
+				assert.Equal(t, "tag-1", result.Tags[0].TagID)
+				assert.Equal(t, "prod", result.Tags[0].Tag.Name)
+				assert.Equal(t, "tag-2", result.Tags[1].TagID)
 			},
 		},
 		{
@@ -131,9 +131,9 @@ func TestDeviceFromModel(t *testing.T) {
 				t.Helper()
 
 				require.Len(t, result.Tags, 2)
-				assert.Equal(t, "tag-1", result.Tags[0].ID)
-				assert.Equal(t, "tag-2", result.Tags[1].ID)
-				assert.Empty(t, result.Tags[0].Name)
+				assert.Equal(t, "tag-1", result.Tags[0].TagID)
+				assert.Equal(t, "tag-2", result.Tags[1].TagID)
+				assert.Nil(t, result.Tags[0].Tag)
 			},
 		},
 		{
@@ -193,8 +193,8 @@ func TestDeviceToModel(t *testing.T) {
 				Arch:            "amd64",
 				Platform:        "linux",
 				Namespace:       &Namespace{Name: "my-namespace"},
-				Tags: []*Tag{
-					{ID: "tag-1", NamespaceID: "t1", Name: "prod"},
+				Tags: []*DeviceTag{
+					{TagID: "tag-1", Tag: &Tag{ID: "tag-1", NamespaceID: "t1", Name: "prod"}},
 				},
 			},
 			check: func(t *testing.T, result *models.Device) {
@@ -277,7 +277,7 @@ func TestDeviceToModel(t *testing.T) {
 			entity: &Device{
 				ID:     "device-uid-5",
 				Status: "accepted",
-				Tags:   []*Tag{},
+				Tags:   []*DeviceTag{},
 			},
 			check: func(t *testing.T, result *models.Device) {
 				t.Helper()

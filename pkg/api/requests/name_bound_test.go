@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var lengthBoundingRules = []string{"name", "device_name", "device_identity", "api-key_name", "username"}
+var lengthBoundingRules = []string{"name", "device_name", "device_identity", "api-key_name", "username", "tag_name", "tag_ref"}
 
 func boundsLength(validate string) bool {
 	rules := strings.Split(validate, ",")

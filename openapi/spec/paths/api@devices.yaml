@@ -19,7 +19,12 @@ get:
     with no position is kept at 0,0, so add the `located` field, a boolean with
     the `bool` or `eq` operator, to leave those out of an area around that point.
 
-    **Deprecated filter field names.** The `filter` parameter still accepts the
+    **Searching tag values.** The `tags.value` field takes the `contains`
+    operator and matches part of a value under any tag, ignoring case.
+    `tags.name` keeps matching tag names.
+
+    **Deprecated filter field names.** `custom_fields` with `contains` is an
+    alias of `tags.value`. The `filter` parameter still accepts the
     legacy Mongo-style field names `info.platform` and `identity.mac`, which are
     duplicates of `platform` and `mac` respectively. These aliases are kept for
     backward compatibility and will be removed in the next major API version.

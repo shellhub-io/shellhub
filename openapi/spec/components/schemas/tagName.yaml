@@ -1,6 +1,8 @@
-description: A tag's name.
+description: |
+  A tag's name, as it refers to an existing tag. Names created before tags
+  took values may run to 255 characters. A name of only dots is refused.
 type: string
-minLength: 3
+minLength: 1
 maxLength: 255
-pattern: ^[a-zA-Z0-9]+$
+pattern: ^[a-zA-Z0-9._-]*[a-zA-Z0-9_-][a-zA-Z0-9._-]*$
 example: prod

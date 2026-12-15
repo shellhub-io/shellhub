@@ -5,6 +5,7 @@ import (
 
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/pkg/sortkey"
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	"github.com/shellhub-io/shellhub/server/api/store/pg/entity"
@@ -192,6 +193,52 @@ func (pg *Pg) TagPushToTarget(ctx context.Context, id string, target store.TagTa
 	}
 
 	return nil
+}
+
+// TagSetOnDevice implements [store.TagsStore].
+func (pg *Pg) TagSetOnDevice(ctx context.Context, sc scope.Scope, id string, deviceUID string, value *string) error {
+	tenantID, err := requireBounded(sc)
+	if err != nil {
+		return err
+	}
+
+	namespaceID, err := uuid.Parse(tenantID)
+	if err != nil {
+		return store.ErrNoDocuments
+	}
+
+	var key *string
+	if value != nil {
+		sorted := sortkey.Of(*value)
+		key = &sorted
+	}
+
+	r, err := pg.GetConnection(ctx).NewRaw(`
+		INSERT INTO device_tags (device_id, tag_id, created_at, value, sort_key)
+		SELECT device.id, tag.id, ?, ?, ?
+		FROM tags AS tag JOIN devices AS device ON device.namespace_id = tag.namespace_id
+		WHERE tag.id = ? AND device.id = ? AND tag.namespace_id = ?
+		ON CONFLICT (device_id, tag_id) DO UPDATE SET value = EXCLUDED.value, sort_key = EXCLUDED.sort_key
+	`, pg.clock.Now(), value, key, id, deviceUID, namespaceID.String()).Exec(ctx)
+	if err != nil {
+		return fromSQLError(err)
+	}
+
+	if count, err := r.RowsAffected(); err != nil || count == 0 {
+		return store.ErrNoDocuments
+	}
+
+	return nil
+}
+
+// TagLockNamespace implements [store.TagsStore].
+func (pg *Pg) TagLockNamespace(ctx context.Context, sc scope.Scope) error {
+	tenantID, err := requireBounded(sc)
+	if err != nil {
+		return err
+	}
+
+	return pg.transactionLock(ctx, "tags:"+canonicalTenant(tenantID))
 }
 
 // TagPullFromTarget implements [store.TagsStore].

@@ -35,7 +35,7 @@ func (s *Suite) TestDeviceListFilterEvaluationOrder(t *testing.T) {
 	tagged(tenantID, prod, "db-tagged")
 	tagged(tenantID, prod, "web-tagged")
 	custom := tagged(tenantID, prod, "db-custom")
-	require.NoError(t, st.DeviceSetCustomField(ctx, scope.MustBounded(tenantID), custom, "role", "web"))
+	require.NoError(t, st.TagSetOnDevice(ctx, scope.MustBounded(tenantID), s.CreateTag(t, WithTagName("role"), WithTagTenant(tenantID)), custom, new("web")))
 
 	otherTenantID := s.CreateNamespace(t)
 	tagged(otherTenantID, s.CreateTag(t, WithTagName("prod"), WithTagTenant(otherTenantID)), "web-other")

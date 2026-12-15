@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
+	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -124,13 +125,14 @@ func (s *Suite) TestInstanceUsage(t *testing.T) {
 		native := s.CreateDevice(t, WithTenantID(legacy), WithDeviceEphemeral(60), WithDeviceProvisioningKey(digest),
 			WithDeviceLastSeen(now.Add(-time.Hour)))
 		pending := s.CreateDevice(t, WithTenantID(legacy), WithDeviceStatus(models.DeviceStatusPending))
-		exec(`UPDATE devices SET platform = 'docker', version = 'v0.27.0', arch = 'amd64', identifier = 'ubuntu',
-			custom_fields = '{"rack": "a1"}' WHERE id = ?`, docker)
+		exec(`UPDATE devices SET platform = 'docker', version = 'v0.27.0', arch = 'amd64', identifier = 'ubuntu' WHERE id = ?`, docker)
 		exec(`UPDATE devices SET platform = 'native', version = '', arch = 'arm64', identifier = 'debian',
 			key_verified_at = now() WHERE id = ?`, native)
 
 		tag := s.CreateTag(t, WithTagTenant(legacy))
 		exec(`INSERT INTO device_tags (device_id, tag_id, created_at) VALUES (?, ?, now())`, docker, tag)
+		rack := s.CreateTag(t, WithTagTenant(legacy))
+		require.NoError(t, s.provider.Store().TagSetOnDevice(ctx, scope.MustBounded(legacy), rack, string(docker), new("a1")))
 		s.CreatePublicKey(t, WithPublicKeyTenant(legacy))
 		s.CreateAPIKey(t, WithAPIKeyTenant(legacy))
 		s.CreateInstanceAPIKey(t, WithInstanceAPIKeyCreatedBy(active))
@@ -287,7 +289,7 @@ func (s *Suite) TestInstanceUsage(t *testing.T) {
 				PublicKeys:         1,
 				APIKeys:            1,
 				InstanceAPIKeys:    1,
-				Tags:               1,
+				Tags:               2,
 				SSHIdentities:      map[string]int64{"manual": 1},
 				ProvisioningKeys:   map[string]int64{"automatic": 1},
 				Enrollments:        3,

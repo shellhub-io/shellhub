@@ -19,30 +19,27 @@ type Device struct {
 	RemovedAt   *time.Time `bun:"removed_at"`
 	// skipupdate: owned by DeviceHeartbeat/DeviceOffline, so DeviceUpdate can't roll a device
 	// offline with a stale snapshot. Writers that must change these use those targeted paths.
-	LastSeen        time.Time `bun:"last_seen,skipupdate"`
-	DisconnectedAt  time.Time `bun:"disconnected_at,nullzero,skipupdate"`
-	Online          bool      `bun:",scanonly"`
-	Acceptable      bool      `bun:",scanonly"`
-	Status          string    `bun:"status"`
-	StatusUpdatedAt time.Time `bun:"status_updated_at"`
-	Name            string    `bun:"name"`
-	MAC             string    `bun:"mac"`
-	PublicKey       string    `bun:"public_key"`
-	Identifier      string    `bun:"identifier"`
-	PrettyName      string    `bun:"pretty_name"`
-	Version         string    `bun:"version"`
-	Arch            string    `bun:"arch"`
-	Platform        string    `bun:"platform"`
-	RemoteAddr      string    `bun:"remote_addr"`
-	Longitude       float64   `bun:"longitude,type:numeric"`
-	Latitude        float64   `bun:"latitude,type:numeric"`
-	// skipupdate: maintained by DeviceSetCustomField/DeviceDeleteCustomField, so DeviceUpdate
-	// must never write a stale snapshot of it.
-	CustomFields      map[string]string `bun:"custom_fields,type:jsonb,nullzero,default:'{}',skipupdate"`
-	Ephemeral         bool              `bun:"ephemeral"`
-	EphemeralTimeout  int               `bun:"ephemeral_timeout"`
-	ProvisioningKeyID string            `bun:"provisioning_key_id,nullzero"`
-	OwnerID           string            `bun:"owner_id,type:uuid,nullzero,skipupdate"`
+	LastSeen          time.Time `bun:"last_seen,skipupdate"`
+	DisconnectedAt    time.Time `bun:"disconnected_at,nullzero,skipupdate"`
+	Online            bool      `bun:",scanonly"`
+	Acceptable        bool      `bun:",scanonly"`
+	Status            string    `bun:"status"`
+	StatusUpdatedAt   time.Time `bun:"status_updated_at"`
+	Name              string    `bun:"name"`
+	MAC               string    `bun:"mac"`
+	PublicKey         string    `bun:"public_key"`
+	Identifier        string    `bun:"identifier"`
+	PrettyName        string    `bun:"pretty_name"`
+	Version           string    `bun:"version"`
+	Arch              string    `bun:"arch"`
+	Platform          string    `bun:"platform"`
+	RemoteAddr        string    `bun:"remote_addr"`
+	Longitude         float64   `bun:"longitude,type:numeric"`
+	Latitude          float64   `bun:"latitude,type:numeric"`
+	Ephemeral         bool      `bun:"ephemeral"`
+	EphemeralTimeout  int       `bun:"ephemeral_timeout"`
+	ProvisioningKeyID string    `bun:"provisioning_key_id,nullzero"`
+	OwnerID           string    `bun:"owner_id,type:uuid,nullzero,skipupdate"`
 
 	LastEnrollmentAttemptAt *time.Time `bun:"last_enrollment_attempt_at,nullzero"`
 	KeyVerifiedAt           *time.Time `bun:"key_verified_at,nullzero,skipupdate"`
@@ -51,8 +48,8 @@ type Device struct {
 	ReplacedDeviceName string     `bun:"replaced_device_name,scanonly"`
 	ReplacedAt         *time.Time `bun:"replaced_at,scanonly"`
 
-	Namespace *Namespace `bun:"rel:belongs-to,join:namespace_id=id"`
-	Tags      []*Tag     `bun:"m2m:device_tags,join:Device=Tag"`
+	Namespace *Namespace   `bun:"rel:belongs-to,join:namespace_id=id"`
+	Tags      []*DeviceTag `bun:"rel:has-many,join:id=device_id"`
 }
 
 // DeviceFromModel projects a device into its row form, defaulting an unset status to pending
@@ -75,7 +72,6 @@ func DeviceFromModel(model *models.Device) *Device {
 		Name:              model.Name,
 		PublicKey:         model.PublicKey,
 		RemoteAddr:        model.RemoteAddr,
-		CustomFields:      model.CustomFields,
 		Ephemeral:         model.Ephemeral,
 		EphemeralTimeout:  model.EphemeralTimeout,
 		ProvisioningKeyID: model.ProvisioningKeyID,
@@ -84,7 +80,7 @@ func DeviceFromModel(model *models.Device) *Device {
 		LastEnrollmentAttemptAt: model.LastEnrollmentAttemptAt,
 		KeyVerifiedAt:           model.KeyVerifiedAt,
 
-		Tags: []*Tag{},
+		Tags: []*DeviceTag{},
 	}
 
 	if model.DisconnectedAt != nil {
@@ -109,14 +105,14 @@ func DeviceFromModel(model *models.Device) *Device {
 	}
 
 	if len(model.Tags) > 0 {
-		device.Tags = make([]*Tag, len(model.Tags))
+		device.Tags = make([]*DeviceTag, len(model.Tags))
 		for i, t := range model.Tags {
-			device.Tags[i] = TagFromModel(&t)
+			device.Tags[i] = &DeviceTag{DeviceID: model.UID, TagID: t.ID, Value: t.Value, Tag: TagFromModel(&t)}
 		}
 	} else if len(model.TagIDs) > 0 {
-		device.Tags = make([]*Tag, len(model.TagIDs))
+		device.Tags = make([]*DeviceTag, len(model.TagIDs))
 		for i, tagID := range model.TagIDs {
-			device.Tags[i] = &Tag{ID: tagID}
+			device.Tags[i] = &DeviceTag{DeviceID: model.UID, TagID: tagID}
 		}
 	}
 
@@ -140,7 +136,6 @@ func DeviceToModel(entity *Device) *models.Device {
 		Namespace:         "",
 		DisconnectedAt:    nil,
 		RemoteAddr:        entity.RemoteAddr,
-		CustomFields:      entity.CustomFields,
 		Ephemeral:         entity.Ephemeral,
 		EphemeralTimeout:  entity.EphemeralTimeout,
 		ProvisioningKeyID: entity.ProvisioningKeyID,
@@ -175,12 +170,24 @@ func DeviceToModel(entity *Device) *models.Device {
 		device.DisconnectedAt = &disconnectedAt
 	}
 
-	if len(entity.Tags) > 0 {
-		device.Tags = make([]models.Tag, len(entity.Tags))
-		device.TagIDs = make([]string, len(entity.Tags))
-		for i, t := range entity.Tags {
-			device.Tags[i] = *TagToModel(t)
-			device.TagIDs[i] = t.ID
+	for _, deviceTag := range entity.Tags {
+		device.TagIDs = append(device.TagIDs, deviceTag.TagID)
+
+		if deviceTag.Tag == nil {
+			continue
+		}
+
+		tag := TagToModel(deviceTag.Tag)
+		tag.Value = deviceTag.Value
+
+		device.Tags = append(device.Tags, *tag)
+
+		if tag.Value != nil {
+			if device.CustomFields == nil {
+				device.CustomFields = map[string]string{}
+			}
+
+			device.CustomFields[tag.Name] = *tag.Value
 		}
 	}
 

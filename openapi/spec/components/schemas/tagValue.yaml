@@ -1,0 +1,6 @@
+description: |
+  The value a tag holds on one device, such as a serial number. Absent for a
+  tag the device carries as a plain label.
+type: string
+maxLength: 256
+example: ABC123
