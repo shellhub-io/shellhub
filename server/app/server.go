@@ -280,7 +280,7 @@ type Server struct {
 	execSessions  *sshexec.Registry
 	tunnels       *dialer.Manager
 	telemetry     *telemetry.Client
-	clock         clock.Clock
+	clock         clock.Timers
 	publicURL     string
 	gatewayConfig *gateway.GatewayConfig
 	extensions    []Extension
