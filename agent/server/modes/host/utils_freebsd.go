@@ -29,7 +29,5 @@ func generateShellCmd(deviceName string, session gliderssh.Session, term string)
 		term = "xterm"
 	}
 
-	cmd := command.NewCmd(user, shell, term, deviceName, envs, shell, "-")
-
-	return cmd
+	return command.NewLoginShell(user, shell, term, deviceName, envs)
 }

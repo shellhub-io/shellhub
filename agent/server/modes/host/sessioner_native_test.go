@@ -362,13 +362,11 @@ func TestSession_WithoutAPtyLeadsItsOwnSession(t *testing.T) {
 
 	cases := []struct {
 		description string
-		needsBash   bool
 		prepare     func(sess *fakeSession)
 		run         func(s *Sessioner, sess *fakeSession) error
 	}{
 		{
 			description: "exec without a pty",
-			needsBash:   true,
 			prepare: func(sess *fakeSession) {
 				sess.command = []string{"test"}
 				sess.rawCommand = leadsItsSession
@@ -377,7 +375,6 @@ func TestSession_WithoutAPtyLeadsItsOwnSession(t *testing.T) {
 		},
 		{
 			description: "heredoc",
-			needsBash:   true,
 			prepare: func(sess *fakeSession) {
 				sess.stdin = strings.NewReader(leadsItsSession + "\n")
 			},
@@ -392,10 +389,6 @@ func TestSession_WithoutAPtyLeadsItsOwnSession(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.description, func(t *testing.T) {
-			if _, err := os.Stat("/bin/bash"); tc.needsBash && err != nil {
-				t.Skip("the login shell runs with --login, which needs bash")
-			}
-
 			osauthMock := &osauthMocks.MockBackend{}
 			osauth.Set(t, osauthMock)
 
@@ -403,7 +396,7 @@ func TestSession_WithoutAPtyLeadsItsOwnSession(t *testing.T) {
 				UID:      0,
 				GID:      0,
 				Username: "root",
-				Shell:    "/bin/bash",
+				Shell:    "/bin/sh",
 				HomeDir:  "/root",
 			}, nil).Maybe()
 			osauthMock.On("ListGroups", mock.AnythingOfType("string")).Return([]uint32{}, nil).Maybe()
@@ -565,10 +558,6 @@ func disconnectCases() []disconnectCase {
 			description: "heredoc",
 			prepare: func(t *testing.T, sess *fakeSession, script string) {
 				t.Helper()
-
-				if err := exec.CommandContext(t.Context(), "/bin/sh", "--login", "-c", "true").Run(); err != nil {
-					t.Skip("/bin/sh rejects --login, the flag a heredoc session starts its shell with")
-				}
 
 				sess.stdin = strings.NewReader(script + "\n")
 			},

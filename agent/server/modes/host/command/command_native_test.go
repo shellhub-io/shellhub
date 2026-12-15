@@ -179,3 +179,10 @@ func TestNewCmdNativeEnv(t *testing.T) {
 		})
 	}
 }
+
+func TestNewLoginShellNamesTheShellWithALeadingDash(t *testing.T) {
+	cmd := NewLoginShell(&osauth.User{Username: "bob", HomeDir: "/", Shell: "/bin/sh"}, "/bin/sh", "xterm", "myhost", nil)
+
+	assert.Equal(t, "/bin/sh", cmd.Path)
+	assert.Equal(t, []string{"-sh"}, cmd.Args)
+}

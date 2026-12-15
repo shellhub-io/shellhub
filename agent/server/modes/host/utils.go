@@ -34,7 +34,5 @@ func generateShellCmd(deviceName string, session gliderssh.Session, term string)
 		envs = append(envs, fmt.Sprintf("%s=%s", "SSH_AUTH_SOCK", authSock))
 	}
 
-	cmd := command.NewCmd(user, shell, term, deviceName, envs, shell, "--login")
-
-	return cmd
+	return command.NewLoginShell(user, shell, term, deviceName, envs)
 }

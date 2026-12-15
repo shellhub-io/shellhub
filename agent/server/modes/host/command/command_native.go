@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"syscall"
 
@@ -87,6 +88,16 @@ func NewCmd(u *osauth.User, shell, term, host string, envs []string, command ...
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 		cmd.SysProcAttr.Credential = &syscall.Credential{Uid: u.UID, Gid: u.GID, Groups: groups}
 	}
+
+	return cmd
+}
+
+// NewLoginShell builds the process that runs shell as u's login shell, the way sshd starts one:
+// argv[0] is the shell's base name prefixed with "-", the convention every shell reads as a login
+// shell, and no option is passed, since shells disagree on the spelling of a login flag.
+func NewLoginShell(u *osauth.User, shell, term, host string, envs []string) *exec.Cmd {
+	cmd := NewCmd(u, shell, term, host, envs, shell)
+	cmd.Args[0] = "-" + filepath.Base(shell)
 
 	return cmd
 }

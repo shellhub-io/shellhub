@@ -55,6 +55,13 @@ func NewCmd(u *osauth.User, shell, term, host string, envs []string, command ...
 	return cmd
 }
 
+// NewLoginShell builds the process that runs shell as u's login shell on the host. nsenter starts
+// the shell with argv[0] set to its path, so the login is asked for with -l, the flag bash, dash,
+// zsh, ksh, fish, tcsh and busybox sh all accept.
+func NewLoginShell(u *osauth.User, shell, term, host string, envs []string) *exec.Cmd {
+	return NewCmd(u, shell, term, host, envs, shell, "-l")
+}
+
 func getWrappedCommand(nsArgs []string, uid, gid uint32, groups []uint32, home string) []string {
 	gids := []string{}
 	for _, g := range groups {
