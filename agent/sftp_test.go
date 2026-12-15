@@ -275,7 +275,63 @@ func TestSFTPServer_RunsWithTheUsersGroupsOnly(t *testing.T) {
 	}
 }
 
+func TestSFTPServer_EntersHomeAsTheUser(t *testing.T) {
+	if os.Geteuid() != 0 {
+		t.Skip("switching to another user's credentials needs root")
+	}
+
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+
+	for _, traversed := range []string{filepath.Dir(dir), dir} {
+		require.NoError(t, os.Chmod(traversed, 0o755)) //nolint:gosec // the SFTP user must traverse the directory
+	}
+
+	closed := filepath.Join(dir, "closed")
+	require.NoError(t, os.Mkdir(closed, 0o700))
+
+	private := filepath.Join(closed, "private")
+	require.NoError(t, os.Mkdir(private, 0o755)) //nolint:gosec // the closed directory above it is all that keeps the SFTP user out
+
+	t.Run("home the user can reach", func(t *testing.T) {
+		client := startSFTPServerAs(t, dir, 65534, 65534, "")
+
+		wd, err := client.Getwd()
+		require.NoError(t, err)
+		assert.Equal(t, dir, wd)
+	})
+
+	t.Run("home is a symlink into a directory closed to the user", func(t *testing.T) {
+		home := filepath.Join(dir, "home")
+		require.NoError(t, os.Symlink(private, home))
+
+		client, finish := startSFTPServerWithStderr(t, home, 65534, 65534, "")
+
+		wd, err := client.Getwd()
+		require.NoError(t, err)
+
+		assert.Equal(t, "/", wd, "the SFTP server serves from / when the user cannot enter the home, as sshd does")
+		assert.Contains(t, finish(), "Could not chdir to home directory "+home+": "+syscall.EACCES.Error())
+	})
+
+	t.Run("relative home resolved from /", func(t *testing.T) {
+		client := startSFTPServerAs(t, strings.TrimPrefix(dir, "/"), 65534, 65534, "")
+
+		wd, err := client.Getwd()
+		require.NoError(t, err)
+		assert.Equal(t, dir, wd)
+	})
+}
+
 func startSFTPServerAs(t *testing.T, home string, uid, gid int, groups string) *sftp.Client {
+	t.Helper()
+
+	client, _ := startSFTPServerWithStderr(t, home, uid, gid, groups)
+
+	return client
+}
+
+func startSFTPServerWithStderr(t *testing.T, home string, uid, gid int, groups string) (*sftp.Client, func() string) {
 	t.Helper()
 
 	cmd := exec.CommandContext(t.Context(), os.Args[0]) //nolint:gosec // re-executes the test binary as the SFTP server
@@ -299,14 +355,25 @@ func startSFTPServerAs(t *testing.T, home string, uid, gid int, groups string) *
 	require.NoError(t, cmd.Start())
 
 	client, err := sftp.NewClientPipe(output, input)
-	require.NoError(t, err, stderr.String())
-
-	t.Cleanup(func() {
-		_ = client.Close()
+	if err != nil {
 		_ = cmd.Wait()
-	})
+		require.NoError(t, err, stderr.String())
+	}
 
-	return client
+	finished := false
+	finish := func() string {
+		if !finished {
+			finished = true
+			_ = client.Close()
+			_ = cmd.Wait()
+		}
+
+		return stderr.String()
+	}
+
+	t.Cleanup(func() { finish() })
+
+	return client, finish
 }
 
 func sftpServerGroups(t *testing.T, client *sftp.Client) string {

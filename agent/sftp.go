@@ -37,12 +37,15 @@ func (p *pipe) Close() error {
 // It reads the session user's credentials from HOME, UID, GID and [command.SFTPGroupsEnv], as
 // Sessioner.SFTP sets them. When the agent runs as root it replaces the supplementary groups, then
 // the gid, then the uid, so the server keeps none of the agent's own groups; a missing group list
-// means no supplementary groups. When the agent does not run as root it switches
-// nothing and serves as the agent's own user, as shell and exec sessions do. It serves nothing, and
-// reports on stderr, when a credential is missing or malformed, when the chroot to /host fails in
-// Docker mode, when it cannot enter HOME, when a credential switch is refused, or when the SFTP
-// server cannot start. Once serving, it reports on stderr any error that ends the session other
-// than the client closing it.
+// means no supplementary groups. When the agent does not run as root it switches nothing and
+// serves as the agent's own user, as shell and exec sessions do. It enters /, inside /host in
+// Docker mode, before the switch, and HOME only after it, with the user's permissions, so a
+// relative HOME resolves from / as sshd's does; when the user cannot enter HOME it reports so on
+// stderr and serves from /, as sshd does. It serves nothing, and reports on stderr, when a
+// credential is missing or malformed, when the chroot to /host fails in Docker mode, when /
+// cannot be entered, when a credential switch is refused, or when the SFTP server cannot start.
+// Once serving, it reports on stderr any error that ends the session other than the client
+// closing it.
 func NewSFTPServer(mode command.SFTPServerMode) {
 	piped := &pipe{os.Stdin, os.Stdout, os.Stderr}
 
@@ -54,14 +57,14 @@ func NewSFTPServer(mode command.SFTPServerMode) {
 		}
 	}
 
-	creds, err := sftpCredentialsFromEnv(os.LookupEnv)
-	if err != nil {
+	if err := syscall.Chdir("/"); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 
 		return
 	}
 
-	if err := syscall.Chdir(creds.home); err != nil {
+	creds, err := sftpCredentialsFromEnv(os.LookupEnv)
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 
 		return
@@ -71,6 +74,16 @@ func NewSFTPServer(mode command.SFTPServerMode) {
 		fmt.Fprintln(os.Stderr, err)
 
 		return
+	}
+
+	if err := syscall.Chdir(creds.home); err != nil {
+		fmt.Fprintf(os.Stderr, "Could not chdir to home directory %s: %v\n", creds.home, err)
+
+		if err := syscall.Chdir("/"); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+
+			return
+		}
 	}
 
 	server, err := sftp.NewServer(piped, []sftp.ServerOption{}...)

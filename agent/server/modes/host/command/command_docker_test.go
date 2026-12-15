@@ -4,7 +4,10 @@ package command
 
 import (
 	"os"
+	"os/exec"
+	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
@@ -200,4 +203,109 @@ func TestNewLoginShellAsksForTheLoginWithL(t *testing.T) {
 	cmd := NewLoginShell(&osauth.User{Username: "bob", HomeDir: "/", Shell: "/bin/sh"}, "/bin/sh", "xterm", "myhost", nil)
 
 	assert.Equal(t, []string{"/bin/sh", "-l"}, cmd.Args[len(cmd.Args)-2:])
+}
+
+func TestNsenterCommandWrapperEntersHomeAsTheUser(t *testing.T) {
+	origStatFn := statFn
+
+	t.Cleanup(func() {
+		statFn = origStatFn
+	})
+
+	statFn = func(path string) (os.FileInfo, error) {
+		if path == "/usr/bin/nsenter" || path == "/proc/1/ns/mnt" {
+			return nil, nil
+		}
+
+		return nil, os.ErrNotExist
+	}
+
+	cmd, err := nsenterCommandWrapper(1000, 1000, []uint32{1000}, "/home/user", "/bin/bash", "-c", "id")
+	require.NoError(t, err)
+
+	self, err := os.Executable()
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{
+		"/bin/setpriv", "--groups=1000", "--ruid", "1000", "--regid", "1000",
+		self, keyringHelperArg, "/usr/bin/nsenter",
+		"/usr/bin/nsenter", "-t", "1", "-m", "-S", "1000",
+		"/bin/sh", "-c", enterHome, "sh", "/home/user",
+		"/bin/bash", "-c", "id",
+	}, cmd)
+}
+
+func TestEnterHome(t *testing.T) {
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+
+	enter := func(home string, command ...string) *exec.Cmd {
+		cmd := exec.CommandContext(t.Context(), "/bin/sh", append([]string{"-c", enterHome, "sh", home}, command...)...) //nolint:gosec // the home is a temporary directory and the commands are the test's own
+		cmd.Dir = "/"
+
+		return cmd
+	}
+
+	t.Run("runs the command in the home directory", func(t *testing.T) {
+		output, err := enter(home, "/bin/pwd").Output()
+		require.NoError(t, err)
+
+		assert.Equal(t, home+"\n", string(output))
+	})
+
+	t.Run("passes the command's arguments unchanged", func(t *testing.T) {
+		output, err := enter(home, "/bin/sh", "-c", `printf '%s|' "$@"`, "sh", "a b", "$HOME", "").Output()
+		require.NoError(t, err)
+
+		assert.Equal(t, "a b|$HOME||", string(output))
+	})
+
+	t.Run("applies .. after following the link in front of it", func(t *testing.T) {
+		require.NoError(t, os.MkdirAll(filepath.Join(home, "srv", "a", "b"), 0o700))
+		require.NoError(t, os.MkdirAll(filepath.Join(home, "srv", "a", "real"), 0o700))
+		require.NoError(t, os.Mkdir(filepath.Join(home, "real"), 0o700))
+		require.NoError(t, os.Symlink(filepath.Join(home, "srv", "a", "b"), filepath.Join(home, "link")))
+
+		output, err := enter(filepath.Join(home, "link")+"/../real", "/bin/pwd", "-P").Output()
+		require.NoError(t, err)
+
+		assert.Equal(t, filepath.Join(home, "srv", "a", "real")+"\n", string(output))
+	})
+
+	t.Run("runs the command in / with a warning when the home directory cannot be entered", func(t *testing.T) {
+		for _, unreachable := range []string{filepath.Join(home, "missing"), ""} {
+			var stderr strings.Builder
+			cmd := enter(unreachable, "/bin/pwd")
+			cmd.Stderr = &stderr
+
+			output, err := cmd.Output()
+			require.NoError(t, err)
+
+			assert.Equal(t, "/\n", string(output), "home %q", unreachable)
+			assert.Equal(t, "Could not chdir to home directory "+unreachable+"\n", stderr.String(), "home %q", unreachable)
+		}
+	})
+
+	t.Run("resolves a relative home from /", func(t *testing.T) {
+		output, err := enter(strings.TrimPrefix(home, "/"), "/bin/pwd").Output()
+		require.NoError(t, err)
+
+		assert.Equal(t, home+"\n", string(output))
+	})
+
+	t.Run("passes the command the environment it was given", func(t *testing.T) {
+		environ := []string{"PATH=/usr/bin:/bin", "HOME=" + home}
+
+		direct := exec.CommandContext(t.Context(), "/usr/bin/env")
+		direct.Env = environ
+		want, err := direct.Output()
+		require.NoError(t, err)
+
+		cmd := enter(home, "/usr/bin/env")
+		cmd.Env = environ
+		got, err := cmd.Output()
+		require.NoError(t, err)
+
+		assert.ElementsMatch(t, strings.Fields(string(want)), strings.Fields(string(got)))
+	})
 }
