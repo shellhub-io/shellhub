@@ -32,6 +32,18 @@ func TestVerifyPasswordHash(t *testing.T) {
 			want:     false,
 		},
 		{
+			name:     "sha512 longest password",
+			hash:     "$6$CMWxpgkq.ZosUW8N$HyYEbouQ1FM2o/izimcbBLuHv6NgBy7eWdAvF1XMFKvLAl64NmB8ekSTMGLDhoDLUagAJ1FAvqLQapTtjBZuz.",
+			password: strings.Repeat("a", maxPasswordLength),
+			want:     true,
+		},
+		{
+			name:     "sha512 password too long",
+			hash:     "$6$CMWxpgkq.ZosUW8N$PJ6qY604sWj0JhAKJlkx.rsXEX48yLj38PgBqrGnC1nfKgZ7zf692JSc2j3akmvPxOAjgpk4WBwZDPzGhOH9s/",
+			password: strings.Repeat("a", maxPasswordLength+1),
+			want:     false,
+		},
+		{
 			name:     "md5 correct",
 			hash:     "$1$YW4a91HG$31CtH9bzW/oyJ1VOD.H/d/",
 			password: "test",
