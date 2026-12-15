@@ -61,8 +61,22 @@ func foregroundGroup(pty gliderssh.Pty, cmd *exec.Cmd) func() int {
 			return fallback
 		}
 
+		if !groupInSession(pgid, fallback) {
+			return fallback
+		}
+
 		return pgid
 	}
+}
+
+func groupInSession(pgid, sid int) bool {
+	if session, err := unix.Getsid(pgid); err == nil {
+		return session == sid
+	}
+
+	session, ok := groupMemberSession(pgid)
+
+	return ok && session == sid
 }
 
 func forwardSignals(session gliderssh.Session, group func() int) (stop func()) {
