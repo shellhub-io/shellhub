@@ -101,7 +101,7 @@ func TestDialToReportsATunnelThatCannotCarryAStream(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, session.Close())
 
-	d := newDialerWith(t, NewKey("tenant", "device"), session)
+	d := newDialerWith(t, NewKey("tenant", "device"), newBoundSession(session))
 
 	conn, err := d.DialTo(context.Background(), "tenant", "device", SSHOpenTarget{SessionID: "session"})
 
@@ -123,7 +123,7 @@ func TestDialToReportsAnAgentThatDoesNotAnswer(t *testing.T) {
 		}
 	}()
 
-	d := newDialerWith(t, NewKey("tenant", "device"), session)
+	d := newDialerWith(t, NewKey("tenant", "device"), newBoundSession(session))
 
 	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
 	defer cancel()
@@ -143,7 +143,7 @@ func TestDialToCarriesTheAgentsRefusal(t *testing.T) {
 		}
 	}()
 
-	d := newDialerWith(t, NewKey("tenant", "device"), session)
+	d := newDialerWith(t, NewKey("tenant", "device"), newBoundSession(session))
 
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
@@ -228,7 +228,7 @@ func TestDialToClosingEndsAReadTheDeviceNeverAnswers(t *testing.T) {
 				}
 			}()
 
-			d := newDialerWith(t, NewKey("tenant", "device"), session)
+			d := newDialerWith(t, NewKey("tenant", "device"), newBoundSession(session))
 
 			conn, err := d.DialTo(t.Context(), "tenant", "device", tc.target)
 			require.NoError(t, err)
@@ -267,7 +267,7 @@ func TestDialToReturnsWhenTheCallerGivesUpOnTheHandshake(t *testing.T) {
 		}
 	}()
 
-	d := newDialerWith(t, NewKey("tenant", "device"), session)
+	d := newDialerWith(t, NewKey("tenant", "device"), newBoundSession(session))
 
 	done := make(chan error, 1)
 	go func() {
