@@ -46,6 +46,7 @@ if [ "\$1" = "login" ] && command -v xdg-open > /dev/null 2>&1; then
     case "\$_LINE" in
     *"/accept-device?code="*)
       _URL=\$(printf '%s' "\$_LINE" | tr -d ' ')
+      _URL=\${_URL%%\?code=*}
       { xdg-open "\$_URL" > /dev/null 2>&1 && printf '%s\n' "(opened in your browser)"; } &
       ;;
     esac
