@@ -31,7 +31,10 @@ func CheckCredentialSwitch() error {
 
 // NewCmd builds the process a session runs as u. Unlike the native build it enters the host's
 // namespaces through nsenter, because the agent runs in a container while the session must
-// land on the host.
+// land on the host. Between setpriv and nsenter the agent re-executes itself to start the
+// session in a session keyring of its own, owned by u and linked to u's user keyring, as
+// pam_keyinit sets one up for sshd. The session keeps the agent's keyring when the agent's
+// own path is unknown or the kernel refuses the keyring.
 func NewCmd(u *osauth.User, shell, term, host string, envs []string, command ...string) *exec.Cmd {
 	groups, err := osauth.ListGroups(u.Username)
 	if err != nil {
@@ -91,6 +94,10 @@ func getWrappedCommand(nsArgs []string, uid, gid uint32, groups []uint32, home s
 			"--wdns=" + home,
 		}...,
 	)
+
+	if helper, err := keyringHelperPrefix(nsenterCmd[0]); err == nil {
+		setPrivCmd = append(setPrivCmd, helper...)
+	}
 
 	return append(setPrivCmd, nsenterCmd...)
 }

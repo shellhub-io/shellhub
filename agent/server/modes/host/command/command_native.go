@@ -57,8 +57,20 @@ func CheckCredentialSwitch() error {
 
 // NewCmd builds the process a session runs as u, with the environment and supplementary
 // groups the account is entitled to. A group lookup failure leaves the set empty rather
-// than failing the session.
+// than failing the session. When the program cannot be found, cmd.Err is set and Start
+// returns it. On Linux the process starts in a session keyring of its own, owned by u and
+// linked to u's user keyring, as pam_keyinit sets one up for sshd. It keeps the agent's
+// keyring instead when the agent's own path is unknown, when u cannot execute the program,
+// so that Start fails as it would without the keyring, when u cannot execute the agent, which
+// is logged, or when the kernel refuses the keyring.
 func NewCmd(u *osauth.User, shell, term, host string, envs []string, command ...string) *exec.Cmd {
+	cmd := newCmd(u, shell, term, host, envs, command...)
+	throughKeyringHelper(cmd)
+
+	return cmd
+}
+
+func newCmd(u *osauth.User, shell, term, host string, envs []string, command ...string) *exec.Cmd {
 	groups, err := osauth.ListGroups(u.Username)
 	if err != nil {
 		groups = []uint32{}
@@ -94,10 +106,13 @@ func NewCmd(u *osauth.User, shell, term, host string, envs []string, command ...
 
 // NewLoginShell builds the process that runs shell as u's login shell, the way sshd starts one:
 // argv[0] is the shell's base name prefixed with "-", the convention every shell reads as a login
-// shell, and no option is passed, since shells disagree on the spelling of a login flag.
+// shell, and no option is passed, since shells disagree on the spelling of a login flag. Otherwise
+// it is built as NewCmd builds it: cmd.Err is set for a shell that cannot be found, and the shell
+// starts in a session keyring of its own with the same fallbacks.
 func NewLoginShell(u *osauth.User, shell, term, host string, envs []string) *exec.Cmd {
-	cmd := NewCmd(u, shell, term, host, envs, shell)
+	cmd := newCmd(u, shell, term, host, envs, shell)
 	cmd.Args[0] = "-" + filepath.Base(shell)
+	throughKeyringHelper(cmd)
 
 	return cmd
 }

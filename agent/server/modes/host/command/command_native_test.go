@@ -5,6 +5,7 @@ package command
 import (
 	"errors"
 	"os"
+	"runtime"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -182,6 +183,12 @@ func TestNewCmdNativeEnv(t *testing.T) {
 
 func TestNewLoginShellNamesTheShellWithALeadingDash(t *testing.T) {
 	cmd := NewLoginShell(&osauth.User{Username: "bob", HomeDir: "/", Shell: "/bin/sh"}, "/bin/sh", "xterm", "myhost", nil)
+
+	if runtime.GOOS == "linux" {
+		assert.Equal(t, []string{keyringHelperArg, "/bin/sh", "-sh"}, cmd.Args[1:], "the keyring helper starts /bin/sh with argv[0] -sh")
+
+		return
+	}
 
 	assert.Equal(t, "/bin/sh", cmd.Path)
 	assert.Equal(t, []string{"-sh"}, cmd.Args)

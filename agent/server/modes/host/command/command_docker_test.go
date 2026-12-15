@@ -66,6 +66,11 @@ func TestNsenterCommandWrapper(t *testing.T) {
 		assert.NotEqual(t, -1, nsenterIdx, "/usr/bin/nsenter must be present")
 		assert.Less(t, setprivIdx, nsenterIdx, "/bin/setpriv must precede /usr/bin/nsenter")
 
+		self, err := os.Executable()
+		require.NoError(t, err)
+		assert.Equal(t, []string{self, keyringHelperArg, "/usr/bin/nsenter", "/usr/bin/nsenter"}, cmd[nsenterIdx-2:nsenterIdx+2],
+			"the keyring helper runs between setpriv and nsenter, and starts nsenter")
+
 		assert.Equal(t, "/bin/sh", cmd[len(cmd)-1])
 	})
 
