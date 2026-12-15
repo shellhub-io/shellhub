@@ -1,6 +1,7 @@
 package wsconnadapter
 
 import (
+	"crypto/tls"
 	"errors"
 	"io"
 	"net"
@@ -253,6 +254,10 @@ func (a *Adapter) Write(b []byte) (int, error) {
 
 // Close stops the keep-alive loop and closes the underlying connection. It is idempotent —
 // every call after the first returns the error the first one produced.
+//
+// Over TLS, Close closes the connection beneath TLS before TLS itself, so it returns at once even
+// when the peer does not read, and the peer receives no close_notify. The error it returns is the
+// one from closing that connection.
 func (a *Adapter) Close() error {
 	a.closeOnce.Do(func() {
 		if a.stopPingCh != nil {
@@ -260,7 +265,15 @@ func (a *Adapter) Close() error {
 			a.Logger.Debug("stop ping channel closed")
 		}
 
-		a.closeErr = a.conn.Close()
+		secure, ok := a.conn.NetConn().(*tls.Conn)
+		if !ok {
+			a.closeErr = a.conn.Close()
+
+			return
+		}
+
+		a.closeErr = secure.NetConn().Close()
+		_ = a.conn.Close()
 	})
 
 	return a.closeErr

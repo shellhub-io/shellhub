@@ -43,7 +43,7 @@ type Manager struct {
 // Stats is a snapshot of what a [Manager] holds.
 //
 // Connections and Devices are equal in a healthy store; the difference is the
-// connections a reconnect displaced whose teardown has not finished.
+// connections that a reconnect is taking out of it at that very instant.
 type Stats struct {
 	Connections int
 	Devices     int
@@ -113,6 +113,10 @@ func (m *Manager) evict(key string, displaced []any) {
 
 	m.displaced.Add(uint64(len(displaced)))
 
+	for _, conn := range displaced {
+		m.Connections.Delete(key, conn)
+	}
+
 	log.WithFields(log.Fields{
 		"key":  key,
 		"size": len(displaced) + 1,
@@ -150,9 +154,15 @@ func (m *Manager) Evict(tenant, uid string) {
 func (m *Manager) Close() {
 	m.closing.Store(true)
 
+	var closing sync.WaitGroup
+
 	for key, conns := range m.Connections.DrainAll() {
-		closeConnections(key.(string), conns) //nolint:forcetypeassert // Set and Bind store only string keys
+		closing.Go(func() {
+			closeConnections(key.(string), conns) //nolint:forcetypeassert // Set and Bind store only string keys
+		})
 	}
+
+	closing.Wait()
 }
 
 func (m *Manager) release(key string, conn any) {
@@ -162,17 +172,23 @@ func (m *Manager) release(key string, conn any) {
 }
 
 func closeConnections(key string, conns []any) {
+	var closing sync.WaitGroup
+
 	for _, conn := range conns {
 		closer, ok := conn.(io.Closer)
 		if !ok {
 			continue
 		}
 
-		if err := closer.Close(); err != nil {
-			log.WithError(err).WithField("key", key).
-				Warning("failed to close a tunnel")
-		}
+		closing.Go(func() {
+			if err := closer.Close(); err != nil {
+				log.WithError(err).WithField("key", key).
+					Warning("failed to close a tunnel")
+			}
+		})
 	}
+
+	closing.Wait()
 }
 
 const defaultPingInterval = 35 * time.Second
