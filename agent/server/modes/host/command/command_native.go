@@ -57,12 +57,18 @@ func CheckCredentialSwitch() error {
 
 // NewCmd builds the process a session runs as u, with the environment and supplementary
 // groups the account is entitled to. A group lookup failure leaves the set empty rather
-// than failing the session. When the program cannot be found, cmd.Err is set and Start
-// returns it. On Linux the process starts in a session keyring of its own, owned by u and
-// linked to u's user keyring, as pam_keyinit sets one up for sshd. It keeps the agent's
-// keyring instead when the agent's own path is unknown, when u cannot execute the program,
-// so that Start fails as it would without the keyring, when u cannot execute the agent, which
-// is logged, or when the kernel refuses the keyring.
+// than failing the session. The process starts in u's home directory, a relative home
+// resolved from / as sshd resolves it. It starts in / instead, and logs why, when the agent's
+// walk of the home's path as u fails: the home is empty, a directory on the path or the home
+// is missing, is not a directory or cannot be read by the agent, its links loop, or the mode
+// bits along the path keep u out of it. When the kernel still refuses the home, through an
+// ACL, a security module or a home changed before Start, Start returns the chdir error. When
+// the program cannot be found, cmd.Err is set and Start returns it. On Linux the process
+// starts in a session keyring of its own, owned by u and linked to u's user keyring, as
+// pam_keyinit sets one up for sshd. It keeps the agent's keyring instead when the agent's own
+// path is unknown, when u cannot execute the program, so that Start fails as it would without
+// the keyring, when u cannot execute the agent, which is logged, or when the kernel refuses
+// the keyring.
 func NewCmd(u *osauth.User, shell, term, host string, envs []string, command ...string) *exec.Cmd {
 	cmd := newCmd(u, shell, term, host, envs, command...)
 	throughKeyringHelper(cmd)
@@ -88,17 +94,16 @@ func newCmd(u *osauth.User, shell, term, host string, envs []string, command ...
 	}
 	cmd.Env = append(cmd.Env, envs...)
 
-	if _, err := os.Stat(u.HomeDir); err != nil {
-		log.WithError(err).WithField("dir", u.HomeDir).Warn("setting user's home directory to /")
-
-		cmd.Dir = "/"
-	} else {
-		cmd.Dir = u.HomeDir
-	}
-
 	if geteuidFn() == 0 {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 		cmd.SysProcAttr.Credential = &syscall.Credential{Uid: u.UID, Gid: u.GID, Groups: groups}
+	}
+
+	cmd.Dir = rootedHome(u.HomeDir)
+	if err := homeEnterableBy(cmd.Dir, credentialOf(cmd)); err != nil {
+		log.WithError(err).WithField("dir", u.HomeDir).Warn("the session's user cannot enter their home directory; the session starts in /")
+
+		cmd.Dir = "/"
 	}
 
 	return cmd

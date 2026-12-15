@@ -29,12 +29,17 @@ func CheckCredentialSwitch() error {
 	return nil
 }
 
+const enterHome = `case $1 in "") false ;; /*) cd -P -- "$1" 2>/dev/null ;; *) cd -P -- "/$1" 2>/dev/null ;; esac || { printf 'Could not chdir to home directory %s\n' "$1" >&2; cd /; }; unset OLDPWD PWD SHLVL; shift; exec "$@"`
+
 // NewCmd builds the process a session runs as u. Unlike the native build it enters the host's
 // namespaces through nsenter, because the agent runs in a container while the session must
 // land on the host. Between setpriv and nsenter the agent re-executes itself to start the
 // session in a session keyring of its own, owned by u and linked to u's user keyring, as
 // pam_keyinit sets one up for sshd. The session keeps the agent's keyring when the agent's
-// own path is unknown or the kernel refuses the keyring.
+// own path is unknown or the kernel refuses the keyring. After nsenter has switched to u, the
+// host's /bin/sh enters u's home directory as u, a relative home resolved from /, and then
+// replaces itself with the command and the environment nsenter gave it; an empty home or one u
+// cannot enter leaves the command in / with a warning on its stderr, as sshd does.
 func NewCmd(u *osauth.User, shell, term, host string, envs []string, command ...string) *exec.Cmd {
 	groups, err := osauth.ListGroups(u.Username)
 	if err != nil {
@@ -91,7 +96,11 @@ func getWrappedCommand(nsArgs []string, uid, gid uint32, groups []uint32, home s
 		[]string{
 			"-S",
 			strconv.FormatUint(uint64(uid), 10),
-			"--wdns=" + home,
+			"/bin/sh",
+			"-c",
+			enterHome,
+			"sh",
+			home,
 		}...,
 	)
 
