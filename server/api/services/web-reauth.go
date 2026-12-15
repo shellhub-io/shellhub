@@ -69,7 +69,8 @@ func VerifyWebReauth(ctx context.Context, st store.Store, req *requests.WebReaut
 // key resolves to their own account, which is stricter than the membership the
 // approval routes check. So no separate permission gate is needed here. The
 // waiting login is found by the key's fingerprint, so when the key moves to another
-// account while the login waits, a step-up by that account releases it.
+// account while the login waits, a step-up by that account marks the approval, and
+// the login is still refused because the identity it parked on is gone.
 //
 // The caller's token version, read at the time of the call, is recorded with
 // the stamp, and the stamp is honoured only as long as the caller still has

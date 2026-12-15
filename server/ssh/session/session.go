@@ -862,19 +862,31 @@ func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 // accepted the client's answer. A parked identity approval binds the presented
 // key to the approver here, once the access policy grants the approver this
 // login, so a refused login, a member who left after approving included, binds
-// nothing.
+// nothing. A parked re-authentication was already authorized when it parked;
+// it is authorized a second time here, against the identity as it stands now.
+//
+// Approving a key proves a console session and no factor, so it cannot count as
+// the re-authentication an access policy demands of the login. When the policy
+// demands one, Resume binds the key, parks the session again on that second
+// challenge and returns ErrApprovalRequired; the caller puts the new question
+// to the client and calls Resume once more with its answer.
 //
 // It returns ErrInvalidSessionState for a session not parked on a challenge;
 // ErrAccessDenied when no access policy grants the approver, when the approver
-// can no longer bind keys in the namespace, or when a single-use identity was
-// already consumed; ErrApprovalExpired when the approval can no longer be
-// redeemed; ErrSSHIdentityLimit when binding the key would give the approver
-// more live SSH identities than allowed; and otherwise the service's error from
-// binding the key, consuming the identity or registering the session, or the
-// error from reaching the device. That error is ErrClientClosing when the
-// session finished before the stream to the device arrived or just as the
-// handshake completed, and the handshake's transport error when it finished
-// during the handshake.
+// can no longer bind keys in the namespace, when the identity that
+// re-authenticated or the key it has just bound is gone, was replaced, has
+// expired or is no longer granted this login, when the re-authentication the
+// policy demands was voided after it was made, or when a single-use identity was
+// already consumed; ErrApprovalRequired when it has just bound the key and
+// parked the login again on a re-authentication;
+// ErrApprovalExpired when the approval can no longer be redeemed;
+// ErrSSHIdentityLimit when binding the key would give the approver more live
+// SSH identities than allowed; and otherwise the service's error from reading
+// the identity, binding the key, opening the re-authentication, consuming the
+// identity or registering the session, or the error from reaching the device.
+// That error is ErrClientClosing when the session finished before the stream to
+// the device arrived or just as the handshake completed, and the handshake's
+// transport error when it finished during the handshake.
 func (s *Session) Resume(ctx gliderssh.Context, approval Approval) error {
 	sess, state := ObtainSession(ctx)
 	if state != StateChallenged || sess.challenge == nil {

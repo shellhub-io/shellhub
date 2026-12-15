@@ -45,7 +45,9 @@ Confirmation code:
 ```
 
 Open the link and approve. The console then shows a confirmation code; type it at the prompt and
-the handshake finishes into an ordinary session.
+the handshake finishes into an ordinary session. When the policy granting the login carries
+`require_reauth`, a second prompt follows in the same handshake, for the re-authentication
+described below: adding a key does not take its place.
 
 The code is what proves you reached the console, which following a link does not, and the key is
 bound only when it arrives: approve and never type it, and the key stays unknown. It is also why

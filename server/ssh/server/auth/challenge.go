@@ -27,8 +27,13 @@ const maxChallengeAnswers = 3
 // the code proves that person is at this terminal. An identity approval binds
 // its key only once the code arrives here. An empty answer, which is what a
 // client with no way to prompt sends back, therefore denies rather than waits.
+//
+// A key bound this way has not been through the re-authentication an access
+// policy may require of the login. If the policy requires it, the same exchange
+// carries a second prompt, for that, and the login goes on only once it is
+// answered.
 func ApprovalChallenge(ctx gliderssh.Context, offer offerFunc) challengeFunc {
-	return func(_ gossh.ConnMetadata, ask gossh.KeyboardInteractiveChallenge) (*gossh.Permissions, error) {
+	return func(meta gossh.ConnMetadata, ask gossh.KeyboardInteractiveChallenge) (*gossh.Permissions, error) {
 		logger := log.WithFields(log.Fields{"uid": ctx.SessionID(), "sshid": ctx.User()})
 
 		sess, ok := session.AuthenticableSessionOrDrop(ctx)
@@ -52,6 +57,12 @@ func ApprovalChallenge(ctx gliderssh.Context, offer offerFunc) challengeFunc {
 			approval, err := sess.Confirm(ctx, answer(answers))
 			if err == nil {
 				if err := sess.Resume(ctx, approval); err != nil {
+					if errors.Is(err, session.ErrApprovalRequired) {
+						logger.Info("the key was added, and its login now waits for a re-authentication")
+
+						return ApprovalChallenge(ctx, offer)(meta, ask)
+					}
+
 					logger.WithError(err).Warn("failed to finish an approved login")
 
 					return nil, deny(ask, reasonOf(err))
