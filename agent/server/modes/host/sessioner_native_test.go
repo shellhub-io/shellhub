@@ -24,6 +24,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	gossh "golang.org/x/crypto/ssh"
+	"golang.org/x/sys/unix"
 )
 
 type fakeGosshConn struct{}
@@ -684,6 +685,12 @@ func TestDisconnect_EndsTheSessionWhenAProcessOutsideTheGroupHoldsThePipes(t *te
 			done := runInBackground(func() error { return tc.run(s, sess) })
 			child := childPID()
 			t.Cleanup(func() { _ = syscall.Kill(child, syscall.SIGKILL) })
+
+			require.Eventually(t, func() bool {
+				session, err := unix.Getsid(child)
+
+				return err == nil && session == child
+			}, 10*time.Second, 10*time.Millisecond, "the background child never left the command's session")
 
 			disconnect()
 
