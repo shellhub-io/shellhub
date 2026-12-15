@@ -495,6 +495,7 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 		log.WithError(err).WithFields(log.Fields{
 			"user": session.Context().User(),
 		}).Error("Failed to lookup user")
+		_ = session.Exit(1)
 
 		return errors.New("failed to lookup user")
 	}
@@ -541,6 +542,7 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 		log.WithError(err).WithFields(log.Fields{
 			"user": session.Context().User(),
 		}).Error("failed to open the pipes to the SFTP server")
+		_ = session.Exit(1)
 
 		return fmt.Errorf("failed to open the pipes to the SFTP server: %w", err)
 	}
@@ -551,6 +553,7 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 		log.WithError(err).WithFields(log.Fields{
 			"user": session.Context().User(),
 		}).Error("Failed to start command")
+		_ = session.Exit(1)
 
 		return errors.New("failed to start command")
 	}
