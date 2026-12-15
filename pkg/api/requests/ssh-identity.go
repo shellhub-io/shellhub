@@ -20,11 +20,12 @@ type SSHIdentityCreate struct {
 	Name     string `json:"name" validate:"omitempty,name"`
 	// Data is the OpenSSH public key to enroll, no longer than 16384 bytes before its trailing newline.
 	Data string `json:"data" validate:"required,max=16385"`
-	// Source says whether this is a key somebody pasted or the web terminal
-	// enrolling its own browser-held one, defaulting to the former. The caller
+	// Source says whether this is a key somebody pasted, the web terminal
+	// enrolling its own browser-held one, or the command line client enrolling
+	// the key it generated for its machine, defaulting to the first. The caller
 	// asserts it, so it may only ever label the identity — the approval path is
 	// not accepted here precisely because that one the server knows for itself.
-	Source models.SSHIdentitySource `json:"source" validate:"omitempty,oneof=manual browser"`
+	Source models.SSHIdentitySource `json:"source" validate:"omitempty,oneof=manual browser cli"`
 	// ExpiresIn is how many days the key should keep working, at most 365,
 	// omitted for a key that never expires. The gateway refuses a login with an
 	// expired key.

@@ -22,6 +22,9 @@ type SystemAuthenticationInfo struct {
 type SystemEndpointsInfo struct {
 	API string `json:"api"`
 	SSH string `json:"ssh"`
+	// SSHHostKeys are the SSH gateway's host keys as authorized_keys lines, for a client to pin
+	// before its first connection instead of trusting the key on first use.
+	SSHHostKeys []string `json:"ssh_host_keys,omitempty"`
 }
 
 // TelemetryStatus is what the admin console shows about telemetry: the administrator's setting,

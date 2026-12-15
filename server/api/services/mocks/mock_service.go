@@ -1531,6 +1531,84 @@ func (_c *MockService_CreateAccessPolicy_Call) RunAndReturn(run func(ctx context
 	return _c
 }
 
+// CreateCLILoginCode provides a mock function for the type MockService
+func (_mock *MockService) CreateCLILoginCode(ctx context.Context, userID string, tenantID string, challenge string) (string, error) {
+	ret := _mock.Called(ctx, userID, tenantID, challenge)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateCLILoginCode")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string) (string, error)); ok {
+		return returnFunc(ctx, userID, tenantID, challenge)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string) string); ok {
+		r0 = returnFunc(ctx, userID, tenantID, challenge)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, string) error); ok {
+		r1 = returnFunc(ctx, userID, tenantID, challenge)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_CreateCLILoginCode_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateCLILoginCode'
+type MockService_CreateCLILoginCode_Call struct {
+	*mock.Call
+}
+
+// CreateCLILoginCode is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - tenantID string
+//   - challenge string
+func (_e *MockService_Expecter) CreateCLILoginCode(ctx any, userID any, tenantID any, challenge any) *MockService_CreateCLILoginCode_Call {
+	return &MockService_CreateCLILoginCode_Call{Call: _e.mock.On("CreateCLILoginCode", ctx, userID, tenantID, challenge)}
+}
+
+func (_c *MockService_CreateCLILoginCode_Call) Run(run func(ctx context.Context, userID string, tenantID string, challenge string)) *MockService_CreateCLILoginCode_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_CreateCLILoginCode_Call) Return(s string, err error) *MockService_CreateCLILoginCode_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockService_CreateCLILoginCode_Call) RunAndReturn(run func(ctx context.Context, userID string, tenantID string, challenge string) (string, error)) *MockService_CreateCLILoginCode_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CreateDeviceAuthChallenge provides a mock function for the type MockService
 func (_mock *MockService) CreateDeviceAuthChallenge(ctx context.Context) (*models.DeviceAuthChallenge, error) {
 	ret := _mock.Called(ctx)
@@ -3578,6 +3656,80 @@ func (_c *MockService_EventSession_Call) Return(err error) *MockService_EventSes
 }
 
 func (_c *MockService_EventSession_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, events []models.SessionEvent) error) *MockService_EventSession_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ExchangeCLILoginCode provides a mock function for the type MockService
+func (_mock *MockService) ExchangeCLILoginCode(ctx context.Context, code string, verifier string) (*models.UserAuthResponse, error) {
+	ret := _mock.Called(ctx, code, verifier)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ExchangeCLILoginCode")
+	}
+
+	var r0 *models.UserAuthResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (*models.UserAuthResponse, error)); ok {
+		return returnFunc(ctx, code, verifier)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) *models.UserAuthResponse); ok {
+		r0 = returnFunc(ctx, code, verifier)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.UserAuthResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, code, verifier)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_ExchangeCLILoginCode_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ExchangeCLILoginCode'
+type MockService_ExchangeCLILoginCode_Call struct {
+	*mock.Call
+}
+
+// ExchangeCLILoginCode is a helper method to define mock.On call
+//   - ctx context.Context
+//   - code string
+//   - verifier string
+func (_e *MockService_Expecter) ExchangeCLILoginCode(ctx any, code any, verifier any) *MockService_ExchangeCLILoginCode_Call {
+	return &MockService_ExchangeCLILoginCode_Call{Call: _e.mock.On("ExchangeCLILoginCode", ctx, code, verifier)}
+}
+
+func (_c *MockService_ExchangeCLILoginCode_Call) Run(run func(ctx context.Context, code string, verifier string)) *MockService_ExchangeCLILoginCode_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_ExchangeCLILoginCode_Call) Return(userAuthResponse *models.UserAuthResponse, err error) *MockService_ExchangeCLILoginCode_Call {
+	_c.Call.Return(userAuthResponse, err)
+	return _c
+}
+
+func (_c *MockService_ExchangeCLILoginCode_Call) RunAndReturn(run func(ctx context.Context, code string, verifier string) (*models.UserAuthResponse, error)) *MockService_ExchangeCLILoginCode_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -23,6 +23,8 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodPost, Path: AuthLocalUserURL, Endpoint: gateway.Legacy(h.AuthLocalUser), Access: routetable.Anonymous},
 		{Method: http.MethodPost, Path: AuthLocalUserURLV2, Endpoint: gateway.Legacy(h.AuthLocalUser), Access: routetable.Anonymous},
 		{Method: http.MethodPost, Path: AuthPublicKeyURL, Endpoint: gateway.Legacy(h.AuthPublicKey), Access: routetable.DeviceToken},
+		{Method: http.MethodPost, Path: CreateCLILoginCodeURL, Endpoint: gateway.Legacy(h.CreateCLILoginCode), Access: routetable.NamespaceMember, NoAPIKey: true},
+		{Method: http.MethodPost, Path: ExchangeCLILoginCodeURL, Endpoint: gateway.Legacy(h.ExchangeCLILoginCode), Access: routetable.Anonymous},
 
 		{Method: http.MethodPost, Path: CreateAPIKeyURL, Endpoint: gateway.Legacy(h.CreateAPIKey), Access: routetable.Requires(authorizer.APIKeyCreate), NoAPIKey: true},
 		{Method: http.MethodGet, Path: ListAPIKeysURL, Endpoint: gateway.Legacy(h.ListAPIKeys), Access: routetable.NamespaceMember, NoAPIKey: true},
