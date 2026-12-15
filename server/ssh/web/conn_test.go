@@ -308,6 +308,62 @@ func TestConnConcurrentWritesDoNotRace(t *testing.T) {
 	assert.Equal(t, rounds, control)
 }
 
+func TestConnWritesDoNotRaceThePong(t *testing.T) {
+	const rounds = 500
+
+	output := bytes.Repeat([]byte{'o'}, 8192)
+
+	server := httptest.NewServer(websocket.Handler(func(socket *websocket.Conn) {
+		conn := NewConn(socket)
+
+		var writers sync.WaitGroup
+
+		writers.Go(func() {
+			for range rounds {
+				if _, err := conn.WriteBinary(output); err != nil {
+					return
+				}
+			}
+		})
+
+		writers.Go(func() {
+			for range rounds {
+				if err := conn.WritePing(); err != nil {
+					return
+				}
+			}
+		})
+
+		conn.Read(make([]byte, 1)) //nolint:errcheck // a failed pong fails the output too, which is what the browser asserts on
+
+		writers.Wait()
+	}))
+
+	defer server.Close()
+
+	client, err := websocket.Dial("ws"+strings.TrimPrefix(server.URL, "http"), "", server.URL)
+	require.NoError(t, err)
+
+	defer client.Close() //nolint:errcheck // the test is over and a close failure changes no assertion
+
+	require.NoError(t, client.SetDeadline(time.Now().Add(30*time.Second))) //nolint:forbidigo // a network deadline
+
+	for range rounds {
+		require.NoError(t, pingFrame.Send(client, nil))
+
+		var frame capturedFrame
+
+		require.NoError(t, frameCapture.Receive(client, &frame))
+		require.Equal(t, output, frame.data)
+	}
+}
+
+var pingFrame = websocket.Codec{
+	Marshal: func(_ any) ([]byte, byte, error) {
+		return nil, websocket.PingFrame, nil
+	},
+}
+
 type capturedFrame struct {
 	payloadType byte
 	data        []byte
