@@ -148,6 +148,7 @@ var Groups = []Group{
 		(*Suite).TestAccessPolicyUpdateReplacesTheTagFilter,
 		(*Suite).TestAccessPolicySubjectMustMatchSomeone,
 		(*Suite).TestAccessPolicyGoesWithTheMembershipItNames,
+		(*Suite).TestAccessPolicyLockNamespace,
 	}},
 	{Name: "ProvisioningKeyStore", Tests: []TestFunc{
 		(*Suite).TestProvisioningKeyConflicts,

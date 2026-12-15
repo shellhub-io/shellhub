@@ -116,6 +116,7 @@ var (
 	ErrPublicKeyNotFound               = errors.New("public key not found", ErrLayer, ErrCodeNotFound)
 	ErrPublicKeyDataInvalid            = errors.New("public key data invalid", ErrLayer, ErrCodeInvalid)
 	ErrPublicKeyLimitReached           = errors.New("public key limit reached", ErrLayer, ErrCodeLimit)
+	ErrAccessPolicyLimitReached        = errors.New("access policy limit reached", ErrLayer, ErrCodeLimit)
 	ErrAccessPolicyNotFound            = errors.New("access policy not found", ErrLayer, ErrCodeNotFound)
 	ErrAccessPolicyInvalidField        = errors.New("access policy field is invalid", ErrLayer, ErrCodeInvalid)
 	ErrSSHIdentityNotFound             = errors.New("ssh identity not found", ErrLayer, ErrCodeNotFound)
@@ -418,6 +419,12 @@ func NewErrSSHIdentityInvalid(data string, next error) error {
 // NewErrPublicKeyDuplicated returns an error when the public key is duplicated.
 func NewErrPublicKeyDuplicated(values []string, next error) error {
 	return NewErrDuplicated(ErrPublicKeyDuplicated, values, next)
+}
+
+// NewErrAccessPolicyLimitReached returns an error when a namespace already holds limit access
+// policies.
+func NewErrAccessPolicyLimitReached(limit int, next error) error {
+	return NewErrLimit(ErrAccessPolicyLimitReached, limit, next)
 }
 
 // NewErrPublicKeyLimitReached returns an error when a namespace already holds limit public keys.

@@ -8,6 +8,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
+	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	storecache "github.com/shellhub-io/shellhub/pkg/cache"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/errors"
@@ -1020,6 +1021,8 @@ func TestCreateAccessPolicyValidatesTheSubject(t *testing.T) {
 			if !tc.rejected {
 				queryOptionsMock := new(storemock.MockQueryOptions)
 				storeMock.On("Options").Return(queryOptionsMock).Maybe()
+				storeMock.On("WithTransaction", ctx, mock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+				storeMock.On("AccessPolicyLockNamespace", ctx, scope.MustBounded(tenantID)).Return(int64(0), nil).Once()
 				storeMock.On("AccessPolicyCreate", ctx, mock.Anything).Return("policy-1", nil).Once()
 				storeMock.On("AccessPolicyResolve", ctx, mock.Anything, store.AccessPolicyIDResolver, "policy-1").
 					Return(&models.AccessPolicy{ID: "policy-1"}, nil).Once()
@@ -1186,6 +1189,53 @@ func TestDeleteAccessPolicyReportsAPolicyDeletedMidway(t *testing.T) {
 	require.Equal(t, NewErrAccessPolicyNotFound(policyID, store.ErrNoDocuments), err)
 }
 
+func TestCreateAccessPolicyCapsThePoliciesOfANamespace(t *testing.T) {
+	ctx := context.TODO()
+
+	const tenantID = "00000000-0000-4000-0000-000000000000"
+
+	cases := []struct {
+		description string
+		held        int64
+		lockErr     error
+		expected    error
+	}{
+		{
+			description: "refuses a policy when the namespace already holds 100",
+			held:        maxAccessPoliciesPerNamespace,
+			expected:    NewErrAccessPolicyLimitReached(maxAccessPoliciesPerNamespace, nil),
+		},
+		{
+			description: "returns the store's error when the policies cannot be counted",
+			lockErr:     errors.New("error", "", 0),
+			expected:    errors.New("error", "", 0),
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			storeMock := storemock.NewMockStore(t)
+			storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
+				Return(&models.Namespace{TenantID: tenantID}, nil).Once()
+			storeMock.On("APIKeyList", ctx, mock.Anything).Return([]models.APIKey{}, int64(0), nil).Once()
+			storeMock.On("WithTransaction", ctx, mock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+			storeMock.On("AccessPolicyLockNamespace", ctx, scope.MustBounded(tenantID)).Return(tc.held, tc.lockErr).Once()
+
+			service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
+
+			_, err := service.CreateAccessPolicy(ctx, &requests.AccessPolicyCreate{
+				TenantID: tenantID,
+				Name:     "rule",
+				Subject:  requests.AccessPolicySubject{Type: "all-members"},
+				Filter:   requests.AccessPolicyFilter{All: true},
+				Logins:   []string{"root"},
+			})
+
+			require.Equal(t, tc.expected, err)
+		})
+	}
+}
+
 func TestCreateAccessPolicyStoresTheFilter(t *testing.T) {
 	ctx := context.TODO()
 
@@ -1239,6 +1289,8 @@ func TestCreateAccessPolicyStoresTheFilter(t *testing.T) {
 				Return([]models.Tag{{ID: "tag-production", Name: "production"}}, int64(1), nil).Maybe()
 
 			if !tc.rejected {
+				storeMock.On("WithTransaction", ctx, mock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+				storeMock.On("AccessPolicyLockNamespace", ctx, scope.MustBounded(tenantID)).Return(int64(0), nil).Once()
 				storeMock.On("AccessPolicyCreate", ctx, mock.MatchedBy(func(policy *models.AccessPolicy) bool {
 					return assert.ObjectsAreEqual(tc.stored, policy.Filter)
 				})).Return("policy-1", nil).Once()
@@ -1423,6 +1475,8 @@ func TestAccessPolicyReadPathsReportASubjectThatMatchesNobody(t *testing.T) {
 					Return(namespace, nil).Once()
 				storeMock.On("APIKeyList", ctx, mock.Anything).Return([]models.APIKey{}, int64(0), nil).Maybe()
 				storeMock.On("Options").Return(new(storemock.MockQueryOptions)).Maybe()
+				storeMock.On("WithTransaction", ctx, mock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+				storeMock.On("AccessPolicyLockNamespace", ctx, scope.MustBounded(tenantID)).Return(int64(0), nil).Once()
 				storeMock.On("AccessPolicyCreate", ctx, mock.Anything).Return(policyID, nil).Once()
 				storeMock.On("AccessPolicyResolve", ctx, mock.Anything, store.AccessPolicyIDResolver, policyID).
 					Return(storedAccessPolicyWithRole(tenantID, policyID, role), nil).Once()

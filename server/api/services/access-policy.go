@@ -57,8 +57,9 @@ type AccessPolicyService interface {
 	// It returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when the namespace
 	// cannot be resolved, [ErrAccessPolicyInvalidField] for a subject that names no one who could
 	// connect or a filter that gives neither every device nor a tag, or both, [ErrTagEmpty] when the
-	// namespace's tags cannot be listed and [ErrTagNotFound] for a tag name it does not hold. Any
-	// other store failure is returned unchanged.
+	// namespace's tags cannot be listed, [ErrTagNotFound] for a tag name it does not hold and
+	// [ErrAccessPolicyLimitReached] when the namespace already holds 100 policies; requests made at
+	// the same time do not get past that cap together. Any other store failure is returned unchanged.
 	CreateAccessPolicy(ctx context.Context, req *requests.AccessPolicyCreate) (*models.AccessPolicy, error)
 
 	// UpdateAccessPolicy replaces an access policy in the namespace and returns it as stored. It
@@ -443,6 +444,8 @@ func (s *service) GetAccessPolicy(ctx context.Context, req *requests.AccessPolic
 	return policy, nil
 }
 
+const maxAccessPoliciesPerNamespace = 100
+
 func (s *service) CreateAccessPolicy(ctx context.Context, req *requests.AccessPolicyCreate) (*models.AccessPolicy, error) {
 	sc, err := BoundTo(req.TenantID)
 	if err != nil {
@@ -480,8 +483,21 @@ func (s *service) CreateAccessPolicy(ctx context.Context, req *requests.AccessPo
 		ReauthPeriod:  normalizeReauthPeriod(req.ReauthPeriod),
 	}
 
-	id, err := s.store.AccessPolicyCreate(ctx, policy)
-	if err != nil {
+	var id string
+	if err := s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		held, err := s.store.AccessPolicyLockNamespace(ctx, sc)
+		if err != nil {
+			return err
+		}
+
+		if held >= maxAccessPoliciesPerNamespace {
+			return NewErrAccessPolicyLimitReached(maxAccessPoliciesPerNamespace, nil)
+		}
+
+		id, err = s.store.AccessPolicyCreate(ctx, policy)
+
+		return err
+	}); err != nil {
 		return nil, err
 	}
 
