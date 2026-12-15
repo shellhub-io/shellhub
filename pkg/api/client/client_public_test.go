@@ -684,6 +684,122 @@ func TestAuthDeviceProvesTheKeyOnEveryAttempt(t *testing.T) {
 	})
 }
 
+func TestCreateDevicePairingProvesTheKeyOnEveryAttempt(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	request := func() *models.DevicePairingRequest {
+		return &models.DevicePairingRequest{
+			Hostname:  "device",
+			Info:      &models.DeviceInfo{ID: "debian"},
+			PublicKey: string(pem.EncodeToMemory(&pem.Block{Type: "RSA PUBLIC KEY", Bytes: x509.MarshalPKCS1PublicKey(&key.PublicKey)})),
+		}
+	}
+
+	setup := func(t *testing.T) Client {
+		t.Helper()
+
+		cli, err := NewClient("https://www.cloud.shellhub.io/", withImmediateRetries())
+		require.NoError(t, err)
+
+		client, ok := cli.(*client)
+		require.True(t, ok)
+
+		mock.ActivateNonDefault(client.http.GetClient())
+		t.Cleanup(mock.DeactivateAndReset)
+
+		return cli
+	}
+
+	sent := func(t *testing.T, bodies *[]models.DevicePairingRequest, responder mock.Responder) mock.Responder {
+		t.Helper()
+
+		return func(r *http.Request) (*http.Response, error) {
+			var body models.DevicePairingRequest
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+			*bodies = append(*bodies, body)
+
+			return responder(r)
+		}
+	}
+
+	pending, err := mock.NewJsonResponder(http.StatusOK, models.DevicePairing{Code: "ABCD1234", Status: models.DeviceStatusPending})
+	require.NoError(t, err)
+
+	t.Run("signs a fresh challenge, as a pairing, on the retry after the server failed", func(t *testing.T) {
+		cli := setup(t)
+
+		first, err := mock.NewJsonResponder(http.StatusOK, models.DeviceAuthChallenge{Challenge: "first", ExpiresIn: 60})
+		require.NoError(t, err)
+
+		second, err := mock.NewJsonResponder(http.StatusOK, models.DeviceAuthChallenge{Challenge: "second", ExpiresIn: 60})
+		require.NoError(t, err)
+
+		mock.RegisterResponder("POST", "/api/devices/auth/challenge", first.Then(second))
+
+		var bodies []models.DevicePairingRequest
+		mock.RegisterResponder("POST", "/api/devices/pairing", sent(t, &bodies, mock.NewStringResponder(http.StatusServiceUnavailable, "").Then(pending)))
+
+		req := request()
+		pairing, err := cli.CreateDevicePairing(context.Background(), req, key)
+		require.NoError(t, err)
+		assert.Equal(t, "ABCD1234", pairing.Code)
+		assert.Empty(t, req.Challenge, "the caller's request is left as it was")
+		assert.Empty(t, req.Signature, "the caller's request is left as it was")
+
+		require.Len(t, bodies, 2)
+		for i, challenge := range []string{"first", "second"} {
+			assert.Equal(t, challenge, bodies[i].Challenge)
+			require.NoError(t, devicekey.Verify(devicekey.Statement{Challenge: challenge, PublicKey: bodies[i].PublicKey, Pairing: true}, bodies[i].Signature))
+			assert.ErrorIs(t, devicekey.Verify(devicekey.Statement{Challenge: challenge, PublicKey: bodies[i].PublicKey}, bodies[i].Signature), devicekey.ErrInvalidSignature,
+				"a pairing's signature authenticated a device")
+		}
+	})
+
+	for _, status := range []int{http.StatusNotFound, http.StatusMethodNotAllowed, http.StatusUnauthorized} {
+		t.Run(fmt.Sprintf("pairs without a signature when the server answers %d for a challenge", status), func(t *testing.T) {
+			cli := setup(t)
+
+			mock.RegisterResponder("POST", "/api/devices/auth/challenge", mock.NewStringResponder(status, ""))
+
+			var bodies []models.DevicePairingRequest
+			mock.RegisterResponder("POST", "/api/devices/pairing", sent(t, &bodies, pending))
+
+			_, err := cli.CreateDevicePairing(context.Background(), request(), key)
+			require.NoError(t, err)
+
+			require.Len(t, bodies, 1)
+			assert.Empty(t, bodies[0].Challenge)
+			assert.Empty(t, bodies[0].Signature)
+		})
+	}
+
+	t.Run("pairs without a signature, asking for no challenge, when there is no key", func(t *testing.T) {
+		cli := setup(t)
+
+		var bodies []models.DevicePairingRequest
+		mock.RegisterResponder("POST", "/api/devices/pairing", sent(t, &bodies, pending))
+
+		_, err := cli.CreateDevicePairing(context.Background(), request(), nil)
+		require.NoError(t, err)
+
+		require.Len(t, bodies, 1)
+		assert.Empty(t, bodies[0].Challenge)
+		assert.Empty(t, bodies[0].Signature)
+		assert.Zero(t, mock.GetCallCountInfo()["POST https://www.cloud.shellhub.io/api/devices/auth/challenge"])
+	})
+
+	t.Run("stops when the challenge cannot be fetched", func(t *testing.T) {
+		cli := setup(t)
+
+		mock.RegisterResponder("POST", "/api/devices/auth/challenge", mock.NewStringResponder(http.StatusBadRequest, ""))
+
+		_, err := cli.CreateDevicePairing(context.Background(), request(), key)
+		require.ErrorIs(t, err, ErrBadRequest)
+		assert.Zero(t, mock.GetCallCountInfo()["POST https://www.cloud.shellhub.io/api/devices/pairing"])
+	})
+}
+
 func TestCallsEndWhenTheirContextEnds(t *testing.T) {
 	tests := []struct {
 		description string
@@ -696,7 +812,7 @@ func TestCallsEndWhenTheirContextEnds(t *testing.T) {
 			method:      "POST",
 			path:        "/api/devices/pairing",
 			call: func(ctx context.Context, cli Client) error {
-				_, err := cli.CreateDevicePairing(ctx, &models.DevicePairingRequest{Hostname: "device"})
+				_, err := cli.CreateDevicePairing(ctx, &models.DevicePairingRequest{Hostname: "device"}, nil)
 
 				return err
 			},

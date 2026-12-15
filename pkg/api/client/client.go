@@ -30,7 +30,7 @@ type publicAPI interface {
 	AuthPublicKey(ctx context.Context, req *models.PublicKeyAuthRequest, token string) (*models.PublicKeyAuthResponse, error)
 	CreateDeviceLoginCode(token string) (*models.DeviceLoginCode, error)
 	GetDeviceAuthStatus(token string) (*models.DeviceAuthStatus, error)
-	CreateDevicePairing(ctx context.Context, req *models.DevicePairingRequest) (*models.DevicePairing, error)
+	CreateDevicePairing(ctx context.Context, req *models.DevicePairingRequest, key crypto.Signer) (*models.DevicePairing, error)
 	GetDevicePairingStatus(ctx context.Context, code string) (*models.DevicePairingStatus, error)
 	NewReverseListenerV1(ctx context.Context, token string, path string) (net.Listener, error)
 	NewReverseListenerV2(ctx context.Context, token string, path string, cfg *ReverseListenerV2Config) (net.Listener, error)
@@ -137,12 +137,14 @@ func NewClient(address string, opts ...Opt) (Client, error) {
 		return nil
 	})
 	client.http.OnBeforeRequest(func(_ *resty.Client, r *resty.Request) error {
-		signed, ok := r.Body.(*signedDeviceAuth)
-		if !ok {
+		switch signed := r.Body.(type) {
+		case *signedDeviceAuth:
+			return client.signDeviceAuth(r.Context(), signed)
+		case *signedDevicePairing:
+			return client.signDevicePairing(r.Context(), signed)
+		default:
 			return nil
 		}
-
-		return client.signDeviceAuth(r.Context(), signed)
 	})
 	client.http.AddRetryHook(func(r *resty.Response, err error) {
 		if r == nil {

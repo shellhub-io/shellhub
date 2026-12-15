@@ -3,7 +3,11 @@ package services
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"sync"
 	"testing"
@@ -14,6 +18,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	storecache "github.com/shellhub-io/shellhub/pkg/cache"
 	"github.com/shellhub-io/shellhub/pkg/clock"
+	"github.com/shellhub-io/shellhub/pkg/devicekey"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	"github.com/stretchr/testify/assert"
@@ -166,6 +171,21 @@ func pairingRequest(mac, publicKey string) *requests.DevicePairingCreate {
 		Identity:  &requests.DeviceIdentity{MAC: mac},
 		Info:      &requests.DeviceInfo{ID: "debian", PrettyName: "Debian", Version: "v0.1.0", Arch: "amd64", Platform: "docker"},
 	}
+}
+
+func (e *ownershipE2E) provenPairingRequest(t *testing.T, key *rsa.PrivateKey, mac string) *requests.DevicePairingCreate {
+	t.Helper()
+
+	req := pairingRequest(mac, string(pem.EncodeToMemory(&pem.Block{Type: "RSA PUBLIC KEY", Bytes: x509.MarshalPKCS1PublicKey(&key.PublicKey)})))
+
+	challenge, err := e.svc.CreateDeviceAuthChallenge(context.Background())
+	require.NoError(t, err)
+
+	req.Challenge = challenge.Challenge
+	req.Signature, err = devicekey.Sign(key, devicekey.Statement{Challenge: challenge.Challenge, PublicKey: req.PublicKey, Pairing: true})
+	require.NoError(t, err)
+
+	return req
 }
 
 func (e *ownershipE2E) pair(t *testing.T, userID, mac, publicKey string) *models.DevicePairingAccepted {
@@ -369,14 +389,56 @@ func TestAnAcceptedDeviceKeepsItsOwner(t *testing.T) {
 	e := setupOwnershipE2E(t)
 	first := e.member(t, "first", authorizer.RoleOperator)
 
-	accepted := e.pair(t, first, "aa:bb:cc:dd:ee:01", "pk-1")
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
 
-	pairing, err := e.svc.CreateDevicePairing(ctx, pairingRequest("aa:bb:cc:dd:ee:01", "pk-1"))
+	pairing, err := e.svc.CreateDevicePairing(ctx, e.provenPairingRequest(t, key, "aa:bb:cc:dd:ee:01"))
+	require.NoError(t, err)
+
+	accepted, err := e.svc.AcceptDevicePairing(ctx, first, &requests.DevicePairingAccept{Code: pairing.Code, TenantID: e.tenantID})
+	require.NoError(t, err)
+
+	pairing, err = e.svc.CreateDevicePairing(ctx, e.provenPairingRequest(t, key, "aa:bb:cc:dd:ee:01"))
 	require.NoError(t, err)
 	assert.Equal(t, models.DeviceStatusAccepted, pairing.Status)
 	assert.Empty(t, pairing.Code)
 
 	assert.Equal(t, first, e.device(t, accepted.UID).OwnerID)
+}
+
+func TestAPublicKeyAloneDoesNotStandForItsDevice(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	e := setupOwnershipE2E(t)
+	member := e.member(t, "member", authorizer.RoleOperator)
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	proven := e.provenPairingRequest(t, key, "aa:bb:cc:dd:ee:01")
+
+	waiting, err := e.svc.CreateDevicePairing(ctx, proven)
+	require.NoError(t, err)
+	require.Equal(t, models.DeviceStatusPending, waiting.Status)
+
+	repeated, err := e.svc.CreateDevicePairing(ctx, pairingRequest("aa:bb:cc:dd:ee:01", proven.PublicKey))
+	require.NoError(t, err)
+	assert.Equal(t, models.DeviceStatusPending, repeated.Status)
+	assert.NotEqual(t, waiting.Code, repeated.Code, "a request that only repeated the public key was handed the device's code")
+
+	_, err = e.svc.AcceptDevicePairing(ctx, member, &requests.DevicePairingAccept{Code: repeated.Code, TenantID: e.tenantID})
+	require.NoError(t, err)
+
+	again, err := e.svc.CreateDevicePairing(ctx, pairingRequest("aa:bb:cc:dd:ee:01", proven.PublicKey))
+	require.NoError(t, err)
+	assert.Equal(t, models.DeviceStatusPending, again.Status, "a request that only repeated the public key was told where its device is")
+	assert.Empty(t, again.TenantID)
+
+	resumed, err := e.svc.CreateDevicePairing(ctx, e.provenPairingRequest(t, key, "aa:bb:cc:dd:ee:01"))
+	require.NoError(t, err)
+	assert.Equal(t, waiting.Code, resumed.Code, "the device was sent into a namespace by a code it never held")
+	assert.Equal(t, models.DeviceStatusPending, resumed.Status)
+	assert.Empty(t, resumed.TenantID)
 }
 
 func TestARemovedPairedDeviceGoesBackToPairing(t *testing.T) {

@@ -262,8 +262,8 @@ func (_c *MockClient_CreateDeviceLoginCode_Call) RunAndReturn(run func(token str
 }
 
 // CreateDevicePairing provides a mock function for the type MockClient
-func (_mock *MockClient) CreateDevicePairing(ctx context.Context, req *models.DevicePairingRequest) (*models.DevicePairing, error) {
-	ret := _mock.Called(ctx, req)
+func (_mock *MockClient) CreateDevicePairing(ctx context.Context, req *models.DevicePairingRequest, key crypto.Signer) (*models.DevicePairing, error) {
+	ret := _mock.Called(ctx, req, key)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CreateDevicePairing")
@@ -271,18 +271,18 @@ func (_mock *MockClient) CreateDevicePairing(ctx context.Context, req *models.De
 
 	var r0 *models.DevicePairing
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.DevicePairingRequest) (*models.DevicePairing, error)); ok {
-		return returnFunc(ctx, req)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.DevicePairingRequest, crypto.Signer) (*models.DevicePairing, error)); ok {
+		return returnFunc(ctx, req, key)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.DevicePairingRequest) *models.DevicePairing); ok {
-		r0 = returnFunc(ctx, req)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.DevicePairingRequest, crypto.Signer) *models.DevicePairing); ok {
+		r0 = returnFunc(ctx, req, key)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*models.DevicePairing)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *models.DevicePairingRequest) error); ok {
-		r1 = returnFunc(ctx, req)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *models.DevicePairingRequest, crypto.Signer) error); ok {
+		r1 = returnFunc(ctx, req, key)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -297,11 +297,12 @@ type MockClient_CreateDevicePairing_Call struct {
 // CreateDevicePairing is a helper method to define mock.On call
 //   - ctx context.Context
 //   - req *models.DevicePairingRequest
-func (_e *MockClient_Expecter) CreateDevicePairing(ctx any, req any) *MockClient_CreateDevicePairing_Call {
-	return &MockClient_CreateDevicePairing_Call{Call: _e.mock.On("CreateDevicePairing", ctx, req)}
+//   - key crypto.Signer
+func (_e *MockClient_Expecter) CreateDevicePairing(ctx any, req any, key any) *MockClient_CreateDevicePairing_Call {
+	return &MockClient_CreateDevicePairing_Call{Call: _e.mock.On("CreateDevicePairing", ctx, req, key)}
 }
 
-func (_c *MockClient_CreateDevicePairing_Call) Run(run func(ctx context.Context, req *models.DevicePairingRequest)) *MockClient_CreateDevicePairing_Call {
+func (_c *MockClient_CreateDevicePairing_Call) Run(run func(ctx context.Context, req *models.DevicePairingRequest, key crypto.Signer)) *MockClient_CreateDevicePairing_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -311,9 +312,14 @@ func (_c *MockClient_CreateDevicePairing_Call) Run(run func(ctx context.Context,
 		if args[1] != nil {
 			arg1 = args[1].(*models.DevicePairingRequest)
 		}
+		var arg2 crypto.Signer
+		if args[2] != nil {
+			arg2 = args[2].(crypto.Signer)
+		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
@@ -324,7 +330,7 @@ func (_c *MockClient_CreateDevicePairing_Call) Return(devicePairing *models.Devi
 	return _c
 }
 
-func (_c *MockClient_CreateDevicePairing_Call) RunAndReturn(run func(ctx context.Context, req *models.DevicePairingRequest) (*models.DevicePairing, error)) *MockClient_CreateDevicePairing_Call {
+func (_c *MockClient_CreateDevicePairing_Call) RunAndReturn(run func(ctx context.Context, req *models.DevicePairingRequest, key crypto.Signer) (*models.DevicePairing, error)) *MockClient_CreateDevicePairing_Call {
 	_c.Call.Return(run)
 	return _c
 }

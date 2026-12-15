@@ -133,6 +133,8 @@ type DevicePairingCreate struct {
 	Hostname  string          `json:"hostname,omitempty" validate:"required_without=Identity,omitempty,device_name" hash:"-"`
 	Identity  *DeviceIdentity `json:"identity,omitempty" validate:"required_without=Hostname,omitempty"`
 	PublicKey string          `json:"public_key" validate:"required,max=4096"`
+	Challenge string          `json:"challenge,omitempty" validate:"omitempty,max=128"`
+	Signature string          `json:"signature,omitempty" validate:"omitempty,max=4096"`
 }
 
 // DevicePairingAccept is the structure to represent the request data for the device pairing accept endpoint.

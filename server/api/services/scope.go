@@ -14,7 +14,7 @@ const (
 	reasonDeviceCleanup         = "device-cleanup cron deletes the removed devices of every namespace"
 	reasonEphemeralCleanup      = "the ephemeral cleanup removes expired devices of every namespace"
 	reasonHeartbeatBatch        = "a heartbeat batch spans every namespace holding a tunnel, and each beat is matched within its own"
-	reasonPairingByPublicKey    = "pairing by public key: the device has not been placed in a namespace yet, and possession of the matching private key is still required"
+	reasonPairingByPublicKey    = "pairing by public key: the agent has no tenant to name yet, its request proved it holds the matching private key, and the only device that answers is one that verified the same key"
 	reasonPresenceSweep         = "the presence sweep closes the unwritten tunnel closes of every namespace"
 	reasonProvisioningKeyTenant = "enrolling with a provisioning key alone, whose digest provisioning_keys_key_digest_unique makes name exactly one namespace"
 	reasonSessionReadBack       = "reading back the session this call just created, by its generated UID"

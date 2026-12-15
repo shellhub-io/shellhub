@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/rsa"
 	"io"
 	"net/http"
 	"regexp"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
+	"github.com/shellhub-io/shellhub/pkg/devicekey"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/pairingcode"
 	"github.com/shellhub-io/shellhub/tests/environment"
@@ -141,6 +143,25 @@ func testPairingCode(t *testing.T, compose *environment.DockerCompose) {
 		assert.Equal(t, &models.DevicePairing{Status: models.DeviceStatusAccepted, TenantID: ShellHubNamespace}, startPairing(t, compose, req))
 	})
 
+	t.Run("a request that only repeats a device's public key is answered neither its code nor its tenant", func(t *testing.T) {
+		req := newPairingRequest(t, "pairing-repeated", "02:00:00:00:90:04")
+
+		waiting := startPairing(t, compose, req)
+		require.Equal(t, models.DeviceStatusPending, waiting.Status)
+
+		repeated := postPairing(t, compose, req)
+		assert.Equal(t, models.DeviceStatusPending, repeated.Status)
+		assert.NotEqual(t, waiting.Code, repeated.Code, "the device's code was handed to a request that did not prove its key")
+
+		acceptPairing(t, compose.R(t.Context()), repeated.Code)
+
+		again := postPairing(t, compose, req)
+		assert.Equal(t, models.DeviceStatusPending, again.Status)
+		assert.Empty(t, again.TenantID, "a request that did not prove its key was told where the device is")
+
+		assert.Equal(t, waiting.Code, startPairing(t, compose, req).Code, "the device was sent into a namespace by a code it never held")
+	})
+
 	t.Run("a code past its lifetime is not found", func(t *testing.T) {
 		req := newPairingRequest(t, "pairing-expired", "02:00:00:00:90:03")
 		pairing := startPairing(t, compose, req)
@@ -243,6 +264,22 @@ func newPairingRequest(t *testing.T, hostname, mac string) requests.DevicePairin
 }
 
 func startPairing(t *testing.T, compose *environment.DockerCompose, req requests.DevicePairingCreate) *models.DevicePairing {
+	t.Helper()
+
+	key, ok := devicePrivateKeys.Load(req.PublicKey)
+	require.True(t, ok, "the request's public key was not made by newDevicePublicKey, so nothing can sign it")
+
+	challenge, err := requestDeviceAuthChallenge(t.Context(), compose)
+	require.NoError(t, err)
+
+	req.Challenge = challenge
+	req.Signature, err = devicekey.Sign(key.(*rsa.PrivateKey), devicekey.Statement{Challenge: challenge, PublicKey: req.PublicKey, Pairing: true}) //nolint:forcetypeassert // devicePrivateKeys holds nothing but device keys
+	require.NoError(t, err)
+
+	return postPairing(t, compose, req)
+}
+
+func postPairing(t *testing.T, compose *environment.DockerCompose, req requests.DevicePairingCreate) *models.DevicePairing {
 	t.Helper()
 
 	pairing := new(models.DevicePairing)
