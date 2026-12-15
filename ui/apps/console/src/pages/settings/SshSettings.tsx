@@ -184,7 +184,6 @@ function NamespaceModelCard({ ns }: { ns: Namespace }) {
           {legacy && canUpgrade && (
             <Button
               size="sm"
-              variant="primary"
               disabled={upgrade.isPending}
               onClick={() => setOpen(true)}
             >

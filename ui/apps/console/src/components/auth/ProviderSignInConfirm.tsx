@@ -31,7 +31,7 @@ export default function ProviderSignInConfirm({
       />
       <AuthActions
         primary={
-          <Button variant="primary" size="lg" fullWidth onClick={onContinue}>
+          <Button size="lg" fullWidth onClick={onContinue}>
             Continue
           </Button>
         }

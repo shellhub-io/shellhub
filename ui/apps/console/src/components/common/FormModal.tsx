@@ -69,7 +69,7 @@ export default function FormModal<T extends FieldValues>({
   });
 
   const isSubmitDisabled =
-    !isValid || isSubmitting || (requireDirty && !isDirty) || submitDisabled;
+    !isValid || (requireDirty && !isDirty) || submitDisabled;
 
   return (
     <>
@@ -84,7 +84,7 @@ export default function FormModal<T extends FieldValues>({
         footerStart={footerStart}
         footer={
           successContent ? (
-            <Button variant="primary" onClick={onClose}>
+            <Button onClick={onClose}>
               Done
             </Button>
           ) : (
@@ -93,7 +93,6 @@ export default function FormModal<T extends FieldValues>({
                 Cancel
               </Button>
               <Button
-                variant="primary"
                 onClick={() => void handleSubmit(onSubmit)()}
                 disabled={isSubmitDisabled}
                 loading={isSubmitting}

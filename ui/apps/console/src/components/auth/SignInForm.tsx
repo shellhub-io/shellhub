@@ -173,12 +173,11 @@ export default function SignInForm({
       <AuthActions
         primary={
           <Button
-            variant="primary"
             size="lg"
             fullWidth
             type="submit"
             loading={loading}
-            disabled={!formState.isValid || loading}
+            disabled={!formState.isValid}
           >
             {loading ? "Authenticating..." : submitLabel}
           </Button>

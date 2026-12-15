@@ -526,7 +526,6 @@ export function DemoForm({
         </label>
         <Button
           type="submit"
-          variant="primary"
           size="lg"
           className="shrink-0 sm:min-w-28"
           disabled={!hydrated || status === "sending"}

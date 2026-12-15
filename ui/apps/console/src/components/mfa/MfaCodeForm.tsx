@@ -68,12 +68,11 @@ export default function MfaCodeForm({
       <AuthActions
         primary={
           <Button
-            variant="primary"
             size="lg"
             fullWidth
             type="submit"
             loading={loading}
-            disabled={loading || !otp.isComplete}
+            disabled={!otp.isComplete}
           >
             {loading ? "Verifying..." : submitLabel}
           </Button>

@@ -216,7 +216,7 @@ function LicenseUpload() {
     }
   };
 
-  const canUpload = file && !validationError && !upload.isPending;
+  const canUpload = file && !validationError;
 
   return (
     <section aria-labelledby="upload-license-heading">

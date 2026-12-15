@@ -422,7 +422,7 @@ export default function SessionDetails() {
                 <Button
                   icon={<PlayIcon className="w-4 h-4" />}
                   loading={logsLoading}
-                  disabled={logsLoading || session.active}
+                  disabled={session.active}
                   title={
                     session.active ? AVAILABLE_WHEN_SESSION_ENDS : undefined
                   }

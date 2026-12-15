@@ -109,12 +109,11 @@ export default function UpdatePassword() {
         <AuthActions
           primary={
             <Button
-              variant="primary"
               size="lg"
               fullWidth
               type="submit"
               loading={loading}
-              disabled={loading || !formState.isValid}
+              disabled={!formState.isValid}
             >
               {loading ? "Updating..." : "Update Password"}
             </Button>

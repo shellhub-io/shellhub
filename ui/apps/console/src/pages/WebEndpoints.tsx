@@ -436,7 +436,7 @@ function EndpointModal({
           <Button
             type="submit"
             loading={submitting}
-            disabled={submitting || confirmDisabled}
+            disabled={confirmDisabled}
             onClick={() => void handleSubmit()}
           >
             {submitting ? "Creating..." : "Create Endpoint"}

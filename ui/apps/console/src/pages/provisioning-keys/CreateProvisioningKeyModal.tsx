@@ -121,7 +121,7 @@ function CreateProvisioningKeyModal({
       description="Devices installed with this key register in this namespace on their own."
       footer={
         generatedKey ? (
-          <Button variant="primary" onClick={onClose}>
+          <Button onClick={onClose}>
             Done
           </Button>
         ) : (
@@ -130,11 +130,8 @@ function CreateProvisioningKeyModal({
               Cancel
             </Button>
             <Button
-              variant="primary"
               onClick={() => void handleSubmit()}
-              disabled={
-                submitting || !!nameError || !!modeError || !name.trim()
-              }
+              disabled={!!nameError || !!modeError || !name.trim()}
               loading={submitting}
               icon={<TicketIcon className="w-4 h-4" strokeWidth={2} />}
             >

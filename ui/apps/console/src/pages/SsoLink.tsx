@@ -61,11 +61,9 @@ export default function SsoLink() {
         <AuthActions
           primary={
             <Button
-              variant="primary"
               size="lg"
               fullWidth
               loading={link.isPending}
-              disabled={link.isPending}
               onClick={() => link.mutate({})}
             >
               {link.isPending ? "Linking..." : "Link Account"}

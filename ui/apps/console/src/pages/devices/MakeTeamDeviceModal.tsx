@@ -75,7 +75,6 @@ export default function MakeTeamDeviceModal({
             Cancel
           </Button>
           <Button
-            variant="primary"
             icon={<UserGroupIcon className="w-4 h-4" />}
             loading={makeTeamDevice.isPending}
             onClick={() => void confirm()}

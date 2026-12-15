@@ -837,13 +837,10 @@ function FirstNamespace({
       />
       <Button
         type="submit"
-        variant="primary"
         size={buttonSize}
         fullWidth
         loading={form.isPending}
-        disabled={
-          form.isPending || form.name.length < NAMESPACE_NAME_MIN_LENGTH
-        }
+        disabled={form.name.length < NAMESPACE_NAME_MIN_LENGTH}
         icon={<CheckCircleIcon className="w-4 h-4" strokeWidth={2} />}
       >
         Create and accept

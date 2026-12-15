@@ -117,7 +117,7 @@ function RegisterMcpModal({
       description="An MCP connection is an API key an AI client authenticates with."
       footer={
         generatedKey ? (
-          <Button variant="primary" onClick={onClose}>
+          <Button onClick={onClose}>
             Done
           </Button>
         ) : (
@@ -126,9 +126,8 @@ function RegisterMcpModal({
               Cancel
             </Button>
             <Button
-              variant="primary"
               onClick={() => void handleSubmit(onValid)()}
-              disabled={!isValid || isSubmitting}
+              disabled={!isValid}
               loading={isSubmitting}
               icon={<SparklesIcon className="w-4 h-4" strokeWidth={2} />}
             >

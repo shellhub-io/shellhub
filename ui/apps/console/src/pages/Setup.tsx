@@ -61,8 +61,6 @@ export default function Setup() {
     }
   }, [usernameValue, namespaceEdited, setValue]);
 
-  const disableCreateAccountButton = loading || !formState.isValid;
-
   const onSubmit = async (values: SetupFormValues) => {
     setLoading(true);
     setError("");
@@ -207,7 +205,7 @@ export default function Setup() {
               <Button
                 type="submit"
                 loading={loading}
-                disabled={disableCreateAccountButton}
+                disabled={!formState.isValid}
               >
                 {loading ? "Setting up..." : "Create and continue"}
               </Button>

@@ -72,7 +72,6 @@ export function StepPath({ onSelectSelfHosted }: StepPathProps) {
               <Button
                 as="a"
                 href={signupUrl}
-                variant="primary"
                 size="lg"
                 glow
                 fullWidth

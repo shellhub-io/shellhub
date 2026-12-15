@@ -56,7 +56,6 @@ export function CommunityCard() {
           as="a"
           href={selfHostCommunity.href}
           variant="surface"
-          size="md"
         >
           {m.pricing_community_install({}, { locale })}
         </Button>

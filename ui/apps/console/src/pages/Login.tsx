@@ -185,7 +185,6 @@ export default function Login() {
               variant={soleOption ? "primary" : "secondary"}
               fullWidth
               loading={saml.loading}
-              disabled={saml.loading}
               icon={<ArrowRightEndOnRectangleIcon className="w-4 h-4" />}
               data-testid="sso-btn"
               onClick={saml.start}
