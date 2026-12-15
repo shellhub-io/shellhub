@@ -29,6 +29,7 @@ properties:
       - docker
       - native
       - bundle
+      - snap
       - connector
     example: docker
 required:
