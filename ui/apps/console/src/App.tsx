@@ -37,6 +37,8 @@ const SignUp = lazy(() => import("./pages/SignUp"));
 const SsoReauthComplete = lazy(() => import("./pages/SsoReauthComplete"));
 const SsoLink = lazy(() => import("./pages/SsoLink"));
 const AuthorizeClient = lazy(() => import("./pages/AuthorizeClient"));
+const CliLogin = lazy(() => import("./pages/cli/CliLogin"));
+const CliDone = lazy(() => import("./pages/cli/CliDone"));
 const ConfirmAccount = lazy(() => import("./pages/ConfirmAccount"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Devices = lazy(() => import("./pages/devices"));
@@ -160,6 +162,8 @@ export default function App() {
                 </>
               )}
               <Route path="/accept-invite" element={<AcceptInvite />} />
+              <Route path="/cli/login" element={<CliLogin />} />
+              <Route path="/cli/done" element={<CliDone />} />
             </Route>
             <Route element={<AuthLayout width="2xl" />}>
               <Route path="/accept-device" element={<AcceptDevice />} />
