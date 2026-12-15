@@ -2,8 +2,11 @@ package query
 
 import (
 	"math"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 )
@@ -16,7 +19,7 @@ const (
 	// node it holds.
 	MaxFilterItems = 8
 	// MaxStringValueLen caps a string in [FilterProperty.Value], and each
-	// item when the value is an array.
+	// item when the value is an array, in characters.
 	MaxStringValueLen = 256
 	// MaxArrayLen caps the length of an array in [FilterProperty.Value].
 	MaxArrayLen = 4
@@ -46,6 +49,36 @@ func (s FieldSet) Allows(name string) bool {
 	return ok
 }
 
+// SortFields reports whether a field name may be sorted by. [FieldSet] and [PrefixedFieldSet] are
+// the two kinds.
+type SortFields interface {
+	Allows(name string) bool
+}
+
+// PrefixedFieldSet is a [FieldSet] that also allows every name made of a prefix and a part its
+// check accepts, such as tag:serial.
+type PrefixedFieldSet struct {
+	FieldSet
+	prefix string
+	valid  func(name string) bool
+}
+
+// WithPrefix returns the set together with every name made of prefix and a part valid accepts.
+func (s FieldSet) WithPrefix(prefix string, valid func(name string) bool) PrefixedFieldSet {
+	return PrefixedFieldSet{FieldSet: s, prefix: prefix, valid: valid}
+}
+
+// Allows reports whether name is in the set, or is the prefix followed by a part the check accepts.
+func (s PrefixedFieldSet) Allows(name string) bool {
+	if s.FieldSet.Allows(name) {
+		return true
+	}
+
+	part, ok := strings.CutPrefix(name, s.prefix)
+
+	return ok && s.valid(part)
+}
+
 // FieldConstraints maps a filter field name to the set of operators allowed
 // against it. It lets the handler reject field+operator combinations that
 // the database rejects with a server-side error (e.g. ILIKE on an enum),
@@ -58,6 +91,7 @@ func (s FieldSet) Allows(name string) bool {
 // declared virtual unless a corresponding ParseFilterProperty intercept exists.
 type FieldConstraints struct {
 	operators    map[string]FieldSet
+	prefixes     []prefixedField
 	virtualBools FieldSet
 	values       map[string]FieldSet
 	uuids        FieldSet
@@ -84,14 +118,35 @@ func NewFieldConstraints(entries map[string][]string, virtualBools ...string) Fi
 	}
 }
 
+type prefixedField struct {
+	prefix    string
+	valid     func(name string) bool
+	operators FieldSet
+}
+
+// WithPrefix returns a copy of the constraints that also accept every field made of prefix and a
+// name valid accepts, such as tag:serial, under operators. A field declared on its own keeps its
+// own operators and never takes these. The exists operator compares against a bool-convertible
+// value, and eq against a string.
+func (c FieldConstraints) WithPrefix(prefix string, valid func(name string) bool, operators ...string) FieldConstraints {
+	c.prefixes = append(slices.Clone(c.prefixes), prefixedField{prefix: prefix, valid: valid, operators: NewFieldSet(operators...)})
+
+	return c
+}
+
 // Allows reports whether operator is valid for the given field name.
 func (c FieldConstraints) Allows(name, operator string) bool {
-	ops, ok := c.operators[name]
-	if !ok {
-		return false
+	if ops, ok := c.operators[name]; ok {
+		return ops.Allows(operator)
 	}
 
-	return ops.Allows(operator)
+	for _, prefixed := range c.prefixes {
+		if part, ok := strings.CutPrefix(name, prefixed.prefix); ok && prefixed.valid(part) {
+			return prefixed.operators.Allows(operator)
+		}
+	}
+
+	return false
 }
 
 // IsVirtualBoolField reports whether name is a virtual bool-backed field —
@@ -185,7 +240,7 @@ func (c FieldConstraints) AllowsValue(name, value string) bool {
 // ValidateSorter returns [ErrSorterFieldInvalid] if the sort field is set and
 // not in allowed. An empty [Sorter.By] is valid (the store falls back to a
 // stable default).
-func ValidateSorter(sorter *Sorter, allowed FieldSet) error {
+func ValidateSorter(sorter *Sorter, allowed SortFields) error {
 	if sorter == nil || sorter.By == "" {
 		return nil
 	}
@@ -204,7 +259,7 @@ func ValidateSorter(sorter *Sorter, allowed FieldSet) error {
 // finite number (see [FieldConstraints.WithNumbers]), compares a timestamp field under gt or lt
 // against anything but an RFC 3339 string at or after 0001-01-01T00:00:00Z (see
 // [FieldConstraints.WithTimes]), compares a string field under contains against anything but a
-// string (see [FieldConstraints.WithStrings]), compares under bool a value that is not
+// string (see [FieldConstraints.WithStrings]), compares under bool or exists a value that is not
 // bool-convertible, carries a non-primitive Value, or exceeds the configured size limits. Operator
 // filters (and/or) are left to the store to parse.
 //
@@ -287,7 +342,7 @@ func (c FieldConstraints) allowsProperty(prop *FilterProperty) bool {
 		return false
 	}
 
-	if prop.Operator == "bool" && !isBoolConvertible(prop.Value) {
+	if (prop.Operator == "bool" || prop.Operator == "exists") && !isBoolConvertible(prop.Value) {
 		return false
 	}
 
@@ -321,7 +376,7 @@ func (c FieldConstraints) allowsProperty(prop *FilterProperty) bool {
 func isValueWithinLimits(v any) bool {
 	switch x := v.(type) {
 	case string:
-		return len(x) <= MaxStringValueLen
+		return utf8.RuneCountInString(x) <= MaxStringValueLen
 	case []any:
 		if len(x) > MaxArrayLen {
 			return false

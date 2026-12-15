@@ -171,8 +171,8 @@ func (h *Handler) EnrollmentCallback(c *gateway.Context) error {
 // registrations whose hostname contains filters[hostname][contains] when the query carries it. It
 // returns the bind or validation error for a malformed query, an invalid-entity error for a sort_by
 // outside ProvisioningKeyEventSortFields, for any other or malformed bracket filter, or for a
-// hostname text longer than query.MaxStringValueLen bytes, and the service's error otherwise, a key
-// that is not found included.
+// hostname text longer than query.MaxStringValueLen characters, and the service's error otherwise,
+// a key that is not found included.
 func (h *Handler) HistoryProvisioningKey(c *gateway.Context) error {
 	req := new(requests.ListProvisioningKeyEvents)
 
@@ -212,8 +212,8 @@ func (h *Handler) HistoryProvisioningKey(c *gateway.Context) error {
 // accept devices, so any member or API key that may accept devices works the queue. It returns the
 // bind or validation error for a malformed query, an invalid-entity error for a sort_by outside
 // ProvisioningKeyEventSortFields, for any other or malformed bracket filter, or for a hostname text
-// longer than query.MaxStringValueLen bytes, ErrForbidden when the request carries no tenant, and
-// the store's error otherwise.
+// longer than query.MaxStringValueLen characters, ErrForbidden when the request carries no tenant,
+// and the store's error otherwise.
 func (h *Handler) TenantRegistrations(c *gateway.Context) error {
 	req := new(requests.ListTenantRegistrations)
 

@@ -7,6 +7,7 @@ import (
 	"io"
 
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 	"github.com/shellhub-io/shellhub/server/api/store"
@@ -80,20 +81,41 @@ const CtxFilterColumns ctxKey = "filter_columns"
 const CtxNamespaceColumn ctxKey = "namespace_column"
 
 type queryWrapper struct {
-	query *bun.SelectQuery
+	query   *bun.SelectQuery
+	tagSort *tagSort
+	page    *query.Paginator
+	matched bool
+}
+
+type tagSort struct {
+	name  string
+	order string
 }
 
 func applyOptions(ctx context.Context, query *bun.SelectQuery, opts ...store.QueryOption) (*bun.SelectQuery, error) {
+	wrapper, err := applyOptionsWrapped(ctx, query, opts...)
+	if err != nil {
+		return wrapper.query, err
+	}
+
+	if wrapper.tagSort != nil {
+		return wrapper.query, fromSQLError(ErrTagSortOutsideDevices)
+	}
+
+	return wrapper.query, nil
+}
+
+func applyOptionsWrapped(ctx context.Context, query *bun.SelectQuery, opts ...store.QueryOption) (*queryWrapper, error) {
 	wrapper := &queryWrapper{query: query}
 	ctxWithQuery := context.WithValue(ctx, "query", wrapper)
 
 	for _, opt := range opts {
 		if err := opt(ctxWithQuery); err != nil {
-			return wrapper.query, fromSQLError(err)
+			return wrapper, fromSQLError(err)
 		}
 	}
 
-	return wrapper.query, nil
+	return wrapper, nil
 }
 
 func requireBounded(sc scope.Scope) (string, error) {
@@ -157,6 +179,10 @@ func canonicalTenant(tenantID string) string {
 
 func applyScopedOptions(ctx context.Context, query *bun.SelectQuery, sc scope.Scope, opts ...store.QueryOption) (*bun.SelectQuery, error) {
 	return applyOptions(ctx, query, append([]store.QueryOption{ScopeOption(sc)}, opts...)...)
+}
+
+func applyScopedOptionsWrapped(ctx context.Context, query *bun.SelectQuery, sc scope.Scope, opts ...store.QueryOption) (*queryWrapper, error) {
+	return applyOptionsWrapped(ctx, query, append([]store.QueryOption{ScopeOption(sc)}, opts...)...)
 }
 
 func resolveUnique[E any](ctx context.Context, db bun.IDB, sc scope.Scope, column, val string, relations []string, opts ...store.QueryOption) (*E, error) {

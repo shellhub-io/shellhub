@@ -3,6 +3,7 @@ package pg
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/query"
@@ -20,6 +21,10 @@ var ErrQueryNotFound = errors.New("query not found in context")
 // is not the shape its type names. Decoding and [query.ValidateFilters] refuse both, so only a filter
 // built by hand reaches it.
 var ErrFilterNodeInvalid = errors.New("filter node is not valid")
+
+// ErrTagSortOutsideDevices is returned for a sort by tag on a query that does not list devices,
+// the only thing that carries tag values.
+var ErrTagSortOutsideDevices = errors.New("only devices sort by tag")
 
 // ErrLockWithoutTableAlias is returned by ForUpdate on a query that set no CtxTableAlias, since
 // only an aliased query can name the one table to lock.
@@ -42,6 +47,7 @@ func (*queryOptions) Paginate(page *query.Paginator) store.QueryOption {
 		}
 
 		wrapper.query = wrapper.query.Offset(page.PerPage * (page.Page - 1)).Limit(page.PerPage)
+		wrapper.page = page
 
 		return nil
 	}
@@ -76,6 +82,12 @@ func (*queryOptions) Sort(sorter *query.Sorter) store.QueryOption {
 
 		direction := sortDirection(sorter.Order)
 
+		if name, ok := strings.CutPrefix(sorter.By, query.TagFieldPrefix); ok {
+			wrapper.tagSort = &tagSort{name: name, order: sorter.Order}
+
+			return nil
+		}
+
 		if sorter.Tiebreak != "" {
 			wrapper.query = wrapper.query.OrderExpr("? ?, ? ?", qualifyCol(sorter.By), direction, qualifyCol(sorter.Tiebreak), direction)
 		} else {
@@ -105,6 +117,7 @@ func (o *queryOptions) Match(filters *query.Filters) store.QueryOption {
 		columns, _ := ctx.Value(CtxFilterColumns).(map[string]string)
 
 		match := filterMatch{tableAlias: tableAlias, columns: columns, onlineCutoff: OnlineCutoff(o.clock)}
+		wrapper.matched = true
 
 		var err error
 		wrapper.query = wrapper.query.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
@@ -329,6 +342,31 @@ func (*queryOptions) WithAPIKeyType(keyType models.APIKeyType) store.QueryOption
 		}
 
 		wrapper.query = wrapper.query.Where(col+" = ?", string(keyType))
+
+		return nil
+	}
+}
+
+const connectorPlatform = "connector"
+
+func (*queryOptions) WithDevicePlatform(connector bool) store.QueryOption {
+	return func(ctx context.Context) error {
+		wrapper, ok := ctx.Value("query").(*queryWrapper)
+		if !ok {
+			return ErrQueryNotFound
+		}
+
+		col := "platform"
+		if alias, ok := ctx.Value(CtxTableAlias).(string); ok && alias != "" {
+			col = alias + ".platform"
+		}
+
+		operator := "<>"
+		if connector {
+			operator = "="
+		}
+
+		wrapper.query = wrapper.query.Where("? "+operator+" ?", bun.Ident(col), connectorPlatform)
 
 		return nil
 	}

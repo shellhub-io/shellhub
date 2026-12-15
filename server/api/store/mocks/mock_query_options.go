@@ -358,6 +358,59 @@ func (_c *MockQueryOptions_WithAPIKeyType_Call) RunAndReturn(run func(keyType mo
 	return _c
 }
 
+// WithDevicePlatform provides a mock function for the type MockQueryOptions
+func (_mock *MockQueryOptions) WithDevicePlatform(connector bool) store.QueryOption {
+	ret := _mock.Called(connector)
+
+	if len(ret) == 0 {
+		panic("no return value specified for WithDevicePlatform")
+	}
+
+	var r0 store.QueryOption
+	if returnFunc, ok := ret.Get(0).(func(bool) store.QueryOption); ok {
+		r0 = returnFunc(connector)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(store.QueryOption)
+		}
+	}
+	return r0
+}
+
+// MockQueryOptions_WithDevicePlatform_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'WithDevicePlatform'
+type MockQueryOptions_WithDevicePlatform_Call struct {
+	*mock.Call
+}
+
+// WithDevicePlatform is a helper method to define mock.On call
+//   - connector bool
+func (_e *MockQueryOptions_Expecter) WithDevicePlatform(connector any) *MockQueryOptions_WithDevicePlatform_Call {
+	return &MockQueryOptions_WithDevicePlatform_Call{Call: _e.mock.On("WithDevicePlatform", connector)}
+}
+
+func (_c *MockQueryOptions_WithDevicePlatform_Call) Run(run func(connector bool)) *MockQueryOptions_WithDevicePlatform_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 bool
+		if args[0] != nil {
+			arg0 = args[0].(bool)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockQueryOptions_WithDevicePlatform_Call) Return(queryOption store.QueryOption) *MockQueryOptions_WithDevicePlatform_Call {
+	_c.Call.Return(queryOption)
+	return _c
+}
+
+func (_c *MockQueryOptions_WithDevicePlatform_Call) RunAndReturn(run func(connector bool) store.QueryOption) *MockQueryOptions_WithDevicePlatform_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // WithDeviceStatus provides a mock function for the type MockQueryOptions
 func (_mock *MockQueryOptions) WithDeviceStatus(deviceStatus models.DeviceStatus) store.QueryOption {
 	ret := _mock.Called(deviceStatus)

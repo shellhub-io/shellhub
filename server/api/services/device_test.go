@@ -21,13 +21,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func platformFilters(operator string) *query.Filters {
-	return &query.Filters{Data: []query.Filter{{
-		Type:   query.FilterTypeProperty,
-		Params: &query.FilterProperty{Name: "platform", Operator: operator, Value: "connector"},
-	}}}
-}
-
 func TestListDevices(t *testing.T) {
 	storeMock := storemock.NewMockStore(t)
 	queryOptionsMock := storemock.NewMockQueryOptions(t)
@@ -66,7 +59,7 @@ func TestListDevices(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -112,7 +105,7 @@ func TestListDevices(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -157,7 +150,7 @@ func TestListDevices(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -212,7 +205,7 @@ func TestListDevices_namespaceFromRequestContext(t *testing.T) {
 	expectQueryOptions := func(queryOptionsMock *storemock.MockQueryOptions) {
 		queryOptionsMock.On("WithDeviceStatus", models.DeviceStatusAccepted).Return(nil).Once()
 		queryOptionsMock.On("Match", &query.Filters{}).Return(nil).Once()
-		queryOptionsMock.On("Match", platformFilters("ne")).Return(nil).Once()
+		queryOptionsMock.On("WithDevicePlatform", false).Return(nil).Once()
 		queryOptionsMock.On("Sort", &query.Sorter{By: "created_at", Order: query.OrderAsc, Tiebreak: "id"}).Return(nil).Once()
 		queryOptionsMock.On("Paginate", &query.Paginator{Page: 1, PerPage: 10}).Return(nil).Once()
 	}
@@ -270,7 +263,7 @@ func TestListDevices_connector(t *testing.T) {
 	ctx := context.TODO()
 
 	queryOptionsMock.On("Match", &query.Filters{}).Return(nil).Once()
-	queryOptionsMock.On("Match", platformFilters("eq")).Return(nil).Once()
+	queryOptionsMock.On("WithDevicePlatform", true).Return(nil).Once()
 	queryOptionsMock.On("Sort", &query.Sorter{By: "last_seen", Tiebreak: "id"}).Return(nil).Once()
 	queryOptionsMock.On("Paginate", &query.Paginator{}).Return(nil).Once()
 	storeMock.
@@ -325,7 +318,7 @@ func TestListDevices_status_removed(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -367,7 +360,7 @@ func TestListDevices_status_removed(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -449,7 +442,7 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -492,7 +485,7 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -539,7 +532,7 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -586,7 +579,7 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -633,7 +626,7 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -2783,7 +2776,7 @@ func TestListDeviceLocations_leaves_connectors_out(t *testing.T) {
 	filters := &query.Filters{}
 
 	queryOptionsMock.On("Match", filters).Return(nil).Once()
-	queryOptionsMock.On("Match", platformFilters("ne")).Return(nil).Once()
+	queryOptionsMock.On("WithDevicePlatform", false).Return(nil).Once()
 	storeMock.
 		On("DeviceLocations", ctx, scope.MustBounded(tenantID), mock.MatchedBy(func(opts []store.QueryOption) bool { return len(opts) == 2 })).
 		Return([]models.DeviceLocation{}, nil).

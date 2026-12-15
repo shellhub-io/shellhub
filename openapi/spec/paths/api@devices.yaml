@@ -19,9 +19,12 @@ get:
     with no position is kept at 0,0, so add the `located` field, a boolean with
     the `bool` or `eq` operator, to leave those out of an area around that point.
 
-    **Searching tag values.** The `tags.value` field takes the `contains`
-    operator and matches part of a value under any tag, ignoring case.
-    `tags.name` keeps matching tag names.
+    **Filtering by tag.** The `tag:<name>` field, the same form `sort_by` takes,
+    takes the `eq` operator and a string, and matches the devices where the tag
+    named `<name>` holds exactly that value. With the `exists` operator and a boolean, it matches the devices
+    that carry the tag, with a value or without, or those that do not. The
+    `tags.value` field takes the `contains` operator and matches part of a value
+    under any tag, ignoring case. `tags.name` keeps matching tag names.
 
     **Deprecated filter field names.** `custom_fields` with `contains` is an
     alias of `tags.value`. The `filter` parameter still accepts the
@@ -58,15 +61,19 @@ get:
       required: false
       in: query
     - name: sort_by
-      description: The property to sort by; any other value is rejected with 400.
+      description: |
+        The device field to sort by: `name`, `status`, `last_seen` or
+        `created_at`. `tag:<name>` sorts by the value each device holds under
+        the tag named `<name>`, comparing numbers inside a value as numbers and
+        putting pre-releases such as `4.0-rc1` before their release. Devices
+        carrying the tag without a value come after those with one, and devices
+        without the tag come last, in both orders. Any other value is rejected
+        with 400.
       schema:
         type: string
-        enum:
-          - name
-          - status
-          - last_seen
-          - created_at
-        example: name
+        maxLength: 259
+        pattern: '^(name|status|last_seen|created_at|tag:[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*)$'
+        example: tag:serial
         default: last_seen
       required: false
       in: query

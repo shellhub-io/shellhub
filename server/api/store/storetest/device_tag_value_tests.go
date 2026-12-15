@@ -2,6 +2,8 @@ package storetest
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/shellhub-io/shellhub/pkg/api/query"
@@ -232,6 +234,31 @@ func (s *Suite) TestDeviceListFiltersByTagValue(t *testing.T) {
 		want        []string
 	}{
 		{
+			description: "eq matches the exact value under the tag",
+			filters:     []query.Filter{tagFilter("tag:serial", "eq", "ABC123")},
+			want:        []string{"paired"},
+		},
+		{
+			description: "eq does not match a value under another tag",
+			filters:     []query.Filter{tagFilter("tag:site", "eq", "ABC123")},
+			want:        []string{},
+		},
+		{
+			description: "exists matches every device carrying the tag, with a value or without",
+			filters:     []query.Filter{tagFilter("tag:serial", "exists", true)},
+			want:        []string{"paired", "other", "labelled"},
+		},
+		{
+			description: "exists false matches every device without the tag",
+			filters:     []query.Filter{tagFilter("tag:serial", "exists", false)},
+			want:        []string{"lisbon", "untagged", "named-value"},
+		},
+		{
+			description: "eq reaches a tag named value, which the value search does not shadow",
+			filters:     []query.Filter{tagFilter("tag:value", "eq", "ABC123")},
+			want:        []string{"named-value"},
+		},
+		{
 			description: "a search matches part of a value under any tag, ignoring case",
 			filters:     []query.Filter{tagFilter("tags.value", "contains", "abc")},
 			want:        []string{"paired", "other", "lisbon", "named-value"},
@@ -248,4 +275,175 @@ func (s *Suite) TestDeviceListFiltersByTagValue(t *testing.T) {
 			assert.ElementsMatch(t, tc.want, list(tc.filters...))
 		})
 	}
+}
+
+// TestDeviceListSortsByTag pins the order of a device list sorted by a tag: devices with a value
+// in the value's sort order, then devices carrying the tag without a value, then devices without
+// the tag, whichever the direction, and the same order across pages.
+func (s *Suite) TestDeviceListSortsByTag(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	require.NoError(t, s.provider.CleanDatabase(t))
+
+	tenantID := s.CreateNamespace(t)
+	version := s.CreateTag(t, WithTagName("os-version"), WithTagTenant(tenantID))
+
+	createdUIDs := map[string]string{}
+	create := func(name string) string {
+		uid := string(s.CreateDevice(t, WithDeviceName(name), WithTenantID(tenantID)))
+		createdUIDs[uid] = name
+
+		return uid
+	}
+
+	valued := func(name, value string) {
+		uid := create(name)
+		require.NoError(t, st.TagSetOnDevice(ctx, scope.MustBounded(tenantID), version, uid, new(value)))
+	}
+
+	valued("rc", "4.0-rc1")
+	valued("release", "4.0")
+	valued("patch", "4.0.17")
+	valued("old", "0.9")
+	valued("newer", "0.22")
+	labelled := create("labelled")
+	require.NoError(t, st.TagPushToTarget(ctx, version, store.TagTargetDevice, labelled))
+	untaggedUIDs := map[string]string{}
+	for _, name := range []string{"untagged-a", "untagged-b"} {
+		untaggedUIDs[create(name)] = name
+	}
+
+	namesByID := func(namesByUID map[string]string, order string) []string {
+		uids := slices.Sorted(maps.Keys(namesByUID))
+		if order == query.OrderDesc {
+			slices.Reverse(uids)
+		}
+
+		names := make([]string, len(uids))
+		for i, uid := range uids {
+			names[i] = namesByUID[uid]
+		}
+
+		return names
+	}
+
+	untaggedByID := func(order string) []string {
+		return namesByID(untaggedUIDs, order)
+	}
+
+	otherTenantID := s.CreateNamespace(t)
+	foreign := string(s.CreateDevice(t, WithDeviceName("foreign"), WithTenantID(otherTenantID)))
+	require.NoError(t, st.TagSetOnDevice(ctx, scope.MustBounded(otherTenantID), s.CreateTag(t, WithTagName("os-version"), WithTagTenant(otherTenantID)), foreign, new("1.0")))
+
+	listIn := func(sc scope.Scope, by, order string, perPage int, opts ...store.QueryOption) ([]string, int64) {
+		names := []string{}
+
+		var total int64
+		for page := 1; ; page++ {
+			sorter := &query.Sorter{By: by, Order: order}
+			paginator := &query.Paginator{Page: int64(page), PerPage: int64(perPage)}
+
+			devices, count, err := st.DeviceList(ctx, sc, store.DeviceAcceptableIfNotAccepted, append(opts, st.Options().Sort(sorter), st.Options().Paginate(paginator))...)
+			require.NoError(t, err)
+
+			total = count
+			for _, device := range devices {
+				names = append(names, device.Name)
+			}
+
+			if len(devices) < perPage {
+				return names, total
+			}
+		}
+	}
+
+	list := func(order string, perPage int, opts ...store.QueryOption) ([]string, int64) {
+		return listIn(scope.MustBounded(tenantID), "tag:os-version", order, perPage, opts...)
+	}
+
+	t.Run("ascending, with every page size", func(t *testing.T) {
+		expected := append([]string{"old", "newer", "rc", "release", "patch", "labelled"}, untaggedByID(query.OrderAsc)...)
+		for perPage := 1; perPage <= len(expected)+1; perPage++ {
+			names, total := list(query.OrderAsc, perPage)
+
+			assert.Equal(t, expected, names, "%d per page", perPage)
+			assert.Equal(t, int64(8), total)
+		}
+	})
+
+	t.Run("descending, with every page size", func(t *testing.T) {
+		expected := append([]string{"patch", "release", "rc", "newer", "old", "labelled"}, untaggedByID(query.OrderDesc)...)
+		for perPage := 1; perPage <= len(expected)+1; perPage++ {
+			names, total := list(query.OrderDesc, perPage)
+
+			assert.Equal(t, expected, names, "%d per page", perPage)
+			assert.Equal(t, int64(8), total)
+		}
+	})
+
+	t.Run("a filter keeps the order of what it matches", func(t *testing.T) {
+		nameHasE := st.Options().Match(&query.Filters{Data: []query.Filter{{
+			Type:   query.FilterTypeProperty,
+			Params: &query.FilterProperty{Name: "name", Operator: "contains", Value: "e"},
+		}}})
+
+		ascending, total := list(query.OrderAsc, 1, nameHasE)
+		assert.Equal(t, append([]string{"newer", "release", "labelled"}, untaggedByID(query.OrderAsc)...), ascending)
+		assert.Equal(t, int64(5), total)
+
+		descending, _ := list(query.OrderDesc, 1, nameHasE)
+		assert.Equal(t, append([]string{"release", "newer", "labelled"}, untaggedByID(query.OrderDesc)...), descending)
+	})
+
+	t.Run("a page past the last device is empty and reports the total", func(t *testing.T) {
+		for _, order := range []string{query.OrderAsc, query.OrderDesc} {
+			sorter := &query.Sorter{By: "tag:os-version", Order: order}
+			devices, count, err := st.DeviceList(ctx, scope.MustBounded(tenantID), store.DeviceAcceptableIfNotAccepted,
+				st.Options().Sort(sorter), st.Options().Paginate(&query.Paginator{Page: 5, PerPage: 2}))
+			require.NoError(t, err)
+
+			assert.Empty(t, devices)
+			assert.Equal(t, int64(8), count)
+		}
+	})
+
+	t.Run("a tag the namespace lacks lists every device by id", func(t *testing.T) {
+		for _, order := range []string{query.OrderAsc, query.OrderDesc} {
+			names, total := listIn(scope.MustBounded(tenantID), "tag:missing", order, 3)
+
+			assert.Equal(t, namesByID(createdUIDs, order), names)
+			assert.Equal(t, int64(8), total)
+		}
+	})
+
+	t.Run("an unbounded list sorts each device by the tag of its own namespace", func(t *testing.T) {
+		names, total := listIn(scope.NewUnbounded("test"), "tag:os-version", query.OrderAsc, 3)
+
+		assert.Equal(t, append([]string{"old", "newer", "foreign", "rc", "release", "patch", "labelled"}, untaggedByID(query.OrderAsc)...), names)
+		assert.Equal(t, int64(9), total)
+	})
+
+	t.Run("a platform restriction keeps the order", func(t *testing.T) {
+		expected := append([]string{"old", "newer", "rc", "release", "patch", "labelled"}, untaggedByID(query.OrderAsc)...)
+
+		names, total := list(query.OrderAsc, 3, st.Options().WithDevicePlatform(false))
+		assert.Equal(t, expected, names)
+		assert.Equal(t, int64(8), total)
+
+		mixedTenantID := s.CreateNamespace(t)
+		mixedSerial := s.CreateTag(t, WithTagName("os-version"), WithTagTenant(mixedTenantID))
+		for name, platform := range map[string]string{"agent": "docker", "connector": "connector"} {
+			uid := string(s.CreateDevice(t, WithDeviceName(name), WithTenantID(mixedTenantID), WithDevicePlatform(platform)))
+			require.NoError(t, st.TagSetOnDevice(ctx, scope.MustBounded(mixedTenantID), mixedSerial, uid, new("1.0")))
+		}
+
+		agents, total := listIn(scope.MustBounded(mixedTenantID), "tag:os-version", query.OrderAsc, 1, st.Options().WithDevicePlatform(false))
+		assert.Equal(t, []string{"agent"}, agents)
+		assert.Equal(t, int64(1), total)
+
+		connectors, total := listIn(scope.MustBounded(mixedTenantID), "tag:os-version", query.OrderAsc, 1, st.Options().WithDevicePlatform(true))
+		assert.Equal(t, []string{"connector"}, connectors)
+		assert.Equal(t, int64(1), total)
+	})
 }

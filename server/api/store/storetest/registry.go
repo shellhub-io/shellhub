@@ -78,6 +78,7 @@ var Groups = []Group{
 		(*Suite).TestDeviceListFiltersByOnline,
 		(*Suite).TestDeviceListFilterEvaluationOrder,
 		(*Suite).TestDeviceListFiltersByTagValue,
+		(*Suite).TestDeviceListSortsByTag,
 		(*Suite).TestDeviceOwnerMustBeAMember,
 		(*Suite).TestDeviceAssertNotRemoved,
 	}},

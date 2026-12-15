@@ -6,6 +6,11 @@ const (
 	OrderDesc = "desc"
 )
 
+// TagFieldPrefix starts a sort or filter field naming a tag, such as tag:serial, which sorts or
+// filters devices by the value they hold under that tag. It differs from the tags.name and
+// tags.value fields so that a tag named name or value is never mistaken for them.
+const TagFieldPrefix = "tag:"
+
 // Sorter represents the sorting order in a query.
 type Sorter struct {
 	By       string `query:"sort_by" json:"-"`

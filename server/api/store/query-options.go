@@ -22,6 +22,13 @@ type QueryOptions interface {
 	// WithDeviceStatus matches a device with the provided status
 	WithDeviceStatus(models.DeviceStatus) QueryOption
 
+	// WithDevicePlatform matches a device whose platform is connector when connector is true, and
+	// otherwise a device whose platform is set to anything but connector, as a filter on platform
+	// with eq or ne does. It reads the column through the query's table alias when one is set.
+	// Unlike [QueryOptions.Match], it leaves a device list sorted by tag free to walk the tag index.
+	// The pg store fails the query with ErrQueryNotFound outside a store query.
+	WithDevicePlatform(connector bool) QueryOption
+
 	// WithMember filters namespaces where the given user is a member.
 	WithMember(userID string) QueryOption
 
@@ -56,7 +63,10 @@ type QueryOptions interface {
 	// If paginator is nil, no pagination is applied.
 	Paginate(paginator *query.Paginator) QueryOption
 
-	// Sort applies sorting criteria to order the returned records.
-	// If sorter is nil, no specific sorting is applied.
+	// Sort orders the returned records by sorter.By; an empty sorter.By leaves the order unspecified.
+	// A sorter.By of tag:<name> orders devices by the value each holds under that tag, and only
+	// DeviceList honours it: the pg store fails any other query given one with an error wrapping
+	// store.ErrInternal and ErrTagSortOutsideDevices. The pg store fails the query with
+	// ErrQueryNotFound outside a store query.
 	Sort(sorter *query.Sorter) QueryOption
 }

@@ -54,7 +54,8 @@ var DeviceFilterFields = query.NewFieldConstraints(map[string][]string{
 		string(models.DeviceStatusUnused),
 	},
 }).WithUUIDs("owner_id").WithNumbers("latitude", "longitude").
-	WithStrings("custom_fields", "tags.value")
+	WithStrings("custom_fields", "tags.value").
+	WithPrefix(query.TagFieldPrefix, validator.IsTagRef, "eq", "exists")
 
 var (
 	outsideTagName = regexp.MustCompile(`[^A-Za-z0-9._-]`)
@@ -62,13 +63,14 @@ var (
 )
 
 // DeviceSortFields is the set of field names accepted in the sort_by query
-// parameter when listing devices.
+// parameter when listing devices: the device's own fields, and tag:<name> for the value a device
+// holds under a tag.
 var DeviceSortFields = query.NewFieldSet(
 	"name",
 	"status",
 	"last_seen",
 	"created_at",
-)
+).WithPrefix(query.TagFieldPrefix, validator.IsTagRef)
 
 // DeviceService owns the device lifecycle: enrolment, acceptance, renaming, tagging and
 // removal, all within a namespace scope.
@@ -232,7 +234,7 @@ func (s *service) ListDevices(ctx context.Context, sc scope.Scope, req *requests
 func (s *service) ListDeviceLocations(ctx context.Context, sc scope.Scope, req *requests.DeviceLocationList) ([]models.DeviceLocation, error) {
 	return s.store.DeviceLocations(ctx, sc,
 		s.store.Options().Match(&req.Filters),
-		s.store.Options().Match(platformFilter(false)),
+		s.store.Options().WithDevicePlatform(false),
 	)
 }
 
@@ -254,7 +256,7 @@ func (s *service) deviceListSelection(ctx context.Context, sc scope.Scope, req *
 
 	opts = append(opts,
 		s.store.Options().Match(&req.Filters),
-		s.store.Options().Match(platformFilter(req.Connector)),
+		s.store.Options().WithDevicePlatform(req.Connector),
 	)
 
 	if req.DeviceStatus == models.DeviceStatusRemoved {
@@ -275,18 +277,6 @@ func (s *service) deviceListSelection(ctx context.Context, sc scope.Scope, req *
 	}
 
 	return store.DeviceAcceptableIfNotAccepted, opts, nil
-}
-
-func platformFilter(connector bool) *query.Filters {
-	operator := "ne"
-	if connector {
-		operator = "eq"
-	}
-
-	return &query.Filters{Data: []query.Filter{{
-		Type:   query.FilterTypeProperty,
-		Params: &query.FilterProperty{Name: "platform", Operator: operator, Value: "connector"},
-	}}}
 }
 
 func (s *service) GetDevice(ctx context.Context, sc scope.Scope, uid models.UID) (*models.Device, error) {
