@@ -374,6 +374,60 @@ func TestListProvisioningKeys(t *testing.T) {
 	storeMock.AssertExpectations(t)
 }
 
+func TestGetProvisioningKey(t *testing.T) {
+	const tenant = "00000000-0000-4000-0000-000000000000"
+
+	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	t.Run("returns the key with its allowed identities and pending devices", func(t *testing.T) {
+		storeMock := storemock.NewMockStore(t)
+		key := &models.ProvisioningKey{ID: "digest", Name: "ci", TenantID: tenant, Mode: models.ProvisioningKeyModeAllowlist, AllowedIdentities: []string{"sn-99f2"}}
+		storeMock.On("ProvisioningKeyResolve", mock.Anything, scope.MustBounded(tenant), store.ProvisioningKeyNameResolver, "ci").
+			Return(key, nil).Once()
+		storeMock.On("ProvisioningKeyPendingDevices", mock.Anything, scope.MustBounded(tenant), "digest").
+			Return(2, nil).Once()
+
+		s := NewService(storeMock, privateKey, &privateKey.PublicKey, storecache.NewNullCache())
+
+		got, err := s.GetProvisioningKey(context.Background(), &requests.GetProvisioningKey{TenantID: tenant, Name: "ci"})
+		require.NoError(t, err)
+		require.Equal(t, []string{"sn-99f2"}, got.AllowedIdentities)
+		require.Equal(t, 2, got.PendingDevices)
+	})
+
+	t.Run("fails when the pending devices cannot be counted", func(t *testing.T) {
+		storeMock := storemock.NewMockStore(t)
+		storeMock.On("ProvisioningKeyResolve", mock.Anything, scope.MustBounded(tenant), store.ProvisioningKeyNameResolver, "ci").
+			Return(&models.ProvisioningKey{ID: "digest", Name: "ci", TenantID: tenant}, nil).Once()
+		storeMock.On("ProvisioningKeyPendingDevices", mock.Anything, scope.MustBounded(tenant), "digest").
+			Return(0, store.ErrInternal).Once()
+
+		s := NewService(storeMock, privateKey, &privateKey.PublicKey, storecache.NewNullCache())
+
+		_, err := s.GetProvisioningKey(context.Background(), &requests.GetProvisioningKey{TenantID: tenant, Name: "ci"})
+		require.ErrorIs(t, err, store.ErrInternal)
+	})
+
+	t.Run("fails when the namespace has no key of that name", func(t *testing.T) {
+		storeMock := storemock.NewMockStore(t)
+		storeMock.On("ProvisioningKeyResolve", mock.Anything, scope.MustBounded(tenant), store.ProvisioningKeyNameResolver, "ci").
+			Return(nil, store.ErrNoDocuments).Once()
+
+		s := NewService(storeMock, privateKey, &privateKey.PublicKey, storecache.NewNullCache())
+
+		_, err := s.GetProvisioningKey(context.Background(), &requests.GetProvisioningKey{TenantID: tenant, Name: "ci"})
+		require.Equal(t, NewErrProvisioningKeyNotFound("ci", store.ErrNoDocuments), err)
+	})
+
+	t.Run("fails without a tenant", func(t *testing.T) {
+		s := NewService(storemock.NewMockStore(t), privateKey, &privateKey.PublicKey, storecache.NewNullCache())
+
+		_, err := s.GetProvisioningKey(context.Background(), &requests.GetProvisioningKey{Name: "ci"})
+		require.ErrorIs(t, err, ErrForbidden)
+	})
+}
+
 func TestUpdateProvisioningKey(t *testing.T) {
 	storeMock := storemock.NewMockStore(t)
 	storeMock.On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).

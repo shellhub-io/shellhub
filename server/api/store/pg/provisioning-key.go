@@ -74,7 +74,7 @@ func (pg *Pg) ProvisioningKeyList(ctx context.Context, sc scope.Scope, opts ...s
 
 	query := db.NewSelect().
 		Model(&entities).
-		ColumnExpr("provisioning_key.*").
+		ExcludeColumn("allowed_identities").
 		ColumnExpr(pendingDevicesExpr).
 		Relation("Tags").
 		OrderExpr("(type = 'user') ASC, (type = 'pairing') ASC")
@@ -112,6 +112,26 @@ func (pg *Pg) ProvisioningKeyResolve(ctx context.Context, sc scope.Scope, resolv
 	}
 
 	return entity.ProvisioningKeyToModel(provisioningKey), nil
+}
+
+// ProvisioningKeyPendingDevices implements [store.ProvisioningKeyStore].
+func (pg *Pg) ProvisioningKeyPendingDevices(ctx context.Context, sc scope.Scope, keyDigest string) (int, error) {
+	tenantID, err := requireBounded(sc)
+	if err != nil {
+		return 0, err
+	}
+
+	pending, err := pg.GetConnection(ctx).NewSelect().
+		Model((*entity.Device)(nil)).
+		Where("provisioning_key_id = ?", keyDigest).
+		Where("namespace_id = ?", tenantID).
+		Where("status = ?", string(models.DeviceStatusPending)).
+		Count(ctx)
+	if err != nil {
+		return 0, fromSQLError(err)
+	}
+
+	return int(pending), nil
 }
 
 // ProvisioningKeyResolveSystem implements [store.ProvisioningKeyStore].

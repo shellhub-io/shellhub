@@ -16,6 +16,7 @@ import ResourceNotFound from "@/components/common/ResourceNotFound";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 import {
+  useProvisioningKey,
   useProvisioningKeys,
   useRevealProvisioningKey,
 } from "@/hooks/useProvisioningKeyRequests";
@@ -53,7 +54,10 @@ function elideUrl(raw: string): string {
   return `${url.host}${path}`;
 }
 
-function modeSummary(key: ProvisioningKey): ReactNode {
+function modeSummary(
+  key: ProvisioningKey,
+  allowedIdentities: string[] | null,
+): ReactNode {
   const label = keyModeInfo(key).label;
   if (key.mode === "webhook" && key.webhook_url) {
     return (
@@ -65,8 +69,8 @@ function modeSummary(key: ProvisioningKey): ReactNode {
       </>
     );
   }
-  if (key.mode === "allowlist") {
-    const count = key.allowed_identities?.length ?? 0;
+  if (key.mode === "allowlist" && allowedIdentities) {
+    const count = allowedIdentities.length;
     return `${label}, ${formatCount(count)} ${count === 1 ? "identity" : "identities"}`;
   }
   return label;
@@ -121,8 +125,12 @@ function SecretKey({
 
 function KeyDetails({
   provisioningKey: key,
+  allowedIdentities,
+  identitiesFailed,
 }: {
   provisioningKey: ProvisioningKey;
+  allowedIdentities: string[] | null;
+  identitiesFailed: boolean;
 }) {
   const rows: [string, ReactNode][] = [];
   if (key.mode === "webhook" && key.webhook_url) {
@@ -137,11 +145,17 @@ function KeyDetails({
   if (key.mode === "allowlist") {
     rows.push([
       "Allowed identities",
-      <span className="flex flex-wrap gap-1">
-        {(key.allowed_identities ?? []).map((identity) => (
-          <StatusChip key={identity} label={identity} tone="muted" mono />
-        ))}
-      </span>,
+      allowedIdentities ? (
+        <span className="flex flex-wrap gap-1">
+          {allowedIdentities.map((identity) => (
+            <StatusChip key={identity} label={identity} tone="muted" mono />
+          ))}
+        </span>
+      ) : identitiesFailed ? (
+        <span className="text-accent-red">Couldn't load this key's allowed identities.</span>
+      ) : (
+        <span className="text-text-muted">Loading…</span>
+      ),
     ]);
   }
   if (key.key_hint) rows.push(["Key", <SecretKey provisioningKey={key} />]);
@@ -174,6 +188,11 @@ function UsageSummary({
   detailsOpen: boolean;
   onToggleDetails: () => void;
 }) {
+  const { provisioningKey: allowlistKey, error: identitiesError } =
+    useProvisioningKey(key.name, key.mode === "allowlist");
+  const allowedIdentities = allowlistKey
+    ? (allowlistKey.allowed_identities ?? [])
+    : null;
   const usage = getUsageInfo(key);
   const { waiting } = getWaitingInfo(key);
   const usedPct = usage.kind === "unlimited" ? 0 : usage.ratio * 100;
@@ -214,7 +233,7 @@ function UsageSummary({
       </div>
       <div className="flex items-start gap-4 text-xs text-text-secondary">
         <div className="flex flex-1 min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5">
-          <span>{modeSummary(key)}</span>
+          <span>{modeSummary(key, allowedIdentities)}</span>
           <span>{capitalize(expiryPhrase(key))}</span>
           {key.ephemeral && <span>Ephemeral, {ephemeralPhrase(key)}</span>}
           <span>Created {formatDateShort(key.created_at)}</span>
@@ -244,7 +263,13 @@ function UsageSummary({
           </button>
         )}
       </div>
-      {detailsOpen && <KeyDetails provisioningKey={key} />}
+      {detailsOpen && (
+        <KeyDetails
+          provisioningKey={key}
+          allowedIdentities={allowedIdentities}
+          identitiesFailed={!!identitiesError}
+        />
+      )}
     </div>
   );
 }

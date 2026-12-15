@@ -93,7 +93,8 @@ type ProvisioningKey struct {
 	// AllowedIdentities is the set of device identities accepted when Mode is allowlist, matched
 	// against the identity the agent claims (DeviceIdentity.MAC), which is the interface address
 	// only when SHELLHUB_PREFERRED_IDENTITY did not replace it. Anything outside it is rejected.
-	AllowedIdentities []string `json:"allowed_identities"`
+	// A list of keys leaves the field out; it is present only on a key created or read on its own.
+	AllowedIdentities []string `json:"allowed_identities,omitempty"`
 	// WebhookTimeout is how long (seconds) the synchronous webhook call may take before failing closed
 	// to pending. Zero means the default.
 	WebhookTimeout int `json:"webhook_timeout"`

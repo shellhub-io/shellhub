@@ -37,6 +37,9 @@ post:
 get:
   operationId: provisioningKeyList
   summary: List provisioning keys
+  description: |
+    The keys are listed without their `allowed_identities`. To get those, read
+    a key on its own.
   tags:
     - provisioning-keys
     - community

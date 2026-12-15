@@ -111,6 +111,20 @@ func (s *Suite) TestProvisioningKeyModeRoundTrip(t *testing.T) {
 		assert.Equal(t, []string{"aa:bb:cc:dd:ee:ff", "11:22:33:44:55:66"}, got.AllowedIdentities)
 		assert.Empty(t, got.WebhookURL)
 	})
+
+	t.Run("listing leaves the allowed identities out", func(t *testing.T) {
+		keys, _, err := st.ProvisioningKeyList(ctx, scope.MustBounded(tenantID))
+		require.NoError(t, err)
+
+		names := make([]string, 0, len(keys))
+		for _, key := range keys {
+			names = append(names, key.Name)
+			assert.Nil(t, key.AllowedIdentities, key.Name)
+		}
+
+		assert.Contains(t, names, "allow")
+		assert.Contains(t, names, "hook")
+	})
 }
 
 // TestProvisioningKeyResolveForUpdate verifies a provisioning key resolves with the ForUpdate option
@@ -292,5 +306,19 @@ func (s *Suite) TestProvisioningKeyListPendingDevices(t *testing.T) {
 
 		assert.Equal(t, 2, counts["waiting"])
 		assert.Equal(t, 0, counts["settled"])
+	})
+
+	t.Run("counts them for a single key", func(t *testing.T) {
+		pending, err := st.ProvisioningKeyPendingDevices(ctx, scope.MustBounded(tenantID), waitingDigest)
+		require.NoError(t, err)
+		assert.Equal(t, 2, pending)
+
+		pending, err = st.ProvisioningKeyPendingDevices(ctx, scope.MustBounded(tenantID), settledDigest)
+		require.NoError(t, err)
+		assert.Equal(t, 0, pending)
+
+		pending, err = st.ProvisioningKeyPendingDevices(ctx, scope.MustBounded(s.CreateNamespace(t)), waitingDigest)
+		require.NoError(t, err)
+		assert.Equal(t, 0, pending)
 	})
 }

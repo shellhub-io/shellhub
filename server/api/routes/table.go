@@ -33,6 +33,7 @@ func (h *Handler) publicRoutes() []routetable.Route {
 
 		{Method: http.MethodPost, Path: CreateProvisioningKeyURL, Endpoint: gateway.Legacy(h.CreateProvisioningKey), Access: routetable.Requires(authorizer.ProvisioningKeyCreate), NoAPIKey: true},
 		{Method: http.MethodGet, Path: ListProvisioningKeysURL, Endpoint: gateway.Legacy(h.ListProvisioningKeys), Access: routetable.Requires(authorizer.ProvisioningKeyList), NoAPIKey: true},
+		{Method: http.MethodGet, Path: GetProvisioningKeyURL, Endpoint: gateway.Legacy(h.GetProvisioningKey), Access: routetable.Requires(authorizer.ProvisioningKeyList), NoAPIKey: true},
 		{Method: http.MethodPatch, Path: UpdateProvisioningKeyURL, Endpoint: gateway.Legacy(h.UpdateProvisioningKey), Access: routetable.Requires(authorizer.ProvisioningKeyUpdate), NoAPIKey: true},
 		{Method: http.MethodGet, Path: RevealProvisioningKeyURL, Endpoint: gateway.Legacy(h.RevealProvisioningKey), Access: routetable.Requires(authorizer.ProvisioningKeyReveal), NoAPIKey: true},
 		{Method: http.MethodGet, Path: HistoryProvisioningKeyURL, Endpoint: gateway.Legacy(h.HistoryProvisioningKey), Access: routetable.Requires(authorizer.ProvisioningKeyList), NoAPIKey: true},

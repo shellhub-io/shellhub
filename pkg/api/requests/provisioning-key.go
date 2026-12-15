@@ -37,7 +37,7 @@ type CreateProvisioningKey struct {
 	// the service.
 	Mode string `json:"mode" validate:"omitempty,oneof=automatic manual webhook allowlist"`
 	// WebhookURL and WebhookSecret configure the webhook mode; AllowedIdentities configures the allowlist mode.
-	WebhookURL        string   `json:"webhook_url" validate:"omitempty,url"`
+	WebhookURL        string   `json:"webhook_url" validate:"omitempty,url,max=2048"`
 	WebhookSecret     string   `json:"webhook_secret" validate:"omitempty,max=256"`
 	AllowedIdentities []string `json:"allowed_identities" validate:"omitempty,max=10000,dive,required,max=64"`
 	// WebhookTimeout (seconds, max 15) is the synchronous request timeout; WebhookCallbackTTL (seconds,
@@ -60,12 +60,20 @@ type CreateProvisioningKey struct {
 	ReplaceOfflineDevices *bool `json:"replace_offline_devices"`
 }
 
-// ListProvisioningKey is the request to page through a namespace's provisioning keys. It never returns key
-// material — see RevealProvisioningKey for that.
+// ListProvisioningKey is the request to page through a namespace's provisioning keys. It never returns
+// key material, which RevealProvisioningKey does, nor the identities a key allows, which
+// GetProvisioningKey does.
 type ListProvisioningKey struct {
 	TenantID string `identity:"tenant" json:"-"`
 	query.Paginator
 	query.Sorter
+}
+
+// GetProvisioningKey is the request to read a single provisioning key by its name. Its answer
+// carries the key's allowed identities, which the listing omits.
+type GetProvisioningKey struct {
+	TenantID string `identity:"tenant" json:"-"`
+	Name     string `param:"name" json:"-" validate:"required,max=255"`
 }
 
 // UpdateProvisioningKey is a partial update: a nil field is left unchanged, which is why the nullable
@@ -83,7 +91,7 @@ type UpdateProvisioningKey struct {
 	Mode *string `json:"mode" validate:"omitempty,oneof=automatic manual webhook allowlist"`
 	// WebhookURL/WebhookSecret update the webhook config; nil leaves each unchanged. AllowedIdentities
 	// replaces the allowlist when non-nil.
-	WebhookURL        *string  `json:"webhook_url" validate:"omitempty,url"`
+	WebhookURL        *string  `json:"webhook_url" validate:"omitempty,url,max=2048"`
 	WebhookSecret     *string  `json:"webhook_secret" validate:"omitempty,max=256"`
 	AllowedIdentities []string `json:"allowed_identities" validate:"omitempty,max=10000,dive,required,max=64"`
 	// WebhookTimeout/WebhookCallbackTTL update the webhook tuning; nil leaves each unchanged.

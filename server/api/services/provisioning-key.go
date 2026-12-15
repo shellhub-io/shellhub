@@ -189,8 +189,15 @@ type ProvisioningKeyService interface {
 	RevealProvisioningKey(ctx context.Context, req *requests.RevealProvisioningKey) (key string, err error)
 
 	// ListProvisioningKeys retrieves a list of provisioning keys within the specified tenant ID. It returns the
-	// list, the total count of documents, and an error, if any.
+	// list, the total count of documents, and an error, if any. The keys are listed without their
+	// AllowedIdentities; [ProvisioningKeyService.GetProvisioningKey] returns those.
 	ListProvisioningKeys(ctx context.Context, req *requests.ListProvisioningKey) (provisioningKeys []models.ProvisioningKey, count int64, err error)
+
+	// GetProvisioningKey retrieves the provisioning key that req.Name names in the tenant's namespace,
+	// with its AllowedIdentities and without its plaintext. It returns [ErrForbidden] for an empty
+	// tenant, [ErrProvisioningKeyNotFound] when the namespace has no key of that name, and the
+	// store's error when the key or its pending device count cannot be read.
+	GetProvisioningKey(ctx context.Context, req *requests.GetProvisioningKey) (provisioningKey *models.ProvisioningKey, err error)
 
 	// UpdateProvisioningKey updates a provisioning key identified by tenant ID and name. Tags, when
 	// set, replace the tags the key holds, creating any the namespace lacks. The update runs in one
@@ -373,6 +380,25 @@ func (s *service) ListProvisioningKeys(ctx context.Context, req *requests.ListPr
 	)
 }
 
+func (s *service) GetProvisioningKey(ctx context.Context, req *requests.GetProvisioningKey) (*models.ProvisioningKey, error) {
+	sc, err := BoundTo(req.TenantID)
+	if err != nil {
+		return nil, err
+	}
+
+	provisioningKey, err := s.resolveProvisioningKey(ctx, sc, req.Name)
+	if err != nil {
+		return nil, err
+	}
+
+	provisioningKey.PendingDevices, err = s.store.ProvisioningKeyPendingDevices(ctx, sc, provisioningKey.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return provisioningKey, nil
+}
+
 func (s *service) UpdateProvisioningKey(ctx context.Context, req *requests.UpdateProvisioningKey) error {
 	sc, err := BoundTo(req.TenantID)
 	if err != nil {
@@ -397,14 +423,9 @@ func (s *service) updateProvisioningKey(ctx context.Context, sc scope.Scope, req
 		}
 	}
 
-	provisioningKey, err := s.store.ProvisioningKeyResolve(ctx, sc, store.ProvisioningKeyNameResolver, req.CurrentName, s.store.Options().ForUpdate())
+	provisioningKey, err := s.resolveProvisioningKey(ctx, sc, req.CurrentName, s.store.Options().ForUpdate())
 	if err != nil {
-		switch {
-		case errors.Is(err, store.ErrNoDocuments):
-			return NewErrProvisioningKeyNotFound(req.CurrentName, err)
-		default:
-			return err
-		}
+		return err
 	}
 
 	if provisioningKey.IsSystem() || provisioningKey.Revoked {
@@ -550,14 +571,9 @@ func (s *service) RevealProvisioningKey(ctx context.Context, req *requests.Revea
 		return "", err
 	}
 
-	provisioningKey, err := s.store.ProvisioningKeyResolve(ctx, sc, store.ProvisioningKeyNameResolver, req.Name)
+	provisioningKey, err := s.resolveProvisioningKey(ctx, sc, req.Name)
 	if err != nil {
-		switch {
-		case errors.Is(err, store.ErrNoDocuments):
-			return "", NewErrProvisioningKeyNotFound(req.Name, err)
-		default:
-			return "", err
-		}
+		return "", err
 	}
 
 	if provisioningKey.IsSystem() || provisioningKey.KeyEncrypted == "" {
@@ -671,4 +687,13 @@ func (s *service) ResolveEnrollmentCallback(ctx context.Context, req *requests.E
 		ReplacePolicy:  keyReplacePolicy(key),
 		RequirePending: true,
 	})
+}
+
+func (s *service) resolveProvisioningKey(ctx context.Context, sc scope.Scope, name string, opts ...store.QueryOption) (*models.ProvisioningKey, error) {
+	provisioningKey, err := s.store.ProvisioningKeyResolve(ctx, sc, store.ProvisioningKeyNameResolver, name, opts...)
+	if errors.Is(err, store.ErrNoDocuments) {
+		return nil, NewErrProvisioningKeyNotFound(name, err)
+	}
+
+	return provisioningKey, err
 }
