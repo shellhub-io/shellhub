@@ -33,12 +33,16 @@ func (dc *DockerCompose) AgeSSHIdentityLastUse(t *testing.T, fingerprint string,
 
 // AgeSSHIdentityReauth sets the last re-authentication of the SSH identity whose key has
 // fingerprint to age ago, failing t unless exactly that identity changed. It stands in for the
-// time an access policy's re-authentication window takes to lapse.
+// time an access policy's re-authentication window takes to lapse. Like a real re-authentication,
+// it writes the owner's current token version beside the time, without which the server would not
+// count what it wrote.
 func (dc *DockerCompose) AgeSSHIdentityReauth(t *testing.T, fingerprint string, age time.Duration) {
 	t.Helper()
 
 	dc.updateOne(t,
-		"UPDATE ssh_identities SET last_reauth_at = now() - :'age'::interval WHERE fingerprint = :'fingerprint'",
+		"UPDATE ssh_identities SET last_reauth_at = now() - :'age'::interval, "+
+			"last_reauth_token_version = (SELECT token_version FROM users WHERE users.id = ssh_identities.user_id) "+
+			"WHERE fingerprint = :'fingerprint'",
 		map[string]string{"fingerprint": fingerprint, "age": interval(age)})
 }
 

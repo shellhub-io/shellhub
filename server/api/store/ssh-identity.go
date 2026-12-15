@@ -53,11 +53,14 @@ type SSHIdentityStore interface {
 	// the namespace and fingerprint. A miss is not an error.
 	SSHIdentityTouchLastUsed(ctx context.Context, tenantID, fingerprint string) error
 	// SSHIdentityTouchReauth stamps the last-reauth time of the identity that has
-	// the given id in the namespace, on a successful re-authentication. It
-	// returns ErrNoDocuments when the namespace has no identity with that id,
-	// ctx's error when ctx ends, and an error wrapping ErrInternal when the
-	// update fails otherwise.
-	SSHIdentityTouchReauth(ctx context.Context, tenantID, id string) error
+	// the given id in the namespace, on a successful re-authentication.
+	// tokenVersion is the owner's token version as it was when the factor was
+	// checked. The stamp is honoured only for as long as the owner keeps that
+	// version, so it is void once the owner's tokens are revoked, which a
+	// password change does. It returns ErrNoDocuments when the namespace has no
+	// identity with that id, ctx's error when ctx ends, and an error wrapping
+	// ErrInternal when the update fails otherwise.
+	SSHIdentityTouchReauth(ctx context.Context, tenantID, id string, tokenVersion int) error
 	// SSHIdentityConsume atomically burns a single-use identity, stamping
 	// consumed_at only if it was still null. It returns true when this call won
 	// the burn (and false when the key was already consumed or absent), so

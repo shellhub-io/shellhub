@@ -3,7 +3,8 @@ delete:
   summary: Revoke user tokens
   description: |
     Revoke every token the authenticated user holds, including the one used to call this
-    endpoint. Every session signed in with them must sign in again.
+    endpoint. Every session signed in with them must sign in again, and every SSH key the user
+    owns must re-authenticate again before a login a policy requires re-authentication for.
   tags:
     - community
     - users

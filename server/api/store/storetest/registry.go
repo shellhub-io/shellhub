@@ -134,6 +134,7 @@ var Groups = []Group{
 		(*Suite).TestSSHIdentityCountLive,
 		(*Suite).TestSSHIdentityLockPrincipal,
 		(*Suite).TestSSHIdentityTouchReauthStampsOnlyTheNamedIdentity,
+		(*Suite).TestSSHIdentityReauthEndsWithTheOwnersTokens,
 	}},
 	{Name: "OAuthStore", Tests: []TestFunc{
 		(*Suite).TestOAuthClient,

@@ -33,7 +33,8 @@ func TestWebReauthVerify(t *testing.T) {
 	)
 
 	const hash = "$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"
-	user := &models.User{ID: userID, Password: models.UserPassword{Hash: hash}}
+	const tokenVersion = 3
+	user := &models.User{ID: userID, Password: models.UserPassword{Hash: hash}, TokenVersion: tokenVersion}
 
 	cases := []struct {
 		description  string
@@ -42,7 +43,7 @@ func TestWebReauthVerify(t *testing.T) {
 		wantErr      error
 	}{
 		{
-			description: "refreshes the identity's re-auth window on a correct password",
+			description: "refreshes the identity's re-auth window on a correct password, at the user's token version",
 			req:         &requests.WebReauthVerify{TenantID: tenantID, UserID: userID, Password: "correct-horse", Fingerprint: fingerprint},
 			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
 				storeMock.On("UserResolve", ctx, store.UserIDResolver, userID).Return(user, nil).Once()
@@ -51,7 +52,7 @@ func TestWebReauthVerify(t *testing.T) {
 				hashMock.On("CompareWith", "correct-horse", hash).Return(true).Once()
 				storeMock.On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
 					Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
-				storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID).Return(nil).Once()
+				storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID, tokenVersion).Return(nil).Once()
 			},
 		},
 		{
@@ -64,7 +65,7 @@ func TestWebReauthVerify(t *testing.T) {
 				hashMock.On("CompareWith", "correct-horse", hash).Return(true).Once()
 				storeMock.On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
 					Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
-				storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID).Return(store.ErrNoDocuments).Once()
+				storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID, tokenVersion).Return(store.ErrNoDocuments).Once()
 			},
 			wantErr: ErrSSHIdentityNotFound,
 		},
@@ -217,11 +218,13 @@ func TestStampWebReauthReleasesTheHeldLogin(t *testing.T) {
 			queryOptionsMock := new(storemock.MockQueryOptions)
 			storeMock.On("Options").Return(queryOptionsMock).Maybe()
 
+			storeMock.On("UserResolve", ctx, store.UserIDResolver, userID).
+				Return(&models.User{ID: userID, TokenVersion: 2}, nil).Once()
 			storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 				Return(&models.SSHIdentity{ID: identityID, PrincipalID: userID, Fingerprint: fingerprint}, nil).Once()
 			storeMock.On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
 				Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
-			storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID).Return(nil).Once()
+			storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID, 2).Return(nil).Once()
 			storeMock.On("SSHApprovalGet", mock.Anything, code, now).Return(tc.approval, tc.approvalErr).Once()
 
 			if tc.expectDecide {
@@ -267,6 +270,7 @@ func TestStampWebReauthReturnsNoCodeWhenTheCommitFails(t *testing.T) {
 	queryOptionsMock := new(storemock.MockQueryOptions)
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
 
+	storeMock.On("UserResolve", ctx, store.UserIDResolver, userID).Return(&models.User{ID: userID}, nil).Once()
 	storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 		Return(&models.SSHIdentity{ID: identityID, PrincipalID: userID, Fingerprint: fingerprint}, nil).Once()
 	storeMock.On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
@@ -277,7 +281,7 @@ func TestStampWebReauthReturnsNoCodeWhenTheCommitFails(t *testing.T) {
 
 			return errors.New("commit failed")
 		}).Once()
-	storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID).Return(nil).Once()
+	storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID, 0).Return(nil).Once()
 	storeMock.On("SSHApprovalGet", mock.Anything, code, now).
 		Return(&models.SSHApproval{
 			Code: code, TenantID: tenantID, Kind: models.SSHApprovalReauth,
@@ -297,6 +301,30 @@ func TestStampWebReauthReturnsNoCodeWhenTheCommitFails(t *testing.T) {
 	assert.Empty(t, confirmationCode, "a code minted inside a transaction that did not commit must not reach the caller")
 
 	storeMock.AssertExpectations(t)
+}
+
+func TestStampWebReauthNeedsTheCallersTokenVersion(t *testing.T) {
+	ctx := context.TODO()
+
+	const (
+		tenantID    = "00000000-0000-4000-0000-000000000000"
+		userID      = "00000000-0000-0000-0000-00000000000a"
+		fingerprint = "SHA256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	)
+
+	storeMock := new(storemock.MockStore)
+	storeMock.On("UserResolve", ctx, store.UserIDResolver, userID).Return(nil, store.ErrNoDocuments).Once()
+
+	_, err := StampWebReauth(ctx, store.Store(storeMock), &requests.WebReauthVerify{
+		TenantID:    tenantID,
+		UserID:      userID,
+		Fingerprint: fingerprint,
+	}, now)
+
+	require.ErrorIs(t, err, ErrUserNotFound)
+
+	storeMock.AssertExpectations(t)
+	storeMock.AssertNotCalled(t, "SSHIdentityTouchReauth", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 }
 
 func confirmedBy(userID string) func(models.SSHApprovalDecision) bool {

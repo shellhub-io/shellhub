@@ -461,7 +461,7 @@ func TestConfirmSSHApprovalRefusesReauthWithoutAFactor(t *testing.T) {
 
 	storeMock.AssertExpectations(t)
 	storeMock.AssertNotCalled(t, "SSHApprovalDecide", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
-	storeMock.AssertNotCalled(t, "SSHIdentityTouchReauth", mock.Anything, mock.Anything, mock.Anything)
+	storeMock.AssertNotCalled(t, "SSHIdentityTouchReauth", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 }
 
 func TestConfirmSSHApprovalIdentityBindsNothing(t *testing.T) {

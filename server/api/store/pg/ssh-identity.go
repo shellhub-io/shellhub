@@ -206,7 +206,7 @@ func (pg *Pg) SSHIdentityTouchLastUsed(ctx context.Context, tenantID, fingerprin
 }
 
 // SSHIdentityTouchReauth implements [store.SSHIdentityStore].
-func (pg *Pg) SSHIdentityTouchReauth(ctx context.Context, tenantID, id string) error {
+func (pg *Pg) SSHIdentityTouchReauth(ctx context.Context, tenantID, id string, tokenVersion int) error {
 	db := pg.GetConnection(ctx)
 
 	now := pg.clock.Now()
@@ -214,6 +214,7 @@ func (pg *Pg) SSHIdentityTouchReauth(ctx context.Context, tenantID, id string) e
 	r, err := db.NewUpdate().
 		Model((*entity.SSHIdentity)(nil)).
 		Set("last_reauth_at = ?", now).
+		Set("last_reauth_token_version = ?", tokenVersion).
 		Where("id = ?", id).
 		Where("namespace_id = ?", tenantID).
 		Exec(ctx)

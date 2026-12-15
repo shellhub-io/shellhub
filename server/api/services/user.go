@@ -104,8 +104,9 @@ type UserService interface {
 	DeleteUser(ctx context.Context, userID string) error
 
 	// RevokeUserTokens revokes every token the user holds, the caller's own included, in one write
-	// bounded by ctx. It returns [ErrUserNotFound] when the user does not exist and [ErrUserUpdate]
-	// when the tokens cannot be revoked, a cancelled ctx included.
+	// bounded by ctx, which also ends the re-authentication of every SSH key the user owns. It
+	// returns [ErrUserNotFound] when the user does not exist and [ErrUserUpdate] when the tokens
+	// cannot be revoked, a cancelled ctx included.
 	RevokeUserTokens(ctx context.Context, userID string) error
 
 	// RecordOnboardingSurvey stores what the user did with the onboarding survey, overwriting any

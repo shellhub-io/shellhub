@@ -98,7 +98,9 @@ That distinction is the whole point:
 - **Window unset, or `0`** — confirm on every single login. The only genuinely per-connection
   setting.
 
-An identity that has never re-authenticated is always challenged.
+An identity that has never re-authenticated is always challenged. The same goes for an identity
+whose owner has changed their password since the last confirmation: changing the password ends the
+account's sessions, and the confirmation goes with them, no matter how much of the window is left.
 
 <Shot id="login-reauth" route="/ssh-identities/confirm/:reauth" of={{ role: "dialog" }} alt="The re-authentication screen for a key already known, confirming a login rather than creating an identity" />
 
