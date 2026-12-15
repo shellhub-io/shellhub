@@ -98,6 +98,11 @@ func TestRoutesThatRefuseAPIKeys(t *testing.T) {
 			path:        "/api/namespaces/provisioning-key",
 		},
 		{
+			description: "reading a provisioning key",
+			method:      http.MethodGet,
+			path:        "/api/namespaces/provisioning-key/any",
+		},
+		{
 			description: "updating a provisioning key",
 			method:      http.MethodPatch,
 			path:        "/api/namespaces/provisioning-key/any",

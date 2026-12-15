@@ -17,6 +17,7 @@ properties:
   webhook_url:
     type: string
     format: uri
+    maxLength: 2048
     description: Update the integrator endpoint for `webhook` mode.
     example: https://enroll.example.com/hook
   webhook_secret:

@@ -41,7 +41,8 @@ properties:
       identity the agent claims (`identity.mac` on device authentication). That is the
       primary interface's MAC address only when SHELLHUB_PREFERRED_IDENTITY did not
       replace it, so an entry is commonly an equipment serial. Matching ignores case
-      and surrounding whitespace.
+      and surrounding whitespace. Present only when the key holds any, and only on a
+      key that was created or read on its own: the list of keys leaves it out.
     example:
       - 'aa:bb:cc:dd:ee:ff'
       - 'sn-99f2'

@@ -16,6 +16,7 @@ import (
 const (
 	CreateProvisioningKeyURL  = "/namespaces/provisioning-key"
 	ListProvisioningKeysURL   = "/namespaces/provisioning-key"
+	GetProvisioningKeyURL     = "/namespaces/provisioning-key/:name"
 	UpdateProvisioningKeyURL  = "/namespaces/provisioning-key/:name"
 	RevealProvisioningKeyURL  = "/namespaces/provisioning-key/:name/reveal"
 	HistoryProvisioningKeyURL = "/namespaces/provisioning-key/:id/history"
@@ -46,7 +47,8 @@ func (h *Handler) CreateProvisioningKey(c *gateway.Context) error {
 	return c.JSON(http.StatusOK, res)
 }
 
-// ListProvisioningKeys serves the namespace's provisioning keys, without their plaintext.
+// ListProvisioningKeys serves the namespace's provisioning keys, without their plaintext and without
+// the identities they allow.
 func (h *Handler) ListProvisioningKeys(c *gateway.Context) error {
 	req := new(requests.ListProvisioningKey)
 
@@ -78,6 +80,30 @@ func (h *Handler) ListProvisioningKeys(c *gateway.Context) error {
 	}
 
 	c.Response().Header().Set("X-Total-Count", strconv.FormatInt(count, 10))
+
+	return c.JSON(http.StatusOK, res)
+}
+
+// GetProvisioningKey serves the provisioning key the path names, with the identities it allows and
+// without its plaintext. It returns the bind or validation error for a malformed request, a name
+// longer than 255 characters included, ErrForbidden when the request carries no tenant,
+// ErrProvisioningKeyNotFound when the namespace has no key of that name, and the store's error
+// otherwise.
+func (h *Handler) GetProvisioningKey(c *gateway.Context) error {
+	req := new(requests.GetProvisioningKey)
+
+	if err := c.Bind(req); err != nil {
+		return err
+	}
+
+	if err := c.Validate(req); err != nil {
+		return err
+	}
+
+	res, err := h.service.GetProvisioningKey(c.Ctx(), req)
+	if err != nil {
+		return err
+	}
 
 	return c.JSON(http.StatusOK, res)
 }

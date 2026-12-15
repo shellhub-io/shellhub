@@ -6019,6 +6019,78 @@ func (_c *MockStore_ProvisioningKeyList_Call) RunAndReturn(run func(ctx context.
 	return _c
 }
 
+// ProvisioningKeyPendingDevices provides a mock function for the type MockStore
+func (_mock *MockStore) ProvisioningKeyPendingDevices(ctx context.Context, sc scope.Scope, keyDigest string) (int, error) {
+	ret := _mock.Called(ctx, sc, keyDigest)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ProvisioningKeyPendingDevices")
+	}
+
+	var r0 int
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string) (int, error)); ok {
+		return returnFunc(ctx, sc, keyDigest)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string) int); ok {
+		r0 = returnFunc(ctx, sc, keyDigest)
+	} else {
+		r0 = ret.Get(0).(int)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, string) error); ok {
+		r1 = returnFunc(ctx, sc, keyDigest)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ProvisioningKeyPendingDevices_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ProvisioningKeyPendingDevices'
+type MockStore_ProvisioningKeyPendingDevices_Call struct {
+	*mock.Call
+}
+
+// ProvisioningKeyPendingDevices is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - keyDigest string
+func (_e *MockStore_Expecter) ProvisioningKeyPendingDevices(ctx any, sc any, keyDigest any) *MockStore_ProvisioningKeyPendingDevices_Call {
+	return &MockStore_ProvisioningKeyPendingDevices_Call{Call: _e.mock.On("ProvisioningKeyPendingDevices", ctx, sc, keyDigest)}
+}
+
+func (_c *MockStore_ProvisioningKeyPendingDevices_Call) Run(run func(ctx context.Context, sc scope.Scope, keyDigest string)) *MockStore_ProvisioningKeyPendingDevices_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ProvisioningKeyPendingDevices_Call) Return(n int, err error) *MockStore_ProvisioningKeyPendingDevices_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *MockStore_ProvisioningKeyPendingDevices_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, keyDigest string) (int, error)) *MockStore_ProvisioningKeyPendingDevices_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ProvisioningKeyResolve provides a mock function for the type MockStore
 func (_mock *MockStore) ProvisioningKeyResolve(ctx context.Context, sc scope.Scope, resolver store.ProvisioningKeyResolver, value string, opts ...store.QueryOption) (*models.ProvisioningKey, error) {
 	var tmpRet mock.Arguments

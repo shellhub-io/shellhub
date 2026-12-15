@@ -12,7 +12,9 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/identity"
 	"github.com/shellhub-io/shellhub/pkg/api/identity/identitytest"
+	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/responses"
+	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	servicemock "github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/stretchr/testify/mock"
@@ -106,6 +108,68 @@ func TestUpdateProvisioningKey(t *testing.T) {
 	}
 }
 
+func TestGetProvisioningKey(t *testing.T) {
+	owner := identity.Identity{ID: "000000000000000000000000", TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner}
+
+	get := func(t *testing.T, svcMock *servicemock.MockService) *httptest.ResponseRecorder {
+		t.Helper()
+
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/namespaces/provisioning-key/fleet", nil)
+		req = identitytest.As(req, owner)
+
+		rec := httptest.NewRecorder()
+		newTestRouter(t, svcMock).ServeHTTP(rec, req)
+
+		return rec
+	}
+
+	t.Run("answers the key with its allowed identities", func(t *testing.T) {
+		svcMock := servicemock.NewMockService(t)
+		svcMock.On("GetProvisioningKey", mock.Anything, &requests.GetProvisioningKey{TenantID: owner.TenantID, Name: "fleet"}).
+			Return(&models.ProvisioningKey{Name: "fleet", Mode: models.ProvisioningKeyModeAllowlist, AllowedIdentities: []string{"sn-99f2"}}, nil).
+			Once()
+
+		rec := get(t, svcMock)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+		body := map[string]any{}
+		require.NoError(t, json.NewDecoder(rec.Body).Decode(&body))
+		require.Equal(t, "fleet", body["name"])
+		require.Equal(t, []any{"sn-99f2"}, body["allowed_identities"])
+	})
+
+	t.Run("answers 404 for a key that does not exist", func(t *testing.T) {
+		svcMock := servicemock.NewMockService(t)
+		svcMock.On("GetProvisioningKey", mock.Anything, mock.Anything).
+			Return(nil, services.NewErrProvisioningKeyNotFound("fleet", nil)).
+			Once()
+
+		require.Equal(t, http.StatusNotFound, get(t, svcMock).Code)
+	})
+}
+
+func TestListProvisioningKeysLeavesAllowedIdentitiesOut(t *testing.T) {
+	owner := identity.Identity{ID: "000000000000000000000000", TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner}
+
+	svcMock := servicemock.NewMockService(t)
+	svcMock.On("ListProvisioningKeys", mock.Anything, mock.Anything).
+		Return([]models.ProvisioningKey{{Name: "fleet", Mode: models.ProvisioningKeyModeAllowlist}}, int64(1), nil).
+		Once()
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/namespaces/provisioning-key", nil)
+	req = identitytest.As(req, owner)
+
+	rec := httptest.NewRecorder()
+	newTestRouter(t, svcMock).ServeHTTP(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	body := []map[string]any{}
+	require.NoError(t, json.NewDecoder(rec.Body).Decode(&body))
+	require.Len(t, body, 1)
+	require.Equal(t, "fleet", body[0]["name"])
+	require.NotContains(t, body[0], "allowed_identities")
+}
+
 func TestProvisioningKeyFieldBounds(t *testing.T) {
 	owner := identity.Identity{ID: "000000000000000000000000", TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner}
 
@@ -128,6 +192,8 @@ func TestProvisioningKeyFieldBounds(t *testing.T) {
 		{"rejects an allowed identity over 64 characters", map[string]any{"allowed_identities": identityList(1, 65)}, false},
 		{"accepts a webhook secret at the length limit", map[string]any{"webhook_secret": strings.Repeat("s", 256)}, true},
 		{"rejects a webhook secret over 256 characters", map[string]any{"webhook_secret": strings.Repeat("s", 257)}, false},
+		{"accepts a webhook URL at the length limit", map[string]any{"webhook_url": "https://hook.example/" + strings.Repeat("u", 2048-len("https://hook.example/"))}, true},
+		{"rejects a webhook URL over 2048 characters", map[string]any{"webhook_url": "https://hook.example/" + strings.Repeat("u", 2049-len("https://hook.example/"))}, false},
 	}
 
 	routes := []struct {

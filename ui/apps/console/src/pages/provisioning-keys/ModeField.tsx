@@ -182,6 +182,7 @@ export default function ModeField({
   onWebhookCallbackTtlChange,
   isEditing,
   panelKey,
+  allowedIdentitiesUnavailable,
 }: {
   idPrefix: string;
   mode: ProvisioningKeyMode;
@@ -198,6 +199,7 @@ export default function ModeField({
   onWebhookCallbackTtlChange: (value: number) => void;
   isEditing?: boolean;
   panelKey?: string;
+  allowedIdentitiesUnavailable?: string;
 }) {
   const radioRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const onRadioKeyDown = (event: KeyboardEvent, index: number) => {
@@ -291,6 +293,8 @@ export default function ModeField({
                     label="Allowed identities"
                     value={allowedIdentities}
                     onChange={onAllowedIdentitiesChange}
+                    disabled={!!allowedIdentitiesUnavailable}
+                    disabledHint={allowedIdentitiesUnavailable}
                     validate={(text) => text.trim().length > 0}
                     accept=".txt,.csv,text/plain"
                     maxBytes={2 * 1024 * 1024}

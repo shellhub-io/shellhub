@@ -1,3 +1,41 @@
+get:
+  summary: Get a provisioning key
+  description: |
+    Returns a single provisioning key together with its `allowed_identities`,
+    which the list of keys leaves out.
+  operationId: provisioningKeyGet
+  tags:
+    - provisioning-keys
+    - community
+    - namespaces
+  security:
+    - jwt: []
+  parameters:
+    - name: key
+      schema:
+        type: string
+        maxLength: 255
+        description: The provisioning key name.
+        example: ci-runners
+      required: true
+      in: path
+  responses:
+    '200':
+      description: Success
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/provisioningKey.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml
 patch:
   summary: Update a provisioning key
   operationId: provisioningKeyUpdate

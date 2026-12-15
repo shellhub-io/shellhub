@@ -16,6 +16,7 @@ import {
   DEFAULT_PROVISIONING_KEY_FORM_VALUES,
   useProvisioningKeyForm,
 } from "./useProvisioningKeyForm";
+import { useStoredIdentities } from "./useStoredIdentities";
 
 /**
  * Edits a provisioning key's name and limits. The key itself is not re-issued.
@@ -48,7 +49,7 @@ function EditProvisioningKeyModal({
       mode: (provisioningKey?.mode as ProvisioningKeyMode) ?? DEFAULT_PROVISIONING_KEY_FORM_VALUES.mode,
       webhookUrl: provisioningKey?.webhook_url ?? DEFAULT_PROVISIONING_KEY_FORM_VALUES.webhookUrl,
       webhookSecret: DEFAULT_PROVISIONING_KEY_FORM_VALUES.webhookSecret,
-      allowedIdentities: (provisioningKey?.allowed_identities ?? []).join("\n"),
+      allowedIdentities: DEFAULT_PROVISIONING_KEY_FORM_VALUES.allowedIdentities,
       webhookTimeout: provisioningKey?.webhook_timeout || DEFAULT_PROVISIONING_KEY_FORM_VALUES.webhookTimeout,
       webhookCallbackTtl: provisioningKey?.webhook_callback_ttl ||
         DEFAULT_PROVISIONING_KEY_FORM_VALUES.webhookCallbackTtl,
@@ -64,6 +65,13 @@ function EditProvisioningKeyModal({
     setExpiryTouched(false);
     setIsExpired(expired);
   });
+
+  const identities = useStoredIdentities(
+    open,
+    provisioningKey?.name ?? null,
+    form.setAllowedIdentities,
+  );
+  const identitiesMissing = mode === "allowlist" && !identities.storedKey;
 
   const handleExpiresInChange = (value: string) => {
     setExpiresIn(value);
@@ -84,6 +92,9 @@ function EditProvisioningKeyModal({
     }
     if (modeError) {
       form.setError(modeError);
+      return;
+    }
+    if (identitiesMissing) {
       return;
     }
     form.setSubmitting(true);
@@ -154,6 +165,7 @@ function EditProvisioningKeyModal({
             onClick={() => void handleSubmit()}
             disabled={
               submitting ||
+              identitiesMissing ||
               !!modeError ||
               !!nameError ||
               !!usageLimitError ||
@@ -173,6 +185,13 @@ function EditProvisioningKeyModal({
           idPrefix="edit-provisioning-key"
           isEditing={alreadyWebhook}
           panelKey={provisioningKey?.name}
+          allowedIdentitiesUnavailable={
+            !identities.storedKey
+              ? identities.error
+                ? "Couldn't load this key's allowed identities. Close and try again."
+                : "Loading this key's allowed identities…"
+              : undefined
+          }
         >
           <div>
             {isExpired && (

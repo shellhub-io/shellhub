@@ -228,6 +228,48 @@ describe("Provisioning key page", () => {
     ).toBeInTheDocument();
   });
 
+  it("reads an allowlist key's identities from the key's own route", async () => {
+    const key = mockProvisioningKey({
+      id: "allow-digest",
+      name: "allow-key",
+      mode: "allowlist",
+    });
+    server.use(
+      http.get("*/api/namespaces/provisioning-key/:key", () =>
+        HttpResponse.json({
+          ...key,
+          allowed_identities: ["aa:bb:cc:dd:ee:ff", "sn-99f2"],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage(key);
+
+    expect(await screen.findByText(/2 identities/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Details/ }));
+    expect(screen.getByText("sn-99f2")).toBeInTheDocument();
+  });
+
+  it("says an allowlist key's identities failed to load instead of listing none", async () => {
+    const key = mockProvisioningKey({
+      id: "allow-digest",
+      name: "allow-key",
+      mode: "allowlist",
+    });
+    server.use(
+      http.get("*/api/namespaces/provisioning-key/:key", () =>
+        HttpResponse.json({ message: "boom" }, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage(key);
+
+    await user.click(await screen.findByRole("button", { name: /Details/ }));
+    expect(
+      await screen.findByText("Couldn't load this key's allowed identities."),
+    ).toBeInTheDocument();
+  });
+
   it("is the pending queue of a legacy namespace, with nothing to edit or disable", async () => {
     server.use(
       http.get(`*/api/namespaces/${TENANT}`, () =>

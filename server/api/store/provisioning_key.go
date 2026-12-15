@@ -59,7 +59,14 @@ type ProvisioningKeyStore interface {
 
 	// ProvisioningKeyList retrieves a list of provisioning keys within the given namespace scope.
 	// Returns the list of provisioning keys, the total count of matched documents, and an error if any.
+	// The keys' AllowedIdentities are not read and stay nil;
+	// [ProvisioningKeyStore.ProvisioningKeyResolve] is the read that returns them.
 	ProvisioningKeyList(ctx context.Context, sc scope.Scope, opts ...QueryOption) (provisioningKeys []models.ProvisioningKey, count int64, err error)
+	// ProvisioningKeyPendingDevices counts the devices of the scope's namespace that enrolled with
+	// the key keyDigest names and still wait for a decision, the figure ProvisioningKeyList reports
+	// as PendingDevices. It returns [ErrInvalidScope] when sc is not bounded, ctx's error when ctx
+	// ends, and an error wrapping [ErrInternal] for any other database failure.
+	ProvisioningKeyPendingDevices(ctx context.Context, sc scope.Scope, keyDigest string) (int, error)
 
 	// ProvisioningKeyUpdate updates a provisioning key and, unless its TagIDs are nil, replaces its tag
 	// links with the ones TagIDs name, in one transaction; empty TagIDs drop every link. It returns

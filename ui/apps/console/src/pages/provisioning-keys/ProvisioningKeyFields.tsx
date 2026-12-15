@@ -10,19 +10,22 @@ import { type ProvisioningKeyForm } from "./useProvisioningKeyForm";
 /**
  * ProvisioningKeyFields renders the provisioning key fields that the create and edit modals share,
  * bound to form. children go between the mode and the ephemeral fields. Element ids start with
- * idPrefix.
+ * idPrefix. allowedIdentitiesUnavailable, when set, disables the allowed identities field and
+ * says why.
  */
 function ProvisioningKeyFields({
   form,
   idPrefix,
   isEditing,
   panelKey,
+  allowedIdentitiesUnavailable,
   children,
 }: {
   form: ProvisioningKeyForm;
   idPrefix: string;
   isEditing?: boolean;
   panelKey?: string;
+  allowedIdentitiesUnavailable?: string;
   children: ReactNode;
 }) {
   return (
@@ -53,6 +56,7 @@ function ProvisioningKeyFields({
         onWebhookCallbackTtlChange={form.setWebhookCallbackTtl}
         isEditing={isEditing}
         panelKey={panelKey}
+        allowedIdentitiesUnavailable={allowedIdentitiesUnavailable}
       />
       {children}
       <EphemeralField
