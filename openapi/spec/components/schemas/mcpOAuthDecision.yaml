@@ -1,0 +1,7 @@
+description: Where the browser goes to hand the decision back to the AI client.
+type: object
+required: [redirect_uri]
+properties:
+  redirect_uri:
+    type: string
+    maxLength: 4096

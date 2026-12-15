@@ -10,6 +10,7 @@ import { useWorkspaceTabsStore } from "@/stores/workspaceTabsStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useSignOutStore } from "@/stores/signOutStore";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { SignOutHandedOver } from "@/tests/CurrentUrl";
 import AccountMenuItems from "../AccountMenuItems";
 import SignOutHost from "../SignOutHost";
 
@@ -29,6 +30,7 @@ function renderItems(
       />
       <SignOutHost />
       <LocationProbe />
+      <SignOutHandedOver />
     </>
   );
   return render(
@@ -155,7 +157,9 @@ describe("AccountMenuItems logout", () => {
     await waitFor(() =>
       expect(screen.getByTestId("location")).toHaveTextContent("/login"),
     );
-    expect(useAuthStore.getState().token).toBeNull();
+    expect(
+      screen.getByRole("status", { name: "Sign-out handed over" }),
+    ).toHaveTextContent("true");
   });
 
   it("signs out of the provider too when the box is ticked", async () => {

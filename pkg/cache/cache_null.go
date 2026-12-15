@@ -15,6 +15,14 @@ func NewNullCache() Cache {
 	return &nullCache{}
 }
 
+// IsNull reports whether c is the cache [NewNullCache] returns, which keeps nothing, so a feature
+// that needs what it stores to survive between requests can refuse to run on it.
+func IsNull(c Cache) bool {
+	_, null := c.(*nullCache)
+
+	return null
+}
+
 func (*nullCache) Get(_ context.Context, _ string, _ any) error {
 	return nil
 }

@@ -66,6 +66,11 @@ import (
 // before the server starts, so it receives the instance started event too. A test's own
 // SHELLHUB_TELEMETRY in Envs still wins.
 //
+// MCPOAuthClientMetadata applies to the enterprise and cloud editions. It runs a server on the
+// stack's network that serves an AI client's metadata document over HTTPS at
+// [MCPMetadataClientID], with a certificate the server trusts, and lets the server fetch it from
+// that private address.
+//
 // FailureLog, when set, is the file Up writes the logs of every container the stack started to when
 // the stack fails to come up, before it takes the stack down. The first write a run makes to a path
 // replaces the file, and its later writes to that path append.
@@ -88,6 +93,7 @@ type Config struct {
 	AutoSSL                 bool
 	StripeEvents            bool
 	TelemetryCollectorImage string
+	MCPOAuthClientMetadata  bool
 	FailureLog              string
 }
 
@@ -287,7 +293,21 @@ func Up(ctx context.Context, cfg Config) (_ *Stack, err error) {
 		}
 	}
 
-	merged, err := mergeEnvs(build.envFiles, build.envs, licenseVars, geoIPVars, https.envs, billingEnvs, stripeEventsEnvs, telemetryVars, map[string]string{
+	var mcpMetadataVars map[string]string
+	if cfg.MCPOAuthClientMetadata {
+		var dir string
+
+		mcpMetadataVars, dir, err = cfg.mcpMetadataLayer()
+		artifacts = append(artifacts, dir)
+
+		if err != nil {
+			return nil, err
+		}
+
+		files = append(files, "../docker-compose.mcpoauth.test.yml")
+	}
+
+	merged, err := mergeEnvs(build.envFiles, build.envs, licenseVars, geoIPVars, https.envs, billingEnvs, stripeEventsEnvs, telemetryVars, mcpMetadataVars, map[string]string{
 		"SHELLHUB_HTTP_PORT":         cfg.HTTPPort,
 		"SHELLHUB_SSH_PORT":          cfg.SSHPort,
 		"SHELLHUB_TEST_MAILPIT_PORT": mailpitPort,
@@ -1079,7 +1099,12 @@ func stackArtifacts(stack string) ([]string, error) {
 		return nil, err
 	}
 
-	return []string{license, geoIP, tls, acme}, nil
+	mcpMetadata, err := mcpMetadataDir(stack)
+	if err != nil {
+		return nil, err
+	}
+
+	return []string{license, geoIP, tls, acme, mcpMetadata}, nil
 }
 
 func removeArtifacts(paths []string) error {

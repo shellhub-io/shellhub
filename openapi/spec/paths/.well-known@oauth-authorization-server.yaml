@@ -1,0 +1,68 @@
+get:
+  operationId: getOAuthAuthorizationServer
+  summary: Describe the authorization server AI clients sign in through
+  description: |
+    The authorization server metadata, per RFC 8414: where to authorize, redeem a code, register a
+    client and revoke a token, and what each accepts. It answers CORS for any origin.
+  tags:
+    - cloud
+  security: []
+  responses:
+    '200':
+      description: The metadata
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - issuer
+              - authorization_endpoint
+              - token_endpoint
+              - registration_endpoint
+              - revocation_endpoint
+              - response_types_supported
+              - grant_types_supported
+              - code_challenge_methods_supported
+              - token_endpoint_auth_methods_supported
+              - revocation_endpoint_auth_methods_supported
+              - scopes_supported
+              - authorization_response_iss_parameter_supported
+            properties:
+              issuer:
+                type: string
+              authorization_endpoint:
+                type: string
+              token_endpoint:
+                type: string
+              registration_endpoint:
+                type: string
+              revocation_endpoint:
+                type: string
+              response_types_supported:
+                type: array
+                items:
+                  type: string
+              grant_types_supported:
+                type: array
+                items:
+                  type: string
+              code_challenge_methods_supported:
+                type: array
+                items:
+                  type: string
+              token_endpoint_auth_methods_supported:
+                type: array
+                items:
+                  type: string
+              revocation_endpoint_auth_methods_supported:
+                type: array
+                items:
+                  type: string
+              scopes_supported:
+                type: array
+                items:
+                  type: string
+              client_id_metadata_document_supported:
+                type: boolean
+              authorization_response_iss_parameter_supported:
+                type: boolean

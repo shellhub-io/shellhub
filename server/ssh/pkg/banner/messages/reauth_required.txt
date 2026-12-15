@@ -1,0 +1,7 @@
+Sign-in Required
+================
+
+The access policy allowing this login asks for a fresh sign-in.
+
+Sign in to ShellHub again from the application that opened this session,
+then open it again.

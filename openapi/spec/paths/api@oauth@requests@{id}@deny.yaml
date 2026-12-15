@@ -1,0 +1,36 @@
+post:
+  operationId: denyMcpConsentRequest
+  summary: Refuse an AI client's request to connect
+  description: |
+    Refuses the pending request and returns where the browser goes to tell the AI client.
+
+    Requires an active JWT session; API keys are rejected.
+  tags:
+    - cloud
+    - users
+  security:
+    - jwt: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 64
+  responses:
+    '200':
+      description: The request was refused
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/mcpOAuthDecision.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '404':
+      description: The request lapsed, was already decided, or never existed.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/mcpOAuthError.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

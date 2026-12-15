@@ -39,6 +39,16 @@ properties:
   web:
     description: Whether the session originated from the web terminal
     type: boolean
+  intent:
+    description: What an AI client opened this exec session to do, in its own words. Empty for every other session.
+    type: string
+    maxLength: 200
+    example: check why nginx restarted overnight
+  client_name:
+    description: The AI client this exec session was opened for, acting for the person in principal. Empty for every other session.
+    type: string
+    maxLength: 100
+    example: Claude
   principal:
     $ref: sessionPrincipal.yaml
   position:
@@ -123,5 +133,7 @@ required:
   - authenticated
   - recorded
   - web
+  - intent
+  - client_name
   - position
   - events

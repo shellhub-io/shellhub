@@ -37,4 +37,8 @@ type SessionCreate struct {
 	// APIKeyID is the API key the session acts as, when an automation opened it. It is
 	// separate from UserID because the two name different tables.
 	APIKeyID string `json:"api_key_id" validate:""`
+	// Intent is what an AI client opened an exec session to do. Empty for every other session.
+	Intent string `json:"intent" validate:"max=200"`
+	// ClientName is the AI client an exec session was opened for. Empty for every other session.
+	ClientName string `json:"client_name" validate:"max=100"`
 }

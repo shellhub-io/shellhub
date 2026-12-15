@@ -50,8 +50,8 @@ export default function AuthConnectorButtons({
           }
           data-testid={`sso-connector-${connector.id}`}
           onClick={() => {
-            if (returnTo) setSignInReturn(returnTo);
-            else clearSignInReturn();
+            if (returnTo) setSignInReturn(returnTo, "provider");
+            else clearSignInReturn("provider");
             window.location.assign(
               `/api/auth/sso/${encodeURIComponent(connector.id)}`,
             );

@@ -12,6 +12,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/banner"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
 	log "github.com/sirupsen/logrus"
 	gossh "golang.org/x/crypto/ssh"
 )
@@ -327,6 +328,76 @@ func needsReauth(now time.Time, lastReauthAt *time.Time, period *int) bool {
 	return now.Sub(*lastReauthAt) >= time.Duration(*period)*time.Second
 }
 
+type execAuth struct {
+	ctx gliderssh.Context
+}
+
+func (*execAuth) Offer(context.Context, *Session) error {
+	return nil
+}
+
+func (a *execAuth) Evaluate(session *Session) (grant, error) {
+	principal := session.Exec.Principal
+
+	dec, err := session.authorize(a.ctx, principal)
+	if err != nil {
+		sendBanner(a.ctx, banner.Message(banner.KindAccessDenied))
+
+		return grant{}, err
+	}
+
+	fresh, err := satisfiesReauth(a.ctx, session.Exec, *dec, session.clock.Now())
+	if err != nil {
+		log.WithError(err).WithFields(session.LogFields()).Error("failed to read an exec session's proof of a fresh sign-in")
+		sendBanner(a.ctx, banner.Message(banner.KindConnectionFailed))
+
+		return grant{}, err
+	}
+
+	if !fresh {
+		log.WithFields(session.LogFields()).WithField("subject", principal.ID).
+			Info("exec session refused until the person signs in again")
+		sendBanner(a.ctx, banner.Message(banner.KindReauthRequired))
+
+		return grant{}, ErrReauthRequired
+	}
+
+	return grant{principal: principal, login: gatewayCredential, redeems: ""}, nil
+}
+
+func satisfiesReauth(ctx context.Context, e *webhandoff.Exec, dec models.Decision, now time.Time) (bool, error) {
+	switch dec.Reauth() {
+	case models.ReauthNone:
+		return true, nil
+	case models.ReauthWithinPeriod:
+		return dec.SignedInRecently(now, e.SignedInAt), nil
+	case models.ReauthEveryLogin:
+		if e.SpendReauthProof == nil {
+			return false, nil
+		}
+
+		return e.SpendReauthProof(ctx)
+	}
+
+	return false, nil
+}
+
+func (s *Session) execIntent() string {
+	if s.Exec == nil {
+		return ""
+	}
+
+	return s.Exec.Intent
+}
+
+func (s *Session) execClientName() string {
+	if s.Exec == nil {
+		return ""
+	}
+
+	return s.Exec.ClientName
+}
+
 type preAuthConnCtxKey struct{}
 
 // StorePreAuthConn stashes the x/crypto pre-auth connection so a banner can be
@@ -345,13 +416,20 @@ func sendBanner(ctx gliderssh.Context, msg string) {
 // ResolveKeyAuth resolves the presented key to a ShellHub identity (identity
 // mode) and returns the auth to run: a hit yields the identity auth (authorize +
 // mint, no browser); a miss yields the approval auth, which arranges the browser
-// approval once the client has proven it holds the key.
+// approval once the client has proven it holds the key. A session the exec
+// bridge opened skips the lookup and yields the exec auth whatever the key: the
+// bridge mints that key per session and enrolls it nowhere, and the session is
+// judged by the person the bridge handed off.
 //
 // It is a lookup and nothing more. It runs for a key the client has only
 // offered, so it writes nothing to the session: what it resolved lives in the
 // returned auth. It returns ErrAccessDenied for an identity that is consumed or
 // expired, and for an unknown key on a web session, and the lookup's error.
 func (s *Session) ResolveKeyAuth(ctx gliderssh.Context, publicKey gliderssh.PublicKey) (Auth, error) {
+	if s.Bridge == webhandoff.KindExec {
+		return &execAuth{ctx: ctx}, nil
+	}
+
 	key := presentKey(publicKey)
 
 	identity, found, err := s.service.ResolveSSHIdentity(ctx, s.Namespace.TenantID, key.fingerprint)
@@ -417,4 +495,7 @@ var (
 	// than maxPasswordLength bytes. It is refused without being forwarded to the
 	// device.
 	ErrPasswordTooLong = errors.New("ssh password too long")
+	// ErrReauthRequired is returned when the policy allowing an exec session asks
+	// for a fresher sign-in than the person behind it holds.
+	ErrReauthRequired = errors.New("ssh login needs a fresh sign-in")
 )

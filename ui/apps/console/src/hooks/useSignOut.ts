@@ -21,13 +21,13 @@ export function useSignOut(returnTo?: string) {
   const finish = (upstream?: string) => {
     const target = useSignOutStore.getState().returnTo ?? returnTo ?? null;
     useSignOutStore.getState().dismiss();
-    useAuthStore.getState().logout();
     if (upstream) {
-      if (target) setSignInReturn(target);
-      else clearSignInReturn();
+      useAuthStore.getState().logout();
+      if (target) setSignInReturn(target, "provider");
+      else clearSignInReturn("provider");
       window.location.assign(upstream);
     } else {
-      void navigate(signInPath(target));
+      void navigate(signInPath(target), { state: { signOut: true } });
     }
   };
 

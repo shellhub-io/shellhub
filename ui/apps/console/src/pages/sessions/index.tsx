@@ -191,10 +191,21 @@ export default function Sessions() {
       header: "Principal",
       render: (s) =>
         s.principal ? (
-          <SessionPrincipal
-            principal={s.principal}
-            name={principalName(s.principal)}
-          />
+          <div className="min-w-0 space-y-1">
+            <SessionPrincipal
+              principal={s.principal}
+              name={principalName(s.principal)}
+            />
+            {s.client_name && (
+              <p
+                className="max-w-xs truncate text-2xs text-text-muted"
+                title={s.intent}
+              >
+                via {s.client_name}
+                {s.intent && `: ${s.intent}`}
+              </p>
+            )}
+          </div>
         ) : (
           <EmptyCell />
         ),

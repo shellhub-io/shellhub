@@ -1,0 +1,17 @@
+get:
+  operationId: getOAuthProtectedResource
+  summary: Describe the MCP endpoint as an OAuth protected resource
+  description: |
+    The protected resource metadata of the MCP endpoint, per RFC 9728. An AI client finds it from
+    the `resource_metadata` parameter of the 401 the endpoint answers without a token. It answers
+    CORS for any origin.
+  tags:
+    - cloud
+  security: []
+  responses:
+    '200':
+      description: The metadata
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/oauthProtectedResource.yaml

@@ -11,7 +11,7 @@ import (
 // [routetable.Mount] and are not included.
 func Declared() map[string]string {
 	return map[string]string{
-		routetable.Address(echo.RouteAny, routesmiddleware.MCPPath):      "the MCP server replays each tool call against the table's own routes; RequiresAPIKey admits only an API key",
-		routetable.Address(echo.RouteAny, routesmiddleware.MCPPath+"/*"): "the MCP server replays each tool call against the table's own routes; RequiresAPIKey admits only an API key",
+		routetable.Address(echo.RouteAny, routesmiddleware.MCPPath):      "the MCP server replays each tool call against the table's own routes; RequiresMCPCaller admits only an API key or a person through an MCP OAuth grant",
+		routetable.Address(echo.RouteAny, routesmiddleware.MCPPath+"/*"): "the MCP server replays each tool call against the table's own routes; RequiresMCPCaller admits only an API key or a person through an MCP OAuth grant",
 	}
 }

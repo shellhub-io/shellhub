@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/rsa"
 	"errors"
+	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/labstack/echo/v5"
@@ -38,10 +40,58 @@ type AuthnService interface {
 // therefore protected by default, and a typo in either allowlist breaks the route
 // it meant to open rather than opening one it did not.
 type Authenticator struct {
-	service AuthnService
+	service   AuthnService
+	mcpBearer MCPBearer
 
 	anonymous routeSet
 	devices   routeSet
+}
+
+// MCPBearer turns an OAuth access token for the MCP endpoint into the identity of the person it acts
+// for. A server with one offers OAuth on the MCP endpoint; one without refuses every such token.
+type MCPBearer interface {
+	// ResolveMCPAccess returns the identity of the person whose grant claims names, scoped to
+	// namespace, the name of the namespace a replayed tool call acts in, or to no namespace when it
+	// is "". When the grant is gone, its person's tokens were revoked, or the grant does not tick
+	// namespace, it returns an error wrapping services.ErrAuthUnathorized,
+	// services.ErrNamespaceMemberNotFound, services.ErrUserNotFound or store.ErrNoDocuments, which the
+	// authenticator answers with the 401 challenge. Any other error, store.ErrInternal and context
+	// errors included, means it could not check, and the authenticator answers 500.
+	ResolveMCPAccess(ctx context.Context, claims *authorizer.MCPAccessClaims, namespace string) (*identity.Identity, error)
+	// GrantNamespaces returns the namespaces grantID ticks that userID is still a member of, with
+	// userID's role in each. When the grant is gone or its person's tokens were revoked, it returns an
+	// error wrapping one of the refusals ResolveMCPAccess names, which the authenticator answers with
+	// the 401 challenge; any other error means it could not check, answered with 500.
+	GrantNamespaces(ctx context.Context, grantID, userID string) ([]authctx.GrantNamespace, error)
+	// ResourceMetadataURL returns the URL of the MCP endpoint's protected resource metadata, as
+	// reached through r, for the challenge on a request without a valid token.
+	ResourceMetadataURL(r *http.Request) string
+	// SpendReauthProof consumes grantID's single-use proof of a fresh sign-in and reports whether
+	// there was one to consume. It returns the store's error when it could not tell.
+	SpendReauthProof(ctx context.Context, grantID string) (bool, error)
+	// GrantLive reports whether grantID still lets userID act in the namespace tenantID: the grant
+	// exists and belongs to userID, userID's tokens were not revoked since it was allowed, it ticks
+	// tenantID and userID is still a member there. It returns the store's error when it could not
+	// tell.
+	GrantLive(ctx context.Context, grantID, userID, tenantID string) (bool, error)
+}
+
+// SetMCPBearer makes the authenticator accept an MCP access token on the MCP endpoint and on the
+// requests the MCP server replays, resolved through bearer, and challenge a request to the MCP
+// endpoint that carries no valid credential.
+func (a *Authenticator) SetMCPBearer(bearer MCPBearer) {
+	a.mcpBearer = bearer
+}
+
+// MCPBearer returns what [Authenticator.SetMCPBearer] set, nil when no edition plugged one in.
+func (a *Authenticator) MCPBearer() MCPBearer {
+	return a.mcpBearer
+}
+
+func onMCPSurface(c *echo.Context) bool {
+	return c.Path() == MCPPath ||
+		strings.HasPrefix(c.Path(), MCPPath+"/") ||
+		authctx.IsMCPReplay(c.Request().Context())
 }
 
 // NewAuthenticator returns an authenticator that resolves credentials through service. Its
@@ -121,6 +171,8 @@ func (a *Authenticator) Middleware(next echo.HandlerFunc) echo.HandlerFunc {
 
 		if caller == nil {
 			if !anonymous {
+				a.challengeMCP(c)
+
 				return routes.NewErrUnauthorized(nil)
 			}
 
@@ -144,9 +196,16 @@ func apiKeyServesSurface(apiKey *models.APIKey, c *echo.Context) bool {
 		return true
 	}
 
-	return c.Path() == MCPPath ||
-		strings.HasPrefix(c.Path(), MCPPath+"/") ||
-		authctx.IsMCPReplay(c.Request().Context())
+	return onMCPSurface(c)
+}
+
+func (a *Authenticator) challengeMCP(c *echo.Context) {
+	if a.mcpBearer == nil || authctx.IsMCPReplay(c.Request().Context()) || !onMCPSurface(c) {
+		return
+	}
+
+	c.Response().Header().Set("WWW-Authenticate",
+		fmt.Sprintf(`Bearer resource_metadata=%q, scope="mcp"`, a.mcpBearer.ResourceMetadataURL(c.Request())))
 }
 
 // Resolve turns the request's credential into an identity. It returns a nil identity and a nil
@@ -157,7 +216,10 @@ func apiKeyServesSurface(apiKey *models.APIKey, c *echo.Context) bool {
 // answers 500, and it also matches [store.ErrInternal] when the store failed. For a user token it
 // also puts the bearer on c's request context and, when the token names a tenant, the namespace's
 // device limit; the device limit is set before the user is checked, so it stays on the context even
-// when Resolve then returns no identity.
+// when Resolve then returns no identity. An MCP access token is refused off the MCP endpoint and the
+// requests it replays, and everywhere when no [MCPBearer] is set; it answers 500 when the bearer
+// could not check it. On the MCP endpoint itself, not a replay, Resolve also puts the grant's
+// namespaces on c's request context through [authctx.WithGrantNamespaces].
 func (a *Authenticator) Resolve(c *echo.Context) (*identity.Identity, error) {
 	if key := c.Request().Header.Get("X-API-Key"); key != "" {
 		if strings.HasPrefix(key, models.InstanceAPIKeyPrefix) {
@@ -239,7 +301,7 @@ func (a *Authenticator) Resolve(c *echo.Context) (*identity.Identity, error) {
 		}
 
 		c.SetRequest(c.Request().WithContext(
-			authctx.WithUserBearer(c.Request().Context(), claims.ID, claims.TokenVersion, claims.Impersonated),
+			authctx.WithUserBearer(c.Request().Context(), claims.ID, claims.TokenVersion, claims.Impersonated, claims.SignedInAt),
 		))
 
 		return &identity.Identity{
@@ -249,6 +311,30 @@ func (a *Authenticator) Resolve(c *echo.Context) (*identity.Identity, error) {
 			Role:     claims.Role,
 			Admin:    user.Admin,
 		}, nil
+	case *authorizer.MCPAccessClaims:
+		if a.mcpBearer == nil || !onMCPSurface(c) {
+			return nil, nil
+		}
+
+		ctx := c.Request().Context()
+
+		caller, err := a.mcpBearer.ResolveMCPAccess(ctx, claims, authctx.MCPNamespace(ctx))
+		if err != nil {
+			return nil, refuseOrFail(err, log.Fields{"grant_id": claims.GrantID}, "an MCP access token")
+		}
+
+		if authctx.IsMCPReplay(ctx) {
+			return caller, nil
+		}
+
+		namespaces, err := a.mcpBearer.GrantNamespaces(ctx, claims.GrantID, caller.ID)
+		if err != nil {
+			return nil, refuseOrFail(err, log.Fields{"grant_id": claims.GrantID}, "an MCP access token's namespaces")
+		}
+
+		c.SetRequest(c.Request().WithContext(authctx.WithGrantNamespaces(ctx, namespaces)))
+
+		return caller, nil
 	}
 
 	return nil, nil

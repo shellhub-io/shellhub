@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	"github.com/shellhub-io/shellhub/server/api/pkg/origin"
 	routesmiddleware "github.com/shellhub-io/shellhub/server/api/routes/middleware"
@@ -20,6 +21,8 @@ type Handler struct {
 	geoipSource           string
 
 	trust *origin.Trust
+
+	clock clock.Clock
 }
 
 // NewHandler returns a handler over s with no authenticator. Until WithAuthenticator sets one,
@@ -29,6 +32,7 @@ func NewHandler(s svc.Service) *Handler {
 		service: s,
 		edition: envs.Community,
 		trust:   origin.Loopback(),
+		clock:   clock.New(),
 	}
 }
 

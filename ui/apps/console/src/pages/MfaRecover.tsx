@@ -1,6 +1,6 @@
 import { useState, FormEvent, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Callout } from "@shellhub/design-system/primitives";
@@ -8,7 +8,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { recoveryCodeErrorMessage } from "@/stores/authErrors";
 import { recoveryDisableMfa } from "@/client";
 import MfaRecoveryTimeoutModal from "@/components/mfa/MfaRecoveryTimeoutModal";
-import { landingAfterSignIn } from "@/utils/navigation";
+import { resolvePostLoginRedirect } from "@/utils/navigation";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import { FormInputField } from "@/components/common/fields/rhf";
@@ -28,6 +28,7 @@ export default function MfaRecover() {
     token,
   } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
   const recover = useMutation({
     mutationFn: (code: string) => recoverWithCode(code),
   });
@@ -73,13 +74,17 @@ export default function MfaRecover() {
     await recoveryDisableMfa({ throwOnError: true });
     updateMfaStatus(false);
     setShowTimeoutModal(false);
-    void navigate(landingAfterSignIn("/dashboard"));
+    void navigate(
+      resolvePostLoginRedirect(new URLSearchParams(location.search)),
+    );
   };
 
   const handleCloseModal = () => {
     setShowTimeoutModal(false);
     useAuthStore.setState({ mfaRecoveryExpiry: null });
-    void navigate(landingAfterSignIn("/dashboard"));
+    void navigate(
+      resolvePostLoginRedirect(new URLSearchParams(location.search)),
+    );
   };
 
   return (
@@ -130,7 +135,10 @@ export default function MfaRecover() {
             </Button>
           }
           links={[
-            { label: "Back to verification", to: "/mfa-login" },
+            {
+              label: "Back to verification",
+              to: `/mfa-login${location.search}`,
+            },
             {
               label: "Lost the codes? Reset by email",
               to: "/mfa-reset-request",

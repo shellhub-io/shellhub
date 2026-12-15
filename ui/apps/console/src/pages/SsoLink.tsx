@@ -5,7 +5,7 @@ import { linkProviderAccountMutation, linkSamlAccountMutation } from "@/client";
 import { isSdkError } from "@/api/errors";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";
-import { landingAfterSignIn } from "@/utils/navigation";
+import { getSafeRedirect, landingAfterSignIn } from "@/utils/navigation";
 import { readSsoVia } from "@/utils/ssoLanding";
 
 /**
@@ -19,7 +19,8 @@ export default function SsoLink() {
   const [searchParams] = useSearchParams();
   const link = useMutation(
     readSsoVia(searchParams) === "provider"
-      ? linkProviderAccountMutation() : linkSamlAccountMutation(),
+      ? linkProviderAccountMutation()
+      : linkSamlAccountMutation(),
   );
 
   const failure = link.isError
@@ -28,7 +29,8 @@ export default function SsoLink() {
       : "Failed to link this account to single sign-on. Please try again."
     : "";
 
-  const proceed = () => void navigate(landingAfterSignIn("/dashboard"));
+  const proceed = () =>
+    void navigate(landingAfterSignIn(getSafeRedirect(searchParams)));
 
   if (link.isSuccess) {
     return (

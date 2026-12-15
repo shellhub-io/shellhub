@@ -1,0 +1,9 @@
+description: An OAuth error, per RFC 6749 section 5.2.
+type: object
+required:
+  - error
+properties:
+  error:
+    type: string
+  error_description:
+    type: string

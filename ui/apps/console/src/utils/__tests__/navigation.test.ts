@@ -11,6 +11,7 @@ import {
   setPendingSsoLink,
   clearPendingSsoLink,
   landingAfterSignIn,
+  signInPathFrom,
 } from "../navigation";
 
 function params(value?: string): URLSearchParams {
@@ -168,7 +169,7 @@ describe("pending SSO link", () => {
   it("sends the next sign-in to confirm the link, once", () => {
     setPendingSsoLink();
 
-    expect(landingAfterSignIn("/devices")).toBe("/sso-link");
+    expect(landingAfterSignIn("/dashboard")).toBe("/sso-link");
     expect(landingAfterSignIn("/devices")).toBe("/devices");
   });
 
@@ -183,13 +184,44 @@ describe("pending SSO link", () => {
   it("sends a link an identity provider left to confirm it through the provider", () => {
     setPendingSsoLink("provider");
 
-    expect(landingAfterSignIn("/devices")).toBe("/sso-link?via=provider");
+    expect(landingAfterSignIn("/dashboard")).toBe("/sso-link?via=provider");
   });
+
+  it.each([
+    ["SAML", "saml" as const, "/sso-link?redirect=%2Fauthorize%2Freq-1"],
+    [
+      "an identity provider",
+      "provider" as const,
+      "/sso-link?via=provider&redirect=%2Fauthorize%2Freq-1",
+    ],
+  ])(
+    "carries the page the sign-in was going to through a link %s left",
+    (_label, via, landing) => {
+      setPendingSsoLink(via);
+
+      expect(landingAfterSignIn("/authorize/req-1")).toBe(landing);
+    },
+  );
 
   it("lands where it was going once the link is forgotten", () => {
     setPendingSsoLink();
     clearPendingSsoLink();
 
     expect(landingAfterSignIn("/dashboard")).toBe("/dashboard");
+  });
+});
+
+describe("signInPathFrom", () => {
+  it("returns to the page the visitor asked for", () => {
+    expect(signInPathFrom("/devices", "?page=2")).toBe(
+      `/login?redirect=${encodeURIComponent("/devices?page=2")}`,
+    );
+  });
+
+  it.each([
+    ["the root", "/", ""],
+    ["the sign-in page", "/login", "?redirect=%2Fdevices"],
+  ])("gives %s no return path", (_label, pathname, search) => {
+    expect(signInPathFrom(pathname, search)).toBe("/login");
   });
 });

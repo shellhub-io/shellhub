@@ -28,6 +28,7 @@ import {
 import AcceptDevice from "../AcceptDevice";
 import AcceptDeviceFlow from "@/components/devices/AcceptDeviceFlow";
 import { clickOnceEnabled, noReplacedDevice } from "@/tests/replacement";
+import { SignOutHandedOver } from "@/tests/CurrentUrl";
 
 function replaceUnconfirmed(name: string) {
   return HttpResponse.json(
@@ -415,6 +416,7 @@ describe("AcceptDeviceFlow standalone", () => {
       <>
         <AcceptDeviceFlow initialCode="CODE1234" />
         <CurrentLocation />
+        <SignOutHandedOver />
       </>,
       {
         wrapper: createTestWrapper({
@@ -428,7 +430,9 @@ describe("AcceptDeviceFlow standalone", () => {
       await screen.findByRole("button", { name: /not you\? switch account/i }),
     );
 
-    expect(useAuthStore.getState().token).toBeFalsy();
+    expect(
+      await screen.findByRole("status", { name: "Sign-out handed over" }),
+    ).toHaveTextContent("true");
     const location = new URL(
       screen.getByTestId("location").textContent ?? "",
       "http://x",

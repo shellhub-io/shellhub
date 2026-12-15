@@ -1,0 +1,16 @@
+get:
+  operationId: getOAuthProtectedResourceMCP
+  summary: Describe the MCP endpoint as an OAuth protected resource, at its path-qualified address
+  description: |
+    The same document as `/.well-known/oauth-protected-resource`, at the address RFC 9728 derives
+    from the endpoint's path.
+  tags:
+    - cloud
+  security: []
+  responses:
+    '200':
+      description: The metadata
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/oauthProtectedResource.yaml

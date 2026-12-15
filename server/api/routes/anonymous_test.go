@@ -30,7 +30,7 @@ var testSigningKey = sync.OnceValues(func() (*rsa.PrivateKey, error) {
 	return rsa.GenerateKey(rand.Reader, 2048)
 })
 
-func authenticatedRouter(t *testing.T) (*echo.Echo, *routesmiddleware.Authenticator, *serviceMocks.MockService) {
+func authenticatedRouter(t *testing.T, opts ...Option) (*echo.Echo, *routesmiddleware.Authenticator, *serviceMocks.MockService) {
 	t.Helper()
 
 	privateKey, err := testSigningKey()
@@ -42,7 +42,7 @@ func authenticatedRouter(t *testing.T) (*echo.Echo, *routesmiddleware.Authentica
 
 	authn := routesmiddleware.NewAuthenticator(service)
 
-	return newTestRouter(t, service, WithAuthentication(authn)), authn, service
+	return newTestRouter(t, service, append([]Option{WithAuthentication(authn)}, opts...)...), authn, service
 }
 
 // TestAllowlistsMatchRegisteredRoutes catches a typo or a stale entry in the

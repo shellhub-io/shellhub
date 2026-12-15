@@ -1,0 +1,108 @@
+post:
+  operationId: runInExecSession
+  summary: Run a command in an exec session
+  description: |
+    Run one command in a session opened with `POST /api/devices/{uid}/exec-sessions`
+    and return what it produced. The command runs through the device's shell and
+    is not interactive, so it cannot read input or open a shell. Commands may run
+    concurrently in one session, and a running command keeps the session from
+    closing as idle.
+
+    Only the AI client that opened the session, for that person in that namespace,
+    can use it. A session that does not exist, belongs to another owner, has
+    expired or was closed answers 404, and the client should open a new one.
+  tags:
+    - devices
+  security:
+    - jwt: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The session id the open call returned.
+      schema:
+        type: string
+        maxLength: 64
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            command:
+              description: The command line, run by the device's shell, at most 64 KiB (65536 bytes) once UTF-8 encoded.
+              type: string
+              minLength: 1
+              maxLength: 65536
+              example: systemctl restart nginx
+            timeout_seconds:
+              description: |
+                How long the command may run before it is cut off, in seconds, from 1
+                to 3600. Absent means 60.
+              type: integer
+              minimum: 1
+              maximum: 3600
+              example: 60
+          required:
+            - command
+  responses:
+    '200':
+      description: The command ran.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              stdout:
+                description: What the command wrote to standard output, cut at 1 MiB.
+                type: string
+                example: |
+                  nginx restarted
+              stderr:
+                description: What the command wrote to standard error, cut at 1 MiB.
+                type: string
+                example: ''
+              exit_code:
+                description: |
+                  The command's exit status. A command killed by a signal reports
+                  128 plus the signal number, the way a shell does.
+                type: integer
+                example: 0
+              truncated:
+                description: Either stream produced more than 1 MiB and was cut.
+                type: boolean
+                example: false
+              duration_ms:
+                description: How long the command ran, in milliseconds.
+                type: integer
+                example: 1240
+            required:
+              - stdout
+              - stderr
+              - exit_code
+              - truncated
+              - duration_ms
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      description: |
+        No open session with this id belongs to the caller: it never existed,
+        belongs to someone else, expired, was closed, or its connection to the
+        device died.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiError.yaml
+    '500':
+      $ref: ../components/responses/500.yaml
+    '504':
+      description: The command outlived its timeout. The session stays open.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiError.yaml

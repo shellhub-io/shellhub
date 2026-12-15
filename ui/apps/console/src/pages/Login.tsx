@@ -19,7 +19,7 @@ import { useAuthConnectors } from "@/hooks/useAuthRequests";
 import AuthActions from "@/components/auth/AuthActions";
 import SignInForm from "@/components/auth/SignInForm";
 import ScreenIntro from "@/components/layout/ScreenIntro";
-import { isTokenExpired } from "@/utils/authToken";
+import { hasUsableToken, isTokenExpired } from "@/utils/authToken";
 import ProviderSignInConfirm from "@/components/auth/ProviderSignInConfirm";
 import LoginNotices from "@/components/auth/LoginNotices";
 import OrDivider from "@/components/auth/OrDivider";
@@ -71,7 +71,7 @@ export default function Login() {
 
   const { connectors } = useAuthConnectors(identityProviders);
   const token = useAuthStore((s) => s.token);
-  const signedIn = token !== null && !isTokenExpired(token);
+  const signedIn = hasUsableToken(token);
   const [authentication, setAuthentication] = useState<
     Info["authentication"] | null
   >(null);
@@ -98,27 +98,33 @@ export default function Login() {
     }
   }, [signOut]);
 
-  const failed = landing.error !== null || collection.error !== null;
+  const providerFailed =
+    landing.error !== null || (via === "provider" && collection.error !== null);
 
   useEffect(() => {
-    if (landing.step !== "signed_out" && landing.step !== "switched" && !failed) {
+    if (
+      landing.step !== "signed_out" &&
+      landing.step !== "switched" &&
+      !providerFailed
+    ) {
       return;
     }
-    const back = consumeSignInReturn();
+    const back = consumeSignInReturn("provider");
     if (back) {
-      const search = new URLSearchParams([
-        ...searchParams,
-        ["redirect", back],
-      ]);
+      const search = new URLSearchParams([...searchParams, ["redirect", back]]);
       void navigate({ search: `?${search.toString()}` }, { replace: true });
     }
-  }, [landing.step, failed, searchParams, navigate]);
+  }, [landing.step, providerFailed, searchParams, navigate]);
 
   useEffect(() => {
     if (linking) {
       useAuthStore.getState().logout();
       setPendingSsoLink(via);
-      void navigate({ search: "" }, { replace: true });
+      const back = consumeSignInReturn(via);
+      void navigate(
+        { search: back ? `?redirect=${encodeURIComponent(back)}` : "" },
+        { replace: true },
+      );
     }
   }, [linking, via, navigate]);
 
@@ -187,7 +193,11 @@ export default function Login() {
               loading={saml.loading}
               icon={<ArrowRightEndOnRectangleIcon className="w-4 h-4" />}
               data-testid="sso-btn"
-              onClick={saml.start}
+              onClick={() =>
+                saml.start(
+                  getSafeRedirect(new URLSearchParams(location.search), ""),
+                )
+              }
             >
               {`Continue with ${authentication?.saml_name ?? "SAML"}`}
             </Button>

@@ -442,7 +442,7 @@ func (s *service) LeaveNamespace(ctx context.Context, req *requests.LeaveNamespa
 			Error("failed to reset user's preferred namespace")
 	}
 
-	return s.RenewUserToken(ctx, &requests.RenewUserToken{UserID: req.UserID, TokenVersion: req.TokenVersion, Impersonated: req.Impersonated})
+	return s.RenewUserToken(ctx, &requests.RenewUserToken{UserID: req.UserID, TokenVersion: req.TokenVersion, Impersonated: req.Impersonated, SignedInAt: req.SignedInAt})
 }
 
 func (s *service) DepartNamespaceMember(ctx context.Context, tenantID, memberID string, departure store.MemberDeparture) (*models.MemberDeparted, error) {

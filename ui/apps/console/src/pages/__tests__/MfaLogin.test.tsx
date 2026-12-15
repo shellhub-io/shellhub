@@ -171,6 +171,19 @@ describe("MfaLogin", () => {
     expect(await screen.findByText(/Verifying.../i)).toBeInTheDocument();
   });
 
+  it("keeps the page the sign-in returns to on the way to a recovery code", () => {
+    renderMfaLogin(
+      `/login-mfa?redirect=${encodeURIComponent("/authorize/req-1")}`,
+    );
+
+    expect(
+      screen.getByRole("link", { name: /use a recovery code/i }),
+    ).toHaveAttribute(
+      "href",
+      `/mfa-recover?redirect=${encodeURIComponent("/authorize/req-1")}`,
+    );
+  });
+
   describe("errors from an earlier screen", () => {
     it("shows no error left from a failed recovery code", async () => {
       server.use(
@@ -185,7 +198,10 @@ describe("MfaLogin", () => {
         </MemoryRouter>,
         { wrapper: createTestWrapper() },
       );
-      await user.type(screen.getByPlaceholderText(/recovery code/i), "BAD-CODE");
+      await user.type(
+        screen.getByPlaceholderText(/recovery code/i),
+        "BAD-CODE",
+      );
       await user.click(screen.getByRole("button", { name: /recover/i }));
       await screen.findByText("Invalid recovery code");
       recover.unmount();

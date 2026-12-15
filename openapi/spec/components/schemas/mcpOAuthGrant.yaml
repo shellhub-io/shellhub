@@ -1,0 +1,48 @@
+description: An AI client a person allowed to act for them on the MCP endpoint.
+type: object
+required:
+  - id
+  - client_id
+  - client_name
+  - client_uri
+  - client_host
+  - namespaces
+  - signed_in_at
+  - created_at
+  - last_used_at
+properties:
+  id:
+    type: string
+    format: uuid
+  client_id:
+    type: string
+    maxLength: 2048
+    description: The client's metadata document URL, or the ID it registered under.
+  client_name:
+    type: string
+    maxLength: 100
+  client_uri:
+    type: string
+    maxLength: 2048
+    description: The client's home page, empty when it named none.
+  client_host:
+    type: string
+    maxLength: 253
+    description: The host a person knows the client by, its metadata document's or else its redirect URI's.
+  namespaces:
+    type: array
+    maxItems: 50
+    description: Tenant IDs of the namespaces the person allowed the client into.
+    items:
+      type: string
+      format: uuid
+  signed_in_at:
+    type: string
+    format: date-time
+    description: When the person last signed in to allow the client.
+  created_at:
+    type: string
+    format: date-time
+  last_used_at:
+    type: string
+    format: date-time

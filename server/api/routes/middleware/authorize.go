@@ -58,6 +58,20 @@ func RequiresAPIKey(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
+// RequiresMCPCaller refuses with [routes.ErrForbidden] a request whose resolved identity is neither an
+// API key nor a person acting through an OAuth grant they allowed an AI client, and a request with no
+// identity at all. It guards the MCP endpoint, and like [RequiresAPIKey] it reads only the identity
+// the authenticator put on the request's context, so it must run after the authenticator.
+func RequiresMCPCaller(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		if caller, ok := identity.FromContext(c.Request().Context()); !ok || (caller.APIKey == "" && caller.MCPGrantID == "") {
+			return routes.NewErrForbidden(nil)
+		}
+
+		return next(c)
+	}
+}
+
 // RequiresNamespaceAPIKey refuses with [routes.ErrForbidden] a request whose resolved identity did
 // not authenticate with an API key of a namespace, the instance's API key and a request with no
 // identity included. Like [RequiresAPIKey], it reads only the identity the authenticator put on the

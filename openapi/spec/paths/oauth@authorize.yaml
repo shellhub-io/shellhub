@@ -1,0 +1,40 @@
+get:
+  operationId: authorizeOAuthClient
+  summary: Start an AI client's sign-in
+  description: |
+    The authorization endpoint, per OAuth 2.1 with PKCE (S256) and resource indicators. A valid
+    request is kept for 10 minutes and redirects the browser to the console's consent page,
+    `/authorize/{id}`. Any other request answers 400 without redirecting, naming the OAuth error
+    code when the client and redirect URI were valid: anyone can register a client, so ShellHub
+    sends the browser to a client's redirect URI only after a person acted on the consent page.
+  tags:
+    - cloud
+  security: []
+  parameters:
+    - { name: response_type, in: query, required: true, schema: { type: string, enum: [code] } }
+    - { name: client_id, in: query, required: true, schema: { type: string, maxLength: 2048 } }
+    - { name: redirect_uri, in: query, required: true, schema: { type: string, maxLength: 2048 } }
+    - { name: state, in: query, schema: { type: string, maxLength: 512 } }
+    - { name: scope, in: query, schema: { type: string, maxLength: 200 } }
+    - { name: resource, in: query, required: true, schema: { type: string, maxLength: 2048 } }
+    - name: code_challenge
+      in: query
+      required: true
+      schema: { type: string, minLength: 43, maxLength: 128 }
+    - name: code_challenge_method
+      in: query
+      required: true
+      schema: { type: string, enum: [S256] }
+  responses:
+    '302':
+      description: To the consent page.
+      headers:
+        Location:
+          schema:
+            type: string
+    '400':
+      description: An unknown client, an unregistered redirect URI, a parameter longer than allowed, or a refused request, by its OAuth error code.
+      content:
+        text/plain:
+          schema:
+            type: string
