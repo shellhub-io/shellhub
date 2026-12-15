@@ -309,6 +309,47 @@ func TestSFTP_DeniedCredentialSwitch(t *testing.T) {
 	assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCode), "session.Exit must be called with code 1")
 }
 
+func TestSFTP_SendsExitStatus1WhenItCannotStart(t *testing.T) {
+	cases := []struct {
+		description string
+		lookupErr   error
+		server      string
+	}{
+		{description: "the account cannot be looked up", lookupErr: errors.New("no such user"), server: "/bin/true"},
+		{description: "the SFTP server cannot be started", server: "/nonexistent/sftp-server"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			origCheckCredentialSwitch := checkCredentialSwitchFn
+			t.Cleanup(func() { checkCredentialSwitchFn = origCheckCredentialSwitch })
+			checkCredentialSwitchFn = func() error { return nil }
+
+			osauthMock := &osauthMocks.MockBackend{}
+			osauth.Set(t, osauthMock)
+
+			var looked *osauth.User
+			if tc.lookupErr == nil {
+				looked = &osauth.User{Username: "root", Shell: "/bin/sh", HomeDir: "/root"}
+			}
+
+			osauthMock.On("LookupUser", "root").Return(looked, tc.lookupErr)
+			osauthMock.On("ListGroups", mock.Anything).Return([]uint32{}, nil).Maybe()
+
+			deviceName := "test-device"
+			s := NewSessioner(&deviceName, func() *exec.Cmd {
+				return exec.CommandContext(t.Context(), tc.server) //nolint:gosec // the test case names a fixed path
+			})
+
+			sess := newFakeSession("session-sftp-cannot-start", "root")
+
+			require.Error(t, s.SFTP(sess))
+			assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCalled), "session.Exit must be called once")
+			assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCode), "session.Exit must be called with code 1")
+		})
+	}
+}
+
 func TestSFTP_PassesTheUsersGroupsToTheSFTPServer(t *testing.T) {
 	cases := []struct {
 		name     string

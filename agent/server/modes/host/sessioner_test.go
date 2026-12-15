@@ -257,12 +257,11 @@ func TestCommandPipes_ClosesTheChildsEndsWhenTheStderrPipeIsRefused(t *testing.T
 
 func TestSessionsWithoutAPtyEndWhenThePipesCannotBeOpened(t *testing.T) {
 	cases := []struct {
-		name        string
-		sendsStatus bool
-		run         func(s *Sessioner, sess *fakeSession) error
+		name string
+		run  func(s *Sessioner, sess *fakeSession) error
 	}{
-		{name: "exec without a pty", sendsStatus: true, run: func(s *Sessioner, sess *fakeSession) error { return s.Exec(sess) }},
-		{name: "heredoc", sendsStatus: true, run: func(s *Sessioner, sess *fakeSession) error { return s.Heredoc(sess) }},
+		{name: "exec without a pty", run: func(s *Sessioner, sess *fakeSession) error { return s.Exec(sess) }},
+		{name: "heredoc", run: func(s *Sessioner, sess *fakeSession) error { return s.Heredoc(sess) }},
 		{name: "sftp", run: func(s *Sessioner, sess *fakeSession) error { return s.SFTP(sess) }},
 	}
 
@@ -302,11 +301,8 @@ func TestSessionsWithoutAPtyEndWhenThePipesCannotBeOpened(t *testing.T) {
 			})
 
 			require.ErrorIs(t, err, syscall.EMFILE)
-
-			if tc.sendsStatus {
-				assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCalled))
-				assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCode))
-			}
+			assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCalled))
+			assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCode))
 		})
 	}
 }
