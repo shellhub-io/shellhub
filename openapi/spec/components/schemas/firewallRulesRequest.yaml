@@ -36,9 +36,10 @@ properties:
         required:
           - tags
   priority:
-    description: Firewall rule's priority
+    description: Firewall rule's priority; a value outside 1 to 1000000 is refused with `400`.
     type: integer
-    minimum: 0
+    minimum: 1
+    maximum: 1000000
     example: 1
   source_ip:
     description: |
