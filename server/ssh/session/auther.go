@@ -252,7 +252,8 @@ func (a *approvalAuth) presented() presentedKey {
 func (a *approvalAuth) approved(session *Session, approval Approval) (grant, error) {
 	principal := models.Principal{Kind: models.PrincipalUser, ID: approval.Approver}
 
-	if _, err := session.authorize(a.ctx, principal); err != nil {
+	dec, err := session.authorize(a.ctx, principal)
+	if err != nil {
 		return grant{}, err
 	}
 
@@ -272,7 +273,20 @@ func (a *approvalAuth) approved(session *Session, approval Approval) (grant, err
 		}
 	}
 
-	return grant{principal: principal, login: gatewayCredential, redeems: ""}, nil
+	if !dec.RequireReauth {
+		return grant{principal: principal, login: gatewayCredential, redeems: ""}, nil
+	}
+
+	identity, found, err := session.service.ResolveSSHIdentity(a.ctx, session.Namespace.TenantID, a.key.fingerprint)
+	if err != nil {
+		return grant{}, err
+	}
+
+	if !found || !identity.Active(session.clock.Now()) {
+		return grant{}, ErrAccessDenied
+	}
+
+	return (&identityAuth{ctx: a.ctx, key: a.key, identity: identity}).Evaluate(session)
 }
 
 type identityAuth struct {
@@ -312,8 +326,28 @@ func (a *identityAuth) presented() presentedKey {
 	return a.key
 }
 
-func (a *identityAuth) approved(*Session, Approval) (grant, error) {
-	return identityGrant(a.identity, a.key), nil
+func (a *identityAuth) approved(session *Session, _ Approval) (grant, error) {
+	identity, found, err := session.service.ResolveSSHIdentity(a.ctx, session.Namespace.TenantID, a.key.fingerprint)
+	if err != nil {
+		return grant{}, err
+	}
+
+	if !found || identity.ID != a.identity.ID || !identity.Active(session.clock.Now()) {
+		return grant{}, ErrAccessDenied
+	}
+
+	g := identityGrant(identity, a.key)
+
+	dec, err := session.authorize(a.ctx, g.principal)
+	if err != nil {
+		return grant{}, err
+	}
+
+	if dec.RequireReauth && identity.LastReauthAt == nil {
+		return grant{}, ErrAccessDenied
+	}
+
+	return g, nil
 }
 
 func needsReauth(now time.Time, lastReauthAt *time.Time, period *int) bool {
@@ -460,7 +494,9 @@ var (
 	ErrAccessDenied = errors.New("ssh access denied by policy")
 	// ErrApprovalRequired is returned by Evaluate when the credential is good
 	// but a person still has to decide. It is not a failure: the caller parks
-	// the login and asks the client over a second authentication method.
+	// the login and asks the client over a second authentication method. Resume
+	// hands it back as well, when the key it has just bound falls under a policy
+	// that wants a re-authentication the approval did not provide.
 	ErrApprovalRequired = errors.New("ssh login needs approval")
 	// ErrApprovalPending is returned when the client answered its challenge but
 	// nobody has decided yet.
