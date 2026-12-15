@@ -961,6 +961,38 @@ func TestUpdateAPIKey(t *testing.T) {
 			expected: nil,
 		},
 		{
+			description: "succeeds changing only the name's case, without asking for conflicts",
+			req: &requests.UpdateAPIKey{
+				UserID:      "000000000000000000000000",
+				TenantID:    "00000000-0000-4000-0000-000000000000",
+				CurrentName: "dev",
+				Name:        "Dev",
+				Role:        "administrator",
+			},
+			requiredMocks: func(ctx context.Context) {
+				existingAPIKey := &models.APIKey{
+					Digest:   "existing-id",
+					Name:     "dev",
+					TenantID: "00000000-0000-4000-0000-000000000000",
+					Role:     "operator",
+				}
+
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
+					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Members: []models.Member{{ID: "000000000000000000000000", Role: "owner"}}}, nil).
+					Once()
+				storeMock.
+					On("APIKeyResolve", ctx, mock.Anything, store.APIKeyNameResolver, "dev").
+					Return(existingAPIKey, nil).
+					Once()
+				storeMock.
+					On("APIKeyUpdate", ctx, "00000000-0000-4000-0000-000000000000", "existing-id", &models.APIKeyChanges{Name: new("Dev"), Role: new(authorizer.RoleAdministrator)}).
+					Return(nil).
+					Once()
+			},
+			expected: nil,
+		},
+		{
 			description: "succeeds raising a key within the authority of its editor",
 			req: &requests.UpdateAPIKey{
 				UserID:      "000000000000000000000000",
@@ -1205,7 +1237,7 @@ func TestGetCallingAPIKey(t *testing.T) {
 		resolveErr  error
 		role        authorizer.Role
 		expected    error
-		notFound    bool
+		notAs       error
 	}{
 		{
 			description: "reads a key stored as owner as administrator",
@@ -1224,17 +1256,17 @@ func TestGetCallingAPIKey(t *testing.T) {
 			tenantID:    tenantID,
 			resolveErr:  store.ErrNoDocuments,
 			expected:    ErrAPIKeyNotFound,
-			notFound:    true,
 		},
 		{
 			description: "fails as forbidden with no tenant",
 			expected:    ErrForbidden,
 		},
 		{
-			description: "returns the store's error when the store fails",
+			description: "returns a store failure as it is, not as not found",
 			tenantID:    tenantID,
 			resolveErr:  errStoreDown,
 			expected:    errStoreDown,
+			notAs:       ErrAPIKeyNotFound,
 		},
 	}
 
@@ -1256,7 +1288,9 @@ func TestGetCallingAPIKey(t *testing.T) {
 			apiKey, err := s.GetCallingAPIKey(context.Background(), tc.tenantID, keyID)
 			if tc.expected != nil {
 				require.ErrorIs(t, err, tc.expected)
-				assert.Equal(t, tc.notFound, errors.Is(err, ErrAPIKeyNotFound))
+				if tc.notAs != nil {
+					require.NotErrorIs(t, err, tc.notAs)
+				}
 
 				return
 			}

@@ -50,9 +50,9 @@ type ProvisioningKeyStore interface {
 	// [ErrInternal] for any other failure.
 	ProvisioningKeyResolveSystemPairing(ctx context.Context, sc scope.Scope) (*models.ProvisioningKey, error)
 
-	// ProvisioningKeyConflicts reports whether the target contains conflicting attributes with the database. Pass zero
-	// values for attributes you do not wish to match on. It returns an array of conflicting attribute fields and
-	// an error, if any.
+	// ProvisioningKeyConflicts reports whether the target contains conflicting attributes with the database. The
+	// name matches whatever its case; the ID matches exactly. Pass zero values for attributes you do not wish to
+	// match on. It returns an array of conflicting attribute fields and an error, if any.
 	//
 	// Provisioning key attributes can be duplicated at document level when the tenant ID is different.
 	ProvisioningKeyConflicts(ctx context.Context, sc scope.Scope, target *models.ProvisioningKeyConflicts) (conflicts []string, has bool, err error)

@@ -68,6 +68,18 @@ func (s *Suite) TestAPIKeyConflicts(t *testing.T) {
 		assert.Equal(t, []string{"name"}, conflicts)
 	})
 
+	t.Run("conflict detected with an existing name differing only in case", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		tenantID := s.CreateNamespace(t)
+		s.CreateAPIKey(t, WithAPIKeyName("Claude"), WithAPIKeyTenant(tenantID))
+
+		conflicts, has, err := st.APIKeyConflicts(ctx, scope.MustBounded(tenantID), &models.APIKeyConflicts{Name: "claude"})
+		require.NoError(t, err)
+		assert.True(t, has)
+		assert.Equal(t, []string{"name"}, conflicts)
+	})
+
 	t.Run("conflict detected with existing id", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
 

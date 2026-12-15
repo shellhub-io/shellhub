@@ -492,6 +492,19 @@ func TestUpdateProvisioningKey(t *testing.T) {
 			expectedErr: NewErrProvisioningKeyDuplicated([]string{"name"}),
 		},
 		{
+			description: "renames the key in another case without asking for conflicts",
+			req:         &requests.UpdateProvisioningKey{TenantID: tenant, CurrentName: "ci", Name: "CI"},
+			requiredMocks: func(ctx context.Context) {
+				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenant).
+					Return(namespace, nil).Once()
+				storeMock.On("ProvisioningKeyResolve", ctx, mock.Anything, store.ProvisioningKeyNameResolver, "ci", forUpdate).
+					Return(&models.ProvisioningKey{ID: "hash", Name: "ci", TenantID: tenant, Reusable: true}, nil).Once()
+				storeMock.On("ProvisioningKeyUpdate", ctx, &models.ProvisioningKey{ID: "hash", Name: "CI", TenantID: tenant, Reusable: true}).
+					Return(nil).Once()
+			},
+			expectedErr: nil,
+		},
+		{
 			description: "revokes the key",
 			req:         &requests.UpdateProvisioningKey{TenantID: tenant, CurrentName: "ci", Revoked: &truePtr},
 			requiredMocks: func(ctx context.Context) {
