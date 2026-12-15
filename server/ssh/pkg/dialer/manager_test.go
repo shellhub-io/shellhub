@@ -54,7 +54,7 @@ func TestManagerDialFailsWhenTheStreamCannotBeOpened(t *testing.T) {
 	require.NoError(t, session.Close())
 
 	m := NewManager(clock.New())
-	m.Connections.Store("tenant:uid", session)
+	m.Connections.Store("tenant:uid", newBoundSession(session))
 
 	conn, version, err := m.Dial(context.Background(), "tenant:uid")
 
@@ -75,7 +75,7 @@ func TestManagerBindClosesTheConnectionItDisplaced(t *testing.T) {
 
 	stored, ok := m.Connections.Load(key)
 	require.True(t, ok)
-	displaced, ok := stored.(*yamux.Session)
+	displaced, ok := stored.(*boundSession)
 	require.True(t, ok)
 
 	require.NoError(t, m.Bind("tenant", "uid", newAgentConn(t)))
@@ -89,7 +89,7 @@ func TestManagerBindClosesTheConnectionItDisplaced(t *testing.T) {
 	stored, ok = m.Connections.Load(key)
 	require.True(t, ok)
 
-	live, ok := stored.(*yamux.Session)
+	live, ok := stored.(*boundSession)
 	require.True(t, ok)
 	assert.NotSame(t, displaced, live, "the live connection is the one that is dialed")
 
@@ -112,7 +112,7 @@ func TestManagerReportsTheDeviceOfflineWhenItsLastConnectionGoes(t *testing.T) {
 
 	stored, ok := m.Connections.Load(key)
 	require.True(t, ok)
-	session, ok := stored.(*yamux.Session)
+	session, ok := stored.(*boundSession)
 	require.True(t, ok)
 	require.NoError(t, session.Close())
 
@@ -139,7 +139,7 @@ func TestManagerEvictClosesTheDevicesConnections(t *testing.T) {
 
 	stored, ok := m.Connections.Load(key)
 	require.True(t, ok)
-	session, ok := stored.(*yamux.Session)
+	session, ok := stored.(*boundSession)
 	require.True(t, ok)
 
 	m.Evict("tenant", "uid")
@@ -175,12 +175,12 @@ func TestManagerCloseClosesEveryTunnelWithoutReportingThemOffline(t *testing.T) 
 	require.NoError(t, m.Bind("tenant", "uid", newAgentConn(t)))
 	require.NoError(t, m.Bind("other", "uid", newAgentConn(t)))
 
-	var sessions []*yamux.Session
+	var sessions []*boundSession
 
 	for _, key := range []string{NewKey("tenant", "uid"), NewKey("other", "uid")} {
 		stored, ok := m.Connections.Load(key)
 		require.True(t, ok)
-		session, ok := stored.(*yamux.Session)
+		session, ok := stored.(*boundSession)
 		require.True(t, ok)
 		sessions = append(sessions, session)
 	}
@@ -233,7 +233,7 @@ func TestManagerBindKeepsTheAgentAddressOnTheSession(t *testing.T) {
 
 	stored, ok := m.Connections.Load(NewKey("tenant", "uid"))
 	require.True(t, ok)
-	session, ok := stored.(*yamux.Session)
+	session, ok := stored.(*boundSession)
 	require.True(t, ok)
 
 	assert.Equal(t, conn.RemoteAddr(), session.RemoteAddr())
@@ -273,7 +273,7 @@ func TestManagerBindClosesTheConnectionItDisplacedAfterOneThatDoesNotClose(t *te
 
 	stored, ok := m.Connections.Load(key)
 	require.True(t, ok)
-	displaced, ok := stored.(*yamux.Session)
+	displaced, ok := stored.(*boundSession)
 	require.True(t, ok)
 
 	require.NoError(t, m.Bind("tenant", "uid", newAgentConn(t)))

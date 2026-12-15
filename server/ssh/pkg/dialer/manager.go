@@ -213,6 +213,19 @@ func EffectivePingInterval(configured time.Duration) time.Duration {
 
 const pendingStreamOpens = 32
 
+type boundSession struct {
+	*yamux.Session
+
+	opening chan struct{}
+}
+
+func newBoundSession(session *yamux.Session) *boundSession {
+	return &boundSession{
+		Session: session,
+		opening: make(chan struct{}, pendingStreamOpens),
+	}
+}
+
 // Bind stores conn as a reverse tunnel for the device and returns. It closes the tunnel when a
 // ping fails or when the device opens a stream toward the server, and reports the device offline
 // when no other tunnel is left, which includes a conn already closed when Bind is called. It
@@ -227,7 +240,7 @@ func (m *Manager) Bind(tenant string, uid string, conn *wsconnadapter.Adapter) e
 		interval: m.pingInterval(),
 	}
 
-	session, err := yamux.Client(tunnel, &yamux.Config{
+	client, err := yamux.Client(tunnel, &yamux.Config{
 		AcceptBacklog:          pendingStreamOpens,
 		EnableKeepAlive:        false,
 		KeepAliveInterval:      tunnel.interval,
@@ -243,6 +256,8 @@ func (m *Manager) Bind(tenant string, uid string, conn *wsconnadapter.Adapter) e
 		return err
 	}
 
+	session := newBoundSession(client)
+
 	m.evict(key, m.Connections.Store(key, session))
 	m.DialerKeepAliveCallback(key)
 
@@ -253,7 +268,7 @@ func (m *Manager) Bind(tenant string, uid string, conn *wsconnadapter.Adapter) e
 	return nil
 }
 
-func closeOnInboundStream(key string, session *yamux.Session) {
+func closeOnInboundStream(key string, session *boundSession) {
 	_, err := session.Accept()
 	if err != nil && session.IsClosed() {
 		return
@@ -277,12 +292,12 @@ type boundTunnel struct {
 	interval time.Duration
 
 	mu      sync.Mutex
-	session *yamux.Session
+	session *boundSession
 	pinger  *time.Timer
 	closed  bool
 }
 
-func (t *boundTunnel) bind(session *yamux.Session) {
+func (t *boundTunnel) bind(session *boundSession) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
@@ -355,16 +370,26 @@ const (
 	TransportVersion2 TransportVersion = 2
 )
 
-func openStream(ctx context.Context, session *yamux.Session) (net.Conn, error) { //nolint:ireturn
+func (s *boundSession) openStream(ctx context.Context) (net.Conn, error) { //nolint:ireturn
 	type opened struct {
 		conn net.Conn
 		err  error
 	}
 
+	select {
+	case s.opening <- struct{}{}:
+	case <-s.CloseChan():
+		return nil, yamux.ErrSessionShutdown
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+
 	done := make(chan opened, 1)
 
 	go func() {
-		conn, err := session.Open()
+		defer func() { <-s.opening }()
+
+		conn, err := s.Open()
 		done <- opened{conn: conn, err: err}
 	}()
 
@@ -417,13 +442,13 @@ func (m *Manager) Dial(ctx context.Context, key string) (net.Conn, TransportVers
 		return conn, TransportVersion1, nil
 	}
 
-	if session, ok := loaded.(*yamux.Session); ok {
+	if session, ok := loaded.(*boundSession); ok {
 		log.WithFields(log.Fields{
 			"key":     key,
 			"version": "v2",
 		}).Debug("using v2 connection for reverse tunnel dialing")
 
-		conn, err := openStream(ctx, session)
+		conn, err := session.openStream(ctx)
 		if err != nil {
 			log.WithFields(log.Fields{
 				"key":     key,
