@@ -17,8 +17,15 @@ properties:
       - type: object
         properties:
           hostname:
-            description: Firewall rule's hostname regexp, which must match the whole device name
+            description: |
+              Firewall rule's hostname regexp, which must match the whole device name.
+
+              The regexp is ASCII and at most 255 bytes long, contains neither a Unicode class such
+              as `\pL` nor the text `\x{`, and compiles to at most 1000 instructions, fewer than a
+              counted repetition such as `(?:\w?){999}` takes; a regexp outside these limits is
+              refused with `400`.
             type: string
+            maxLength: 255
             example: .*
         required:
           - hostname
@@ -34,12 +41,24 @@ properties:
     minimum: 0
     example: 1
   source_ip:
-    description: Firewall rule's source IP regexp, which must match the whole address
+    description: |
+      Firewall rule's source IP regexp, which must match the whole address.
+
+      The regexp is ASCII and at most 255 bytes long, contains neither a Unicode class such as `\pL`
+      nor the text `\x{`, and compiles to at most 1000 instructions, fewer than a counted repetition
+      such as `(?:\w?){999}` takes; a regexp outside these limits is refused with `400`.
     type: string
+    maxLength: 255
     example: .*
   username:
-    description: Firewall rule's username regexp, which must match the whole username
+    description: |
+      Firewall rule's username regexp, which must match the whole username.
+
+      The regexp is ASCII and at most 255 bytes long, contains neither a Unicode class such as `\pL`
+      nor the text `\x{`, and compiles to at most 1000 instructions, fewer than a counted repetition
+      such as `(?:\w?){999}` takes; a regexp outside these limits is refused with `400`.
     type: string
+    maxLength: 255
     example: .*
 required:
   - action

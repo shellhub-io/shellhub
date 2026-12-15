@@ -5,9 +5,9 @@ description: |
 
   - When `hostname` is set, the public key applies to devices whose whole name the hostname
     regexp matches: `staging` selects the device named `staging` and not `staging-db`.
-    The regexp is ASCII and at most 255 bytes long, uses neither a Unicode class such as `\pL`
-    nor a `\x{…}` escape, and compiles to at most 1000 instructions, fewer than a counted
-    repetition such as `(?:\w?){999}` takes; a regexp outside these limits is refused with `400`.
+    The regexp is ASCII and at most 255 bytes long, contains neither a Unicode class such as `\pL`
+    nor the text `\x{`, and compiles to at most 1000 instructions, fewer than a counted repetition
+    such as `(?:\w?){999}` takes; a regexp outside these limits is refused with `400`.
   - When `tags` is set, it applies to devices that contain at least one of those tags.
 oneOf:
   - type: object
