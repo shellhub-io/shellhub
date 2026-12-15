@@ -357,6 +357,78 @@ func TestSFTP_PassesTheUsersGroupsToTheSFTPServer(t *testing.T) {
 	}
 }
 
+func TestSession_WithoutAPtyLeadsItsOwnSession(t *testing.T) {
+	const leadsItsSession = `test "$(cut -d ' ' -f 6 /proc/$$/stat)" = "$$"`
+
+	cases := []struct {
+		description string
+		needsBash   bool
+		prepare     func(sess *fakeSession)
+		run         func(s *Sessioner, sess *fakeSession) error
+	}{
+		{
+			description: "exec without a pty",
+			needsBash:   true,
+			prepare: func(sess *fakeSession) {
+				sess.command = []string{"test"}
+				sess.rawCommand = leadsItsSession
+			},
+			run: func(s *Sessioner, sess *fakeSession) error { return s.Exec(sess) },
+		},
+		{
+			description: "heredoc",
+			needsBash:   true,
+			prepare: func(sess *fakeSession) {
+				sess.stdin = strings.NewReader(leadsItsSession + "\n")
+			},
+			run: func(s *Sessioner, sess *fakeSession) error { return s.Heredoc(sess) },
+		},
+		{
+			description: "sftp",
+			prepare:     func(*fakeSession) {},
+			run:         func(s *Sessioner, sess *fakeSession) error { return s.SFTP(sess) },
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			if _, err := os.Stat("/bin/bash"); tc.needsBash && err != nil {
+				t.Skip("the login shell runs with --login, which needs bash")
+			}
+
+			osauthMock := &osauthMocks.MockBackend{}
+			osauth.Set(t, osauthMock)
+
+			osauthMock.On("LookupUser", mock.AnythingOfType("string")).Return(&osauth.User{
+				UID:      0,
+				GID:      0,
+				Username: "root",
+				Shell:    "/bin/bash",
+				HomeDir:  "/root",
+			}, nil).Maybe()
+			osauthMock.On("ListGroups", mock.AnythingOfType("string")).Return([]uint32{}, nil).Maybe()
+
+			deviceName := "test-device"
+			s := NewSessioner(&deviceName, func() *exec.Cmd {
+				return exec.CommandContext(t.Context(), "/bin/sh", "-c", leadsItsSession)
+			})
+
+			sess := newFakeSession("session-own-session", "root")
+			tc.prepare(sess)
+
+			testCtx, ok := sess.ctx.(*testSSHContext)
+			require.True(t, ok)
+			testCtx.SetValue(gliderssh.ContextKeyConn, &gossh.ServerConn{Conn: &fakeGosshConn{}})
+
+			require.NoError(t, tc.run(s, sess))
+
+			require.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCalled), "session.Exit must be called")
+			assert.Equal(t, int32(0), atomic.LoadInt32(&sess.exitCode),
+				"the command is still in the agent's session, where /dev/tty is the agent's controlling terminal")
+		})
+	}
+}
+
 func TestExec_DeliversASignalToTheCommand(t *testing.T) {
 	signals, done, sess := startInterruptTrapExec(t)
 
@@ -617,12 +689,12 @@ func TestDisconnect_AfterTheSessionEndedSignalsNothing(t *testing.T) {
 	sess, disconnect := newDisconnectableSession(t, "session-disconnect-after-end")
 
 	ended := exec.CommandContext(t.Context(), "true")
-	startInOwnProcessGroup(ended)
+	startInOwnSession(ended)
 	require.NoError(t, ended.Start())
 	require.NoError(t, ended.Wait())
 
 	reused := exec.CommandContext(t.Context(), "sleep", "60")
-	startInOwnProcessGroup(reused)
+	startInOwnSession(reused)
 	require.NoError(t, reused.Start())
 	t.Cleanup(func() { _ = reused.Process.Kill(); _ = reused.Wait() })
 

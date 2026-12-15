@@ -258,7 +258,7 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 		"Raw command": session.RawCommand(),
 	}).Info("Command started")
 
-	startInOwnProcessGroup(cmd)
+	startInOwnSession(cmd)
 
 	if err := cmd.Start(); err != nil {
 		log.Warn(err)
@@ -384,7 +384,7 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 			return fmt.Errorf("failed to init pty: %w", err)
 		}
 	} else {
-		startInOwnProcessGroup(cmd)
+		startInOwnSession(cmd)
 
 		if err := cmd.Start(); err != nil {
 			_ = session.Exit(1)
@@ -520,6 +520,8 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 
 		return errors.New("failed to get stderr pipe")
 	}
+
+	startInOwnSession(cmd)
 
 	if err := cmd.Start(); err != nil {
 		log.WithError(err).WithFields(log.Fields{

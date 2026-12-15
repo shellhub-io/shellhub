@@ -26,12 +26,12 @@ var signalsByName = map[gliderssh.Signal]syscall.Signal{
 	gliderssh.SIGUSR2: syscall.SIGUSR2,
 }
 
-func startInOwnProcessGroup(cmd *exec.Cmd) {
+func startInOwnSession(cmd *exec.Cmd) {
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
 
-	cmd.SysProcAttr.Setpgid = true
+	cmd.SysProcAttr.Setsid = true
 }
 
 func processGroup(cmd *exec.Cmd) func() int {
@@ -110,7 +110,7 @@ func forwardSignals(session gliderssh.Session, group func() int) (stop func()) {
 func leadsItsOwnGroup(cmd *exec.Cmd) bool {
 	attr := cmd.SysProcAttr
 
-	return attr != nil && (attr.Setsid || (attr.Setpgid && attr.Pgid == 0))
+	return attr != nil && attr.Setsid
 }
 
 func sessionOwnsGroup(pgid int) bool {
