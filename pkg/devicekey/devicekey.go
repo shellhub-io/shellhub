@@ -57,21 +57,32 @@ var ErrInvalidSignature = errors.New("invalid device key signature")
 // Statement is what a device signs to authenticate: the challenge the server issued, and the
 // tenant or provisioning key and the public key the device authenticates with. A field the
 // request omits is signed empty.
+//
+// An agent asking for a pairing code belongs to no tenant yet, so it sets Pairing and leaves the
+// tenant and provisioning key empty. Pairing statements are signed under a purpose of their own:
+// a pairing signature is never accepted as an authentication, and an authentication signature is
+// never accepted as a pairing.
 type Statement struct {
 	Challenge       string
 	TenantID        string
 	ProvisioningKey string
 	PublicKey       string
+	Pairing         bool
 }
 
 func (s Statement) message() []byte {
+	purpose := "shellhub-device-auth-v1"
+	if s.Pairing {
+		purpose = "shellhub-device-pairing-v1"
+	}
+
 	return gossh.Marshal(struct {
 		Purpose         string
 		Challenge       string
 		TenantID        string
 		ProvisioningKey string
 		PublicKey       string
-	}{"shellhub-device-auth-v1", s.Challenge, s.TenantID, s.ProvisioningKey, s.PublicKey})
+	}{purpose, s.Challenge, s.TenantID, s.ProvisioningKey, s.PublicKey})
 }
 
 // Sign signs statement with key, which must be the private half of statement's public key, the

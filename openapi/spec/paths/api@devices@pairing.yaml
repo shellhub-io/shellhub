@@ -10,6 +10,13 @@ post:
     code is the secret. A code expires 10 minutes after it is created or
     after its last status poll, and never later than an hour after it was
     created.
+
+    Anyone can repeat a public key, so the key by itself does not identify
+    the device. The server answers for the device that holds the key only
+    when the request carries a `challenge` and its `signature`: it then
+    returns the code the device is already waiting on, or the tenant the
+    device was already accepted into. A request without them is always given
+    a new code of its own.
   tags:
     - community
     - devices
@@ -30,15 +37,29 @@ post:
               description: Device's public key in PEM format.
               type: string
               maxLength: 4096
+            challenge:
+              description: |
+                A challenge obtained from the device auth challenge route. Together with
+                `signature`, it proves that the agent holds the private half of `public_key`.
+              type: string
+              maxLength: 128
+            signature:
+              description: |
+                The signature the device's private key makes, in SSH wire format and base64
+                encoded, over the SSH wire encoding of these strings in this order:
+                "shellhub-device-pairing-v1", the challenge, two empty strings and the public key.
+              type: string
+              maxLength: 4096
           required:
             - info
             - public_key
   responses:
     '200':
       description: |
-        Success to create the device pairing. When the public key already
-        belongs to an accepted device, the server resolves it immediately:
-        `status` is `accepted` and `tenant_id` is set, and `code` is omitted.
+        Success to create the device pairing. When the request proves its
+        public key and an accepted device already holds that key, the server
+        resolves it immediately: `status` is `accepted` and `tenant_id` is
+        set, and `code` is omitted.
       content:
         application/json:
           schema:
@@ -59,5 +80,7 @@ post:
                 $ref: ../components/schemas/namespaceTenantID.yaml
     '400':
       $ref: ../components/responses/400.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
     '500':
       $ref: ../components/responses/500.yaml

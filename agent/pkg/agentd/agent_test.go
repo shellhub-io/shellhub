@@ -776,6 +776,30 @@ func TestAuthorizeNamesTheCredentialItWasRefusedFor(t *testing.T) {
 	}
 }
 
+func TestCreatePairingSignsWithTheDeviceKey(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	pending := &models.DevicePairing{Code: "ABCD1234", Status: models.DeviceStatusPending}
+
+	cli := client_mocks.NewMockClient(t)
+	cli.On("CreateDevicePairing", mock.Anything, mock.MatchedBy(func(req *models.DevicePairingRequest) bool {
+		return req.PublicKey == string(keygen.EncodePublicKeyToPem(&key.PublicKey)) && req.Identity.MAC == "83:18:77:25:78:0d"
+	}), key).Return(pending, nil).Once()
+
+	agent := &Agent{
+		cli:      cli,
+		config:   new(Config),
+		key:      key,
+		Info:     new(models.DeviceInfo),
+		Identity: &models.DeviceIdentity{MAC: "83:18:77:25:78:0d"},
+	}
+
+	pairing, err := agent.CreatePairing(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, pending, pairing)
+}
+
 func TestAuthorizeNamesAProvisioningKeyAsTheLikelyCauseOfABadRequest(t *testing.T) {
 	tests := []struct {
 		description string

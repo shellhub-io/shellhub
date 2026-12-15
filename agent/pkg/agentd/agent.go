@@ -761,6 +761,8 @@ func (a *Agent) auth() *models.DeviceAuthResponse {
 
 // CreatePairing submits this tenant-less agent's identity to the server and
 // returns a short-lived pairing code. [Agent.Setup] must have been run first.
+// It signs the request with the device key, which is how the server tells
+// this agent from anyone else who sends the same public key.
 // It blocks until the server accepts the request, refuses it, or ctx ends. It
 // returns [ErrNoIdentityAndHostname] when the agent has neither, ctx's error
 // when ctx ends first, the error [client.ErrorFromResponse] maps a refusal to,
@@ -778,7 +780,7 @@ func (a *Agent) CreatePairing(ctx context.Context) (*models.DevicePairing, error
 		Identity:  auth.Identity,
 		Info:      a.Info,
 		PublicKey: auth.PublicKey,
-	})
+	}, a.key)
 }
 
 // GetPairingStatus polls the outcome of a pairing code. It blocks until the

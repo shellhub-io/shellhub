@@ -86,11 +86,22 @@ func TestSignature(t *testing.T) {
 		"another tenant":           {Challenge: challenge, TenantID: "00000000-0000-4000-0000-000000000001", PublicKey: publicKey},
 		"another provisioning key": {Challenge: challenge, TenantID: tenant, ProvisioningKey: "provisioning-key", PublicKey: publicKey},
 		"another public key":       {Challenge: challenge, TenantID: tenant, PublicKey: encode(other)},
+		"a pairing":                {Challenge: challenge, TenantID: tenant, PublicKey: publicKey, Pairing: true},
 	} {
 		t.Run("a signature does not verify for "+name, func(t *testing.T) {
 			require.ErrorIs(t, Verify(altered, signature), ErrInvalidSignature)
 		})
 	}
+
+	t.Run("a pairing's signature verifies as a pairing and not as an authentication", func(t *testing.T) {
+		pairing := Statement{Challenge: challenge, PublicKey: publicKey, Pairing: true}
+
+		signature, err := Sign(key, pairing)
+		require.NoError(t, err)
+
+		require.NoError(t, Verify(pairing, signature))
+		require.ErrorIs(t, Verify(Statement{Challenge: challenge, PublicKey: publicKey}, signature), ErrInvalidSignature)
+	})
 
 	t.Run("a key cannot sign for another device's public key", func(t *testing.T) {
 		forged, err := Sign(other, statement)

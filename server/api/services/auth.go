@@ -416,27 +416,29 @@ func (v keyVerification) refusedFor(deviceVerified bool) bool {
 }
 
 func (s *service) verifyDeviceKey(req deviceAuth) (keyVerification, error) {
-	if req.Challenge == "" && req.Signature == "" {
-		return keyUnverified, nil
-	}
-
-	if req.Challenge == "" || req.Signature == "" {
-		return keyUnverified, NewErrDeviceKeyVerificationRefused()
-	}
-
-	if !s.deviceAuthChallengeIssued(req.Challenge) {
-		return keyUnverified, NewErrDeviceKeyVerificationRefused()
-	}
-
-	statement := devicekey.Statement{
+	return s.verifyKeyStatement(devicekey.Statement{
 		Challenge:       req.Challenge,
 		TenantID:        req.TenantID,
 		ProvisioningKey: req.ProvisioningKey,
 		PublicKey:       req.PublicKey,
+	}, req.Signature)
+}
+
+func (s *service) verifyKeyStatement(statement devicekey.Statement, signature string) (keyVerification, error) {
+	if statement.Challenge == "" && signature == "" {
+		return keyUnverified, nil
 	}
 
-	if err := devicekey.Verify(statement, req.Signature); err != nil {
-		log.WithError(err).WithField("tenant_id", req.TenantID).Debug("refused a device key signature")
+	if statement.Challenge == "" || signature == "" {
+		return keyUnverified, NewErrDeviceKeyVerificationRefused()
+	}
+
+	if !s.deviceAuthChallengeIssued(statement.Challenge) {
+		return keyUnverified, NewErrDeviceKeyVerificationRefused()
+	}
+
+	if err := devicekey.Verify(statement, signature); err != nil {
+		log.WithError(err).WithField("tenant_id", statement.TenantID).Debug("refused a device key signature")
 
 		return keyUnverified, NewErrDeviceKeyVerificationRefused()
 	}

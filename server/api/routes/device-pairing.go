@@ -9,7 +9,8 @@ import (
 )
 
 // The device pairing routes. Create and status are on the anonymous allowlist (the code is
-// the secret); accept requires a user token.
+// the secret, and create gives out an already existing one only to a request signed with the
+// device key); accept requires a user token.
 const (
 	CreateDevicePairingURL    = "/devices/pairing"
 	GetDevicePairingStatusURL = "/devices/pairing/:code/status"
