@@ -2,6 +2,7 @@ package channels
 
 import (
 	"sync"
+	"sync/atomic"
 
 	gliderssh "github.com/gliderlabs/ssh"
 	"github.com/shellhub-io/shellhub/pkg/models"
@@ -158,6 +159,8 @@ func sessionChannel(ctx gliderssh.Context, sess Session, newChan gossh.NewChanne
 
 	client, err := sess.NewClientChannel(newChan, seat)
 	if err != nil {
+		go gossh.DiscardRequests(agent.Requests)
+
 		reject(err, "failed to accept the channel opening")
 
 		return
@@ -226,18 +229,22 @@ func (r *sessionRelay) serveAgentRequests() {
 func (r *sessionRelay) relayAgentRequests() (endedOnTheDevice bool) {
 	var exited bool
 
+	waiting := r.queueRequests(r.agent.Requests, "agent")
+
 	for {
 		select {
 		case <-r.ctx.Done():
 			r.logger.Info("context has done (agent requests)")
 
 			return false
-		case req, ok := <-r.agent.Requests:
+		case req, ok := <-waiting.requests:
 			if !ok {
 				r.logger.Trace("agent requests is closed")
 
 				return !exited && !r.agent.ClosedByGateway()
 			}
+
+			waiting.taken(req)
 
 			if r.recordAgentRequest(req) {
 				exited = true
@@ -285,20 +292,93 @@ func (r *sessionRelay) forwardToClient(req *gossh.Request) {
 func (r *sessionRelay) serveClientRequests() {
 	defer r.agent.Close() //nolint:errcheck // the device side may have closed first; either way the relay is over
 
+	waiting := r.queueRequests(r.client.Requests, "client")
+
 	for {
 		select {
 		case <-r.ctx.Done():
 			r.logger.Info("context has done (client requests)")
 
 			return
-		case req, ok := <-r.client.Requests:
+		case req, ok := <-waiting.requests:
 			if !ok {
 				r.logger.Trace("client requests is closed")
 
 				return
 			}
 
+			waiting.taken(req)
 			r.handleClientRequest(req)
+		}
+	}
+}
+
+const (
+	maxWaitingRequests = 1024
+	maxWaitingPayload  = 1 << 20
+)
+
+type requestQueue struct {
+	requests chan *gossh.Request
+	payload  atomic.Int64
+}
+
+func (q *requestQueue) put(req *gossh.Request) bool {
+	size := int64(len(req.Payload))
+
+	if q.payload.Add(size) <= maxWaitingPayload {
+		select {
+		case q.requests <- req:
+			return true
+		default:
+		}
+	}
+
+	q.payload.Add(-size)
+
+	return false
+}
+
+func (q *requestQueue) taken(req *gossh.Request) {
+	q.payload.Add(-int64(len(req.Payload)))
+}
+
+func (r *sessionRelay) queueRequests(from <-chan *gossh.Request, end string) *requestQueue {
+	queue := &requestQueue{requests: make(chan *gossh.Request, maxWaitingRequests)}
+
+	go func() {
+		defer close(queue.requests)
+
+		var overflowed bool
+
+		for req := range from {
+			if !overflowed && r.ctx.Err() == nil && queue.put(req) {
+				continue
+			}
+
+			if req.WantReply {
+				_ = req.Reply(false, nil)
+			}
+
+			if overflowed || r.ctx.Err() != nil {
+				continue
+			}
+
+			overflowed = true
+
+			r.logger.WithField("from", end).Warn("closing the client connection of a session with too many requests waiting to be relayed")
+
+			go r.disconnectClient()
+		}
+	}()
+
+	return queue
+}
+
+func (r *sessionRelay) disconnectClient() {
+	if conn, ok := r.ctx.Value(gliderssh.ContextKeyConn).(gossh.Conn); ok {
+		if err := conn.Close(); err != nil {
+			r.logger.WithError(err).Debug("failed to close the client connection of a session that overflowed its request queue")
 		}
 	}
 }
