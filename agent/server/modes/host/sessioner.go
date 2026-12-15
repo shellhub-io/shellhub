@@ -30,6 +30,8 @@ var geteuidFn = os.Geteuid
 
 var checkCredentialSwitchFn = command.CheckCredentialSwitch
 
+var commandPipesFn = commandPipes
+
 func refuseIfCredentialSwitchDenied(session gliderssh.Session) error {
 	if err := checkCredentialSwitchFn(); err != nil {
 		log.WithError(err).Error("refusing session: credential switch impossible")
@@ -210,6 +212,38 @@ func copyFailed(err error) bool {
 	return err != nil && !errors.Is(err, os.ErrClosed)
 }
 
+func commandPipes(cmd *exec.Cmd) (stdin io.WriteCloser, stdout, stderr io.ReadCloser, err error) {
+	stdin, err = cmd.StdinPipe()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	stdout, err = cmd.StdoutPipe()
+	if err != nil {
+		closePipe(stdin, cmd.Stdin)
+
+		return nil, nil, nil, err
+	}
+
+	stderr, err = cmd.StderrPipe()
+	if err != nil {
+		closePipe(stdin, cmd.Stdin)
+		closePipe(stdout, cmd.Stdout)
+
+		return nil, nil, nil, err
+	}
+
+	return stdin, stdout, stderr, nil
+}
+
+func closePipe(ours io.Closer, child any) {
+	_ = ours.Close()
+
+	if closer, ok := child.(io.Closer); ok {
+		_ = closer.Close()
+	}
+}
+
 func relayOutput(wg *sync.WaitGroup, session gliderssh.Session, stdout, stderr io.Reader) {
 	wg.Add(2)
 
@@ -246,9 +280,13 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 		return errors.New("failed to generate heredoc command")
 	}
 
-	stdout, _ := cmd.StdoutPipe()
-	stdin, _ := cmd.StdinPipe()
-	stderr, _ := cmd.StderrPipe()
+	stdin, stdout, stderr, err := commandPipesFn(cmd)
+	if err != nil {
+		log.WithError(err).Error("failed to open the pipes to the shell")
+		_ = session.Exit(1)
+
+		return fmt.Errorf("failed to open the pipes to the shell: %w", err)
+	}
 
 	log.WithFields(log.Fields{
 		"user":        session.User(),
@@ -346,9 +384,13 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 
 	wg := &sync.WaitGroup{}
 	if !sIsPty {
-		stdout, _ := cmd.StdoutPipe()
-		stdin, _ := cmd.StdinPipe()
-		stderr, _ := cmd.StderrPipe()
+		stdin, stdout, stderr, err := commandPipesFn(cmd)
+		if err != nil {
+			log.WithError(err).Error("failed to open the pipes to the command")
+			_ = session.Exit(1)
+
+			return fmt.Errorf("failed to open the pipes to the command: %w", err)
+		}
 
 		pipes = []io.Closer{stdin, stdout, stderr}
 
@@ -494,31 +536,13 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 	cmd.Env = append(cmd.Env, uid)
 	cmd.Env = append(cmd.Env, command.SFTPGroupsEnv+"="+command.FormatSFTPGroups(groups))
 
-	input, err := cmd.StdinPipe()
+	input, output, erro, err := commandPipesFn(cmd)
 	if err != nil {
 		log.WithError(err).WithFields(log.Fields{
 			"user": session.Context().User(),
-		}).Error("Failed to get stdin pipe")
+		}).Error("failed to open the pipes to the SFTP server")
 
-		return errors.New("failed to get stdin pipe")
-	}
-
-	output, err := cmd.StdoutPipe()
-	if err != nil {
-		log.WithError(err).WithFields(log.Fields{
-			"user": session.Context().User(),
-		}).Error("Failed to get stdout pipe")
-
-		return errors.New("failed to get stdout pipe")
-	}
-
-	erro, err := cmd.StderrPipe()
-	if err != nil {
-		log.WithError(err).WithFields(log.Fields{
-			"user": session.Context().User(),
-		}).Error("Failed to get stderr pipe")
-
-		return errors.New("failed to get stderr pipe")
+		return fmt.Errorf("failed to open the pipes to the SFTP server: %w", err)
 	}
 
 	startInOwnSession(cmd)

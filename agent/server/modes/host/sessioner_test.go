@@ -7,12 +7,18 @@ import (
 	"io"
 	"math"
 	"net"
+	"os"
+	"os/exec"
 	"sync/atomic"
 	"syscall"
 	"testing"
 
 	gliderssh "github.com/gliderlabs/ssh"
+	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
+	osauthMocks "github.com/shellhub-io/shellhub/agent/pkg/osauth/mocks"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 	gossh "golang.org/x/crypto/ssh"
 )
 
@@ -227,4 +233,80 @@ func TestPtyStartOptionsSkipsTheHandOverWhenNotRoot(t *testing.T) {
 	geteuidFn = func() int { return 1000 }
 
 	assert.Len(t, ptyStartOptions(1000), 1)
+}
+
+func TestCommandPipes_ClosesTheChildsEndsWhenTheStderrPipeIsRefused(t *testing.T) {
+	cmd := exec.CommandContext(t.Context(), "/bin/true")
+	stderrAlreadySet := io.Discard
+	cmd.Stderr = stderrAlreadySet
+
+	stdin, stdout, stderr, err := commandPipes(cmd)
+	require.Error(t, err)
+
+	assert.Nil(t, stdin)
+	assert.Nil(t, stdout)
+	assert.Nil(t, stderr)
+
+	for _, end := range []any{cmd.Stdin, cmd.Stdout} {
+		file, ok := end.(*os.File)
+		require.True(t, ok)
+
+		assert.ErrorIs(t, file.Close(), os.ErrClosed)
+	}
+}
+
+func TestSessionsWithoutAPtyEndWhenThePipesCannotBeOpened(t *testing.T) {
+	cases := []struct {
+		name        string
+		sendsStatus bool
+		run         func(s *Sessioner, sess *fakeSession) error
+	}{
+		{name: "exec without a pty", sendsStatus: true, run: func(s *Sessioner, sess *fakeSession) error { return s.Exec(sess) }},
+		{name: "heredoc", sendsStatus: true, run: func(s *Sessioner, sess *fakeSession) error { return s.Heredoc(sess) }},
+		{name: "sftp", run: func(s *Sessioner, sess *fakeSession) error { return s.SFTP(sess) }},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			origCheckCredentialSwitch := checkCredentialSwitchFn
+			origCommandPipes := commandPipesFn
+
+			t.Cleanup(func() {
+				checkCredentialSwitchFn = origCheckCredentialSwitch
+				commandPipesFn = origCommandPipes
+			})
+
+			checkCredentialSwitchFn = func() error { return nil }
+			commandPipesFn = func(*exec.Cmd) (io.WriteCloser, io.ReadCloser, io.ReadCloser, error) {
+				return nil, nil, nil, syscall.EMFILE
+			}
+
+			osauthMock := &osauthMocks.MockBackend{}
+			osauth.Set(t, osauthMock)
+			osauthMock.On("LookupUser", "root").Return(&osauth.User{
+				Username: "root",
+				Shell:    "/bin/sh",
+				HomeDir:  "/root",
+			}, nil)
+			osauthMock.On("ListGroups", mock.Anything).Return([]uint32{}, nil).Maybe()
+
+			deviceName := "test-device"
+			sess := newFakeSession("session-pipe-failure", "root")
+			sess.command = []string{"/bin/true"}
+			sess.rawCommand = "/bin/true"
+
+			var err error
+
+			require.NotPanics(t, func() {
+				err = tc.run(NewSessioner(&deviceName, nil), sess)
+			})
+
+			require.ErrorIs(t, err, syscall.EMFILE)
+
+			if tc.sendsStatus {
+				assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCalled))
+				assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCode))
+			}
+		})
+	}
 }
