@@ -33,19 +33,21 @@ func (s *service) WebReauthVerify(ctx context.Context, req *requests.WebReauthVe
 // VerifyWebReauth runs a step-up whose factor verify checks: it resolves the user, confirms the key
 // is one of the user's identities, and only then calls verify, so a request naming a key the user
 // does not own learns nothing about the factor. When verify accepts, it stamps the step-up as
-// [StampWebReauth] does. Exported so the enterprise overlay, which checks TOTP for MFA users,
-// keeps the same order.
+// [StampWebReauth] does, and the stamp goes on the identity that was confirmed before verify
+// was called, not on whichever identity holds the key afterwards. Exported so the enterprise
+// overlay, which checks TOTP for MFA users, keeps the same order.
 //
 // It returns [ErrUserNotFound] when the user cannot be resolved, [ErrSSHIdentityNotFound] when the
-// key is not one of the user's identities, verify's error as is, and otherwise what
-// [StampWebReauth] returns.
+// key is not one of the user's identities or that identity was deleted while verify was running,
+// verify's error as is, and otherwise what [StampWebReauth] returns.
 func VerifyWebReauth(ctx context.Context, st store.Store, req *requests.WebReauthVerify, now time.Time, verify func(*models.User) error) (string, error) {
 	user, err := st.UserResolve(ctx, store.UserIDResolver, req.UserID)
 	if err != nil {
 		return "", NewErrUserNotFound(req.UserID, err)
 	}
 
-	if err := requireOwnSSHIdentity(ctx, st, req); err != nil {
+	identity, err := requireOwnSSHIdentity(ctx, st, req)
+	if err != nil {
 		return "", err
 	}
 
@@ -53,7 +55,7 @@ func VerifyWebReauth(ctx context.Context, st store.Store, req *requests.WebReaut
 		return "", err
 	}
 
-	return stampWebReauth(ctx, st, req, now)
+	return stampWebReauth(ctx, st, req, identity, now)
 }
 
 // StampWebReauth records a successful step-up on the identity that presented the
@@ -63,42 +65,45 @@ func VerifyWebReauth(ctx context.Context, st store.Store, req *requests.WebReaut
 //
 // Owning the identity is the authorization: the caller proved a factor and the
 // key resolves to their own account, which is stricter than the membership the
-// approval routes check. So no separate permission gate is needed here — and a
-// login can only be released by the person whose key it is.
+// approval routes check. So no separate permission gate is needed here. The
+// waiting login is found by the key's fingerprint, so when the key moves to another
+// account while the login waits, a step-up by that account releases it.
 //
 // It returns [ErrSSHIdentityNotFound] when the key is not one of the caller's
-// identities, and [ErrSSHApprovalCodeNotFound] when the approval code is not a
-// pending re-auth approval for that key in the caller's tenant. Neither is a
+// identities or that identity is deleted before the stamp, [ErrSSHApprovalCodeNotFound]
+// when the approval code is not a pending re-auth approval for that key in the
+// caller's tenant, and the store's error otherwise. Neither of the first two is a
 // forbidden error, so a 403 from the step-up only ever means a failed factor. now is the instant
 // the approval's expiry is checked against.
 func StampWebReauth(ctx context.Context, st store.Store, req *requests.WebReauthVerify, now time.Time) (string, error) {
-	if err := requireOwnSSHIdentity(ctx, st, req); err != nil {
+	identity, err := requireOwnSSHIdentity(ctx, st, req)
+	if err != nil {
 		return "", err
 	}
 
-	return stampWebReauth(ctx, st, req, now)
+	return stampWebReauth(ctx, st, req, identity, now)
 }
 
-func requireOwnSSHIdentity(ctx context.Context, st store.Store, req *requests.WebReauthVerify) error {
+func requireOwnSSHIdentity(ctx context.Context, st store.Store, req *requests.WebReauthVerify) (*models.SSHIdentity, error) {
 	sc, err := scope.NewBounded(req.TenantID)
 	if err != nil {
-		return NewErrSSHIdentityNotFound(req.Fingerprint, err)
+		return nil, NewErrSSHIdentityNotFound(req.Fingerprint, err)
 	}
 
 	identity, err := st.SSHIdentityResolve(ctx, sc, store.SSHIdentityFingerprintResolver, req.Fingerprint)
 	if err != nil || identity.PrincipalID != req.UserID {
-		return NewErrSSHIdentityNotFound(req.Fingerprint, err)
+		return nil, NewErrSSHIdentityNotFound(req.Fingerprint, err)
 	}
 
-	return nil
+	return identity, nil
 }
 
-func stampWebReauth(ctx context.Context, st store.Store, req *requests.WebReauthVerify, now time.Time) (string, error) {
+func stampWebReauth(ctx context.Context, st store.Store, req *requests.WebReauthVerify, identity *models.SSHIdentity, now time.Time) (string, error) {
 	var confirmationCode string
 
 	err := st.WithTransaction(ctx, func(ctx context.Context) error {
-		if err := st.SSHIdentityTouchReauth(ctx, req.TenantID, req.Fingerprint); err != nil {
-			return err
+		if err := st.SSHIdentityTouchReauth(ctx, req.TenantID, identity.ID); err != nil {
+			return sshIdentityStoreError(req.Fingerprint, err)
 		}
 
 		if req.ApprovalCode == "" {

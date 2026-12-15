@@ -458,3 +458,61 @@ func (s *Suite) TestSSHIdentityLockPrincipal(t *testing.T) {
 		require.NoError(t, err)
 	})
 }
+
+// TestSSHIdentityTouchReauthStampsOnlyTheNamedIdentity verifies the stamp goes to the identity
+// with the given id, and that a key enrolled again by another member is a new identity the stamp
+// does not reach.
+func (s *Suite) TestSSHIdentityTouchReauthStampsOnlyTheNamedIdentity(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+
+	require.NoError(t, s.provider.CleanDatabase(t))
+
+	tenantID := s.CreateNamespace(t)
+	mallory := s.CreateUser(t)
+	s.CreateMembership(t, tenantID, mallory, "operator")
+	alice := s.CreateUser(t)
+	s.CreateMembership(t, tenantID, alice, "operator")
+
+	authorized, fingerprint := newSSHIdentityKey(t)
+	sc := scope.MustBounded(tenantID)
+
+	enrol := func(principalID string) *models.SSHIdentity {
+		t.Helper()
+
+		id, err := st.SSHIdentityCreate(ctx, &models.SSHIdentity{
+			TenantID:    tenantID,
+			PrincipalID: principalID,
+			Fingerprint: fingerprint,
+			Data:        authorized,
+			Name:        "laptop",
+			Source:      models.SSHIdentitySourceManual,
+			CreatedAt:   s.Clock().Now(),
+		})
+		require.NoError(t, err)
+
+		identity, err := st.SSHIdentityResolve(ctx, sc, store.SSHIdentityIDResolver, id)
+		require.NoError(t, err)
+
+		return identity
+	}
+
+	checked := enrol(mallory)
+	require.NoError(t, st.SSHIdentityDelete(ctx, checked))
+	moved := enrol(alice)
+
+	require.ErrorIs(t, st.SSHIdentityTouchReauth(ctx, tenantID, checked.ID), store.ErrNoDocuments)
+
+	identity, err := st.SSHIdentityResolve(ctx, sc, store.SSHIdentityFingerprintResolver, fingerprint)
+	require.NoError(t, err)
+	assert.Equal(t, alice, identity.PrincipalID)
+	assert.Nil(t, identity.LastReauthAt)
+
+	require.ErrorIs(t, st.SSHIdentityTouchReauth(ctx, s.CreateNamespace(t), moved.ID), store.ErrNoDocuments)
+
+	require.NoError(t, st.SSHIdentityTouchReauth(ctx, tenantID, moved.ID))
+
+	identity, err = st.SSHIdentityResolve(ctx, sc, store.SSHIdentityIDResolver, moved.ID)
+	require.NoError(t, err)
+	assert.NotNil(t, identity.LastReauthAt)
+}
