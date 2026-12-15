@@ -18,7 +18,7 @@ import {
 
 /**
  * Edits an API key's name and role. The secret is not re-issued, so an edit cannot recover a key
- * that was never saved.
+ * that was never saved. An MCP connection's name is read-only.
  */
 function EditKeyModal({
   open,
@@ -34,6 +34,7 @@ function EditKeyModal({
     ...apiKeyUpdateMutation(),
     onSuccess: invalidateKeys,
   });
+  const keepsName = apiKey?.type === "mcp";
   const defaults = buildEditKeyDefaults(apiKey);
   const form = useDrawerForm(open, editKeySchema, defaults);
   const { control, setError, clearErrors } = form;
@@ -73,6 +74,12 @@ function EditKeyModal({
         id="edit-key-name"
         label="Name"
         maxLength={KEY_NAME_MAX_LENGTH}
+        readOnly={keepsName}
+        hint={
+          keepsName
+            ? "An MCP connection keeps its name: it names the file its AI client keeps its SSH key in."
+            : undefined
+        }
       />
       <FormRoleSelector name="role" control={control} />
     </FormModal>

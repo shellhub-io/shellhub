@@ -961,6 +961,73 @@ func TestUpdateAPIKey(t *testing.T) {
 			expected: nil,
 		},
 		{
+			description: "fails as forbidden when renaming an mcp key, whose name names its key file",
+			req: &requests.UpdateAPIKey{
+				UserID:      "000000000000000000000000",
+				TenantID:    "00000000-0000-4000-0000-000000000000",
+				CurrentName: "claude",
+				Name:        "claude-old",
+				Role:        "administrator",
+			},
+			requiredMocks: func(ctx context.Context) {
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
+					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Members: []models.Member{{ID: "000000000000000000000000", Role: "owner"}}}, nil).
+					Once()
+				storeMock.
+					On("APIKeyResolve", ctx, mock.Anything, store.APIKeyNameResolver, "claude").
+					Return(&models.APIKey{Digest: "existing-id", Name: "claude", TenantID: "00000000-0000-4000-0000-000000000000", Role: "observer", Type: models.APIKeyTypeMCP}, nil).
+					Once()
+			},
+			expected: NewErrAPIKeyRenameForbidden(),
+		},
+		{
+			description: "fails as forbidden when renaming an mcp key by case only",
+			req: &requests.UpdateAPIKey{
+				UserID:      "000000000000000000000000",
+				TenantID:    "00000000-0000-4000-0000-000000000000",
+				CurrentName: "claude",
+				Name:        "Claude",
+				Role:        "administrator",
+			},
+			requiredMocks: func(ctx context.Context) {
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
+					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Members: []models.Member{{ID: "000000000000000000000000", Role: "owner"}}}, nil).
+					Once()
+				storeMock.
+					On("APIKeyResolve", ctx, mock.Anything, store.APIKeyNameResolver, "claude").
+					Return(&models.APIKey{Digest: "existing-id", Name: "claude", TenantID: "00000000-0000-4000-0000-000000000000", Role: "observer", Type: models.APIKeyTypeMCP}, nil).
+					Once()
+			},
+			expected: NewErrAPIKeyRenameForbidden(),
+		},
+		{
+			description: "succeeds changing an mcp key's role under its own name",
+			req: &requests.UpdateAPIKey{
+				UserID:      "000000000000000000000000",
+				TenantID:    "00000000-0000-4000-0000-000000000000",
+				CurrentName: "claude",
+				Name:        "claude",
+				Role:        "administrator",
+			},
+			requiredMocks: func(ctx context.Context) {
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-4000-0000-000000000000").
+					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Members: []models.Member{{ID: "000000000000000000000000", Role: "owner"}}}, nil).
+					Once()
+				storeMock.
+					On("APIKeyResolve", ctx, mock.Anything, store.APIKeyNameResolver, "claude").
+					Return(&models.APIKey{Digest: "existing-id", Name: "claude", TenantID: "00000000-0000-4000-0000-000000000000", Role: "observer", Type: models.APIKeyTypeMCP}, nil).
+					Once()
+				storeMock.
+					On("APIKeyUpdate", ctx, "00000000-0000-4000-0000-000000000000", "existing-id", &models.APIKeyChanges{Name: new("claude"), Role: new(authorizer.RoleAdministrator)}).
+					Return(nil).
+					Once()
+			},
+			expected: nil,
+		},
+		{
 			description: "succeeds changing only the name's case, without asking for conflicts",
 			req: &requests.UpdateAPIKey{
 				UserID:      "000000000000000000000000",

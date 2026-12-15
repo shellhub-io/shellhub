@@ -134,6 +134,7 @@ var (
 	ErrBillingEvaluate                 = errors.New("billing evaluate", ErrLayer, ErrCodeInternal)
 	ErrAPIKeyNotFound                  = errors.New("APIKey not found", ErrLayer, ErrCodeNotFound)
 	ErrAPIKeyDuplicated                = errors.New("APIKey duplicated", ErrLayer, ErrCodeDuplicated)
+	ErrAPIKeyRenameForbidden           = errors.New("an MCP connection keeps its name", ErrLayer, ErrCodeForbidden)
 	ErrInstanceAPIKeyNotFound          = errors.New("InstanceAPIKey not found", ErrLayer, ErrCodeNotFound)
 	ErrInstanceAPIKeyDuplicated        = errors.New("InstanceAPIKey duplicated", ErrLayer, ErrCodeDuplicated)
 	ErrProvisioningKeyNotFound         = errors.New("ProvisioningKey not found", ErrLayer, ErrCodeNotFound)
@@ -220,6 +221,11 @@ func NewErrAPIKeyNotFound(name string, next error) error {
 // yields the same failure as a wrong password, so a caller cannot tell one from the other.
 func NewErrAPIKeyInvalid(name string) error {
 	return NewErrAuthInvalid(map[string]any{"api-key": name}, nil)
+}
+
+// NewErrAPIKeyRenameForbidden returns an error when a request renames an mcp API key.
+func NewErrAPIKeyRenameForbidden() error {
+	return NewErrForbidden(ErrAPIKeyRenameForbidden, nil)
 }
 
 // NewErrAPIKeyDuplicated returns an error when the APIKey name is duplicated.
