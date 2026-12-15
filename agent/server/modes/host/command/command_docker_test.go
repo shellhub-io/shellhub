@@ -7,6 +7,7 @@ import (
 	"sort"
 	"testing"
 
+	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -188,4 +189,10 @@ func TestNsenterCommandWrapperIDsAboveMaxInt32(t *testing.T) {
 	assert.Equal(t, "4294967293", cmd[indexOf(cmd, "--regid")+1])
 	assert.Equal(t, "4294967294", cmd[indexOf(cmd, "-S")+1])
 	assert.Contains(t, cmd, "--groups=4294967293,2147483648")
+}
+
+func TestNewLoginShellAsksForTheLoginWithL(t *testing.T) {
+	cmd := NewLoginShell(&osauth.User{Username: "bob", HomeDir: "/", Shell: "/bin/sh"}, "/bin/sh", "xterm", "myhost", nil)
+
+	assert.Equal(t, []string{"/bin/sh", "-l"}, cmd.Args[len(cmd.Args)-2:])
 }
