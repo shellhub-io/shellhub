@@ -29,11 +29,19 @@ import (
 type finishingConn struct {
 	net.Conn
 
-	ctx  gliderssh.Context
-	acks *quickAcks
+	ctx        gliderssh.Context
+	acks       *quickAcks
+	unanswered *unansweredChannels
 }
 
 func (c *finishingConn) Read(p []byte) (int, error) {
+	if !c.unanswered.wait() {
+		log.WithField("uid", c.ctx.SessionID()).
+			Warn("dropping an ssh connection whose client does not read the answers to its channel opens")
+
+		_ = c.Close()
+	}
+
 	n, err := c.Conn.Read(p)
 
 	c.acks.afterRead(c.ctx)
@@ -64,8 +72,9 @@ type Options struct {
 	// Edition is the edition each session evaluates its licence, firewall and billing checks
 	// against, and whether it records the session. The zero value behaves as Community.
 	Edition envs.Edition
-	// Clock is what the sessions read the time from. Nil means the wall clock.
-	Clock clock.Clock
+	// Clock is what the sessions read the time from and what times a stalled client's grace. Nil
+	// means the wall clock.
+	Clock clock.Timers
 	// ProxyTrustedIPs lists the CIDRs, besides loopback, whose PROXY protocol header the
 	// listener reads the client address from. A header from any other peer closes the connection.
 	ProxyTrustedIPs []string
@@ -74,7 +83,7 @@ type Options struct {
 	Algorithms algorithms.Policy
 }
 
-func (o *Options) clock() clock.Clock {
+func (o *Options) clock() clock.Timers {
 	if o.Clock == nil {
 		return clock.New()
 	}
@@ -299,10 +308,11 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 				session.BindJumpTarget(ctx, jumped.target)
 			}
 
-			wrapped := &finishingConn{Conn: conn, ctx: ctx, acks: newQuickAcks(conn)}
+			wrapped := &finishingConn{Conn: conn, ctx: ctx, acks: newQuickAcks(conn), unanswered: newUnansweredChannels(opts.clock())}
 
 			session.StoreConn(ctx, wrapped)
 			startHostKeysAdvert(ctx)
+			ctx.SetValue(unansweredChannelsKey{}, wrapped.unanswered)
 
 			return wrapped
 		},
@@ -316,8 +326,8 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 			return session.IsJump(ctx) || auth.PublicKeyOffer(ctx, key)
 		},
 		ChannelHandlers: map[string]gliderssh.ChannelHandler{
-			channels.SessionChannel:     advertiseHostKeys(opts.HostKeys, recoverChannel(channels.SessionChannel, refuseJumpSession(channels.DefaultSessionHandler()))),
-			channels.DirectTCPIPChannel: advertiseHostKeys(opts.HostKeys, recoverChannel(channels.DirectTCPIPChannel, server.jumpChannel(channels.DefaultDirectTCPIPHandler))),
+			channels.SessionChannel:     countUnansweredChannels(advertiseHostKeys(opts.HostKeys, recoverChannel(channels.SessionChannel, refuseJumpSession(channels.DefaultSessionHandler())))),
+			channels.DirectTCPIPChannel: countUnansweredChannels(advertiseHostKeys(opts.HostKeys, recoverChannel(channels.DirectTCPIPChannel, server.jumpChannel(channels.DefaultDirectTCPIPHandler)))),
 		},
 		RequestHandlers: map[string]gliderssh.RequestHandler{
 			"session-uid@shellhub.io": func(ctx gliderssh.Context, _ *gliderssh.Server, _ *gossh.Request) (bool, []byte) {
