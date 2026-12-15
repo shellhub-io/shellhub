@@ -18,7 +18,6 @@ import (
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/handshake"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/hostkeys"
-	"github.com/shellhub-io/shellhub/server/ssh/pkg/target"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
 	"github.com/shellhub-io/shellhub/server/ssh/server/auth"
 	"github.com/shellhub-io/shellhub/server/ssh/server/channels"
@@ -95,11 +94,12 @@ const handshakeBudget = services.SSHApprovalTTL + 90*time.Second
 // Server is the public SSH endpoint. Clients connect to it; it reaches their devices through
 // the reverse tunnels held by dialer.
 type Server struct {
-	sshd   *gliderssh.Server
-	opts   *Options
-	proxy  proxyproto.ConnPolicyFunc
-	dialer dialer.TunnelDialer
-	meter  *handshake.Meter
+	sshd    *gliderssh.Server
+	opts    *Options
+	service services.Service
+	proxy   proxyproto.ConnPolicyFunc
+	dialer  dialer.TunnelDialer
+	meter   *handshake.Meter
 }
 
 type bannerDeps struct {
@@ -143,10 +143,8 @@ func newBannerHandlerWithDeps(d dialer.TunnelDialer, service services.Service, h
 
 		logger.Info("new connection established")
 
-		if _, err := target.NewTarget(ctx.User()); err != nil {
-			logger.WithError(err).Error("invalid SSHID")
-
-			return banner.Message(banner.KindInvalidSSHID)
+		if session.IsJump(ctx) {
+			return ""
 		}
 
 		sess, err := deps.newSession(ctx, d, service, handoff, sessions, edition)
@@ -196,6 +194,13 @@ func newServerConfigCallback(meter *handshake.Meter, policy algorithms.Policy) f
 		config := &gossh.ServerConfig{
 			NoClientAuth: true,
 			VerifiedPublicKeyCallback: func(_ gossh.ConnMetadata, key gossh.PublicKey, _ *gossh.Permissions, signatureAlgorithm string) (*gossh.Permissions, error) {
+				if session.IsJump(ctx) {
+					storeJumpKey(ctx, key)
+					meter.RecordPublicKey(signatureAlgorithm)
+
+					return ctx.Permissions().Permissions, nil
+				}
+
 				err := auth.PublicKeyVerified(ctx, key, signatureAlgorithm)
 
 				switch {
@@ -207,7 +212,7 @@ func newServerConfigCallback(meter *handshake.Meter, policy algorithms.Policy) f
 					meter.RecordPublicKey(signatureAlgorithm)
 
 					return nil, &gossh.PartialSuccessError{
-						Next: gossh.ServerAuthCallbacks{ //nolint:exhaustruct
+						Next: gossh.ServerAuthCallbacks{ //nolint:exhaustruct // the remaining fields keep their defaults
 							KeyboardInteractiveCallback: auth.ApprovalChallenge(ctx, auth.PublicKeyOfferCallback(ctx)),
 						},
 					}
@@ -224,6 +229,16 @@ func newServerConfigCallback(meter *handshake.Meter, policy algorithms.Policy) f
 				}
 			},
 			NoClientAuthCallback: func(gossh.ConnMetadata) (*gossh.Permissions, error) {
+				if session.IsJump(ctx) {
+					return nil, &gossh.PartialSuccessError{
+						Next: gossh.ServerAuthCallbacks{ //nolint:exhaustruct // the remaining fields keep their defaults
+							PublicKeyCallback: func(gossh.ConnMetadata, gossh.PublicKey) (*gossh.Permissions, error) {
+								return ctx.Permissions().Permissions, nil
+							},
+						},
+					}
+				}
+
 				sess, state := session.ObtainSession(ctx)
 				if !state.Evaluated() || sess.Bridge != "" || sess.IsLegacy() {
 					return nil, errNoneAuthUnsupported
@@ -269,16 +284,21 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 	}
 
 	server := &Server{ //nolint:exhaustruct
-		opts:   opts,
-		dialer: dialer,
-		proxy:  proxyPolicy,
-		meter:  meter,
+		opts:    opts,
+		service: service,
+		dialer:  dialer,
+		proxy:   proxyPolicy,
+		meter:   meter,
 	}
 
 	server.sshd = &gliderssh.Server{ //nolint:exhaustruct
 		Addr:             ":2222",
 		HandshakeTimeout: handshakeBudget,
 		ConnCallback: func(ctx gliderssh.Context, conn net.Conn) net.Conn {
+			if jumped, ok := conn.(*boundConn); ok {
+				session.BindJumpTarget(ctx, jumped.target)
+			}
+
 			wrapped := &finishingConn{Conn: conn, ctx: ctx, acks: newQuickAcks(conn)}
 
 			session.StoreConn(ctx, wrapped)
@@ -289,11 +309,15 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 		ConnectionFailedCallback: logRejectedProxyHeader,
 		ServerConfigCallback:     newServerConfigCallback(server.meter, opts.Algorithms),
 		BannerHandler:            newBannerHandler(dialer, service, handoff, sessions, opts.Edition, opts.clock(), server.meter),
-		PasswordHandler:          auth.PasswordHandler,
-		PublicKeyHandler:         auth.PublicKeyOffer,
+		PasswordHandler: func(ctx gliderssh.Context, password string) bool {
+			return !session.IsJump(ctx) && auth.PasswordHandler(ctx, password)
+		},
+		PublicKeyHandler: func(ctx gliderssh.Context, key gliderssh.PublicKey) bool {
+			return session.IsJump(ctx) || auth.PublicKeyOffer(ctx, key)
+		},
 		ChannelHandlers: map[string]gliderssh.ChannelHandler{
-			channels.SessionChannel:     advertiseHostKeys(opts.HostKeys, recoverChannel(channels.SessionChannel, channels.DefaultSessionHandler())),
-			channels.DirectTCPIPChannel: advertiseHostKeys(opts.HostKeys, recoverChannel(channels.DirectTCPIPChannel, channels.DefaultDirectTCPIPHandler)),
+			channels.SessionChannel:     advertiseHostKeys(opts.HostKeys, recoverChannel(channels.SessionChannel, refuseJumpSession(channels.DefaultSessionHandler()))),
+			channels.DirectTCPIPChannel: advertiseHostKeys(opts.HostKeys, recoverChannel(channels.DirectTCPIPChannel, server.jumpChannel(channels.DefaultDirectTCPIPHandler))),
 		},
 		RequestHandlers: map[string]gliderssh.RequestHandler{
 			"session-uid@shellhub.io": func(ctx gliderssh.Context, _ *gliderssh.Server, _ *gossh.Request) (bool, []byte) {

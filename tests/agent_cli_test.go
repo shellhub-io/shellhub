@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
+	"golang.org/x/crypto/ssh"
 )
 
 // TestAgentCLI covers the agent's commands a person runs by hand next to the daemon. For a pending
@@ -72,10 +73,11 @@ func TestAgentCLI(t *testing.T) {
 		_, sshPort, err := net.SplitHostPort(compose.SSHAddress())
 		require.NoError(t, err)
 
-		assert.Equal(t, models.Info{
-			Version:   serverVersion(t, compose),
-			Endpoints: models.Endpoints{API: "localhost:80", SSH: "localhost:" + sshPort},
-		}, *info)
+		assert.Equal(t, serverVersion(t, compose), info.Version)
+		assert.Equal(t, "localhost:80", info.Endpoints.API)
+		assert.Equal(t, "localhost:"+sshPort, info.Endpoints.SSH)
+		assert.Contains(t, info.Endpoints.SSHHostKeys, strings.TrimSpace(string(ssh.MarshalAuthorizedKey(compose.SSHHostKey(t)))),
+			"the info pins the gateway's host keys for a client's first connection")
 	})
 }
 

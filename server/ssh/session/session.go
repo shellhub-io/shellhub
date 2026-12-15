@@ -318,7 +318,7 @@ func (s *seats) Delete(seat int) {
 // identity it authenticates with, and counts its handshake with the device on handshakes, which
 // may be nil.
 func NewSession(ctx gliderssh.Context, dialer dialer.TunnelDialer, service services.Service, handoff *webhandoff.Store, sessions *Registry, edition envs.Edition, clk clock.Clock, handshakes *handshake.Meter) (*Session, error) {
-	sshid := ctx.User()
+	sshid := SSHID(ctx)
 
 	hos, err := host.NewHost(ctx.RemoteAddr().String())
 	if err != nil {
