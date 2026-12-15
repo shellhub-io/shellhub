@@ -1,0 +1,33 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/shellhub-io/shellhub/client/internal/cmd"
+)
+
+// ClientVersion is set at build time.
+var ClientVersion = "latest"
+
+func run() int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	if err := cmd.NewRootCommand(ClientVersion).ExecuteContext(ctx); err != nil {
+		if code, ok := errors.AsType[cmd.ExitStatusError](err); ok {
+			return int(code)
+		}
+
+		return 1
+	}
+
+	return 0
+}
+
+func main() {
+	os.Exit(run())
+}
