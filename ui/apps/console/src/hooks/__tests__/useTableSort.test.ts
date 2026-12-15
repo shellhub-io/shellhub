@@ -50,4 +50,25 @@ describe("useTableSort", () => {
 
     expect(onSortChange).toHaveBeenCalledTimes(2);
   });
+
+  it("keeps the direction when the sorted field is renamed", () => {
+    const onSortChange = vi.fn();
+    const { result } = renderTableSort(onSortChange);
+
+    act(() => result.current.renameField("last_seen", "name"));
+
+    expect(result.current.sortBy).toBe("name");
+    expect(result.current.orderBy).toBe("desc");
+    expect(onSortChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a rename of a field the table does not sort by", () => {
+    const onSortChange = vi.fn();
+    const { result } = renderTableSort(onSortChange);
+
+    act(() => result.current.renameField("name", "last_seen"));
+
+    expect(result.current.sortBy).toBe("last_seen");
+    expect(onSortChange).not.toHaveBeenCalled();
+  });
 });

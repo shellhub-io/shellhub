@@ -10,36 +10,116 @@ import { Dropdown } from "@shellhub/design-system/primitives";
 import { isSdkError } from "@/api/errors";
 import { useTags } from "@/hooks/useTagRequests";
 import { useHasPermission } from "@/hooks/useHasPermission";
-import { tagNameProblem } from "@/utils/tagName";
+import {
+  attachableTagProblem,
+  tagLimitMessage,
+  tagNameProblem,
+} from "@/utils/tagName";
 import {
   ContextualDialogHeader,
   KeyHint,
 } from "@/components/common/ContextualDialog";
 
+const VISIBLE_CHIPS = 3;
+
 interface TagsPopoverProps {
   uid: string;
   tags: string[];
+  values?: Record<string, string>;
   addTag: (opts: { path: { uid: string; name: string } }) => Promise<unknown>;
   removeTag: (opts: {
     path: { uid: string; name: string };
   }) => Promise<unknown>;
   onFilterTag: (tag: string) => void;
+  onFilterValue?: (tag: string, value: string) => void;
   editLabel?: string;
 }
 
+function AllTagsList({
+  tags,
+  hiddenCount,
+  values,
+  onFilterTag,
+  onFilterValue,
+}: {
+  tags: string[];
+  hiddenCount: number;
+  values: Record<string, string>;
+  onFilterTag: (tag: string) => void;
+  onFilterValue?: (tag: string, value: string) => void;
+}) {
+  return (
+    <span role="presentation" onClick={(e) => e.stopPropagation()}>
+      <Dropdown mode="content" portal>
+        <Dropdown.Trigger>
+          <button
+            type="button"
+            aria-label={`Show all ${tags.length} tags`}
+            className="px-1.5 py-0.5 text-2xs font-mono rounded text-text-muted hover:text-primary hover:bg-primary/10 transition-all"
+          >
+            +{hiddenCount}
+          </button>
+        </Dropdown.Trigger>
+        <Dropdown.Panel
+          aria-label="All tags"
+          className="w-[260px] max-h-[280px] p-2.5 space-y-1.5 bg-card border-border-light"
+        >
+          {tags.map((tag) =>
+            Object.hasOwn(values, tag) ? (
+              <button
+                type="button"
+                key={tag}
+                onClick={() => onFilterValue?.(tag, values[tag])}
+                disabled={!onFilterValue}
+                aria-label={`Filter by ${tag} = ${values[tag]}`}
+                className="w-full flex items-center gap-1.5 px-1.5 py-1 rounded text-left text-2xs hover:bg-hover-medium transition-colors disabled:hover:bg-transparent"
+              >
+                <span className="font-mono text-text-muted shrink-0">
+                  {tag}:
+                </span>
+                <span className="text-text-primary font-medium truncate">
+                  {values[tag]}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                key={tag}
+                onClick={() => onFilterTag(tag)}
+                title={`Filter by "${tag}"`}
+                className="mr-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-primary/10 text-primary text-2xs rounded font-medium hover:bg-primary/20 transition-all"
+              >
+                <TagIcon className="w-2 h-2" strokeWidth={2} />
+                {tag}
+              </button>
+            ),
+          )}
+        </Dropdown.Panel>
+      </Dropdown>
+    </span>
+  );
+}
+
 /**
- * Adds and removes an entity's tags in place, from a row, without opening its detail page.
+ * Adds and removes an entity's tags in place, from a row, without opening its detail page. The
+ * row shows up to three tags without a value as chips, and a +N button lists every tag, with the
+ * value each holds in values. onFilterValue, when set, makes a tag with a value in that list
+ * filter the list by it.
  */
 export default function TagsPopover({
   uid,
   tags: entityTags,
+  values = {},
   addTag,
   removeTag,
   onFilterTag,
+  onFilterValue,
   editLabel = "Manage tags",
 }: TagsPopoverProps) {
-  const { tags: tagObjects } = useTags();
+  const { tags: tagObjects, isComplete, isLoading } = useTags();
   const allTags = tagObjects.map((t) => t.name);
+  const addProblem = (name: string) =>
+    attachableTagProblem(name, allTags, isComplete || isLoading);
 
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -50,12 +130,8 @@ export default function TagsPopover({
   const tags = entityTags || [];
 
   const handleAdd = async (tag: string) => {
-    if (
-      tags.includes(tag) ||
-      tags.length >= 3 ||
-      tagNameProblem(tag)
-    )
-      return;
+    if (tags.includes(tag)) return;
+    if (addProblem(tag)) return;
     setLoading(true);
     setError(null);
     try {
@@ -63,7 +139,9 @@ export default function TagsPopover({
       setInput("");
     } catch (e) {
       const status = isSdkError(e) ? e.status : undefined;
-      if (status === 403) setError("You don't have permission to add tags.");
+      const limit = tagLimitMessage(e);
+      if (limit) setError(limit);
+      else if (status === 403) setError("You don't have permission to add tags.");
       else if (status === 400) setError(`"${tag}" is not a valid tag name.`);
       else setError(`Failed to add "${tag}".`);
     }
@@ -83,12 +161,16 @@ export default function TagsPopover({
     setLoading(false);
   };
 
+  const chips = tags
+    .filter((tag) => !Object.hasOwn(values, tag))
+    .slice(0, VISIBLE_CHIPS);
+
   const suggestions = allTags.filter(
     (t) => !tags.includes(t) && t.toLowerCase().includes(input.toLowerCase()),
   );
-  const inputProblem = input.trim() ? tagNameProblem(input.trim()) : null;
+  const inputProblem = input.trim() ? addProblem(input.trim()) : null;
   const isNew =
-    !inputProblem &&
+    !tagNameProblem(input.trim()) &&
     !allTags.includes(input.trim()) &&
     !tags.includes(input.trim());
   const inputMalformed = !!inputProblem && !inputProblem.incomplete;
@@ -97,8 +179,8 @@ export default function TagsPopover({
     <>
       <div className="flex items-center gap-1 min-h-[28px] group/tags">
         {tags.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1">
-            {tags.map((tag) => (
+          <div className="flex flex-nowrap items-center gap-1">
+            {chips.map((tag) => (
               <button
                 type="button"
                 key={tag}
@@ -113,6 +195,15 @@ export default function TagsPopover({
                 {tag}
               </button>
             ))}
+            {chips.length < tags.length && (
+              <AllTagsList
+                tags={tags}
+                hiddenCount={tags.length - chips.length}
+                values={values}
+                onFilterTag={onFilterTag}
+                onFilterValue={onFilterValue}
+              />
+            )}
           </div>
         ) : (
           <span className="text-2xs text-text-muted/30 group-hover/tags:text-text-muted transition-colors">
@@ -153,87 +244,81 @@ export default function TagsPopover({
                 <ContextualDialogHeader
                   icon={<TagIcon />}
                   title="Manage tags"
-                  description="Up to three tags. Click one in the list to filter by it."
+                  description="Click a tag in the list to filter by it."
                   titleId={titleId}
                   descriptionId={descriptionId}
                 />
                 <div className="px-3.5 py-3 space-y-3">
-                  {tags.length < 3 ? (
-                    <div>
-                      <input
-                        type="text"
-                        value={input}
-                        onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            input.trim() &&
-                            !inputProblem
-                          ) {
-                            e.preventDefault();
-                            void handleAdd(input.trim());
-                          }
-                        }}
-                        placeholder="Search or create tag..."
-                        aria-label="Search or create tag"
-                        className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
-                      />
-                      {inputProblem && (
-                        <p
-                          className={cn(
-                            "text-2xs mt-1",
-                            inputProblem.incomplete
-                              ? "text-text-muted"
-                              : "text-accent-red",
-                          )}
-                        >
-                          {inputProblem.hint}
-                        </p>
-                      )}
-
-                      {(suggestions.length > 0 || isNew) &&
-                        input.trim() &&
-                        !inputMalformed && (
-                          <div className="mt-1.5 max-h-[140px] overflow-y-auto border border-border rounded-lg divide-y divide-border/60">
-                            {suggestions.map((tag) => (
-                              <button
-                                type="button"
-                                key={tag}
-                                onClick={() => void handleAdd(tag)}
-                                disabled={loading}
-                                className="w-full text-left px-2.5 py-1.5 text-2xs text-text-primary hover:bg-hover-medium transition-colors disabled:opacity-dim flex items-center gap-1.5"
-                              >
-                                <TagIcon
-                                  className="w-2.5 h-2.5 text-primary shrink-0"
-                                  strokeWidth={2}
-                                />
-                                {tag}
-                              </button>
-                            ))}
-                            {isNew && (
-                              <button
-                                type="button"
-                                onClick={() => void handleAdd(input.trim())}
-                                disabled={loading}
-                                className="w-full text-left px-2.5 py-1.5 text-2xs text-accent-green hover:bg-hover-medium transition-colors disabled:opacity-dim flex items-center gap-1.5"
-                              >
-                                <PlusIcon
-                                  className="w-2.5 h-2.5 shrink-0"
-                                  strokeWidth={2}
-                                />
-                                Create &ldquo;
-                                {input.trim()}
-                                &rdquo;
-                              </button>
-                            )}
-                          </div>
+                  <div>
+                    <input
+                      type="text"
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (
+                          e.key === "Enter" &&
+                          input.trim() &&
+                          !inputProblem
+                        ) {
+                          e.preventDefault();
+                          void handleAdd(input.trim());
+                        }
+                      }}
+                      placeholder="Search or create tag..."
+                      aria-label="Search or create tag"
+                      className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
+                    />
+                    {inputProblem && (
+                      <p
+                        className={cn(
+                          "text-2xs mt-1",
+                          inputProblem.incomplete
+                            ? "text-text-muted"
+                            : "text-accent-red",
                         )}
-                    </div>
-                  ) : (
-                    <p className="text-2xs text-text-muted">
-                      Max 3 tags. Remove one to add another.
-                    </p>
-                  )}
+                      >
+                        {inputProblem.hint}
+                      </p>
+                    )}
+
+                    {(suggestions.length > 0 || isNew) &&
+                      input.trim() &&
+                      !inputMalformed && (
+                        <div className="mt-1.5 max-h-[140px] overflow-y-auto border border-border rounded-lg divide-y divide-border/60">
+                          {suggestions.map((tag) => (
+                            <button
+                              type="button"
+                              key={tag}
+                              onClick={() => void handleAdd(tag)}
+                              disabled={loading}
+                              className="w-full text-left px-2.5 py-1.5 text-2xs text-text-primary hover:bg-hover-medium transition-colors disabled:opacity-dim flex items-center gap-1.5"
+                            >
+                              <TagIcon
+                                className="w-2.5 h-2.5 text-primary shrink-0"
+                                strokeWidth={2}
+                              />
+                              {tag}
+                            </button>
+                          ))}
+                          {isNew && (
+                            <button
+                              type="button"
+                              onClick={() => void handleAdd(input.trim())}
+                              disabled={loading}
+                              className="w-full text-left px-2.5 py-1.5 text-2xs text-accent-green hover:bg-hover-medium transition-colors disabled:opacity-dim flex items-center gap-1.5"
+                            >
+                              <PlusIcon
+                                className="w-2.5 h-2.5 shrink-0"
+                                strokeWidth={2}
+                              />
+                              Create &ldquo;
+                              {input.trim()}
+                              &rdquo;
+                            </button>
+                          )}
+                        </div>
+                      )}
+                  </div>
 
                   {tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
@@ -267,11 +352,9 @@ export default function TagsPopover({
                     </p>
                   )}
                 </div>
-                {tags.length < 3 && (
-                  <div className="px-3.5 py-2.5 border-t border-border">
-                    <KeyHint action="add" />
-                  </div>
-                )}
+                <div className="px-3.5 py-2.5 border-t border-border">
+                  <KeyHint action="add" />
+                </div>
               </Dropdown.Panel>
             </Dropdown>
           </span>

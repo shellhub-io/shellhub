@@ -35,7 +35,7 @@ export function Checkbox({
   return (
     <span
       className={cn(
-        "inline-flex focus-within:ring-2 focus-within:ring-primary/40",
+        "inline-flex rounded has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40",
         disabled && "opacity-dim cursor-not-allowed",
         className,
       )}

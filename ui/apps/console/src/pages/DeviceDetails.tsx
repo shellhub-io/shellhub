@@ -12,6 +12,7 @@ import {
   useRenameDevice,
   useAddDeviceTag,
   useRemoveDeviceTag,
+  useSetDeviceTagValue,
 } from "@/hooks/useDeviceRequests";
 import { useProvisioningKeys } from "@/hooks/useProvisioningKeyRequests";
 import {
@@ -37,7 +38,6 @@ import TagsSection from "@/components/common/TagsSection";
 import RenameSection from "@/components/common/RenameSection";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useConnectFromLink } from "@/hooks/useConnectFromLink";
-import CustomFieldsSection from "./devices/CustomFieldsSection";
 import { Button, Card, IconButton } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
 import ResourceNotFound from "@/components/common/ResourceNotFound";
@@ -56,6 +56,7 @@ export default function DeviceDetails() {
   const canRename = useHasPermission("DeviceUpdate");
   const addTagMutation = useAddDeviceTag();
   const removeTagMutation = useRemoveDeviceTag();
+  const setTagValueMutation = useSetDeviceTagValue();
   const actionsController = useActionDialog({
     onSuccess: (operation) => {
       if (operation === "remove") void navigate("/devices");
@@ -84,7 +85,7 @@ export default function DeviceDetails() {
     provisioningKeys,
   );
 
-  const { tags } = normalizeDeviceTags(device);
+  const { tags, tagValues } = normalizeDeviceTags(device);
 
   const statusColor =
     device.status === "accepted"
@@ -253,22 +254,16 @@ export default function DeviceDetails() {
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        <Card className="p-5">
-          <TagsSection
-            uid={device.uid}
-            tags={tags}
-            addTag={addTagMutation.mutateAsync}
-            removeTag={removeTagMutation.mutateAsync}
-          />
-        </Card>
-        <Card className="p-5">
-          <CustomFieldsSection
-            uid={device.uid}
-            customFields={device.custom_fields ?? {}}
-          />
-        </Card>
-      </div>
+      <Card className="p-5 mb-6">
+        <TagsSection
+          uid={device.uid}
+          tags={tags}
+          values={tagValues}
+          addTag={addTagMutation.mutateAsync}
+          removeTag={removeTagMutation.mutateAsync}
+          setValue={setTagValueMutation.mutateAsync}
+        />
+      </Card>
 
       {actionsController.action && (
         <ActionDialog

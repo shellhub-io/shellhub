@@ -9,7 +9,7 @@ import { createTestWrapper } from "@/tests/wrapper";
 
 describe("buildFilter", () => {
   describe("search only", () => {
-    it("encodes a name or custom_fields filter", () => {
+    it("encodes a name or tag value filter", () => {
       const result = decodeFilter(buildFilter("my-device", []));
       expect(result).toEqual([
         {
@@ -20,7 +20,7 @@ describe("buildFilter", () => {
         {
           type: "property",
           params: {
-            name: "custom_fields",
+            name: "tags.value",
             operator: "contains",
             value: "my-device",
           },
@@ -60,7 +60,7 @@ describe("buildFilter", () => {
             {
               type: "property",
               params: {
-                name: "custom_fields",
+                name: "tags.value",
                 operator: "contains",
                 value: "srv",
               },
@@ -71,6 +71,66 @@ describe("buildFilter", () => {
         {
           type: "property",
           params: { name: "tags.name", operator: "contains", value: ["prod"] },
+        },
+      ]);
+    });
+  });
+
+  describe("tag value filters", () => {
+    it("requires each tag to hold its value", () => {
+      const result = decodeFilter(
+        buildFilter("", [], [{ name: "serial", value: "ABC123" }]),
+      );
+      expect(result).toEqual([
+        {
+          type: "property",
+          params: { name: "tag:serial", operator: "eq", value: "ABC123" },
+        },
+      ]);
+    });
+
+    it("joins the search, the tags and two values within the 8-node cap", () => {
+      const result = decodeFilter(
+        buildFilter(
+          "srv",
+          ["prod"],
+          [
+            { name: "serial", value: "ABC123" },
+            { name: "site", value: "lisbon" },
+          ],
+        ),
+      );
+      expect(result).toEqual([
+        {
+          type: "group",
+          params: [
+            {
+              type: "property",
+              params: { name: "name", operator: "contains", value: "srv" },
+            },
+            { type: "operator", params: { name: "or" } },
+            {
+              type: "property",
+              params: {
+                name: "tags.value",
+                operator: "contains",
+                value: "srv",
+              },
+            },
+          ],
+        },
+        { type: "operator", params: { name: "and" } },
+        {
+          type: "property",
+          params: { name: "tags.name", operator: "contains", value: ["prod"] },
+        },
+        {
+          type: "property",
+          params: { name: "tag:serial", operator: "eq", value: "ABC123" },
+        },
+        {
+          type: "property",
+          params: { name: "tag:site", operator: "eq", value: "lisbon" },
         },
       ]);
     });
@@ -94,7 +154,7 @@ describe("buildFilter", () => {
         { type: "operator", params: { name: "or" } },
         {
           type: "property",
-          params: { name: "custom_fields", operator: "contains", value: "¿" },
+          params: { name: "tags.value", operator: "contains", value: "¿" },
         },
       ]);
     });
