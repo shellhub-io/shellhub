@@ -46,7 +46,7 @@ interface DevicesQueryParams {
   status?: DeviceStatus | "";
   search?: string;
   filterTags?: string[];
-  sortBy?: string;
+  sortBy?: NonNullable<GetDevicesData["query"]>["sort_by"];
   orderBy?: "asc" | "desc";
 }
 
