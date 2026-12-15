@@ -207,6 +207,8 @@ export function mockSession(overrides: Partial<Session> = {}): Session {
     authenticated: true,
     recorded: false,
     web: false,
+    intent: "",
+    client_name: "",
     position: { latitude: 0, longitude: 0 },
     events: { types: ["pty-req", "shell"], seats: [0], first: "pty-req" },
     ...overrides,

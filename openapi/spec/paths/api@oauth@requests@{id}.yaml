@@ -1,0 +1,50 @@
+get:
+  operationId: getMcpConsentRequest
+  summary: Read an AI client's pending request to connect
+  description: |
+    Called by the console's consent page. Returns the AI client asking to act for the caller on
+    the MCP endpoint, and whether it asks for a fresh sign-in, which the caller must make before
+    allowing it. The request lives 10 minutes.
+
+    Requires an active JWT session; API keys are rejected.
+  tags:
+    - cloud
+    - users
+  security:
+    - jwt: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 64
+  responses:
+    '200':
+      description: The pending request
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [client_name, client_host, reauth]
+            properties:
+              client_name:
+                type: string
+                maxLength: 100
+              client_host:
+                type: string
+                maxLength: 253
+                description: The host the client redirects back to.
+              reauth:
+                type: boolean
+                description: Whether the caller has to sign in again before allowing.
+    '401':
+      $ref: ../components/responses/401.yaml
+    '404':
+      description: The request lapsed, was already decided, or never existed.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/mcpOAuthError.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

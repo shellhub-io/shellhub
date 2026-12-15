@@ -29,16 +29,22 @@ type Session struct {
 	// Principal is who opened the session: the person or the API key that presented the
 	// credential, projected from UserID and APIKeyID. It is absent, rather than empty, under the
 	// legacy namespace, where a session has no principal by design.
-	Principal     *Principal      `json:"principal,omitempty"`
-	IPAddress     string          `json:"ip_address"`
-	StartedAt     time.Time       `json:"started_at"`
-	LastSeen      time.Time       `json:"last_seen"`
-	Active        bool            `json:"active"`
-	Authenticated bool            `json:"authenticated"`
-	Recorded      bool            `json:"recorded"`
-	Web           bool            `json:"web"`
-	Position      SessionPosition `json:"position"`
-	Events        SessionEvents   `json:"events"`
+	Principal     *Principal `json:"principal,omitempty"`
+	IPAddress     string     `json:"ip_address"`
+	StartedAt     time.Time  `json:"started_at"`
+	LastSeen      time.Time  `json:"last_seen"`
+	Active        bool       `json:"active"`
+	Authenticated bool       `json:"authenticated"`
+	Recorded      bool       `json:"recorded"`
+	Web           bool       `json:"web"`
+	// Intent is the sentence an AI client's exec session was opened with, saying what it went to
+	// the device to do. It is empty for every other session.
+	Intent string `json:"intent"`
+	// ClientName is the AI client an exec session was opened for, beside the person in Principal.
+	// It is empty for every other session.
+	ClientName string          `json:"client_name"`
+	Position   SessionPosition `json:"position"`
+	Events     SessionEvents   `json:"events"`
 }
 
 // ActiveSession is the liveness half of a session, written on the keep-alive path. It is kept

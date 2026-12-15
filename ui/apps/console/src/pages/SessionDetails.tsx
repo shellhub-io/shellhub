@@ -516,6 +516,12 @@ export default function SessionDetails() {
                   />
                 </InfoItem>
               )}
+              {session.client_name && (
+                <InfoItem label="AI client" value={session.client_name} />
+              )}
+              {session.intent && (
+                <InfoItem label="Intent" value={session.intent} />
+              )}
               <InfoItem label="Login">
                 <code className="text-xs font-mono">{session.username}</code>
               </InfoItem>

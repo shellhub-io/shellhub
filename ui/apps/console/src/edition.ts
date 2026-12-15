@@ -5,8 +5,9 @@ import { getConfig, type Edition } from "@/env";
  * feature asks for the rule it depends on instead of naming editions.
  *
  * - paid: multi-factor authentication, session recording, the server-side vault, firewall rules,
- *   web endpoints, the admin console, and namespaces created from the console. Without it,
- *   namespaces are created with the admin CLI.
+ *   web endpoints, the admin console, namespaces created from the console, and AI clients that
+ *   connect over the MCP endpoint's OAuth sign-in, meaning the consent page and Connected apps.
+ *   Without it, namespaces are created with the admin CLI.
  * - selfService: public sign-up, password reset and confirmation by email, invitations sent by
  *   email, and deleting one's own account.
  * - billing: the namespace subscription, meaning billing settings, the device chooser, the support

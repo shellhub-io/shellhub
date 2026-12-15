@@ -3,7 +3,7 @@ import { Outlet, Navigate, useLocation } from "react-router-dom";
 import { getInfo } from "@/client";
 import { features } from "@/edition";
 import { useAuthStore } from "@/stores/authStore";
-import { isTokenExpired } from "@/utils/authToken";
+import { hasUsableToken } from "@/utils/authToken";
 import ScreenLoader from "./ScreenLoader";
 
 /**
@@ -35,7 +35,7 @@ export default function SetupGuard() {
     return () => controller.abort();
   }, [setupWizard, location.pathname]);
 
-  const authed = token !== null && !isTokenExpired(token);
+  const authed = hasUsableToken(token);
 
   if (loading && !authed) {
     return <ScreenLoader label="Loading…" />;

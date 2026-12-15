@@ -1,0 +1,77 @@
+post:
+  operationId: requestOAuthToken
+  summary: Redeem a code or a refresh token
+  description: |
+    The token endpoint. It redeems an authorization code with its PKCE verifier, or a refresh
+    token, for an access token that lives one hour and is accepted only on the MCP endpoint, and a
+    new refresh token. Each refresh token is used once: used again within 60 seconds it returns
+    the same successor, used later it revokes the client's grant. It answers CORS for any origin.
+  tags:
+    - cloud
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - grant_type
+            - client_id
+          properties:
+            grant_type:
+              type: string
+              enum: [authorization_code, refresh_token]
+            code:
+              type: string
+              maxLength: 512
+            code_verifier:
+              type: string
+              minLength: 43
+              maxLength: 128
+            redirect_uri:
+              type: string
+              maxLength: 2048
+            client_id:
+              type: string
+              maxLength: 2048
+            resource:
+              type: string
+              maxLength: 2048
+            refresh_token:
+              type: string
+              maxLength: 512
+  responses:
+    '200':
+      description: The tokens
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - access_token
+              - token_type
+              - expires_in
+              - refresh_token
+              - scope
+            properties:
+              access_token:
+                type: string
+              token_type:
+                type: string
+              expires_in:
+                type: integer
+              refresh_token:
+                type: string
+              scope:
+                type: string
+    '400':
+      description: '`invalid_request`, `invalid_grant` or `unsupported_grant_type`.'
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/oauthError.yaml

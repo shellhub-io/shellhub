@@ -176,6 +176,42 @@ type Decision struct {
 	Login string
 }
 
+// ReauthDemand is what an allowing decision asks of a sign-in before a session opens.
+type ReauthDemand int
+
+const (
+	// ReauthNone is a decision that asks nothing of the sign-in.
+	ReauthNone ReauthDemand = iota
+	// ReauthWithinPeriod is a decision satisfied by a sign-in younger than its period.
+	ReauthWithinPeriod
+	// ReauthEveryLogin is a decision satisfied only by a proof of a sign-in made for this login.
+	ReauthEveryLogin
+)
+
+// Reauth returns what d asks of a sign-in: nothing when d does not demand re-authentication,
+// a sign-in within ReauthPeriod when it names one, and a fresh sign-in for every login when its
+// period is nil or zero.
+func (d Decision) Reauth() ReauthDemand {
+	switch {
+	case !d.RequireReauth:
+		return ReauthNone
+	case d.ReauthPeriod == nil || *d.ReauthPeriod == 0:
+		return ReauthEveryLogin
+	default:
+		return ReauthWithinPeriod
+	}
+}
+
+// SignedInRecently reports whether a sign-in at signedInAt is younger at now than d's
+// re-authentication period. It is false for a zero signedInAt, and for a decision without a period.
+func (d Decision) SignedInRecently(now, signedInAt time.Time) bool {
+	if signedInAt.IsZero() || d.ReauthPeriod == nil || *d.ReauthPeriod == 0 {
+		return false
+	}
+
+	return now.Sub(signedInAt) < time.Duration(*d.ReauthPeriod)*time.Second
+}
+
 // Message renders a refusal as an operator-facing sentence for the log. It is
 // presentation: the reason code and its fields are the record, and callers must
 // branch on Reason rather than parse this.

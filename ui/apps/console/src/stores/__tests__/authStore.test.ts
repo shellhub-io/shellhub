@@ -388,7 +388,7 @@ describe("authStore", () => {
     });
 
     it("silently ignores errors (interceptor handles redirect)", async () => {
-      vi.stubGlobal("location", { href: "", search: "" });
+      vi.stubGlobal("location", { href: "", pathname: "/", search: "" });
       server.use(
         http.get("*/api/auth/user", () =>
           HttpResponse.json({}, { status: 401 }),

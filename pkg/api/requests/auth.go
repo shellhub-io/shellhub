@@ -14,4 +14,8 @@ type RenewUserToken struct {
 	// surface sets it, and every handler that mints a replacement for such a token keeps it; no
 	// client input reaches it.
 	Impersonated bool `json:"-"`
+	// SignedInAt is when, in Unix seconds, the person signed in to get the bearer being renewed,
+	// which the new token keeps. The handler fills it from the authentication step; no client input
+	// reaches it.
+	SignedInAt int64 `json:"-"`
 }

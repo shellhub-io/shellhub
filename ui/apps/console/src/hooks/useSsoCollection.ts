@@ -7,7 +7,7 @@ import {
   consumeSignInReturn,
   mfaLoginPath,
   resolvePostLoginRedirect,
-  type SsoLinkVia,
+  type SsoVia,
 } from "@/utils/navigation";
 import {
   getPendingProviderSignInOptions,
@@ -21,7 +21,7 @@ type Collected = { token: string; signedUp: boolean } | { mfaToken: string };
 
 let ssoRedemption: Promise<Collected> | null = null;
 
-function collectSsoSignIn(via: SsoLinkVia): Promise<Collected> {
+function collectSsoSignIn(via: SsoVia): Promise<Collected> {
   const redeem = via === "provider" ? redeemProviderSignIn : redeemSamlSignIn;
   ssoRedemption ??= redeem()
     .then(({ data, response }): Collected => {
@@ -45,8 +45,8 @@ function collectSsoSignIn(via: SsoLinkVia): Promise<Collected> {
  * page mounts twice. One through an identity provider (via `provider`) first loads who it signs in as
  * into pending and waits for confirm, so the person can turn it down. On success it signs the
  * store in, marking a provider session as one, and lands as landingAfterSignIn decides: a pending
- * SSO link first, then, for a provider sign-in, the page the sign-in page kept before the round
- * trip, then a pending device code, then the dashboard. A local account with MFA on owes its code
+ * SSO link first, then, for a finished single sign-on, the page the sign-in page kept before the
+ * round trip, then a pending device code, then the dashboard. A local account with MFA on owes its code
  * after the provider: the store keeps the MFA token, marked as a provider sign-in, and the page
  * goes to the code step, carrying the kept page as its redirect. When the server says a provider
  * sign-in created the account (`signed_up`), it reports sign_up with the provider's name. On
@@ -59,7 +59,7 @@ export function useSsoCollection({
 }: {
   queryToken: string | null;
   complete: boolean;
-  via: SsoLinkVia;
+  via: SsoVia;
 }) {
   const navigate = useNavigate();
   const confirmsProvider = complete && via === "provider";
@@ -101,7 +101,7 @@ export function useSsoCollection({
           useAuthStore
             .getState()
             .awaitMfaThroughProvider(session.mfaToken, pendingEmail);
-          const returnTo = confirmsProvider ? consumeSignInReturn() : null;
+          const returnTo = complete ? consumeSignInReturn(via) : null;
           void navigate(mfaLoginPath(returnTo), { replace: true });
           return;
         }
@@ -109,7 +109,7 @@ export function useSsoCollection({
         if (session.signedUp) reportSignUp(pendingProvider);
         await signInWith(session.token);
         sessionStorage.removeItem(SSO_RESTART_KEY);
-        const returnTo = confirmsProvider ? consumeSignInReturn() : null;
+        const returnTo = complete ? consumeSignInReturn(via) : null;
         void navigate(
           resolvePostLoginRedirect(
             new URLSearchParams({ redirect: returnTo ?? "" }),

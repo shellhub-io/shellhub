@@ -1,0 +1,100 @@
+post:
+  operationId: registerOAuthClient
+  summary: Register an AI client
+  description: |
+    Dynamic client registration, per RFC 7591, for a public client that cannot publish a client ID
+    metadata document. A registration no person allows within 24 hours is removed. The body is at
+    most 64 KiB, with at most 10 redirect URIs of 2,048 characters, each HTTPS or a loopback HTTP
+    address. It answers CORS for any origin.
+  tags:
+    - cloud
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - redirect_uris
+          additionalProperties: true
+          properties:
+            client_name:
+              type: string
+              maxLength: 100
+            client_uri:
+              type: string
+              maxLength: 2048
+            logo_uri:
+              type: string
+              maxLength: 2048
+            redirect_uris:
+              type: array
+              maxItems: 10
+              items:
+                type: string
+                maxLength: 2048
+            grant_types:
+              type: array
+              maxItems: 2
+              items:
+                type: string
+                enum: [authorization_code, refresh_token]
+            response_types:
+              type: array
+              maxItems: 1
+              items:
+                type: string
+                enum: [code]
+            token_endpoint_auth_method:
+              type: string
+              enum: [none]
+            contacts:
+              type: array
+              maxItems: 5
+              items:
+                type: string
+                maxLength: 254
+  responses:
+    '201':
+      description: The registered client
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - client_id
+              - client_id_issued_at
+              - redirect_uris
+              - grant_types
+              - response_types
+              - token_endpoint_auth_method
+            properties:
+              client_id:
+                type: string
+              client_id_issued_at:
+                type: integer
+              client_name:
+                type: string
+              client_uri:
+                type: string
+              redirect_uris:
+                type: array
+                items:
+                  type: string
+              grant_types:
+                type: array
+                items:
+                  type: string
+              response_types:
+                type: array
+                items:
+                  type: string
+              token_endpoint_auth_method:
+                type: string
+    '400':
+      description: '`invalid_client_metadata`.'
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/oauthError.yaml

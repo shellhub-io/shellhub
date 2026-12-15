@@ -22,6 +22,7 @@ var (
 	ErrTooManyForwards         = errors.New("the session holds too many port forwards")
 	ErrClientClosing           = errors.New("the client connection is closing")
 	ErrWebData                 = errors.New("failed to parse the web session data")
+	ErrExecData                = errors.New("the exec session handoff carries no principal")
 	ErrLicenseBlock            = fmt.Errorf("Connection blocked: your ShellHub instance has exceeded the maximum number of devices allowed by your license. Please contact support or remove unused devices.") //nolint:all
 
 	ErrLicenseNotAuthorized = fmt.Errorf("Connection blocked: this ShellHub instance's license does not authorize this service. Please contact support.") //nolint:staticcheck,perfsprint // shown verbatim to the SSH client as a full sentence

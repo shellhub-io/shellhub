@@ -35,6 +35,8 @@ function makeSession(overrides: Partial<Session> = {}): Session {
     position: { latitude: 0, longitude: 0 },
     events: { types: ["pty-req", "shell"], seats: [0], first: "pty-req" },
     web: true,
+    intent: "",
+    client_name: "",
     ...overrides,
   };
 }

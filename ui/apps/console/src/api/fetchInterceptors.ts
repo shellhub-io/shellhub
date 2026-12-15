@@ -1,4 +1,5 @@
 import { isSignInLanding, isTokenExpired } from "@/utils/authToken";
+import { signInPathFrom } from "@/utils/navigation";
 import { client } from "../client/client.gen";
 import { useAuthStore } from "../stores/authStore";
 import { useConnectivityStore } from "../stores/connectivityStore";
@@ -42,7 +43,7 @@ client.interceptors.request.use((request) => {
     if (isTokenExpired(token)) {
       if (!isSignInLanding(window.location.search)) {
         useAuthStore.getState().logout();
-        window.location.href = "/login";
+        window.location.href = signInPathFrom(window.location.pathname, window.location.search);
       }
       throw new ExpiredTokenError("Token expired");
     }
@@ -74,7 +75,7 @@ client.interceptors.response.use((response, request) => {
       const abandoned = isFromAbandonedSession(sentToken(request));
       if (!isSignInStep && !landing && !abandoned) {
         logout();
-        window.location.href = "/login";
+        window.location.href = signInPathFrom(window.location.pathname, window.location.search);
       }
     }
   } else if (isApiDown(response.status)) {

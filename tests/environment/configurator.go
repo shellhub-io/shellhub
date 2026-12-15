@@ -112,6 +112,14 @@ func (dcc *DockerComposeConfigurator) WithCronTrigger() *DockerComposeConfigurat
 	return dcc.WithEnv(redisPortEnv, ReservePort(dcc.t))
 }
 
+// WithMCPOAuthClientMetadata serves an AI client's metadata document inside the stack, see
+// [Config.MCPOAuthClientMetadata].
+func (dcc *DockerComposeConfigurator) WithMCPOAuthClientMetadata() *DockerComposeConfigurator {
+	dcc.cfg.MCPOAuthClientMetadata = true
+
+	return dcc
+}
+
 // WithTelemetryCollector runs image as the stack's telemetry collector, up before the server, and
 // turns telemetry on against it, see [Config.TelemetryCollectorImage]. Reach it through
 // [ServiceTelemetryCollector].

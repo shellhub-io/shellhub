@@ -4,6 +4,7 @@ package identity
 
 import (
 	"context"
+	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 )
@@ -19,6 +20,17 @@ type Identity struct {
 	Role      authorizer.Role
 	Admin     bool
 	AdminID   string
+	// MCPGrantID names the OAuth grant a person allowed an AI client, when the caller is that client
+	// acting for the person on the MCP endpoint.
+	MCPGrantID string
+	// MCPClientName is the name of the AI client the grant was allowed to, empty off the MCP surface.
+	MCPClientName string
+	// MCPSignedInAt is when the person last signed in interactively for the grant, zero when the
+	// grant predates sign-in times or the caller is not an AI client.
+	MCPSignedInAt time.Time
+	// MCPReauthProof reports that the grant holds an unspent proof of a fresh sign-in, which a
+	// policy demanding re-authentication on every login consumes.
+	MCPReauthProof bool
 }
 
 // WithoutUserScope returns the identity stripped of the acting user's ID and namespace scope,

@@ -1,0 +1,75 @@
+post:
+  operationId: allowMcpConsentRequest
+  summary: Allow an AI client to act for the caller
+  description: |
+    Allows the AI client behind the pending request to act for the caller in the namespaces
+    named, and returns where the browser goes to hand the authorization code back to it. Allowing
+    a client the caller allowed before updates that grant's namespaces and sign-in time.
+
+    Answers 428 when the request asks for a fresh sign-in and the caller's console session was
+    signed in before the request was made; the console signs the caller in again and retries.
+
+    Requires an active JWT session; API keys are rejected.
+  tags:
+    - cloud
+    - users
+  security:
+    - jwt: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 64
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [namespaces]
+          properties:
+            namespaces:
+              type: array
+              minItems: 1
+              maxItems: 50
+              description: Tenant IDs of the namespaces to allow the client into.
+              items:
+                type: string
+                format: uuid
+  responses:
+    '200':
+      description: The client was allowed
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/mcpOAuthDecision.yaml
+    '400':
+      description: No namespace, more than 50, or one the caller is not a member of.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/mcpOAuthError.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      description: A support session cannot allow an AI client.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/mcpOAuthError.yaml
+    '404':
+      description: The request lapsed, was already decided, or never existed.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/mcpOAuthError.yaml
+    '428':
+      description: The request asks for a sign-in made after it.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/mcpOAuthError.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

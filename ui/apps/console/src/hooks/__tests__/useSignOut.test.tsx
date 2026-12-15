@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useLocation } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
@@ -9,6 +9,8 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { useSignOutStore } from "@/stores/signOutStore";
 import { SIGN_IN_RETURN_KEY } from "@/utils/navigation";
 import SignOutHost from "@/components/layout/SignOutHost";
+import ProtectedRoute from "@/components/common/ProtectedRoute";
+import { CurrentUrl } from "@/tests/CurrentUrl";
 import { useSignOut } from "../useSignOut";
 
 const RETURN_TO = "/accept-invite?invite=abc&tenant-id=t1";
@@ -94,5 +96,36 @@ describe("useSignOut with a page to return to", () => {
         value: originalLocation,
       });
     }
+  });
+});
+
+function SignOutButton() {
+  const { signOut } = useSignOut();
+  return (
+    <button type="button" onClick={signOut}>
+      Sign out
+    </button>
+  );
+}
+
+describe("useSignOut from a page behind the sign-in", () => {
+  it("lands on the sign-in page with no way back to the page it left", async () => {
+    const user = userEvent.setup();
+    seedAuthStore({ providerSignIn: false });
+    render(
+      <Routes>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/secure-vault" element={<SignOutButton />} />
+        </Route>
+        <Route path="/login" element={<CurrentUrl />} />
+      </Routes>,
+      { wrapper: createTestWrapper({ initialEntries: ["/secure-vault"] }) },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect(
+      await screen.findByRole("status", { name: "URL" }),
+    ).toHaveTextContent(/^\/login$/);
   });
 });

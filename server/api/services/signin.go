@@ -336,7 +336,7 @@ func (s *service) issueSignIn(ctx context.Context, user *models.User, tokenVersi
 		}
 	}
 
-	token, err := s.mintUserToken(user, tenantID, tokenVersion, false)
+	token, err := s.mintUserToken(user, tenantID, tokenVersion, false, s.clock.Now().Unix())
 	if err != nil {
 		return nil, err
 	}
@@ -421,7 +421,7 @@ func (s *service) RenewUserToken(ctx context.Context, req *requests.RenewUserTok
 		tokenVersion = *req.TokenVersion
 	}
 
-	token, err := s.mintUserToken(user, tenantID, tokenVersion, req.Impersonated)
+	token, err := s.mintUserToken(user, tenantID, tokenVersion, req.Impersonated, req.SignedInAt)
 	if err != nil {
 		return nil, err
 	}
@@ -437,7 +437,7 @@ func (s *service) Impersonate(ctx context.Context, userID string) (*models.UserA
 	return s.RenewUserToken(ctx, &requests.RenewUserToken{UserID: userID, Impersonated: true})
 }
 
-func (s *service) mintUserToken(user *models.User, tenantID string, tokenVersion int, impersonated bool) (string, error) {
+func (s *service) mintUserToken(user *models.User, tenantID string, tokenVersion int, impersonated bool, signedInAt int64) (string, error) {
 	claims := authorizer.UserClaims{
 		ID:           user.ID,
 		Origin:       user.Origin.String(),
@@ -447,6 +447,7 @@ func (s *service) mintUserToken(user *models.User, tenantID string, tokenVersion
 		Admin:        user.Admin,
 		TokenVersion: tokenVersion,
 		Impersonated: impersonated,
+		SignedInAt:   signedInAt,
 	}
 
 	token, err := jwttoken.EncodeUserClaims(claims, s.issuer, s.privKey, s.clock.Now())

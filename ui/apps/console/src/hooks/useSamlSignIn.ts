@@ -1,6 +1,10 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { getSamlAuthUrl } from "@/client";
-import { clearPendingSsoLink, clearSignInReturn } from "@/utils/navigation";
+import {
+  clearPendingSsoLink,
+  clearSignInReturn,
+  setSignInReturn,
+} from "@/utils/navigation";
 
 /**
  * The sessionStorage key holding when this tab last started a SAML sign-in on the IdP's request.
@@ -13,15 +17,18 @@ function restartedRecently() {
   return restartedAt > 0 && Date.now() - restartedAt < SSO_RESTART_WINDOW_MS;
 }
 
-async function startSamlSignIn() {
+async function startSamlSignIn(returnTo = "") {
   clearPendingSsoLink();
-  clearSignInReturn();
+  if (returnTo) setSignInReturn(returnTo, "saml");
+  else clearSignInReturn("saml");
   const { data } = await getSamlAuthUrl({ throwOnError: true });
   window.location.replace(data.url);
 }
 
 /**
- * The sign-in page's SAML sign-in: start sends the browser to the IdP. With restart, where the
+ * The sign-in page's SAML sign-in: start sends the browser to the IdP, keeping returnTo as the page
+ * the finished sign-in lands on, since the IdP sends the browser back with no redirect of its own.
+ * With restart, where the
  * server sends a sign-in the IdP started on its own, it starts one by itself, unless this tab
  * started one within the last two minutes: then restartRefused is set instead, since the IdP keeps
  * sending sign-ins it was not asked for. A start that fails leaves the reason in error.
@@ -50,9 +57,9 @@ export function useSamlSignIn(restart: boolean) {
     startSamlSignIn().catch(() => onRestartFailed());
   }, [restart, restartRefused]);
 
-  const start = () => {
+  const start = (returnTo = "") => {
     setLoading(true);
-    startSamlSignIn().catch(fail);
+    startSamlSignIn(returnTo).catch(fail);
   };
 
   return { loading, restartRefused, start, error };

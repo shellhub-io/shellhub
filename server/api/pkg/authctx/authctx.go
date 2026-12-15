@@ -5,6 +5,7 @@ package authctx
 import (
 	"context"
 
+	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/models"
 )
 
@@ -19,12 +20,26 @@ type userBearer struct {
 	userID       string
 	version      int
 	impersonated bool
+	signedInAt   int64
 }
 
 // WithUserBearer returns ctx carrying what the bearer userID authenticated with says: its token
-// version, and whether an instance administrator was issued it to act as the user.
-func WithUserBearer(ctx context.Context, userID string, version int, impersonated bool) context.Context {
-	return context.WithValue(ctx, userBearerKey, userBearer{userID: userID, version: version, impersonated: impersonated})
+// version, whether an instance administrator was issued it to act as the user, and when, in Unix
+// seconds, the person signed in to get it, zero when unknown.
+func WithUserBearer(ctx context.Context, userID string, version int, impersonated bool, signedInAt int64) context.Context {
+	return context.WithValue(ctx, userBearerKey, userBearer{userID: userID, version: version, impersonated: impersonated, signedInAt: signedInAt})
+}
+
+// UserSignedInAt returns when, in Unix seconds, the person userID signed in to get the bearer the
+// request authenticated with, zero when that is unknown. It reports false for every request
+// [UserTokenVersion] reports false for.
+func UserSignedInAt(ctx context.Context, userID string) (int64, bool) {
+	held, ok := ctx.Value(userBearerKey).(userBearer)
+	if !ok || held.userID != userID {
+		return 0, false
+	}
+
+	return held.signedInAt, true
 }
 
 // UserTokenVersion returns the token version of the bearer userID authenticated with, which
@@ -91,4 +106,43 @@ func IsMCPReplay(ctx context.Context) bool {
 	replay, _ := ctx.Value(mcpReplayKey).(bool)
 
 	return replay
+}
+
+const mcpNamespaceKey ctxKey = "mcp-namespace"
+
+// WithMCPNamespace returns ctx carrying the name of the namespace an MCP tool call acts in, read back
+// by [MCPNamespace] when the replay's MCP access token is resolved. Only in-process code calls it.
+func WithMCPNamespace(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, mcpNamespaceKey, name)
+}
+
+// MCPNamespace returns the namespace name [WithMCPNamespace] put on ctx, or "" when there is none.
+func MCPNamespace(ctx context.Context) string {
+	name, _ := ctx.Value(mcpNamespaceKey).(string)
+
+	return name
+}
+
+// GrantNamespace is a namespace an OAuth grant lets an AI client act in for its person, with the
+// person's role there.
+type GrantNamespace struct {
+	TenantID string
+	Name     string
+	Role     authorizer.Role
+}
+
+const grantNamespacesKey ctxKey = "mcp-grant-namespaces"
+
+// WithGrantNamespaces returns ctx carrying the namespaces the grant behind the request's MCP access
+// token ticks, read back by [GrantNamespaces].
+func WithGrantNamespaces(ctx context.Context, namespaces []GrantNamespace) context.Context {
+	return context.WithValue(ctx, grantNamespacesKey, namespaces)
+}
+
+// GrantNamespaces returns the namespaces [WithGrantNamespaces] put on ctx, and false when there are
+// none, as for every request that did not authenticate with an MCP access token on the MCP endpoint.
+func GrantNamespaces(ctx context.Context) ([]GrantNamespace, bool) {
+	namespaces, ok := ctx.Value(grantNamespacesKey).([]GrantNamespace)
+
+	return namespaces, ok
 }

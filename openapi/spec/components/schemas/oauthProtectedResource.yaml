@@ -1,0 +1,23 @@
+description: The MCP endpoint's protected resource metadata, per RFC 9728.
+type: object
+required:
+  - resource
+  - authorization_servers
+  - scopes_supported
+  - bearer_methods_supported
+properties:
+  resource:
+    type: string
+    description: The canonical URI of the MCP endpoint, which a token request names as its resource.
+  authorization_servers:
+    type: array
+    items:
+      type: string
+  scopes_supported:
+    type: array
+    items:
+      type: string
+  bearer_methods_supported:
+    type: array
+    items:
+      type: string

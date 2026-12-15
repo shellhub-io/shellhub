@@ -1,0 +1,29 @@
+delete:
+  operationId: revokeMcpGrant
+  summary: Disconnect an AI client
+  description: |
+    Revokes one of the caller's connected AI clients: its tokens stop working at once, and the
+    sessions it holds open on devices close within 30 seconds.
+
+    Requires an active JWT session; API keys are rejected.
+  tags:
+    - cloud
+    - users
+  security:
+    - jwt: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    '204':
+      description: The client was disconnected
+    '401':
+      $ref: ../components/responses/401.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

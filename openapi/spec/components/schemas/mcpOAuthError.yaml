@@ -1,0 +1,9 @@
+description: Why a consent request could not be read or decided.
+type: object
+required: [error]
+properties:
+  error:
+    type: string
+    enum: [request_not_found, impersonated, namespace_not_allowed, reauth_required]
+  error_description:
+    type: string

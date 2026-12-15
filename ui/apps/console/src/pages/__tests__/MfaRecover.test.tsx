@@ -105,7 +105,9 @@ describe("MfaRecover", () => {
   });
 
   it("shows loading state during submission", async () => {
-    server.use(http.post("*/api/user/mfa/recover", () => new Promise(() => {})));
+    server.use(
+      http.post("*/api/user/mfa/recover", () => new Promise(() => {})),
+    );
     renderRecover();
 
     const user = await typeRecoveryCode("ABC-123-XYZ");
@@ -254,5 +256,59 @@ describe("MfaRecover", () => {
 
     expect(await screen.findByText("Dashboard")).toBeInTheDocument();
     expect(useAuthStore.getState().mfaEnabled).toBe(false);
+  });
+
+  function renderRecoverFromConsent() {
+    return render(
+      <MemoryRouter
+        initialEntries={[
+          `/mfa-recover?redirect=${encodeURIComponent("/authorize/req-1")}`,
+        ]}
+      >
+        <Routes>
+          <Route path="/mfa-recover" element={<MfaRecover />} />
+          <Route path="/authorize/:id" element={<div>Consent</div>} />
+          <Route path="/dashboard" element={<div>Dashboard</div>} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: createTestWrapper() },
+    );
+  }
+
+  it("lands on the page the sign-in was asked from after disabling MFA", async () => {
+    serveRecovery(Math.floor(Date.now() / 1000) + 600);
+    renderRecoverFromConsent();
+
+    const user = await typeRecoveryCode("MY-RECOVERY-CODE");
+    await user.click(screen.getByRole("button", { name: /recover account/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /disable mfa/i }),
+    );
+
+    expect(await screen.findByText("Consent")).toBeInTheDocument();
+  });
+
+  it("lands on the page the sign-in was asked from when the recovery window is closed", async () => {
+    serveRecovery(Math.floor(Date.now() / 1000) + 600);
+    renderRecoverFromConsent();
+
+    const user = await typeRecoveryCode("MY-RECOVERY-CODE");
+    await user.click(screen.getByRole("button", { name: /recover account/i }));
+    await screen.findByRole("button", { name: /disable mfa/i });
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(await screen.findByText("Consent")).toBeInTheDocument();
+  });
+
+  it("keeps the page the sign-in returns to on the way back to verification", () => {
+    useAuthStore.setState({ user: "admin", mfaToken: "mfa-temp-token" });
+    renderRecoverFromConsent();
+
+    expect(
+      screen.getByRole("link", { name: /back to verification/i }),
+    ).toHaveAttribute(
+      "href",
+      `/mfa-login?redirect=${encodeURIComponent("/authorize/req-1")}`,
+    );
   });
 });

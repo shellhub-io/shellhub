@@ -268,3 +268,49 @@ func TestBlockAPIKey(t *testing.T) {
 		})
 	}
 }
+
+func TestRequiresMCPCaller(t *testing.T) {
+	cases := []struct {
+		description string
+		caller      *identity.Identity
+		expected    int
+	}{
+		{
+			description: "admits a namespace API key",
+			caller:      &identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", APIKey: "key", APIKeyID: "id"},
+			expected:    http.StatusOK,
+		},
+		{
+			description: "admits a person through the grant they allowed an AI client",
+			caller:      &identity.Identity{ID: "user", MCPGrantID: "grant-id"},
+			expected:    http.StatusOK,
+		},
+		{
+			description: "refuses a person's console session",
+			caller:      &identity.Identity{ID: "user", TenantID: "00000000-0000-4000-0000-000000000000"},
+			expected:    http.StatusForbidden,
+		},
+		{
+			description: "refuses a request with no identity",
+			expected:    http.StatusForbidden,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/mcp", nil)
+			if tc.caller != nil {
+				req = identitytest.As(req, *tc.caller)
+			}
+
+			rec := httptest.NewRecorder()
+			c := echo.New().NewContext(req, rec)
+
+			next := func(*echo.Context) error { return c.NoContent(http.StatusOK) }
+
+			renderRefusal(t, c, RequiresMCPCaller(next)(c))
+
+			assert.Equal(t, tc.expected, rec.Result().StatusCode)
+		})
+	}
+}

@@ -170,6 +170,7 @@ func (h *Handler) LeaveNamespace(c *gateway.Context) error {
 	}
 
 	req.Impersonated = authctx.UserImpersonated(c.Ctx(), req.UserID)
+	req.SignedInAt, _ = authctx.UserSignedInAt(c.Ctx(), req.UserID)
 
 	res, err := h.service.LeaveNamespace(c.Ctx(), req)
 	switch {

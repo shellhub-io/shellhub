@@ -225,7 +225,7 @@ func newServerConfigCallback(meter *handshake.Meter, policy algorithms.Policy) f
 			},
 			NoClientAuthCallback: func(gossh.ConnMetadata) (*gossh.Permissions, error) {
 				sess, state := session.ObtainSession(ctx)
-				if !state.Evaluated() || sess.Web || sess.IsLegacy() {
+				if !state.Evaluated() || sess.Bridge != "" || sess.IsLegacy() {
 					return nil, errNoneAuthUnsupported
 				}
 

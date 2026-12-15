@@ -30,11 +30,13 @@ import (
 	"github.com/shellhub-io/shellhub/server/api/pkg/origin"
 	"github.com/shellhub-io/shellhub/server/api/routes"
 	"github.com/shellhub-io/shellhub/server/api/routes/middleware"
+	"github.com/shellhub-io/shellhub/server/api/routes/routetable"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	"github.com/shellhub-io/shellhub/server/api/store/pg"
 	pgoptions "github.com/shellhub-io/shellhub/server/api/store/pg/options"
 	"github.com/shellhub-io/shellhub/server/gateway"
+	sshexec "github.com/shellhub-io/shellhub/server/ssh/exec"
 	sshhttp "github.com/shellhub-io/shellhub/server/ssh/http"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/algorithms"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
@@ -262,6 +264,7 @@ type Server struct {
 	tasks         worker.Client
 	ssh           *sshserver.Server
 	heartbeater   *services.DeviceHeartbeater
+	execSessions  *sshexec.Registry
 	tunnels       *dialer.Manager
 	telemetry     *telemetry.Client
 	clock         clock.Clock
@@ -279,7 +282,30 @@ const (
 	readHeaderTimeout = 10 * time.Second
 
 	heartbeaterDrainTimeout = 10 * time.Second
+
+	execSessionSweepInterval = 30 * time.Second
 )
+
+func (s *Server) reauthProofs() sshexec.ReauthProofs {
+	if bearer := s.authn.MCPBearer(); bearer != nil {
+		return bearer
+	}
+
+	return nil
+}
+
+type execLiveness struct {
+	authn *middleware.Authenticator
+}
+
+func (l execLiveness) OwnerLive(ctx context.Context, owner sshexec.Owner) (bool, error) {
+	bearer := l.authn.MCPBearer()
+	if bearer == nil {
+		return false, nil
+	}
+
+	return bearer.GrantLive(ctx, owner.GrantID, owner.Principal.ID, owner.TenantID)
+}
 
 func newHTTPServer(handler http.Handler, headerTimeout time.Duration) *http.Server {
 	return &http.Server{Handler: handler, ReadHeaderTimeout: headerTimeout}
@@ -387,12 +413,14 @@ func (s *Server) Setup(ctx context.Context) error {
 
 	servicesOptions = append(servicesOptions, services.WithClock(s.clock))
 
+	s.execSessions = sshexec.NewRegistry(s.clock)
+
 	servicesOptions = append(servicesOptions, s.telemetryOptions()...)
 
 	service := services.NewService(store, privKey, pubKey, cache, servicesOptions...)
 
 	s.authn = middleware.NewAuthenticator(service)
-	routerOptions = append(routerOptions, routes.WithAuthentication(s.authn))
+	routerOptions = append(routerOptions, routes.WithAuthentication(s.authn), routes.WithClock(s.clock))
 
 	s.router, err = routes.NewRouter(service, routerOptions...)
 	if err != nil {
@@ -500,6 +528,14 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 		return err
 	}
 
+	execHandler := sshexec.NewHandler(
+		sshexec.NewBridge(handoff, hostkeys.Pin(hostKeys), sshexec.LoopbackAddr),
+		s.execSessions, service, s.reauthProofs,
+	)
+	if err := routetable.Mount(s.router.Group("/api"), s.authn, sshexec.Routes(execHandler)); err != nil {
+		return fmt.Errorf("failed to mount the exec session routes: %w", err)
+	}
+
 	if err := s.features.Routes(Mount{Router: s.router, Authn: s.authn, Service: service, Tunnels: d}); err != nil {
 		return fmt.Errorf("failed to mount an extension's routes: %w", err)
 	}
@@ -583,6 +619,7 @@ func (s *Server) Start(ctx context.Context) error {
 	go func() { errs <- s.http.Serve(listener) }()
 	go func() { errs <- s.operator.Serve(operatorListener) }()
 	go func() { errs <- s.ssh.ListenAndServe() }()
+	go s.execSessions.Run(ctx, execSessionSweepInterval, execLiveness{authn: s.authn})
 
 	select {
 	case err := <-errs:
@@ -711,6 +748,10 @@ func (s *Server) chooseLocator(ctx context.Context, maxMind func(context.Context
 }
 
 func openAPIValidationSkipper(ctx *echo.Context) bool {
+	if ctx.Request().Method == http.MethodOptions {
+		return true
+	}
+
 	path := ctx.Request().URL.Path
 
 	if routes.RewrittenFromRoot(path) {

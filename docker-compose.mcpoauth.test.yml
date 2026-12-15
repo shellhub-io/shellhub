@@ -1,0 +1,23 @@
+x-e2e-labels: &e2e-labels
+  io.shellhub.e2e.run: ${SHELLHUB_E2E_RUN:?}
+  io.shellhub.e2e.lease: ${SHELLHUB_E2E_LEASE:-}
+  io.shellhub.e2e.kind: ${SHELLHUB_E2E_KIND:-}
+  io.shellhub.e2e.expires: ${SHELLHUB_E2E_EXPIRES:-}
+  io.shellhub.e2e.checkout: ${SHELLHUB_E2E_CHECKOUT:-}
+
+services:
+  client-metadata:
+    image: caddy:2.8.4-alpine
+    labels: *e2e-labels
+    command: caddy run --config /etc/client-metadata/Caddyfile --adapter caddyfile
+    volumes:
+      - ${SHELLHUB_TEST_MCP_METADATA_DIR:?}:/etc/client-metadata:ro
+    networks:
+      - shellhub
+  server:
+    depends_on:
+      - client-metadata
+    environment:
+      - SHELLHUB_MCP_OAUTH_METADATA_PRIVATE_HOSTS=${SHELLHUB_MCP_OAUTH_METADATA_PRIVATE_HOSTS:?}
+    volumes:
+      - ${SHELLHUB_TEST_MCP_METADATA_DIR:?}/cert.pem:/etc/ssl/certs/shellhub-e2e-client-metadata.pem:ro

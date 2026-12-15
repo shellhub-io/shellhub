@@ -1,0 +1,32 @@
+delete:
+  operationId: closeExecSession
+  summary: Close an exec session
+  description: |
+    Close a session opened with `POST /api/devices/{uid}/exec-sessions`, ending it
+    on the device the way a client disconnecting does. Only the caller that
+    opened it can close it; any other id answers 404.
+  tags:
+    - devices
+  security:
+    - jwt: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The session id the open call returned.
+      schema:
+        type: string
+        maxLength: 64
+  responses:
+    '204':
+      description: The session is closed.
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      description: No open session with this id belongs to the caller.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiError.yaml

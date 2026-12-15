@@ -38,8 +38,15 @@ type Data struct {
 	// Namespace is the namespace where device is located.
 	Namespace *models.Namespace
 	IPAddress string
-	// Web reports whether the session originated from the web terminal.
+	// Web reports whether the session originated from the web terminal. It comes from
+	// the handoff the bridge parked, not from the loopback peer, which every bridge
+	// dials from.
 	Web bool
+	// Bridge is which in-process bridge opened this session, empty for a native client.
+	Bridge webhandoff.Kind
+	// Exec is what the exec bridge handed off about the person an exec session runs as,
+	// nil for every other session.
+	Exec *webhandoff.Exec
 	// WebUserID is the console user who opened a web session, recorded as the
 	// session's user when a legacy credential authenticates it. Empty otherwise.
 	WebUserID string
@@ -328,7 +335,8 @@ func NewSession(ctx gliderssh.Context, dialer dialer.TunnelDialer, service servi
 
 	var namespaceName, deviceName string
 	var webUserID string
-	web := false
+	var bridge webhandoff.Kind
+	var exec *webhandoff.Exec
 	if target.IsSSHID() {
 		namespaceName, deviceName, err = target.SplitSSHID()
 		if err != nil {
@@ -336,8 +344,6 @@ func NewSession(ctx gliderssh.Context, dialer dialer.TunnelDialer, service servi
 		}
 	} else {
 		if hos.IsLocalhost() {
-			web = true
-
 			data, ok := handoff.Take(sshid)
 			if !ok {
 				log.WithField("sshid", sshid).
@@ -357,6 +363,21 @@ func NewSession(ctx gliderssh.Context, dialer dialer.TunnelDialer, service servi
 			hos.Host = data.IP
 
 			webUserID = data.UserID
+
+			bridge = data.Kind
+			if bridge == "" {
+				bridge = webhandoff.KindWeb
+			}
+
+			if bridge == webhandoff.KindExec {
+				if data.Exec == nil {
+					log.WithField("sshid", sshid).Error(ErrExecData)
+
+					return nil, ErrExecData
+				}
+
+				exec = data.Exec
+			}
 		}
 
 		device, err := service.GetDevice(ctx, scope.NewUnbounded(reasonSSHIDDeviceResolve), models.UID(target.Data))
@@ -391,7 +412,9 @@ func NewSession(ctx gliderssh.Context, dialer dialer.TunnelDialer, service servi
 		Target:     target,
 		Device:     lookupDevice,
 		Namespace:  namespace,
-		Web:        web,
+		Web:        bridge == webhandoff.KindWeb,
+		Bridge:     bridge,
+		Exec:       exec,
 		WebUserID:  webUserID,
 		SSHID:      fmt.Sprintf("%s@%s.%s", target.Username, namespaceName, deviceName),
 		once:       new(sync.Once),
@@ -480,13 +503,15 @@ func (s *Session) checkBilling(ctx context.Context) error {
 
 func (s *Session) register(ctx context.Context, principal models.Principal) error {
 	_, err := s.service.CreateSession(ctx, requests.SessionCreate{
-		UID:       s.UID,
-		DeviceUID: s.Device.UID,
-		Username:  s.Target.Username,
-		UserID:    userIDOf(principal),
-		APIKeyID:  apiKeyIDOf(principal),
-		IPAddress: s.IPAddress,
-		Web:       s.Web,
+		UID:        s.UID,
+		DeviceUID:  s.Device.UID,
+		Username:   s.Target.Username,
+		UserID:     userIDOf(principal),
+		APIKeyID:   apiKeyIDOf(principal),
+		IPAddress:  s.IPAddress,
+		Web:        s.Web,
+		Intent:     s.execIntent(),
+		ClientName: s.execClientName(),
 	})
 	if err != nil {
 		log.WithError(err).

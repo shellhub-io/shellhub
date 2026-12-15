@@ -12,6 +12,7 @@ import (
 	"github.com/labstack/echo/v5"
 	echoMiddleware "github.com/labstack/echo/v5/middleware"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	pkgmiddleware "github.com/shellhub-io/shellhub/pkg/middleware"
 	"github.com/shellhub-io/shellhub/server/api/pkg/echo/handlers"
@@ -141,6 +142,16 @@ func WithAuthentication(authn *routesmiddleware.Authenticator) Option {
 	}
 }
 
+// WithClock makes the routes that judge time, such as the MCP step-up gate, read it from clk.
+// Without it they read the wall clock.
+func WithClock(clk clock.Clock) Option {
+	return func(_ *echo.Echo, handler *Handler) error {
+		handler.clock = clk
+
+		return nil
+	}
+}
+
 // WithEdition sets the edition that decides which routes the router registers. Without it the
 // router registers the Community routes.
 func WithEdition(edition envs.Edition) Option {
@@ -205,7 +216,7 @@ func NewRouter(service services.Service, opts ...Option) (*echo.Echo, error) {
 		return nil, fmt.Errorf("failed to mount the core route table: %w", err)
 	}
 
-	SetupMCPRoutes(router)
+	SetupMCPRoutes(router, service, handler.authn, handler.clock)
 
 	router.Pre(echoMiddleware.Rewrite(map[string]string{
 		"^/api/containers":   "/api/devices?connector=true",

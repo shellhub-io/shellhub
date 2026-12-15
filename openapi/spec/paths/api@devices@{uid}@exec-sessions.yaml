@@ -1,0 +1,130 @@
+post:
+  operationId: openExecSession
+  summary: Open an exec session on a device
+  description: |
+    Open an SSH session on a device as one Unix login, to run commands in with
+    `POST /api/exec-sessions/{id}/exec`.
+
+    The session opens only when the access policies of the person behind the AI
+    client allow this login on this device, as for any SSH login; otherwise the
+    answer is 403. A policy asking for a fresher sign-in than the person made for
+    the client also answers 403.
+
+    The session is an ordinary SSH session. It is recorded and appears in the
+    session list under the id returned here, with its intent and with each command
+    as one exec in it. Its principal is the person, and it records the AI client's
+    name. Only the AI client that opened it, for that person in that namespace, can
+    use or close it, and revoking the client closes it within 30 seconds.
+    It closes on its own after 5 minutes without a command and after 60 minutes at
+    most.
+
+    The namespace must use the identity SSH access mode. A legacy namespace
+    answers 409, because its gateway authorizes SSH by the public key list and
+    the session's key is never on it.
+
+    These routes serve only an AI client acting for a person, through the MCP
+    server's in-process replay of its tool calls: a request with the console's
+    session token, an API key, or an AI client's token from outside the MCP
+    server answers 403.
+  tags:
+    - devices
+  security:
+    - jwt: []
+  parameters:
+    - $ref: ../components/parameters/path/deviceUIDPath.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            username:
+              description: The Unix login on the device. It holds no `@`.
+              type: string
+              minLength: 1
+              maxLength: 32
+              pattern: '^[^@]*$'
+              example: root
+            intent:
+              description: |
+                One sentence saying what the session is for. It is recorded on the
+                session and shown in the session list.
+              type: string
+              minLength: 1
+              maxLength: 200
+              example: check why nginx restarted overnight
+          required:
+            - username
+            - intent
+  responses:
+    '201':
+      description: The session is open.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              id:
+                description: |
+                  The session's UID, the same the session list shows. Pass it to
+                  run commands in the session and to close it.
+                type: string
+                example: 13b0c8ea878e61ff849db69461795006a9594c8f6a6390ce0000100b0c9d7d0a
+              device_uid:
+                $ref: ../components/schemas/deviceUID.yaml
+              username:
+                description: The Unix login the session runs as.
+                type: string
+                example: root
+              intent:
+                description: The sentence the session was opened with.
+                type: string
+                example: check why nginx restarted overnight
+              expires_at:
+                description: When the session closes however busy it is.
+                type: string
+                format: date-time
+                example: '2026-10-21T13:00:00Z'
+              idle_timeout_seconds:
+                description: How long the session survives without a command.
+                type: integer
+                example: 300
+            required:
+              - id
+              - device_uid
+              - username
+              - intent
+              - expires_at
+              - idle_timeout_seconds
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      description: |
+        The session was refused. Either the caller is not an AI client acting
+        for a person through the MCP server, the person's role holds no
+        device-connect permission, the access policies do not grant the login on
+        this device or ask for a fresher sign-in, or the device itself refused
+        the login.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiError.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '409':
+      description: The namespace uses the legacy SSH access mode, where commands cannot run.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiError.yaml
+    '500':
+      $ref: ../components/responses/500.yaml
+    '502':
+      description: The device could not be reached.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiError.yaml

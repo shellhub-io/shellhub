@@ -38,6 +38,11 @@ type AuthService interface {
 	// edition MACs what it hands a client with it, to check later without storing anything.
 	DeriveKey(purpose string) []byte
 
+	// IssueMCPAccessToken signs an OAuth access token for the MCP endpoint carrying claims, with
+	// resource as its audience, issued now by the service's clock and valid for
+	// [jwttoken.MCPAccessTokenTTL]. The only error is the signer's.
+	IssueMCPAccessToken(claims authorizer.MCPAccessClaims, resource string) (string, error)
+
 	// CreateDeviceAuthChallenge issues a challenge, valid for a minute, that an agent signs to show
 	// it holds its device key. The challenge carries a MAC keyed from the server's signing key, so any
 	// replica that shares the key accepts it and nothing is stored. It stays usable for its whole

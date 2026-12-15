@@ -164,6 +164,8 @@ func TestTheSiteRoutesEachPathToTheServerOrTheConsole(t *testing.T) {
 		console("/devices"),
 		console("/admin/api/namespaces"),
 		console("/openapi/mock/info"),
+		console("/.well-known/oauth-authorization-server"),
+		console("/oauth/authorize"),
 		{host: domain + ":8443", target: "/devices", upstream: "console", upstreamHost: domain},
 		{host: "elsewhere.example", target: "/api/namespaces", served: true},
 		{host: "203.0.113.10", target: "/api/namespaces", served: true},
@@ -178,6 +180,11 @@ func TestTheSiteRoutesEachPathToTheServerOrTheConsole(t *testing.T) {
 	t.Run("enterprise", func(t *testing.T) {
 		assertExchanges(t, configurations()["enterprise"], []exchange{
 			served("/admin/api/namespaces"),
+			served("/.well-known/oauth-authorization-server"),
+			served("/.well-known/oauth-protected-resource/mcp"),
+			served("/oauth/authorize"),
+			served("/oauth/token"),
+			console("/.well-known/security.txt"),
 			{host: "mail." + domain, target: "/", upstream: "console"},
 		})
 	})

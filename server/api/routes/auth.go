@@ -116,6 +116,7 @@ func (h *Handler) RenewUserToken(c *gateway.Context) error {
 	}
 
 	req.Impersonated = authctx.UserImpersonated(c.Ctx(), req.UserID)
+	req.SignedInAt, _ = authctx.UserSignedInAt(c.Ctx(), req.UserID)
 
 	res, err := h.service.RenewUserToken(c.Ctx(), req)
 	if err != nil {

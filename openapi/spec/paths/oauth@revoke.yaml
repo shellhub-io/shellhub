@@ -1,0 +1,34 @@
+post:
+  operationId: revokeOAuthToken
+  summary: Revoke an AI client's token
+  description: |
+    Token revocation, per RFC 7009. Revoking a refresh token ends the client's grant. An access
+    token or an unknown token answers 200 and changes nothing; an access token lapses within the
+    hour it was issued for. It answers CORS for any origin.
+  tags:
+    - cloud
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - token
+          properties:
+            token:
+              type: string
+              maxLength: 4096
+            token_type_hint:
+              type: string
+              enum: [access_token, refresh_token]
+  responses:
+    '200':
+      description: A refresh token no longer works; anything else is unchanged.
+    '400':
+      description: '`invalid_request` or `unsupported_token_type`.'
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/oauthError.yaml

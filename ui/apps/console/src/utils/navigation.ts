@@ -51,14 +51,14 @@ export function consumePendingDeviceCode(): string | null {
 export const PENDING_SSO_LINK_KEY = "shellhub:pending-sso-link";
 
 /**
- * Which sign-in left an SSO link waiting: SAML, or an identity provider the server brokers.
+ * Which single sign-on a round trip goes through: SAML, or an identity provider the server brokers.
  */
-export type SsoLinkVia = "saml" | "provider";
+export type SsoVia = "saml" | "provider";
 
 /**
  * Remembers that the next sign-in in this tab confirms an SSO link left by `via`.
  */
-export function setPendingSsoLink(via: SsoLinkVia = "saml"): void {
+export function setPendingSsoLink(via: SsoVia = "saml"): void {
   sessionStorage.setItem(PENDING_SSO_LINK_KEY, via);
 }
 
@@ -77,25 +77,36 @@ export function clearPendingSsoLink(): void {
 export const SIGN_IN_RETURN_KEY = "shellhub:sign-in-return";
 
 /**
- * Remembers path as where the next sign-in lands after a round trip through a provider.
+ * Where the page a SAML sign-in returns to is kept, apart from a provider's, so a SAML sign-in never
+ * lands on a page a provider round trip kept, nor the other way round.
  */
-export function setSignInReturn(path: string): void {
-  sessionStorage.setItem(SIGN_IN_RETURN_KEY, path);
+export const SAML_SIGN_IN_RETURN_KEY = "shellhub:saml-sign-in-return";
+
+function signInReturnKey(via: SsoVia): string {
+  return via === "saml" ? SAML_SIGN_IN_RETURN_KEY : SIGN_IN_RETURN_KEY;
 }
 
 /**
- * Forgets the path setSignInReturn kept, for a sign-in that should not land on it.
+ * Remembers path as where the next sign-in through via lands after its round trip.
  */
-export function clearSignInReturn(): void {
-  sessionStorage.removeItem(SIGN_IN_RETURN_KEY);
+export function setSignInReturn(path: string, via: SsoVia): void {
+  sessionStorage.setItem(signInReturnKey(via), path);
 }
 
 /**
- * Takes the path setSignInReturn kept, forgetting it, or null when none is kept.
+ * Forgets the path setSignInReturn kept for via, for a sign-in that should not land on it.
  */
-export function consumeSignInReturn(): string | null {
-  const path = sessionStorage.getItem(SIGN_IN_RETURN_KEY);
-  sessionStorage.removeItem(SIGN_IN_RETURN_KEY);
+export function clearSignInReturn(via: SsoVia): void {
+  sessionStorage.removeItem(signInReturnKey(via));
+}
+
+/**
+ * Takes the path setSignInReturn kept for via, forgetting it, or null when none is kept.
+ */
+export function consumeSignInReturn(via: SsoVia): string | null {
+  const key = signInReturnKey(via);
+  const path = sessionStorage.getItem(key);
+  sessionStorage.removeItem(key);
   return path;
 }
 
@@ -113,7 +124,19 @@ export function mfaLoginPath(redirect?: string | null): string {
  * The sign-in page, sending the sign-in on to returnTo when given one.
  */
 export function signInPath(returnTo?: string | null): string {
-  return returnTo ? `/login?redirect=${encodeURIComponent(returnTo)}` : "/login";
+  return returnTo
+    ? `/login?redirect=${encodeURIComponent(returnTo)}`
+    : "/login";
+}
+
+/**
+ * The sign-in page for a visitor on pathname and search, returning there once signed in. The root
+ * and the sign-in page itself are not pages anyone asked for, so they get no return path, and the
+ * sign-in lands where it would on its own.
+ */
+export function signInPathFrom(pathname: string, search: string): string {
+  const asked = pathname !== "/" && !pathname.startsWith("/login");
+  return signInPath(asked ? pathname + search : null);
 }
 
 /**
@@ -149,14 +172,18 @@ export function resolvePostLoginRedirect(params: URLSearchParams): string {
 
 /**
  * Where an already validated redirect lands once the sign-in succeeded. A pending SSO link wins
- * and is consumed, sending the user to confirm it; otherwise it consumes the pending device code.
+ * and is consumed, sending the user to confirm it and carrying any redirect but the dashboard on to
+ * where the link lands after; otherwise it consumes the pending device code.
  * Call it only after the session exists, never while rendering.
  */
 export function landingAfterSignIn(redirect: string): string {
   const pendingLink = sessionStorage.getItem(PENDING_SSO_LINK_KEY);
   if (pendingLink) {
     clearPendingSsoLink();
-    return pendingLink === "provider" ? "/sso-link?via=provider" : "/sso-link";
+    const link =
+      pendingLink === "provider" ? "/sso-link?via=provider" : "/sso-link";
+    if (redirect === "/dashboard") return link;
+    return `${link}${link.includes("?") ? "&" : "?"}redirect=${encodeURIComponent(redirect)}`;
   }
   if (redirect === "/dashboard") {
     const pendingCode = consumePendingDeviceCode();

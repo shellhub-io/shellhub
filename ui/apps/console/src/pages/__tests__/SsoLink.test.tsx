@@ -17,6 +17,7 @@ function renderPage(entry = "/sso-link") {
       <Route path="/sso-link" element={<SsoLink />} />
       <Route path="/dashboard" element={<div>dashboard</div>} />
       <Route path="/accept-device" element={<div>accept device</div>} />
+      <Route path="/authorize/:id" element={<div>consent</div>} />
     </Routes>,
     { wrapper: createTestWrapper({ initialEntries: [entry] }) },
   );
@@ -56,6 +57,17 @@ describe("SsoLink", () => {
     await user.click(screen.getByRole("button", { name: /continue/i }));
 
     expect(await screen.findByText("accept device")).toBeInTheDocument();
+  });
+
+  it("continues to the page the sign-in was going to before the link", async () => {
+    const user = userEvent.setup();
+    answer(200);
+    renderPage(`/sso-link?redirect=${encodeURIComponent("/authorize/req-1")}`);
+
+    await user.click(screen.getByRole("button", { name: /link account/i }));
+    await user.click(await screen.findByRole("button", { name: /continue/i }));
+
+    expect(await screen.findByText("consent")).toBeInTheDocument();
   });
 
   it("says no link is waiting when the server refuses it", async () => {

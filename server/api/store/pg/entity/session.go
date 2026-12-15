@@ -27,6 +27,8 @@ type Session struct {
 	Authenticated bool      `bun:"authenticated"`
 	Recorded      bool      `bun:"recorded"`
 	Web           bool      `bun:"web"`
+	Intent        string    `bun:"intent"`
+	ClientName    string    `bun:"client_name"`
 	Longitude     float64   `bun:"longitude"`
 	Latitude      float64   `bun:"latitude"`
 	CreatedAt     time.Time `bun:"created_at"`
@@ -59,6 +61,8 @@ func SessionFromModel(model *models.Session, now time.Time) *Session {
 		Authenticated: model.Authenticated,
 		Recorded:      model.Recorded,
 		Web:           model.Web,
+		Intent:        model.Intent,
+		ClientName:    model.ClientName,
 		Longitude:     model.Position.Longitude,
 		Latitude:      model.Position.Latitude,
 		UpdatedAt:     now,
@@ -84,6 +88,8 @@ func SessionToModel(entity *Session) *models.Session {
 		Authenticated: entity.Authenticated,
 		Recorded:      entity.Recorded,
 		Web:           entity.Web,
+		Intent:        entity.Intent,
+		ClientName:    entity.ClientName,
 		Position: models.SessionPosition{
 			Longitude: entity.Longitude,
 			Latitude:  entity.Latitude,

@@ -112,13 +112,15 @@ func (s *service) CreateSession(ctx context.Context, session requests.SessionCre
 	position, _ := s.locator.GetPosition(net.ParseIP(session.IPAddress))
 
 	uid, err := s.store.SessionCreate(ctx, models.Session{
-		UID:       session.UID,
-		DeviceUID: models.UID(session.DeviceUID),
-		Username:  session.Username,
-		UserID:    session.UserID,
-		APIKeyID:  session.APIKeyID,
-		IPAddress: session.IPAddress,
-		Web:       session.Web,
+		UID:        session.UID,
+		DeviceUID:  models.UID(session.DeviceUID),
+		Username:   session.Username,
+		UserID:     session.UserID,
+		APIKeyID:   session.APIKeyID,
+		IPAddress:  session.IPAddress,
+		Web:        session.Web,
+		Intent:     session.Intent,
+		ClientName: session.ClientName,
 		Position: models.SessionPosition{
 			Longitude: position.Longitude,
 			Latitude:  position.Latitude,

@@ -38,7 +38,12 @@ export default function MfaLogin() {
       </div>
 
       <MfaCodeForm
-        links={[{ label: "Use a recovery code", to: "/mfa-recover" }]}
+        links={[
+          {
+            label: "Use a recovery code",
+            to: `/mfa-recover${location.search}`,
+          },
+        ]}
         onVerified={() =>
           void navigate(
             resolvePostLoginRedirect(new URLSearchParams(location.search)),

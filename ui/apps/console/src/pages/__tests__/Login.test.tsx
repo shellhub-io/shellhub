@@ -7,6 +7,7 @@ import { server } from "@/tests/msw";
 import { useAuthStore } from "@/stores/authStore";
 import {
   PENDING_DEVICE_CODE_KEY,
+  SAML_SIGN_IN_RETURN_KEY,
   SIGN_IN_RETURN_KEY,
   clearPendingSsoLink,
   hasPendingDeviceCode,
@@ -572,6 +573,29 @@ describe("Login", () => {
       );
     });
 
+    it("leaves a provider's kept page alone when a SAML sign-in fails", async () => {
+      setEdition("enterprise");
+      sessionStorage.setItem(SIGN_IN_RETURN_KEY, "/accept-invite?invite=abc");
+      server.use(
+        http.post("*/api/user/saml/token", () =>
+          HttpResponse.json({}, { status: 401 }),
+        ),
+      );
+
+      renderLogin("/login?sso=complete");
+
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(mockNavigate).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          search: expect.stringContaining("redirect="),
+        }),
+        expect.anything(),
+      );
+      expect(sessionStorage.getItem(SIGN_IN_RETURN_KEY)).toBe(
+        "/accept-invite?invite=abc",
+      );
+    });
+
     it("takes back the page kept before switching to another account", async () => {
       setEdition("enterprise");
       sessionStorage.setItem(SIGN_IN_RETURN_KEY, "/accept-invite?invite=abc");
@@ -717,6 +741,58 @@ describe("Login", () => {
           value: originalLocation,
         });
       }
+    });
+
+    it("keeps the page the sign-in was asked from across the round trip to the IdP", async () => {
+      const originalLocation = window.location;
+      Object.defineProperty(window, "location", {
+        writable: true,
+        value: { ...originalLocation, replace: vi.fn() },
+      });
+
+      try {
+        setEdition("enterprise");
+        setInfo({ local: true, saml: true });
+        sessionStorage.removeItem(SAML_SIGN_IN_RETURN_KEY);
+
+        renderLogin(
+          `/login?redirect=${encodeURIComponent("/authorize/req-1")}`,
+        );
+
+        await userEvent.click(await screen.findByTestId("sso-btn"));
+
+        await waitFor(() => expect(window.location.replace).toHaveBeenCalled());
+        expect(sessionStorage.getItem(SAML_SIGN_IN_RETURN_KEY)).toBe(
+          "/authorize/req-1",
+        );
+      } finally {
+        Object.defineProperty(window, "location", {
+          writable: true,
+          value: originalLocation,
+        });
+      }
+    });
+
+    it("lands a finished SAML sign-in on the page it was asked from", async () => {
+      setEdition("enterprise");
+      sessionStorage.setItem(SAML_SIGN_IN_RETURN_KEY, "/authorize/req-1");
+      server.use(
+        http.post("*/api/user/saml/token", () =>
+          HttpResponse.json(mockUserAuth({ token: VALID_JWT })),
+        ),
+        http.get("*/api/auth/user", () =>
+          HttpResponse.json(mockUserAuth({ token: VALID_JWT })),
+        ),
+      );
+
+      renderLogin("/login?sso=complete");
+
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenCalledWith("/authorize/req-1", {
+          replace: true,
+        }),
+      );
+      expect(sessionStorage.getItem(SAML_SIGN_IN_RETURN_KEY)).toBeNull();
     });
 
     it("shows error when SSO URL fetch fails", async () => {
@@ -1067,6 +1143,21 @@ describe("Login", () => {
         ).toBeInTheDocument();
       });
 
+      it("keeps the page a SAML sign-in kept for after the link", async () => {
+        sessionStorage.setItem(SAML_SIGN_IN_RETURN_KEY, "/authorize/req-1");
+        setInfo({ local: true, saml: true });
+
+        renderLogin("/login?sso=link");
+
+        await waitFor(() =>
+          expect(mockNavigate).toHaveBeenCalledWith(
+            { search: `?redirect=${encodeURIComponent("/authorize/req-1")}` },
+            { replace: true },
+          ),
+        );
+        expect(sessionStorage.getItem(SAML_SIGN_IN_RETURN_KEY)).toBeNull();
+      });
+
       it("says the link needs local sign-in when the instance turned it off", async () => {
         setInfo({ local: false, saml: true });
 
@@ -1346,5 +1437,19 @@ describe("Login", () => {
       );
       expect(signUpsPushed()).toEqual([]);
     });
+  });
+
+  it("ends the session a sign-out handed to it", async () => {
+    useAuthStore.setState({ token: VALID_JWT });
+    render(
+      <MemoryRouter
+        initialEntries={[{ pathname: "/login", state: { signOut: true } }]}
+      >
+        <Login />
+      </MemoryRouter>,
+      { wrapper: createTestWrapper() },
+    );
+
+    await waitFor(() => expect(useAuthStore.getState().token).toBeNull());
   });
 });

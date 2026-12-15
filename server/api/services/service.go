@@ -9,6 +9,8 @@ import (
 	"net/netip"
 	"slices"
 
+	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
+	"github.com/shellhub-io/shellhub/pkg/api/jwttoken"
 	"github.com/shellhub-io/shellhub/pkg/cache"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/envs"
@@ -279,4 +281,8 @@ func deriveKey(privKey *rsa.PrivateKey, purpose string) []byte {
 
 func (s *service) DeriveKey(purpose string) []byte {
 	return deriveKey(s.privKey, purpose)
+}
+
+func (s *service) IssueMCPAccessToken(claims authorizer.MCPAccessClaims, resource string) (string, error) {
+	return jwttoken.EncodeMCPAccessClaims(claims, resource, s.issuer, s.privKey, s.clock.Now())
 }

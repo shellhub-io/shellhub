@@ -19,3 +19,8 @@ packages:
   github.com/shellhub-io/shellhub/server/ssh/web:
     interfaces:
       Socket:
+
+  github.com/shellhub-io/shellhub/server/ssh/exec:
+    interfaces:
+      Opener:
+      Session:

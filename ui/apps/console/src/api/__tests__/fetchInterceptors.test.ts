@@ -49,10 +49,10 @@ function failToConnect() {
   return fetchMock;
 }
 
-function setLocation(search = "") {
+function setLocation(search = "", pathname = "/") {
   Object.defineProperty(window, "location", {
     writable: true,
-    value: { href: "", search, replace: vi.fn() },
+    value: { href: "", pathname, search, replace: vi.fn() },
   });
 }
 
@@ -139,6 +139,21 @@ describe("request interceptor", () => {
     expect(window.location.href).toBe("");
   });
 
+  it("sends an expired session to sign in and back to the page it was on", async () => {
+    vi.useFakeTimers();
+    setLocation("?tab=keys", "/authorize/req-1");
+    useAuthStore.setState({ token: makeJwt(pastExp()) });
+    respondWith(200);
+
+    await expect(
+      client.get({ url: "/test", throwOnError: true }),
+    ).rejects.toThrow("Token expired");
+
+    expect(window.location.href).toBe(
+      `/login?redirect=${encodeURIComponent("/authorize/req-1?tab=keys")}`,
+    );
+  });
+
   it("leaves the API marked up when the token is rejected before the network", async () => {
     vi.useFakeTimers();
     useAuthStore.setState({ token: makeJwt(pastExp()) });
@@ -160,6 +175,18 @@ describe("response interceptor", () => {
 
     expect(useAuthStore.getState().token).toBeNull();
     expect(window.location.href).toBe("/login");
+  });
+
+  it("sends a revoked session to sign in and back to the page it was on", async () => {
+    setLocation("", "/authorize/req-1");
+    useAuthStore.setState({ token: makeJwt(futureExp()) });
+    respondWith(401);
+
+    await client.get({ url: "/test" });
+
+    expect(window.location.href).toBe(
+      `/login?redirect=${encodeURIComponent("/authorize/req-1")}`,
+    );
   });
 
   it.each([

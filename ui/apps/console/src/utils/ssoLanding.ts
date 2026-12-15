@@ -1,4 +1,4 @@
-import type { SsoLinkVia } from "@/utils/navigation";
+import type { SsoVia } from "@/utils/navigation";
 
 /**
  * Where the server sent the browser on the sign-in page, read from its query: `sso=start` for a
@@ -14,7 +14,7 @@ export type SsoStep = "start" | "complete" | "link" | "switched" | "signed_out";
  */
 export interface SsoLanding {
   step: SsoStep | null;
-  via: SsoLinkVia;
+  via: SsoVia;
   upstreamKept: boolean;
   error: string | null;
   missingAssertions: string | null;
@@ -32,7 +32,7 @@ const STEPS: readonly SsoStep[] = [
  * Which sign-in a query's `via` names: `provider` for one through an identity provider the server
  * brokers, SAML for anything else.
  */
-export function readSsoVia(search: URLSearchParams): SsoLinkVia {
+export function readSsoVia(search: URLSearchParams): SsoVia {
   return search.get("via") === "provider" ? "provider" : "saml";
 }
 

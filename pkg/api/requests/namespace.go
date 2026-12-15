@@ -97,6 +97,9 @@ type LeaveNamespace struct {
 	// authenticated namespace carries. Nil mints at the user's current version. The handler fills
 	// it from the authentication step; no client input reaches it.
 	TokenVersion *int `json:"-"`
+	// SignedInAt is when, in Unix seconds, the person signed in to get the bearer, which the token
+	// minted for them keeps. The handler fills it; no client input reaches it.
+	SignedInAt int64 `json:"-"`
 	// Impersonated keeps the token minted on leaving marked as an instance administrator's, when
 	// the caller's bearer was. The handler fills it from the authentication step; no client input
 	// reaches it.

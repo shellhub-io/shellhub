@@ -431,3 +431,27 @@ func TestAuthenticatorMiddlewareRefusesADeviceTokenTheServiceNoLongerHonours(t *
 	_, authenticated := identity.FromContext(c.Request().Context())
 	assert.False(t, authenticated)
 }
+
+func TestAuthenticatorResolveKeepsTheSignInTime(t *testing.T) {
+	privateKey, err := testSigningKey()
+	require.NoError(t, err)
+
+	bearer, err := jwttoken.EncodeUserClaims(
+		authorizer.UserClaims{ID: testUserID, Username: "john", SignedInAt: 1765800000},
+		"http://localhost", privateKey, clock.New().Now(),
+	)
+	require.NoError(t, err)
+
+	service := new(mocks.MockService)
+	service.On("PublicKey").Return(&privateKey.PublicKey).Once()
+	service.On("AuthUserClaims", mock.Anything, claimsOf(testUserID)).Return(&models.User{ID: testUserID}, nil).Once()
+
+	c, _ := authenticatedRequest(echo.New(), bearer)
+
+	_, err = NewAuthenticator(service).Resolve(c)
+	require.NoError(t, err)
+
+	signedInAt, ok := authctx.UserSignedInAt(c.Request().Context(), testUserID)
+	require.True(t, ok)
+	assert.Equal(t, int64(1765800000), signedInAt)
+}

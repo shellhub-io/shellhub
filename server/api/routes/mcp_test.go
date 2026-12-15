@@ -636,6 +636,7 @@ func TestMCPTellsEveryClientHowToReachADeviceOverSSH(t *testing.T) {
 		"ssh-keygen",
 		"shellhub_request_ssh_key",
 		"ssh -p <ssh_port> -i <ssh_key_file> -o IdentitiesOnly=yes -o BatchMode=yes",
+		"shellhub_open_session",
 	} {
 		assert.Contains(t, env.Result.Instructions, want)
 	}

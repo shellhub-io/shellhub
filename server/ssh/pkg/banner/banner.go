@@ -17,6 +17,9 @@ const (
 	KindConnectionFailed
 	// KindAccessDenied is sent when access to the device is denied.
 	KindAccessDenied
+	// KindReauthRequired is sent when the allowing access policy asks for a fresher sign-in than
+	// the session's principal holds.
+	KindReauthRequired
 )
 
 //go:embed messages/invalid_ssh_id.txt
@@ -27,6 +30,9 @@ var rawConnectionFailed string
 
 //go:embed messages/access_denied.txt
 var rawAccessDenied string
+
+//go:embed messages/reauth_required.txt
+var rawReauthRequired string
 
 func render(s string) string {
 	s = strings.ReplaceAll(s, "\r\n", "\n")
@@ -44,6 +50,7 @@ var index = map[string]Kind{
 	normalize(rawInvalidSSHID):     KindInvalidSSHID,
 	normalize(rawConnectionFailed): KindConnectionFailed,
 	normalize(rawAccessDenied):     KindAccessDenied,
+	normalize(rawReauthRequired):   KindReauthRequired,
 }
 
 func raw(k Kind) string {
@@ -54,6 +61,8 @@ func raw(k Kind) string {
 		return rawConnectionFailed
 	case KindAccessDenied:
 		return rawAccessDenied
+	case KindReauthRequired:
+		return rawReauthRequired
 	default:
 		return ""
 	}
