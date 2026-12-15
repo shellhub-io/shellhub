@@ -17,11 +17,11 @@
     "@astrojs/sitemap": "^3.7.7",
     "@shellhub/agents": "*",
     "@shellhub/design-system": "*",
-    "astro": "^7.4.12",
+    "astro": "^7.4.14",
     "vanilla-cookieconsent": "3.3.1"
   },
   "devDependencies": {
-    "@iconify/json": "^2.2.557",
+    "@iconify/json": "^2.2.567",
     "@inlang/paraglide-js": "^3.5.1",
     "@svgr/core": "^8.1.0",
     "@svgr/plugin-jsx": "^8.1.0",
