@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -237,4 +238,67 @@ func TestManagerBindKeepsTheAgentAddressOnTheSession(t *testing.T) {
 
 	assert.Equal(t, conn.RemoteAddr(), session.RemoteAddr())
 	assert.Equal(t, conn.LocalAddr(), session.LocalAddr())
+}
+
+type stuckTunnel struct {
+	once     sync.Once
+	closing  chan struct{}
+	released chan struct{}
+}
+
+func newStuckTunnel(t *testing.T) *stuckTunnel {
+	t.Helper()
+
+	tunnel := &stuckTunnel{closing: make(chan struct{}), released: make(chan struct{})}
+	t.Cleanup(func() { close(tunnel.released) })
+
+	return tunnel
+}
+
+func (s *stuckTunnel) Close() error {
+	s.once.Do(func() { close(s.closing) })
+	<-s.released
+
+	return nil
+}
+
+func TestManagerBindClosesTheConnectionItDisplacedAfterOneThatDoesNotClose(t *testing.T) {
+	key := NewKey("tenant", "uid")
+
+	m := NewManager(clock.New())
+	m.Connections.Store(key, newStuckTunnel(t))
+
+	require.NoError(t, m.Bind("tenant", "uid", newAgentConn(t)))
+	assert.Equal(t, 1, m.Connections.Size(key), "a displaced connection stayed registered while it closed")
+
+	stored, ok := m.Connections.Load(key)
+	require.True(t, ok)
+	displaced, ok := stored.(*yamux.Session)
+	require.True(t, ok)
+
+	require.NoError(t, m.Bind("tenant", "uid", newAgentConn(t)))
+
+	assert.Eventually(t, displaced.IsClosed, time.Second, 10*time.Millisecond,
+		"a connection that does not close must not keep the next displaced one open")
+	assert.EqualValues(t, 2, m.Stats().Displaced, "a connection is displaced once")
+}
+
+func TestManagerCloseReachesATunnelBehindOneThatDoesNotClose(t *testing.T) {
+	key := NewKey("tenant", "uid")
+
+	first, second := newStuckTunnel(t), newStuckTunnel(t)
+
+	m := NewManager(clock.New())
+	m.Connections.Store(key, first)
+	m.Connections.Store(key, second)
+
+	go m.Close()
+
+	for _, tunnel := range []*stuckTunnel{first, second} {
+		select {
+		case <-tunnel.closing:
+		case <-time.After(time.Second):
+			t.Fatal("a tunnel was not closed while another was still closing")
+		}
+	}
 }

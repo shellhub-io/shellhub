@@ -33,10 +33,10 @@ var (
 // Collector publishes the state of a [Manager]'s connection store.
 //
 // The two gauges are equal in a healthy store. Every unit of difference is a
-// connection a reconnect displaced and whose teardown has not finished. That
-// backlog is deliberately not a third series: subtract the two in the query,
-// because a metric that is always the difference of two others is one more
-// thing to forget to update.
+// connection that a reconnect is taking out of the store at that very instant.
+// That difference is deliberately not a third series: subtract the two in the
+// query, because a metric that is always the difference of two others is one
+// more thing to forget to update.
 //
 // The gauges answer how big the store is right now; the counter answers how
 // often devices reconnect over a live one, which is the rate that stays
