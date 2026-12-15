@@ -25,6 +25,22 @@ get:
       in: query
     - $ref: ../components/parameters/query/pageQuery.yaml
     - $ref: ../components/parameters/query/perPageQuery.yaml
+    - name: sort_by
+      description: |
+        The property to sort by; any other value is rejected with 400. Omit it and the order is
+        unspecified.
+      schema:
+        type: string
+        enum:
+          - status
+          - role
+          - created_at
+          - updated_at
+          - expires_at
+        example: created_at
+      required: false
+      in: query
+    - $ref: ../components/parameters/query/orderByQuery.yaml
   responses:
     '200':
       description: Successfully retrieved namespace membership invitations list.

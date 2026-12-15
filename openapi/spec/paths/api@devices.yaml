@@ -53,9 +53,14 @@ get:
       required: false
       in: query
     - name: sort_by
-      description: Device's property to sort of
+      description: The property to sort by; any other value is rejected with 400.
       schema:
         type: string
+        enum:
+          - name
+          - status
+          - last_seen
+          - created_at
         example: name
         default: last_seen
       required: false
