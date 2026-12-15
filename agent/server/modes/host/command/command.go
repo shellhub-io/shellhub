@@ -9,3 +9,5 @@ const (
 	SFTPServerModeNative SFTPServerMode = "native"
 	SFTPServerModeDocker SFTPServerMode = "docker"
 )
+
+const keyringHelperArg = "__shellhub_session_keyring__"
