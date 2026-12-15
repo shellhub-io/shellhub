@@ -2,6 +2,7 @@ package pg
 
 import (
 	"context"
+	"strings"
 
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/uptrace/bun"
@@ -28,11 +29,11 @@ func keyConflicts[E any](ctx context.Context, db bun.IDB, sc scope.Scope, digest
 
 	switch {
 	case digest != "" && name != "":
-		query = query.Where("key_digest = ? OR name = ?", digest, name)
+		query = query.Where("key_digest = ? OR lower(name) = lower(?)", digest, name)
 	case digest != "":
 		query = query.Where("key_digest = ?", digest)
 	case name != "":
-		query = query.Where("name = ?", name)
+		query = query.Where("lower(name) = lower(?)", name)
 	}
 
 	rows := make([]keyConflictRow, 0)
@@ -46,7 +47,7 @@ func keyConflicts[E any](ctx context.Context, db bun.IDB, sc scope.Scope, digest
 			seen[digestField] = true
 		}
 
-		if name != "" && row.Name == name {
+		if name != "" && strings.EqualFold(row.Name, name) {
 			seen["name"] = true
 		}
 	}

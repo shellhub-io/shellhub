@@ -29,8 +29,9 @@ type APIKeyStore interface {
 	// It returns the resolved API key if found and an error, if any.
 	APIKeyResolve(ctx context.Context, sc scope.Scope, resolver APIKeyResolver, value string, opts ...QueryOption) (*models.APIKey, error)
 
-	// APIKeyConflicts reports whether the target contains conflicting attributes with the database. Pass zero values for
-	// attributes you do not wish to match on.  It returns an array of conflicting attribute fields and an error, if any.
+	// APIKeyConflicts reports whether the target contains conflicting attributes with the database. The name
+	// matches whatever its case; the key digest matches exactly. Pass zero values for attributes you do not wish
+	// to match on. It returns an array of conflicting attribute fields and an error, if any.
 	//
 	// API keys attributes can be duplicated in document level when the tenant id are different.
 	APIKeyConflicts(ctx context.Context, sc scope.Scope, target *models.APIKeyConflicts) (conflicts []string, has bool, err error)

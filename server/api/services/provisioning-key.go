@@ -167,18 +167,18 @@ func (s *service) decryptProvisioningKey(encoded string) (string, error) {
 // ProvisioningKeyService manages the keys an agent presents to enrol itself. Unlike an API key,
 // a provisioning key is also kept encrypted so an operator can read it back.
 type ProvisioningKeyService interface {
-	// CreateProvisioningKey creates a new provisioning key for the specified namespace. It generates a random key,
-	// stores its SHA256 hash plus an encrypted-at-rest copy, and returns the plaintext key once. The key
-	// holds the tags it names, creating any the namespace lacks, so a later rename carries over to it.
-	// Tags and key are written in one transaction, so a failed request creates no tag. It returns
-	// [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when no namespace carries the tenant,
-	// [ErrNamespaceLegacy] in a legacy namespace, [ErrProvisioningKeyInvalidField] for an unknown mode
-	// or one its webhook or identity settings do not satisfy and [ErrProvisioningKeyDuplicated] when
-	// the name is taken, also by a parallel request between the conflict check and the insert. Any
-	// other failure returns the underlying error unchanged: the store's when the namespace cannot be
-	// read, the conflict check fails, a tag can be neither resolved nor created, or the insert or the
-	// read back fails, a ctx cancelled or past its deadline included, and the encryption's when the
-	// key cannot be encrypted.
+	// CreateProvisioningKey creates a new provisioning key for the specified namespace. It generates a
+	// random key, stores its SHA256 hash plus an encrypted-at-rest copy, and returns the plaintext key
+	// once. The key holds the tags it names, creating any the namespace lacks, so a later rename carries
+	// over to it. Tags and key are written in one transaction, so a failed request creates no tag. It
+	// returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when no namespace carries the
+	// tenant, [ErrNamespaceLegacy] in a legacy namespace, [ErrProvisioningKeyInvalidField] for an unknown
+	// mode or one its webhook or identity settings do not satisfy and [ErrProvisioningKeyDuplicated] when
+	// the name is taken in any case, also by a parallel request, in the same case, between the conflict
+	// check and the insert. Any other failure returns the underlying error unchanged: the store's when the
+	// namespace cannot be read, the conflict check fails, a tag can be neither resolved nor created, or
+	// the insert or the read back fails, a ctx cancelled or past its deadline included, and the
+	// encryption's when the key cannot be encrypted.
 	CreateProvisioningKey(ctx context.Context, req *requests.CreateProvisioningKey) (res *responses.CreateProvisioningKey, err error)
 
 	// RevealProvisioningKey returns the plaintext of a provisioning key, decrypted from its at-rest ciphertext. It
@@ -209,8 +209,9 @@ type ProvisioningKeyService interface {
 	// namespace, and then the store's error for a tag that can be neither resolved nor created, ahead
 	// of any error about the key. It returns [ErrProvisioningKeyNotFound] when no key has the current
 	// name and [ErrProvisioningKeyForbidden] for any field on a system key or a revoked key. It returns
-	// [ErrProvisioningKeyDuplicated] for a new name already taken, also by a parallel request between
-	// the conflict check and the update, [ErrProvisioningKeyInvalidField] for an unknown mode or one
+	// [ErrProvisioningKeyDuplicated] for a new name another key already holds in any case, also by a
+	// parallel request, in the same case, between the conflict check and the update,
+	// [ErrProvisioningKeyInvalidField] for an unknown mode or one
 	// its settings do not satisfy, a usage limit below the times the key was used or an expiry outside
 	// 1 to 36500 days. Any other failure returns the store's error, a ctx cancelled or past its
 	// deadline included.
@@ -433,13 +434,15 @@ func (s *service) updateProvisioningKey(ctx context.Context, sc scope.Scope, req
 	}
 
 	if req.Name != "" && req.Name != provisioningKey.Name {
-		conflicts, has, err := s.store.ProvisioningKeyConflicts(ctx, sc, &models.ProvisioningKeyConflicts{Name: req.Name})
-		if err != nil {
-			return err
-		}
+		if !strings.EqualFold(req.Name, provisioningKey.Name) {
+			conflicts, has, err := s.store.ProvisioningKeyConflicts(ctx, sc, &models.ProvisioningKeyConflicts{Name: req.Name})
+			if err != nil {
+				return err
+			}
 
-		if has {
-			return NewErrProvisioningKeyDuplicated(conflicts)
+			if has {
+				return NewErrProvisioningKeyDuplicated(conflicts)
+			}
 		}
 
 		provisioningKey.Name = req.Name

@@ -49,6 +49,7 @@ func (s *Suite) TestProvisioningKeyConflicts(t *testing.T) {
 		{description: "free id and name", target: models.ProvisioningKeyConflicts{ID: "free", Name: "free"}, expected: []string{}},
 		{description: "taken id", target: models.ProvisioningKeyConflicts{ID: digest}, expected: []string{"id"}},
 		{description: "taken name", target: models.ProvisioningKeyConflicts{Name: "taken"}, expected: []string{"name"}},
+		{description: "taken name in another case", target: models.ProvisioningKeyConflicts{Name: "Taken"}, expected: []string{"name"}},
 		{description: "id and name taken by the same key", target: models.ProvisioningKeyConflicts{ID: digest, Name: "taken"}, expected: []string{"id", "name"}},
 		{description: "id and name taken by different keys", target: models.ProvisioningKeyConflicts{ID: digest, Name: "other"}, expected: []string{"id", "name"}},
 	}

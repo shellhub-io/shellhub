@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"strings"
 
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/query"
@@ -37,10 +38,10 @@ type APIKeyService interface {
 	// plaintext's SHA256 digest is stored, and the response is the only time the plaintext is
 	// readable. It returns ErrForbidden for an empty tenant; ErrNamespaceNotFound when the namespace
 	// cannot be resolved, whatever the store's error; ErrBadRequest for an expiry other than 30, 60,
-	// 90 or 365 days or -1; ErrAPIKeyDuplicated when the conflict check finds the name or digest
-	// taken, and naming the name when a parallel request takes it before the insert; and the store's
-	// error when the conflict check, the insert or the read back fails. A ctx cancelled or past its
-	// deadline fails the step it reaches with that step's error.
+	// 90 or 365 days or -1; ErrAPIKeyDuplicated when the conflict check finds the digest taken or the
+	// name taken in any case, and naming the name when a parallel request takes it, in the same case,
+	// before the insert; and the store's error when the conflict check, the insert or the read back
+	// fails. A ctx cancelled or past its deadline fails the step it reaches with that step's error.
 	CreateAPIKey(ctx context.Context, req *requests.CreateAPIKey) (res *responses.CreateAPIKey, err error)
 
 	// ListAPIKeys retrieves a page of the API keys within the specified tenant ID, each with the role it
@@ -55,11 +56,12 @@ type APIKeyService interface {
 	// carrying req.TenantID cannot be resolved, whatever the store's error; ErrNamespaceMemberNotFound
 	// when req.UserID is not a member; ErrRoleForbidden when that member lacks APIKeyUpdate or holds
 	// no authority over req.Role; ErrAPIKeyNotFound when no key carries req.CurrentName, also when a
-	// parallel request deletes it before the update; ErrAPIKeyDuplicated when req.Name is taken, also
-	// when a parallel request takes it between the conflict check and the update; and the store's or
-	// the cache's error otherwise. A ctx cancelled or past its deadline fails the step it reaches with
-	// that step's error. An error from the invalidation means the key may still authenticate with its
-	// previous role until apiKeyCacheTTL lapses, so the caller must not report the update as applied.
+	// parallel request deletes it before the update; ErrAPIKeyDuplicated when req.Name is taken in any
+	// case by another key, also when a parallel request takes it, in the same case, between the
+	// conflict check and the update; and the store's or the cache's error otherwise. A ctx cancelled
+	// or past its deadline fails the step it reaches with that step's error. An error from the
+	// invalidation means the key may still authenticate with its previous role until apiKeyCacheTTL
+	// lapses, so the caller must not report the update as applied.
 	UpdateAPIKey(ctx context.Context, sc scope.Scope, req *requests.UpdateAPIKey) (err error)
 
 	// DeleteAPIKey deletes an API key with the provided tenant ID and name, dropping the key's cached
@@ -194,7 +196,7 @@ func (s *service) UpdateAPIKey(ctx context.Context, sc scope.Scope, req *request
 		}
 	}
 
-	if apiKey.Name != req.Name {
+	if !strings.EqualFold(apiKey.Name, req.Name) {
 		conflicts, has, err := s.store.APIKeyConflicts(ctx, bounded, &models.APIKeyConflicts{Name: req.Name})
 		if err != nil {
 			return err
