@@ -50,12 +50,11 @@ export default function MfaResetCodesForm({
       <AuthActions
         primary={
           <Button
-            variant="primary"
             size="lg"
             fullWidth
             type="submit"
             loading={loading}
-            disabled={!otpMain.isComplete || !otpRecovery.isComplete || loading}
+            disabled={!otpMain.isComplete || !otpRecovery.isComplete}
           >
             {loading ? "Verifying..." : submitLabel}
           </Button>

@@ -79,12 +79,11 @@ export default function ForgotPassword() {
           <AuthActions
             primary={
               <Button
-                variant="primary"
                 size="lg"
                 fullWidth
                 type="submit"
                 loading={loading}
-                disabled={loading || !formState.isValid}
+                disabled={!formState.isValid}
                 icon={<EnvelopeIcon className="w-4 h-4" strokeWidth={2} />}
               >
                 {loading ? "Sending..." : "Reset Password"}

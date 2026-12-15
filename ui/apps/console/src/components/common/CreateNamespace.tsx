@@ -28,9 +28,7 @@ export function NamespaceCreateForm() {
         <Button
           type="submit"
           loading={form.isPending}
-          disabled={
-            form.isPending || form.name.length < NAMESPACE_NAME_MIN_LENGTH
-          }
+          disabled={form.name.length < NAMESPACE_NAME_MIN_LENGTH}
           className="shrink-0"
         >
           {form.isPending ? "Creating..." : "Create"}

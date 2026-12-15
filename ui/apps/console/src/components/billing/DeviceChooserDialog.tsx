@@ -136,7 +136,6 @@ export default function DeviceChooserDialog({
   };
 
   const acceptDisabled =
-    choice.isPending ||
     (tab === "suggested" && suggested.length === 0) ||
     (tab === "all" && selected.length === 0);
 

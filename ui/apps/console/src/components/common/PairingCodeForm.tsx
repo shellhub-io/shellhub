@@ -82,11 +82,10 @@ export default function PairingCodeForm({
 
       <Button
         type="submit"
-        variant="primary"
         size="lg"
         fullWidth
         loading={pending}
-        disabled={!otp.isComplete || pending}
+        disabled={!otp.isComplete}
       >
         {submitLabel}
       </Button>

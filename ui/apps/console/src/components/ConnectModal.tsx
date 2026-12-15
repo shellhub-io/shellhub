@@ -575,7 +575,6 @@ export default function ConnectModal({
               Cancel
             </Button>
             <Button
-              variant="primary"
               type="submit"
               form={`connect-form-${deviceUid}`}
               disabled={!canConnect}

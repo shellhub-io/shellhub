@@ -188,12 +188,11 @@ export default function ConfirmAccount() {
         <AuthActions
           primary={
             <Button
-              variant="primary"
               size="lg"
               fullWidth
               type="submit"
               loading={confirming}
-              disabled={confirming || lockedOut || !otp.isComplete}
+              disabled={lockedOut || !otp.isComplete}
             >
               {confirming ? "Confirming..." : "Confirm"}
             </Button>

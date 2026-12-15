@@ -161,10 +161,8 @@ function EditProvisioningKeyModal({
             Cancel
           </Button>
           <Button
-            variant="primary"
             onClick={() => void handleSubmit()}
             disabled={
-              submitting ||
               identitiesMissing ||
               !!modeError ||
               !!nameError ||

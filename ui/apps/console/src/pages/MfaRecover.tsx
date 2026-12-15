@@ -124,7 +124,7 @@ export default function MfaRecover() {
               fullWidth
               type="submit"
               loading={loading}
-              disabled={loading || !formState.isValid}
+              disabled={!formState.isValid}
             >
               {loading ? "Recovering..." : "Recover Account"}
             </Button>

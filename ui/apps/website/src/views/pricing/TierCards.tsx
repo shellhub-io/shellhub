@@ -54,7 +54,6 @@ export function TierCards() {
             <Button
               as="a"
               href={signupUrl}
-              variant="primary"
               size="lg"
               glow
               fullWidth

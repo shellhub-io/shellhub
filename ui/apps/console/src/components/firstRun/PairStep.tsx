@@ -42,7 +42,7 @@ export default function PairStep({
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2.5">
-        <Button onClick={onPair} loading={isPending} disabled={isPending}>
+        <Button onClick={onPair} loading={isPending}>
           Pair into {namespace}
         </Button>
         <Button variant="secondary" onClick={onBack} disabled={isPending}>

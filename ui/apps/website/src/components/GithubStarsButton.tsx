@@ -31,7 +31,7 @@ export function GithubStarsButton() {
   }, []);
 
   return (
-    <Button as="a" href={githubUrl} variant="surface" size="md">
+    <Button as="a" href={githubUrl} variant="surface">
       <GithubIcon className="mr-2 h-4 w-4" />
       {stars === null
         ? "GitHub"

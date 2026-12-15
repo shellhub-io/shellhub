@@ -130,7 +130,7 @@ function KeySshAccessModal({
           </>
         }
         footer={
-          <Button variant="primary" onClick={onClose}>
+          <Button onClick={onClose}>
             Done
           </Button>
         }
@@ -167,7 +167,6 @@ function KeySshAccessModal({
                 title="Nothing to connect with"
                 action={
                   <Button
-                    variant="primary"
                     onClick={() => setAddOpen(true)}
                     icon={<PlusIcon className="w-4 h-4" strokeWidth={2} />}
                   >

@@ -92,9 +92,7 @@ export default function ResetPasswordDialog({
               Cancel
             </Button>
             <Button
-              variant="primary"
               onClick={() => void handleEnable()}
-              disabled={resetPassword.isPending}
               loading={resetPassword.isPending}
             >
               Enable
@@ -129,7 +127,7 @@ export default function ResetPasswordDialog({
           </div>
 
           <div className="flex justify-end px-6 py-4 border-t border-border">
-            <Button variant="primary" onClick={onClose}>
+            <Button onClick={onClose}>
               Close
             </Button>
           </div>

@@ -119,7 +119,6 @@ export default function UserDetails() {
             variant={loginAsErrorId === id ? "destructive" : "primary"}
             icon={<ArrowRightStartOnRectangleIcon className="w-4 h-4" />}
             loading={loginAsId === id}
-            disabled={loginAsId === id}
             onClick={() => id && void loginAs(id)}
           >
             {loginAsErrorId === id ? "Retry Login" : "Login as User"}

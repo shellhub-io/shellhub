@@ -255,16 +255,11 @@ export default function SignUp() {
           <AuthActions
             primary={
               <Button
-                variant="primary"
                 size="lg"
                 fullWidth
                 type="submit"
                 loading={register.isPending}
-                disabled={
-                  register.isPending ||
-                  !formState.isValid ||
-                  hasServerFieldErrors
-                }
+                disabled={!formState.isValid || hasServerFieldErrors}
               >
                 {register.isPending ? "Creating account..." : "Create Account"}
               </Button>

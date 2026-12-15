@@ -97,11 +97,9 @@ export default function ConfirmEmail() {
         <AuthActions
           primary={
             <Button
-              variant="primary"
               size="lg"
               fullWidth
               loading={confirm.isPending}
-              disabled={confirm.isPending}
               onClick={() => confirm.mutate({ path: { uid }, body: { token } })}
             >
               {confirm.isPending ? "Confirming..." : text.button}

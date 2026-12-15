@@ -126,7 +126,7 @@ function AddMemberModal({ open, onClose, tenantId }: AddMemberModalProps) {
         }
         footer={
           done ? (
-            <Button variant="primary" onClick={onClose}>
+            <Button onClick={onClose}>
               Done
             </Button>
           ) : (
@@ -135,9 +135,8 @@ function AddMemberModal({ open, onClose, tenantId }: AddMemberModalProps) {
                 Cancel
               </Button>
               <Button
-                variant="primary"
                 onClick={() => void handleSubmit(onValid)()}
-                disabled={!isValid || isSubmitting}
+                disabled={!isValid}
                 loading={isSubmitting}
               >
                 Add Member

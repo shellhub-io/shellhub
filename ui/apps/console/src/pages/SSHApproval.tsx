@@ -243,7 +243,7 @@ function resultCopy(details: ApprovalDetails | null): ResultCopy {
 
 function DoneButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button variant="secondary" size="md" onClick={onClick}>
+    <Button variant="secondary" onClick={onClick}>
       Close
     </Button>
   );
@@ -389,7 +389,6 @@ function PendingRequest({
       <div className="flex justify-end gap-2">
         <Button
           variant="ghost"
-          size="md"
           disabled={deciding}
           icon={<NoSymbolIcon className="w-4 h-4" strokeWidth={2} />}
           onClick={onReject}
@@ -398,8 +397,6 @@ function PendingRequest({
         </Button>
         {elsewhere ? (
           <Button
-            variant="primary"
-            size="md"
             loading={switching}
             icon={<ArrowsRightLeftIcon className="w-4 h-4" strokeWidth={2} />}
             onClick={switchToTarget}
@@ -408,8 +405,6 @@ function PendingRequest({
           </Button>
         ) : reauth ? (
           <Button
-            variant="primary"
-            size="md"
             icon={<ArrowRightIcon className="w-4 h-4" strokeWidth={2} />}
             onClick={() => setStep("verify")}
           >
@@ -417,8 +412,6 @@ function PendingRequest({
           </Button>
         ) : (
           <Button
-            variant="primary"
-            size="md"
             loading={deciding}
             icon={<CheckCircleIcon className="w-4 h-4" strokeWidth={2} />}
             onClick={onConfirm}
@@ -481,7 +474,6 @@ function ConnectionKeyRequest({
       <div className="flex justify-end gap-2">
         <Button
           variant="ghost"
-          size="md"
           disabled={deciding}
           icon={<NoSymbolIcon className="w-4 h-4" strokeWidth={2} />}
           onClick={onReject}
@@ -489,8 +481,6 @@ function ConnectionKeyRequest({
           Reject
         </Button>
         <Button
-          variant="primary"
-          size="md"
           loading={deciding}
           icon={<CheckCircleIcon className="w-4 h-4" strokeWidth={2} />}
           onClick={onConfirm}
@@ -684,7 +674,6 @@ function ReauthFactor({
         <Button
           type="button"
           variant="ghost"
-          size="md"
           disabled={submitting}
           icon={<ArrowLeftIcon className="w-4 h-4" strokeWidth={2} />}
           onClick={onBack}
@@ -693,8 +682,6 @@ function ReauthFactor({
         </Button>
         <Button
           type="submit"
-          variant="primary"
-          size="md"
           loading={submitting}
           disabled={!canSubmit}
           icon={<CheckCircleIcon className="w-4 h-4" strokeWidth={2} />}

@@ -164,10 +164,9 @@ function IdentityModal({
             Cancel
           </Button>
           <Button
-            variant="primary"
             type="submit"
             onClick={() => void handleSubmit()}
-            disabled={submitting || confirmDisabled}
+            disabled={confirmDisabled}
             loading={submitting}
           >
             {submitLabel}
