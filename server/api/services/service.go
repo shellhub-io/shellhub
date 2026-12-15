@@ -224,7 +224,8 @@ func WithOpenSignup() Option {
 }
 
 // WithDirectMembership lets a namespace administrator add an existing user as a member without an
-// invitation the user accepts.
+// invitation the user accepts. The exception is an account whose email is self-assigned
+// ([models.User.EmailSelfAssigned]), which still gets an invitation.
 func WithDirectMembership() Option {
 	return func(service *APIService) {
 		service.directMembership = true

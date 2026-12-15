@@ -44,6 +44,8 @@ type UserService interface {
 	// the save after the code is spent. With an [Hooks.EmailChangeRequested] hook registered, a new
 	// email or recovery email is not written: the rest of the change is saved and the hook is
 	// handed each new address, which takes effect when [UserService.ConfirmEmailChange] applies it.
+	// With no such hook a new email is saved right away and marked [models.User.EmailSelfAssigned],
+	// because the user's own word is all that stands behind it.
 	// Every saved request that changes an address, a held one included, fires the
 	// [Hooks.UserEmailsChanged] hooks.
 	//
@@ -70,7 +72,8 @@ type UserService interface {
 
 	// ConfirmEmailChange sets the user's address field names to email, an address its owner proved
 	// to control through an [Hooks.EmailChangeRequested] hook, writing that address alone so a change
-	// saved since the request, a new password included, is kept. The [Hooks.UserEmailsChanged] hooks
+	// saved since the request, a new password included, is kept. An email written here stops being
+	// [models.User.EmailSelfAssigned]. The [Hooks.UserEmailsChanged] hooks
 	// already fired when the change was requested and do not fire again. It checks nothing about
 	// who calls it: the caller is the hook's confirmation, never a request the user sends directly. It returns [ErrUserNotFound] when the user does not exist,
 	// the store's error unchanged when resolving the user fails any other way,
@@ -267,7 +270,12 @@ func (s *service) UpdateUser(ctx context.Context, req *requests.UpdateUser) erro
 		save = s.store.UserUpdateRevokingTokens
 	}
 
-	if err := save(ctx, user.ID, profileChanges(user, updatedUser)); err != nil {
+	changes := profileChanges(user, updatedUser)
+	if changes.Email != nil {
+		changes.EmailSelfAssigned = new(true)
+	}
+
+	if err := save(ctx, user.ID, changes); err != nil {
 		return userSaveError(user, err)
 	}
 
@@ -325,6 +333,7 @@ func (s *service) ConfirmEmailChange(ctx context.Context, userID string, field E
 		}
 
 		changes.Email = &email
+		changes.EmailSelfAssigned = new(false)
 	case EmailFieldRecoveryEmail:
 		if strings.EqualFold(email, user.Email) {
 			return NewErrInvalidFields(ErrBadRequest, map[string]string{"recovery_email": "must be different from the email"})

@@ -204,10 +204,11 @@ func TestUpdateUser(t *testing.T) {
 					Once()
 				storeMock.
 					On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{
-						Name:          new("John Doe"),
-						Username:      new("john_doe"),
-						Email:         new("john.doe@test.com"),
-						RecoveryEmail: new("recovery@test.com"),
+						Name:              new("John Doe"),
+						Username:          new("john_doe"),
+						Email:             new("john.doe@test.com"),
+						EmailSelfAssigned: new(true),
+						RecoveryEmail:     new("recovery@test.com"),
 					}).
 					Return(errors.New("error", "", 0)).
 					Once()
@@ -255,10 +256,11 @@ func TestUpdateUser(t *testing.T) {
 					Once()
 				storeMock.
 					On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{
-						Name:          new("John Doe"),
-						Username:      new("john_doe"),
-						Email:         new("john.doe@test.com"),
-						RecoveryEmail: new("recovery@test.com"),
+						Name:              new("John Doe"),
+						Username:          new("john_doe"),
+						Email:             new("john.doe@test.com"),
+						EmailSelfAssigned: new(true),
+						RecoveryEmail:     new("recovery@test.com"),
 					}).
 					Return(stderrors.Join(store.ErrDuplicate, store.DuplicateFieldError{Field: "email"})).
 					Once()
@@ -296,10 +298,11 @@ func TestUpdateUser(t *testing.T) {
 					Once()
 				storeMock.
 					On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{
-						Name:          new("John Doe"),
-						Username:      new("john_doe"),
-						Email:         new("john.doe@test.com"),
-						RecoveryEmail: new("recovery@test.com"),
+						Name:              new("John Doe"),
+						Username:          new("john_doe"),
+						Email:             new("john.doe@test.com"),
+						EmailSelfAssigned: new(true),
+						RecoveryEmail:     new("recovery@test.com"),
 					}).
 					Return(stderrors.Join(store.ErrDuplicate, store.DuplicateFieldError{Field: "username"})).
 					Once()
@@ -337,10 +340,11 @@ func TestUpdateUser(t *testing.T) {
 					Once()
 				storeMock.
 					On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{
-						Name:          new("John Doe"),
-						Username:      new("john_doe"),
-						Email:         new("john.doe@test.com"),
-						RecoveryEmail: new("recovery@test.com"),
+						Name:              new("John Doe"),
+						Username:          new("john_doe"),
+						Email:             new("john.doe@test.com"),
+						EmailSelfAssigned: new(true),
+						RecoveryEmail:     new("recovery@test.com"),
 					}).
 					Return(store.ErrDuplicate).
 					Once()
@@ -586,10 +590,11 @@ func TestUpdateUser(t *testing.T) {
 					Once()
 				storeMock.
 					On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{
-						Name:          new("John Doe"),
-						Username:      new("john_doe"),
-						Email:         new("john.doe@test.com"),
-						RecoveryEmail: new("recovery@test.com"),
+						Name:              new("John Doe"),
+						Username:          new("john_doe"),
+						Email:             new("john.doe@test.com"),
+						EmailSelfAssigned: new(true),
+						RecoveryEmail:     new("recovery@test.com"),
 					}).
 					Return(nil).
 					Once()

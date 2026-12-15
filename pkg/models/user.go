@@ -151,6 +151,11 @@ type User struct {
 	// activation link. It is set false when an admin creates the account directly or approves it.
 	AwaitingApproval bool `json:"awaiting_approval"`
 	TokenVersion     int  `json:"-"`
+	// EmailSelfAssigned is true when the user put Email on the account themselves and nothing
+	// confirmed it. Holding such an account does not show its holder is the person the address
+	// belongs to. It stays false for the address the account was created with and for an address
+	// whose owner confirmed it.
+	EmailSelfAssigned bool `json:"-"`
 }
 
 // UserChanges is a partial update to a user: a nil field is left alone, which is why every field
@@ -168,6 +173,10 @@ type UserChanges struct {
 	AuthMethods      *[]UserAuthMethod
 	ExternalID       *string
 	LastLogin        *time.Time
+	// EmailSelfAssigned travels with Email and says who answers for the new address: true when the
+	// user alone does, false when the address's owner confirmed it (see [User.EmailSelfAssigned]).
+	// An Email written without it counts as self-assigned.
+	EmailSelfAssigned *bool
 }
 
 // UserData is the identifying half of a user, split out because these are the fields the API lets

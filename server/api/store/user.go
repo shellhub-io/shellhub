@@ -36,7 +36,8 @@ type UserStore interface {
 	UserResolve(ctx context.Context, resolver UserResolver, value string, opts ...QueryOption) (*models.User, error)
 
 	// UserUpdate writes the fields changes sets to the user userID names, and its update time,
-	// leaving every other column as it is, so a change another writer commits meanwhile is kept. It
+	// leaving every other column as it is, so a change another writer commits meanwhile is kept. An
+	// email written without [models.UserChanges.EmailSelfAssigned] is marked self-assigned. It
 	// joins the transaction ctx carries, if any. Returns [ErrNoDocuments] if no user is found,
 	// [ErrDuplicate] joined with a [DuplicateFieldError] naming the field when another user holds
 	// the username or email, and the database error otherwise.

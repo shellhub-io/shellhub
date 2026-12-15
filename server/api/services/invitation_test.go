@@ -475,6 +475,23 @@ func TestService_GenerateInvitationLink(t *testing.T) {
 			},
 			expected: Expected{false, nil},
 		},
+		{
+			description:      "returns a link and adds nobody for an account with a self-assigned email when direct membership is on",
+			directMembership: true,
+			requiredMocks: func() {
+				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant").
+					Return(namespace, nil).Once()
+				storeMock.On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+					Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+				storeMock.On("UserResolve", ctx, store.UserEmailResolver, "invitee@test.com").
+					Return(&models.User{ID: "invitee", EmailSelfAssigned: true}, nil).Once()
+				storeMock.On("MembershipInvitationResolve", ctx, scope.MustBounded("tenant"), "invitee").
+					Return(nil, store.ErrNoDocuments).Once()
+				storeMock.On("MembershipInvitationCreate", ctx, mock.AnythingOfType("*models.MembershipInvitation")).
+					Return(nil).Once()
+			},
+			expected: Expected{true, nil},
+		},
 	}
 
 	for _, tc := range cases {

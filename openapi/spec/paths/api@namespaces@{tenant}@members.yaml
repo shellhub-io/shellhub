@@ -82,7 +82,9 @@ post:
     Adds a member to a namespace.
 
     In enterprise and community instances, if the email already has an
-    account the member is added directly. If the email has no account yet,
+    account the member is added directly, except when its user changed the
+    email on their own with no confirmation: such an account is invited and
+    needs the invitation's code to join. If the email has no account yet,
     a profile-less pending account is provisioned and a one-time activation
     link is generated; the invitee completes their own profile (name,
     username, password) through that link (see `/api/users/{id}/activate`).
