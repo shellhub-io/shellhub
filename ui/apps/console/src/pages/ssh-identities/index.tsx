@@ -8,6 +8,7 @@ import {
   WindowIcon,
   ArrowUpTrayIcon,
   CommandLineIcon,
+  ComputerDesktopIcon,
   ShieldCheckIcon,
   BoltIcon,
   PencilSquareIcon,
@@ -56,6 +57,7 @@ const SOURCE_ICON = {
   manual: ArrowUpTrayIcon,
   approval: CommandLineIcon,
   browser: WindowIcon,
+  cli: ComputerDesktopIcon,
 };
 
 // Fixed tracks, not flex: the sub-labels have to land on the same x in every

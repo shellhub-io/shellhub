@@ -73,6 +73,14 @@ const SOURCE_COPY: Record<string, IdentitySourceCopy> = {
       "At login. A member approved this key when an SSH client offered one this namespace had not seen.",
     revokeConsequence: "The next login with it needs approval again.",
   },
+  cli: {
+    label: "Command line",
+    notable: false,
+    description:
+      "Command line. The shellhub client generated this key for one machine and registered it when someone logged in there.",
+    revokeConsequence:
+      "That machine registers its key again at the next shellhub login.",
+  },
   manual: {
     label: "Manual",
     notable: false,
