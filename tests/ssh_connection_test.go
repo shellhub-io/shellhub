@@ -64,11 +64,21 @@ func TestSSHConnectionBehaviour(t *testing.T) {
 		require.ErrorContains(t, err, "ssh: no common algorithm for client to server cipher")
 	})
 
-	t.Run("a banner tells the client its SSHID is malformed", func(t *testing.T) {
-		banner := dialForBanner(t, compose, "root-without-a-namespace", signer)
+	t.Run("a client that names no device is told the SSHID form and the jump", func(t *testing.T) {
+		client, err := ssh.Dial("tcp", compose.SSHAddress(), &ssh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+			User:            "root-without-a-namespace",
+			Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the refusal, not the host
+		})
+		require.NoError(t, err, "a username without an @ is a jump, which any proven key opens")
+		t.Cleanup(func() { _ = client.Close() })
 
-		assert.Contains(t, banner, "SSHID Format Error")
-		assert.Contains(t, banner, "Correct format: username@namespace.device@host")
+		_, err = client.NewSession()
+
+		var open *ssh.OpenChannelError
+		require.ErrorAs(t, err, &open)
+		assert.Contains(t, open.Message, "username@namespace.device@host")
+		assert.Contains(t, open.Message, "ssh -J")
 	})
 
 	t.Run("a banner tells the client the device is offline", func(t *testing.T) {

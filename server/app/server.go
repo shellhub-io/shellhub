@@ -16,6 +16,7 @@ import (
 	"github.com/labstack/echo-contrib/v5/pprof"
 	"github.com/labstack/echo/v5"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/cache"
 	"github.com/shellhub-io/shellhub/pkg/clock"
@@ -46,6 +47,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/ssh/session"
 	"github.com/shellhub-io/shellhub/server/ssh/web"
 	log "github.com/sirupsen/logrus"
+	gossh "golang.org/x/crypto/ssh"
 )
 
 // Env is the server's configuration, read from the environment at startup. Every field
@@ -256,6 +258,7 @@ func (i *tunnelPingInterval) UnmarshalText(text []byte) error {
 type Server struct {
 	env           *Env
 	sshEnv        *sshEnv
+	sshHostKeys   []string
 	router        *echo.Echo // TODO: evaluate if we can create a custom struct in router (e.g. router.Router)
 	http          *http.Server
 	operator      *http.Server
@@ -401,6 +404,7 @@ func (s *Server) Setup(ctx context.Context) error {
 		services.WithIssuer(s.publicURL),
 		services.WithEdition(s.env.Edition),
 		services.WithSystemInfo(s.env.Version, s.env.SSHPort),
+		services.WithSSHHostKeys(func() []string { return s.sshHostKeys }),
 		services.WithDevelopmentMode(s.env.Development()),
 		services.WithEnrollmentWebhookCIDRs(services.ParseEnrollmentWebhookCIDRs(s.env.EnrollmentWebhookAllowedCIDRs)),
 		services.WithNamespaceRequireVerifiedDeviceKey(s.env.NamespaceRequireVerifiedDeviceKey),
@@ -501,6 +505,10 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 		return err
 	}
 
+	for _, key := range hostKeys {
+		s.sshHostKeys = append(s.sshHostKeys, strings.TrimSpace(string(gossh.MarshalAuthorizedKey(key.PublicKey()))))
+	}
+
 	if !hostkeys.HasEd25519(hostKeys) {
 		log.Warn("the SSH server serves no Ed25519 host key; list one in SSH_HOST_KEY_FILE after a colon, or on Docker Compose run './bin/docker-compose up -d' with openssl installed, which creates it")
 	}
@@ -540,15 +548,6 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 		return fmt.Errorf("failed to mount an extension's routes: %w", err)
 	}
 
-	if err := requireDeclaredRoutes(s.router); err != nil {
-		return err
-	}
-
-	if s.env.Development() {
-		runtime.SetBlockProfileRate(1)
-		pprof.Register(s.router)
-	}
-
 	s.ssh, err = sshserver.NewServer(d, service, handoff, sessions, &sshserver.Options{
 		ConnectTimeout:               env.ConnectTimeout,
 		AllowPublickeyAccessBelow060: env.AllowPublickeyAccessBelow060,
@@ -561,6 +560,17 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 	})
 	if err != nil {
 		return err
+	}
+
+	s.router.GET(sshserver.JumpWebsocketPath, s.ssh.JumpWebsocket(), middleware.RequiresAnyPermission(authorizer.DeviceConnect))
+
+	if err := requireDeclaredRoutes(s.router); err != nil {
+		return err
+	}
+
+	if s.env.Development() {
+		runtime.SetBlockProfileRate(1)
+		pprof.Register(s.router)
 	}
 
 	if err := prometheus.Register(s.ssh.Collector()); err != nil {

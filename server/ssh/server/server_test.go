@@ -83,12 +83,18 @@ func bannerKind(message string) banner.Kind {
 	return kind
 }
 
-func TestBannerHandlerInvalidSSHID(t *testing.T) {
-	h := newBannerHandler(nil, nil, nil, session.NewRegistry(), envs.Community, clock.New(), nil)
-	result := h(newStubCtx("not-a-valid-sshid"))
+func TestBannerHandlerLeavesAJumpWithoutASession(t *testing.T) {
+	deps := stubDeps()
+	deps.newSession = func(_ gliderssh.Context, _ dialer.TunnelDialer, _ services.Service, _ *webhandoff.Store, _ *session.Registry, _ envs.Edition) (*session.Session, error) {
+		t.Fatal("a username without an @ is a jump, which names its device later, in a direct-tcpip channel")
 
-	assert.Equal(t, banner.KindInvalidSSHID, bannerKind(result),
-		"BannerHandler must return the KindInvalidSSHID banner for a malformed SSHID")
+		return nil, nil
+	}
+
+	h := newBannerHandlerWithDeps(nil, nil, nil, session.NewRegistry(), envs.Community, deps)
+
+	assert.Empty(t, h(newStubCtx("anyone-local")),
+		"a jump gets no banner, since there is no device to report on yet")
 }
 
 func TestBannerHandlerNewSessionFailure(t *testing.T) {
