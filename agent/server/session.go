@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/user"
 	"path"
@@ -88,14 +89,8 @@ func (s *Server) sessionHandler(session gliderssh.Session) {
 
 		authSock := l.Addr().String()
 
-		if err := os.Chown(path.Dir(authSock), id, gid); err != nil {
-			log.WithError(err).Error("failed to change the permission of directory where unix socket was created")
-
-			return
-		}
-
-		if err := os.Chown(authSock, id, gid); err != nil {
-			log.WithError(err).Error("failed to change the permission of unix socket")
+		if err := handOverAgentSocket(os.Lchown, authSock, id, gid); err != nil {
+			log.WithError(err).Error("failed to hand the agent forwarding socket over to the user")
 
 			return
 		}
@@ -124,4 +119,16 @@ func (s *Server) sessionHandler(session gliderssh.Session) {
 	}
 
 	log.Info("Session ended")
+}
+
+func handOverAgentSocket(lchown func(name string, uid, gid int) error, authSock string, uid, gid int) error {
+	if err := lchown(authSock, uid, gid); err != nil {
+		return fmt.Errorf("failed to change the owner of unix socket: %w", err)
+	}
+
+	if err := lchown(path.Dir(authSock), uid, gid); err != nil {
+		return fmt.Errorf("failed to change the owner of directory where unix socket was created: %w", err)
+	}
+
+	return nil
 }
