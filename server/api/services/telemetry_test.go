@@ -115,7 +115,7 @@ func expectedInstanceHeartbeat() telemetry.Event {
 			"devices_custom_fields": int64(34),
 			"devices_tagged":        int64(35),
 			"devices_key_verified":  int64(36),
-			"devices_platforms":     map[string]int64{"docker": 7, "connector": 2, "other": 1},
+			"devices_platforms":     map[string]int64{"docker": 7, "snap": 3, "connector": 2, "other": 1},
 			"devices_versions":      map[string]int64{"v0.27": 7, "other": 2, "unknown": 1},
 			"devices_architectures": map[string]int64{"amd64": 9, "other": 1},
 			"devices_oses":          map[string]int64{"ubuntu": 7, "unknown": 1, "other": 2},
@@ -158,7 +158,7 @@ func instanceUsage() *models.InstanceUsage {
 		},
 		DeviceKinds: models.DeviceKindUsage{
 			Online: 31, Ephemeral: 32, Owned: 33, CustomFields: 34, Tagged: 35, KeyVerified: 36,
-			Platforms:     map[string]int64{"docker": 7, "connector": 2, "acme-appliance": 1},
+			Platforms:     map[string]int64{"docker": 7, "snap": 3, "connector": 2, "acme-appliance": 1},
 			Versions:      map[string]int64{"v0.27.0": 5, "0.27.1-rc.1": 2, "acme-build-7": 2, "unknown": 1},
 			Architectures: map[string]int64{"amd64": 9, "acme-cpu": 1},
 			OSes:          map[string]int64{"ubuntu": 7, "unknown": 1, "acmecorp-prod": 1, "Ubuntu": 1},

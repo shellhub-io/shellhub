@@ -11,12 +11,14 @@ package main
 // to be used during development only.
 var AgentVersion string
 
-// AgentPlatform stores what platform the agent is running on. This is injected in build time in the [ShellHub Agent]
-// implementation.
+// AgentPlatform stores what platform the agent is running on. A packaging build injects it using the `-ldflags`
+// build option, and it defaults to `native` when nothing is injected.
 //
-// [ShellHub Agent]: https://github.com/shellhub-io/shellhub/tree/master/agent
+//	go build -ldflags "-X main.AgentPlatform=snap"
 var AgentPlatform string
 
 func init() {
-	AgentPlatform = "native"
+	if AgentPlatform == "" {
+		AgentPlatform = "native"
+	}
 }
