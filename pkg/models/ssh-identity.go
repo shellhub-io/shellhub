@@ -15,6 +15,9 @@ const (
 	// SSHIdentitySourceApproval is a key accepted at login, after a native client
 	// offered one the namespace did not know yet.
 	SSHIdentitySourceApproval SSHIdentitySource = "approval"
+	// SSHIdentitySourceCLI is the key the shellhub command line client generates for one
+	// machine and registers when the user logs in there.
+	SSHIdentitySourceCLI SSHIdentitySource = "cli"
 )
 
 // SSHIdentity binds an SSH public key to a principal (a person or an API key)

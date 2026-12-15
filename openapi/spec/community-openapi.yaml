@@ -86,6 +86,10 @@ paths:
     $ref: paths/api@info.yaml
   /api/login:
     $ref: paths/api@login.yaml
+  /api/cli/login/codes:
+    $ref: paths/api@cli@login@codes.yaml
+  /api/cli/login/token:
+    $ref: paths/api@cli@login@token.yaml
   /api/auth/user:
     $ref: paths/api@auth@user.yaml
   /api/auth/ssh:

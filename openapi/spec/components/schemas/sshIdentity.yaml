@@ -47,14 +47,17 @@ properties:
         holds it non-extractably, so it can only be presented from there.
       - `approval` — approved at login, after an SSH client offered a key the
         namespace had not seen before.
+      - `cli` — the key the `shellhub` command line client generated for one
+        machine and registered at login.
 
-      The server sets `approval` itself. The other two are the caller's claim,
+      The server sets `approval` itself. The others are the caller's claim,
       so treat this as a label and never as an authorization input.
     type: string
     enum:
       - manual
       - browser
       - approval
+      - cli
     example: browser
   created_at:
     description: When the key was enrolled.

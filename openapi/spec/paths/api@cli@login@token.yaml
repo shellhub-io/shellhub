@@ -1,0 +1,44 @@
+post:
+  operationId: exchangeCLILoginCode
+  summary: Exchange a command line login code
+  description: |
+    Trade a code from `createCLILoginCode` and its PKCE verifier for the same
+    user token the console holds for that namespace. A code is consumed by its
+    first exchange, including one with a wrong verifier.
+  tags:
+    - community
+    - external
+    - users
+  security: []
+  requestBody:
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            code:
+              type: string
+              minLength: 43
+              maxLength: 43
+            verifier:
+              type: string
+              minLength: 43
+              maxLength: 128
+          required:
+            - code
+            - verifier
+  responses:
+    '200':
+      description: The code was exchanged.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/userAuth.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

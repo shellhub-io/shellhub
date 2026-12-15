@@ -470,3 +470,32 @@ func TestGetSystemInfoReportsTheReachedHostInEveryEndpoint(t *testing.T) {
 		})
 	}
 }
+
+func TestGetSystemInfoCarriesTheGatewayHostKeys(t *testing.T) {
+	keys := []string{"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILqk"}
+
+	cases := []struct {
+		description string
+		options     []Option
+		want        []string
+	}{
+		{description: "a server with a gateway", options: []Option{WithSSHHostKeys(func() []string { return keys })}, want: keys},
+		{description: "a server without one", options: nil, want: nil},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			storeMock := storemock.NewMockStore(t)
+			cacheMock := cachemock.NewMockCache(t)
+
+			cacheMock.On("Get", mock.Anything, cache.SystemKey, mock.AnythingOfType("*models.System")).Return(nil).Once()
+			storeMock.On("SystemGet", mock.Anything).Return(&models.System{
+				Authentication: &models.SystemAuthentication{Local: &models.SystemAuthenticationLocal{Enabled: true}},
+			}, nil).Once()
+
+			info, err := NewService(storeMock, privateKey, publicKey, cacheMock, tc.options...).GetSystemInfo(t.Context(), origin.Origin{Host: "shellhub.example"})
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, info.Endpoints.SSHHostKeys)
+		})
+	}
+}

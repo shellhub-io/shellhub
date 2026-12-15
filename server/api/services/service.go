@@ -49,6 +49,7 @@ type service struct {
 	edition      envs.Edition
 	version      string
 	sshPort      string
+	sshHostKeys  func() []string
 	development  bool
 	webhookCIDRs []netip.Prefix
 
@@ -70,6 +71,7 @@ type Service interface {
 	TagsService
 	DeviceService
 	DeviceLoginCodeService
+	CLILoginService
 	DevicePairingService
 	SSHApprovalService
 	AccessPolicyService
@@ -285,4 +287,13 @@ func (s *service) DeriveKey(purpose string) []byte {
 
 func (s *service) IssueMCPAccessToken(claims authorizer.MCPAccessClaims, resource string) (string, error) {
 	return jwttoken.EncodeMCPAccessClaims(claims, resource, s.issuer, s.privKey, s.clock.Now())
+}
+
+// WithSSHHostKeys sets where GetSystemInfo reads the SSH gateway's host keys from, as
+// authorized_keys lines. The function is read on every call, because the gateway loads its keys
+// after the service is built. Without it the system info carries no host keys.
+func WithSSHHostKeys(keys func() []string) Option {
+	return func(service *APIService) {
+		service.sshHostKeys = keys
+	}
 }

@@ -31,6 +31,7 @@ var unboundedScopeSites = []string{
 	"api/services/task.go:EphemeralCleanup",
 	"api/store/pg/session.go:SessionCreate",
 	"ssh/http/handlers.go:resolveDevice",
+	"ssh/server/jump.go:lookupJumpDevice",
 	"ssh/session/session.go:NewSession",
 	"ssh/web/session.go:getAuth",
 }

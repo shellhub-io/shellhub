@@ -15,8 +15,9 @@ properties:
     example: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILqk user@laptop
   source:
     description: |
-      Whether somebody added this key by hand (`manual`, the default) or the
-      web terminal is registering the one it holds in a browser (`browser`).
+      Whether somebody added this key by hand (`manual`, the default), the
+      web terminal is registering the one it holds in a browser (`browser`), or
+      the `shellhub` command line client is registering its machine key (`cli`).
 
       It labels the identity and is never an authorization input. `approval` is
       not accepted here; the server sets that one itself.
@@ -24,6 +25,7 @@ properties:
     enum:
       - manual
       - browser
+      - cli
     default: manual
     example: browser
   expires_in:

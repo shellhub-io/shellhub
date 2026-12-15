@@ -81,6 +81,10 @@ func (s *service) GetSystemInfo(ctx context.Context, reached origin.Origin) (*re
 		resp.Endpoints.API = net.JoinHostPort(hostname, reached.Port)
 	}
 
+	if s.sshHostKeys != nil {
+		resp.Endpoints.SSHHostKeys = s.sshHostKeys()
+	}
+
 	return resp, nil
 }
 

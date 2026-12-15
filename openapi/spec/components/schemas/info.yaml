@@ -17,6 +17,18 @@ properties:
         description: The API endpoint for managing ShellHub configurations.
         type: string
         example: 'localhost:8080'
+      ssh_host_keys:
+        description: |
+          The SSH gateway's host keys, as `authorized_keys` lines, for a client
+          to pin before its first connection. Absent when this server runs no
+          SSH gateway.
+        type: array
+        maxItems: 8
+        items:
+          type: string
+          maxLength: 2048
+        example:
+          - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILqk
   setup:
     description: Indicates whether the instance setup is complete.
     type: boolean
