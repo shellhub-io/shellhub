@@ -3,10 +3,12 @@ package utmp
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"io"
 	"net"
 	"os"
 	"strings"
+	"time"
 	"unsafe"
 
 	"github.com/sirupsen/logrus"
@@ -82,6 +84,36 @@ func UtmpEndSession(u Utmpx) {
 	updWtmp(u)
 }
 
+const (
+	lockTimeout       = time.Second
+	lockRetryInterval = 50 * time.Millisecond
+)
+
+var waitBeforeRetry = time.Sleep
+
+func lockForWrite(file *os.File) error {
+	lk := unix.Flock_t{
+		Type: int16(unix.F_WRLCK),
+		Pid:  int32(os.Getpid()), //nolint:gosec // The maximum value of a pid in Linux and FreeBSD systems fits inside a int32.
+	}
+
+	deadline := time.Now().Add(lockTimeout) //nolint:forbidigo // a deadline
+
+	for {
+		err := unix.FcntlFlock(file.Fd(), unix.F_SETLK, &lk)
+		if err == nil {
+			return nil
+		}
+
+		retry := errors.Is(err, unix.EACCES) || errors.Is(err, unix.EAGAIN) || errors.Is(err, unix.EINTR)
+		if !retry || !time.Now().Before(deadline) { //nolint:forbidigo // a deadline
+			return err
+		}
+
+		waitBeforeRetry(lockRetryInterval)
+	}
+}
+
 func updUtmp(u Utmpx, id string) {
 	file, err := os.OpenFile( //nolint:gosec // utmp files conventionally use 0644; tighter permissions break system accounting tools.
 		UtmpxFile,
@@ -98,13 +130,7 @@ func updUtmp(u Utmpx, id string) {
 
 	defer file.Close() //nolint:errcheck
 
-	lk := unix.Flock_t{
-		Type: int16(unix.F_WRLCK),
-		Pid:  int32(os.Getpid()), //nolint:gosec // The maximum value of a pid in Linux and FreeBSD systems fits inside a int32.
-	}
-
-	err = unix.FcntlFlock(file.Fd(), unix.F_SETLKW, &lk)
-	if err != nil {
+	if err := lockForWrite(file); err != nil {
 		logrus.WithFields(logrus.Fields{
 			"file": UtmpxFile,
 			"err":  err,
@@ -171,13 +197,7 @@ func updWtmp(u Utmpx) {
 
 	defer file.Close() //nolint:errcheck
 
-	lk := unix.Flock_t{
-		Type: int16(unix.F_WRLCK),
-		Pid:  int32(os.Getpid()), //nolint:gosec // The maximum value of a pid in Linux and FreeBSD systems fits inside a int32.
-	}
-
-	err = unix.FcntlFlock(file.Fd(), unix.F_SETLKW, &lk)
-	if err != nil {
+	if err := lockForWrite(file); err != nil {
 		logrus.WithFields(logrus.Fields{
 			"file": WtmpxFile,
 			"err":  err,
