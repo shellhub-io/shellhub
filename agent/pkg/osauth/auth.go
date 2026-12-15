@@ -98,6 +98,7 @@ const (
 
 var (
 	errMalformedShadowField   = errors.New("malformed field")
+	errAccountInactive        = errors.New("account is locked by password inactivity")
 	errPasswordChangeRequired = errors.New("password must be changed before login")
 )
 
@@ -108,6 +109,14 @@ func daysSinceEpoch(now time.Time) int {
 func (e shadowEntry) checkAccountExpiry(today int) error {
 	if e.Expire >= 0 && today >= e.Expire {
 		return errAccountExpired
+	}
+
+	if e.Lastchanged <= 0 || e.Maximum < 0 || e.Inactive < 0 || today < e.Lastchanged {
+		return nil
+	}
+
+	if today-e.Lastchanged-e.Maximum >= e.Inactive {
+		return errAccountInactive
 	}
 
 	return nil
@@ -188,7 +197,8 @@ func AuthUserFromShadow(username, password string, shadow io.Reader, now time.Ti
 	return true
 }
 
-// AccountExpiredFromShadow reports whether the account's entry in shadow has expired. It returns
+// AccountExpiredFromShadow reports whether the account's entry in shadow has expired: its expire
+// day has come, or its password has stayed aged out for the whole inactivity period. It returns
 // true when the account's line cannot be parsed, and false when the account has no entry, as an
 // account without one has no expiry to enforce. The entry's expiry is judged as of now.
 func AccountExpiredFromShadow(username string, shadow io.Reader, now time.Time) bool {
