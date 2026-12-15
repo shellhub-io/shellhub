@@ -94,14 +94,16 @@ run_wrapper() {
     [ "$status" -eq 3 ]
 }
 
-@test "login opens the accept-device URL in the host browser" {
+@test "login opens the accept-device page in the host browser, without the code" {
     stub_runtime shellhub "https://cloud.example.test/accept-device?code=ABC123"
     stub_bin xdg-open
 
     run_wrapper login
 
     [ "$status" -eq 0 ]
-    assert_called "xdg-open https://cloud.example.test/accept-device?code=ABC123"
+    assert_called "xdg-open https://cloud.example.test/accept-device"
+    refute_called "code=ABC123"
+    assert_output_contains "https://cloud.example.test/accept-device?code=ABC123"
     assert_output_contains "(opened in your browser)"
 }
 
@@ -112,7 +114,8 @@ run_wrapper() {
     run_wrapper login
 
     [ "$status" -eq 0 ]
-    assert_called "xdg-open https://cloud.example.test/accept-device?code=ABC123"
+    assert_called "xdg-open https://cloud.example.test/accept-device"
+    refute_called "code=ABC123"
     refute_output_contains "opened in your browser"
 }
 
@@ -123,7 +126,8 @@ run_wrapper() {
     run_wrapper login
 
     [ "$status" -eq 0 ]
-    assert_called "xdg-open https://cloud.example.test/accept-device?code=ABC123"
+    assert_called "xdg-open https://cloud.example.test/accept-device"
+    refute_called "code=ABC123"
 }
 
 @test "login streams the agent output while watching for the URL" {

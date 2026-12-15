@@ -543,10 +543,10 @@ func formatPairingCode(code string) string {
 }
 
 func printPairingInstructions(cmd *cobra.Command, serverAddress, code string) {
-	base := strings.TrimRight(serverAddress, "/")
-	url := fmt.Sprintf("%s/accept-device?code=%s", base, code)
+	page := strings.TrimRight(serverAddress, "/") + "/accept-device"
+	url := page + "?code=" + code
 
-	opened := openBrowser(url)
+	opened := openBrowser(page)
 
 	cmd.Println()
 	cmd.Println("To accept this device, open the ShellHub console and enter this code:")
@@ -555,9 +555,9 @@ func printPairingInstructions(cmd *cobra.Command, serverAddress, code string) {
 	cmd.Println()
 
 	if opened {
-		cmd.Println("We opened your browser. If nothing happened, open:")
+		cmd.Println("We opened your browser for you to enter it there. If nothing happened, open the link:")
 	} else {
-		cmd.Printf("Enter it at %s/accept-device, or open the link:\n", base)
+		cmd.Printf("Enter it at %s, or open the link:\n", page)
 	}
 
 	cmd.Println()
