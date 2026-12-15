@@ -83,6 +83,22 @@ func TestAccountExpiredFromShadow(t *testing.T) {
 	assert.False(t, AccountExpiredFromShadow("missing", strings.NewReader(masterPasswd), now))
 }
 
+func TestAccountExpiredFromShadowLocked(t *testing.T) {
+	now := time.Unix(1800000000, 0)
+
+	masterPasswd := "locked:*LOCKED*" + testHash + ":1001:1001::0:0:User:/home/user:/bin/sh\n" +
+		"lockednopassword:*LOCKED**:1002:1002::0:0:User:/home/user:/bin/sh\n" +
+		"nopassword:*:1003:1003::0:0:User:/home/user:/bin/sh\n" +
+		masterPasswdLine("active", "0", "0")
+
+	assert.True(t, AccountExpiredFromShadow("locked", strings.NewReader(masterPasswd), now))
+	assert.True(t, AccountExpiredFromShadow("lockednopassword", strings.NewReader(masterPasswd), now))
+	assert.False(t, AccountExpiredFromShadow("nopassword", strings.NewReader(masterPasswd), now))
+	assert.False(t, AccountExpiredFromShadow("active", strings.NewReader(masterPasswd), now))
+
+	assert.False(t, AuthUserFromShadow("locked", "123", strings.NewReader(masterPasswd), now))
+}
+
 func TestVerifyPasswordHashEmptyHash(t *testing.T) {
 	t.Setenv("SHELLHUB_PERMIT_EMPTY_PASSWORDS", "")
 	assert.False(t, VerifyPasswordHash("", ""))

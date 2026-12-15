@@ -22,6 +22,8 @@ import (
 
 var DefaultMasterPasswdFilename = "/etc/master.passwd"
 
+const lockedPrefix = "*LOCKED*"
+
 var (
 	errMalformedChange = errors.New("malformed change field")
 	errMalformedExpire = errors.New("malformed expire field")
@@ -104,8 +106,8 @@ func LookupUser(username string) (*User, error) {
 	return DefaultBackend.LookupUser(username)
 }
 
-// AccountExpired reports whether the account's entry in [DefaultMasterPasswdFilename] has expired,
-// returning true when the file cannot be read.
+// AccountExpired reports whether the account's entry in [DefaultMasterPasswdFilename] has expired
+// or is locked, returning true when the file cannot be read.
 func AccountExpired(username string) bool {
 	return DefaultBackend.AccountExpired(username)
 }
@@ -154,9 +156,9 @@ func AuthUserFromShadow(username, password string, shadow io.Reader, now time.Ti
 	return true
 }
 
-// AccountExpiredFromShadow reports whether the account's entry in masterPasswd has expired. It
-// returns true when masterPasswd cannot be parsed or the account's change or expire field is
-// malformed, and false when the account has no entry.
+// AccountExpiredFromShadow reports whether the account's entry in masterPasswd has expired or is
+// locked. It returns true when masterPasswd cannot be parsed or the account's change or expire
+// field is malformed, and false when the account has no entry.
 // The entry's expire time is judged as of now.
 func AccountExpiredFromShadow(username string, masterPasswd io.Reader, now time.Time) bool {
 	entries, err := parseMasterPasswdReader(masterPasswd)
@@ -175,6 +177,14 @@ func AccountExpiredFromShadow(username string, masterPasswd io.Reader, now time.
 		log.WithFields(log.Fields{
 			"username": username,
 		}).Error("Refusing login to an account with a malformed passwd entry")
+
+		return true
+	}
+
+	if strings.HasPrefix(entry.Password, lockedPrefix) {
+		log.WithFields(log.Fields{
+			"username": username,
+		}).Error("Refusing login to a locked account")
 
 		return true
 	}
