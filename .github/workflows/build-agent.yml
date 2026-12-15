@@ -7,6 +7,7 @@ on:
       - v*
     paths:
     - 'agent/**'
+    - 'client/**'
     - 'versions.env'
     - '.github/workflows/build-agent.yml'
 
@@ -14,6 +15,7 @@ on:
     branches: [ master ]
     paths:
     - 'agent/**'
+    - 'client/**'
     - 'versions.env'
     - '.github/workflows/build-agent.yml'
 
@@ -256,6 +258,59 @@ jobs:
           name: agent-binary-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }}
           path: agent/shellhub-agent-*.gz
 
+  build-client:
+    if: "contains(github.ref, 'refs/tags/v')"
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+          - goos: linux
+            goarch: arm64
+          - goos: darwin
+            goarch: amd64
+          - goos: darwin
+            goarch: arm64
+          - goos: windows
+            goarch: amd64
+          - goos: windows
+            goarch: arm64
+    steps:
+      - name: checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: setup go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Set release version
+        run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> "$GITHUB_ENV"
+
+      - name: build client binary
+        env:
+          CGO_ENABLED: 0
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          cd client
+          BINARY_NAME="shellhub-${{ matrix.goos }}-${{ matrix.goarch }}"
+          if [ "${{ matrix.goos }}" = "windows" ]; then
+            BINARY_NAME="${BINARY_NAME}.exe"
+          fi
+          go build -ldflags "-s -w -X main.ClientVersion=${{ env.RELEASE_VERSION }}" -o "$BINARY_NAME" .
+          gzip "$BINARY_NAME"
+
+      - name: upload client binary artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: client-binary-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: client/shellhub-*.gz
+
   vendored-tarball:
     if: "contains(github.ref, 'refs/tags/v')"
     needs: build
@@ -273,7 +328,7 @@ jobs:
           cache: false
 
       - name: Set release version
-        run: echo RELEASE_VERSION=${GITHUB_REF#refs/*/} >> $GITHUB_ENV
+        run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> "$GITHUB_ENV"
 
       - name: export agent tarball
         run: |
@@ -301,7 +356,7 @@ jobs:
 
   draft:
     if: "contains(github.ref, 'refs/tags/v')"
-    needs: [build-binaries, vendored-tarball, sbom]
+    needs: [build-binaries, build-client, vendored-tarball, sbom]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -316,6 +371,12 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: agent-binary-*
+          merge-multiple: true
+          path: release
+      - name: download client binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: client-binary-*
           merge-multiple: true
           path: release
       - name: download vendored tarball

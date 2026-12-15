@@ -1,0 +1,181 @@
+package cmd
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+
+	"github.com/gorilla/websocket"
+	"github.com/shellhub-io/shellhub/client/internal/machinekey"
+	"github.com/shellhub-io/shellhub/client/internal/session"
+	"github.com/shellhub-io/shellhub/pkg/wsconnadapter"
+	"github.com/spf13/cobra"
+	gossh "golang.org/x/crypto/ssh"
+	"golang.org/x/crypto/ssh/knownhosts"
+)
+
+const jumpWebsocketPath = "/ssh/jump"
+
+var errNoMachineKey = errors.New("this machine has no key; run `shellhub login`")
+
+func dialOverSSH(ctx context.Context, s *session.Session, target string) (net.Conn, func(), error) {
+	key, err := machinekey.Load()
+	if err != nil {
+		return nil, nil, errNoMachineKey
+	}
+
+	private, err := os.ReadFile(key.Path)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	signer, err := gossh.ParsePrivateKey(private)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	knownHosts, err := session.File(knownHostsName)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	verify, err := knownhosts.New(knownHosts)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	raw, err := new(net.Dialer).DialContext(ctx, "tcp", s.SSH)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	conn, channels, requests, err := gossh.NewClientConn(raw, s.SSH, &gossh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+		User:            localUsername(),
+		Auth:            []gossh.AuthMethod{gossh.PublicKeys(signer)},
+		HostKeyCallback: verify,
+		Timeout:         probeTimeout,
+	})
+	if err != nil {
+		_ = raw.Close()
+
+		return nil, nil, err
+	}
+
+	client := gossh.NewClient(conn, channels, requests)
+
+	channel, err := client.DialContext(ctx, "tcp", net.JoinHostPort(target, "22"))
+	if err != nil {
+		_ = client.Close()
+
+		return nil, nil, err
+	}
+
+	return channel, func() { _ = client.Close() }, nil
+}
+
+func websocketURL(server string) (string, error) {
+	parsed, err := url.Parse(server)
+	if err != nil {
+		return "", err
+	}
+
+	switch parsed.Scheme {
+	case "https":
+		parsed.Scheme = "wss"
+	default:
+		parsed.Scheme = "ws"
+	}
+
+	parsed.Path = jumpWebsocketPath
+
+	return parsed.String(), nil
+}
+
+func dialOverHTTPS(ctx context.Context, s *session.Session, target string) (net.Conn, func(), error) {
+	address, err := websocketURL(s.Server)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	header := http.Header{}
+	header.Set("Authorization", "Bearer "+s.Token)
+
+	dialer := *websocket.DefaultDialer
+	dialer.Subprotocols = []string{"binary"}
+
+	ws, response, err := dialer.DialContext(ctx, address+"?device="+url.QueryEscape(target), header)
+	if response != nil && response.Body != nil {
+		_ = response.Body.Close()
+	}
+
+	if err != nil {
+		if response != nil && response.StatusCode == http.StatusUnauthorized {
+			return nil, nil, session.ErrNoSession
+		}
+
+		return nil, nil, err
+	}
+
+	conn := wsconnadapter.New(ws)
+
+	return conn, func() { _ = conn.Close() }, nil
+}
+
+func dialDevice(ctx context.Context, s *session.Session, target string) (net.Conn, func(), error) {
+	if transport(ctx, s) == session.TransportSSH {
+		return dialOverSSH(ctx, s, target)
+	}
+
+	return dialOverHTTPS(ctx, s, target)
+}
+
+func pipe(conn net.Conn, in io.Reader, out io.Writer) error {
+	done := make(chan error, 2)
+
+	go func() {
+		_, err := io.Copy(conn, in)
+		done <- err
+	}()
+
+	go func() {
+		_, err := io.Copy(out, conn)
+		done <- err
+	}()
+
+	err := <-done
+	if errors.Is(err, io.EOF) {
+		return nil
+	}
+
+	return err
+}
+
+func newProxyCommand() *cobra.Command {
+	return &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+		Use:    "proxy <host>",
+		Short:  "Carry one SSH connection to a device over stdin and stdout, for ssh's ProxyCommand",
+		Args:   cobra.ExactArgs(1),
+		Hidden: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			s, err := session.Load()
+			if err != nil {
+				return err
+			}
+
+			target := deviceTarget(s, strings.ToLower(args[0]))
+
+			conn, closer, err := dialDevice(cmd.Context(), s, target)
+			if err != nil {
+				return err
+			}
+			defer closer()
+
+			return pipe(conn, cmd.InOrStdin(), cmd.OutOrStdout())
+		},
+	}
+}
