@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strconv"
 	"syscall"
 
 	"github.com/pkg/sftp"
@@ -57,12 +56,6 @@ func NewSFTPServer(mode command.SFTPServerMode) {
 		}
 	}
 
-	if err := syscall.Chdir("/"); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-
-		return
-	}
-
 	creds, err := sftpCredentialsFromEnv(os.LookupEnv)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -70,20 +63,10 @@ func NewSFTPServer(mode command.SFTPServerMode) {
 		return
 	}
 
-	if err := processPrivilegeSyscalls.switchTo(creds); err != nil {
+	if err := command.BecomeSessionUser(creds.uid, creds.gid, creds.groups, creds.home, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 
 		return
-	}
-
-	if err := syscall.Chdir(creds.home); err != nil {
-		fmt.Fprintf(os.Stderr, "Could not chdir to home directory %s: %v\n", creds.home, err)
-
-		if err := syscall.Chdir("/"); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-
-			return
-		}
 	}
 
 	server, err := sftp.NewServer(piped, []sftp.ServerOption{}...)
@@ -123,7 +106,7 @@ func sftpCredentialsFromEnv(lookup func(string) (string, bool)) (sftpCredentials
 
 	encodedGroups, _ := lookup(command.SFTPGroupsEnv)
 
-	groups, err := command.ParseSFTPGroups(encodedGroups)
+	groups, err := command.ParseGroups(encodedGroups)
 	if err != nil {
 		return sftpCredentials{}, fmt.Errorf("%s environment variable is malformed: %w", command.SFTPGroupsEnv, err)
 	}
@@ -137,46 +120,12 @@ func intFromEnv(lookup func(string) (string, bool), key string) (int, error) {
 		return 0, fmt.Errorf("%s environment variable not set", key)
 	}
 
-	parsed, err := strconv.Atoi(value)
+	parsed, err := command.ParseID(value)
 	if err != nil {
 		return 0, fmt.Errorf("%s environment variable is malformed: %w", key, err)
 	}
 
 	return parsed, nil
-}
-
-type privilegeSyscalls struct {
-	geteuid   func() int
-	setgroups func([]int) error
-	setgid    func(int) error
-	setuid    func(int) error
-}
-
-var processPrivilegeSyscalls = privilegeSyscalls{
-	geteuid:   os.Geteuid,
-	setgroups: syscall.Setgroups,
-	setgid:    syscall.Setgid,
-	setuid:    syscall.Setuid,
-}
-
-func (p privilegeSyscalls) switchTo(creds sftpCredentials) error {
-	if p.geteuid() != 0 {
-		return nil
-	}
-
-	if err := p.setgroups(creds.groups); err != nil {
-		return fmt.Errorf("setgroups: %w", err)
-	}
-
-	if err := p.setgid(creds.gid); err != nil {
-		return fmt.Errorf("setgid: %w", err)
-	}
-
-	if err := p.setuid(creds.uid); err != nil {
-		return fmt.Errorf("setuid: %w", err)
-	}
-
-	return nil
 }
 
 func reportServeError(w io.Writer, err error) {

@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 
 	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
 	log "github.com/sirupsen/logrus"
@@ -55,28 +54,27 @@ func CheckCredentialSwitch() error {
 	return nil
 }
 
-// NewCmd builds the process a session runs as u, with the environment and supplementary
-// groups the account is entitled to. A group lookup failure leaves the set empty rather
-// than failing the session. The process starts in u's home directory, a relative home
-// resolved from / as sshd resolves it. It starts in / instead, and logs why, when the agent's
-// walk of the home's path as u fails: the home is empty, a directory on the path or the home
-// is missing, is not a directory or cannot be read by the agent, its links loop, or the mode
-// bits along the path keep u out of it. When the kernel still refuses the home, through an
-// ACL, a security module or a home changed before Start, Start returns the chdir error. When
-// the program cannot be found, cmd.Err is set and Start returns it. On Linux the process
-// starts in a session keyring of its own, owned by u and linked to u's user keyring, as
-// pam_keyinit sets one up for sshd. It keeps the agent's keyring instead when the agent's own
-// path is unknown, when u cannot execute the program, so that Start fails as it would without
-// the keyring, when u cannot execute the agent, which is logged, or when the kernel refuses
-// the keyring.
+// NewCmd builds the process a session runs as u, with the environment and supplementary groups
+// the account is entitled to. A group lookup failure leaves the set empty rather than failing the
+// session. The process starts as the agent itself, re-executed as a session helper that prepares
+// the session as sshd's do_child does, the steps of [BecomeSessionUser] with a keyring added: it
+// enters /, switches to u's groups, gid and uid when the agent runs as root, joins a session
+// keyring of u's own on Linux, linked to u's user keyring when the kernel allows, enters u's home
+// directory, a relative home resolved from /, or writes "Could not chdir to home directory" to
+// the session's stderr and stays in /, and then executes the command. The agent never runs any
+// part of the session as u, so u cannot stop a process the agent waits on. When the program
+// cannot be found, or the agent's own path is unknown, cmd.Err is set and Start returns it; on
+// Linux the helper is /proc/self/exe, so Start fails when /proc is not mounted. When / cannot be
+// entered, the credential switch is refused or the program cannot be executed as u, the helper
+// writes the reason to the session's stderr and exits with status 1, as sshd does.
 func NewCmd(u *osauth.User, shell, term, host string, envs []string, command ...string) *exec.Cmd {
-	cmd := newCmd(u, shell, term, host, envs, command...)
-	throughKeyringHelper(cmd)
+	cmd, groups := newCmd(u, shell, term, host, envs, command...)
+	throughSessionHelper(cmd, u, groups)
 
 	return cmd
 }
 
-func newCmd(u *osauth.User, shell, term, host string, envs []string, command ...string) *exec.Cmd {
+func newCmd(u *osauth.User, shell, term, host string, envs []string, command ...string) (*exec.Cmd, []uint32) {
 	groups, err := osauth.ListGroups(u.Username)
 	if err != nil {
 		groups = []uint32{}
@@ -94,30 +92,17 @@ func newCmd(u *osauth.User, shell, term, host string, envs []string, command ...
 	}
 	cmd.Env = append(cmd.Env, envs...)
 
-	if geteuidFn() == 0 {
-		cmd.SysProcAttr = &syscall.SysProcAttr{}
-		cmd.SysProcAttr.Credential = &syscall.Credential{Uid: u.UID, Gid: u.GID, Groups: groups}
-	}
-
-	cmd.Dir = rootedHome(u.HomeDir)
-	if err := homeEnterableBy(cmd.Dir, credentialOf(cmd)); err != nil {
-		log.WithError(err).WithField("dir", u.HomeDir).Warn("the session's user cannot enter their home directory; the session starts in /")
-
-		cmd.Dir = "/"
-	}
-
-	return cmd
+	return cmd, groups
 }
 
 // NewLoginShell builds the process that runs shell as u's login shell, the way sshd starts one:
 // argv[0] is the shell's base name prefixed with "-", the convention every shell reads as a login
 // shell, and no option is passed, since shells disagree on the spelling of a login flag. Otherwise
-// it is built as NewCmd builds it: cmd.Err is set for a shell that cannot be found, and the shell
-// starts in a session keyring of its own with the same fallbacks.
+// it is built as NewCmd builds it, through the same session helper and with the same failures.
 func NewLoginShell(u *osauth.User, shell, term, host string, envs []string) *exec.Cmd {
-	cmd := newCmd(u, shell, term, host, envs, shell)
+	cmd, groups := newCmd(u, shell, term, host, envs, shell)
 	cmd.Args[0] = "-" + filepath.Base(shell)
-	throughKeyringHelper(cmd)
+	throughSessionHelper(cmd, u, groups)
 
 	return cmd
 }

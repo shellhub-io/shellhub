@@ -535,7 +535,7 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 	cmd.Env = append(cmd.Env, home)
 	cmd.Env = append(cmd.Env, gid)
 	cmd.Env = append(cmd.Env, uid)
-	cmd.Env = append(cmd.Env, command.SFTPGroupsEnv+"="+command.FormatSFTPGroups(groups))
+	cmd.Env = append(cmd.Env, command.SFTPGroupsEnv+"="+command.FormatGroups(groups))
 
 	input, output, erro, err := commandPipesFn(cmd)
 	if err != nil {
