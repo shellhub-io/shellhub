@@ -152,8 +152,17 @@ func setUserChanges(q *bun.UpdateQuery, changes *models.UserChanges) *bun.Update
 		setValue("username", *changes.Username)
 	}
 
+	selfAssigned := changes.EmailSelfAssigned
 	if changes.Email != nil {
 		setValue("email", *changes.Email)
+
+		if selfAssigned == nil {
+			selfAssigned = new(true)
+		}
+	}
+
+	if selfAssigned != nil {
+		setValue("email_self_assigned", *selfAssigned)
 	}
 
 	if changes.RecoveryEmail != nil {

@@ -1832,6 +1832,47 @@ func TestService_AddNamespaceMember_DirectMembershipFiresNoHook(t *testing.T) {
 	storeMock.AssertExpectations(t)
 }
 
+// TestService_AddNamespaceMember_DirectMembershipInvitesASelfAssignedEmail pins the condition the
+// direct add depends on: an account may stand in for the person an address names only while
+// somebody other than the account's holder answers for that address. When the holder put the email
+// there themselves and nothing confirmed it, the account gets an invitation with a code, as an
+// address with no account would, and no membership is created.
+func TestService_AddNamespaceMember_DirectMembershipInvitesASelfAssignedEmail(t *testing.T) {
+	storeMock := storemock.NewMockStore(t)
+	ctx := context.TODO()
+	now := time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC)
+	fixUUID(t)
+
+	ns := &models.Namespace{
+		TenantID: "00000000-0000-4000-0000-000000000000",
+		Owner:    "000000000000000000000000",
+		Members:  []models.Member{{ID: "000000000000000000000000", Role: authorizer.RoleOwner}},
+	}
+
+	storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, ns.TenantID).Return(ns, nil).Twice()
+	storeMock.On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+		Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+	storeMock.On("UserResolve", ctx, store.UserEmailResolver, "invitee@test.com").
+		Return(&models.User{ID: "squatter", Email: "invitee@test.com", EmailSelfAssigned: true}, nil).Once()
+	storeMock.On("MembershipInvitationResolve", ctx, scope.MustBounded(ns.TenantID), "squatter").Return(nil, store.ErrNoDocuments).Once()
+	storeMock.On("MembershipInvitationCreate", ctx, mock.MatchedBy(func(invitation *models.MembershipInvitation) bool {
+		return invitation.UserID == "squatter" && invitation.Role == authorizer.RoleAdministrator &&
+			invitation.Status == models.MembershipInvitationStatusPending && invitation.Sig != ""
+	})).Return(nil).Once()
+
+	s := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache(), WithClock(clock.NewFixed(now)), WithDirectMembership())
+	_, err := s.AddNamespaceMember(ctx, scope.MustBounded(ns.TenantID), &requests.NamespaceAddMember{
+		UserID:      "000000000000000000000000",
+		TenantID:    ns.TenantID,
+		MemberEmail: "invitee@test.com",
+		MemberRole:  authorizer.RoleAdministrator,
+	})
+
+	require.NoError(t, err)
+	storeMock.AssertNotCalled(t, "NamespaceCreateMembership", mock.Anything, mock.Anything, mock.Anything)
+	storeMock.AssertExpectations(t)
+}
+
 func TestMemberServicesRefuseATenantOutsideTheirScope(t *testing.T) {
 	ctx := context.Background()
 

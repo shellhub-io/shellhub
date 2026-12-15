@@ -243,7 +243,7 @@ func TestUpdateUserWritesNewAddressesWithoutAConfirmationHook(t *testing.T) {
 
 	storeMock := storemock.NewMockStore(t)
 	storeMock.On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").Return(emailChangeUser(), nil).Once()
-	storeMock.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test"), RecoveryEmail: new("backup@example.test")}).Return(nil).Once()
+	storeMock.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test"), RecoveryEmail: new("backup@example.test"), EmailSelfAssigned: new(true)}).Return(nil).Once()
 
 	s := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache(), recordChanges)
 
@@ -274,7 +274,7 @@ func TestConfirmEmailChange(t *testing.T) {
 			email:       "James@Example.test",
 			mocks: func(m *storemock.MockStore) {
 				m.On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").Return(emailChangeUser(), nil).Once()
-				m.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test")}).Return(nil).Once()
+				m.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test"), EmailSelfAssigned: new(false)}).Return(nil).Once()
 			},
 		},
 		{
@@ -314,7 +314,7 @@ func TestConfirmEmailChange(t *testing.T) {
 			email:       "james@example.test",
 			mocks: func(m *storemock.MockStore) {
 				m.On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").Return(emailChangeUser(), nil).Once()
-				m.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test")}).
+				m.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test"), EmailSelfAssigned: new(false)}).
 					Return(stderrors.Join(store.ErrDuplicate, store.DuplicateFieldError{Field: "email"})).Once()
 			},
 			expected: NewErrUserDuplicated([]string{"email"}, stderrors.Join(store.ErrDuplicate, store.DuplicateFieldError{Field: "email"})),
@@ -324,7 +324,7 @@ func TestConfirmEmailChange(t *testing.T) {
 			email:       "james@example.test",
 			mocks: func(m *storemock.MockStore) {
 				m.On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").Return(emailChangeUser(), nil).Once()
-				m.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test")}).Return(saveErr).Once()
+				m.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test"), EmailSelfAssigned: new(false)}).Return(saveErr).Once()
 			},
 			expected: NewErrUserUpdate(emailChangeUser(), saveErr),
 		},
@@ -510,7 +510,7 @@ func TestUpdateUserAsksForTheMFACode(t *testing.T) {
 			},
 			checked: []string{"123456"},
 			mocks: func(m *storemock.MockStore) {
-				m.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test")}).Return(nil).Once()
+				m.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test"), EmailSelfAssigned: new(true)}).Return(nil).Once()
 			},
 		},
 		{
@@ -548,7 +548,7 @@ func TestUpdateUserAsksForTheMFACode(t *testing.T) {
 				UserID: "000000000000000000000000", Email: "james@example.test", CurrentPassword: "secret",
 			},
 			mocks: func(m *storemock.MockStore) {
-				m.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test")}).Return(nil).Once()
+				m.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test"), EmailSelfAssigned: new(true)}).Return(nil).Once()
 			},
 		},
 	}
@@ -698,7 +698,7 @@ func TestUpdateUserAsksNoMFACodeWithoutAnMFACheckHook(t *testing.T) {
 
 	storeMock := storemock.NewMockStore(t)
 	storeMock.On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").Return(user, nil).Once()
-	storeMock.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test")}).Return(nil).Once()
+	storeMock.On("UserUpdate", ctx, "000000000000000000000000", &models.UserChanges{Email: new("james@example.test"), EmailSelfAssigned: new(true)}).Return(nil).Once()
 
 	s := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache(), recordChanges)
 

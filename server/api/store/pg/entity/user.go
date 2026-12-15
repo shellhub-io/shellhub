@@ -11,21 +11,22 @@ import (
 type User struct {
 	bun.BaseModel `bun:"table:users"`
 
-	ID               string          `bun:"id,pk,type:uuid"`
-	CreatedAt        time.Time       `bun:"created_at"`
-	UpdatedAt        time.Time       `bun:"updated_at"`
-	LastLogin        time.Time       `bun:"last_login,nullzero"`
-	Origin           string          `bun:"origin"`
-	ExternalID       string          `bun:"external_id,nullzero"`
-	Status           string          `bun:"status"`
-	Name             string          `bun:"name"`
-	Username         string          `bun:"username"`
-	Email            string          `bun:"email"`
-	PasswordDigest   string          `bun:"password_digest"`
-	Preferences      UserPreferences `bun:"embed:"`
-	Admin            bool            `bun:"admin"`
-	AwaitingApproval bool            `bun:"awaiting_approval"`
-	TokenVersion     int             `bun:"token_version,skipupdate"`
+	ID                string          `bun:"id,pk,type:uuid"`
+	CreatedAt         time.Time       `bun:"created_at"`
+	UpdatedAt         time.Time       `bun:"updated_at"`
+	LastLogin         time.Time       `bun:"last_login,nullzero"`
+	Origin            string          `bun:"origin"`
+	ExternalID        string          `bun:"external_id,nullzero"`
+	Status            string          `bun:"status"`
+	Name              string          `bun:"name"`
+	Username          string          `bun:"username"`
+	Email             string          `bun:"email"`
+	PasswordDigest    string          `bun:"password_digest"`
+	Preferences       UserPreferences `bun:"embed:"`
+	Admin             bool            `bun:"admin"`
+	AwaitingApproval  bool            `bun:"awaiting_approval"`
+	TokenVersion      int             `bun:"token_version,skipupdate"`
+	EmailSelfAssigned bool            `bun:"email_self_assigned"`
 }
 
 // UserPreferences is embedded into the users row, so a user and their preferences are read in
@@ -79,6 +80,7 @@ func UserFromModel(model *models.User) *User {
 			EmailMarketing:     model.EmailMarketing,
 			OnboardingSurvey:   string(model.Preferences.OnboardingSurvey),
 		},
+		EmailSelfAssigned: model.EmailSelfAssigned,
 	}
 }
 
@@ -113,5 +115,6 @@ func UserToModel(entity *User) *models.User {
 			AuthMethods:        authMethods,
 			OnboardingSurvey:   models.UserOnboardingSurvey(entity.Preferences.OnboardingSurvey),
 		},
+		EmailSelfAssigned: entity.EmailSelfAssigned,
 	}
 }

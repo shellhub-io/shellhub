@@ -59,12 +59,12 @@ func (s *service) requireInviterAuthority(ctx context.Context, invitation *model
 	return err
 }
 
-func (s *service) directGrant(userID, tenantID string, role authorizer.Role) (membershipGrant, bool) {
-	if !s.directMembership {
+func (s *service) directGrant(user *models.User, tenantID string, role authorizer.Role) (membershipGrant, bool) {
+	if !s.directMembership || user.EmailSelfAssigned {
 		return membershipGrant{}, false
 	}
 
-	return membershipGrant{userID: userID, tenantID: tenantID, role: role}, true
+	return membershipGrant{userID: user.ID, tenantID: tenantID, role: role}, true
 }
 
 func (s *service) admitMember(ctx context.Context, grant membershipGrant) error {

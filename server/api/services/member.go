@@ -32,7 +32,9 @@ type MemberService interface {
 	// user_invitation for a brand-new email) and a copyable /accept-invite link is returned for the
 	// invitee to accept or set up their account. A [Hooks.MembershipInvited] hook can also deliver
 	// the invitation. When the service was built with [WithDirectMembership] and the target already
-	// has an account, the member is added to the namespace directly instead, with no invitation.
+	// has an account, the member is added to the namespace directly instead, with no invitation. An
+	// account whose email is self-assigned ([models.User.EmailSelfAssigned]) is the exception: it is
+	// invited like any other target.
 	//
 	// The role assigned to the new member must not grant more authority than the user adding them
 	// (e.g., an administrator cannot add a member with a higher role such as an owner). Owners cannot
@@ -174,7 +176,7 @@ func (s *service) intakeMembership(ctx context.Context, namespace *models.Namesp
 		}
 
 		if userExists {
-			if grant, ok := s.directGrant(passiveUser.ID, namespace.TenantID, role); ok {
+			if grant, ok := s.directGrant(passiveUser, namespace.TenantID, role); ok {
 				return s.admitMember(ctx, grant)
 			}
 		}

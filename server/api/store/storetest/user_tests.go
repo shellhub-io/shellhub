@@ -262,6 +262,50 @@ func (s *Suite) TestUserUpdate(t *testing.T) {
 		assert.WithinDuration(t, lastLogin, updated.LastLogin, time.Second)
 	})
 
+	t.Run("sets the self-assigned mark with an email, keeps it and clears it", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		userID := s.CreateUser(t, WithUsername("john_doe"), WithEmail("john.doe@test.com"))
+
+		created, err := st.UserResolve(ctx, store.UserIDResolver, userID)
+		require.NoError(t, err)
+		assert.False(t, created.EmailSelfAssigned)
+
+		email, selfAssigned := "john@new.test.com", true
+		require.NoError(t, st.UserUpdate(ctx, userID, &models.UserChanges{Email: &email, EmailSelfAssigned: &selfAssigned}))
+
+		marked, err := st.UserResolve(ctx, store.UserEmailResolver, email)
+		require.NoError(t, err)
+		assert.True(t, marked.EmailSelfAssigned)
+
+		name := "John"
+		require.NoError(t, st.UserUpdate(ctx, userID, &models.UserChanges{Name: &name}))
+
+		kept, err := st.UserResolve(ctx, store.UserIDResolver, userID)
+		require.NoError(t, err)
+		assert.True(t, kept.EmailSelfAssigned)
+
+		selfAssigned = false
+		require.NoError(t, st.UserUpdate(ctx, userID, &models.UserChanges{Email: &email, EmailSelfAssigned: &selfAssigned}))
+
+		cleared, err := st.UserResolve(ctx, store.UserIDResolver, userID)
+		require.NoError(t, err)
+		assert.False(t, cleared.EmailSelfAssigned)
+	})
+
+	t.Run("marks an email written without saying who answers for it", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		userID := s.CreateUser(t, WithUsername("john_doe"), WithEmail("john.doe@test.com"))
+
+		email := "john@new.test.com"
+		require.NoError(t, st.UserUpdate(ctx, userID, &models.UserChanges{Email: &email}))
+
+		updated, err := st.UserResolve(ctx, store.UserIDResolver, userID)
+		require.NoError(t, err)
+		assert.True(t, updated.EmailSelfAssigned)
+	})
+
 	t.Run("leaves every field it does not set", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
 
