@@ -1,0 +1,53 @@
+name: Pull Docker Hub images through the registry cache
+description: >
+  Logs in to the registry cache and sets DOCKERHUB_MIRROR so builds and tests pull Docker Hub
+  images through it. When the cache does not answer, or its credentials are missing, it logs in to
+  Docker Hub instead so pulls count against an account, and leaves DOCKERHUB_MIRROR unset.
+
+inputs:
+  cache-username:
+    description: Username for the registry cache.
+    required: false
+    default: ""
+  cache-token:
+    description: Token for the registry cache.
+    required: false
+    default: ""
+  dockerhub-username:
+    description: Docker Hub username for the fallback.
+    required: false
+    default: ""
+  dockerhub-password:
+    description: Docker Hub password for the fallback.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Route Docker Hub pulls through the registry cache
+      shell: bash
+      env:
+        CACHE_USERNAME: ${{ inputs.cache-username }}
+        CACHE_TOKEN: ${{ inputs.cache-token }}
+        DOCKERHUB_USERNAME: ${{ inputs.dockerhub-username }}
+        DOCKERHUB_PASSWORD: ${{ inputs.dockerhub-password }}
+        REGISTRY: registry.infra.ossystems.io
+        MIRROR: registry.infra.ossystems.io/cache/
+      run: |
+        if [ -n "$CACHE_TOKEN" ] &&
+          echo "$CACHE_TOKEN" | docker login "$REGISTRY" --username "$CACHE_USERNAME" --password-stdin; then
+          for wait in 0 15 30 60; do
+            sleep "$wait"
+            if timeout 120 docker manifest inspect "${MIRROR}alpine:latest" > /dev/null; then
+              echo "DOCKERHUB_MIRROR=$MIRROR" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+        fi
+
+        echo "::warning::the Docker Hub cache at $MIRROR does not answer; pulling from Docker Hub"
+        if [ -n "$DOCKERHUB_PASSWORD" ] &&
+          ! echo "$DOCKERHUB_PASSWORD" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin; then
+          echo "::warning::could not log in to Docker Hub; pulling anonymously"
+        fi

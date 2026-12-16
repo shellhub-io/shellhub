@@ -17,6 +17,10 @@ on:
         required: false
       STRIPE_TEST_PUBLISHABLE_KEY:
         required: false
+      PORTUS_USERNAME:
+        required: false
+      PORTUS_TOKEN:
+        required: false
       DOCKER_USERNAME:
         required: false
       DOCKER_PASSWORD:
@@ -152,15 +156,18 @@ jobs:
           name: ui-e2e
           sum-files: shellhub/tests/go.sum
 
-      - name: Log in to Docker Hub
-        if: ${{ github.repository == 'shellhub-io/shellhub' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) }}
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      - name: Pull Docker Hub images through the registry cache
+        uses: ./shellhub/.github/actions/dockerhub-mirror
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          cache-username: ${{ secrets.PORTUS_USERNAME }}
+          cache-token: ${{ secrets.PORTUS_TOKEN }}
+          dockerhub-username: ${{ secrets.DOCKER_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Set up a BuildKit builder that exports its cache
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=${{ env.DOCKERHUB_MIRROR }}moby/buildkit:buildx-stable-1
 
       - name: Restore the image build cache
         uses: ./shellhub/.github/actions/build-cache
