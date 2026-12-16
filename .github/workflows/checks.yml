@@ -35,12 +35,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Log in to Docker Hub
-        if: ${{ github.repository == 'shellhub-io/shellhub' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) }}
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      - name: Pull Docker Hub images through the registry cache
+        uses: ./.github/actions/dockerhub-mirror
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          cache-username: ${{ secrets.PORTUS_USERNAME }}
+          cache-token: ${{ secrets.PORTUS_TOKEN }}
+          dockerhub-username: ${{ secrets.DOCKER_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKER_PASSWORD }}
 
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         if: github.event_name != 'workflow_dispatch'
@@ -286,7 +287,7 @@ jobs:
         env:
           ALPINE_VERSION: ${{ steps.alpine.outputs.version }}
         run: |
-          docker run --rm -v "$PWD:/src" -w /src "alpine:$ALPINE_VERSION" \
+          docker run --rm -v "$PWD:/src" -w /src "${DOCKERHUB_MIRROR}alpine:$ALPINE_VERSION" \
             sh -c 'apk add --no-cache bats >/dev/null && bats install.bats shellhub-agent-wrapper.bats'
 
       - name: Run is-latest-tag tests
@@ -330,7 +331,7 @@ jobs:
         env:
           ALPINE_VERSION: ${{ steps.alpine.outputs.version }}
         run: |
-          docker run --rm -v "$PWD:/src" -w /src "alpine:$ALPINE_VERSION" \
+          docker run --rm -v "$PWD:/src" -w /src "${DOCKERHUB_MIRROR}alpine:$ALPINE_VERSION" \
             sh -c 'apk add --no-cache bats jq >/dev/null && bats tests/ui/gen-config.bats'
 
       - name: Run the e2e script tests

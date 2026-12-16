@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/moby/moby/api/types/container"
+	"github.com/shellhub-io/shellhub/pkg/testimage"
 	"github.com/shellhub-io/shellhub/tests/environment"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -62,7 +63,7 @@ func startOpenSSHClient(t *testing.T, compose *environment.DockerCompose, client
 	server := compose.Service(environment.ServiceServer).GetContainerID()
 
 	c, err := testcontainers.GenericContainer(t.Context(), testcontainers.GenericContainerRequest{
-		Image:  client.image,
+		Image:  testimage.DockerHub(client.image),
 		Labels: run.Labels(),
 		Cmd:    []string{"sh", "-c", client.install + " && echo ready && exec sleep infinity"},
 		HostConfigModifier: func(hc *container.HostConfig) {

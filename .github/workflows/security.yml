@@ -37,12 +37,13 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Log in to Docker Hub
-        if: ${{ github.repository == 'shellhub-io/shellhub' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) }}
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      - name: Pull Docker Hub images through the registry cache
+        uses: ./.github/actions/dockerhub-mirror
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          cache-username: ${{ secrets.PORTUS_USERNAME }}
+          cache-token: ${{ secrets.PORTUS_TOKEN }}
+          dockerhub-username: ${{ secrets.DOCKER_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKER_PASSWORD }}
 
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         if: github.event_name == 'pull_request'
@@ -77,7 +78,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.154.0 sh -c '
+          docker run --rm -v "$PWD:/src" -w /src "${DOCKERHUB_MIRROR}semgrep/semgrep:1.154.0" sh -c '
             git config --global --add safe.directory /src &&
             semgrep scan --config p/golang --config p/dockerfile --config p/ci \
               --baseline-commit "$0" --sarif-output=semgrep.sarif --json-output=semgrep.json .
@@ -87,7 +88,7 @@ jobs:
         id: semgrep-tree
         if: github.event_name != 'pull_request'
         run: |
-          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.154.0 \
+          docker run --rm -v "$PWD:/src" -w /src "${DOCKERHUB_MIRROR}semgrep/semgrep:1.154.0" \
             semgrep scan --config p/golang --config p/dockerfile --config p/ci \
               --sarif-output=semgrep.sarif --json-output=semgrep.json .
 
@@ -152,6 +153,8 @@ jobs:
       - name: Set up Docker Buildx
         if: ${{ !cancelled() && steps.scans.outputs.run == 'true' }}
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=${{ env.DOCKERHUB_MIRROR }}moby/buildkit:buildx-stable-1
 
       - name: Read the build versions
         if: ${{ !cancelled() && steps.scans.outputs.run == 'true' }}
@@ -160,6 +163,7 @@ jobs:
           {
             echo 'build-args<<EOF'
             cat versions.env
+            echo "DOCKERHUB_MIRROR=${DOCKERHUB_MIRROR:-}"
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
