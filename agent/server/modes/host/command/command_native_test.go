@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
+	osauthMocks "github.com/shellhub-io/shellhub/agent/pkg/osauth/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -278,12 +279,16 @@ func TestNewCmdRunsTheSessionAsTheUser(t *testing.T) {
 		t.Skip("starting a session as another user needs root")
 	}
 
-	cmd := NewCmd(&osauth.User{UID: 65534, GID: 65534, Username: "nobody", HomeDir: "/"}, "/bin/sh", "xterm", "host", nil, "/bin/sh", "-c", "id -u; id -g")
+	osauthMock := &osauthMocks.MockBackend{}
+	osauth.Set(t, osauthMock)
+	osauthMock.On("ListGroups", "nobody").Return([]uint32{65534, 65533}, nil)
+
+	cmd := NewCmd(&osauth.User{UID: 65534, GID: 65534, Username: "nobody", HomeDir: "/"}, "/bin/sh", "xterm", "host", nil, "/bin/sh", "-c", "id -u; id -g; id -G")
 
 	output, err := cmd.Output()
 	require.NoError(t, err)
 
-	assert.Equal(t, "65534\n65534\n", string(output))
+	assert.Equal(t, "65534\n65534\n65534 65533\n", string(output), "the session runs with the user's ids and only the user's groups")
 	assert.Nil(t, cmd.SysProcAttr, "the agent starts the helper as itself, so the user can never stop a process the agent waits on")
 }
 
@@ -311,4 +316,17 @@ func TestNewCmdReportsAMissingProgramBeforeStart(t *testing.T) {
 	cmd := NewCmd(&osauth.User{Username: "bob", HomeDir: "/"}, "/bin/sh", "xterm", "host", nil, "/nonexistent/program")
 
 	require.ErrorIs(t, cmd.Start(), os.ErrNotExist)
+}
+
+func TestSFTPSubsystemQuotesTheAgentsPathForTheShell(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "my tools", "it's $HOME")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+
+	agent := filepath.Join(dir, "agent")
+	require.NoError(t, os.WriteFile(agent, []byte("#!/bin/sh\necho \"$@\"\n"), 0o700)) //nolint:gosec // the test's stand-in agent must be executable
+
+	output, err := exec.CommandContext(t.Context(), "/bin/sh", "-c", sftpSubsystemAt(agent)).Output() //nolint:gosec // the command line under test runs the test's stand-in agent
+	require.NoError(t, err)
+
+	assert.Equal(t, "sftp\n", string(output))
 }

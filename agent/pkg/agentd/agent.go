@@ -55,7 +55,6 @@ import (
 	"net"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -148,11 +147,11 @@ type Config struct {
 	// explicitly.
 	Platform string
 
-	// SFTPServerCommand builds the command used to start the SFTP server subprocess. When nil,
-	// the agent re-executes its own binary (/proc/self/exe) with the "sftp" subcommand. An
-	// embedding program (where /proc/self/exe is not the agent binary) must set this to point
-	// at a binary/subcommand that runs the SFTP server.
-	SFTPServerCommand func() *exec.Cmd
+	// SFTPServerCommand is the command line a session's login shell runs to serve SFTP, as
+	// sshd's Subsystem names sftp-server. When empty the agent runs its own binary with the
+	// "sftp" subcommand. An embedding program, whose binary is not the agent's, must name a
+	// program that serves SFTP on its standard input and output.
+	SFTPServerCommand string
 }
 
 // HasNamespaceCredential reports whether the configuration carries something naming the namespace

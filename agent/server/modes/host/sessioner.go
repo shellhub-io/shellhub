@@ -110,20 +110,43 @@ func armReap(session gliderssh.Session, cmd *exec.Cmd, pipes ...io.Closer) (stop
 // Sessioner implements the Sessioner interface when the server is running in host mode.
 type Sessioner struct {
 	deviceName        *string
-	sftpServerCommand func() *exec.Cmd
+	sftpServerCommand string
 }
 
 // NewSessioner creates a new instance of Sessioner for the host mode.
 // The device name is a pointer to a string because when the server is created, we don't know the device name yet, that
 // is set later.
 //
-// sftpServerCommand builds the command used to start the SFTP server subprocess. When nil,
-// [command.SFTPServerCommand] is used (re-executing /proc/self/exe). It can be overridden so
-// the agent can run embedded in another binary, where /proc/self/exe is not the agent.
-func NewSessioner(deviceName *string, sftpServerCommand func() *exec.Cmd) *Sessioner {
+// sftpServerCommand is the command line a session's login shell runs to serve SFTP, as sshd's
+// Subsystem names sftp-server. When empty, [command.SFTPSubsystem] names the agent's own
+// binary; a program embedding the agent names one that serves SFTP on its standard input and
+// output.
+func NewSessioner(deviceName *string, sftpServerCommand string) *Sessioner {
 	return &Sessioner{
 		deviceName:        deviceName,
 		sftpServerCommand: sftpServerCommand,
+	}
+}
+
+func loginShell(u *osauth.User) string {
+	if u.Shell == "" {
+		return "/bin/sh"
+	}
+
+	return u.Shell
+}
+
+func (s *Sessioner) sftpSubsystem() (string, []*os.File, error) {
+	if s.sftpServerCommand != "" {
+		return s.sftpServerCommand, nil, nil
+	}
+
+	return command.SFTPSubsystem()
+}
+
+func closeFiles(files []*os.File) {
+	for _, file := range files {
+		_ = file.Close()
 	}
 }
 
@@ -368,10 +391,7 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 
 	sPty, _, sIsPty := session.Pty()
 
-	shell := user.Shell
-	if shell == "" {
-		shell = os.Getenv("SHELL")
-	}
+	shell := loginShell(user)
 
 	term := sPty.Term
 	if sIsPty && term == "" {
@@ -477,9 +497,17 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 	return nil
 }
 
-// SFTP handles the SSH's server sftp session when server is running in host mode.
-//
-// sftp is a subsystem of SSH that allows file operations over SSH.
+// SFTP serves an SSH sftp subsystem request as sshd's default Subsystem does: the session's
+// login shell, /bin/sh when the account has none, runs the SFTP server with -c as the session's
+// user, so a shell that refuses commands refuses SFTP too. The SFTP server is the agent's own sftp
+// subcommand, or the command line given to [NewSessioner]. Once the shell has started, the session
+// ends with its exit status, which is the server's when the shell runs it: 0 when the client
+// closes the connection, 1 when an error stops the server. A non-zero status also makes the error
+// non-nil. Before the shell starts, the session ends with exit status 1 and an error when the
+// credential switch is impossible, the account cannot be looked up, the agent cannot name its own
+// binary, the pipes cannot be opened or Start fails, which in the native build covers a shell that
+// does not exist; in the Docker build the host's /bin/sh reports a missing shell, with status 127.
+// It returns an error without an exit status when the session carries no SSH connection to watch.
 func (s *Sessioner) SFTP(session gliderssh.Session) error {
 	log.WithFields(log.Fields{
 		"user": session.Context().User(),
@@ -500,45 +528,24 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 		return errors.New("failed to lookup user")
 	}
 
-	if shellConfinesSFTP(looked.Shell) {
-		log.WithFields(log.Fields{
-			"user":  session.Context().User(),
-			"shell": looked.Shell,
-		}).Warn("refusing sftp: the account's login shell confines it")
+	shell := loginShell(looked)
 
-		fmt.Fprintln(session.Stderr(), "This account is not available for SFTP.") //nolint:errcheck // the session ends with exit status 1 either way
-		_ = session.Exit(1)
-
-		return errors.New("sftp refused by the account's login shell")
-	}
-
-	newSFTPServerCommand := command.SFTPServerCommand
-	if s.sftpServerCommand != nil {
-		newSFTPServerCommand = s.sftpServerCommand
-	}
-
-	cmd := newSFTPServerCommand()
-
-	home := "HOME=" + looked.HomeDir
-	gid := fmt.Sprintf("GID=%d", looked.GID)
-	uid := fmt.Sprintf("UID=%d", looked.UID)
-
-	groups, err := osauth.ListGroups(looked.Username)
+	subsystem, files, err := s.sftpSubsystem()
 	if err != nil {
 		log.WithError(err).WithFields(log.Fields{
 			"user": session.Context().User(),
-		}).Warn("Failed to list the user's groups; the SFTP session runs without supplementary groups")
+		}).Error("failed to name the SFTP server for the session's shell")
+		_ = session.Exit(1)
 
-		groups = nil
+		return fmt.Errorf("failed to name the SFTP server for the session's shell: %w", err)
 	}
 
-	cmd.Env = append(cmd.Env, home)
-	cmd.Env = append(cmd.Env, gid)
-	cmd.Env = append(cmd.Env, uid)
-	cmd.Env = append(cmd.Env, command.SFTPGroupsEnv+"="+command.FormatGroups(groups))
+	cmd := command.NewCmd(looked, shell, "", *s.deviceName, sessionEnv(session.Environ()), shell, "-c", subsystem)
+	cmd.ExtraFiles = files
 
 	input, output, erro, err := commandPipesFn(cmd)
 	if err != nil {
+		closeFiles(files)
 		log.WithError(err).WithFields(log.Fields{
 			"user": session.Context().User(),
 		}).Error("failed to open the pipes to the SFTP server")
@@ -549,7 +556,10 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 
 	startInOwnSession(cmd)
 
-	if err := cmd.Start(); err != nil {
+	err = cmd.Start()
+	closeFiles(files)
+
+	if err != nil {
 		log.WithError(err).WithFields(log.Fields{
 			"user": session.Context().User(),
 		}).Error("Failed to start command")

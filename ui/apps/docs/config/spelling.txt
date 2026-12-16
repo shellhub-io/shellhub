@@ -57,6 +57,7 @@ revdial
 rksh
 rootfs
 rzsh
+scponly
 selfhosted
 semanage
 ShellHub
@@ -68,6 +69,7 @@ styhead
 superadmin
 sysvinit
 systemd
+tcsh
 triaging
 unparsable
 WebSocket

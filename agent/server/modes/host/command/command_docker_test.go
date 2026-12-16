@@ -309,3 +309,20 @@ func TestEnterHome(t *testing.T) {
 		assert.ElementsMatch(t, strings.Fields(string(want)), strings.Fields(string(got)))
 	})
 }
+
+func TestSFTPSubsystemHandsTheShellTheAgentsBinary(t *testing.T) {
+	line, files, err := SFTPSubsystem()
+	require.NoError(t, err)
+	require.Len(t, files, 1)
+
+	t.Cleanup(func() { _ = files[0].Close() })
+
+	self, err := os.Executable()
+	require.NoError(t, err)
+
+	reaches := exec.CommandContext(t.Context(), "/bin/sh", "-c", `program=${1%% *}; test -x "$program" && cmp -s "$program" "$0"`, self, line) //nolint:gosec // the arguments are the test binary and the command line under test
+	reaches.ExtraFiles = files
+
+	require.NoError(t, reaches.Run(), "a shell handed the files runs the command line's program, and it is the agent's own executable binary")
+	assert.True(t, strings.HasSuffix(line, " sftp"), "the command line runs the agent's sftp subcommand")
+}

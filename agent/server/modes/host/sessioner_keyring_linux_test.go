@@ -194,7 +194,7 @@ func TestSessionsStartInAKeyringOfTheirUsersOwn(t *testing.T) {
 			osauthMock.On("ListGroups", mock.Anything).Return([]uint32{}, nil).Maybe()
 
 			deviceName := "test-device"
-			s := NewSessioner(&deviceName, nil)
+			s := NewSessioner(&deviceName, "")
 
 			sess := newFakeSession("session-keyring-"+tc.name, "nobody")
 			testCtx, ok := sess.ctx.(*testSSHContext)

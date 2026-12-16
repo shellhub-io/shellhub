@@ -17,7 +17,7 @@ import (
 	"github.com/shellhub-io/shellhub/agent/pkg/agentd"
 	"github.com/shellhub-io/shellhub/agent/pkg/connector"
 	"github.com/shellhub-io/shellhub/agent/pkg/selfupdater"
-	"github.com/shellhub-io/shellhub/agent/server/modes/host/command"
+	"github.com/shellhub-io/shellhub/agent/server/modes/host"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	"github.com/shellhub-io/shellhub/pkg/loglevel"
@@ -374,8 +374,12 @@ waits until the device is accepted, rejected, or the code expires.`,
 		Short: "Starts the SFTP server",
 		Long: `Starts the SFTP server. This command is used internally by the agent and should not be used directly.
 It is initialized by the agent when a new SFTP session is created.`,
-		Run: func(_ *cobra.Command, args []string) {
-			NewSFTPServer(command.SFTPServerMode(args[0]))
+		Args: cobra.NoArgs,
+		Run: func(_ *cobra.Command, _ []string) {
+			if err := host.ServeSFTP(); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
 		},
 	})
 

@@ -3,7 +3,6 @@
 package host
 
 import (
-	"os"
 	"os/exec"
 
 	gliderssh "github.com/gliderlabs/ssh"
@@ -20,10 +19,7 @@ func generateShellCmd(deviceName string, session gliderssh.Session, term string)
 		return nil
 	}
 
-	shell := user.Shell
-	if shell == "" {
-		shell = os.Getenv("SHELL")
-	}
+	shell := loginShell(user)
 
 	if term == "" {
 		term = "xterm"
