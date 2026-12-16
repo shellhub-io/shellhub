@@ -11,9 +11,14 @@ import {
   mockSession,
 } from "@/tests/factories";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { decodeB64url } from "@/tests/decodeB64url";
+import { setEdition } from "@/tests/edition";
+import { LocationProbe } from "@/tests/LocationProbe";
+import { useAuthStore } from "@/stores/authStore";
 import { useTerminalStore } from "@/stores/terminalStore";
 import { useRecordingsStore } from "@/stores/recordingsStore";
 import Sessions from "../index";
+import { SESSION_LOGIN_MAX_LENGTH } from "../sessionFilter";
 
 const mockNavigate = vi.hoisted(() => vi.fn());
 
@@ -33,17 +38,56 @@ function setSessions(
   );
 }
 
+function recordSessionRequests(sessions = [mockSession()]) {
+  const requests: URLSearchParams[] = [];
+  server.use(
+    http.get("*/api/sessions", ({ request }) => {
+      requests.push(new URL(request.url).searchParams);
+      return jsonWithTotal(sessions, sessions.length);
+    }),
+  );
+
+  const decodeFilter = (params: URLSearchParams | undefined) => {
+    const filter = params?.get("filter");
+    return filter ? decodeB64url(filter) : undefined;
+  };
+
+  return {
+    count: () => requests.length,
+    filtersSince: (index: number) => requests.slice(index).map(decodeFilter),
+    lastFilter: () => decodeFilter(requests.at(-1)),
+    lastPage: () => requests.at(-1)?.get("page"),
+  };
+}
+
+function buildCondition(name: string, operator: string, value: unknown) {
+  return { type: "property", params: { name, operator, value } };
+}
+
+const AND = { type: "operator", params: { name: "and" } };
+
+let locationSearch = "";
+
 function renderSessions(initialEntries: string[] = ["/"]) {
   return render(
     <MemoryRouter initialEntries={initialEntries}>
       <Sessions />
+      <LocationProbe onLocation={(search) => (locationSearch = search)} />
     </MemoryRouter>,
     { wrapper: createTestWrapper() },
   );
 }
 
+async function pick(menu: RegExp, option: string, user = userEvent.setup()) {
+  await user.click(await screen.findByRole("button", { name: menu }));
+  await user.click(screen.getByRole("menuitem", { name: option }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  setEdition("community");
+  useAuthStore.setState(useAuthStore.getInitialState(), true);
+  locationSearch = "";
   useTerminalStore.setState({ sessions: [], recordings: [] });
   useRecordingsStore.setState({ recordings: [] });
   setSessions([]);
@@ -313,6 +357,180 @@ describe("Sessions", () => {
 
       await screen.findByText(mockSession().username);
       expect(screen.queryByText("admin@test.com")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("filters", () => {
+    it("filters by the exact login typed", async () => {
+      const user = userEvent.setup();
+      const requests = recordSessionRequests();
+      renderSessions();
+
+      await user.type(
+        await screen.findByRole("searchbox", { name: "Filter sessions by login" }),
+        "root",
+      );
+
+      await waitFor(() =>
+        expect(requests.lastFilter()).toEqual([buildCondition("username", "eq", "root")]),
+      );
+      expect(new URLSearchParams(locationSearch).get("search")).toBe("root");
+    });
+
+    it("keeps a pasted login to the length a session can hold", async () => {
+      const user = userEvent.setup();
+      const requests = recordSessionRequests();
+      renderSessions();
+
+      await user.click(
+        await screen.findByRole("searchbox", { name: "Filter sessions by login" }),
+      );
+      await user.paste("a".repeat(SESSION_LOGIN_MAX_LENGTH + 1));
+
+      await waitFor(() =>
+        expect(requests.lastFilter()).toEqual([
+          buildCondition("username", "eq", "a".repeat(SESSION_LOGIN_MAX_LENGTH)),
+        ]),
+      );
+    });
+
+    it.each([
+      { menu: /^Status:/, option: "Active", sent: buildCondition("active", "bool", true) },
+      { menu: /^Status:/, option: "Closed", sent: buildCondition("active", "bool", false) },
+      { menu: /^Auth:/, option: "Accepted", sent: buildCondition("authenticated", "bool", true) },
+      { menu: /^Auth:/, option: "Failed", sent: buildCondition("authenticated", "bool", false) },
+    ])("sends $option from the $menu menu", async ({ menu, option, sent }) => {
+      const requests = recordSessionRequests();
+      renderSessions();
+
+      await pick(menu, option);
+
+      await waitFor(() => expect(requests.lastFilter()).toEqual([sent]));
+    });
+
+    it("limits the list to sessions started after a preset cutoff", async () => {
+      const requests = recordSessionRequests();
+      renderSessions();
+
+      await pick(/^Started:/, "Last 24 hours");
+
+      await waitFor(() =>
+        expect(requests.lastFilter()).toEqual([
+          buildCondition("started_at", "gt", expect.any(String)),
+        ]),
+      );
+      expect(new URLSearchParams(locationSearch).get("started")).toBe("24h");
+    });
+
+    it("limits the list to a custom range of days", async () => {
+      const user = userEvent.setup();
+      const requests = recordSessionRequests();
+      renderSessions();
+
+      await pick(/^Started:/, "Custom range", user);
+      await user.type(screen.getByLabelText("Started from"), "2026-12-07");
+      await user.type(screen.getByLabelText("Started to"), "2026-12-08");
+
+      await waitFor(() =>
+        expect(requests.lastFilter()).toEqual([
+          buildCondition("started_at", "gt", "2026-12-06T23:59:59.999999Z"),
+          AND,
+          buildCondition("started_at", "lt", "2026-12-09T00:00:00.000Z"),
+        ]),
+      );
+    });
+
+    it("joins every filter with one and", async () => {
+      const requests = recordSessionRequests();
+
+      renderSessions(["/?search=root&status=active&auth=failed"]);
+
+      await waitFor(() =>
+        expect(requests.lastFilter()).toEqual([
+          buildCondition("username", "eq", "root"),
+          AND,
+          buildCondition("active", "bool", true),
+          buildCondition("authenticated", "bool", false),
+        ]),
+      );
+    });
+
+    it("returns to the first page when a filter changes", async () => {
+      const requests = recordSessionRequests();
+      renderSessions(["/?page=2"]);
+
+      await pick(/^Auth:/, "Failed");
+
+      await waitFor(() => expect(requests.lastPage()).toBe("1"));
+      expect(new URLSearchParams(locationSearch).get("page")).toBeNull();
+    });
+
+    it("ignores days left over from a custom range no longer chosen", async () => {
+      const requests = recordSessionRequests();
+      renderSessions(["/?from=2026-12-07&to=2026-12-08"]);
+
+      await screen.findByRole("button", { name: /^Status:/ });
+      await waitFor(() => expect(requests.count()).toBeGreaterThan(0));
+      expect(requests.lastFilter()).toBeUndefined();
+      expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument();
+    });
+
+    describe("recorded", () => {
+      it("is offered on a paid edition", async () => {
+        setEdition("cloud");
+        const requests = recordSessionRequests();
+        renderSessions();
+
+        await pick(/^Recorded:/, "Yes");
+
+        await waitFor(() =>
+          expect(requests.lastFilter()).toEqual([buildCondition("recorded", "bool", true)]),
+        );
+      });
+
+      it("is neither offered nor sent on community", async () => {
+        const requests = recordSessionRequests();
+        renderSessions(["/?recorded=yes"]);
+
+        await screen.findByRole("button", { name: /^Status:/ });
+        expect(screen.queryByRole("button", { name: /^Recorded:/ })).not.toBeInTheDocument();
+        await waitFor(() => expect(requests.count()).toBeGreaterThan(0));
+        expect(requests.lastFilter()).toBeUndefined();
+      });
+    });
+
+    describe("clear filters", () => {
+      it.each(["/", "/?search=%20%20"])("is hidden while no filter is on at %s", async (url) => {
+        recordSessionRequests();
+        renderSessions([url]);
+
+        await screen.findByRole("button", { name: /^Status:/ });
+        expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument();
+      });
+
+      it("removes every filter", async () => {
+        const user = userEvent.setup();
+        const requests = recordSessionRequests();
+        renderSessions(["/?search=root&auth=failed&started=7d"]);
+
+        const clear = await screen.findByRole("button", { name: "Clear filters" });
+        const before = requests.count();
+        await user.click(clear);
+
+        await waitFor(() => expect(requests.lastFilter()).toBeUndefined());
+        expect(requests.filtersSince(before)).toEqual([undefined]);
+        expect(screen.getByRole("searchbox", { name: "Filter sessions by login" })).toHaveValue("");
+        expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument();
+      });
+    });
+
+    it("says no session matches when the filters leave none", async () => {
+      recordSessionRequests([]);
+      renderSessions(["/?auth=failed"]);
+
+      expect(
+        await screen.findByText("No sessions match these filters"),
+      ).toBeInTheDocument();
     });
   });
 });
