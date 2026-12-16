@@ -297,7 +297,7 @@ func TestSessionsWithoutAPtyEndWhenThePipesCannotBeOpened(t *testing.T) {
 			var err error
 
 			require.NotPanics(t, func() {
-				err = tc.run(NewSessioner(&deviceName, nil), sess)
+				err = tc.run(NewSessioner(&deviceName, ""), sess)
 			})
 
 			require.ErrorIs(t, err, syscall.EMFILE)

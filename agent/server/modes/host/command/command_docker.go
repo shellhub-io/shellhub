@@ -140,7 +140,19 @@ func nsenterCommandWrapper(uid, gid uint32, groups []uint32, home string, comman
 	return append(getWrappedCommand(args, uid, gid, groups, home), command...), nil
 }
 
-// SFTPServerCommand creates the command used by agent to start the SFTP server used in a SFTP connection.
-func SFTPServerCommand() *exec.Cmd {
-	return exec.Command("/proc/self/exe", []string{"sftp", string(SFTPServerModeDocker)}...) //nolint:noctx,gosec
+// SFTPSubsystem returns the command line a session's login shell runs to serve SFTP, as sshd's
+// default Subsystem runs sftp-server through the shell. The agent's binary is not on the host,
+// so the command names the first file the caller must pass the session, /proc/self/fd/3, which
+// the kernel resolves to the agent's binary from any mount namespace; the file returned is that
+// binary, opened read-only, and the caller closes it once Start has returned. The shell
+// runs it as the session's user, so that user must be allowed to execute the agent, and a shell
+// that closes inherited descriptors, as tcsh does, cannot start it. It returns an error when
+// the agent's binary cannot be opened.
+func SFTPSubsystem() (string, []*os.File, error) {
+	self, err := os.Open("/proc/self/exe")
+	if err != nil {
+		return "", nil, err
+	}
+
+	return "/proc/self/fd/3 sftp", []*os.File{self}, nil
 }

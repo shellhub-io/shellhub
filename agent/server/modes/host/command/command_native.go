@@ -57,16 +57,16 @@ func CheckCredentialSwitch() error {
 // NewCmd builds the process a session runs as u, with the environment and supplementary groups
 // the account is entitled to. A group lookup failure leaves the set empty rather than failing the
 // session. The process starts as the agent itself, re-executed as a session helper that prepares
-// the session as sshd's do_child does, the steps of [BecomeSessionUser] with a keyring added: it
-// enters /, switches to u's groups, gid and uid when the agent runs as root, joins a session
-// keyring of u's own on Linux, linked to u's user keyring when the kernel allows, enters u's home
-// directory, a relative home resolved from /, or writes "Could not chdir to home directory" to
-// the session's stderr and stays in /, and then executes the command. The agent never runs any
-// part of the session as u, so u cannot stop a process the agent waits on. When the program
-// cannot be found, or the agent's own path is unknown, cmd.Err is set and Start returns it; on
-// Linux the helper is /proc/self/exe, so Start fails when /proc is not mounted. When / cannot be
-// entered, the credential switch is refused or the program cannot be executed as u, the helper
-// writes the reason to the session's stderr and exits with status 1, as sshd does.
+// the session as sshd's do_child does: it enters /, switches to u's groups, gid and uid when the
+// agent runs as root, joins a session keyring of u's own on Linux, linked to u's user keyring
+// when the kernel allows, enters u's home directory, a relative home resolved from /, or writes
+// "Could not chdir to home directory" to the session's stderr and stays in /, and then executes
+// the command. The agent never runs any part of the session as u, so u cannot stop a process the
+// agent waits on. When the program cannot be found, or the agent's own path is unknown, cmd.Err
+// is set and Start returns it; on Linux the helper is /proc/self/exe, so Start fails when /proc
+// is not mounted. When / cannot be entered, the credential switch is refused or the program
+// cannot be executed as u, the helper writes the reason to the session's stderr and exits with
+// status 1, as sshd does.
 func NewCmd(u *osauth.User, shell, term, host string, envs []string, command ...string) *exec.Cmd {
 	cmd, groups := newCmd(u, shell, term, host, envs, command...)
 	throughSessionHelper(cmd, u, groups)
@@ -107,7 +107,21 @@ func NewLoginShell(u *osauth.User, shell, term, host string, envs []string) *exe
 	return cmd
 }
 
-// SFTPServerCommand creates the command used by agent to start the SFTP server used in a SFTP connection.
-func SFTPServerCommand() *exec.Cmd {
-	return exec.Command("/proc/self/exe", []string{"sftp", string(SFTPServerModeNative)}...) //nolint:noctx,gosec
+// SFTPSubsystem returns the command line a session's login shell runs to serve SFTP, as sshd's
+// default Subsystem runs sftp-server through the shell: the agent's own binary, by the path the
+// kernel reports for it with links resolved, quoted for the shell, with its sftp subcommand. The
+// shell runs it as the session's user, so that user must be allowed to execute the agent. It
+// returns an error when the agent's path is unknown. The files are always nil; the docker build
+// hands the shell a descriptor instead.
+func SFTPSubsystem() (string, []*os.File, error) {
+	self, err := os.Executable()
+	if err != nil {
+		return "", nil, err
+	}
+
+	return sftpSubsystemAt(self), nil, nil
+}
+
+func sftpSubsystemAt(path string) string {
+	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "' sftp"
 }

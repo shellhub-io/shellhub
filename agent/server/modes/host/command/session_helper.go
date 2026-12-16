@@ -57,22 +57,22 @@ func init() {
 }
 
 func becomeSessionUserFromArgs(uid, gid, groups, home string) error {
-	parsedUID, err := ParseID(uid)
+	parsedUID, err := parseID(uid)
 	if err != nil {
 		return fmt.Errorf("uid: %w", err)
 	}
 
-	parsedGID, err := ParseID(gid)
+	parsedGID, err := parseID(gid)
 	if err != nil {
 		return fmt.Errorf("gid: %w", err)
 	}
 
-	parsedGroups, err := ParseGroups(groups)
+	parsedGroups, err := parseGroups(groups)
 	if err != nil {
 		return fmt.Errorf("groups: %w", err)
 	}
 
-	return prepareSession(parsedUID, parsedGID, parsedGroups, home, os.Stderr, joinOwnSessionKeyring)
+	return prepareSession(parsedUID, parsedGID, parsedGroups, home)
 }
 
 func throughSessionHelper(cmd *exec.Cmd, u *osauth.User, groups []uint32) {
@@ -98,7 +98,7 @@ func throughSessionHelper(cmd *exec.Cmd, u *osauth.User, groups []uint32) {
 	cmd.Args = sessionHelperArgs{
 		uid:     strconv.FormatUint(uint64(u.UID), 10),
 		gid:     strconv.FormatUint(uint64(u.GID), 10),
-		groups:  FormatGroups(groups),
+		groups:  formatGroups(groups),
 		home:    u.HomeDir,
 		program: cmd.Path,
 		argv:    cmd.Args,

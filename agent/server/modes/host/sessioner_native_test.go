@@ -68,7 +68,7 @@ func TestShell_DeniedCredentialSwitch(t *testing.T) {
 	}
 
 	deviceName := "test-device"
-	s := NewSessioner(&deviceName, nil)
+	s := NewSessioner(&deviceName, "")
 
 	sess := newFakeSession("session-cred-switch", "root")
 
@@ -99,7 +99,7 @@ func TestExec_DeniedCredentialSwitch(t *testing.T) {
 	}
 
 	deviceName := "test-device"
-	s := NewSessioner(&deviceName, nil)
+	s := NewSessioner(&deviceName, "")
 
 	sess := newFakeSession("session-exec-cred-switch", "root")
 	sess.command = []string{"/bin/true"}
@@ -141,7 +141,7 @@ func TestHeredoc_StartFailure(t *testing.T) {
 	osauthMock.On("ListGroups", mock.AnythingOfType("string")).Return([]uint32{}, nil).Maybe()
 
 	deviceName := "test-device"
-	s := NewSessioner(&deviceName, nil)
+	s := NewSessioner(&deviceName, "")
 
 	sess := newFakeSession("session-heredoc-start-fail", "root")
 
@@ -178,7 +178,7 @@ func TestHeredoc_DeniedCredentialSwitch(t *testing.T) {
 	}
 
 	deviceName := "test-device"
-	s := NewSessioner(&deviceName, nil)
+	s := NewSessioner(&deviceName, "")
 
 	sess := newFakeSession("session-heredoc-cred-switch", "root")
 
@@ -219,7 +219,7 @@ func TestExec_NonPty_SucceedingCommand(t *testing.T) {
 	osauthMock.On("ListGroups", mock.AnythingOfType("string")).Return([]uint32{}, nil).Maybe()
 
 	deviceName := "test-device"
-	s := NewSessioner(&deviceName, nil)
+	s := NewSessioner(&deviceName, "")
 
 	sess := newFakeSession("session-exec-npty", "root")
 	sess.isPty = false
@@ -267,9 +267,7 @@ func TestSFTP_SendsTheSFTPServerExitCode(t *testing.T) {
 			osauthMock.On("ListGroups", "root").Return([]uint32{}, nil)
 
 			deviceName := "test-device"
-			s := NewSessioner(&deviceName, func() *exec.Cmd {
-				return exec.CommandContext(t.Context(), "/bin/sh", "-c", fmt.Sprintf("exit %d", tc.code)) //nolint:gosec // the exit code comes from the test table
-			})
+			s := NewSessioner(&deviceName, fmt.Sprintf("exit %d", tc.code))
 
 			sess := newFakeSession("session-sftp", "root")
 
@@ -297,27 +295,25 @@ func TestSFTP_DeniedCredentialSwitch(t *testing.T) {
 	}
 
 	deviceName := "test-device"
-	s := NewSessioner(&deviceName, func() *exec.Cmd {
-		t.Error("the SFTP server started although the credential switch is denied")
-
-		return exec.CommandContext(t.Context(), "/bin/true")
-	})
+	started := filepath.Join(t.TempDir(), "started")
+	s := NewSessioner(&deviceName, "echo started > "+started)
 
 	sess := newFakeSession("session-sftp-cred-switch", "root")
 
 	require.Error(t, s.SFTP(sess))
 	assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCalled), "session.Exit must be called once")
 	assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCode), "session.Exit must be called with code 1")
+	assert.NoFileExists(t, started, "the SFTP server must not start when the credential switch is denied")
 }
 
 func TestSFTP_SendsExitStatus1WhenItCannotStart(t *testing.T) {
 	cases := []struct {
 		description string
 		lookupErr   error
-		server      string
+		shell       string
 	}{
-		{description: "the account cannot be looked up", lookupErr: errors.New("no such user"), server: "/bin/true"},
-		{description: "the SFTP server cannot be started", server: "/nonexistent/sftp-server"},
+		{description: "the account cannot be looked up", lookupErr: errors.New("no such user"), shell: "/bin/sh"},
+		{description: "the account's shell cannot be started", shell: "/nonexistent/shell"},
 	}
 
 	for _, tc := range cases {
@@ -331,16 +327,14 @@ func TestSFTP_SendsExitStatus1WhenItCannotStart(t *testing.T) {
 
 			var looked *osauth.User
 			if tc.lookupErr == nil {
-				looked = &osauth.User{Username: "root", Shell: "/bin/sh", HomeDir: "/root"}
+				looked = &osauth.User{Username: "root", Shell: tc.shell, HomeDir: "/root"}
 			}
 
 			osauthMock.On("LookupUser", "root").Return(looked, tc.lookupErr)
 			osauthMock.On("ListGroups", mock.Anything).Return([]uint32{}, nil).Maybe()
 
 			deviceName := "test-device"
-			s := NewSessioner(&deviceName, func() *exec.Cmd {
-				return exec.CommandContext(t.Context(), tc.server) //nolint:gosec // the test case names a fixed path
-			})
+			s := NewSessioner(&deviceName, "exit 0")
 
 			sess := newFakeSession("session-sftp-cannot-start", "root")
 
@@ -351,50 +345,74 @@ func TestSFTP_SendsExitStatus1WhenItCannotStart(t *testing.T) {
 	}
 }
 
-func TestSFTP_PassesTheUsersGroupsToTheSFTPServer(t *testing.T) {
+func TestSFTP_RunsTheServerThroughTheLoginShell(t *testing.T) {
+	received := filepath.Join(t.TempDir(), "argv")
+
+	shell := filepath.Join(t.TempDir(), "sh")
+	require.NoError(t, os.WriteFile(shell, []byte("#!/bin/sh\nprintf '%s\\n' \"$0\" \"$@\" > "+received+"\nexit 7\n"), 0o700)) //nolint:gosec // the test's login shell must be executable
+
+	osauthMock := &osauthMocks.MockBackend{}
+	osauth.Set(t, osauthMock)
+	osauthMock.On("LookupUser", "alice").Return(&osauth.User{UID: uint32(os.Getuid()), GID: uint32(os.Getgid()), Username: "alice", Shell: shell, HomeDir: "/"}, nil) //nolint:gosec // ids are 32-bit
+	osauthMock.On("ListGroups", "alice").Return([]uint32{}, nil)
+
+	deviceName := "test-device"
+	s := NewSessioner(&deviceName, "/opt/agent sftp")
+
+	sess := newFakeSession("session-sftp-shell", "alice")
+
+	testCtx, ok := sess.ctx.(*testSSHContext)
+	require.True(t, ok)
+	testCtx.SetValue(gliderssh.ContextKeyConn, &gossh.ServerConn{Conn: &fakeGosshConn{}})
+
+	require.Error(t, s.SFTP(sess))
+
+	got, err := os.ReadFile(received) //nolint:gosec // the path comes from t.TempDir
+	require.NoError(t, err)
+	assert.Equal(t, shell+"\n-c\n/opt/agent sftp\n", string(got), "the login shell runs the subsystem's command line through -c, as sshd runs sftp-server")
+	assert.Equal(t, int32(7), atomic.LoadInt32(&sess.exitCode), "the shell's exit status is the session's")
+}
+
+func TestSFTP_LetsTheLoginShellDecide(t *testing.T) {
 	cases := []struct {
-		name     string
-		groups   []uint32
-		err      error
-		expected string
+		description string
+		shell       string
+		serves      bool
+		code        int32
 	}{
-		{name: "user's supplementary groups", groups: []uint32{4, 27}, expected: "SUPPLEMENTARY_GIDS=4,27\n"},
-		{name: "user without supplementary groups", groups: []uint32{}, expected: "SUPPLEMENTARY_GIDS=\n"},
-		{name: "group lookup fails", groups: nil, err: errors.New("group file unreadable"), expected: "SUPPLEMENTARY_GIDS=\n"},
+		{description: "a shell that exits without running the command refuses it", shell: "/bin/true", serves: false, code: 0},
+		{description: "a shell that fails without running the command refuses it", shell: "/bin/false", serves: false, code: 1},
+		{description: "a shell that runs commands serves it", shell: "/bin/sh", serves: true, code: 0},
+		{description: "an empty shell field means /bin/sh", shell: "", serves: true, code: 0},
 	}
 
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
+		t.Run(tc.description, func(t *testing.T) {
+			started := filepath.Join(t.TempDir(), "started")
+
 			osauthMock := &osauthMocks.MockBackend{}
 			osauth.Set(t, osauthMock)
-
-			osauthMock.On("LookupUser", "alice").Return(&osauth.User{
-				UID:      1000,
-				GID:      1000,
-				Username: "alice",
-				Shell:    "/bin/sh",
-				HomeDir:  "/home/alice",
-			}, nil)
-			osauthMock.On("ListGroups", "alice").Return(tc.groups, tc.err)
-
-			received := filepath.Join(t.TempDir(), "groups")
+			osauthMock.On("LookupUser", "svc").Return(&osauth.User{UID: uint32(os.Getuid()), GID: uint32(os.Getgid()), Username: "svc", Shell: tc.shell, HomeDir: "/"}, nil) //nolint:gosec // ids are 32-bit
+			osauthMock.On("ListGroups", "svc").Return([]uint32{}, nil)
 
 			deviceName := "test-device"
-			s := NewSessioner(&deviceName, func() *exec.Cmd {
-				return exec.CommandContext(t.Context(), "/bin/sh", "-c", `echo "SUPPLEMENTARY_GIDS=${SUPPLEMENTARY_GIDS-unset}" > "$0"`, received) //nolint:gosec // the path comes from t.TempDir
-			})
+			s := NewSessioner(&deviceName, "echo started > "+started)
 
-			sess := newFakeSession("session-sftp-groups", "alice")
+			sess := newFakeSession("session-sftp-shell-decides", "svc")
 
 			testCtx, ok := sess.ctx.(*testSSHContext)
 			require.True(t, ok)
 			testCtx.SetValue(gliderssh.ContextKeyConn, &gossh.ServerConn{Conn: &fakeGosshConn{}})
 
-			require.NoError(t, s.SFTP(sess))
+			_ = s.SFTP(sess)
 
-			got, err := os.ReadFile(received) //nolint:gosec // the path comes from t.TempDir
-			require.NoError(t, err)
-			assert.Equal(t, tc.expected, string(got))
+			if tc.serves {
+				assert.FileExists(t, started, "the shell runs the SFTP server; an empty shell field means /bin/sh, as for sshd")
+			} else {
+				assert.NoFileExists(t, started, "a shell that runs no command never starts the SFTP server")
+			}
+
+			assert.Equal(t, tc.code, atomic.LoadInt32(&sess.exitCode), "the session ends with the shell's exit status")
 		})
 	}
 }
@@ -444,9 +462,7 @@ func TestSession_WithoutAPtyLeadsItsOwnSession(t *testing.T) {
 			osauthMock.On("ListGroups", mock.AnythingOfType("string")).Return([]uint32{}, nil).Maybe()
 
 			deviceName := "test-device"
-			s := NewSessioner(&deviceName, func() *exec.Cmd {
-				return exec.CommandContext(t.Context(), "/bin/sh", "-c", leadsItsSession)
-			})
+			s := NewSessioner(&deviceName, leadsItsSession)
 
 			sess := newFakeSession("session-own-session", "root")
 			tc.prepare(sess)
@@ -506,7 +522,7 @@ func startInterruptTrapExec(t *testing.T) (chan<- gliderssh.Signal, <-chan struc
 	ready := filepath.Join(t.TempDir(), "ready")
 
 	deviceName := "test-device"
-	s := NewSessioner(&deviceName, nil)
+	s := NewSessioner(&deviceName, "")
 
 	sess := newFakeSession("session-exec-signal", "root")
 	sess.command = []string{"sh"}
@@ -625,7 +641,7 @@ func rootSessioner(t *testing.T) *Sessioner {
 
 	deviceName := "test-device"
 
-	return NewSessioner(&deviceName, nil)
+	return NewSessioner(&deviceName, "")
 }
 
 func runInBackground(run func() error) <-chan struct{} {

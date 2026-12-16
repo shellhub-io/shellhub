@@ -60,14 +60,23 @@ See [Access Policies](/manage/access-control/access-policies).
 
 ## Restricted accounts
 
-The agent refuses SFTP for an account whose login shell confines it: `nologin`, `false`,
-`git-shell`, `rbash`, `rksh` or `rzsh`. That covers `scp` too, which uses SFTP by default. OpenSSH with its default
-`sftp-server` subsystem refuses these accounts too, because it runs the subsystem through the
-login shell. Commands run through the login shell as well, so the shell decides what they may do.
+The agent starts its SFTP server through the account's login shell, as OpenSSH's default
+`sftp-server` subsystem does, so the shell decides whether the account gets SFTP. `nologin`,
+`false` and `git-shell` refuse it. `rbash`, `rksh` and `rzsh` refuse it too, because the command
+names a path. A shell such as bash, zsh or fish allows it, and an empty shell field means
+`/bin/sh`. That covers `scp` too, which uses SFTP by default. There is no equivalent of OpenSSH's
+`internal-sftp`, so an account whose shell refuses commands has no SFTP.
 
-If you serve SFTP to `nologin` accounts on purpose, as an OpenSSH `internal-sftp` setup does, set
-`SHELLHUB_SFTP_ALLOW_RESTRICTED_SHELLS=true` in the agent's environment. Those accounts then get
-SFTP access to everything their unix user can read and write. The agent has no `ChrootDirectory`.
+On a device where the agent runs natively, the shell runs the agent's own binary as the account's
+user, so the binary must be executable by that user, as `sftp-server` must be with OpenSSH.
+
+Two accounts that OpenSSH serves get no SFTP from the agent. One has `scponly` as its shell, which
+allows only the `sftp-server` path it was built with. The other has `tcsh` as its shell on a device
+where the agent runs in Docker. There the agent hands the shell its own binary as an open file,
+since the binary is not on the host, and `tcsh` closes inherited files before it runs a command.
+
+As with OpenSSH, a shell start-up file that writes to the terminal, such as a `.bashrc` with an
+`echo`, breaks the SFTP protocol. Guard such output with a check for an interactive shell.
 
 ## What recording does and does not capture
 
