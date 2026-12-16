@@ -36,13 +36,21 @@ func renderSSHConfig(s *session.Session, keyPath, knownHosts string, https bool)
 	host, port := gatewayHost(s.SSH)
 
 	identity := ""
-	if !s.Legacy && keyPath != "" {
+	if keyPath != "" {
 		identity = fmt.Sprintf("    IdentityFile %s\n    IdentitiesOnly yes\n", quoteConfigPath(keyPath))
 	}
 
 	known := "    UserKnownHostsFile " + quoteConfigPath(knownHosts) + "\n"
 
 	var b strings.Builder
+
+	if !https {
+		for _, ns := range s.Namespaces {
+			if ns.Legacy {
+				b.WriteString("Host " + ns.Name + ".*" + hostSuffix + "\n    ProxyCommand " + executable() + " proxy %h\n\n")
+			}
+		}
+	}
 
 	b.WriteString("Host *" + hostSuffix + "\n")
 
@@ -54,11 +62,19 @@ func renderSSHConfig(s *session.Session, keyPath, knownHosts string, https bool)
 			jump = host + ":" + port
 		}
 
-		b.WriteString("    ProxyJump " + jump + "\n")
+		b.WriteString("    ProxyJump " + jumpUser + "@" + jump + "\n")
 	}
 
-	b.WriteString(identity)
 	b.WriteString(known)
+
+	for _, ns := range s.Namespaces {
+		if ns.Legacy || identity == "" {
+			continue
+		}
+
+		b.WriteString("\nHost " + ns.Name + ".*" + hostSuffix + "\n")
+		b.WriteString(identity)
+	}
 
 	if !https {
 		b.WriteString("\nHost " + host + "\n")
@@ -67,8 +83,12 @@ func renderSSHConfig(s *session.Session, keyPath, knownHosts string, https bool)
 			b.WriteString("    Port " + port + "\n")
 		}
 
-		b.WriteString(identity)
 		b.WriteString(known)
+
+		if s.AnyKeyed() && identity != "" {
+			b.WriteString("\nMatch originalhost " + host + " user *,!*@*\n")
+			b.WriteString(identity)
+		}
 	}
 
 	return b.String()
@@ -127,8 +147,12 @@ func newConfigCommand() *cobra.Command {
 			}
 
 			keyPath := ""
-			if key, err := machinekey.Load(); err == nil {
+			key, err := machinekey.Load()
+			switch {
+			case err == nil:
 				keyPath = key.Path
+			case !errors.Is(err, os.ErrNotExist):
+				return err
 			}
 
 			block := renderSSHConfig(s, keyPath, knownHosts, https)
@@ -157,7 +181,8 @@ func newConfigCommand() *cobra.Command {
 				return err
 			}
 
-			cmd.Printf("Devices of %s now answer as %s.<device>%s, as in `ssh root@%s.<device>%s`.\n", s.Namespace, s.Namespace, hostSuffix, s.Namespace, hostSuffix)
+			example := s.Names()[0]
+			cmd.Printf("Devices now answer as <namespace>.<device>%s, as in `ssh root@%s.<device>%s`.\n", hostSuffix, example, hostSuffix)
 
 			return nil
 		},

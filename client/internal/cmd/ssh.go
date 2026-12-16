@@ -13,8 +13,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
+var currentUser = osuser.Current
+
 func localUsername() string {
-	current, err := osuser.Current()
+	current, err := currentUser()
 	if err != nil {
 		return "root"
 	}
@@ -24,13 +26,15 @@ func localUsername() string {
 		name = after
 	}
 
+	name, _, _ = strings.Cut(name, "@")
+
 	return name
 }
 
 func sshArguments(keyPath, knownHosts, login, target string, extra []string) []string {
 	args := []string{
 		"-o", "ProxyCommand=" + executable() + " proxy %h",
-		"-o", "UserKnownHostsFile=" + knownHosts,
+		"-o", "UserKnownHostsFile=" + quoteConfigPath(knownHosts),
 	}
 
 	if keyPath != "" {
@@ -53,7 +57,7 @@ func newSSHCommand() *cobra.Command {
 	return &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
 		Use:   "ssh [login@]device [-- command...]",
 		Short: "Open an SSH session on a device",
-		Long:  "Runs the system ssh through the gateway. The device is a name in the current namespace or namespace.device; the login defaults to your local username.",
+		Long:  "Runs the system ssh through the gateway. The device is namespace.device, or a bare name when the CLI reaches one namespace; the login defaults to your local username.",
 		Args:  cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			s, err := session.Load()
@@ -71,12 +75,19 @@ func newSSHCommand() *cobra.Command {
 				return err
 			}
 
-			keyPath := ""
-			if key, err := machinekey.Load(); err == nil && !s.Legacy {
-				keyPath = key.Path
+			ns, target, err := destination(s, device)
+			if err != nil {
+				return err
 			}
 
-			target := deviceTarget(s, strings.ToLower(device))
+			keyPath := ""
+			key, err := machinekey.Load()
+			switch {
+			case err == nil && !ns.Legacy:
+				keyPath = key.Path
+			case err != nil && !errors.Is(err, os.ErrNotExist):
+				return err
+			}
 
 			arguments := sshArguments(keyPath, knownHosts, login, target, args[1:])
 			ssh := exec.CommandContext(cmd.Context(), sshProgram, arguments...) //nolint:gosec // the user's own ssh, with arguments the user typed
