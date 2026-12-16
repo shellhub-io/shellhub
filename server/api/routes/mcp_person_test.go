@@ -17,6 +17,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/pkg/authctx"
+	routesmiddleware "github.com/shellhub-io/shellhub/server/api/routes/middleware"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	serviceMocks "github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/stretchr/testify/assert"
@@ -37,29 +38,40 @@ type fakePersonBearer struct {
 	proof      bool
 }
 
-func (f *fakePersonBearer) ResolveMCPAccess(_ context.Context, claims *authorizer.MCPAccessClaims, namespace string) (*identity.Identity, error) {
+func (f *fakePersonBearer) ResolveAccess(c *echo.Context, claims *authorizer.OAuthAccessClaims) (*identity.Identity, error) {
+	if !routesmiddleware.OnMCPSurface(c) {
+		return nil, nil
+	}
+
+	ctx := c.Request().Context()
+
 	caller := &identity.Identity{
 		ID: claims.UserID, Username: "maria", MCPGrantID: claims.GrantID,
 		MCPSignedInAt: f.signedInAt, MCPReauthProof: f.proof,
 	}
-	if namespace == "" {
-		return caller, nil
-	}
 
-	for _, ns := range f.namespaces {
-		if ns.Name == namespace {
-			caller.TenantID = ns.TenantID
-			caller.Role = ns.Role
-
-			return caller, nil
+	if namespace := authctx.MCPNamespace(ctx); namespace != "" {
+		i := slices.IndexFunc(f.namespaces, func(ns authctx.GrantNamespace) bool { return ns.Name == namespace })
+		if i < 0 {
+			return nil, services.ErrAuthUnathorized
 		}
+
+		caller.TenantID, caller.Role = f.namespaces[i].TenantID, f.namespaces[i].Role
 	}
 
-	return nil, services.ErrAuthUnathorized
+	if !authctx.IsMCPReplay(ctx) {
+		c.SetRequest(c.Request().WithContext(authctx.WithGrantNamespaces(ctx, f.namespaces)))
+	}
+
+	return caller, nil
 }
 
-func (f *fakePersonBearer) GrantNamespaces(context.Context, string, string) ([]authctx.GrantNamespace, error) {
-	return f.namespaces, nil
+func (f *fakePersonBearer) Challenge(c *echo.Context) (string, bool) {
+	if !routesmiddleware.OnMCPSurface(c) {
+		return "", false
+	}
+
+	return `Bearer resource_metadata="https://shellhub.example.com/.well-known/oauth-protected-resource/mcp", scope="mcp"`, true
 }
 
 func (f *fakePersonBearer) SpendReauthProof(context.Context, string) (bool, error) {
@@ -95,6 +107,7 @@ func personRouterWith(t *testing.T, bearer *fakePersonBearer, opts ...Option) (*
 	t.Helper()
 
 	router, authn, service := authenticatedRouter(t, opts...)
+	authn.SetOAuthBearer(bearer)
 	authn.SetMCPBearer(bearer)
 
 	return router, service
@@ -106,8 +119,8 @@ func personCallOn(t *testing.T, router http.Handler, body string) *mcpPersonResu
 	privateKey, err := testSigningKey()
 	require.NoError(t, err)
 
-	token, err := jwttoken.EncodeMCPAccessClaims(
-		authorizer.MCPAccessClaims{GrantID: personGrant, UserID: personUserID},
+	token, err := jwttoken.EncodeOAuthAccessClaims(
+		authorizer.OAuthAccessClaims{GrantID: personGrant, UserID: personUserID},
 		"https://shellhub.example.com/mcp", "https://shellhub.example.com", privateKey, clock.New().Now(),
 	)
 	require.NoError(t, err)

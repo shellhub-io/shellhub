@@ -55,21 +55,21 @@ func TestEncodedClaimsCarryTheIssuer(t *testing.T) {
 	})
 }
 
-func TestMCPAccessClaims(t *testing.T) {
+func TestOAuthAccessClaims(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 
 	const resource = "https://shellhub.example.com/mcp"
 
-	claims := authorizer.MCPAccessClaims{GrantID: "grant-id", UserID: "000000000000000000000000"}
+	claims := authorizer.OAuthAccessClaims{GrantID: "grant-id", UserID: "000000000000000000000000"}
 
-	t.Run("decodes as MCP access claims naming the grant, the person and the resource", func(t *testing.T) {
-		token, err := jwttoken.EncodeMCPAccessClaims(claims, resource, "https://shellhub.example.com", key, clock.New().Now())
+	t.Run("decodes as OAuth access claims naming the grant, the person and the resource", func(t *testing.T) {
+		token, err := jwttoken.EncodeOAuthAccessClaims(claims, resource, "https://shellhub.example.com", key, clock.New().Now())
 		require.NoError(t, err)
 
 		decoded, err := jwttoken.ClaimsFromBearerToken(&key.PublicKey, "Bearer "+token)
 		require.NoError(t, err)
-		got, ok := decoded.(*authorizer.MCPAccessClaims)
+		got, ok := decoded.(*authorizer.OAuthAccessClaims)
 		require.True(t, ok, "decoded as %T", decoded)
 		assert.Equal(t, "grant-id", got.GrantID)
 		assert.Equal(t, "000000000000000000000000", got.UserID)
@@ -77,7 +77,7 @@ func TestMCPAccessClaims(t *testing.T) {
 	})
 
 	t.Run("is still valid just under an hour after it is issued", func(t *testing.T) {
-		token, err := jwttoken.EncodeMCPAccessClaims(claims, resource, "https://shellhub.example.com", key, clock.New().Now().Add(-59*time.Minute))
+		token, err := jwttoken.EncodeOAuthAccessClaims(claims, resource, "https://shellhub.example.com", key, clock.New().Now().Add(-59*time.Minute))
 		require.NoError(t, err)
 
 		_, err = jwttoken.ClaimsFromBearerToken(&key.PublicKey, "Bearer "+token)
@@ -85,7 +85,7 @@ func TestMCPAccessClaims(t *testing.T) {
 	})
 
 	t.Run("expires an hour after it is issued", func(t *testing.T) {
-		token, err := jwttoken.EncodeMCPAccessClaims(claims, resource, "https://shellhub.example.com", key, clock.New().Now().Add(-61*time.Minute))
+		token, err := jwttoken.EncodeOAuthAccessClaims(claims, resource, "https://shellhub.example.com", key, clock.New().Now().Add(-61*time.Minute))
 		require.NoError(t, err)
 
 		_, err = jwttoken.ClaimsFromBearerToken(&key.PublicKey, "Bearer "+token)

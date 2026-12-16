@@ -216,6 +216,49 @@ func TestMountOpensOnlyDeviceTokenRoutesToADevice(t *testing.T) {
 	assert.Empty(t, authn.UnregisteredRoutes(router.Router().Routes()))
 }
 
+type oauthBearer struct {
+	authn *middleware.Authenticator
+}
+
+func (b oauthBearer) ResolveAccess(c *echo.Context, claims *authorizer.OAuthAccessClaims) (*identity.Identity, error) {
+	if !b.authn.OAuthOpen(c) {
+		return nil, nil
+	}
+
+	return &identity.Identity{ID: claims.UserID, OAuthGrantID: claims.GrantID, TenantID: "tenant", Role: authorizer.RoleOwner}, nil
+}
+
+func (oauthBearer) Challenge(*echo.Context) (string, bool) { return "", false }
+
+func TestMountOpensOnlyOAuthRowsToAnOAuthToken(t *testing.T) {
+	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	bearer, err := jwttoken.EncodeOAuthAccessClaims(authorizer.OAuthAccessClaims{GrantID: "grant", UserID: "user"}, "http://localhost/api", "http://localhost", privateKey, clock.New().Now())
+	require.NoError(t, err)
+
+	service := servicemocks.NewMockService(t)
+	service.On("PublicKey").Return(&privateKey.PublicKey)
+
+	authn := middleware.NewAuthenticator(service)
+	authn.SetOAuthBearer(oauthBearer{authn: authn})
+
+	router := newRouter()
+	router.Use(authn.Middleware)
+	require.NoError(t, routetable.Mount(router.Group("/api"), authn, []routetable.Route{
+		{Method: http.MethodGet, Path: "/devices", Endpoint: ok, Access: routetable.NamespaceMember, OAuth: true},
+		{Method: http.MethodGet, Path: "/token/:" + routetable.TenantParam, Endpoint: ok, Access: routetable.OwnAccount},
+		{Method: http.MethodPatch, Path: "/users", Endpoint: ok, Access: routetable.OwnAccount},
+	}))
+
+	header := http.Header{"Authorization": []string{"Bearer " + bearer}}
+
+	assert.Equal(t, http.StatusOK, serve(t, router, http.MethodGet, "/api/devices", nil, header))
+	assert.Equal(t, http.StatusUnauthorized, serve(t, router, http.MethodGet, "/api/token/tenant", nil, header))
+	assert.Equal(t, http.StatusUnauthorized, serve(t, router, http.MethodPatch, "/api/users", nil, header))
+	assert.Empty(t, authn.UnregisteredRoutes(router.Router().Routes()))
+}
+
 func TestMountRefusesACallerNamingAnotherNamespaceInThePath(t *testing.T) {
 	router := newRouter()
 	require.NoError(t, routetable.Mount(router.Group("/api"), nil, []routetable.Route{

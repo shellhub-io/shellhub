@@ -49,7 +49,8 @@ func (h *Handler) ListSSHIdentities(c *gateway.Context) error {
 	return c.JSON(http.StatusOK, list)
 }
 
-// CreateSSHIdentity manually enrolls a pasted OpenSSH public key for the caller.
+// CreateSSHIdentity enrolls an OpenSSH public key for the caller, binding it to the OAuth grant
+// the caller's token carries, if any.
 func (h *Handler) CreateSSHIdentity(c *gateway.Context) error {
 	req := new(requests.SSHIdentityCreate)
 	if err := c.Bind(req); err != nil {
@@ -66,6 +67,7 @@ func (h *Handler) CreateSSHIdentity(c *gateway.Context) error {
 	}
 
 	req.UserID = userID
+	req.OAuthGrantID = c.OAuthGrantID()
 	if c.Tenant() != nil {
 		req.TenantID = c.Tenant().ID
 	}

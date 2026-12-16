@@ -12,12 +12,15 @@ type SSHIdentityList struct {
 	AllPrincipals bool   `json:"-" query:"-"`
 }
 
-// SSHIdentityCreate is the request data for manually enrolling an SSH public key
-// (paste a key in the console) as an identity for the caller.
+// SSHIdentityCreate is the request data for enrolling an SSH public key as an identity for the
+// caller: one pasted in the console, the web terminal's own, or the command line's machine key.
 type SSHIdentityCreate struct {
 	TenantID string `json:"-"`
 	UserID   string `json:"-"`
-	Name     string `json:"name" validate:"omitempty,name"`
+	// OAuthGrantID names the OAuth grant the caller acts under, set by the server from the caller's
+	// token and never from the body, so the key ends with that grant.
+	OAuthGrantID string `json:"-"`
+	Name         string `json:"name" validate:"omitempty,name"`
 	// Data is the OpenSSH public key to enroll, no longer than 16384 bytes before its trailing newline.
 	Data string `json:"data" validate:"required,max=16385"`
 	// Source says whether this is a key somebody pasted, the web terminal

@@ -23,8 +23,6 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodPost, Path: AuthLocalUserURL, Endpoint: gateway.Legacy(h.AuthLocalUser), Access: routetable.Anonymous},
 		{Method: http.MethodPost, Path: AuthLocalUserURLV2, Endpoint: gateway.Legacy(h.AuthLocalUser), Access: routetable.Anonymous},
 		{Method: http.MethodPost, Path: AuthPublicKeyURL, Endpoint: gateway.Legacy(h.AuthPublicKey), Access: routetable.DeviceToken},
-		{Method: http.MethodPost, Path: CreateCLILoginCodeURL, Endpoint: gateway.Legacy(h.CreateCLILoginCode), Access: routetable.NamespaceMember, NoAPIKey: true},
-		{Method: http.MethodPost, Path: ExchangeCLILoginCodeURL, Endpoint: gateway.Legacy(h.ExchangeCLILoginCode), Access: routetable.Anonymous},
 
 		{Method: http.MethodPost, Path: CreateAPIKeyURL, Endpoint: gateway.Legacy(h.CreateAPIKey), Access: routetable.Requires(authorizer.APIKeyCreate), NoAPIKey: true},
 		{Method: http.MethodGet, Path: ListAPIKeysURL, Endpoint: gateway.Legacy(h.ListAPIKeys), Access: routetable.NamespaceMember, NoAPIKey: true},
@@ -53,8 +51,8 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodGet, Path: URLNamespaceMembershipInvitationList, Endpoint: gateway.Legacy(h.GetNamespaceMembershipInvitationList), Access: routetable.Requires(authorizer.NamespaceEditMember)},
 		{Method: http.MethodDelete, Path: URLCancelMembershipInvitation, Endpoint: gateway.None(h.CancelMembershipInvitation), Access: routetable.Requires(authorizer.NamespaceRemoveMember)},
 
-		{Method: http.MethodGet, Path: GetDeviceListURL, Endpoint: gateway.Legacy(h.GetDeviceList), Access: routetable.NamespaceMember},
-		{Method: http.MethodGet, Path: GetDeviceURL, Endpoint: gateway.One(h.GetDevice), Access: routetable.NamespaceMember},
+		{Method: http.MethodGet, Path: GetDeviceListURL, Endpoint: gateway.Legacy(h.GetDeviceList), Access: routetable.NamespaceMember, OAuth: true},
+		{Method: http.MethodGet, Path: GetDeviceURL, Endpoint: gateway.One(h.GetDevice), Access: routetable.NamespaceMember, OAuth: true},
 		{Method: http.MethodGet, Path: DeviceLocationsURL, Endpoint: gateway.Legacy(h.GetDeviceLocations), Access: routetable.NamespaceMember},
 		{Method: http.MethodGet, Path: ResolveDeviceURL, Endpoint: gateway.Legacy(h.ResolveDevice), Access: routetable.NamespaceMember},
 		{Method: http.MethodPut, Path: UpdateDevice, Endpoint: gateway.Legacy(h.UpdateDevice), Access: routetable.Requires(authorizer.DeviceUpdate)},
@@ -97,7 +95,7 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodGet, Path: GetSessionURL, Endpoint: gateway.Legacy(h.GetSession), Access: routetable.NamespaceMember},
 
 		{Method: http.MethodGet, Path: GetStatsURL, Endpoint: gateway.One(h.GetStats), Access: routetable.NamespaceMember},
-		{Method: http.MethodGet, Path: GetSystemInfoURL, Endpoint: gateway.Legacy(h.GetSystemInfo), Access: routetable.Anonymous},
+		{Method: http.MethodGet, Path: GetSystemInfoURL, Endpoint: gateway.Legacy(h.GetSystemInfo), Access: routetable.Anonymous, OAuth: true},
 		{Method: http.MethodGet, Path: GetSystemDownloadInstallScriptURL, Endpoint: gateway.Legacy(h.GetSystemDownloadInstallScript), Access: routetable.Anonymous},
 
 		{Method: http.MethodPost, Path: CreatePublicKeyURL, Endpoint: gateway.Legacy(h.CreatePublicKey), Access: routetable.Requires(authorizer.PublicKeyCreate)},
@@ -105,7 +103,7 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodPut, Path: UpdatePublicKeyURL, Endpoint: gateway.Legacy(h.UpdatePublicKey), Access: routetable.Requires(authorizer.PublicKeyEdit)},
 		{Method: http.MethodDelete, Path: DeletePublicKeyURL, Endpoint: gateway.Legacy(h.DeletePublicKey), Access: routetable.Requires(authorizer.PublicKeyRemove)},
 
-		{Method: http.MethodGet, Path: GetNamespaceURL, Endpoint: gateway.One(h.GetNamespace), Access: routetable.NamespaceMember},
+		{Method: http.MethodGet, Path: GetNamespaceURL, Endpoint: gateway.One(h.GetNamespace), Access: routetable.NamespaceMember, OAuth: true},
 		{Method: http.MethodGet, Path: ListNamespaceURL, Endpoint: gateway.Legacy(h.GetNamespaceList), Access: routetable.OwnAccount},
 		{Method: http.MethodPut, Path: EditNamespaceURL, Endpoint: gateway.One(h.EditNamespace), Access: routetable.Requires(authorizer.NamespaceUpdate)},
 		{Method: http.MethodDelete, Path: DeleteNamespaceURL, Endpoint: gateway.None(h.DeleteNamespace), Access: routetable.Requires(authorizer.NamespaceDelete)},
@@ -125,10 +123,10 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodPut, Path: UpdateAccessPolicyURL, Endpoint: gateway.Legacy(h.UpdateAccessPolicy), Access: routetable.Requires(authorizer.AccessPolicyManage)},
 		{Method: http.MethodDelete, Path: DeleteAccessPolicyURL, Endpoint: gateway.Legacy(h.DeleteAccessPolicy), Access: routetable.Requires(authorizer.AccessPolicyManage)},
 
-		{Method: http.MethodGet, Path: ListSSHIdentitiesURL, Endpoint: gateway.Legacy(h.ListSSHIdentities), Access: routetable.OwnAccount},
-		{Method: http.MethodPost, Path: CreateSSHIdentityURL, Endpoint: gateway.Legacy(h.CreateSSHIdentity), Access: routetable.Requires(authorizer.SSHIdentityAdd)},
+		{Method: http.MethodGet, Path: ListSSHIdentitiesURL, Endpoint: gateway.Legacy(h.ListSSHIdentities), Access: routetable.OwnAccount, OAuth: true},
+		{Method: http.MethodPost, Path: CreateSSHIdentityURL, Endpoint: gateway.Legacy(h.CreateSSHIdentity), Access: routetable.Requires(authorizer.SSHIdentityAdd), OAuth: true},
 		{Method: http.MethodPatch, Path: UpdateSSHIdentityURL, Endpoint: gateway.Legacy(h.UpdateSSHIdentity), Access: routetable.Requires(authorizer.SSHIdentityAdd, authorizer.SSHIdentityManage)},
-		{Method: http.MethodDelete, Path: DeleteSSHIdentityURL, Endpoint: gateway.Legacy(h.DeleteSSHIdentity), Access: routetable.Requires(authorizer.SSHIdentityAdd, authorizer.SSHIdentityManage)},
+		{Method: http.MethodDelete, Path: DeleteSSHIdentityURL, Endpoint: gateway.Legacy(h.DeleteSSHIdentity), Access: routetable.Requires(authorizer.SSHIdentityAdd, authorizer.SSHIdentityManage), OAuth: true},
 
 		{Method: http.MethodPost, Path: WebReauthURL, Endpoint: gateway.Legacy(h.WebReauthVerify), Access: routetable.OwnAccount},
 	}

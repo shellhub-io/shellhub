@@ -12,6 +12,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/tunnelproto"
 	"github.com/shellhub-io/shellhub/pkg/webendpoints"
 	"github.com/shellhub-io/shellhub/server/api/routes/middleware"
+	sshserver "github.com/shellhub-io/shellhub/server/ssh/server"
 	"github.com/shellhub-io/shellhub/server/ssh/web"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -123,6 +124,7 @@ func TestOpenAPIValidationSkipper(t *testing.T) {
 		{tunnelproto.ConnectionV2Path, true},
 		{tunnelproto.RevdialPath, true},
 		{web.WebsocketSSHBridgeRoute, true},
+		{sshserver.JumpWebsocketPath, true},
 		{"/metrics", true},
 		{"/internal/auth", true},
 		{"/internal/metrics", true},

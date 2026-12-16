@@ -29,10 +29,10 @@ type DeviceClaims struct {
 	KeyVerified bool   `json:"key_verified,omitempty"`
 }
 
-// MCPAccessClaims are what an OAuth access token for the MCP endpoint carries: the grant a person
-// allowed an AI client, and that person. Audience holds the resource the token was issued for, the
-// canonical URI of the MCP endpoint.
-type MCPAccessClaims struct {
+// OAuthAccessClaims are what an OAuth access token carries: the grant a person allowed a client, and
+// that person. Audience holds the resource the token was issued for, the canonical URI of the API or
+// of the MCP endpoint; a token is accepted only where its audience is served.
+type OAuthAccessClaims struct {
 	GrantID  string   `json:"grant"`
 	UserID   string   `json:"user"`
 	Audience []string `json:"-"`

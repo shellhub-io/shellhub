@@ -6,7 +6,7 @@ post:
     token or an unknown token answers 200 and changes nothing; an access token lapses within the
     hour it was issued for. It answers CORS for any origin.
   tags:
-    - cloud
+    - community
   security: []
   requestBody:
     required: true

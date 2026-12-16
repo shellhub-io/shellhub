@@ -71,7 +71,6 @@ type Service interface {
 	TagsService
 	DeviceService
 	DeviceLoginCodeService
-	CLILoginService
 	DevicePairingService
 	SSHApprovalService
 	AccessPolicyService
@@ -285,8 +284,8 @@ func (s *service) DeriveKey(purpose string) []byte {
 	return deriveKey(s.privKey, purpose)
 }
 
-func (s *service) IssueMCPAccessToken(claims authorizer.MCPAccessClaims, resource string) (string, error) {
-	return jwttoken.EncodeMCPAccessClaims(claims, resource, s.issuer, s.privKey, s.clock.Now())
+func (s *service) IssueOAuthAccessToken(claims authorizer.OAuthAccessClaims, resource string) (string, error) {
+	return jwttoken.EncodeOAuthAccessClaims(claims, resource, s.issuer, s.privKey, s.clock.Now())
 }
 
 // WithSSHHostKeys sets where GetSystemInfo reads the SSH gateway's host keys from, as

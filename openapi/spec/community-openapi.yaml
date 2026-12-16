@@ -86,10 +86,38 @@ paths:
     $ref: paths/api@info.yaml
   /api/login:
     $ref: paths/api@login.yaml
-  /api/cli/login/codes:
-    $ref: paths/api@cli@login@codes.yaml
-  /api/cli/login/token:
-    $ref: paths/api@cli@login@token.yaml
+  /.well-known/oauth-protected-resource:
+    $ref: paths/.well-known@oauth-protected-resource.yaml
+  /.well-known/oauth-protected-resource/api:
+    $ref: paths/.well-known@oauth-protected-resource@api.yaml
+  /.well-known/oauth-protected-resource/mcp:
+    $ref: paths/.well-known@oauth-protected-resource@mcp.yaml
+  /.well-known/oauth-authorization-server:
+    $ref: paths/.well-known@oauth-authorization-server.yaml
+  /oauth/authorize:
+    $ref: paths/oauth@authorize.yaml
+  /oauth/token:
+    $ref: paths/oauth@token.yaml
+  /oauth/register:
+    $ref: paths/oauth@register.yaml
+  /oauth/revoke:
+    $ref: paths/oauth@revoke.yaml
+  /api/oauth/requests/{id}:
+    $ref: paths/api@oauth@requests@{id}.yaml
+  /api/oauth/requests/{id}/allow:
+    $ref: paths/api@oauth@requests@{id}@allow.yaml
+  /api/oauth/requests/{id}/deny:
+    $ref: paths/api@oauth@requests@{id}@deny.yaml
+  /api/oauth/grants:
+    $ref: paths/api@oauth@grants.yaml
+  /api/oauth/grants/{id}:
+    $ref: paths/api@oauth@grants@{id}.yaml
+  /api/devices/{uid}/exec-sessions:
+    $ref: paths/api@devices@{uid}@exec-sessions.yaml
+  /api/exec-sessions/{id}:
+    $ref: paths/api@exec-sessions@{id}.yaml
+  /api/exec-sessions/{id}/exec:
+    $ref: paths/api@exec-sessions@{id}@exec.yaml
   /api/auth/user:
     $ref: paths/api@auth@user.yaml
   /api/auth/ssh:

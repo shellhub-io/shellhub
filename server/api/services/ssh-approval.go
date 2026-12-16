@@ -83,8 +83,9 @@ type SSHApprovalService interface {
 	// API key's own copy expired or was used up; an API key approval for a live
 	// key the API key already holds binds nothing and succeeds;
 	// ErrSSHIdentityLimitReached when the key is
-	// not yet the user's and they already hold 100 live identities, or on an API
-	// key approval when the API key does; and the store's error otherwise. On an
+	// not yet the user's, or is theirs but expired or used up, and they already
+	// hold 100 live identities, or on an API key approval when the API key does;
+	// and the store's error otherwise. On an
 	// identity approval the limit is read without a lock, so RedeemSSHApproval
 	// checks it again; on an API key approval it is read under the lock that binds
 	// the key. A ctx cancelled or past its deadline while reading the approval
@@ -106,8 +107,9 @@ type SSHApprovalService interface {
 	// when the approver has left it and ErrRoleForbidden when their role can no
 	// longer add SSH keys, since the approver's authority is read again here;
 	// ErrSSHIdentityDuplicated when another account bound the key after the
-	// approval was confirmed; ErrSSHIdentityLimitReached when binding a new key
-	// would give the approver more than 100 live identities; and the store's
+	// approval was confirmed; ErrSSHIdentityLimitReached when binding a new key,
+	// or re-enrolling the approver's own expired or used-up one, would give the
+	// approver more than 100 live identities; and the store's
 	// error otherwise. On any error the approval stays unconsumed and nothing is
 	// bound.
 	RedeemSSHApproval(ctx context.Context, req *requests.SSHApprovalRedeem) error
@@ -492,7 +494,9 @@ func (s *service) requireSSHApprovalKeyBindable(ctx context.Context, approval *m
 			return NewErrSSHIdentityDuplicated(approval.Fingerprint, nil)
 		}
 
-		return nil
+		if existing.Active(s.clock.Now()) {
+			return nil
+		}
 	}
 
 	sc, err := BoundTo(approval.TenantID)

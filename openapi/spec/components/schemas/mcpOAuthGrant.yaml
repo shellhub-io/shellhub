@@ -1,4 +1,4 @@
-description: An AI client a person allowed to act for them on the MCP endpoint.
+description: A client a person allowed to act for them, an AI client on the MCP endpoint or the command line on one of their machines.
 type: object
 required:
   - id
@@ -6,6 +6,10 @@ required:
   - client_name
   - client_uri
   - client_host
+  - client_kind
+  - client_built_in
+  - machine
+  - machine_name
   - namespaces
   - signed_in_at
   - created_at
@@ -30,6 +34,21 @@ properties:
     type: string
     maxLength: 253
     description: The host a person knows the client by, its metadata document's or else its redirect URI's.
+  client_kind:
+    type: string
+    enum: [command_line, ai_client]
+    description: The kind of client the grant's resource serves, the command line on the API or an AI client on the MCP endpoint.
+  client_built_in:
+    type: boolean
+    description: Whether the client ships with ShellHub rather than registering itself.
+  machine:
+    type: string
+    maxLength: 253
+    description: Identifies the installation the grant was allowed on, the fingerprint of the key the command line keeps there; empty for any other client.
+  machine_name:
+    type: string
+    maxLength: 253
+    description: The name the command line showed for that installation, its hostname; empty when it sent none.
   namespaces:
     type: array
     maxItems: 50

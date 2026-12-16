@@ -8,7 +8,7 @@ get:
 
     Requires an active JWT session; API keys are rejected.
   tags:
-    - cloud
+    - community
     - users
   security:
     - jwt: []

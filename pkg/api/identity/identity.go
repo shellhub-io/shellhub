@@ -20,6 +20,9 @@ type Identity struct {
 	Role      authorizer.Role
 	Admin     bool
 	AdminID   string
+	// OAuthGrantID names the OAuth grant a person allowed a client on the API, when the caller is
+	// that client acting for the person there. An MCP caller carries MCPGrantID instead.
+	OAuthGrantID string
 	// MCPGrantID names the OAuth grant a person allowed an AI client, when the caller is that client
 	// acting for the person on the MCP endpoint.
 	MCPGrantID string

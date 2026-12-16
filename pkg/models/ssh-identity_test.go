@@ -38,6 +38,16 @@ func TestSSHIdentityActive(t *testing.T) {
 			expected:    false,
 		},
 		{
+			description: "a key whose grant ended is dead before the grant is deleted",
+			identity:    SSHIdentity{OAuthGrantID: "grant", OAuthGrantExpiresAt: &past},
+			expected:    false,
+		},
+		{
+			description: "a key whose grant is live is active",
+			identity:    SSHIdentity{OAuthGrantID: "grant", OAuthGrantExpiresAt: &future},
+			expected:    true,
+		},
+		{
 			description: "a key expiring exactly now is dead",
 			identity:    SSHIdentity{ExpiresAt: &now},
 			expected:    false,

@@ -186,6 +186,32 @@ func TestRedisCacheCompareAndDeleteKeepsAnotherOwnersKey(t *testing.T) {
 	assert.True(t, taken)
 }
 
+func TestRedisCacheSetNXStoresAStructGetReadsBack(t *testing.T) {
+	ctx := context.Background()
+
+	uri := startValkey(t)
+
+	c, err := cache.NewRedisCache(uri, 0, cache.Config{}, clock.New())
+	require.NoError(t, err)
+
+	type entry struct {
+		ID   string `json:"id"`
+		Seen int    `json:"seen"`
+	}
+
+	taken, err := c.SetNX(ctx, "entry", &entry{ID: "first", Seen: 1}, time.Minute)
+	require.NoError(t, err)
+	require.True(t, taken)
+
+	taken, err = c.SetNX(ctx, "entry", &entry{ID: "second", Seen: 2}, time.Minute)
+	require.NoError(t, err)
+	assert.False(t, taken)
+
+	read := new(entry)
+	require.NoError(t, c.Get(ctx, "entry", read))
+	assert.Equal(t, entry{ID: "first", Seen: 1}, *read)
+}
+
 func TestRedisCacheIncrByCountsEveryConcurrentIncrement(t *testing.T) {
 	ctx := context.Background()
 

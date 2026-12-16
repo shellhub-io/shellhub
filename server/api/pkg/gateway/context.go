@@ -142,6 +142,12 @@ func (c *Context) APIKeyID() string {
 	return c.identity().APIKeyID
 }
 
+// OAuthGrantID returns the OAuth grant the caller acts under on the API, empty for any caller
+// that is not an OAuth client there.
+func (c *Context) OAuthGrantID() string {
+	return c.identity().OAuthGrantID
+}
+
 // Ctx returns the request's [context.Context], which is cancelled when the client goes away.
 func (c *Context) Ctx() context.Context {
 	return c.Request().Context()

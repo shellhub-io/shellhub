@@ -62,10 +62,22 @@ func (c *redisCache) Set(ctx context.Context, key string, value any, ttl time.Du
 }
 
 // SetNX atomically sets key to value with the given ttl only if it does not
-// already exist, reporting whether it was set. Unlike Set (which serializes
-// through go-redis/cache), this goes straight to the Redis SETNX so it can back
-// single-use reservations.
+// already exist, reporting whether it was set. A string, a byte slice, a bool, an
+// int or an int64 goes to Redis as it is, so CompareAndDelete can match a reservation
+// by its raw value; any other value is encoded the way Set encodes it, so Get
+// reads it back.
 func (c *redisCache) SetNX(ctx context.Context, key string, value any, ttl time.Duration) (bool, error) {
+	switch value.(type) {
+	case string, []byte, bool, int, int64:
+	default:
+		encoded, err := c.cache.Marshal(value)
+		if err != nil {
+			return false, err
+		}
+
+		value = encoded
+	}
+
 	return c.client.SetNX(ctx, key, value, ttl).Result()
 }
 

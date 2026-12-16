@@ -540,6 +540,104 @@ func TestCreateSSHIdentity(t *testing.T) {
 		storeMock.AssertExpectations(t)
 	})
 
+	t.Run("records the OAuth grant whose client enrolled the key", func(t *testing.T) {
+		const grantID = "22222222-2222-4222-8222-222222222222"
+
+		storeMock := new(storemock.MockStore)
+		queryOptionsMock := new(storemock.MockQueryOptions)
+		storeMock.On("Options").Return(queryOptionsMock).Maybe()
+		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
+			Return(nil, store.ErrNoDocuments).Once()
+		expectSSHIdentityCapRoom(storeMock)
+		storeMock.On("SSHIdentityCreate", ctx, mock.MatchedBy(func(identity *models.SSHIdentity) bool {
+			return identity.OAuthGrantID == grantID
+		})).Return("id1", nil).Once()
+		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityIDResolver, "id1").
+			Return(&models.SSHIdentity{ID: "id1", PrincipalID: userID, TenantID: tenantID, Fingerprint: fingerprint, OAuthGrantID: grantID}, nil).Once()
+
+		service := NewService(storeMock, privateKey, publicKey, nil)
+
+		_, err := service.CreateSSHIdentity(ctx, &requests.SSHIdentityCreate{
+			TenantID: tenantID, UserID: userID, Data: authorized, Source: models.SSHIdentitySourceCLI, OAuthGrantID: grantID,
+		})
+		require.NoError(t, err)
+
+		storeMock.AssertExpectations(t)
+	})
+
+	t.Run("binds the caller's own key to the OAuth grant registering it again", func(t *testing.T) {
+		const grantID = "22222222-2222-4222-8222-222222222222"
+
+		storeMock := new(storemock.MockStore)
+		queryOptionsMock := new(storemock.MockQueryOptions)
+		storeMock.On("Options").Return(queryOptionsMock).Maybe()
+		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
+			Return(&models.SSHIdentity{ID: "id1", TenantID: tenantID, PrincipalID: userID, Fingerprint: fingerprint, OAuthGrantID: "old-grant"}, nil).Once()
+		storeMock.On("SSHIdentityBindGrant", ctx, tenantID, "id1", grantID).Return(nil).Once()
+
+		service := NewService(storeMock, privateKey, publicKey, nil)
+
+		identity, err := service.CreateSSHIdentity(ctx, &requests.SSHIdentityCreate{
+			TenantID: tenantID, UserID: userID, Data: authorized, Source: models.SSHIdentitySourceCLI, OAuthGrantID: grantID,
+		})
+		require.NoError(t, err)
+		require.Equal(t, "id1", identity.ID)
+		require.Equal(t, grantID, identity.OAuthGrantID)
+
+		storeMock.AssertExpectations(t)
+	})
+
+	t.Run("reports not found when the key it binds was deleted meanwhile", func(t *testing.T) {
+		const grantID = "22222222-2222-4222-8222-222222222222"
+
+		storeMock := new(storemock.MockStore)
+		queryOptionsMock := new(storemock.MockQueryOptions)
+		storeMock.On("Options").Return(queryOptionsMock).Maybe()
+		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
+			Return(&models.SSHIdentity{ID: "id1", TenantID: tenantID, PrincipalID: userID, Fingerprint: fingerprint}, nil).Once()
+		storeMock.On("SSHIdentityBindGrant", ctx, tenantID, "id1", grantID).Return(store.ErrNoDocuments).Once()
+
+		service := NewService(storeMock, privateKey, publicKey, nil)
+
+		_, err := service.CreateSSHIdentity(ctx, &requests.SSHIdentityCreate{
+			TenantID: tenantID, UserID: userID, Data: authorized, OAuthGrantID: grantID,
+		})
+		require.Equal(t, NewErrSSHIdentityNotFound("id1", store.ErrNoDocuments), err)
+
+		storeMock.AssertExpectations(t)
+	})
+
+	t.Run("replaces a key of the caller's that expired instead of binding it", func(t *testing.T) {
+		const grantID = "22222222-2222-4222-8222-222222222222"
+
+		expired := now.Add(-time.Hour)
+		lapsed := &models.SSHIdentity{ID: "dead", TenantID: tenantID, PrincipalID: userID, Fingerprint: fingerprint, ExpiresAt: &expired}
+
+		storeMock := new(storemock.MockStore)
+		queryOptionsMock := new(storemock.MockQueryOptions)
+		storeMock.On("Options").Return(queryOptionsMock).Maybe()
+		storeMock.On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
+			Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).Return(lapsed, nil).Once()
+		storeMock.On("SSHIdentityDelete", ctx, lapsed).Return(nil).Once()
+		expectSSHIdentityCapRoom(storeMock)
+		storeMock.On("SSHIdentityCreate", ctx, mock.MatchedBy(func(identity *models.SSHIdentity) bool {
+			return identity.OAuthGrantID == grantID && identity.ExpiresAt == nil
+		})).Return("fresh", nil).Once()
+		storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityIDResolver, "fresh").
+			Return(&models.SSHIdentity{ID: "fresh", TenantID: tenantID, PrincipalID: userID, Fingerprint: fingerprint, OAuthGrantID: grantID}, nil).Once()
+
+		service := NewService(storeMock, privateKey, publicKey, nil, WithClock(clock.NewFixed(now)))
+
+		identity, err := service.CreateSSHIdentity(ctx, &requests.SSHIdentityCreate{
+			TenantID: tenantID, UserID: userID, Data: authorized, Source: models.SSHIdentitySourceCLI, OAuthGrantID: grantID,
+		})
+		require.NoError(t, err)
+		require.Equal(t, "fresh", identity.ID)
+
+		storeMock.AssertExpectations(t)
+	})
+
 	t.Run("reports a duplicate when the caller already enrolled the key", func(t *testing.T) {
 		storeMock := new(storemock.MockStore)
 		queryOptionsMock := new(storemock.MockQueryOptions)

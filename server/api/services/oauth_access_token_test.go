@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestIssueMCPAccessToken(t *testing.T) {
+func TestIssueOAuthAccessToken(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 
@@ -24,13 +24,13 @@ func TestIssueMCPAccessToken(t *testing.T) {
 	s := NewService(storemock.NewMockStore(t), key, &key.PublicKey, cache.NewNullCache(),
 		WithIssuer("https://shellhub.example.com"), WithClock(clock.NewFixed(issuedAt)))
 
-	token, err := s.IssueMCPAccessToken(authorizer.MCPAccessClaims{GrantID: "grant-id", UserID: "user-id"}, "https://shellhub.example.com/mcp")
+	token, err := s.IssueOAuthAccessToken(authorizer.OAuthAccessClaims{GrantID: "grant-id", UserID: "user-id"}, "https://shellhub.example.com/mcp")
 	require.NoError(t, err)
 
 	decoded, err := jwttoken.ClaimsFromBearerToken(&key.PublicKey, token)
 	require.NoError(t, err)
 
-	claims, ok := decoded.(*authorizer.MCPAccessClaims)
+	claims, ok := decoded.(*authorizer.OAuthAccessClaims)
 	require.True(t, ok, "decoded as %T", decoded)
 	assert.Equal(t, "grant-id", claims.GrantID)
 	assert.Equal(t, "user-id", claims.UserID)

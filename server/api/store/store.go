@@ -13,6 +13,7 @@ type Store interface {
 	AccessPolicyStore
 	SSHIdentityStore
 	SSHApprovalStore
+	OAuthStore
 	StatsStore
 	APIKeyStore
 	InstanceAPIKeyStore
