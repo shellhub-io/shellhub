@@ -43,6 +43,10 @@ type SSHIdentityStore interface {
 	SSHIdentityCreate(ctx context.Context, identity *models.SSHIdentity) (string, error)
 	// SSHIdentityUpdate renames an existing SSH identity scoped to its namespace.
 	SSHIdentityUpdate(ctx context.Context, identity *models.SSHIdentity) error
+	// SSHIdentityBindGrant makes the identity id in tenantID end with the OAuth grant grantID instead
+	// of the one it was bound to, if any. It returns [ErrNoDocuments] when no such identity exists in
+	// tenantID, and the database error otherwise.
+	SSHIdentityBindGrant(ctx context.Context, tenantID, id, grantID string) error
 	// SSHIdentityDelete removes an SSH identity scoped to its namespace.
 	SSHIdentityDelete(ctx context.Context, identity *models.SSHIdentity) error
 	// SSHIdentityTouchLastUsed stamps the last-used time of the identity matching

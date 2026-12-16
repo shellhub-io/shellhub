@@ -44,7 +44,8 @@ type Service interface {
 // ReauthProofs consumes a grant's single-use proof of a fresh sign-in.
 type ReauthProofs interface {
 	// SpendReauthProof consumes grantID's proof and reports whether there was one to consume. It
-	// returns the store's error when it could not tell.
+	// returns the store's error when it could not tell, and true with the cache's error when it
+	// consumed the proof but could not forget the cached grant.
 	SpendReauthProof(ctx context.Context, grantID string) (bool, error)
 }
 

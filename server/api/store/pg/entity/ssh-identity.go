@@ -21,6 +21,7 @@ type SSHIdentity struct {
 	Data         []byte     `bun:"data,type:bytea"`
 	Name         string     `bun:"name"`
 	Source       string     `bun:"source"`
+	OAuthGrantID string     `bun:"oauth_grant_id,nullzero,type:uuid"`
 	CreatedAt    time.Time  `bun:"created_at"`
 	LastUsedAt   *time.Time `bun:"last_used_at"`
 	LastReauthAt *time.Time `bun:"last_reauth_at"`
@@ -28,8 +29,9 @@ type SSHIdentity struct {
 	SingleUse    bool       `bun:"single_use"`
 	ConsumedAt   *time.Time `bun:"consumed_at"`
 
-	User   *User   `bun:"rel:belongs-to,join:user_id=id"`
-	APIKey *APIKey `bun:"rel:belongs-to,join:api_key_id=id"`
+	User       *User       `bun:"rel:belongs-to,join:user_id=id"`
+	APIKey     *APIKey     `bun:"rel:belongs-to,join:api_key_id=id"`
+	OAuthGrant *OAuthGrant `bun:"rel:belongs-to,join:oauth_grant_id=id"`
 }
 
 // SSHIdentityFromModel projects an identity into its row form.
@@ -43,6 +45,7 @@ func SSHIdentityFromModel(model *models.SSHIdentity) *SSHIdentity {
 		Data:         model.Data,
 		Name:         model.Name,
 		Source:       string(model.Source),
+		OAuthGrantID: model.OAuthGrantID,
 		CreatedAt:    model.CreatedAt,
 		LastUsedAt:   model.LastUsedAt,
 		LastReauthAt: model.LastReauthAt,
@@ -62,12 +65,17 @@ func SSHIdentityToModel(e *SSHIdentity) *models.SSHIdentity {
 		Data:         e.Data,
 		Name:         e.Name,
 		Source:       models.SSHIdentitySource(e.Source),
+		OAuthGrantID: e.OAuthGrantID,
 		CreatedAt:    e.CreatedAt,
 		LastUsedAt:   e.LastUsedAt,
 		LastReauthAt: e.LastReauthAt,
 		ExpiresAt:    e.ExpiresAt,
 		SingleUse:    e.SingleUse,
 		ConsumedAt:   e.ConsumedAt,
+	}
+
+	if e.OAuthGrant != nil && !e.OAuthGrant.ExpiresAt.IsZero() {
+		identity.OAuthGrantExpiresAt = &e.OAuthGrant.ExpiresAt
 	}
 
 	switch {

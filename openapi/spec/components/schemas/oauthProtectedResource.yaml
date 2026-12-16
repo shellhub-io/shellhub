@@ -1,4 +1,4 @@
-description: The MCP endpoint's protected resource metadata, per RFC 9728.
+description: A protected resource's metadata, per RFC 9728.
 type: object
 required:
   - resource
@@ -8,7 +8,7 @@ required:
 properties:
   resource:
     type: string
-    description: The canonical URI of the MCP endpoint, which a token request names as its resource.
+    description: The canonical URI of the resource, the API or the MCP endpoint, which a token request names as its resource.
   authorization_servers:
     type: array
     items:

@@ -110,6 +110,7 @@ func (pg *Pg) SSHIdentityResolve(ctx context.Context, sc scope.Scope, resolver s
 
 	e := new(entity.SSHIdentity)
 	query := db.NewSelect().Model(e).Relation("User").Relation("APIKey").
+		Relation("OAuthGrant", func(q *bun.SelectQuery) *bun.SelectQuery { return q.Column("expires_at") }).
 		Where("?TableAlias.? = ?", bun.Ident(column), value)
 
 	ctx = context.WithValue(ctx, CtxTableAlias, "ssh_identity")
@@ -135,6 +136,25 @@ func (pg *Pg) SSHIdentityUpdate(ctx context.Context, identity *models.SSHIdentit
 		Set("name = ?", identity.Name).
 		Where("id = ?", identity.ID).
 		Where("namespace_id = ?", identity.TenantID).
+		Exec(ctx)
+	if err != nil {
+		return fromSQLError(err)
+	}
+
+	if rowsAffected, err := r.RowsAffected(); err != nil || rowsAffected == 0 {
+		return store.ErrNoDocuments
+	}
+
+	return nil
+}
+
+// SSHIdentityBindGrant implements [store.SSHIdentityStore].
+func (pg *Pg) SSHIdentityBindGrant(ctx context.Context, tenantID, id, grantID string) error {
+	r, err := pg.GetConnection(ctx).NewUpdate().
+		Model((*entity.SSHIdentity)(nil)).
+		Set("oauth_grant_id = ?", grantID).
+		Where("id = ?", id).
+		Where("namespace_id = ?", tenantID).
 		Exec(ctx)
 	if err != nil {
 		return fromSQLError(err)

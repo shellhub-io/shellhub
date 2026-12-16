@@ -28,6 +28,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/webendpoints"
 	"github.com/shellhub-io/shellhub/pkg/worker"
 	"github.com/shellhub-io/shellhub/pkg/worker/asynq"
+	apigateway "github.com/shellhub-io/shellhub/server/api/pkg/gateway"
 	"github.com/shellhub-io/shellhub/server/api/pkg/origin"
 	"github.com/shellhub-io/shellhub/server/api/routes"
 	"github.com/shellhub-io/shellhub/server/api/routes/middleware"
@@ -187,6 +188,15 @@ type Env struct {
 	PublicKey  string `env:"PUBLIC_KEY"`
 
 	Cache cache.Config
+
+	// OAuthMetadataDocuments makes the authorization server fetch the metadata document a client's
+	// URL client_id names. A server that cannot reach the internet turns it off, and its clients
+	// register themselves instead.
+	OAuthMetadataDocuments bool `env:"SHELLHUB_MCP_OAUTH_METADATA_DOCUMENTS,default=true"`
+	// OAuthMetadataPrivateHosts names, comma separated, the hosts whose metadata documents the
+	// authorization server fetches even when they resolve to a private address, for an AI client
+	// hosted inside the network. Every other host must resolve to a public address.
+	OAuthMetadataPrivateHosts []string `env:"SHELLHUB_MCP_OAUTH_METADATA_PRIVATE_HOSTS"`
 }
 
 // Development reports whether SHELLHUB_ENV is "development". It gates developer conveniences
@@ -431,6 +441,10 @@ func (s *Server) Setup(ctx context.Context) error {
 		return err
 	}
 
+	if err := s.mountOAuth(ctx, store, cache, service); err != nil {
+		return fmt.Errorf("failed to mount the OAuth authorization server: %w", err)
+	}
+
 	s.worker = asynq.NewServer(
 		s.env.RedisURI,
 		asynq.UniquenessTimeout(s.env.AsynqUniquenessTimeout),
@@ -562,7 +576,15 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 		return err
 	}
 
-	s.router.GET(sshserver.JumpWebsocketPath, s.ssh.JumpWebsocket(), middleware.RequiresAnyPermission(authorizer.DeviceConnect))
+	if err := routetable.Mount(s.router.Group(""), s.authn, []routetable.Route{{
+		Method:   http.MethodGet,
+		Path:     sshserver.JumpWebsocketPath,
+		Endpoint: apigateway.Raw(s.ssh.JumpWebsocket()),
+		Access:   routetable.Requires(authorizer.DeviceConnect),
+		OAuth:    true,
+	}}); err != nil {
+		return fmt.Errorf("failed to mount the SSH jump over HTTPS: %w", err)
+	}
 
 	if err := requireDeclaredRoutes(s.router); err != nil {
 		return err
@@ -773,7 +795,8 @@ func openAPIValidationSkipper(ctx *echo.Context) bool {
 		tunnelproto.ConnectionV2Path,
 		tunnelproto.RevdialPath,
 		web.WebsocketSSHBridgeRoute,
-		webendpoints.ProxyPath:
+		webendpoints.ProxyPath,
+		sshserver.JumpWebsocketPath:
 		return true
 	}
 

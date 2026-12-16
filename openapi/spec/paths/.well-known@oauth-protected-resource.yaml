@@ -6,7 +6,7 @@ get:
     the `resource_metadata` parameter of the 401 the endpoint answers without a token. It answers
     CORS for any origin.
   tags:
-    - cloud
+    - community
   security: []
   responses:
     '200':

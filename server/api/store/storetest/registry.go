@@ -134,6 +134,16 @@ var Groups = []Group{
 		(*Suite).TestSSHIdentityCountLive,
 		(*Suite).TestSSHIdentityLockPrincipal,
 	}},
+	{Name: "OAuthStore", Tests: []TestFunc{
+		(*Suite).TestOAuthClient,
+		(*Suite).TestOAuthClientDeleteUnused,
+		(*Suite).TestOAuthGrant,
+		(*Suite).TestOAuthGrantAllowAfterRevokedTokens,
+		(*Suite).TestOAuthGrantPerMachine,
+		(*Suite).TestOAuthGrantEndTakesItsIdentities,
+		(*Suite).TestOAuthGrantRebindsAKeyToTheGrantThatRegisteredItLast,
+		(*Suite).TestOAuthRefreshTokenRotate,
+	}},
 	{Name: "SSHApprovalStore", Tests: []TestFunc{
 		(*Suite).TestSSHApprovalExpiryHidesTheRow,
 		(*Suite).TestSSHApprovalDecideIsClaimedOnce,

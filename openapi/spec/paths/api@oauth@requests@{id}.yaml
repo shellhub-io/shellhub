@@ -1,14 +1,14 @@
 get:
   operationId: getMcpConsentRequest
-  summary: Read an AI client's pending request to connect
+  summary: Read a client's pending request to connect
   description: |
-    Called by the console's consent page. Returns the AI client asking to act for the caller on
-    the MCP endpoint, and whether it asks for a fresh sign-in, which the caller must make before
-    allowing it. The request lives 10 minutes.
+    Called by the console's consent page. Returns the client asking to act for the caller, the
+    command line on a named machine or an AI client on the MCP endpoint, and whether it asks for a
+    fresh sign-in, which the caller must make before allowing it. The request lives 10 minutes.
 
     Requires an active JWT session; API keys are rejected.
   tags:
-    - cloud
+    - community
     - users
   security:
     - jwt: []
@@ -26,7 +26,8 @@ get:
         application/json:
           schema:
             type: object
-            required: [client_name, client_host, reauth]
+            required:
+              [client_name, client_host, kind, built_in, machine, machine_name, namespaces, reauth]
             properties:
               client_name:
                 type: string
@@ -35,6 +36,28 @@ get:
                 type: string
                 maxLength: 253
                 description: The host the client redirects back to.
+              kind:
+                type: string
+                enum: [command_line, ai_client]
+                description: The kind of client the resource it asks to act on serves, which the consent page words its request by.
+              built_in:
+                type: boolean
+                description: Whether the client ships with ShellHub rather than registering itself.
+              machine:
+                type: string
+                maxLength: 253
+                description: Identifies the installation a built-in client runs on, empty for any other client.
+              machine_name:
+                type: string
+                maxLength: 253
+                description: The name a built-in client shows for its installation, empty for any other client or one that sent none.
+              namespaces:
+                type: array
+                maxItems: 50
+                description: Tenant IDs the caller's grant for this client and installation already ticks, which the consent page starts from; empty on a first sign-in.
+                items:
+                  type: string
+                  format: uuid
               reauth:
                 type: boolean
                 description: Whether the caller has to sign in again before allowing.

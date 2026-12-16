@@ -122,8 +122,9 @@ func (a Access) stated() bool {
 // Route is one row of a table: the address it answers, the handler serving it, and who may call
 // it. Unbounded hands the endpoint claims spanning every namespace instead of the caller's. NoAPIKey
 // refuses API keys on a row whose access admits them, and only on a row whose endpoint names no
-// caller: a typed endpoint taking a [gateway.Member] refuses them by its type. Middleware runs after
-// the access guard, in order.
+// caller: a typed endpoint taking a [gateway.Member] refuses them by its type. OAuth opens the row
+// to an OAuth API token, which every other row treats as no credential. Middleware runs after the
+// access guard, in order.
 type Route struct {
 	Method     string
 	Path       string
@@ -131,6 +132,7 @@ type Route struct {
 	Access     Access
 	Unbounded  bool
 	NoAPIKey   bool
+	OAuth      bool
 	Middleware []echo.MiddlewareFunc
 }
 
@@ -208,7 +210,8 @@ const namePrefix = "routetable:"
 // Mount adds every row of table to group behind the guard its access states, refusing API keys on
 // the rows that block them and on every row whose endpoint takes a [gateway.Member], and guarding a
 // row whose path names [TenantParam] as that constant describes. It declares the anonymous and
-// device-token rows on authn so they open without a credential or to a device.
+// device-token rows on authn so they open without a credential or to a device, and the rows with
+// [Route.OAuth] so they open to an OAuth API token.
 //
 // An endpoint naming its caller must take one the row's access admits: [gateway.Anonymous] on
 // [Anonymous], [gateway.Principal] or [gateway.Member] on [NamespaceMember] and [Requires],
@@ -241,6 +244,10 @@ func Mount(group *echo.Group, authn *middleware.Authenticator, table []Route) er
 
 		if authn == nil {
 			continue
+		}
+
+		if r.OAuth {
+			authn.AllowOAuth(allowlistMethod(info.Method), info.Path)
 		}
 
 		switch r.Access.kind {

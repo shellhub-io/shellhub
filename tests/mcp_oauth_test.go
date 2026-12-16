@@ -433,12 +433,29 @@ func requireSessionEnds(t *testing.T, compose *environment.DockerCompose, uid st
 	}, time.Minute, time.Second)
 }
 
+type listedGrant struct {
+	ID         string `json:"id"`
+	ClientName string `json:"client_name"`
+	ClientHost string `json:"client_host"`
+}
+
+func listedGrants(t *testing.T, compose *environment.DockerCompose) []listedGrant {
+	t.Helper()
+
+	grants := []listedGrant{}
+	resp, err := compose.R(t.Context()).SetResult(&grants).Get("/api/oauth/grants")
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resp.StatusCode(), resp.String())
+
+	return grants
+}
+
 func TestMCPOAuth(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
 	compose := newConfiguredSSHEnvironment(t, ctx,
-		environment.New(t, run).WithEdition(environment.EditionEnterprise).WithMCPOAuthClientMetadata(), newNamespace)
+		environment.New(t, run).WithMCPOAuthClientMetadata(), newNamespace)
 	_, device := startAcceptedAgent(t, ctx, compose)
 	owner := signIn(t, compose, ShellHubUsername, ShellHubPassword)
 
@@ -714,6 +731,31 @@ func TestMCPOAuth(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, status, "the first redemption's access token stops working")
 	})
 
+	t.Run("Connected apps names each client by the host a person knows it by", func(t *testing.T) {
+		oauth.connect(t, ShellHubNamespace)
+		registerOAuthClient(t, compose, oauth.resource, oauthCustomSchemeName, oauthTestRegisteredReturn).connect(t, ShellHubNamespace)
+
+		document := &oauthClient{
+			compose:  compose,
+			id:       environment.MCPMetadataClientID,
+			resource: oauth.resource,
+			redirect: randomLoopbackRedirect(t),
+			name:     environment.MCPMetadataClientName,
+		}
+		document.connect(t, ShellHubNamespace)
+
+		hosts := map[string]string{}
+		for _, g := range listedGrants(t, compose) {
+			hosts[g.ClientName] = g.ClientHost
+		}
+
+		assert.Equal(t, map[string]string{
+			oauthTestClientName:               "127.0.0.1",
+			oauthCustomSchemeName:             "127.0.0.1",
+			environment.MCPMetadataClientName: "client-metadata",
+		}, hosts)
+	})
+
 	t.Run("revoking every token of the person ends its clients and their sessions", func(t *testing.T) {
 		client := newPersonMCP(t, compose, oauth.connect(t, ShellHubNamespace).AccessToken)
 		session := client.open(t, device.UID)
@@ -727,36 +769,22 @@ func TestMCPOAuth(t *testing.T) {
 		status, _ := client.post(t, "tools/list", map[string]any{})
 		assert.Equal(t, http.StatusUnauthorized, status, "the next call is refused")
 		requireSessionEnds(t, compose, session)
+		assert.Empty(t, listedGrants(t, compose), "and its grants leave Connected apps")
 	})
 
 	t.Run("disconnecting a client in Connected apps ends its access and its open session", func(t *testing.T) {
 		client := newPersonMCP(t, compose, oauth.connect(t, ShellHubNamespace).AccessToken)
 		session := client.open(t, device.UID)
 
-		var grants []struct {
-			ID         string `json:"id"`
-			ClientName string `json:"client_name"`
-			ClientHost string `json:"client_host"`
-		}
-		resp, err := compose.R(t.Context()).SetResult(&grants).Get("/api/oauth/grants")
-		require.NoError(t, err)
-		require.Equal(t, http.StatusOK, resp.StatusCode(), resp.String())
-		hosts := map[string]string{}
 		registered := ""
-		for _, g := range grants {
-			hosts[g.ClientName] = g.ClientHost
+		for _, g := range listedGrants(t, compose) {
 			if g.ClientName == oauthTestClientName {
 				registered = g.ID
 			}
 		}
-		assert.Equal(t, map[string]string{
-			oauthTestClientName:               "127.0.0.1",
-			oauthCustomSchemeName:             "127.0.0.1",
-			environment.MCPMetadataClientName: "client-metadata",
-		}, hosts, "each client is named by the host a person knows it by")
 		require.NotEmpty(t, registered)
 
-		resp, err = compose.R(t.Context()).Delete("/api/oauth/grants/" + registered)
+		resp, err := compose.R(t.Context()).Delete("/api/oauth/grants/" + registered)
 		require.NoError(t, err)
 		require.Equal(t, http.StatusNoContent, resp.StatusCode(), resp.String())
 

@@ -5,7 +5,7 @@ get:
     The authorization server metadata, per RFC 8414: where to authorize, redeem a code, register a
     client and revoke a token, and what each accepts. It answers CORS for any origin.
   tags:
-    - cloud
+    - community
   security: []
   responses:
     '200':

@@ -271,22 +271,28 @@ func (pg *Pg) UserUpdateOnboardingSurvey(ctx context.Context, userID string, out
 
 // UserRevokeTokens implements [store.UserStore].
 func (pg *Pg) UserRevokeTokens(ctx context.Context, userID string) error {
-	db := pg.GetConnection(ctx)
+	return pg.WithTransaction(ctx, func(ctx context.Context) error {
+		db := pg.GetConnection(ctx)
 
-	r, err := db.NewUpdate().
-		Model((*entity.User)(nil)).
-		Set("token_version = token_version + 1").
-		Where("id = ?", userID).
-		Exec(ctx)
-	if err != nil {
-		return fromSQLError(err)
-	}
+		r, err := db.NewUpdate().
+			Model((*entity.User)(nil)).
+			Set("token_version = token_version + 1").
+			Where("id = ?", userID).
+			Exec(ctx)
+		if err != nil {
+			return fromSQLError(err)
+		}
 
-	if rowsAffected, err := r.RowsAffected(); err != nil || rowsAffected == 0 {
-		return store.ErrNoDocuments
-	}
+		if rowsAffected, err := r.RowsAffected(); err != nil || rowsAffected == 0 {
+			return store.ErrNoDocuments
+		}
 
-	return nil
+		if _, err := db.NewDelete().Model((*entity.OAuthGrant)(nil)).Where("user_id = ?", userID).Exec(ctx); err != nil {
+			return fromSQLError(err)
+		}
+
+		return nil
+	})
 }
 
 // UserUpdateRevokingTokens implements [store.UserStore].

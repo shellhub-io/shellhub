@@ -122,10 +122,6 @@ paths:
     $ref: paths/api@healthcheck.yaml
   /api/login:
     $ref: paths/api@login.yaml
-  /api/cli/login/codes:
-    $ref: paths/api@cli@login@codes.yaml
-  /api/cli/login/token:
-    $ref: paths/api@cli@login@token.yaml
   /api/auth/user:
     $ref: paths/api@auth@user.yaml
   /api/auth/ssh:
@@ -328,6 +324,8 @@ paths:
     $ref: paths/api@auth@sign-out.yaml
   /.well-known/oauth-protected-resource:
     $ref: paths/.well-known@oauth-protected-resource.yaml
+  /.well-known/oauth-protected-resource/api:
+    $ref: paths/.well-known@oauth-protected-resource@api.yaml
   /.well-known/oauth-protected-resource/mcp:
     $ref: paths/.well-known@oauth-protected-resource@mcp.yaml
   /.well-known/oauth-authorization-server:

@@ -48,8 +48,11 @@ type SSHIdentity struct {
 	// Source is how the identity came to exist. It is a label, not a boundary:
 	// only the approval path is asserted by the server, so nothing may authorize
 	// on it without moving that decision server-side first.
-	Source    SSHIdentitySource `json:"source"`
-	CreatedAt time.Time         `json:"created_at"`
+	Source SSHIdentitySource `json:"source"`
+	// OAuthGrantID names the OAuth grant whose client registered the key, the command line on one
+	// machine, empty for any other key. The identity ends with that grant.
+	OAuthGrantID string    `json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
 	// LastUsedAt moves on every connect (identity resolution).
 	LastUsedAt *time.Time `json:"last_used_at"`
 	// LastReauthAt moves only on a successful re-authentication, so it can gate
@@ -63,17 +66,24 @@ type SSHIdentity struct {
 	SingleUse bool       `json:"single_use"`
 	// ConsumedAt is stamped when a single-use key is burned by its one session.
 	ConsumedAt *time.Time `json:"consumed_at"`
+	// OAuthGrantExpiresAt is when the grant named by OAuthGrantID ends, read with the identity
+	// where the store resolves one; the key is dead from then even before the grant is deleted.
+	OAuthGrantExpiresAt *time.Time `json:"-"`
 }
 
 // Active reports whether the key is still usable at now: neither consumed nor
-// past its expiry. A nil ExpiresAt never expires, so a key created without a TTL
-// is always active.
+// past its expiry nor its grant's. A nil ExpiresAt never expires, so a key created
+// without a TTL and outside a grant is always active.
 func (i *SSHIdentity) Active(now time.Time) bool {
 	if i.ConsumedAt != nil {
 		return false
 	}
 
 	if i.ExpiresAt != nil && !now.Before(*i.ExpiresAt) {
+		return false
+	}
+
+	if i.OAuthGrantExpiresAt != nil && !now.Before(*i.OAuthGrantExpiresAt) {
 		return false
 	}
 

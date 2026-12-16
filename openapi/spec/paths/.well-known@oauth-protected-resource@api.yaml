@@ -1,0 +1,16 @@
+get:
+  operationId: getOAuthProtectedResourceAPI
+  summary: Describe the API as an OAuth protected resource
+  description: |
+    The protected resource metadata RFC 9728 derives from the API's path. Only the built-in
+    command line client is issued tokens for it.
+  tags:
+    - community
+  security: []
+  responses:
+    '200':
+      description: The metadata
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/oauthProtectedResource.yaml

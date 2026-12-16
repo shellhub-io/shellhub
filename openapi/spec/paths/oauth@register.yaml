@@ -9,7 +9,7 @@ post:
     custom scheme next to a loopback address; with none usable the registration is refused. The
     client name is stored without Unicode format characters. It answers CORS for any origin.
   tags:
-    - cloud
+    - community
   security: []
   requestBody:
     required: true

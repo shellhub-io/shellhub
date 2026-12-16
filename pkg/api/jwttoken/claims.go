@@ -32,9 +32,9 @@ type (
 		jwt.RegisteredClaims
 	}
 
-	mcpAccessClaims struct {
+	oauthAccessClaims struct {
 		Kind claimKind `json:"claims"`
-		authorizer.MCPAccessClaims
+		authorizer.OAuthAccessClaims
 		jwt.RegisteredClaims
 	}
 )
@@ -51,7 +51,7 @@ const (
 	kindUserClaims               claimKind = "user"
 	kindDeviceClaims             claimKind = "device"
 	kindEnrollmentDecisionClaims claimKind = "enroll_decision"
-	kindMCPAccessClaims          claimKind = "mcp_access"
+	kindOAuthAccessClaims        claimKind = "oauth_access"
 	kindUnknownClaims            claimKind = "unknown"
 )
 
@@ -61,8 +61,8 @@ func claimKindFromString(str string) claimKind {
 		return kindUserClaims
 	case "device":
 		return kindDeviceClaims
-	case "mcp_access":
-		return kindMCPAccessClaims
+	case "oauth_access":
+		return kindOAuthAccessClaims
 	default:
 		return kindUnknownClaims
 	}
@@ -151,17 +151,17 @@ func DecodeEnrollmentDecisionClaims(publicKey *rsa.PublicKey, raw string) (*Enro
 	return &claims.EnrollmentDecisionClaims, claims.ID, nil
 }
 
-// MCPAccessTokenTTL is how long an MCP access token stays valid after it is issued.
-const MCPAccessTokenTTL = time.Hour
+// OAuthAccessTokenTTL is how long an OAuth access token stays valid after it is issued.
+const OAuthAccessTokenTTL = time.Hour
 
-// EncodeMCPAccessClaims signs an OAuth access token for the MCP endpoint, issued at now and valid for
-// [MCPAccessTokenTTL] from it, with resource as its audience. issuer names the instance signing the
+// EncodeOAuthAccessClaims signs an OAuth access token, issued at now and valid for
+// [OAuthAccessTokenTTL] from it, with resource as its audience. issuer names the instance signing the
 // token and is written to the iss claim verbatim. It returns the signer's error when privateKey
 // cannot sign.
-func EncodeMCPAccessClaims(claims authorizer.MCPAccessClaims, resource, issuer string, privateKey *rsa.PrivateKey, now time.Time) (string, error) {
-	jwtClaims := mcpAccessClaims{
-		Kind:            kindMCPAccessClaims,
-		MCPAccessClaims: claims,
+func EncodeOAuthAccessClaims(claims authorizer.OAuthAccessClaims, resource, issuer string, privateKey *rsa.PrivateKey, now time.Time) (string, error) {
+	jwtClaims := oauthAccessClaims{
+		Kind:              kindOAuthAccessClaims,
+		OAuthAccessClaims: claims,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ID:        uuid.Generate(),
 			Issuer:    issuer,
@@ -169,7 +169,7 @@ func EncodeMCPAccessClaims(claims authorizer.MCPAccessClaims, resource, issuer s
 			Audience:  jwt.ClaimStrings{resource},
 			IssuedAt:  jwt.NewNumericDate(now),
 			NotBefore: jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(MCPAccessTokenTTL)),
+			ExpiresAt: jwt.NewNumericDate(now.Add(OAuthAccessTokenTTL)),
 		},
 	}
 
@@ -179,10 +179,10 @@ func EncodeMCPAccessClaims(claims authorizer.MCPAccessClaims, resource, issuer s
 // ClaimsFromBearerToken verifies bearerToken, any "Bearer " prefix removed, against publicKey and
 // decodes it into a *[github.com/shellhub-io/shellhub/pkg/api/authorizer.UserClaims],
 // *[github.com/shellhub-io/shellhub/pkg/api/authorizer.DeviceClaims] or
-// *[github.com/shellhub-io/shellhub/pkg/api/authorizer.MCPAccessClaims]. It returns the jwt library's
+// *[github.com/shellhub-io/shellhub/pkg/api/authorizer.OAuthAccessClaims]. It returns the jwt library's
 // error when the token does not parse, is not RS256-signed by publicKey, or is expired or not yet
 // valid, and an error when its kind is none of the three. It does not check the audience: an
-// MCPAccessClaims carries it in Audience for the caller to check.
+// OAuthAccessClaims carries it in Audience for the caller to check.
 func ClaimsFromBearerToken(publicKey *rsa.PublicKey, bearerToken string) (any, error) {
 	raw := strings.ReplaceAll(bearerToken, "Bearer ", "")
 
@@ -214,15 +214,15 @@ func unmarshalBearerToken(publicKey *rsa.PublicKey, raw string) (any, error) {
 		}
 
 		return &claims.DeviceClaims, nil
-	case kindMCPAccessClaims:
-		claims := new(mcpAccessClaims)
+	case kindOAuthAccessClaims:
+		claims := new(oauthAccessClaims)
 		if err := decodeClaims(publicKey, raw, claims); err != nil {
 			return nil, err
 		}
 
-		claims.MCPAccessClaims.Audience = claims.RegisteredClaims.Audience
+		claims.OAuthAccessClaims.Audience = claims.RegisteredClaims.Audience
 
-		return &claims.MCPAccessClaims, nil
+		return &claims.OAuthAccessClaims, nil
 	default:
 		return nil, errors.New("invalid JWT's kind")
 	}

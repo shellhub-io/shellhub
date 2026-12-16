@@ -5451,6 +5451,937 @@ func (_c *MockStore_NamespaceUsages_Call) RunAndReturn(run func(ctx context.Cont
 	return _c
 }
 
+// OAuthClientDeleteUnused provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthClientDeleteUnused(ctx context.Context, before time.Time) (int64, error) {
+	ret := _mock.Called(ctx, before)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthClientDeleteUnused")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) (int64, error)); ok {
+		return returnFunc(ctx, before)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) int64); ok {
+		r0 = returnFunc(ctx, before)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time) error); ok {
+		r1 = returnFunc(ctx, before)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_OAuthClientDeleteUnused_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthClientDeleteUnused'
+type MockStore_OAuthClientDeleteUnused_Call struct {
+	*mock.Call
+}
+
+// OAuthClientDeleteUnused is a helper method to define mock.On call
+//   - ctx context.Context
+//   - before time.Time
+func (_e *MockStore_Expecter) OAuthClientDeleteUnused(ctx any, before any) *MockStore_OAuthClientDeleteUnused_Call {
+	return &MockStore_OAuthClientDeleteUnused_Call{Call: _e.mock.On("OAuthClientDeleteUnused", ctx, before)}
+}
+
+func (_c *MockStore_OAuthClientDeleteUnused_Call) Run(run func(ctx context.Context, before time.Time)) *MockStore_OAuthClientDeleteUnused_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 time.Time
+		if args[1] != nil {
+			arg1 = args[1].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthClientDeleteUnused_Call) Return(n int64, err error) *MockStore_OAuthClientDeleteUnused_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *MockStore_OAuthClientDeleteUnused_Call) RunAndReturn(run func(ctx context.Context, before time.Time) (int64, error)) *MockStore_OAuthClientDeleteUnused_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthClientGet provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthClientGet(ctx context.Context, id string) (*models.OAuthClient, error) {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthClientGet")
+	}
+
+	var r0 *models.OAuthClient
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*models.OAuthClient, error)); ok {
+		return returnFunc(ctx, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *models.OAuthClient); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.OAuthClient)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_OAuthClientGet_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthClientGet'
+type MockStore_OAuthClientGet_Call struct {
+	*mock.Call
+}
+
+// OAuthClientGet is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+func (_e *MockStore_Expecter) OAuthClientGet(ctx any, id any) *MockStore_OAuthClientGet_Call {
+	return &MockStore_OAuthClientGet_Call{Call: _e.mock.On("OAuthClientGet", ctx, id)}
+}
+
+func (_c *MockStore_OAuthClientGet_Call) Run(run func(ctx context.Context, id string)) *MockStore_OAuthClientGet_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthClientGet_Call) Return(oAuthClient *models.OAuthClient, err error) *MockStore_OAuthClientGet_Call {
+	_c.Call.Return(oAuthClient, err)
+	return _c
+}
+
+func (_c *MockStore_OAuthClientGet_Call) RunAndReturn(run func(ctx context.Context, id string) (*models.OAuthClient, error)) *MockStore_OAuthClientGet_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthClientSave provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthClientSave(ctx context.Context, client *models.OAuthClient) error {
+	ret := _mock.Called(ctx, client)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthClientSave")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.OAuthClient) error); ok {
+		r0 = returnFunc(ctx, client)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_OAuthClientSave_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthClientSave'
+type MockStore_OAuthClientSave_Call struct {
+	*mock.Call
+}
+
+// OAuthClientSave is a helper method to define mock.On call
+//   - ctx context.Context
+//   - client *models.OAuthClient
+func (_e *MockStore_Expecter) OAuthClientSave(ctx any, client any) *MockStore_OAuthClientSave_Call {
+	return &MockStore_OAuthClientSave_Call{Call: _e.mock.On("OAuthClientSave", ctx, client)}
+}
+
+func (_c *MockStore_OAuthClientSave_Call) Run(run func(ctx context.Context, client *models.OAuthClient)) *MockStore_OAuthClientSave_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *models.OAuthClient
+		if args[1] != nil {
+			arg1 = args[1].(*models.OAuthClient)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthClientSave_Call) Return(err error) *MockStore_OAuthClientSave_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_OAuthClientSave_Call) RunAndReturn(run func(ctx context.Context, client *models.OAuthClient) error) *MockStore_OAuthClientSave_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthGrantAllow provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthGrantAllow(ctx context.Context, grant *models.OAuthGrant) (*models.OAuthGrant, error) {
+	ret := _mock.Called(ctx, grant)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthGrantAllow")
+	}
+
+	var r0 *models.OAuthGrant
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.OAuthGrant) (*models.OAuthGrant, error)); ok {
+		return returnFunc(ctx, grant)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.OAuthGrant) *models.OAuthGrant); ok {
+		r0 = returnFunc(ctx, grant)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.OAuthGrant)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *models.OAuthGrant) error); ok {
+		r1 = returnFunc(ctx, grant)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_OAuthGrantAllow_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthGrantAllow'
+type MockStore_OAuthGrantAllow_Call struct {
+	*mock.Call
+}
+
+// OAuthGrantAllow is a helper method to define mock.On call
+//   - ctx context.Context
+//   - grant *models.OAuthGrant
+func (_e *MockStore_Expecter) OAuthGrantAllow(ctx any, grant any) *MockStore_OAuthGrantAllow_Call {
+	return &MockStore_OAuthGrantAllow_Call{Call: _e.mock.On("OAuthGrantAllow", ctx, grant)}
+}
+
+func (_c *MockStore_OAuthGrantAllow_Call) Run(run func(ctx context.Context, grant *models.OAuthGrant)) *MockStore_OAuthGrantAllow_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *models.OAuthGrant
+		if args[1] != nil {
+			arg1 = args[1].(*models.OAuthGrant)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantAllow_Call) Return(oAuthGrant *models.OAuthGrant, err error) *MockStore_OAuthGrantAllow_Call {
+	_c.Call.Return(oAuthGrant, err)
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantAllow_Call) RunAndReturn(run func(ctx context.Context, grant *models.OAuthGrant) (*models.OAuthGrant, error)) *MockStore_OAuthGrantAllow_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthGrantDelete provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthGrantDelete(ctx context.Context, id string) error {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthGrantDelete")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) error); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_OAuthGrantDelete_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthGrantDelete'
+type MockStore_OAuthGrantDelete_Call struct {
+	*mock.Call
+}
+
+// OAuthGrantDelete is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+func (_e *MockStore_Expecter) OAuthGrantDelete(ctx any, id any) *MockStore_OAuthGrantDelete_Call {
+	return &MockStore_OAuthGrantDelete_Call{Call: _e.mock.On("OAuthGrantDelete", ctx, id)}
+}
+
+func (_c *MockStore_OAuthGrantDelete_Call) Run(run func(ctx context.Context, id string)) *MockStore_OAuthGrantDelete_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantDelete_Call) Return(err error) *MockStore_OAuthGrantDelete_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantDelete_Call) RunAndReturn(run func(ctx context.Context, id string) error) *MockStore_OAuthGrantDelete_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthGrantDeleteEnded provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthGrantDeleteEnded(ctx context.Context, now time.Time) (int64, error) {
+	ret := _mock.Called(ctx, now)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthGrantDeleteEnded")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) (int64, error)); ok {
+		return returnFunc(ctx, now)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) int64); ok {
+		r0 = returnFunc(ctx, now)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time) error); ok {
+		r1 = returnFunc(ctx, now)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_OAuthGrantDeleteEnded_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthGrantDeleteEnded'
+type MockStore_OAuthGrantDeleteEnded_Call struct {
+	*mock.Call
+}
+
+// OAuthGrantDeleteEnded is a helper method to define mock.On call
+//   - ctx context.Context
+//   - now time.Time
+func (_e *MockStore_Expecter) OAuthGrantDeleteEnded(ctx any, now any) *MockStore_OAuthGrantDeleteEnded_Call {
+	return &MockStore_OAuthGrantDeleteEnded_Call{Call: _e.mock.On("OAuthGrantDeleteEnded", ctx, now)}
+}
+
+func (_c *MockStore_OAuthGrantDeleteEnded_Call) Run(run func(ctx context.Context, now time.Time)) *MockStore_OAuthGrantDeleteEnded_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 time.Time
+		if args[1] != nil {
+			arg1 = args[1].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantDeleteEnded_Call) Return(n int64, err error) *MockStore_OAuthGrantDeleteEnded_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantDeleteEnded_Call) RunAndReturn(run func(ctx context.Context, now time.Time) (int64, error)) *MockStore_OAuthGrantDeleteEnded_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthGrantDeleteIfEnded provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthGrantDeleteIfEnded(ctx context.Context, id string, now time.Time) error {
+	ret := _mock.Called(ctx, id, now)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthGrantDeleteIfEnded")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) error); ok {
+		r0 = returnFunc(ctx, id, now)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_OAuthGrantDeleteIfEnded_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthGrantDeleteIfEnded'
+type MockStore_OAuthGrantDeleteIfEnded_Call struct {
+	*mock.Call
+}
+
+// OAuthGrantDeleteIfEnded is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - now time.Time
+func (_e *MockStore_Expecter) OAuthGrantDeleteIfEnded(ctx any, id any, now any) *MockStore_OAuthGrantDeleteIfEnded_Call {
+	return &MockStore_OAuthGrantDeleteIfEnded_Call{Call: _e.mock.On("OAuthGrantDeleteIfEnded", ctx, id, now)}
+}
+
+func (_c *MockStore_OAuthGrantDeleteIfEnded_Call) Run(run func(ctx context.Context, id string, now time.Time)) *MockStore_OAuthGrantDeleteIfEnded_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 time.Time
+		if args[2] != nil {
+			arg2 = args[2].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantDeleteIfEnded_Call) Return(err error) *MockStore_OAuthGrantDeleteIfEnded_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantDeleteIfEnded_Call) RunAndReturn(run func(ctx context.Context, id string, now time.Time) error) *MockStore_OAuthGrantDeleteIfEnded_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthGrantGet provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthGrantGet(ctx context.Context, id string) (*models.OAuthGrant, error) {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthGrantGet")
+	}
+
+	var r0 *models.OAuthGrant
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*models.OAuthGrant, error)); ok {
+		return returnFunc(ctx, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *models.OAuthGrant); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.OAuthGrant)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_OAuthGrantGet_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthGrantGet'
+type MockStore_OAuthGrantGet_Call struct {
+	*mock.Call
+}
+
+// OAuthGrantGet is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+func (_e *MockStore_Expecter) OAuthGrantGet(ctx any, id any) *MockStore_OAuthGrantGet_Call {
+	return &MockStore_OAuthGrantGet_Call{Call: _e.mock.On("OAuthGrantGet", ctx, id)}
+}
+
+func (_c *MockStore_OAuthGrantGet_Call) Run(run func(ctx context.Context, id string)) *MockStore_OAuthGrantGet_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantGet_Call) Return(oAuthGrant *models.OAuthGrant, err error) *MockStore_OAuthGrantGet_Call {
+	_c.Call.Return(oAuthGrant, err)
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantGet_Call) RunAndReturn(run func(ctx context.Context, id string) (*models.OAuthGrant, error)) *MockStore_OAuthGrantGet_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthGrantList provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthGrantList(ctx context.Context, userID string, now time.Time) ([]models.OAuthGrant, error) {
+	ret := _mock.Called(ctx, userID, now)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthGrantList")
+	}
+
+	var r0 []models.OAuthGrant
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) ([]models.OAuthGrant, error)); ok {
+		return returnFunc(ctx, userID, now)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) []models.OAuthGrant); ok {
+		r0 = returnFunc(ctx, userID, now)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]models.OAuthGrant)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time) error); ok {
+		r1 = returnFunc(ctx, userID, now)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_OAuthGrantList_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthGrantList'
+type MockStore_OAuthGrantList_Call struct {
+	*mock.Call
+}
+
+// OAuthGrantList is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - now time.Time
+func (_e *MockStore_Expecter) OAuthGrantList(ctx any, userID any, now any) *MockStore_OAuthGrantList_Call {
+	return &MockStore_OAuthGrantList_Call{Call: _e.mock.On("OAuthGrantList", ctx, userID, now)}
+}
+
+func (_c *MockStore_OAuthGrantList_Call) Run(run func(ctx context.Context, userID string, now time.Time)) *MockStore_OAuthGrantList_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 time.Time
+		if args[2] != nil {
+			arg2 = args[2].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantList_Call) Return(oAuthGrants []models.OAuthGrant, err error) *MockStore_OAuthGrantList_Call {
+	_c.Call.Return(oAuthGrants, err)
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantList_Call) RunAndReturn(run func(ctx context.Context, userID string, now time.Time) ([]models.OAuthGrant, error)) *MockStore_OAuthGrantList_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthGrantSpendReauthProof provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthGrantSpendReauthProof(ctx context.Context, id string) (bool, error) {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthGrantSpendReauthProof")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (bool, error)); ok {
+		return returnFunc(ctx, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) bool); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_OAuthGrantSpendReauthProof_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthGrantSpendReauthProof'
+type MockStore_OAuthGrantSpendReauthProof_Call struct {
+	*mock.Call
+}
+
+// OAuthGrantSpendReauthProof is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+func (_e *MockStore_Expecter) OAuthGrantSpendReauthProof(ctx any, id any) *MockStore_OAuthGrantSpendReauthProof_Call {
+	return &MockStore_OAuthGrantSpendReauthProof_Call{Call: _e.mock.On("OAuthGrantSpendReauthProof", ctx, id)}
+}
+
+func (_c *MockStore_OAuthGrantSpendReauthProof_Call) Run(run func(ctx context.Context, id string)) *MockStore_OAuthGrantSpendReauthProof_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantSpendReauthProof_Call) Return(b bool, err error) *MockStore_OAuthGrantSpendReauthProof_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantSpendReauthProof_Call) RunAndReturn(run func(ctx context.Context, id string) (bool, error)) *MockStore_OAuthGrantSpendReauthProof_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthGrantTouch provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthGrantTouch(ctx context.Context, id string, at time.Time) error {
+	ret := _mock.Called(ctx, id, at)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthGrantTouch")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) error); ok {
+		r0 = returnFunc(ctx, id, at)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_OAuthGrantTouch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthGrantTouch'
+type MockStore_OAuthGrantTouch_Call struct {
+	*mock.Call
+}
+
+// OAuthGrantTouch is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - at time.Time
+func (_e *MockStore_Expecter) OAuthGrantTouch(ctx any, id any, at any) *MockStore_OAuthGrantTouch_Call {
+	return &MockStore_OAuthGrantTouch_Call{Call: _e.mock.On("OAuthGrantTouch", ctx, id, at)}
+}
+
+func (_c *MockStore_OAuthGrantTouch_Call) Run(run func(ctx context.Context, id string, at time.Time)) *MockStore_OAuthGrantTouch_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 time.Time
+		if args[2] != nil {
+			arg2 = args[2].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantTouch_Call) Return(err error) *MockStore_OAuthGrantTouch_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_OAuthGrantTouch_Call) RunAndReturn(run func(ctx context.Context, id string, at time.Time) error) *MockStore_OAuthGrantTouch_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthRefreshTokenCreate provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthRefreshTokenCreate(ctx context.Context, grantID string, digest string, at time.Time) error {
+	ret := _mock.Called(ctx, grantID, digest, at)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthRefreshTokenCreate")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, time.Time) error); ok {
+		r0 = returnFunc(ctx, grantID, digest, at)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_OAuthRefreshTokenCreate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthRefreshTokenCreate'
+type MockStore_OAuthRefreshTokenCreate_Call struct {
+	*mock.Call
+}
+
+// OAuthRefreshTokenCreate is a helper method to define mock.On call
+//   - ctx context.Context
+//   - grantID string
+//   - digest string
+//   - at time.Time
+func (_e *MockStore_Expecter) OAuthRefreshTokenCreate(ctx any, grantID any, digest any, at any) *MockStore_OAuthRefreshTokenCreate_Call {
+	return &MockStore_OAuthRefreshTokenCreate_Call{Call: _e.mock.On("OAuthRefreshTokenCreate", ctx, grantID, digest, at)}
+}
+
+func (_c *MockStore_OAuthRefreshTokenCreate_Call) Run(run func(ctx context.Context, grantID string, digest string, at time.Time)) *MockStore_OAuthRefreshTokenCreate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 time.Time
+		if args[3] != nil {
+			arg3 = args[3].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthRefreshTokenCreate_Call) Return(err error) *MockStore_OAuthRefreshTokenCreate_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_OAuthRefreshTokenCreate_Call) RunAndReturn(run func(ctx context.Context, grantID string, digest string, at time.Time) error) *MockStore_OAuthRefreshTokenCreate_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthRefreshTokenGet provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthRefreshTokenGet(ctx context.Context, digest string) (*models.OAuthRefreshToken, error) {
+	ret := _mock.Called(ctx, digest)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthRefreshTokenGet")
+	}
+
+	var r0 *models.OAuthRefreshToken
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*models.OAuthRefreshToken, error)); ok {
+		return returnFunc(ctx, digest)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *models.OAuthRefreshToken); ok {
+		r0 = returnFunc(ctx, digest)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.OAuthRefreshToken)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, digest)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_OAuthRefreshTokenGet_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthRefreshTokenGet'
+type MockStore_OAuthRefreshTokenGet_Call struct {
+	*mock.Call
+}
+
+// OAuthRefreshTokenGet is a helper method to define mock.On call
+//   - ctx context.Context
+//   - digest string
+func (_e *MockStore_Expecter) OAuthRefreshTokenGet(ctx any, digest any) *MockStore_OAuthRefreshTokenGet_Call {
+	return &MockStore_OAuthRefreshTokenGet_Call{Call: _e.mock.On("OAuthRefreshTokenGet", ctx, digest)}
+}
+
+func (_c *MockStore_OAuthRefreshTokenGet_Call) Run(run func(ctx context.Context, digest string)) *MockStore_OAuthRefreshTokenGet_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthRefreshTokenGet_Call) Return(oAuthRefreshToken *models.OAuthRefreshToken, err error) *MockStore_OAuthRefreshTokenGet_Call {
+	_c.Call.Return(oAuthRefreshToken, err)
+	return _c
+}
+
+func (_c *MockStore_OAuthRefreshTokenGet_Call) RunAndReturn(run func(ctx context.Context, digest string) (*models.OAuthRefreshToken, error)) *MockStore_OAuthRefreshTokenGet_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OAuthRefreshTokenRotate provides a mock function for the type MockStore
+func (_mock *MockStore) OAuthRefreshTokenRotate(ctx context.Context, digest string, successorDigest string, at time.Time) (bool, error) {
+	ret := _mock.Called(ctx, digest, successorDigest, at)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OAuthRefreshTokenRotate")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, time.Time) (bool, error)); ok {
+		return returnFunc(ctx, digest, successorDigest, at)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, time.Time) bool); ok {
+		r0 = returnFunc(ctx, digest, successorDigest, at)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, time.Time) error); ok {
+		r1 = returnFunc(ctx, digest, successorDigest, at)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_OAuthRefreshTokenRotate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OAuthRefreshTokenRotate'
+type MockStore_OAuthRefreshTokenRotate_Call struct {
+	*mock.Call
+}
+
+// OAuthRefreshTokenRotate is a helper method to define mock.On call
+//   - ctx context.Context
+//   - digest string
+//   - successorDigest string
+//   - at time.Time
+func (_e *MockStore_Expecter) OAuthRefreshTokenRotate(ctx any, digest any, successorDigest any, at any) *MockStore_OAuthRefreshTokenRotate_Call {
+	return &MockStore_OAuthRefreshTokenRotate_Call{Call: _e.mock.On("OAuthRefreshTokenRotate", ctx, digest, successorDigest, at)}
+}
+
+func (_c *MockStore_OAuthRefreshTokenRotate_Call) Run(run func(ctx context.Context, digest string, successorDigest string, at time.Time)) *MockStore_OAuthRefreshTokenRotate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 time.Time
+		if args[3] != nil {
+			arg3 = args[3].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_OAuthRefreshTokenRotate_Call) Return(b bool, err error) *MockStore_OAuthRefreshTokenRotate_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *MockStore_OAuthRefreshTokenRotate_Call) RunAndReturn(run func(ctx context.Context, digest string, successorDigest string, at time.Time) (bool, error)) *MockStore_OAuthRefreshTokenRotate_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Options provides a mock function for the type MockStore
 func (_mock *MockStore) Options() store.QueryOptions {
 	ret := _mock.Called()
@@ -7226,6 +8157,75 @@ func (_c *MockStore_SSHApprovalRedeem_Call) Return(sSHApproval *models.SSHApprov
 }
 
 func (_c *MockStore_SSHApprovalRedeem_Call) RunAndReturn(run func(ctx context.Context, code string, confirmationCode string, now time.Time) (*models.SSHApproval, error)) *MockStore_SSHApprovalRedeem_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SSHIdentityBindGrant provides a mock function for the type MockStore
+func (_mock *MockStore) SSHIdentityBindGrant(ctx context.Context, tenantID string, id string, grantID string) error {
+	ret := _mock.Called(ctx, tenantID, id, grantID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SSHIdentityBindGrant")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string) error); ok {
+		r0 = returnFunc(ctx, tenantID, id, grantID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_SSHIdentityBindGrant_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SSHIdentityBindGrant'
+type MockStore_SSHIdentityBindGrant_Call struct {
+	*mock.Call
+}
+
+// SSHIdentityBindGrant is a helper method to define mock.On call
+//   - ctx context.Context
+//   - tenantID string
+//   - id string
+//   - grantID string
+func (_e *MockStore_Expecter) SSHIdentityBindGrant(ctx any, tenantID any, id any, grantID any) *MockStore_SSHIdentityBindGrant_Call {
+	return &MockStore_SSHIdentityBindGrant_Call{Call: _e.mock.On("SSHIdentityBindGrant", ctx, tenantID, id, grantID)}
+}
+
+func (_c *MockStore_SSHIdentityBindGrant_Call) Run(run func(ctx context.Context, tenantID string, id string, grantID string)) *MockStore_SSHIdentityBindGrant_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SSHIdentityBindGrant_Call) Return(err error) *MockStore_SSHIdentityBindGrant_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_SSHIdentityBindGrant_Call) RunAndReturn(run func(ctx context.Context, tenantID string, id string, grantID string) error) *MockStore_SSHIdentityBindGrant_Call {
 	_c.Call.Return(run)
 	return _c
 }

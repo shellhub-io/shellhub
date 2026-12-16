@@ -65,14 +65,20 @@ type SSHIdentityService interface {
 	// ListAPIKeySSHIdentities, so this listing never mixes a person with an automation.
 	ListSSHIdentities(ctx context.Context, req *requests.SSHIdentityList) ([]models.SSHIdentity, error)
 
-	// CreateSSHIdentity manually enrolls a pasted OpenSSH public key for the
-	// caller and returns the stored identity. It returns ErrForbidden when the
-	// tenant is empty, ErrSSHIdentityInvalid when the key does not parse or its
+	// CreateSSHIdentity enrolls an OpenSSH public key for the caller, one pasted
+	// by hand, the web terminal's own or the command line's machine key, and
+	// returns the stored identity. It returns ErrForbidden when the tenant is
+	// empty, ErrSSHIdentityInvalid when the key does not parse or its
 	// authorized-key form is longer than 16384 bytes before its trailing newline,
 	// ErrSSHIdentityDuplicated when the fingerprint is already enrolled in the
 	// namespace, ErrSSHIdentityLimitReached when the caller already holds 100 live
 	// identities there, ctx's error when ctx ends, and the store's error otherwise.
-	// Consumed and expired identities are not live.
+	// Consumed and expired identities are not live. A request carrying an OAuth
+	// grant for a key the caller already enrolled in the namespace binds that
+	// identity to the grant and returns it, so the key ends with the grant that
+	// registered it last, or replaces it with a new one when it is no longer
+	// live; it returns ErrSSHIdentityNotFound when that identity is deleted before
+	// it is bound.
 	CreateSSHIdentity(ctx context.Context, req *requests.SSHIdentityCreate) (*models.SSHIdentity, error)
 
 	// ListAPIKeySSHIdentities returns the SSH identities an API key owns, naming the key by
@@ -162,15 +168,34 @@ func (s *service) reenrollSSHIdentity(ctx context.Context, identity *models.SSHI
 		return nil, err
 	}
 
-	if existing != nil {
-		if existing.PrincipalID == identity.PrincipalID {
-			return existing, nil
-		}
+	if existing == nil {
+		return s.persistSSHIdentity(ctx, identity)
+	}
 
+	if existing.PrincipalID != identity.PrincipalID {
 		return nil, NewErrSSHIdentityDuplicated(identity.Fingerprint, nil)
 	}
 
-	return s.persistSSHIdentity(ctx, identity)
+	if existing.Active(s.clock.Now()) {
+		return existing, nil
+	}
+
+	var replaced *models.SSHIdentity
+
+	err = s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		if err := s.store.SSHIdentityDelete(ctx, existing); err != nil && !errors.Is(err, store.ErrNoDocuments) {
+			return err
+		}
+
+		replaced, err = s.persistSSHIdentity(ctx, identity)
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return replaced, nil
 }
 
 func (s *service) resolveEnrolledSSHIdentity(ctx context.Context, tenantID, fingerprint string) (*models.SSHIdentity, error) {
@@ -285,15 +310,37 @@ func (s *service) CreateSSHIdentity(ctx context.Context, req *requests.SSHIdenti
 	fingerprint := ssh.FingerprintSHA256(pubKey)
 	data := ssh.MarshalAuthorizedKey(pubKey)
 
-	return s.enrollSSHIdentity(ctx, &models.SSHIdentity{
-		TenantID:    req.TenantID,
-		PrincipalID: req.UserID,
-		Fingerprint: fingerprint,
-		Data:        data,
-		Name:        req.Name,
-		Source:      req.Source,
-		ExpiresAt:   sshIdentityExpiry(s.clock.Now(), req.ExpiresIn),
-	})
+	identity := &models.SSHIdentity{
+		TenantID:     req.TenantID,
+		PrincipalID:  req.UserID,
+		Fingerprint:  fingerprint,
+		Data:         data,
+		Name:         req.Name,
+		Source:       req.Source,
+		OAuthGrantID: req.OAuthGrantID,
+		ExpiresAt:    sshIdentityExpiry(s.clock.Now(), req.ExpiresIn),
+	}
+
+	if req.OAuthGrantID == "" {
+		return s.enrollSSHIdentity(ctx, identity)
+	}
+
+	enrolled, err := s.reenrollSSHIdentity(ctx, identity)
+	if err != nil || enrolled.OAuthGrantID == req.OAuthGrantID {
+		return enrolled, err
+	}
+
+	if err := s.store.SSHIdentityBindGrant(ctx, req.TenantID, enrolled.ID, req.OAuthGrantID); err != nil {
+		if errors.Is(err, store.ErrNoDocuments) {
+			return nil, NewErrSSHIdentityNotFound(enrolled.ID, err)
+		}
+
+		return nil, err
+	}
+
+	enrolled.OAuthGrantID = req.OAuthGrantID
+
+	return enrolled, nil
 }
 
 func (s *service) ListAPIKeySSHIdentities(ctx context.Context, req *requests.APIKeySSHIdentityList) ([]models.SSHIdentity, error) {

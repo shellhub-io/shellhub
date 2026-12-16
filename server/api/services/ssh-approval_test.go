@@ -5,6 +5,7 @@ import (
 	"errors"
 	"regexp"
 	"testing"
+	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
@@ -592,6 +593,48 @@ func TestConfirmSSHApprovalRefusesANewKeyAtTheCap(t *testing.T) {
 
 	_, err := service.ConfirmSSHApproval(context.TODO(), "owner1", &requests.SSHApprovalConfirm{Code: "WXYZ2K7Q"})
 	require.ErrorIs(t, err, ErrSSHIdentityLimitReached)
+
+	storeMock.AssertExpectations(t)
+	storeMock.AssertNotCalled(t, "SSHApprovalDecide", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+}
+
+func TestConfirmSSHApprovalRefusesALapsedKeyAtTheCap(t *testing.T) {
+	namespace := &models.Namespace{
+		Name:     "namespace1",
+		TenantID: "00000000-0000-4000-0000-000000000000",
+		Members:  []models.Member{{ID: "owner1", Role: authorizer.RoleOwner}},
+	}
+
+	expired := now.Add(-time.Hour)
+
+	storeMock := new(storemock.MockStore)
+
+	storeMock.
+		On("SSHApprovalGet", mock.Anything, "WXYZ2K7Q", now).
+		Return(&models.SSHApproval{
+			TenantID:    namespace.TenantID,
+			Kind:        models.SSHApprovalIdentity,
+			Fingerprint: "SHA256:abc",
+			State:       models.SSHApprovalPending,
+		}, nil).
+		Once()
+	storeMock.
+		On("NamespaceResolve", mock.Anything, store.NamespaceTenantIDResolver, namespace.TenantID).
+		Return(namespace, nil).
+		Once()
+	storeMock.
+		On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
+		Return(&models.SSHIdentity{ID: "dead", TenantID: namespace.TenantID, PrincipalID: "owner1", Fingerprint: "SHA256:abc", ExpiresAt: &expired}, nil).
+		Once()
+	storeMock.
+		On("SSHIdentityCountLive", mock.Anything, mock.Anything, models.Principal{Kind: models.PrincipalUser, ID: "owner1"}).
+		Return(int64(maxSSHIdentitiesPerPrincipal), nil).
+		Once()
+
+	service := NewService(storeMock, privateKey, publicKey, new(cachemock.MockCache), WithClock(clock.NewFixed(now)))
+
+	_, err := service.ConfirmSSHApproval(context.TODO(), "owner1", &requests.SSHApprovalConfirm{Code: "WXYZ2K7Q"})
+	require.ErrorIs(t, err, ErrSSHIdentityLimitReached, "a lapsed key is enrolled again, so it needs room under the cap")
 
 	storeMock.AssertExpectations(t)
 	storeMock.AssertNotCalled(t, "SSHApprovalDecide", mock.Anything, mock.Anything, mock.Anything, mock.Anything)

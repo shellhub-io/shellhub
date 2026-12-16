@@ -5,7 +5,7 @@ get:
     The same document as `/.well-known/oauth-protected-resource`, at the address RFC 9728 derives
     from the endpoint's path.
   tags:
-    - cloud
+    - community
   security: []
   responses:
     '200':

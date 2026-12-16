@@ -10,7 +10,7 @@ get:
     when the client and redirect URI were valid: anyone can register a client, so ShellHub sends
     the browser to any other redirect URI only after a person acted on the consent page.
   tags:
-    - cloud
+    - community
   security: []
   parameters:
     - { name: response_type, in: query, required: true, schema: { type: string, enum: [code] } }
@@ -19,6 +19,14 @@ get:
     - { name: state, in: query, schema: { type: string, maxLength: 512 } }
     - { name: scope, in: query, schema: { type: string, maxLength: 200 } }
     - { name: resource, in: query, required: true, schema: { type: string, maxLength: 2048 } }
+    - name: machine
+      in: query
+      description: Identifies the installation a built-in client runs on, the fingerprint of the key it keeps there; required from the command line client and refused from any other. The person holds one grant per installation.
+      schema: { type: string, maxLength: 253 }
+    - name: machine_name
+      in: query
+      description: The name the consent page and Connected apps show for that installation, its hostname; optional, and refused from any client but a built-in one.
+      schema: { type: string, maxLength: 253 }
     - name: code_challenge
       in: query
       required: true

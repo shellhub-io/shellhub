@@ -41,6 +41,10 @@ type Cache interface {
 	// not already exist, and reports whether it was set. It is the building block
 	// for single-use reservations, such as a one-time token that must be redeemed
 	// exactly once under concurrent requests, which Get+Set cannot do race-free.
+	// A string, a byte slice, a bool, an int or an int64 is stored as it is, and
+	// any other value encoded so that Get reads it back. It returns the encoder's
+	// error, touching nothing, when the value cannot be encoded, and the cache's
+	// error when the write fails.
 	SetNX(ctx context.Context, key string, value any, ttl time.Duration) (bool, error)
 
 	// CompareAndDelete atomically deletes key only while it still holds value, and reports whether
