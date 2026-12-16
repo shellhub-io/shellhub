@@ -1,6 +1,6 @@
 module github.com/shellhub-io/shellhub
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/adhocore/gronx v1.20.15
@@ -26,7 +26,7 @@ require (
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/testcontainers/testcontainers-go/modules/redis v0.45.0
 	golang.org/x/crypto v0.60.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.64.0
 )
 
 require (
