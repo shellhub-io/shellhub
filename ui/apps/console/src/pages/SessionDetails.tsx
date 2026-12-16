@@ -41,6 +41,7 @@ import ResourceNotFound from "@/components/common/ResourceNotFound";
 import SessionTypeBadge from "@/components/sessions/SessionTypeBadge";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
 import { AVAILABLE_WHEN_SESSION_ENDS, recordingId } from "@/utils/recordings";
+import { isolate } from "@/utils/bidi";
 import {
   sessionDeviceName,
   sessionTerminal,
@@ -517,10 +518,10 @@ export default function SessionDetails() {
                 </InfoItem>
               )}
               {session.client_name && (
-                <InfoItem label="AI client" value={session.client_name} />
+                <InfoItem label="AI client" value={isolate(session.client_name)} />
               )}
               {session.intent && (
-                <InfoItem label="Intent" value={session.intent} />
+                <InfoItem label="Intent" value={isolate(session.intent)} />
               )}
               <InfoItem label="Login">
                 <code className="text-xs font-mono">{session.username}</code>

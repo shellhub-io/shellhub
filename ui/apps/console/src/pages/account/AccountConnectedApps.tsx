@@ -11,6 +11,7 @@ import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import SettingsSection from "@/components/settings/SettingsSection";
+import { clientDisplayName, isolate } from "@/utils/bidi";
 import { formatDateFull } from "@/utils/date";
 
 /**
@@ -27,6 +28,7 @@ export default function AccountConnectedApps() {
     onSuccess: invalidate,
   });
   const [revoking, setRevoking] = useState<McpOAuthGrant | null>(null);
+  const revokingName = revoking ? isolate(clientDisplayName(revoking.client_name)) : "";
 
   const nameOf = (tenantId: string) =>
     namespaces.find((ns) => ns.tenant_id === tenantId)?.name ?? tenantId;
@@ -51,7 +53,7 @@ export default function AccountConnectedApps() {
             <SparklesIcon className="w-5 h-5 mt-0.5 shrink-0 text-text-muted" />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-sm font-medium text-text-primary">
-                {grant.client_name}{" "}
+                <bdi>{clientDisplayName(grant.client_name)}</bdi>{" "}
                 <span className="font-normal text-text-muted">
                   {grant.client_host}
                 </span>
@@ -68,7 +70,7 @@ export default function AccountConnectedApps() {
               variant="secondary"
               size="sm"
               onClick={() => setRevoking(grant)}
-              aria-label={`Disconnect ${grant.client_name}`}
+              aria-label={`Disconnect ${isolate(clientDisplayName(grant.client_name))}`}
             >
               Disconnect
             </Button>
@@ -87,13 +89,13 @@ export default function AccountConnectedApps() {
           setRevoking(null);
         }}
         icon={<TrashIcon className="w-5 h-5" />}
-        title={`Disconnect ${revoking?.client_name ?? ""}`}
+        title={`Disconnect ${revokingName}`}
         description="It stops working at once, and the sessions it holds open on devices close within 30 seconds. To use it again, connect it again."
         confirmLabel="Disconnect"
         variant="danger"
         errorMessage={
           revoke.isError
-            ? `Failed to disconnect ${revoking?.client_name ?? "the client"}. Please try again.`
+            ? `Failed to disconnect ${revokingName || "the client"}. Please try again.`
             : null
         }
       />

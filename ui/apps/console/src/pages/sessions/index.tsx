@@ -201,8 +201,12 @@ export default function Sessions() {
                 className="max-w-xs truncate text-2xs text-text-muted"
                 title={s.intent}
               >
-                via {s.client_name}
-                {s.intent && `: ${s.intent}`}
+                via <bdi>{s.client_name}</bdi>
+                {s.intent && (
+                  <>
+                    : <bdi>{s.intent}</bdi>
+                  </>
+                )}
               </p>
             )}
           </div>

@@ -21,10 +21,11 @@ import (
 )
 
 type fakeMCPBearer struct {
-	resolved   *identity.Identity
-	err        error
-	calls      int
-	namespaces []string
+	resolved      *identity.Identity
+	err           error
+	namespacesErr error
+	calls         int
+	namespaces    []string
 }
 
 func (f *fakeMCPBearer) ResolveMCPAccess(_ context.Context, claims *authorizer.MCPAccessClaims, namespace string) (*identity.Identity, error) {
@@ -42,7 +43,7 @@ func (f *fakeMCPBearer) ResolveMCPAccess(_ context.Context, claims *authorizer.M
 }
 
 func (f *fakeMCPBearer) GrantNamespaces(context.Context, string, string) ([]authctx.GrantNamespace, error) {
-	return nil, nil
+	return nil, f.namespacesErr
 }
 
 func (f *fakeMCPBearer) SpendReauthProof(context.Context, string) (bool, error) {
@@ -166,6 +167,62 @@ func TestAuthenticatorResolveMCPAccessToken(t *testing.T) {
 			require.NotNil(t, caller)
 			assert.Equal(t, testUserID, caller.ID)
 			assert.Equal(t, "grant-id", caller.MCPGrantID)
+		})
+	}
+}
+
+func TestAuthenticatorAnswersAnMCPTokenItCannotCheckWithRetryLater(t *testing.T) {
+	bearer, key := mcpAccessBearer(t)
+	person := &identity.Identity{ID: testUserID, Username: "maria"}
+	down := storeFailure()
+
+	cases := []struct {
+		description string
+		bearer      *fakeMCPBearer
+		status      int
+		retryAfter  string
+		challenged  bool
+	}{
+		{
+			description: "the grant could not be read",
+			bearer:      &fakeMCPBearer{err: down},
+			status:      http.StatusServiceUnavailable,
+			retryAfter:  "5",
+		},
+		{
+			description: "the grant's namespaces could not be read",
+			bearer:      &fakeMCPBearer{resolved: person, namespacesErr: down},
+			status:      http.StatusServiceUnavailable,
+			retryAfter:  "5",
+		},
+		{
+			description: "the grant was refused, which asks for a new sign-in instead",
+			bearer:      &fakeMCPBearer{err: services.ErrAuthUnathorized},
+			status:      http.StatusUnauthorized,
+			challenged:  true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			service := new(mocks.MockService)
+			service.On("PublicKey").Return(&key.PublicKey).Once()
+
+			authn := NewAuthenticator(service)
+			authn.SetMCPBearer(tc.bearer)
+
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/mcp", nil)
+			req.Header.Set("Authorization", bearer)
+			c := echo.New().NewContext(req, rec)
+			c.SetPath("/mcp")
+
+			next := func(c *echo.Context) error { return c.NoContent(http.StatusOK) }
+			renderRefusal(t, c, authn.Middleware(next)(c))
+
+			assert.Equal(t, tc.status, rec.Code)
+			assert.Equal(t, tc.retryAfter, rec.Header().Get("Retry-After"))
+			assert.Equal(t, tc.challenged, rec.Header().Get("WWW-Authenticate") != "")
 		})
 	}
 }

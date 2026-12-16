@@ -20,6 +20,7 @@ function grant(overrides: Partial<McpOAuthGrant> = {}): McpOAuthGrant {
     signed_in_at: "2026-12-15T10:00:00Z",
     created_at: "2026-12-15T10:00:00Z",
     last_used_at: "2026-12-15T11:00:00Z",
+    expires_at: "2027-01-14T10:00:00Z",
     ...overrides,
   };
 }
@@ -48,7 +49,7 @@ describe("AccountConnectedApps", () => {
     renderPage();
 
     const row = await screen.findByRole("listitem");
-    expect(within(row).getByText("Claude")).toBeInTheDocument();
+    expect(within(row).getByText("Claude").tagName).toBe("BDI");
     expect(within(row).getByText("claude.ai")).toBeInTheDocument();
     expect(within(row).getByText("dev, prod")).toBeInTheDocument();
   });
@@ -76,7 +77,7 @@ describe("AccountConnectedApps", () => {
     renderPage();
 
     await user.click(
-      await screen.findByRole("button", { name: "Disconnect Claude" }),
+      await screen.findByRole("button", { name: "Disconnect \u2068Claude\u2069" }),
     );
     const dialog = await screen.findByRole("dialog");
     await user.click(
@@ -103,7 +104,7 @@ describe("AccountConnectedApps", () => {
     renderPage();
 
     await user.click(
-      await screen.findByRole("button", { name: "Disconnect Claude" }),
+      await screen.findByRole("button", { name: "Disconnect \u2068Claude\u2069" }),
     );
     const dialog = await screen.findByRole("dialog");
     await user.click(

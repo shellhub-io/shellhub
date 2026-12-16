@@ -4,8 +4,10 @@ post:
   description: |
     Dynamic client registration, per RFC 7591, for a public client that cannot publish a client ID
     metadata document. A registration no person allows within 24 hours is removed. The body is at
-    most 64 KiB, with at most 10 redirect URIs of 2,048 characters, each HTTPS or a loopback HTTP
-    address. It answers CORS for any origin.
+    most 64 KiB, with at most 10 redirect URIs of 2,048 characters. The client is stored with the
+    ones that are HTTPS or a loopback HTTP address and the others are dropped, as a client lists a
+    custom scheme next to a loopback address; with none usable the registration is refused. The
+    client name is stored without Unicode format characters. It answers CORS for any origin.
   tags:
     - cloud
   security: []
@@ -98,3 +100,5 @@ post:
         application/json:
           schema:
             $ref: ../components/schemas/oauthError.yaml
+    '503':
+      $ref: ../components/responses/oauthUnavailable.yaml

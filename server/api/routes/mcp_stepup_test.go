@@ -125,6 +125,8 @@ func TestMCPAnswersABrowserClient(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, rec.Code)
 		assert.Equal(t, "*", rec.Header().Get("Access-Control-Allow-Origin"))
 		assert.Contains(t, rec.Header().Get("Access-Control-Expose-Headers"), "WWW-Authenticate")
+		assert.Contains(t, rec.Header().Get("Access-Control-Expose-Headers"), "Retry-After",
+			"a page can read how long to wait out a 503 too")
 	})
 
 	t.Run("the rest of the API answers no CORS", func(t *testing.T) {

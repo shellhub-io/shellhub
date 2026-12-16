@@ -36,11 +36,11 @@ function renderPage() {
   );
 }
 
-function pending(reauth = false) {
+function pending(reauth = false, clientName = "Claude") {
   server.use(
     http.get(REQUEST, () =>
       HttpResponse.json({
-        client_name: "Claude",
+        client_name: clientName,
         client_host: "claude.ai",
         reauth,
       }),
@@ -76,6 +76,29 @@ describe("AuthorizeClient", () => {
     ).toHaveTextContent("/login?redirect=%2Fauthorize%2Freq-1");
   });
 
+  it("keeps a client name with right-to-left text from reordering the request", async () => {
+    seedAuthStore({ tenant: "tenant-dev" });
+    pending(false, "\u202eevil");
+    renderPage();
+
+    const lead = await screen.findByText(/asks to act as you in ShellHub/);
+    const name = lead.querySelector("bdi");
+    expect(name).not.toBeNull();
+    expect(name).toHaveTextContent("\u202eevil");
+  });
+
+  it("names a client whose name is empty as an unnamed one", async () => {
+    seedAuthStore({ tenant: "tenant-dev" });
+    pending(false, "");
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Connect \u2068An unnamed AI client\u2069",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("allows the client in the ticked namespaces and hands the browser back to it", async () => {
     const user = userEvent.setup();
     seedAuthStore({ tenant: "tenant-dev" });
@@ -92,7 +115,9 @@ describe("AuthorizeClient", () => {
     renderPage();
 
     expect(
-      await screen.findByRole("heading", { name: /connect claude/i }),
+      await screen.findByRole("heading", {
+        name: "Connect \u2068Claude\u2069",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByText(/claude\.ai/)).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "dev" })).toBeChecked();

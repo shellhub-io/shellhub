@@ -11,6 +11,7 @@ import { isSdkError } from "@/api/errors";
 import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useAuthStore } from "@/stores/authStore";
+import { clientDisplayName, isolate } from "@/utils/bidi";
 import AuthActions from "@/components/auth/AuthActions";
 import CheckboxField from "@/components/common/fields/CheckboxField";
 import ScreenIntro from "@/components/layout/ScreenIntro";
@@ -70,6 +71,7 @@ function Decide({ id }: { id: string }) {
 
   const { client_name: clientName, client_host: clientHost, reauth } =
     request.data;
+  const name = clientDisplayName(clientName);
 
   const defaultTicked =
     namespaces.length === 1
@@ -96,8 +98,14 @@ function Decide({ id }: { id: string }) {
     <>
       <ScreenIntro
         eyebrow="AI client"
-        title={`Connect ${clientName}`}
-        lead={`${clientName}, at ${clientHost}, asks to act as you in ShellHub: to read and manage devices and to run commands on them, within what your role and the access policies allow.`}
+        title={`Connect ${isolate(name)}`}
+        lead={
+          <>
+            <bdi>{name}</bdi>, at <bdi>{clientHost}</bdi>, asks to act as you in
+            ShellHub: to read and manage devices and to run commands on them,
+            within what your role and the access policies allow.
+          </>
+        }
       />
       <div className="space-y-6">
         {reauth && !signInAgain && (
@@ -108,8 +116,8 @@ function Decide({ id }: { id: string }) {
         )}
         {signInAgain && (
           <Callout variant="warning">
-            Sign in again to connect {clientName}. You come back here once
-            you have.
+            Sign in again to connect <bdi>{name}</bdi>. You come back here
+            once you have.
           </Callout>
         )}
         {failure && <Callout variant="error">{failure}</Callout>}

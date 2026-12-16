@@ -48,3 +48,5 @@ get:
             $ref: ../components/schemas/mcpOAuthError.yaml
     '500':
       $ref: ../components/responses/500.yaml
+    '503':
+      $ref: ../components/responses/oauthUnavailable.yaml
