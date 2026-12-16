@@ -30,6 +30,8 @@ const (
 	oauthTestClientName       = "integration client"
 	oauthTestRegisteredReturn = "http://127.0.0.1/callback"
 	oauthTestIntent           = "check the device answers"
+	oauthCustomSchemeName     = "custom scheme client"
+	oauthCustomSchemeReturn   = "cursor://anysphere.cursor-mcp/oauth/callback"
 	oauthSecondNamespace      = "secondspace"
 	oauthSecondTenant         = "00000000-0000-4000-0000-000000000002"
 )
@@ -41,11 +43,12 @@ type oauthTokens struct {
 }
 
 type oauthClient struct {
-	compose  *environment.DockerCompose
-	id       string
-	resource string
-	redirect string
-	name     string
+	compose    *environment.DockerCompose
+	id         string
+	resource   string
+	redirect   string
+	name       string
+	registered []string
 }
 
 func pkcePair(t *testing.T) (verifier, challenge string) {
@@ -105,13 +108,20 @@ func discoverOAuth(t *testing.T, compose *environment.DockerCompose) *oauthClien
 	require.Equal(t, http.StatusOK, resp.StatusCode(), resp.String())
 	require.NotEmpty(t, server.RegistrationEndpoint)
 
+	return registerOAuthClient(t, compose, protected.Resource, oauthTestClientName, oauthTestRegisteredReturn)
+}
+
+func registerOAuthClient(t *testing.T, compose *environment.DockerCompose, resource, name string, redirects ...string) *oauthClient {
+	t.Helper()
+
 	var registered struct {
-		ClientID string `json:"client_id"`
+		ClientID     string   `json:"client_id"`
+		RedirectURIs []string `json:"redirect_uris"`
 	}
-	resp, err = compose.Anonymous(t.Context()).
+	resp, err := compose.Anonymous(t.Context()).
 		SetBody(map[string]any{
-			"client_name":                oauthTestClientName,
-			"redirect_uris":              []string{oauthTestRegisteredReturn},
+			"client_name":                name,
+			"redirect_uris":              redirects,
 			"grant_types":                []string{"authorization_code", "refresh_token"},
 			"response_types":             []string{"code"},
 			"token_endpoint_auth_method": "none",
@@ -123,11 +133,12 @@ func discoverOAuth(t *testing.T, compose *environment.DockerCompose) *oauthClien
 	require.NotEmpty(t, registered.ClientID)
 
 	return &oauthClient{
-		compose:  compose,
-		id:       registered.ClientID,
-		resource: protected.Resource,
-		redirect: randomLoopbackRedirect(t),
-		name:     oauthTestClientName,
+		compose:    compose,
+		id:         registered.ClientID,
+		resource:   resource,
+		redirect:   randomLoopbackRedirect(t),
+		name:       name,
+		registered: registered.RedirectURIs,
 	}
 }
 
@@ -679,6 +690,30 @@ func TestMCPOAuth(t *testing.T) {
 		assert.Equal(t, http.StatusForbidden, status, "the proof is spent by the session it opened")
 	})
 
+	t.Run("a client registering a custom scheme next to a loopback return connects through the loopback one", func(t *testing.T) {
+		custom := registerOAuthClient(t, compose, oauth.resource, oauthCustomSchemeName, oauthCustomSchemeReturn, oauthTestRegisteredReturn)
+		require.Equal(t, []string{oauthTestRegisteredReturn}, custom.registered, "only the loopback return is kept")
+
+		client := newPersonMCP(t, compose, custom.connect(t, ShellHubNamespace).AccessToken)
+		assert.Contains(t, client.tools(t), "shellhub_open_session")
+	})
+
+	t.Run("a code redeemed twice ends the session its first redemption started", func(t *testing.T) {
+		requestID, verifier := oauth.authorize(t, "mcp")
+		status, code := oauth.tryAllow(t, requestID, ShellHubNamespace)
+		require.Equal(t, http.StatusOK, status)
+
+		client := newPersonMCP(t, compose, oauth.redeem(t, code, verifier).AccessToken)
+
+		status, _ = oauth.token(t, map[string]string{
+			"grant_type": "authorization_code", "code": code, "code_verifier": verifier, "redirect_uri": oauth.redirect,
+		})
+		assert.Equal(t, http.StatusBadRequest, status)
+
+		status, _ = client.post(t, "tools/list", map[string]any{})
+		assert.Equal(t, http.StatusUnauthorized, status, "the first redemption's access token stops working")
+	})
+
 	t.Run("revoking every token of the person ends its clients and their sessions", func(t *testing.T) {
 		client := newPersonMCP(t, compose, oauth.connect(t, ShellHubNamespace).AccessToken)
 		session := client.open(t, device.UID)
@@ -716,6 +751,7 @@ func TestMCPOAuth(t *testing.T) {
 		}
 		assert.Equal(t, map[string]string{
 			oauthTestClientName:               "127.0.0.1",
+			oauthCustomSchemeName:             "127.0.0.1",
 			environment.MCPMetadataClientName: "client-metadata",
 		}, hosts, "each client is named by the host a person knows it by")
 		require.NotEmpty(t, registered)

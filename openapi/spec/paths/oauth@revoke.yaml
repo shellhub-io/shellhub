@@ -32,3 +32,5 @@ post:
         application/json:
           schema:
             $ref: ../components/schemas/oauthError.yaml
+    '503':
+      $ref: ../components/responses/oauthUnavailable.yaml

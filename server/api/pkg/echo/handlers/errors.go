@@ -74,13 +74,20 @@ func fieldsOf(e errors.Error) map[string]string {
 
 // NewErrors returns a custom echo's error handler. An internal store error is reported to reporter,
 // when it is not nil, with the request's query passed through [middleware.RedactQuery] and without
-// its Referer header, as the page URL it names can carry the same secrets.
+// its Referer header, as the page URL it names can carry the same secrets. It answers 500, or the
+// 5xx status of an echo status error wrapping it, such as a 503 that asks the client to retry.
 // A service error carrying [services.ErrDataLockout] also sets X-Account-Lockout to the lockout's end.
 func NewErrors(reporter *sentry.Client) echo.HTTPErrorHandler {
 	return func(ctx *echo.Context, err error) {
 		if errors.Is(err, store.ErrInternal) {
 			report(reporter, err, ctx.Request())
-			respond(ctx, http.StatusInternalServerError, "", nil)
+
+			status := http.StatusInternalServerError
+			if code := echo.StatusCode(err); code >= http.StatusInternalServerError {
+				status = code
+			}
+
+			respond(ctx, status, "", nil)
 
 			return
 		}

@@ -126,6 +126,21 @@ func TestNewErrors(t *testing.T) {
 			wantReported: true,
 		},
 		{
+			description: "a 503 wrapping store.ErrInternal keeps its status and is reported to sentry",
+			err: echo.NewHTTPError(http.StatusServiceUnavailable, http.StatusText(http.StatusServiceUnavailable)).
+				Wrap(errors.Wrap(store.ErrInternal, errors.New("some internal detail", store.ErrLayer, store.ErrCodeInternal))),
+			wantStatus:   http.StatusServiceUnavailable,
+			wantBody:     responses.Error{Message: "internal server error"},
+			wantReported: true,
+		},
+		{
+			description:  "a 4xx wrapping store.ErrInternal still answers 500, so a store failure never reads as the caller's fault",
+			err:          echo.NewHTTPError(http.StatusNotFound, "not found").Wrap(errors.Wrap(store.ErrInternal, errors.New("some internal detail", store.ErrLayer, store.ErrCodeInternal))),
+			wantStatus:   http.StatusInternalServerError,
+			wantBody:     responses.Error{Message: "internal server error"},
+			wantReported: true,
+		},
+		{
 			description:  "store.ErrNoDocuments yields a generic 500 body without reporting to sentry",
 			err:          store.ErrNoDocuments,
 			wantStatus:   http.StatusInternalServerError,

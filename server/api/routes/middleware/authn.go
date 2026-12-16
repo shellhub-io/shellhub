@@ -52,16 +52,18 @@ type Authenticator struct {
 type MCPBearer interface {
 	// ResolveMCPAccess returns the identity of the person whose grant claims names, scoped to
 	// namespace, the name of the namespace a replayed tool call acts in, or to no namespace when it
-	// is "". When the grant is gone, its person's tokens were revoked, or the grant does not tick
+	// is "". When the grant is gone or ended, its person's tokens were revoked, or it does not tick
 	// namespace, it returns an error wrapping services.ErrAuthUnathorized,
 	// services.ErrNamespaceMemberNotFound, services.ErrUserNotFound or store.ErrNoDocuments, which the
 	// authenticator answers with the 401 challenge. Any other error, store.ErrInternal and context
-	// errors included, means it could not check, and the authenticator answers 500.
+	// errors included, means it could not check, and the authenticator answers 503 with Retry-After,
+	// so the client retries instead of signing the person in again.
 	ResolveMCPAccess(ctx context.Context, claims *authorizer.MCPAccessClaims, namespace string) (*identity.Identity, error)
 	// GrantNamespaces returns the namespaces grantID ticks that userID is still a member of, with
-	// userID's role in each. When the grant is gone or its person's tokens were revoked, it returns an
-	// error wrapping one of the refusals ResolveMCPAccess names, which the authenticator answers with
-	// the 401 challenge; any other error means it could not check, answered with 500.
+	// userID's role in each. When the grant is gone or ended, or its person's tokens were revoked, it
+	// returns an error wrapping one of the refusals ResolveMCPAccess names, which the authenticator
+	// answers with the 401 challenge; any other error means it could not check, answered with 503
+	// and Retry-After.
 	GrantNamespaces(ctx context.Context, grantID, userID string) ([]authctx.GrantNamespace, error)
 	// ResourceMetadataURL returns the URL of the MCP endpoint's protected resource metadata, as
 	// reached through r, for the challenge on a request without a valid token.
@@ -70,9 +72,9 @@ type MCPBearer interface {
 	// there was one to consume. It returns the store's error when it could not tell.
 	SpendReauthProof(ctx context.Context, grantID string) (bool, error)
 	// GrantLive reports whether grantID still lets userID act in the namespace tenantID: the grant
-	// exists and belongs to userID, userID's tokens were not revoked since it was allowed, it ticks
-	// tenantID and userID is still a member there. It returns the store's error when it could not
-	// tell.
+	// exists, belongs to userID and has not ended, userID's tokens were not revoked since it was
+	// allowed, it ticks tenantID and userID is still a member there. It returns the store's error
+	// when it could not tell.
 	GrantLive(ctx context.Context, grantID, userID, tenantID string) (bool, error)
 }
 
@@ -213,13 +215,14 @@ func (a *Authenticator) challengeMCP(c *echo.Context) {
 // non-nil error, and no identity, when a credential was presented and the server could not check
 // it: the store failed, the cache failed, the request's context ended, or the service answered an
 // error that is not a refusal. That error is a [routes.ErrInternal] wrapping the cause, so it
-// answers 500, and it also matches [store.ErrInternal] when the store failed. For a user token it
-// also puts the bearer on c's request context and, when the token names a tenant, the namespace's
-// device limit; the device limit is set before the user is checked, so it stays on the context even
-// when Resolve then returns no identity. An MCP access token is refused off the MCP endpoint and the
-// requests it replays, and everywhere when no [MCPBearer] is set; it answers 500 when the bearer
-// could not check it. On the MCP endpoint itself, not a replay, Resolve also puts the grant's
-// namespaces on c's request context through [authctx.WithGrantNamespaces].
+// answers 500; for an MCP access token it is a 503 [echo.HTTPError] wrapping the cause instead,
+// with Retry-After set on c's response. Either way it matches [store.ErrInternal] when the store
+// failed. For a user token it also puts the bearer on c's request context and, when the token names
+// a tenant, the namespace's device limit; the device limit is set before the user is checked, so it
+// stays on the context even when Resolve then returns no identity. An MCP access token is refused
+// off the MCP endpoint and the requests it replays, and everywhere when no [MCPBearer] is set. On
+// the MCP endpoint itself, not a replay, Resolve also puts the grant's namespaces on c's request
+// context through [authctx.WithGrantNamespaces].
 func (a *Authenticator) Resolve(c *echo.Context) (*identity.Identity, error) {
 	if key := c.Request().Header.Get("X-API-Key"); key != "" {
 		if strings.HasPrefix(key, models.InstanceAPIKeyPrefix) {
@@ -320,7 +323,7 @@ func (a *Authenticator) Resolve(c *echo.Context) (*identity.Identity, error) {
 
 		caller, err := a.mcpBearer.ResolveMCPAccess(ctx, claims, authctx.MCPNamespace(ctx))
 		if err != nil {
-			return nil, refuseOrFail(err, log.Fields{"grant_id": claims.GrantID}, "an MCP access token")
+			return nil, refuseOrRetry(c, err, log.Fields{"grant_id": claims.GrantID}, "an MCP access token")
 		}
 
 		if authctx.IsMCPReplay(ctx) {
@@ -329,7 +332,7 @@ func (a *Authenticator) Resolve(c *echo.Context) (*identity.Identity, error) {
 
 		namespaces, err := a.mcpBearer.GrantNamespaces(ctx, claims.GrantID, caller.ID)
 		if err != nil {
-			return nil, refuseOrFail(err, log.Fields{"grant_id": claims.GrantID}, "an MCP access token's namespaces")
+			return nil, refuseOrRetry(c, err, log.Fields{"grant_id": claims.GrantID}, "an MCP access token's namespaces")
 		}
 
 		c.SetRequest(c.Request().WithContext(authctx.WithGrantNamespaces(ctx, namespaces)))
@@ -364,15 +367,35 @@ func isCredentialRefusal(err error) bool {
 	return false
 }
 
+const mcpRetryAfterSeconds = "5"
+
+func refuseOrRetry(c *echo.Context, err error, fields log.Fields, credential string) error {
+	if refused(err, fields, credential) {
+		return nil
+	}
+
+	c.Response().Header().Set("Retry-After", mcpRetryAfterSeconds)
+
+	return echo.NewHTTPError(http.StatusServiceUnavailable, http.StatusText(http.StatusServiceUnavailable)).Wrap(err)
+}
+
 func refuseOrFail(err error, fields log.Fields, credential string) error {
+	if refused(err, fields, credential) {
+		return nil
+	}
+
+	return routes.NewErrInternal(err)
+}
+
+func refused(err error, fields log.Fields, credential string) bool {
 	entry := log.WithError(err).WithFields(fields)
 	if isCredentialRefusal(err) {
 		entry.Warn("refused " + credential)
 
-		return nil
+		return true
 	}
 
 	entry.Error("could not check " + credential)
 
-	return routes.NewErrInternal(err)
+	return false
 }

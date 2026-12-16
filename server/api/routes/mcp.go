@@ -93,7 +93,7 @@ func mcpCORS() echo.MiddlewareFunc {
 		AllowHeaders: []string{
 			"Authorization", "Content-Type", "Accept", "Mcp-Session-Id", "MCP-Protocol-Version", "Last-Event-ID",
 		},
-		ExposeHeaders: []string{"WWW-Authenticate", "Mcp-Session-Id"},
+		ExposeHeaders: []string{"WWW-Authenticate", "Mcp-Session-Id", "Retry-After"},
 		MaxAge:        int((10 * time.Minute).Seconds()),
 	})
 }

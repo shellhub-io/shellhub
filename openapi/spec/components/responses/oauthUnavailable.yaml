@@ -1,0 +1,9 @@
+description: The server could not reach its store or cache. Retry after the seconds Retry-After gives.
+headers:
+  Retry-After:
+    schema:
+      type: integer
+content:
+  application/json:
+    schema:
+      $ref: ../schemas/oauthError.yaml

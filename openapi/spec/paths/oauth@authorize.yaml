@@ -4,9 +4,11 @@ get:
   description: |
     The authorization endpoint, per OAuth 2.1 with PKCE (S256) and resource indicators. A valid
     request is kept for 10 minutes and redirects the browser to the console's consent page,
-    `/authorize/{id}`. Any other request answers 400 without redirecting, naming the OAuth error
-    code when the client and redirect URI were valid: anyone can register a client, so ShellHub
-    sends the browser to a client's redirect URI only after a person acted on the consent page.
+    `/authorize/{id}`. A request refused with a valid client and a loopback `http` redirect URI
+    is redirected there with `error`, `state` and `iss`, since that listener runs on the person's
+    own machine. Any other request answers 400 without redirecting, naming the OAuth error code
+    when the client and redirect URI were valid: anyone can register a client, so ShellHub sends
+    the browser to any other redirect URI only after a person acted on the consent page.
   tags:
     - cloud
   security: []
@@ -27,7 +29,7 @@ get:
       schema: { type: string, enum: [S256] }
   responses:
     '302':
-      description: To the consent page.
+      description: To the consent page, or back to a loopback client with an OAuth error.
       headers:
         Location:
           schema:
@@ -38,3 +40,5 @@ get:
         text/plain:
           schema:
             type: string
+    '503':
+      $ref: ../components/responses/oauthUnavailable.yaml

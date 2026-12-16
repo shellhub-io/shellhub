@@ -291,6 +291,21 @@ describe("Sessions", () => {
       expect(await screen.findByText("admin@test.com")).toBeInTheDocument();
     });
 
+    it("keeps an AI client's name and intent from reordering the row", async () => {
+      setSessions([
+        mockSession({
+          principal: { kind: "user", id: "user-123" },
+          client_name: "\u202eevil",
+          intent: "\u202echeck the disk",
+        }),
+      ]);
+
+      renderSessions();
+
+      expect((await screen.findByText("\u202eevil")).tagName).toBe("BDI");
+      expect(screen.getByText("\u202echeck the disk").tagName).toBe("BDI");
+    });
+
     it("names nobody for a session in a legacy namespace", async () => {
       setSessions([mockSession({ principal: undefined })]);
 

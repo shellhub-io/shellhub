@@ -2,8 +2,9 @@ get:
   operationId: listMcpGrants
   summary: List the AI clients the caller connected
   description: |
-    Lists every AI client the caller allowed to act for them on the MCP endpoint, with the
-    namespaces each may act in, when it was allowed and when it was last used.
+    Lists every AI client the caller allowed to act for them on the MCP endpoint whose grant has
+    not ended, with the namespaces each may act in, when it was allowed, when it was last used and
+    when it ends.
 
     Requires an active JWT session; API keys are rejected.
   tags:
@@ -24,3 +25,5 @@ get:
       $ref: ../components/responses/401.yaml
     '500':
       $ref: ../components/responses/500.yaml
+    '503':
+      $ref: ../components/responses/oauthUnavailable.yaml

@@ -10,6 +10,7 @@ required:
   - signed_in_at
   - created_at
   - last_used_at
+  - expires_at
 properties:
   id:
     type: string
@@ -46,3 +47,7 @@ properties:
   last_used_at:
     type: string
     format: date-time
+  expires_at:
+    type: string
+    format: date-time
+    description: When the grant ends, 30 days after the person last allowed the client, however much the client used it since.
