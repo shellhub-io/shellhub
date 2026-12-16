@@ -86,12 +86,12 @@
 		handle /admin/api* {
 			{{- template "server" $ }}
 		}
+{{- end }}
 
 		@oauth path /.well-known/oauth-authorization-server /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/* /oauth/*
 		handle @oauth {
 			{{- template "server" $ }}
 		}
-{{- end }}
 
 		handle /mcp* {
 			{{- template "server" $ }}
