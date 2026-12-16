@@ -91,20 +91,23 @@ function useListState<T extends Record<string, unknown>>({
       update(() => ({ [key]: value, page: defaults.page })),
     mapArrayFilter: <K extends keyof T>(key: K, fn: (current: T[K]) => T[K]) =>
       update((current) => ({ [key]: fn(current[key]), page: defaults.page })),
+    reset: () => update(() => defaults),
   };
 }
 
 /**
  * A paginated list whose page, search and filters live in the URL, so a view is shareable
  * and survives a reload. Default-valued params stay out of the URL, params it does not manage are
- * kept, every setter but setPage returns to the first page, and a prefix namespaces the keys as
- * `<prefix>.<key>` so two lists can share a page.
+ * kept, every setter but setPage returns to the first page, reset puts every param back to its
+ * default in one navigation, and a prefix namespaces the keys as `<prefix>.<key>` so two lists can
+ * share a page.
  *
  * query builds the request from the params. When defaults has a search, query sees it trimmed and
- * 300 ms after the last keystroke, as does appliedSearch, while params.search is the raw input. Once a
- * response arrives with fewer pages than the current one, the list moves to its last page, or the
- * first when it is empty; it never moves while a request is pending or after one fails. Pages are
- * counted at PER_PAGE rows, so query must request that many.
+ * 300 ms after the last keystroke, or at once when it is empty, as does appliedSearch, while
+ * params.search is the raw input. Once a response arrives with fewer pages than the current one,
+ * the list moves to its last page, or the first when it is empty; it never moves while a request
+ * is pending or after one fails. Pages are counted at PER_PAGE rows, so query must request that
+ * many.
  *
  * While a new page, search or filter loads, rows, totalCount, totalPages and pagination's counts
  * stay the previous response's and isPlaceholderData is true, so a table keeps its height instead
@@ -128,10 +131,11 @@ export function usePagedList<
   const { params, setPage } = state;
 
   const search = typeof params.search === "string" ? params.search.trim() : "";
-  const debouncedSearch = useDebouncedValue(search);
+  const debouncedSearch = useDebouncedValue(search, search === "" ? 0 : 300);
+  const appliedSearch = search === "" ? "" : debouncedSearch;
   const queryParams =
     "search" in config.defaults
-      ? { ...params, search: debouncedSearch }
+      ? { ...params, search: appliedSearch }
       : params;
 
   const result = useQuery({
@@ -149,7 +153,7 @@ export function usePagedList<
 
   return {
     ...state,
-    appliedSearch: debouncedSearch,
+    appliedSearch,
     rows: (result.data?.data ?? []) as TData["data"],
     totalCount,
     totalPages,
