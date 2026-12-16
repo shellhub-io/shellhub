@@ -42,6 +42,11 @@ function pending(reauth = false, clientName = "Claude") {
       HttpResponse.json({
         client_name: clientName,
         client_host: "claude.ai",
+        kind: "ai_client",
+        built_in: false,
+        machine: "",
+        machine_name: "",
+        namespaces: [],
         reauth,
       }),
     ),
@@ -85,6 +90,60 @@ describe("AuthorizeClient", () => {
     const name = lead.querySelector("bdi");
     expect(name).not.toBeNull();
     expect(name).toHaveTextContent("\u202eevil");
+  });
+
+  it("presents the command line on a named machine as ShellHub's own", async () => {
+    seedAuthStore({ tenant: "tenant-dev" });
+    server.use(
+      http.get(REQUEST, () =>
+        HttpResponse.json({
+          client_name: "ShellHub command line",
+          client_host: "127.0.0.1",
+          kind: "command_line",
+          built_in: true,
+          machine: "SHA256:Y0f3n8Ne6sCqH1k4W2p9a7XvJ5r0LmTzQbUdEoGiKsA",
+          machine_name: "laptop",
+          namespaces: [],
+          reauth: false,
+        }),
+      ),
+      http.get("*/api/namespaces", () => jsonWithTotal([DEV, PROD])),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Sign in the command line on \u2068laptop\u2069",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Made by ShellHub")).toBeInTheDocument();
+    expect(
+      screen.getByText(/registers this machine's SSH key/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/AI client/)).not.toBeInTheDocument();
+  });
+
+  it("starts from the namespaces the installation already reaches, so signing in again only adds", async () => {
+    seedAuthStore({ tenant: "tenant-dev" });
+    server.use(
+      http.get(REQUEST, () =>
+        HttpResponse.json({
+          client_name: "ShellHub command line",
+          client_host: "127.0.0.1",
+          kind: "command_line",
+          built_in: true,
+          machine: "SHA256:Y0f3n8Ne6sCqH1k4W2p9a7XvJ5r0LmTzQbUdEoGiKsA",
+          machine_name: "laptop",
+          namespaces: ["tenant-prod"],
+          reauth: false,
+        }),
+      ),
+      http.get("*/api/namespaces", () => jsonWithTotal([DEV, PROD])),
+    );
+    renderPage();
+
+    expect(await screen.findByRole("checkbox", { name: "prod" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "dev" })).not.toBeChecked();
   });
 
   it("names a client whose name is empty as an unnamed one", async () => {

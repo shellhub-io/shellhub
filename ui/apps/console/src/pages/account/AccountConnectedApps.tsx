@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { SparklesIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { Button, Callout } from "@shellhub/design-system/primitives";
+import {
+  CommandLineIcon,
+  SparklesIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
+import { Badge, Button, Callout } from "@shellhub/design-system/primitives";
 import {
   listMcpGrantsOptions,
   revokeMcpGrantMutation,
@@ -12,12 +16,15 @@ import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import SettingsSection from "@/components/settings/SettingsSection";
 import { clientDisplayName, isolate } from "@/utils/bidi";
+import { machineKeyPrefix, machineLabel } from "@/utils/machine";
 import { formatDateFull } from "@/utils/date";
 
 /**
- * The AI clients the person connected to ShellHub through the MCP endpoint's OAuth sign-in: each
- * client's name and host, the namespaces it may act in, when it was allowed and last used, and a
- * way to disconnect it, which stops its tokens at once and closes the sessions it holds.
+ * The clients the person allowed to act for them through OAuth: the command line on each machine
+ * it signed in on, and the AI clients on the MCP endpoint. Each shows its name and its machine or
+ * host, the namespaces it may act in, when it was allowed and last used, and a way to disconnect
+ * it, which stops its tokens at once, closes the sessions it holds and, for the command line,
+ * removes the machine's SSH key.
  */
 export default function AccountConnectedApps() {
   const grants = useQuery(listMcpGrantsOptions());
@@ -28,7 +35,11 @@ export default function AccountConnectedApps() {
     onSuccess: invalidate,
   });
   const [revoking, setRevoking] = useState<McpOAuthGrant | null>(null);
-  const revokingName = revoking ? isolate(clientDisplayName(revoking.client_name)) : "";
+  const label = (grant: McpOAuthGrant) =>
+    grant.machine
+      ? `${clientDisplayName(grant.client_name)} on ${machineLabel(grant.machine_name, grant.machine)}`
+      : clientDisplayName(grant.client_name);
+  const revokingName = revoking ? isolate(label(revoking)) : "";
 
   const nameOf = (tenantId: string) =>
     namespaces.find((ns) => ns.tenant_id === tenantId)?.name ?? tenantId;
@@ -36,27 +47,45 @@ export default function AccountConnectedApps() {
   return (
     <SettingsSection
       title="Connected apps"
-      description="AI clients you allowed to act as you in ShellHub, over its MCP endpoint."
+      description="The command line on your machines, and the AI clients you allowed to act as you over the MCP endpoint."
     >
       {grants.isError && (
         <Callout variant="error">Failed to load your connected apps.</Callout>
       )}
       {grants.data?.length === 0 && (
         <p className="text-sm text-text-muted">
-          No AI client is connected. A client that supports MCP sign-in asks you
-          to connect it the first time it reaches ShellHub.
+          Nothing is connected. Run <code>shellhub login</code> on a machine, or
+          connect an AI client that supports MCP sign-in.
         </p>
       )}
       <ul className="divide-y divide-border">
         {grants.data?.map((grant) => (
           <li key={grant.id} className="py-4 flex items-start gap-4">
-            <SparklesIcon className="w-5 h-5 mt-0.5 shrink-0 text-text-muted" />
+            {grant.client_kind === "command_line" ? (
+              <CommandLineIcon className="w-5 h-5 mt-0.5 shrink-0 text-text-muted" />
+            ) : (
+              <SparklesIcon className="w-5 h-5 mt-0.5 shrink-0 text-text-muted" />
+            )}
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-sm font-medium text-text-primary">
                 <bdi>{clientDisplayName(grant.client_name)}</bdi>{" "}
                 <span className="font-normal text-text-muted">
-                  {grant.client_host}
+                  <bdi>
+                    {grant.machine
+                      ? machineLabel(grant.machine_name, grant.machine)
+                      : grant.client_host}
+                  </bdi>
                 </span>
+                {grant.machine && grant.machine_name && (
+                  <span className="ml-2 font-mono text-xs font-normal text-text-muted">
+                    {machineKeyPrefix(grant.machine)}
+                  </span>
+                )}
+                {grant.client_built_in && (
+                  <Badge color="green" className="ml-2">
+                    Made by ShellHub
+                  </Badge>
+                )}
               </p>
               <p className="text-xs text-text-secondary">
                 {grant.namespaces.map(nameOf).join(", ")}
@@ -70,7 +99,7 @@ export default function AccountConnectedApps() {
               variant="secondary"
               size="sm"
               onClick={() => setRevoking(grant)}
-              aria-label={`Disconnect ${isolate(clientDisplayName(grant.client_name))}`}
+              aria-label={`Disconnect ${isolate(label(grant))}`}
             >
               Disconnect
             </Button>
@@ -90,7 +119,11 @@ export default function AccountConnectedApps() {
         }}
         icon={<TrashIcon className="w-5 h-5" />}
         title={`Disconnect ${revokingName}`}
-        description="It stops working at once, and the sessions it holds open on devices close within 30 seconds. To use it again, connect it again."
+        description={
+          revoking?.client_kind === "command_line"
+            ? "It stops working at once, and this machine's SSH key is removed from your namespaces. Run shellhub login on it to sign in again."
+            : "It stops working at once, and the sessions it holds open on devices close within 30 seconds. To use it again, connect it again."
+        }
         confirmLabel="Disconnect"
         variant="danger"
         errorMessage={

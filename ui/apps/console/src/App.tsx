@@ -37,7 +37,6 @@ const SignUp = lazy(() => import("./pages/SignUp"));
 const SsoReauthComplete = lazy(() => import("./pages/SsoReauthComplete"));
 const SsoLink = lazy(() => import("./pages/SsoLink"));
 const AuthorizeClient = lazy(() => import("./pages/AuthorizeClient"));
-const CliLogin = lazy(() => import("./pages/cli/CliLogin"));
 const CliDone = lazy(() => import("./pages/cli/CliDone"));
 const ConfirmAccount = lazy(() => import("./pages/ConfirmAccount"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -162,7 +161,6 @@ export default function App() {
                 </>
               )}
               <Route path="/accept-invite" element={<AcceptInvite />} />
-              <Route path="/cli/login" element={<CliLogin />} />
               <Route path="/cli/done" element={<CliDone />} />
             </Route>
             <Route element={<AuthLayout width="2xl" />}>
@@ -172,9 +170,7 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<AuthLayout />}>
                 <Route path="/sso-link" element={<SsoLink />} />
-                {features().paid && (
-                  <Route path="/authorize/:id" element={<AuthorizeClient />} />
-                )}
+                <Route path="/authorize/:id" element={<AuthorizeClient />} />
               </Route>
               <Route element={<OnboardingSurveyGate />}>
                 <Route path="/profile/*" element={<LegacyProfileRedirect />} />
@@ -355,12 +351,10 @@ export default function App() {
                       <Route path="/account" element={<AccountLayout />}>
                         <Route path="profile" element={<AccountProfile />} />
                         <Route path="security" element={<AccountSecurity />} />
-                        {features().paid && (
-                          <Route
-                            path="connected-apps"
-                            element={<AccountConnectedApps />}
-                          />
-                        )}
+                        <Route
+                          path="connected-apps"
+                          element={<AccountConnectedApps />}
+                        />
                         <Route
                           path="danger-zone"
                           element={<AccountDangerZone />}
