@@ -1,6 +1,6 @@
 module github.com/shellhub-io/shellhub/openapi
 
-go 1.27.4
+go 1.27.5
 
 require github.com/shellhub-io/shellhub v0.0.0
 

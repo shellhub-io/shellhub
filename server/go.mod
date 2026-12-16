@@ -1,6 +1,6 @@
 module github.com/shellhub-io/shellhub/server
 
-go 1.27.4
+go 1.27.5
 
 require (
 	code.dny.dev/ssrf v0.3.0
@@ -37,7 +37,7 @@ require (
 	github.com/uptrace/bun/dialect/pgdialect v1.3.0
 	go.uber.org/goleak v1.3.0
 	golang.org/x/crypto v0.60.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.64.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
