@@ -9,25 +9,18 @@ import (
 
 const devicesPerPage = 100
 
-func (c *user) Info(ctx context.Context) (*models.Info, error) {
+// Info reports the server's version, its API and SSH endpoints, and the SSH gateway's
+// host keys.
+func (c *Client) Info(ctx context.Context) (*models.Info, error) {
 	info := new(models.Info)
 	response, err := c.http.R().SetContext(ctx).SetResult(info).Get("/api/info")
 
 	return send(response, err, info)
 }
 
-func (c *user) ExchangeCLILoginCode(ctx context.Context, code, verifier string) (*models.UserAuthResponse, error) {
-	res := new(models.UserAuthResponse)
-	response, err := c.http.R().
-		SetContext(ctx).
-		SetBody(map[string]string{"code": code, "verifier": verifier}).
-		SetResult(res).
-		Post("/api/cli/login/token")
-
-	return send(response, err, res)
-}
-
-func (c *user) ListDevices(ctx context.Context, filter DeviceFilter) ([]models.Device, error) {
+// ListDevices lists the accepted devices of the client's namespace that match filter,
+// all of them, page after page.
+func (c *Client) ListDevices(ctx context.Context, filter DeviceFilter) ([]models.Device, error) {
 	all := make([]models.Device, 0)
 
 	for page := 1; ; page++ {
@@ -65,7 +58,12 @@ func (c *user) ListDevices(ctx context.Context, filter DeviceFilter) ([]models.D
 	}
 }
 
-func (c *user) CreateSSHIdentity(ctx context.Context, publicKey, name string) (*models.SSHIdentity, error) {
+// CreateSSHIdentity registers publicKey, an authorized_keys line, as the caller's SSH
+// identity named name, labelled as the command line client's machine key, and returns the
+// caller's identity when the caller already holds the key in the namespace. A key another
+// principal holds there returns [client.ErrConflict], as does one a concurrent request
+// registered first.
+func (c *Client) CreateSSHIdentity(ctx context.Context, publicKey, name string) (*models.SSHIdentity, error) {
 	identity := new(models.SSHIdentity)
 	response, err := c.http.R().
 		SetContext(ctx).
@@ -76,33 +74,8 @@ func (c *user) CreateSSHIdentity(ctx context.Context, publicKey, name string) (*
 	return send(response, err, identity)
 }
 
-func (c *user) ListSSHIdentities(ctx context.Context) ([]models.SSHIdentity, error) {
-	identities := make([]models.SSHIdentity, 0)
-	response, err := c.http.R().
-		SetContext(ctx).
-		SetQueryParam("per_page", "100").
-		SetResult(&identities).
-		Get("/api/ssh-identities")
-
-	if _, err := send(response, err, &identities); err != nil {
-		return nil, err
-	}
-
-	return identities, nil
-}
-
-func (c *user) DeleteSSHIdentity(ctx context.Context, id string) error {
-	response, err := c.http.R().
-		SetContext(ctx).
-		SetPathParam("id", id).
-		Delete("/api/ssh-identities/{id}")
-
-	_, err = send(response, err, &struct{}{})
-
-	return err
-}
-
-func (c *user) GetNamespace(ctx context.Context, tenant string) (*models.Namespace, error) {
+// GetNamespace reads the namespace tenant, which the caller must be a member of.
+func (c *Client) GetNamespace(ctx context.Context, tenant string) (*models.Namespace, error) {
 	namespace := new(models.Namespace)
 	response, err := c.http.R().
 		SetContext(ctx).

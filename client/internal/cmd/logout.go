@@ -11,41 +11,43 @@ import (
 func newLogoutCommand() *cobra.Command {
 	return &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
 		Use:   "logout",
-		Short: "Remove this machine's key from the namespace and forget the login",
-		Args:  cobra.NoArgs,
+		Short: "End this machine's sign-in, which removes its key from your namespaces",
+		Long: "Revokes the sign-in at the server, which removes the machine key it registered from every namespace, " +
+			"then forgets the login and the key here.",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			s, cli, err := currentSession()
-			if err != nil {
+			loggedIn := true
+
+			err := session.WithLock(cmd.Context(), func() error {
+				s, err := session.Load()
 				if errors.Is(err, session.ErrNoSession) {
-					cmd.Println("Not logged in.")
+					loggedIn = false
 
 					return nil
 				}
 
-				return err
-			}
-
-			if key, err := machinekey.Load(); err == nil && !s.Legacy {
-				identities, err := cli.ListSSHIdentities(cmd.Context())
 				if err != nil {
 					return err
 				}
 
-				for _, identity := range identities {
-					if identity.Fingerprint == key.Fingerprint && identity.PrincipalID == s.UserID {
-						if err := cli.DeleteSSHIdentity(cmd.Context(), identity.ID); err != nil {
-							return err
-						}
-					}
+				if err := s.OAuth.Revoke(cmd.Context(), s.RefreshToken); err != nil {
+					return err
 				}
-			}
 
-			if err := machinekey.Remove(); err != nil {
+				if err := machinekey.Remove(); err != nil {
+					return err
+				}
+
+				return session.Remove()
+			})
+			if err != nil {
 				return err
 			}
 
-			if err := session.Remove(); err != nil {
-				return err
+			if !loggedIn {
+				cmd.Println("Not logged in.")
+
+				return nil
 			}
 
 			cmd.Println("Logged out.")

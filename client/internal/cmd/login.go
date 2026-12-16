@@ -7,19 +7,22 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/shellhub-io/shellhub/client/internal/machinekey"
+	"github.com/shellhub-io/shellhub/client/internal/oauth"
 	"github.com/shellhub-io/shellhub/client/internal/session"
 	"github.com/shellhub-io/shellhub/client/internal/user"
 	"github.com/shellhub-io/shellhub/pkg/api/client"
-	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/spf13/cobra"
 )
 
@@ -66,7 +69,9 @@ type callback struct {
 
 const callbackDrain = 3 * time.Second
 
-func waitForCode(ctx context.Context, listener net.Listener, state, landing string) (string, error) {
+var errLoginRefused = errors.New("the sign-in was refused in the browser")
+
+func waitForCode(ctx context.Context, listener net.Listener, state, issuer, landing string) (string, error) {
 	done := make(chan callback, 1)
 
 	server := &http.Server{ //nolint:exhaustruct // the remaining fields keep their defaults
@@ -78,15 +83,22 @@ func waitForCode(ctx context.Context, listener net.Listener, state, landing stri
 				return
 			}
 
-			if r.URL.Query().Get("state") != state {
-				http.Redirect(w, r, landing+"&refused=1", http.StatusFound)
+			query := r.URL.Query()
+
+			switch {
+			case query.Get("state") != state:
+				http.Redirect(w, r, landing+"?refused=1", http.StatusFound)
 				done <- callback{err: errLoginState}
-
-				return
+			case query.Get("iss") != "" && query.Get("iss") != issuer:
+				http.Redirect(w, r, landing+"?refused=1", http.StatusFound)
+				done <- callback{err: errLoginState}
+			case query.Get("error") != "":
+				http.Redirect(w, r, landing+"?declined=1", http.StatusFound)
+				done <- callback{err: fmt.Errorf("%w: %s", errLoginRefused, query.Get("error"))}
+			default:
+				http.Redirect(w, r, landing, http.StatusFound)
+				done <- callback{code: query.Get("code")}
 			}
-
-			http.Redirect(w, r, landing, http.StatusFound)
-			done <- callback{code: r.URL.Query().Get("code")}
 		}),
 	}
 
@@ -112,34 +124,19 @@ func waitForCode(ctx context.Context, listener net.Listener, state, landing stri
 	}
 }
 
-func registerMachineKey(ctx context.Context, cli user.Client, key *machinekey.Key, userID string) error {
-	hostname, _ := os.Hostname()
+func registerMachineKey(ctx context.Context, cli *user.Client, key *machinekey.Key) error {
+	name := identityName(machineName())
 
-	_, err := cli.CreateSSHIdentity(ctx, key.AuthorizedKey(), identityName(hostname))
-	if err == nil {
-		return nil
+	_, err := cli.CreateSSHIdentity(ctx, key.AuthorizedKey(), name)
+	if errors.Is(err, client.ErrConflict) {
+		_, err = cli.CreateSSHIdentity(ctx, key.AuthorizedKey(), name)
 	}
 
-	if !errors.Is(err, client.ErrConflict) {
-		return err
+	if errors.Is(err, client.ErrConflict) {
+		return errKeyTaken
 	}
 
-	identities, err := cli.ListSSHIdentities(ctx)
-	if err != nil {
-		return err
-	}
-
-	for _, identity := range identities {
-		if identity.Fingerprint == key.Fingerprint {
-			if identity.PrincipalID == userID {
-				return nil
-			}
-
-			return errKeyTaken
-		}
-	}
-
-	return errKeyTaken
+	return err
 }
 
 func identityName(hostname string) string {
@@ -148,11 +145,18 @@ func identityName(hostname string) string {
 		name = "shellhub CLI"
 	}
 
-	if len(name) > 64 {
-		name = name[:64]
+	return truncateRunes(name, maxIdentityName)
+}
+
+const maxIdentityName = 64
+
+func truncateRunes(s string, limit int) string {
+	for len(s) > limit {
+		_, size := utf8.DecodeLastRuneInString(s)
+		s = s[:len(s)-size]
 	}
 
-	return name
+	return s
 }
 
 func newLoginCommand() *cobra.Command {
@@ -161,8 +165,8 @@ func newLoginCommand() *cobra.Command {
 	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
 		Use:   "login [server]",
 		Short: "Sign in through the browser and register this machine's key",
-		Long: "Opens the console in the browser to sign in, so MFA and single sign-on work as they do there. " +
-			"The machine key, generated once in the CLI's config directory, is then registered as your SSH identity in the namespace.",
+		Long: "Opens the server in the browser to sign in, so MFA and single sign-on work as they do there, and to tick the namespaces the CLI may reach. " +
+			"The machine key, generated once in the CLI's config directory, is then registered as your SSH identity in each of them.",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var raw string
@@ -181,7 +185,16 @@ func newLoginCommand() *cobra.Command {
 				return err
 			}
 
-			return browserLogin(cmd, server, newKey)
+			return session.WithLock(cmd.Context(), func() error {
+				s, err := browserLogin(cmd.Context(), cmd.OutOrStdout(), cmd.ErrOrStderr(), server, newKey)
+				if err != nil {
+					return err
+				}
+
+				printLoggedIn(cmd, s)
+
+				return nil
+			})
 		},
 	}
 
@@ -190,121 +203,196 @@ func newLoginCommand() *cobra.Command {
 	return command
 }
 
-func browserLogin(cmd *cobra.Command, server string, newKey bool) error {
-	ctx := cmd.Context()
+func printLoggedIn(cmd *cobra.Command, s *session.Session) {
+	cmd.Printf("Logged in to %s, in %s.\n", s.Server, strings.Join(s.Names(), ", "))
+
+	for _, ns := range s.Namespaces {
+		if ns.Legacy {
+			cmd.Printf("%s authorizes SSH by public keys: add yours on the Public Keys page, and ssh uses your own keys there.\n", ns.Name)
+		}
+	}
+}
+
+func relogin(ctx context.Context, previous *session.Session) (*session.Session, error) {
+	_, _ = fmt.Fprintln(os.Stderr, "The sign-in ended; signing in again through the browser.")
+
+	return browserLogin(ctx, os.Stderr, os.Stderr, previous.Server, false)
+}
+
+func machineName() string {
+	hostname, err := os.Hostname()
+	if err != nil || hostname == "" {
+		return "unknown"
+	}
+
+	return truncateRunes(hostname, maxMachineName)
+}
+
+const maxMachineName = 253
+
+func browserLogin(ctx context.Context, out, errOut io.Writer, server string, newKey bool) (*session.Session, error) {
+	metadata, err := oauth.Discover(ctx, server)
+	if err != nil {
+		return nil, err
+	}
 
 	verifier, err := randomToken(32)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	state, err := randomToken(24)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	address, ok := listener.Addr().(*net.TCPAddr)
 	if !ok {
-		return errors.New("the loopback listener has no TCP address")
+		return nil, errors.New("the loopback listener has no TCP address")
 	}
 
-	port := address.Port
+	redirectURI := "http://127.0.0.1:" + strconv.Itoa(address.Port) + "/callback"
+	key, err := machineKey(newKey)
+	if err != nil {
+		return nil, err
+	}
 
-	query := url.Values{}
-	query.Set("port", strconv.Itoa(port))
-	query.Set("state", state)
-	query.Set("challenge", pkceChallenge(verifier))
-	loginURL := server + "/cli/login?" + query.Encode()
+	loginURL := metadata.AuthorizeURL(redirectURI, state, pkceChallenge(verifier), key.Fingerprint, machineName())
 
-	cmd.Println("Opening the browser to sign in. If it does not open, visit:")
-	cmd.Println("  " + loginURL)
+	_, _ = fmt.Fprintln(out, "Opening the browser to sign in. If it does not open, visit:")
+	_, _ = fmt.Fprintln(out, "  "+loginURL)
 
 	if err := openBrowser(ctx, loginURL); err != nil {
-		cmd.PrintErrln("could not open the browser:", err)
+		_, _ = fmt.Fprintln(errOut, "could not open the browser:", err)
 	}
 
-	code, err := waitForCode(ctx, listener, state, server+"/cli/done?step=login")
+	code, err := waitForCode(ctx, listener, state, metadata.Issuer, server+"/cli/done")
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	anonymous, err := user.New(server)
+	tokens, err := metadata.Exchange(ctx, code, verifier, redirectURI)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	auth, err := anonymous.ExchangeCLILoginCode(ctx, code, verifier)
-	if err != nil {
-		return fmt.Errorf("the server refused the login: %w", err)
-	}
-
-	return finishLogin(cmd, server, auth, newKey)
+	return finishLogin(ctx, errOut, server, metadata, tokens, key)
 }
 
-func finishLogin(cmd *cobra.Command, server string, auth *models.UserAuthResponse, newKey bool) error {
-	ctx := cmd.Context()
-
-	if auth.Tenant == nil || *auth.Tenant == "" {
-		return errors.New("the account has no namespace yet; create one in the console first")
+func finishLogin(ctx context.Context, errOut io.Writer, server string, metadata *oauth.Metadata, tokens *oauth.Tokens, key *machinekey.Key) (*session.Session, error) {
+	if len(tokens.Namespaces) == 0 {
+		return nil, errors.New("no namespace was ticked; run `shellhub login` again and tick at least one")
 	}
 
-	cli, err := user.New(server, user.WithToken(auth.Token))
+	s := &session.Session{ //nolint:exhaustruct // the transport is found on the first connection
+		Server:       server,
+		OAuth:        metadata,
+		AccessToken:  tokens.AccessToken,
+		RefreshToken: tokens.RefreshToken,
+	}
+
+	fresh := func(tenant string) (*user.Client, error) {
+		return user.New(server, user.WithToken(tokens.AccessToken), user.WithTenant(tenant))
+	}
+
+	cli, err := fresh("")
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	info, err := cli.Info(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	namespace, err := cli.GetNamespace(ctx, *auth.Tenant)
-	if err != nil {
-		return err
+	if !safeEndpoint(info.Endpoints.SSH) {
+		return nil, fmt.Errorf("%w: the SSH endpoint %q is not a host and port", errUnsafeServerValue, info.Endpoints.SSH)
 	}
 
-	s := &session.Session{ //nolint:exhaustruct // the transport is found on the first connection
-		Server:    server,
-		SSH:       info.Endpoints.SSH,
-		Token:     auth.Token,
-		Tenant:    *auth.Tenant,
-		Namespace: namespace.Name,
-		User:      auth.User,
-		UserID:    auth.ID,
-		Legacy:    namespace.Settings.IsLegacy(),
+	for _, key := range info.Endpoints.SSHHostKeys {
+		if strings.ContainsAny(key, "\r\n") {
+			return nil, fmt.Errorf("%w: a host key spans several lines", errUnsafeServerValue)
+		}
+	}
+
+	s.SSH = info.Endpoints.SSH
+
+	for _, tenant := range tokens.Namespaces {
+		scoped, err := fresh(tenant)
+		if err != nil {
+			return nil, err
+		}
+
+		namespace, err := scoped.GetNamespace(ctx, tenant)
+		if err != nil {
+			return nil, err
+		}
+
+		if !safeNamespaceName.MatchString(namespace.Name) {
+			return nil, fmt.Errorf("%w: the namespace name %q", errUnsafeServerValue, namespace.Name)
+		}
+
+		s.Namespaces = append(s.Namespaces, session.Namespace{Tenant: tenant, Name: namespace.Name, Legacy: namespace.Settings.IsLegacy()})
 	}
 
 	if err := writeKnownHosts(s, info.Endpoints.SSHHostKeys); err != nil {
-		return err
+		return nil, err
 	}
 
-	if !s.Legacy {
-		key, err := machineKey(newKey)
-		if err != nil {
-			return err
+	for _, ns := range s.Namespaces {
+		if ns.Legacy {
+			continue
 		}
 
-		if err := registerMachineKey(ctx, cli, key, auth.ID); err != nil {
-			return err
+		scoped, err := fresh(ns.Tenant)
+		if err != nil {
+			return nil, err
 		}
+
+		err = registerMachineKey(ctx, scoped, key)
+		if errors.Is(err, client.ErrForbidden) {
+			_, _ = fmt.Fprintf(errOut, "%s: your role there cannot add SSH keys, so this machine has no key there\n", ns.Name)
+
+			continue
+		}
+
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", ns.Name, err)
+		}
+	}
+
+	if err := key.Save(); err != nil {
+		return nil, err
 	}
 
 	if err := s.Save(); err != nil {
-		return err
+		return nil, err
 	}
 
-	cmd.Printf("Logged in as %s in namespace %s.\n", s.User, s.Namespace)
+	return s, nil
+}
 
-	if s.Legacy {
-		cmd.Println("This namespace authorizes SSH by public keys: add yours on the Public Keys page, and ssh uses your own keys.")
+var errUnsafeServerValue = errors.New("the server answered a value the CLI will not write into ssh's files")
+
+var (
+	safeHost          = regexp.MustCompile(`^[A-Za-z0-9.:-]+$`)
+	safeNamespaceName = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+)
+
+func safeEndpoint(endpoint string) bool {
+	host, port, err := net.SplitHostPort(endpoint)
+	if err != nil || !safeHost.MatchString(host) {
+		return false
 	}
 
-	return nil
+	number, err := strconv.Atoi(port)
+
+	return err == nil && number > 0 && number <= 65535
 }
 
 func machineKey(fresh bool) (*machinekey.Key, error) {

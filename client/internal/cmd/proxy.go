@@ -8,11 +8,12 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"strings"
+	"time"
 
 	"github.com/gorilla/websocket"
 	"github.com/shellhub-io/shellhub/client/internal/machinekey"
 	"github.com/shellhub-io/shellhub/client/internal/session"
+	"github.com/shellhub-io/shellhub/client/internal/user"
 	"github.com/shellhub-io/shellhub/pkg/wsconnadapter"
 	"github.com/spf13/cobra"
 	gossh "golang.org/x/crypto/ssh"
@@ -21,12 +22,20 @@ import (
 
 const jumpWebsocketPath = "/ssh/jump"
 
+var handshakeTimeout = 15 * time.Second
+
+const jumpUser = "shellhub"
+
 var errNoMachineKey = errors.New("this machine has no key; run `shellhub login`")
 
 func dialOverSSH(ctx context.Context, s *session.Session, target string) (net.Conn, func(), error) {
 	key, err := machinekey.Load()
-	if err != nil {
+	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil, errNoMachineKey
+	}
+
+	if err != nil {
+		return nil, nil, err
 	}
 
 	private, err := os.ReadFile(key.Path)
@@ -49,17 +58,25 @@ func dialOverSSH(ctx context.Context, s *session.Session, target string) (net.Co
 		return nil, nil, err
 	}
 
-	raw, err := new(net.Dialer).DialContext(ctx, "tcp", s.SSH)
+	raw, err := (&net.Dialer{Timeout: probeTimeout}).DialContext(ctx, "tcp", s.SSH) //nolint:exhaustruct // the remaining fields keep their defaults
 	if err != nil {
 		return nil, nil, err
 	}
 
+	handshake, cancel := context.WithTimeout(ctx, handshakeTimeout)
+	defer cancel()
+
+	abandon := context.AfterFunc(handshake, func() { _ = raw.Close() })
+
 	conn, channels, requests, err := gossh.NewClientConn(raw, s.SSH, &gossh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
-		User:            localUsername(),
+		User:            jumpUser,
 		Auth:            []gossh.AuthMethod{gossh.PublicKeys(signer)},
 		HostKeyCallback: verify,
-		Timeout:         probeTimeout,
 	})
+	if !abandon() && err == nil {
+		err = handshake.Err()
+	}
+
 	if err != nil {
 		_ = raw.Close()
 
@@ -96,28 +113,52 @@ func websocketURL(server string) (string, error) {
 	return parsed.String(), nil
 }
 
-func dialOverHTTPS(ctx context.Context, s *session.Session, target string) (net.Conn, func(), error) {
-	address, err := websocketURL(s.Server)
-	if err != nil {
-		return nil, nil, err
-	}
+var errJumpRefused = errors.New("the server refused the jump; run `shellhub login`")
 
+func dialJump(ctx context.Context, address, token, tenant string) (*websocket.Conn, int, error) {
 	header := http.Header{}
-	header.Set("Authorization", "Bearer "+s.Token)
+	header.Set("Authorization", "Bearer "+token)
+	header.Set(user.TenantHeader, tenant)
 
 	dialer := *websocket.DefaultDialer
 	dialer.Subprotocols = []string{"binary"}
 
-	ws, response, err := dialer.DialContext(ctx, address+"?device="+url.QueryEscape(target), header)
+	ws, response, err := dialer.DialContext(ctx, address, header)
 	if response != nil && response.Body != nil {
 		_ = response.Body.Close()
 	}
 
+	if err != nil && response != nil {
+		return nil, response.StatusCode, err
+	}
+
+	return ws, 0, err
+}
+
+func dialOverHTTPS(ctx context.Context, s *session.Session, ns *session.Namespace, target string) (net.Conn, func(), error) {
+	base, err := websocketURL(s.Server)
 	if err != nil {
-		if response != nil && response.StatusCode == http.StatusUnauthorized {
-			return nil, nil, session.ErrNoSession
+		return nil, nil, err
+	}
+
+	address := base + "?device=" + url.QueryEscape(target)
+
+	stale := s.Token()
+
+	ws, status, err := dialJump(ctx, address, stale, ns.Tenant)
+	if status == http.StatusUnauthorized {
+		if err := s.Renew(ctx, stale); err != nil {
+			return nil, nil, err
 		}
 
+		ws, status, err = dialJump(ctx, address, s.Token(), ns.Tenant)
+	}
+
+	if status == http.StatusUnauthorized {
+		return nil, nil, errJumpRefused
+	}
+
+	if err != nil {
 		return nil, nil, err
 	}
 
@@ -126,12 +167,18 @@ func dialOverHTTPS(ctx context.Context, s *session.Session, target string) (net.
 	return conn, func() { _ = conn.Close() }, nil
 }
 
-func dialDevice(ctx context.Context, s *session.Session, target string) (net.Conn, func(), error) {
-	if transport(ctx, s) == session.TransportSSH {
-		return dialOverSSH(ctx, s, target)
+func dialDevice(ctx context.Context, s *session.Session, ns *session.Namespace, target string) (net.Conn, func(), error) {
+	if !ns.Legacy && transport(ctx, s) == session.TransportSSH {
+		conn, closer, err := dialOverSSH(ctx, s, target)
+		if dial, ok := errors.AsType[*net.OpError](err); !ok || dial.Op != "dial" {
+			return conn, closer, err
+		}
+
+		s.Transport = ""
+		rememberTransport(ctx, s.Server, "")
 	}
 
-	return dialOverHTTPS(ctx, s, target)
+	return dialOverHTTPS(ctx, s, ns, target)
 }
 
 func pipe(conn net.Conn, in io.Reader, out io.Writer) error {
@@ -148,7 +195,7 @@ func pipe(conn net.Conn, in io.Reader, out io.Writer) error {
 	}()
 
 	err := <-done
-	if errors.Is(err, io.EOF) {
+	if errors.Is(err, io.EOF) || websocket.IsCloseError(err, websocket.CloseNormalClosure) {
 		return nil
 	}
 
@@ -167,9 +214,12 @@ func newProxyCommand() *cobra.Command {
 				return err
 			}
 
-			target := deviceTarget(s, strings.ToLower(args[0]))
+			ns, target, err := destination(s, args[0])
+			if err != nil {
+				return err
+			}
 
-			conn, closer, err := dialDevice(cmd.Context(), s, target)
+			conn, closer, err := dialDevice(cmd.Context(), s, ns, target)
 			if err != nil {
 				return err
 			}

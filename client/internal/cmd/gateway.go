@@ -2,7 +2,7 @@ package cmd
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"net"
 	"strings"
 	"time"
@@ -35,26 +35,37 @@ func knownHostsPatterns(endpoint string) []string {
 	return []string{host, "[" + host + "]:" + port}
 }
 
-func deviceTarget(s *session.Session, device string) string {
-	device = strings.TrimSuffix(device, hostSuffix)
-	if !strings.Contains(device, ".") {
-		device = s.Namespace + "." + device
+func destination(s *session.Session, device string) (*session.Namespace, string, error) {
+	device = strings.TrimSuffix(strings.ToLower(device), hostSuffix)
+
+	if name, rest, found := strings.Cut(device, "."); found {
+		ns, err := s.Namespace(name)
+		if err != nil {
+			return nil, "", err
+		}
+
+		return ns, ns.Name + "." + rest, nil
 	}
 
-	return device
+	ns, ok := s.Only()
+	if !ok {
+		return nil, "", fmt.Errorf("name the device's namespace, as in <namespace>.%s; the CLI reaches %s", device, strings.Join(s.Names(), ", "))
+	}
+
+	return ns, ns.Name + "." + device, nil
 }
 
-var errNoTransport = errors.New("the gateway's SSH port did not answer")
-
-func probeSSH(ctx context.Context, endpoint string) error {
+func sshAnswers(ctx context.Context, endpoint string) bool {
 	dialer := &net.Dialer{Timeout: probeTimeout} //nolint:exhaustruct // the remaining fields keep their defaults
 
 	conn, err := dialer.DialContext(ctx, "tcp", endpoint)
 	if err != nil {
-		return errors.Join(errNoTransport, err)
+		return false
 	}
 
-	return conn.Close()
+	_ = conn.Close()
+
+	return true
 }
 
 func transport(ctx context.Context, s *session.Session) session.Transport {
@@ -63,14 +74,32 @@ func transport(ctx context.Context, s *session.Session) session.Transport {
 	}
 
 	chosen := session.TransportHTTPS
-	if probeSSH(ctx, s.SSH) == nil {
+	if sshAnswers(ctx, s.SSH) {
 		chosen = session.TransportSSH
 	}
 
 	s.Transport = chosen
-	_ = s.Save()
+	rememberTransport(ctx, s.Server, chosen)
 
 	return chosen
+}
+
+const rememberTimeout = 2 * time.Second
+
+func rememberTransport(ctx context.Context, server string, chosen session.Transport) {
+	ctx, cancel := context.WithTimeout(ctx, rememberTimeout)
+	defer cancel()
+
+	_ = session.WithLock(ctx, func() error {
+		stored, err := session.Load()
+		if err != nil || stored.Server != server {
+			return err
+		}
+
+		stored.Transport = chosen
+
+		return stored.Save()
+	})
 }
 
 func writeKnownHosts(s *session.Session, gatewayKeys []string) error {
