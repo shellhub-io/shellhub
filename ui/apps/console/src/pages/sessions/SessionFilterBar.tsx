@@ -1,14 +1,18 @@
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
+import { format, isSameDay, isSameYear } from "date-fns";
+import { DayPicker, type DateRange } from "react-day-picker";
 import { cn } from "@shellhub/design-system/cn";
 import { Dropdown } from "@shellhub/design-system/primitives";
 import SearchField from "@/components/common/fields/SearchField";
 import { TOOLBAR_CONTROL } from "@/pages/devices/toolbar";
+import { CALENDAR_CLASSNAMES } from "@/utils/styles";
 import {
   SESSION_FILTER_CHOICES,
   SESSION_LOGIN_MAX_LENGTH,
+  formatLocalDay,
+  getCustomDays,
   type Choice,
   type SessionFilterParams,
-  type SessionListParams,
 } from "./sessionFilter";
 
 const ACTIVE = "bg-primary/10 text-primary border-primary/25";
@@ -87,10 +91,71 @@ function FilterMenu<V extends string>({
   );
 }
 
+function formatRangeDay(day: Date, today: Date) {
+  return format(day, isSameYear(day, today) ? "MMM d" : "MMM d, yyyy");
+}
+
+function getRangeLabel(first: Date | null, last: Date | null, today: Date) {
+  if (first && last && isSameDay(first, last)) return formatRangeDay(first, today);
+  if (first && last)
+    return `${formatRangeDay(first, today)} – ${formatRangeDay(last, today)}`;
+  if (first) return `From ${formatRangeDay(first, today)}`;
+  if (last) return `Until ${formatRangeDay(last, today)}`;
+  return "Any";
+}
+
+function DaysMenu({
+  from,
+  to,
+  onChange,
+}: {
+  from: string;
+  to: string;
+  onChange: (range: { from: string; to: string }) => void;
+}) {
+  const { first, last } = getCustomDays({ from, to });
+  const today = new Date();
+
+  return (
+    <Dropdown mode="content" portal>
+      <Dropdown.Trigger>
+        <button
+          type="button"
+          className={cn(TOOLBAR_CONTROL, (first || last) && ACTIVE)}
+        >
+          Days: <span className="font-semibold">{getRangeLabel(first, last, today)}</span>
+          <ChevronDownIcon className="w-3 h-3" strokeWidth={2} />
+        </button>
+      </Dropdown.Trigger>
+      <Dropdown.Panel aria-label="Days" className="p-3 w-[300px]">
+        <DayPicker
+          mode="range"
+          selected={
+            first
+              ? { from: first, to: last ?? undefined }
+              : { from: last ?? undefined, to: undefined }
+          }
+          onSelect={(range?: DateRange) =>
+            onChange({
+              from: range?.from ? formatLocalDay(range.from) : "",
+              to: range?.to ? formatLocalDay(range.to) : "",
+            })
+          }
+          disabled={{ after: today }}
+          endMonth={today}
+          defaultMonth={last ?? first ?? today}
+          showOutsideDays
+          classNames={CALENDAR_CLASSNAMES}
+        />
+      </Dropdown.Panel>
+    </Dropdown>
+  );
+}
+
 /**
  * The Sessions page's filters: the exact login, status, login result, recording and start time,
  * each reporting its change through onChange or onSearch. Recorded shows only when paid, the custom
- * range's days only while it is chosen, and Clear filters only while filtering is true.
+ * range's calendar only while it is chosen, and Clear filters only while filtering is true.
  */
 export default function SessionFilterBar({
   params,
@@ -104,10 +169,7 @@ export default function SessionFilterBar({
   paid: boolean;
   filtering: boolean;
   onSearch: (login: string) => void;
-  onChange: <K extends keyof SessionFilterParams>(
-    key: K,
-    value: SessionListParams[K],
-  ) => void;
+  onChange: (patch: Partial<SessionFilterParams>) => void;
   onClear: () => void;
 }) {
   return (
@@ -126,13 +188,13 @@ export default function SessionFilterBar({
         label="Status"
         value={params.status}
         options={getOptions("status")}
-        onChange={(next) => onChange("status", next)}
+        onChange={(next) => onChange({ status: next })}
       />
       <FilterMenu
         label="Auth"
         value={params.auth}
         options={getOptions("auth")}
-        onChange={(next) => onChange("auth", next)}
+        onChange={(next) => onChange({ auth: next })}
         danger={params.auth === "failed"}
       />
       {paid && (
@@ -140,38 +202,18 @@ export default function SessionFilterBar({
           label="Recorded"
           value={params.recorded}
           options={getOptions("recorded")}
-          onChange={(next) => onChange("recorded", next)}
+          onChange={(next) => onChange({ recorded: next })}
         />
       )}
       <FilterMenu
         label="Started"
         value={params.started}
         options={getOptions("started")}
-        onChange={(next) => onChange("started", next)}
+        onChange={(next) => onChange({ started: next })}
       />
 
       {params.started === "custom" && (
-        <span className="inline-flex items-center gap-1.5">
-          <input
-            type="date"
-            aria-label="Started from"
-            className={TOOLBAR_CONTROL}
-            value={params.from}
-            max={params.to || undefined}
-            onChange={(e) => onChange("from", e.target.value)}
-          />
-          <span className="text-2xs font-mono uppercase tracking-label text-text-muted">
-            to
-          </span>
-          <input
-            type="date"
-            aria-label="Started to"
-            className={TOOLBAR_CONTROL}
-            value={params.to}
-            min={params.from || undefined}
-            onChange={(e) => onChange("to", e.target.value)}
-          />
-        </span>
+        <DaysMenu from={params.from} to={params.to} onChange={onChange} />
       )}
 
       {filtering && (

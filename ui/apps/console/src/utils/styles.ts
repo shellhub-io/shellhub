@@ -1,3 +1,5 @@
+import type { ClassNames } from "react-day-picker";
+
 /**
  * The field-label type style, without spacing. Compose with a margin when the label sits above
  * its control.
@@ -43,3 +45,36 @@ export const INPUT_MONO_ERROR = `${INPUT_BASE} ${BORDER_ERROR} font-mono text-xs
  */
 export const INPUT_READONLY =
   "opacity-60 cursor-default focus:ring-0 focus:border-border";
+
+/**
+ * CALENDAR_CLASSNAMES styles react-day-picker's DayPicker, so every calendar in the console looks
+ * the same. A range's middle days take a lighter shade than its two ends.
+ */
+export const CALENDAR_CLASSNAMES = {
+  months: "relative flex flex-col",
+  month: "flex flex-col",
+  nav: "absolute top-0 inset-x-0 flex items-center justify-between h-9 z-raised",
+  button_previous:
+    "inline-flex items-center justify-center w-7 h-7 rounded-md text-text-secondary hover:bg-hover-subtle hover:text-text-primary transition-colors disabled:opacity-30 disabled:pointer-events-none",
+  button_next:
+    "inline-flex items-center justify-center w-7 h-7 rounded-md text-text-secondary hover:bg-hover-subtle hover:text-text-primary transition-colors disabled:opacity-30 disabled:pointer-events-none",
+  chevron: "w-4 h-4 fill-current",
+  month_caption: "flex items-center justify-center h-9",
+  caption_label: "text-sm font-semibold text-text-primary",
+  month_grid: "w-full border-collapse",
+  weekdays: "flex w-full",
+  weekday:
+    "flex-1 h-8 flex items-center justify-center text-2xs font-mono font-medium uppercase tracking-label text-text-muted",
+  week: "flex w-full",
+  day: "flex-1 p-0",
+  day_button:
+    "inline-flex items-center justify-center w-full h-9 rounded-md text-xs text-text-secondary hover:bg-hover-subtle hover:text-text-primary transition-colors cursor-pointer",
+  today: "[&>button]:text-primary [&>button]:font-semibold",
+  selected:
+    "[&>button]:bg-primary [&>button]:text-white [&>button]:font-semibold [&>button]:hover:bg-primary [&>button]:hover:text-white",
+  outside: "[&>button]:text-text-muted/30",
+  disabled:
+    "[&>button]:text-text-muted/25 [&>button]:pointer-events-none [&>button]:hover:bg-transparent",
+  range_middle: "[&>button]:!bg-primary/15 [&>button]:!text-primary",
+  hidden: "invisible",
+} satisfies Partial<ClassNames>;

@@ -159,7 +159,7 @@ export default function Sessions() {
     pagination,
     params,
     setSearch,
-    setFilter,
+    setFilters,
     reset: clearFilters,
   } = usePagedList({
     defaults: DEFAULTS,
@@ -301,7 +301,7 @@ export default function Sessions() {
         paid={premium}
         filtering={filtering}
         onSearch={setSearch}
-        onChange={setFilter}
+        onChange={setFilters}
         onClear={clearFilters}
       />
 
