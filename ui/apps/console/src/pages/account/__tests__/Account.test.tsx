@@ -71,6 +71,14 @@ describe("Account", () => {
       renderAt("/account/profile");
       expect(fetchUser).toHaveBeenCalled();
     });
+
+    it("lists Connected apps on the Community edition", () => {
+      viewport.wide = false;
+      renderAt("/account");
+      expect(
+        screen.getByRole("link", { name: "Connected apps" }),
+      ).toBeInTheDocument();
+    });
   });
 
   describe("renders profile sections", () => {
@@ -122,12 +130,17 @@ describe("Account", () => {
       renderAt("/account/security");
 
       expect(
-        screen.getByText(/only be recovered with your recovery codes or by an administrator/i),
+        screen.getByText(
+          /only be recovered with your recovery codes or by an administrator/i,
+        ),
       ).toBeInTheDocument();
     });
 
     it("says nothing while the two differ", () => {
-      seedAuthStore({ email: "alice@acme.test", recoveryEmail: "alice@home.test" });
+      seedAuthStore({
+        email: "alice@acme.test",
+        recoveryEmail: "alice@home.test",
+      });
       renderAt("/account/profile");
 
       expect(

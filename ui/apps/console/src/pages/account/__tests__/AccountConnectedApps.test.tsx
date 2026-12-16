@@ -16,6 +16,10 @@ function grant(overrides: Partial<McpOAuthGrant> = {}): McpOAuthGrant {
     client_name: "Claude",
     client_uri: "https://claude.ai",
     client_host: "claude.ai",
+    client_kind: "ai_client",
+    client_built_in: false,
+    machine: "",
+    machine_name: "",
     namespaces: ["tenant-dev", "tenant-prod"],
     signed_in_at: "2026-12-15T10:00:00Z",
     created_at: "2026-12-15T10:00:00Z",
@@ -54,12 +58,74 @@ describe("AccountConnectedApps", () => {
     expect(within(row).getByText("dev, prod")).toBeInTheDocument();
   });
 
+  it("lists the command line by the machine it signed in on", async () => {
+    server.use(
+      http.get("*/api/oauth/grants", () =>
+        HttpResponse.json([
+          grant({
+            client_id: "shellhub-cli",
+            client_name: "ShellHub command line",
+            client_uri: "",
+            client_host: "127.0.0.1",
+            client_kind: "command_line",
+            client_built_in: true,
+            machine: "SHA256:Y0f3n8Ne6sCqH1k4W2p9a7XvJ5r0LmTzQbUdEoGiKsA",
+            machine_name: "laptop",
+          }),
+        ]),
+      ),
+    );
+    renderPage();
+
+    const row = await screen.findByRole("listitem");
+    expect(within(row).getByText("laptop")).toBeInTheDocument();
+    expect(within(row).getByText("SHA256:Y0f3n8Ne")).toBeInTheDocument();
+    expect(within(row).queryByText("127.0.0.1")).not.toBeInTheDocument();
+    expect(within(row).getByText("Made by ShellHub")).toBeInTheDocument();
+    expect(
+      within(row).getByRole("button", { name: /Disconnect .*laptop/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("tells apart two machines that share a name by their keys", async () => {
+    const machine = (id: string, key: string) =>
+      grant({
+        id,
+        client_id: "shellhub-cli",
+        client_name: "ShellHub command line",
+        client_kind: "command_line",
+        client_built_in: true,
+        machine: key,
+        machine_name: "ubuntu",
+      });
+    server.use(
+      http.get("*/api/oauth/grants", () =>
+        HttpResponse.json([
+          machine(
+            "grant-1",
+            "SHA256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          ),
+          machine(
+            "grant-2",
+            "SHA256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          ),
+        ]),
+      ),
+    );
+    renderPage();
+
+    const rows = await screen.findAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText("SHA256:aaaaaaaa")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("SHA256:bbbbbbbb")).toBeInTheDocument();
+  });
+
   it("says when no client is connected", async () => {
     server.use(http.get("*/api/oauth/grants", () => HttpResponse.json([])));
     renderPage();
 
     expect(
-      await screen.findByText(/no ai client is connected/i),
+      await screen.findByText(/nothing is connected/i),
     ).toBeInTheDocument();
   });
 
@@ -77,7 +143,9 @@ describe("AccountConnectedApps", () => {
     renderPage();
 
     await user.click(
-      await screen.findByRole("button", { name: "Disconnect \u2068Claude\u2069" }),
+      await screen.findByRole("button", {
+        name: "Disconnect \u2068Claude\u2069",
+      }),
     );
     const dialog = await screen.findByRole("dialog");
     await user.click(
@@ -104,7 +172,9 @@ describe("AccountConnectedApps", () => {
     renderPage();
 
     await user.click(
-      await screen.findByRole("button", { name: "Disconnect \u2068Claude\u2069" }),
+      await screen.findByRole("button", {
+        name: "Disconnect \u2068Claude\u2069",
+      }),
     );
     const dialog = await screen.findByRole("dialog");
     await user.click(
@@ -113,7 +183,7 @@ describe("AccountConnectedApps", () => {
 
     await waitFor(() => expect(revoked).toBe("grant-1"));
     expect(
-      await screen.findByText(/no ai client is connected/i),
+      await screen.findByText(/nothing is connected/i),
     ).toBeInTheDocument();
   });
 });

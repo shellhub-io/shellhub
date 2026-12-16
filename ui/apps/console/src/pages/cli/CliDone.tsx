@@ -26,12 +26,25 @@ function Outcome({ ok }: { ok: boolean }) {
 
 /**
  * Where the shellhub command line client sends the browser once it took over: after `shellhub
- * login` signed it in or, with `refused`, when the browser came back carrying another login's
- * state. Nothing here is a secret, so it needs no
- * session.
+ * login` signed it in, with `declined` when the person denied the sign-in on the consent page, or
+ * with `refused` when the browser came back carrying another login's state or another server's.
+ * Nothing here is a secret, so it needs no session.
  */
 export default function CliDone() {
   const [searchParams] = useSearchParams();
+
+  if (searchParams.get("declined")) {
+    return (
+      <>
+        <Outcome ok={false} />
+        <ScreenIntro
+          eyebrow="Command line"
+          title="You declined the sign-in"
+          lead="The command on this computer is not signed in. Run shellhub login again when you want to."
+        />
+      </>
+    );
+  }
 
   if (searchParams.get("refused")) {
     return (

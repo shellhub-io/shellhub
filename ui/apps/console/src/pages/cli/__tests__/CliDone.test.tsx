@@ -15,16 +15,17 @@ function renderPage(query: string) {
 
 describe("CliDone", () => {
   it.each([
-    ["step=login", /signed in/i],
-    ["step=login&refused=1", /not the one/i],
-  ])("tells the person where the command stands for %s", (query, heading) => {
+    ["", /signed in/i],
+    ["refused=1", /not the one/i],
+    ["declined=1", /you declined/i],
+  ])("tells the person where the command stands for %j", (query, heading) => {
     renderPage(query);
 
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
   });
 
   it("sends the person back to the terminal once the command took over", () => {
-    renderPage("step=login");
+    renderPage("");
 
     expect(screen.getByText(/return to your terminal/i)).toBeInTheDocument();
   });

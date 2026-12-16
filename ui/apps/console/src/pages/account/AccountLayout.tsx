@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useAuthStore } from "@/stores/authStore";
-import { features } from "@/edition";
 import SectionedLayout from "@/components/settings/SectionedLayout";
 
 import {
@@ -14,9 +13,7 @@ function accountSections() {
   return [
     { to: "profile", label: "Profile", icon: UserIcon },
     { to: "security", label: "Security", icon: ShieldCheckIcon },
-    ...(features().paid
-      ? [{ to: "connected-apps", label: "Connected apps", icon: SparklesIcon }]
-      : []),
+    { to: "connected-apps", label: "Connected apps", icon: SparklesIcon },
     { to: "danger-zone", label: "Danger zone", icon: ExclamationTriangleIcon },
   ];
 }
