@@ -29,6 +29,9 @@
 
 	servers {
 		protocols h1 h2
+		timeouts {
+			write_idle 30s
+		}
 {{- if .TrustedProxies }}
 
 		trusted_proxies static {{ .TrustedProxies }}

@@ -377,7 +377,7 @@ func httpsBase(cfg *GatewayConfig) string {
 	return "https://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(cfg.httpsPort))
 }
 
-func trustingClient(t *testing.T, cfg *GatewayConfig) *http.Client {
+func trustingTLSConfig(t *testing.T, cfg *GatewayConfig) *tls.Config {
 	t.Helper()
 
 	certificate, err := os.ReadFile(cfg.TLSCertFile)
@@ -386,8 +386,14 @@ func trustingClient(t *testing.T, cfg *GatewayConfig) *http.Client {
 	roots := x509.NewCertPool()
 	require.True(t, roots.AppendCertsFromPEM(certificate))
 
+	return &tls.Config{RootCAs: roots, ServerName: cfg.Domain, MinVersion: tls.VersionTLS12}
+}
+
+func trustingClient(t *testing.T, cfg *GatewayConfig) *http.Client {
+	t.Helper()
+
 	client := noRedirects()
-	client.Transport = &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots, ServerName: cfg.Domain, MinVersion: tls.VersionTLS12}}
+	client.Transport = &http.Transport{TLSClientConfig: trustingTLSConfig(t, cfg)}
 
 	return client
 }

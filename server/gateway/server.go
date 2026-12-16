@@ -2,9 +2,11 @@ package gateway
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"net"
 	"net/http"
+	"sync"
 
 	"github.com/caddyserver/caddy/v2"
 	"github.com/caddyserver/caddy/v2/caddyconfig/caddyfile"
@@ -45,15 +47,46 @@ func (*ServerHandler) CaddyModule() caddy.ModuleInfo {
 }
 
 // Provision binds the handler given to the Start that is loading this configuration, and returns
-// ErrNoServerHandler when the configuration is loaded some other way.
-func (s *ServerHandler) Provision(caddy.Context) error {
+// ErrNoServerHandler when the configuration is loaded some other way. It also limits every HTTP/2
+// connection of the Caddy server routing to the handler to 64 streams, a
+// setting Caddy does not expose: the limit is set on that server's http.Server while its first
+// connection is accepted, before any connection is served. A server that routes nowhere to the
+// handler keeps Go's default, and nothing is set when the context carries no Caddy server.
+func (s *ServerHandler) Provision(ctx caddy.Context) error {
 	if serverHandler == nil {
 		return ErrNoServerHandler
 	}
 
 	s.handler = serverHandler
 
+	if server, ok := ctx.Value(caddyhttp.ServerCtxKey).(*caddyhttp.Server); ok {
+		server.RegisterConnContext(limitHTTP2Streams())
+	}
+
 	return nil
+}
+
+const maxConcurrentStreams = 64
+
+func limitHTTP2Streams() func(context.Context, net.Conn) context.Context {
+	var once sync.Once
+
+	return func(ctx context.Context, _ net.Conn) context.Context {
+		once.Do(func() {
+			server, ok := ctx.Value(http.ServerContextKey).(*http.Server)
+			if !ok {
+				return
+			}
+
+			if server.HTTP2 == nil {
+				server.HTTP2 = &http.HTTP2Config{}
+			}
+
+			server.HTTP2.MaxConcurrentStreams = maxConcurrentStreams
+		})
+
+		return ctx
+	}
 }
 
 // UnmarshalCaddyfile accepts the bare directive, and returns an argument error for anything after
