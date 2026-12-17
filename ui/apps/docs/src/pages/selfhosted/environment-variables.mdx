@@ -84,10 +84,18 @@ Pass the client's `Host` header through unchanged. The server builds the endpoin
 and the `SERVER_ADDRESS` in the install script from it, and `SHELLHUB_PUBLIC_URL` replaces that
 address only when the two name the same host.
 
+List the load balancer in `SHELLHUB_PROXY_TRUSTED_IPS` too, and have it send `X-Forwarded-Proto`,
+and `X-Forwarded-Port` when it listens on a port other than the scheme's default. The next-page link
+of the device list, the endpoints `/info` reports and the install script's `SERVER_ADDRESS` take
+their scheme and port from those headers. Without them they name `http://`, and an API client that
+follows the device list's next-page link sends its API key over plain HTTP.
+
 `SHELLHUB_PROXY_TRUSTED_IPS` decides the client address of web sign-in, device enrollment and web
 terminal sessions, so their lockout, firewall rules and access policy source IPs depend on it. A
 peer in those ranges may name the client in a PROXY protocol header when `SHELLHUB_PROXY=true`, and
 in `X-Forwarded-For`. The client is the right-most `X-Forwarded-For` address outside the ranges.
+Only such a peer may also name the host, scheme and port the client reached it on, in
+`X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Port`.
 ShellHub does not read `X-Real-IP`. Any other peer is taken to be the client. Port `8080`, which
 `SHELLHUB_GATEWAY=false` exposes, also trusts loopback. List your ingress, load balancer or reverse
 proxy here, or every client appears to come from it. The server refuses to start with
