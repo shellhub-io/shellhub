@@ -328,7 +328,12 @@ function deviceColumns(
       header: "Hostname",
       sortable,
       render: (d) => (
-        <span className="text-sm font-medium text-text-primary">{d.name}</span>
+        <span
+          className="text-sm font-medium text-text-primary block truncate max-w-[220px]"
+          title={d.name}
+        >
+          {d.name}
+        </span>
       ),
     },
     {

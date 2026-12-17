@@ -120,9 +120,14 @@ export default function FirewallRules() {
       header: "Source IP",
       render: (rule) =>
         rule.source_ip === ".*" ? (
-          <span className="text-xs text-text-secondary">Any IP</span>
+          <span className="text-xs text-text-secondary whitespace-nowrap">
+            Any IP
+          </span>
         ) : (
-          <span className="text-xs font-mono text-text-primary">
+          <span
+            className="text-xs font-mono text-text-primary block truncate max-w-[220px]"
+            title={rule.source_ip}
+          >
             {rule.source_ip}
           </span>
         ),
@@ -132,9 +137,14 @@ export default function FirewallRules() {
       header: "Username",
       render: (rule) =>
         rule.username === ".*" ? (
-          <span className="text-xs text-text-secondary">All users</span>
+          <span className="text-xs text-text-secondary whitespace-nowrap">
+            All users
+          </span>
         ) : (
-          <span className="text-xs font-mono text-text-primary">
+          <span
+            className="text-xs font-mono text-text-primary block truncate max-w-[220px]"
+            title={rule.username}
+          >
             {rule.username}
           </span>
         ),

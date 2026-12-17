@@ -75,7 +75,10 @@ function InstanceApiKeys() {
       key: "name",
       header: "Name",
       render: (key) => (
-        <span className="text-sm font-medium text-text-primary">
+        <span
+          className="text-sm font-medium text-text-primary block truncate max-w-[220px]"
+          title={key.name}
+        >
           {key.name}
         </span>
       ),
@@ -84,7 +87,7 @@ function InstanceApiKeys() {
       key: "created_at",
       header: "Created",
       render: (key) => (
-        <span className="text-xs text-text-secondary">
+        <span className="text-xs text-text-secondary whitespace-nowrap">
           {formatDateShort(key.created_at)}
         </span>
       ),
@@ -95,7 +98,7 @@ function InstanceApiKeys() {
       render: (key) => (
         <span
           className={cn(
-            "text-xs",
+            "text-xs whitespace-nowrap",
             hasExpired(key.expires_at)
               ? "text-accent-red"
               : "text-text-secondary",

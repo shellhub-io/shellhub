@@ -299,7 +299,7 @@ export default function AccessPolicies() {
       key: "created",
       header: "Created",
       render: (p) => (
-        <span className="text-xs font-mono text-text-muted">
+        <span className="text-xs font-mono text-text-muted whitespace-nowrap">
           {formatRelative(p.created_at)}
         </span>
       ),

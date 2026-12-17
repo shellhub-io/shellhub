@@ -2,9 +2,9 @@ import { cn } from "@shellhub/design-system/cn";
 import type { Column } from "@/components/common/DataTable";
 import DeviceChip from "@/components/common/DeviceChip";
 import EmptyCell from "@/components/common/EmptyCell";
+import LastSeenCell from "@/components/common/LastSeenCell";
 import SessionLogin from "@/components/sessions/SessionLogin";
 import SessionTypeBadge from "@/components/sessions/SessionTypeBadge";
-import { formatRelative } from "@/utils/date";
 import { sessionDeviceName } from "@/utils/session";
 import type { Session } from "@/client";
 
@@ -66,11 +66,7 @@ export const sessionColumns = {
   started: {
     key: "started",
     header: "Started",
-    render: (s) => (
-      <span className="text-xs text-text-secondary">
-        {formatRelative(s.started_at)}
-      </span>
-    ),
+    render: (s) => <LastSeenCell value={s.started_at} />,
   },
 } satisfies Record<string, Column<Session>>;
 
