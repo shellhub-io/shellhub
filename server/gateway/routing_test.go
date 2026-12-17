@@ -266,6 +266,7 @@ func TestTheInstallScriptsAreNeverCached(t *testing.T) {
 
 func TestTheServerRoutesReceiveThePortTheClientReached(t *testing.T) {
 	cfg := configurations()["web endpoints"]
+	cfg.ProxyTrustedIPs = "10.0.0.0/8"
 	address := startServing(t, cfg, http.HandlerFunc(serverRecorder))
 
 	res := send(t, noRedirects(), "http://"+address, cfg.Domain, "/api/namespaces")

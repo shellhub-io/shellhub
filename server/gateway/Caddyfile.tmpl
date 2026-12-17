@@ -233,15 +233,24 @@ http://mail.{{ $cfg.Domain }} {
 {{- end }}
 
 {{- define "server" }}
-request_header X-Forwarded-Port {x_forwarded_port}
+@ownForwardedPort not vars trusted_proxy true
+request_header @ownForwardedPort X-Forwarded-Port {x_forwarded_port}
 {{- template "endpoint" }}
 {{- end }}
 
 {{- define "endpoint" }}
+@ownForwardedHost not {
+	vars trusted_proxy true
+	header X-Forwarded-Host *
+}
+@ownForwardedProto not {
+	vars trusted_proxy true
+	header X-Forwarded-Proto *
+}
 request_header X-Request-ID {http.request.uuid}
 request_header X-Real-IP {client_ip}
 request_header X-Forwarded-For {client_ip}
-request_header X-Forwarded-Host {hostport}
-request_header X-Forwarded-Proto {scheme}
+request_header @ownForwardedHost X-Forwarded-Host {hostport}
+request_header @ownForwardedProto X-Forwarded-Proto {scheme}
 shellhub_server
 {{- end }}

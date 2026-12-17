@@ -19,8 +19,11 @@ adding a DNS provider is a line of Go here rather than a rebuild step with `xcad
 the `http.Handler` passed to `Start(cfg, handler)`, the server's router, in the same process. No
 connection to the server is opened per request or per tunnel, so a device costs one socket and no
 copy buffers. The client's address reaches the router on the request itself: `X-Real-IP` and
-`X-Forwarded-For` carry Caddy's `{client_ip}`, and `X-Forwarded-Host` and `X-Forwarded-Proto` are
-set from the connection. None of them is taken from the client.
+`X-Forwarded-For` carry Caddy's `{client_ip}`. `X-Forwarded-Host` and `X-Forwarded-Proto` are the
+ones a peer in `SHELLHUB_PROXY_TRUSTED_IPS` sends, as `reverse_proxy` keeps them, and are set from
+the connection when the peer is not trusted or sends none. `X-Forwarded-Port` is the trusted
+peer's, or none, and is set from the connection for any other peer. An untrusted peer never names
+any of them.
 
 At start-up the server builds a Caddyfile from the environment, adapts it to Caddy's JSON
 configuration and loads it. Nothing is written to disk and nothing reloads it afterwards: a

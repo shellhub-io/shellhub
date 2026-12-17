@@ -69,7 +69,8 @@ At minimum, set the domain and change the database password. Every variable is i
 <Callout variant="warning">
 Devices on other machines connect over `https://`. Without `SHELLHUB_AUTO_SSL=true`, a TLS
 certificate of your own, or a proxy that terminates TLS in front of the gateway with
-`SHELLHUB_PUBLIC_URL` set to its `https://` URL, ShellHub serves plain `http://`, and both the
+`SHELLHUB_PUBLIC_URL` set to its `https://` URL and the proxy listed in
+`SHELLHUB_PROXY_TRUSTED_IPS`, ShellHub serves plain `http://`, and both the
 install script and the agent refuse it. The agent trusts the server to authorize public-key logins,
 so over plain `http://` anyone on the network path between a device and the server could
 impersonate the server and get a root shell on the device. `SHELLHUB_ALLOW_INSECURE_SERVER=true` on

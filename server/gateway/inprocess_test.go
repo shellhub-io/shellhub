@@ -24,6 +24,7 @@ func TestTheServerReceivesTheClientAndItsConnection(t *testing.T) {
 			w.Header().Set("X-Seen-Forwarded-For", r.Header.Get("X-Forwarded-For"))
 			w.Header().Set("X-Seen-Forwarded-Host", r.Header.Get("X-Forwarded-Host"))
 			w.Header().Set("X-Seen-Forwarded-Proto", r.Header.Get("X-Forwarded-Proto"))
+			w.Header().Set("X-Seen-Forwarded-Port", r.Header.Get("X-Forwarded-Port"))
 			w.WriteHeader(http.StatusNoContent)
 
 			return
@@ -59,7 +60,7 @@ func TestTheServerReceivesTheClientAndItsConnection(t *testing.T) {
 	claims := http.Header{
 		"X-Real-Ip":         {"192.0.2.99"},
 		"X-Forwarded-For":   {"198.51.100.66, 203.0.113.9"},
-		"X-Forwarded-Host":  {"attacker.example"},
+		"X-Forwarded-Host":  {"public.example"},
 		"X-Forwarded-Proto": {"https"},
 	}
 
@@ -69,6 +70,30 @@ func TestTheServerReceivesTheClientAndItsConnection(t *testing.T) {
 		assert.Equal(t, "203.0.113.9", seen.Get("X-Seen-Real-IP"))
 		assert.Equal(t, "203.0.113.9", seen.Get("X-Seen-Forwarded-For"))
 		assert.NotEmpty(t, seen.Get("X-Seen-Request-ID"))
+	})
+
+	t.Run("a trusted peer names the host and scheme the client reached it on", func(t *testing.T) {
+		seen := probe(t, address, cfg.Domain+":8443", claims)
+
+		assert.Equal(t, "public.example", seen.Get("X-Seen-Forwarded-Host"))
+		assert.Equal(t, "https", seen.Get("X-Seen-Forwarded-Proto"))
+	})
+
+	t.Run("a trusted peer names the port the client reached it on", func(t *testing.T) {
+		seen := probe(t, address, cfg.Domain, http.Header{"X-Forwarded-Proto": {"https"}, "X-Forwarded-Port": {"443"}})
+
+		assert.Equal(t, "443", seen.Get("X-Seen-Forwarded-Port"))
+	})
+
+	t.Run("a trusted peer that names no port gets none from the gateway", func(t *testing.T) {
+		seen := probe(t, address, cfg.Domain+":8443", http.Header{"X-Forwarded-Proto": {"https"}})
+
+		assert.Empty(t, seen.Get("X-Seen-Forwarded-Port"))
+	})
+
+	t.Run("a trusted peer that names no host or scheme gets the gateway's own", func(t *testing.T) {
+		seen := probe(t, address, cfg.Domain+":8443", http.Header{})
+
 		assert.Equal(t, cfg.Domain+":8443", seen.Get("X-Seen-Forwarded-Host"))
 		assert.Equal(t, "http", seen.Get("X-Seen-Forwarded-Proto"))
 	})
@@ -110,6 +135,8 @@ func TestAPeerOutsideTheListIsTheClientWhateverItClaims(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Seen-Real-IP", r.Header.Get("X-Real-IP"))
 		w.Header().Set("X-Seen-Forwarded-For", r.Header.Get("X-Forwarded-For"))
+		w.Header().Set("X-Seen-Forwarded-Host", r.Header.Get("X-Forwarded-Host"))
+		w.Header().Set("X-Seen-Forwarded-Proto", r.Header.Get("X-Forwarded-Proto"))
 		w.WriteHeader(http.StatusNoContent)
 	})
 
@@ -118,12 +145,16 @@ func TestAPeerOutsideTheListIsTheClientWhateverItClaims(t *testing.T) {
 	address := startServing(t, cfg, handler)
 
 	seen := probe(t, address, cfg.Domain, http.Header{
-		"X-Real-Ip":       {"192.0.2.99"},
-		"X-Forwarded-For": {"198.51.100.66, 203.0.113.9"},
+		"X-Real-Ip":         {"192.0.2.99"},
+		"X-Forwarded-For":   {"198.51.100.66, 203.0.113.9"},
+		"X-Forwarded-Host":  {"attacker.example"},
+		"X-Forwarded-Proto": {"https"},
 	})
 
 	assert.Equal(t, "127.0.0.1", seen.Get("X-Seen-Real-IP"))
 	assert.Equal(t, "127.0.0.1", seen.Get("X-Seen-Forwarded-For"))
+	assert.Equal(t, cfg.Domain, seen.Get("X-Seen-Forwarded-Host"))
+	assert.Equal(t, "http", seen.Get("X-Seen-Forwarded-Proto"))
 }
 
 func TestTheServerReceivesTheClientNamedByTheLoadBalancer(t *testing.T) {
