@@ -9,6 +9,7 @@ import { useTerminalStore } from "@/stores/terminalStore";
 import PageHeader from "@/components/common/PageHeader";
 import ManageTagsModal from "@/components/ManageTagsModal";
 import CopyButton from "@/components/common/CopyButton";
+import OfflineLabel from "@/components/common/OfflineLabel";
 import PlatformBadge from "@/components/common/PlatformBadge";
 import OnlineDot from "@/components/common/OnlineDot";
 import LastSeenCell from "@/components/common/LastSeenCell";
@@ -207,9 +208,7 @@ export default function Devices() {
               </Button>
             </RestrictedAction>
           ) : (
-            <span className="text-2xs text-text-muted/30 font-mono">
-              Offline
-            </span>
+            <OfflineLabel />
           ),
       },
     ];

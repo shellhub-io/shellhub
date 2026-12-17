@@ -11,6 +11,7 @@ import { useTerminalStore } from "@/stores/terminalStore";
 import PageHeader from "@/components/common/PageHeader";
 import ManageTagsModal from "@/components/ManageTagsModal";
 import CopyButton from "@/components/common/CopyButton";
+import OfflineLabel from "@/components/common/OfflineLabel";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import SearchField from "@/components/common/fields/SearchField";
 import TagFilterDropdown from "@/components/common/TagFilterDropdown";
@@ -255,9 +256,7 @@ export default function Containers() {
                 </Button>
               </RestrictedAction>
             ) : (
-              <span className="text-2xs text-text-muted/30 font-mono">
-                Offline
-              </span>
+              <OfflineLabel />
             ),
         },
       ];
