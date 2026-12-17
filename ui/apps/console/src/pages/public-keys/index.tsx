@@ -156,7 +156,12 @@ export default function PublicKeys() {
       key: "name",
       header: "Name",
       render: (pk) => (
-        <span className="text-sm font-medium text-text-primary">{pk.name}</span>
+        <span
+          className="text-sm font-medium text-text-primary block truncate max-w-[220px]"
+          title={pk.name}
+        >
+          {pk.name}
+        </span>
       ),
     },
     {
@@ -183,7 +188,7 @@ export default function PublicKeys() {
       key: "added",
       header: "Added",
       render: (pk) => (
-        <span className="text-xs font-mono text-text-muted">
+        <span className="text-xs font-mono text-text-muted whitespace-nowrap">
           {formatRelative(pk.created_at)}
         </span>
       ),

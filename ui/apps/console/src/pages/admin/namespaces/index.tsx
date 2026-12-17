@@ -64,7 +64,10 @@ export default function AdminNamespaces() {
       key: "name",
       header: "Name",
       render: (ns) => (
-        <span className="text-sm font-medium text-text-primary group-hover:text-primary transition-colors">
+        <span
+          className="text-sm font-medium text-text-primary group-hover:text-primary transition-colors block truncate max-w-[220px]"
+          title={ns.name}
+        >
           {ns.name}
         </span>
       ),
@@ -98,7 +101,7 @@ export default function AdminNamespaces() {
       key: "created",
       header: "Created",
       render: (ns) => (
-        <span className="text-xs text-text-secondary">
+        <span className="text-xs text-text-secondary whitespace-nowrap">
           {formatDateShort(ns.created_at)}
         </span>
       ),

@@ -192,7 +192,7 @@ function McpConnectionsList({ onRegister }: { onRegister: () => void }) {
       key: "created_at",
       header: "Created",
       render: (connection) => (
-        <span className="text-xs text-text-secondary">
+        <span className="text-xs text-text-secondary whitespace-nowrap">
           {formatDateShort(connection.created_at)}
         </span>
       ),
@@ -203,7 +203,7 @@ function McpConnectionsList({ onRegister }: { onRegister: () => void }) {
       render: (connection) => (
         <span
           className={cn(
-            "text-xs",
+            "text-xs whitespace-nowrap",
             isExpired(connection.expires_in)
               ? "text-accent-red"
               : "text-text-secondary",

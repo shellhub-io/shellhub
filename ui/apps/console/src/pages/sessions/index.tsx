@@ -230,7 +230,7 @@ export default function Sessions() {
       key: "duration",
       header: "Duration",
       render: (s) => (
-        <span className="text-xs font-mono text-text-secondary tabular-nums">
+        <span className="text-xs font-mono text-text-secondary tabular-nums whitespace-nowrap">
           {formatDuration(s.started_at, s.last_seen, s.active)}
         </span>
       ),

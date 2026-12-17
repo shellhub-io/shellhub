@@ -115,7 +115,10 @@ export default function AdminUsers() {
       header: "Name",
       render: (user) => (
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-text-primary group-hover:text-primary transition-colors">
+          <span
+            className="text-sm font-medium text-text-primary group-hover:text-primary transition-colors truncate max-w-[220px]"
+            title={user.name}
+          >
             {user.name}
           </span>
           {user.admin && <Badge color="yellow">Admin</Badge>}

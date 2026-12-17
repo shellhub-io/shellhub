@@ -129,7 +129,10 @@ function ApiKeysTab() {
         const expired = isExpired(key.expires_in);
         return (
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-text-primary">
+            <span
+              className="text-sm font-medium text-text-primary truncate max-w-[220px]"
+              title={key.name}
+            >
               {key.name}
             </span>
             {expired && <ExpiredBadge />}
@@ -158,7 +161,7 @@ function ApiKeysTab() {
       header: "Created",
       sortable: true,
       render: (key) => (
-        <span className="text-xs text-text-secondary">
+        <span className="text-xs text-text-secondary whitespace-nowrap">
           {formatDateShort(key.created_at)}
         </span>
       ),
@@ -172,7 +175,7 @@ function ApiKeysTab() {
         return (
           <span
             className={cn(
-              "text-xs",
+              "text-xs whitespace-nowrap",
               expired ? "text-accent-red" : "text-text-secondary",
             )}
           >

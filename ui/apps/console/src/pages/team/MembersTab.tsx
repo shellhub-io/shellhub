@@ -227,7 +227,7 @@ function MembersTab({ tenantId }: { tenantId: string }) {
         const date =
           row.kind === "invite" ? row.invite.created_at : row.member.added_at;
         return (
-          <span className="text-xs text-text-secondary">
+          <span className="text-xs text-text-secondary whitespace-nowrap">
             {date ? formatDateShort(date) : "—"}
           </span>
         );

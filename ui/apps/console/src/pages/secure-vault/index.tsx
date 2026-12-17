@@ -211,7 +211,7 @@ export default function SecureVault() {
       key: "added",
       header: "Added",
       render: (entry) => (
-        <span className="text-xs font-mono text-text-muted">
+        <span className="text-xs font-mono text-text-muted whitespace-nowrap">
           {formatRelative(entry.createdAt)}
         </span>
       ),
