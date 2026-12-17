@@ -25,6 +25,7 @@ import (
 
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/banner"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/sshclient"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
 	log "github.com/sirupsen/logrus"
 	gossh "golang.org/x/crypto/ssh"
@@ -65,9 +66,9 @@ type Session interface {
 	ID() string
 	// Run executes one command in the session and returns what it produced, bounded by timeout
 	// and by ctx. It returns [ErrTimeout] when the budget runs out or ctx ends first, which leaves
-	// the session open, and [ErrSession] when no channel could be opened on it or the command ended
-	// without an exit status, which means the session closed underneath it. A command that ran and
-	// failed is not an error: it is a [Result] with a non-zero exit code.
+	// the session open, and [ErrSession] when no channel could be opened on it, which means the
+	// session closed, or the command ended without a decodable exit status, which may leave it open.
+	// A command that ran and failed is not an error: it is a [Result] with a non-zero exit code.
 	Run(ctx context.Context, command string, timeout time.Duration) (*Result, error)
 	// Close ends the session on the device. It returns the connection's error when closing fails,
 	// which includes closing an already closed session; that case is harmless to ignore.
@@ -180,7 +181,7 @@ func (b *Bridge) dial(ctx context.Context, config *gossh.ClientConfig) (*gossh.C
 		return nil, err
 	}
 
-	return gossh.NewClient(sshConn, chans, reqs), nil
+	return sshclient.NewClient(sshConn, chans, reqs), nil
 }
 
 type conn struct {
