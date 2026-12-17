@@ -681,6 +681,7 @@ func (a *Agent) loadDeviceInfo() error {
 	a.Info = &models.DeviceInfo{
 		ID:         info.ID,
 		PrettyName: info.Name,
+		OSVersion:  info.OSVersion,
 		Version:    a.config.Version,
 		Platform:   a.config.Platform,
 		Arch:       runtime.GOARCH,

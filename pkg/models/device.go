@@ -301,6 +301,9 @@ type DeviceInfo struct {
 	Version    string `json:"version"`
 	Arch       string `json:"arch"`
 	Platform   string `json:"platform"`
+	// OSVersion is VERSION_ID from the device's os-release file, such as 24.04 or 5.0.1. It is
+	// empty for an agent that does not report it.
+	OSVersion string `json:"os_version,omitempty"`
 }
 
 // DevicePosition is the device's geolocation, resolved from the address it connected from. It is
