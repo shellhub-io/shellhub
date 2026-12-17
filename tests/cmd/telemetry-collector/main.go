@@ -70,7 +70,9 @@ func main() {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"results": results})
+		if err := json.NewEncoder(w).Encode(map[string]any{"results": results}); err != nil {
+			log.Printf("writing the results: %v", err)
+		}
 	})
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

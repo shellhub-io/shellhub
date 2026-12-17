@@ -20,6 +20,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	"github.com/shellhub-io/shellhub/server/api/store/storetest/pgprovider"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/uptrace/bun"
 )
@@ -157,7 +158,7 @@ func (e *enrollmentE2E) enrollDeferred(t *testing.T, keyByte byte, opts ...func(
 		}
 		_ = json.NewDecoder(r.Body).Decode(&payload)
 		callbackURL = payload.CallbackURL
-		_ = json.NewEncoder(w).Encode(map[string]string{"decision": "defer"})
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]string{"decision": "defer"}))
 	}))
 	defer srv.Close()
 
@@ -387,7 +388,7 @@ func TestEnrollmentE2E_WebhookDeferCallback(t *testing.T) { //nolint:tparallel /
 		}
 		_ = json.NewDecoder(r.Body).Decode(&payload)
 		callbackURL = payload.CallbackURL
-		_ = json.NewEncoder(w).Encode(map[string]string{"decision": "defer"})
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]string{"decision": "defer"}))
 	}))
 	defer srv.Close()
 
@@ -429,7 +430,7 @@ func TestEnrollmentE2E_CallbackSingleUse(t *testing.T) {
 		}
 		_ = json.NewDecoder(r.Body).Decode(&payload)
 		callbackURL = payload.CallbackURL
-		_ = json.NewEncoder(w).Encode(map[string]string{"decision": "defer"})
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]string{"decision": "defer"}))
 	}))
 	defer srv.Close()
 
@@ -596,7 +597,7 @@ func TestEnrollmentE2E_ReconcilePending(t *testing.T) { //nolint:tparallel // th
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		hits++
-		_ = json.NewEncoder(w).Encode(map[string]string{"decision": decision})
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]string{"decision": decision}))
 	}))
 	defer srv.Close()
 
@@ -646,7 +647,7 @@ func TestEnrollmentE2E_ReconcileSkipsInvalidKey(t *testing.T) {
 
 	decision := "defer"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_ = json.NewEncoder(w).Encode(map[string]string{"decision": decision})
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]string{"decision": decision}))
 	}))
 	defer srv.Close()
 

@@ -448,7 +448,11 @@ func addDeviceTools(t *mcpTools, router http.Handler) {
 				return mcp.NewToolResultError("name must not be empty"), nil
 			}
 
-			body, _ := json.Marshal(map[string]string{"name": name})
+			body, err := json.Marshal(map[string]string{"name": name})
+			if err != nil {
+				return nil, err
+			}
+
 			rec := mcpAPICall(ctx, router, http.MethodPut,
 				"/api/devices/"+url.PathEscape(uid), bytes.NewReader(body))
 
@@ -565,7 +569,11 @@ func addSSHKeyTools(t *mcpTools, router http.Handler) {
 		func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			publicKey, _ := req.GetArguments()["public_key"].(string)
 
-			body, _ := json.Marshal(map[string]string{"public_key": publicKey})
+			body, err := json.Marshal(map[string]string{"public_key": publicKey})
+			if err != nil {
+				return nil, err
+			}
+
 			rec := mcpAPICall(ctx, router, http.MethodPost, "/api/ssh-approvals", bytes.NewReader(body))
 
 			switch rec.Code {

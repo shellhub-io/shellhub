@@ -23,6 +23,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	storemock "github.com/shellhub-io/shellhub/server/api/store/mocks"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -90,7 +91,7 @@ func TestEvaluateEnrollmentWebhook(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				gotSignature = r.Header.Get("X-ShellHub-Signature")
 				gotBody, _ = io.ReadAll(r.Body)
-				_ = json.NewEncoder(w).Encode(enrollmentWebhookResponse{Decision: string(decision)})
+				assert.NoError(t, json.NewEncoder(w).Encode(enrollmentWebhookResponse{Decision: string(decision)}))
 			}))
 
 			got := svc.evaluateEnrollment(context.Background(), keyFor(srv.URL), req, "uid", "host", false)
@@ -108,7 +109,7 @@ func TestEvaluateEnrollmentWebhook(t *testing.T) {
 
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			gotBody, _ = io.ReadAll(r.Body)
-			_ = json.NewEncoder(w).Encode(enrollmentWebhookResponse{Decision: string(enrollAccept)})
+			assert.NoError(t, json.NewEncoder(w).Encode(enrollmentWebhookResponse{Decision: string(enrollAccept)}))
 		}))
 		defer srv.Close()
 
@@ -138,7 +139,7 @@ func TestEvaluateEnrollmentWebhook(t *testing.T) {
 
 	t.Run("fails closed to pending on an unrecognized decision", func(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			_ = json.NewEncoder(w).Encode(enrollmentWebhookResponse{Decision: "maybe"})
+			assert.NoError(t, json.NewEncoder(w).Encode(enrollmentWebhookResponse{Decision: "maybe"}))
 		}))
 		defer srv.Close()
 
@@ -147,7 +148,7 @@ func TestEvaluateEnrollmentWebhook(t *testing.T) {
 
 	t.Run("fails closed to pending on a cancelled context", func(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			_ = json.NewEncoder(w).Encode(enrollmentWebhookResponse{Decision: string(enrollAccept)})
+			assert.NoError(t, json.NewEncoder(w).Encode(enrollmentWebhookResponse{Decision: string(enrollAccept)}))
 		}))
 		defer srv.Close()
 
@@ -162,7 +163,7 @@ func TestEvaluateEnrollmentWebhook(t *testing.T) {
 		states := map[net.Conn]http.ConnState{}
 
 		srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			_ = json.NewEncoder(w).Encode(enrollmentWebhookResponse{Decision: string(enrollAccept)})
+			assert.NoError(t, json.NewEncoder(w).Encode(enrollmentWebhookResponse{Decision: string(enrollAccept)}))
 		}))
 		srv.Config.ConnState = func(conn net.Conn, state http.ConnState) {
 			mu.Lock()

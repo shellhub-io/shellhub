@@ -64,10 +64,11 @@ func TestConnReadMessage_input(t *testing.T) {
 					b, ok := args.Get(0).([]byte)
 					require.True(t, ok)
 
-					buf, _ := json.Marshal(Message{
+					buf, err := json.Marshal(Message{
 						Kind: messageKindInput,
 						Data: "a",
 					})
+					require.NoError(t, err)
 
 					copy(b, buf)
 				}).Once()
@@ -189,10 +190,11 @@ func TestConnReadMessage_resize(t *testing.T) {
 					b, ok := args.Get(0).([]byte)
 					require.True(t, ok)
 
-					buf, _ := json.Marshal(Message{
+					buf, err := json.Marshal(Message{
 						Kind: messageKindResize,
 						Data: Dimensions{Cols: 100, Rows: 50},
 					})
+					require.NoError(t, err)
 
 					copy(b, buf)
 				}).Once()
