@@ -3,7 +3,6 @@ package cmd
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -32,63 +31,24 @@ func executable() string {
 	return quoteConfigPath(self)
 }
 
-func renderSSHConfig(s *session.Session, keyPath, knownHosts string, https bool) string {
-	host, port := gatewayHost(s.SSH)
-
-	identity := ""
-	if keyPath != "" {
-		identity = fmt.Sprintf("    IdentityFile %s\n    IdentitiesOnly yes\n", quoteConfigPath(keyPath))
-	}
-
-	known := "    UserKnownHostsFile " + quoteConfigPath(knownHosts) + "\n"
-
+func renderSSHConfig(s *session.Session, keyPath, knownHosts string) string {
 	var b strings.Builder
 
-	if !https {
-		for _, ns := range s.Namespaces {
-			if ns.Legacy {
-				b.WriteString("Host " + ns.Name + ".*" + hostSuffix + "\n    ProxyCommand " + executable() + " proxy %h\n\n")
-			}
-		}
-	}
-
 	b.WriteString("Host *" + hostSuffix + "\n")
+	b.WriteString("    ProxyCommand " + executable() + " proxy %h\n")
+	b.WriteString("    UserKnownHostsFile " + quoteConfigPath(knownHosts) + "\n")
 
-	if https {
-		b.WriteString("    ProxyCommand " + executable() + " proxy %h\n")
-	} else {
-		jump := host
-		if port != "22" {
-			jump = host + ":" + port
-		}
-
-		b.WriteString("    ProxyJump " + jumpUser + "@" + jump + "\n")
-	}
-
-	b.WriteString(known)
-
+	keyed := make([]string, 0, len(s.Namespaces))
 	for _, ns := range s.Namespaces {
-		if ns.Legacy || identity == "" {
-			continue
+		if !ns.Legacy {
+			keyed = append(keyed, ns.Name+".*"+hostSuffix)
 		}
-
-		b.WriteString("\nHost " + ns.Name + ".*" + hostSuffix + "\n")
-		b.WriteString(identity)
 	}
 
-	if !https {
-		b.WriteString("\nHost " + host + "\n")
-
-		if port != "22" {
-			b.WriteString("    Port " + port + "\n")
-		}
-
-		b.WriteString(known)
-
-		if s.AnyKeyed() && identity != "" {
-			b.WriteString("\nMatch originalhost " + host + " user *,!*@*\n")
-			b.WriteString(identity)
-		}
+	if keyPath != "" && len(keyed) > 0 {
+		b.WriteString("\nHost " + strings.Join(keyed, " ") + "\n")
+		b.WriteString("    IdentityFile " + quoteConfigPath(keyPath) + "\n")
+		b.WriteString("    IdentitiesOnly yes\n")
 	}
 
 	return b.String()
@@ -124,10 +84,7 @@ func ensureInclude(sshConfig, included string) error {
 }
 
 func newConfigCommand() *cobra.Command {
-	var (
-		printOnly bool
-		https     bool
-	)
+	var printOnly bool
 
 	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
 		Use:   "config",
@@ -155,7 +112,7 @@ func newConfigCommand() *cobra.Command {
 				return err
 			}
 
-			block := renderSSHConfig(s, keyPath, knownHosts, https)
+			block := renderSSHConfig(s, keyPath, knownHosts)
 
 			if printOnly {
 				_, err := io.WriteString(cmd.OutOrStdout(), block)
@@ -189,7 +146,6 @@ func newConfigCommand() *cobra.Command {
 	}
 
 	command.Flags().BoolVar(&printOnly, "print", false, "print the block instead of installing it")
-	command.Flags().BoolVar(&https, "https", false, "reach the gateway over HTTPS, for networks that block its SSH port")
 
 	return command
 }
