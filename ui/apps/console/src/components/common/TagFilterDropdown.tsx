@@ -11,8 +11,8 @@ import { useTags } from "@/hooks/useTagRequests";
 
 /**
  * The tag filter's body: a search over the namespace's tags, each one toggled on or off, then
- * Clear all while any is active and Manage tags. close is called after Clear all and before Manage
- * tags, so a dropdown hosting it can shut.
+ * Clear all while any is active and Manage tags when onManageTags is given. close is called after
+ * Clear all and before Manage tags, so a dropdown hosting it can shut.
  */
 export function TagFilterList({
   filterTags,
@@ -26,7 +26,7 @@ export function TagFilterList({
   onAdd: (tag: string) => void;
   onRemove: (tag: string) => void;
   onClearAll: () => void;
-  onManageTags: () => void;
+  onManageTags?: () => void;
   close: () => void;
 }) {
   const { tags: tagObjects } = useTags();
@@ -97,31 +97,35 @@ export function TagFilterList({
         )}
       </div>
 
-      <div className="p-2 border-t border-border space-y-1">
-        {hasActive && (
-          <button
-            type="button"
-            onClick={() => {
-              onClearAll();
-              close();
-            }}
-            className="w-full text-left px-2.5 py-1.5 text-2xs text-text-muted hover:text-text-primary hover:bg-hover-medium rounded-md transition-colors"
-          >
-            Clear all
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            close();
-            onManageTags();
-          }}
-          className="w-full text-left px-2.5 py-1.5 text-2xs text-primary hover:text-primary/80 hover:bg-hover-medium rounded-md transition-colors font-medium flex items-center gap-1"
-        >
-          <Cog6ToothIcon className="w-3 h-3" strokeWidth={2} />
-          Manage tags
-        </button>
-      </div>
+      {(hasActive || onManageTags) && (
+        <div className="p-2 border-t border-border space-y-1">
+          {hasActive && (
+            <button
+              type="button"
+              onClick={() => {
+                onClearAll();
+                close();
+              }}
+              className="w-full text-left px-2.5 py-1.5 text-2xs text-text-muted hover:text-text-primary hover:bg-hover-medium rounded-md transition-colors"
+            >
+              Clear all
+            </button>
+          )}
+          {onManageTags && (
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                onManageTags();
+              }}
+              className="w-full text-left px-2.5 py-1.5 text-2xs text-primary hover:text-primary/80 hover:bg-hover-medium rounded-md transition-colors font-medium flex items-center gap-1"
+            >
+              <Cog6ToothIcon className="w-3 h-3" strokeWidth={2} />
+              Manage tags
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }

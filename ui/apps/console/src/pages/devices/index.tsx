@@ -33,6 +33,7 @@ import {
   XMarkIcon,
   CpuChipIcon,
   ChevronDoubleRightIcon,
+  TagIcon,
 } from "@heroicons/react/24/outline";
 import { Button, IconButton } from "@shellhub/design-system/primitives";
 import RestrictedAction from "@/components/common/RestrictedAction";
@@ -52,6 +53,7 @@ import { useNavSectionTitle } from "@/components/layout/navSections";
 import WaitingForApproval from "./WaitingForApproval";
 import DeviceFilters from "./DeviceFilters";
 import DeviceColumns from "./DeviceColumns";
+import { TOOLBAR_CONTROL } from "./toolbar";
 import { useShownTagColumns } from "./useShownTagColumns";
 import { useValueFilters, valueFiltersOf } from "./useValueFilters";
 
@@ -387,7 +389,6 @@ export default function Devices() {
             onAdd={tagFilter.add}
             onRemove={tagFilter.remove}
             onClearAll={tagFilter.clear}
-            onManageTags={() => setManageTagsOpen(true)}
           />
 
           <DeviceColumns
@@ -397,6 +398,15 @@ export default function Devices() {
             hiddenBuiltins={hiddenBuiltins}
             onToggleBuiltin={toggleBuiltin}
           />
+
+          <button
+            type="button"
+            onClick={() => setManageTagsOpen(true)}
+            className={TOOLBAR_CONTROL}
+          >
+            <TagIcon className="w-3.5 h-3.5" strokeWidth={2} />
+            Manage tags
+          </button>
 
           <WaitingForApproval />
 

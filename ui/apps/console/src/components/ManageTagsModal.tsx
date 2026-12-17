@@ -1,6 +1,8 @@
 import { useState, useRef, FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { useTags } from "@/hooks/useTagRequests";
+import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
+import { paginatedQueryOptions } from "@/api/pagination";
+import { fuzzyMatch } from "@/components/commandPalette/items";
+import { propertyFilter, toBase64Json } from "@/utils/encoding";
 import {
   useInvalidateByIds,
   DEVICE_ROW_QUERIES,
@@ -8,6 +10,8 @@ import {
 import {
   createTagMutation,
   deleteTagMutation,
+  getTags,
+  getTagsQueryKey,
   updateTagMutation,
 } from "@/client";
 import { apiErrorFields, isSdkError } from "../api/errors";
@@ -38,9 +42,55 @@ function deleteFailure(name: string, err: unknown) {
   return `"${name}" is held by ${holders}. Remove it from there before deleting the tag.`;
 }
 
+const TAG_PAGE = 100;
+const MAX_TAG_PAGES = 10;
+
+function tagPageOptions(page: number) {
+  return paginatedQueryOptions(getTags, getTagsQueryKey, {
+    query: {
+      page,
+      per_page: TAG_PAGE,
+      filter: toBase64Json([propertyFilter("system", "bool", false)]),
+    },
+  });
+}
+
+function useEveryUserTag() {
+  const first = useQuery(tagPageOptions(1));
+  const pages = Math.min(
+    Math.ceil((first.data?.totalCount ?? 0) / TAG_PAGE),
+    MAX_TAG_PAGES,
+  );
+  const rest = useQueries({
+    queries: Array.from({ length: Math.max(pages - 1, 0) }, (_, i) =>
+      tagPageOptions(i + 2),
+    ),
+  });
+
+  return {
+    tags: [
+      ...(first.data?.data ?? []),
+      ...rest.flatMap((page) => page.data?.data ?? []),
+    ],
+    isLoading: first.isLoading,
+  };
+}
+
+function searchTags<T extends { name: string }>(tags: T[], term: string): T[] {
+  if (!term) return tags;
+  const lower = term.toLowerCase();
+  const contains = tags.filter((t) => t.name.toLowerCase().includes(lower));
+  const fuzzy = tags.filter(
+    (t) => !contains.includes(t) && fuzzyMatch(term, t.name),
+  );
+  return [...contains, ...fuzzy];
+}
+
 /**
  * Renames and deletes the namespace's tags. Both change every device carrying the tag, so the
- * callbacks let the page refresh what it is showing.
+ * callbacks let the page refresh what it is showing. It lists every user tag, reading past the
+ * first page up to the namespace's limit of 1000, and the search narrows the list by fuzzy match,
+ * names containing the search first.
  */
 export default function ManageTagsModal({
   open,
@@ -53,7 +103,9 @@ export default function ManageTagsModal({
   onTagRenamed?: (oldName: string, newName: string) => void;
   onTagDeleted?: (name: string) => void;
 }) {
-  const { tags, isLoading } = useTags();
+  const { tags, isLoading } = useEveryUserTag();
+  const [search, setSearch] = useState("");
+  const shownTags = searchTags(tags, search.trim());
   const invalidateTagged = useInvalidateByIds(...DEVICE_ROW_QUERIES, "getTags");
   const createTag = useMutation({ ...createTagMutation(), onSuccess: invalidateTagged });
   const updateTag = useMutation({ ...updateTagMutation(), onSuccess: invalidateTagged });
@@ -69,6 +121,7 @@ export default function ManageTagsModal({
 
   useResetOnOpen(open, () => {
     setNewName("");
+    setSearch("");
     setEditingTag(null);
     setError(null);
   });
@@ -206,6 +259,19 @@ export default function ManageTagsModal({
           </div>
         )}
 
+        {tags.length > 0 && (
+          <div className="px-6 pt-3 pb-2 shrink-0">
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search tags..."
+              aria-label="Search tags"
+              className="w-full px-3 py-1.5 bg-card border border-border rounded-lg text-xs text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
+            />
+          </div>
+        )}
+
         <div className="flex-auto min-h-0 overflow-y-auto">
           {isLoading && tags.length === 0 ? (
             <PageLoader label="Loading tags" padding="sm" />
@@ -217,9 +283,13 @@ export default function ManageTagsModal({
                 Create your first tag above.
               </p>
             </div>
+          ) : shownTags.length === 0 ? (
+            <p className="px-6 py-8 text-center text-sm text-text-muted">
+              No tags match &ldquo;{search.trim()}&rdquo;.
+            </p>
           ) : (
             <div className="divide-y divide-border/60">
-              {tags.map((tag) => (
+              {shownTags.map((tag) => (
                 <div
                   key={tag.name}
                   className="group flex items-center gap-2 px-6 py-2.5 hover:bg-hover-subtle transition-colors"

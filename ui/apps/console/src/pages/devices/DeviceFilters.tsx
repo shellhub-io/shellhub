@@ -14,13 +14,11 @@ export default function DeviceFilters({
   onAdd,
   onRemove,
   onClearAll,
-  onManageTags,
 }: {
   filterTags: string[];
   onAdd: (tag: string) => void;
   onRemove: (tag: string) => void;
   onClearAll: () => void;
-  onManageTags: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const active = filterTags.length;
@@ -53,7 +51,6 @@ export default function DeviceFilters({
           onAdd={onAdd}
           onRemove={onRemove}
           onClearAll={onClearAll}
-          onManageTags={onManageTags}
           close={() => setOpen(false)}
         />
       </Dropdown.Panel>

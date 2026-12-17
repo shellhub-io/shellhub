@@ -63,13 +63,16 @@ vi.mock("@/utils/date", () => ({
 
 vi.mock("@/components/ManageTagsModal", () => ({
   default: ({
+    open,
     onTagRenamed,
     onTagDeleted,
   }: {
+    open: boolean;
     onTagRenamed: (oldName: string, newName: string) => void;
     onTagDeleted: (tag: string) => void;
   }) => (
     <div>
+      {open && <div role="dialog" aria-label="Manage tags" />}
       <button
         type="button"
         onClick={() => onTagRenamed("serial", "serial-number")}
@@ -497,6 +500,24 @@ describe("Devices toolbar", () => {
     await user.keyboard("{Escape}");
     expect(
       screen.getByRole("button", { name: "Remove the prod filter" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens Manage tags from the toolbar rather than from Filters", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: /^filters/i }));
+    await screen.findByRole("button", { name: "prod" });
+    expect(
+      screen.queryByRole("button", { name: /manage tags/i }),
+    ).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("button", { name: "Manage tags" }));
+
+    expect(
+      await screen.findByRole("dialog", { name: "Manage tags" }),
     ).toBeInTheDocument();
   });
 
