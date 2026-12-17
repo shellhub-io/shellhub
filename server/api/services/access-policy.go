@@ -623,21 +623,9 @@ func (s *service) resolveAccessPolicyFilter(ctx context.Context, sc scope.Scope,
 		return filter, NewErrTagEmpty(sc.TenantID(), err)
 	}
 
-	tagIDs := make([]string, 0, len(reqFilter.Tags))
-	for _, tagName := range reqFilter.Tags {
-		found := false
-		for _, tag := range tags {
-			if tagName == tag.Name {
-				tagIDs = append(tagIDs, tag.ID)
-				found = true
-
-				break
-			}
-		}
-
-		if !found {
-			return filter, NewErrTagNotFound(tagName, nil)
-		}
+	tagIDs, err := SelectorTagIDs(tags, reqFilter.Tags)
+	if err != nil {
+		return filter, err
 	}
 
 	filter.TagIDs = tagIDs

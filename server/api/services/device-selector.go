@@ -225,3 +225,19 @@ func (s *service) detachTag(ctx context.Context, sc scope.Scope, target store.Ta
 
 	return s.store.TagPullFromTarget(ctx, tagID, target, targetID)
 }
+
+// SelectorTagIDs returns the ID of each tag in tags that names selects devices by, in the order of
+// names. It returns [ErrTagNameNotFound] for a name no tag in tags has.
+func SelectorTagIDs(tags []models.Tag, names []string) ([]string, error) {
+	tagIDs := make([]string, 0, len(names))
+	for _, name := range names {
+		i := slices.IndexFunc(tags, func(tag models.Tag) bool { return tag.Name == name })
+		if i < 0 {
+			return nil, NewErrTagNotFound(name, nil)
+		}
+
+		tagIDs = append(tagIDs, tags[i].ID)
+	}
+
+	return tagIDs, nil
+}

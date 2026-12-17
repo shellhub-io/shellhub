@@ -111,20 +111,9 @@ func (s *service) CreatePublicKey(ctx context.Context, req requests.PublicKeyCre
 			return nil, NewErrTagEmpty(tenant, err)
 		}
 
-		for _, tagName := range req.Filter.Tags {
-			found := false
-			for _, tag := range tags {
-				if tagName == tag.Name {
-					tagIDs = append(tagIDs, tag.ID)
-					found = true
-
-					break
-				}
-			}
-
-			if !found {
-				return nil, NewErrTagNotFound(tagName, nil)
-			}
+		tagIDs, err = SelectorTagIDs(tags, req.Filter.Tags)
+		if err != nil {
+			return nil, err
 		}
 	}
 
@@ -222,20 +211,9 @@ func (s *service) UpdatePublicKey(ctx context.Context, fingerprint, tenant strin
 			return nil, NewErrTagEmpty(tenant, err)
 		}
 
-		for _, tagName := range key.Filter.Tags {
-			found := false
-			for _, tag := range tags {
-				if tagName == tag.Name {
-					tagIDs = append(tagIDs, tag.ID)
-					found = true
-
-					break
-				}
-			}
-
-			if !found {
-				return nil, NewErrTagNotFound(tagName, nil)
-			}
+		tagIDs, err = SelectorTagIDs(tags, key.Filter.Tags)
+		if err != nil {
+			return nil, err
 		}
 	}
 
