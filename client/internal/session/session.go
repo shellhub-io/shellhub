@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/shellhub-io/shellhub/client/internal/oauth"
@@ -222,11 +221,6 @@ func (s *Session) Only() (*Namespace, bool) {
 	}
 
 	return &s.Namespaces[0], true
-}
-
-// AnyKeyed reports whether some namespace of the session takes the machine key.
-func (s *Session) AnyKeyed() bool {
-	return slices.ContainsFunc(s.Namespaces, func(ns Namespace) bool { return !ns.Legacy })
 }
 
 // Client builds an API client acting as the session in the namespace tenant, or in no namespace

@@ -755,26 +755,23 @@ func TestConfigWritesTheBlockAndIncludesItOnce(t *testing.T) {
 	printed, stderr, err := runSplit(t, "config", "--print")
 	require.NoError(t, err)
 	assert.Empty(t, stderr, "the block goes to stdout, so it can be redirected to a file")
-	assert.Contains(t, printed, "Host *.shellhub\n    ProxyJump shellhub@gateway.example:2222\n",
-		"the outer hop names a user with no @, so the gateway reads it as a jump whatever the local account is called")
-	assert.Contains(t, printed, "Host acme.*.shellhub\n    IdentityFile "+filepath.ToSlash(key.Path)+"\n")
-	assert.NotContains(t, printed, "Host beta.*.shellhub\n    IdentityFile", "a legacy namespace uses the person's own keys")
 
-	legacy := strings.Index(printed, "Host beta.*.shellhub\n    ProxyCommand ")
-	require.GreaterOrEqual(t, legacy, 0, "a legacy namespace goes through proxy, which jumps by the token")
-	assert.Less(t, legacy, strings.Index(printed, "Host *.shellhub\n"), "ssh keeps the first ProxyJump or ProxyCommand it reads")
-	assert.Contains(t, printed, "Host gateway.example\n    Port 2222\n    UserKnownHostsFile ",
-		"a plain login to the gateway, as user@namespace.device@gateway, keeps the person's own keys")
-	assert.Contains(t, printed, "Match originalhost gateway.example user *,!*@*\n    IdentityFile "+filepath.ToSlash(key.Path)+"\n",
-		"only the jump, whose user names no device, offers the machine key")
+	lines := strings.Split(printed, "\n")
+	require.Len(t, lines, 8, printed)
+	assert.Equal(t, "Host *.shellhub", lines[0])
+	assert.True(t, strings.HasPrefix(lines[1], "    ProxyCommand ") && strings.HasSuffix(lines[1], " proxy %h"),
+		"every device goes through proxy, which picks SSH or HTTPS: %q", lines[1])
+	assert.True(t, strings.HasPrefix(lines[2], "    UserKnownHostsFile ") && strings.HasSuffix(lines[2], "known_hosts"), lines[2])
+	assert.Equal(t, []string{
+		"",
+		"Host acme.*.shellhub",
+		"    IdentityFile " + filepath.ToSlash(key.Path),
+		"    IdentitiesOnly yes",
+		"",
+	}, lines[3:], "a legacy namespace keeps the person's own keys")
 
 	_, err = os.Stat(filepath.Join(home, ".ssh", "config"))
 	require.ErrorIs(t, err, os.ErrNotExist, "--print touches nothing")
-
-	https, err := run(t, "config", "--print", "--https")
-	require.NoError(t, err)
-	assert.Contains(t, https, " proxy %h\n")
-	assert.NotContains(t, https, "ProxyJump")
 
 	require.NoError(t, os.MkdirAll(filepath.Join(home, ".ssh"), 0o700))
 	require.NoError(t, os.WriteFile(filepath.Join(home, ".ssh", "config"), []byte("Host mine\n    User me\n"), 0o600))
@@ -794,6 +791,46 @@ func TestConfigWritesTheBlockAndIncludesItOnce(t *testing.T) {
 	assert.Equal(t, 1, strings.Count(string(installed), "Include "+included))
 	assert.True(t, strings.HasPrefix(string(installed), "Include "), "OpenSSH reads an Include only before the first Host")
 	assert.Contains(t, string(installed), "Host mine\n")
+}
+
+func TestConfigNamesEveryKeyedNamespaceOnOneHostLine(t *testing.T) {
+	isolate(t)
+
+	_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}}) //nolint:exhaustruct // the remaining fields keep their defaults
+	require.NoError(t, err)
+
+	printed, err := run(t, "config", "--print")
+	require.NoError(t, err)
+	assert.Contains(t, printed, "\nHost acme.*.shellhub beta.*.shellhub\n    IdentityFile ")
+	assert.Equal(t, 1, strings.Count(printed, "IdentityFile "), printed)
+}
+
+func TestConfigOffersNoMachineKeyWhenNoneApplies(t *testing.T) {
+	for name, setup := range map[string]func(t *testing.T){
+		"every namespace is legacy": func(t *testing.T) {
+			t.Helper()
+
+			_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}, legacy: map[string]bool{acmeTenant: true, betaTenant: true}}) //nolint:exhaustruct // the remaining fields keep their defaults
+			require.NoError(t, err)
+		},
+		"the machine has no key": func(t *testing.T) {
+			t.Helper()
+
+			_, err := login(t, &fakeServer{tenants: []string{acmeTenant}}) //nolint:exhaustruct // the remaining fields keep their defaults
+			require.NoError(t, err)
+			require.NoError(t, machinekey.Remove())
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			isolate(t)
+			setup(t)
+
+			printed, err := run(t, "config", "--print")
+			require.NoError(t, err)
+			assert.Equal(t, 1, strings.Count(printed, "Host "), printed)
+			assert.NotContains(t, printed, "IdentityFile")
+		})
+	}
 }
 
 func stubSSH(t *testing.T, dir string) string {
