@@ -16,7 +16,8 @@ import (
 // TagFilterFields maps each filter field the tag list endpoint accepts to the
 // set of operators valid for it. The handler refuses any other field or operator.
 var TagFilterFields = query.NewFieldConstraints(map[string][]string{
-	"name": {"contains", "eq", "ne"},
+	"name":   {"contains", "eq", "ne"},
+	"system": {"bool"},
 }).WithStrings("name")
 
 // TagSortFields is the set of field names accepted in the sort_by query
@@ -35,13 +36,13 @@ type TagsService interface {
 	// For example, tenant1 and tenant2 can each have a tag named "production".
 	//
 	// It returns the insertedID, or [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when
-	// the namespace cannot be resolved, [ErrDuplicateTagName], carrying the conflicting field
-	// name(s), for a name already taken, even alongside a store failure, and
-	// [ErrNamespaceTagLimitReached] when the namespace already holds [maxTagsPerNamespace] tags. The
-	// count and the insert run in one transaction under the namespace's vocabulary lock, so
-	// concurrent calls on one namespace take turns and cannot pass the limit together. Any other
-	// failure taking the lock, in the conflict check, the count, the insert or the transaction is
-	// returned unchanged and creates nothing.
+	// the namespace cannot be resolved, [ErrDuplicateTagName], carrying the conflicting field name(s),
+	// for a name already taken, even alongside a store failure, and [ErrNamespaceTagLimitReached] when
+	// the namespace already holds [maxTagsPerNamespace] tags, system tags not counted. The count and
+	// the insert run in one transaction under the namespace's vocabulary lock, so concurrent calls on
+	// one namespace take turns and cannot pass the limit together. Any other failure taking the lock,
+	// in the conflict check, the count, the insert or the transaction is returned unchanged and
+	// creates nothing.
 	CreateTag(ctx context.Context, req *requests.CreateTag) (insertedID string, err error)
 
 	// SetDeviceTag attaches a tag of the namespace's vocabulary to a device, when the device does not
@@ -49,25 +50,26 @@ type TagsService interface {
 	// keep their values.
 	//
 	// It returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when the namespace cannot
-	// be resolved and [ErrTagNameNotFound] when the tag cannot be, whatever the store's error,
-	// ctx's cancellation included, [ErrDeviceNotFound] when the device is not in the namespace or
-	// the device or the tag is deleted while it is being set, ErrDeviceSelectorOutOfReach when a
-	// [DeviceSelector] holds the tag and the role of the caller identity on ctx lacks its source's
-	// EditPermission, and [ErrMaxTagReached] when the device does not carry the tag and already
-	// holds [maxTagsPerDevice]. A tag the device carries takes a new value whatever the count. The
-	// write holds the device's row lock, so calls on one device take turns. Any other failure, ctx's
-	// cancellation while it waits on that lock included, is returned unchanged and writes nothing.
+	// be resolved and [ErrTagNameNotFound] when the tag cannot be, whatever the store's error, ctx's
+	// cancellation included, [ErrTagSystem] when it is a system tag, [ErrDeviceNotFound] when the
+	// device is not in the namespace or the device or the tag is deleted while it is being set,
+	// ErrDeviceSelectorOutOfReach when a [DeviceSelector] holds the tag and the role of the caller
+	// identity on ctx lacks its source's EditPermission, and [ErrMaxTagReached] when the device does
+	// not carry the tag and already holds [maxTagsPerDevice]. A tag the device carries takes a new
+	// value whatever the count. The write holds the device's row lock, so calls on one device take
+	// turns. Any other failure, ctx's cancellation while it waits on that lock included, is returned
+	// unchanged and writes nothing.
 	SetDeviceTag(ctx context.Context, req *requests.SetDeviceTag) error
 
 	// PushTagTo adds an existing tag in a namespace to a target document (e.g. Device, PublicKey, FirewallRule).
 	//
 	// Returns [ErrForbidden] for an empty tenant, ErrNamespaceNotFound if namespace not found,
-	// ErrTagNameNotFound if tag not found, ErrDeviceNotFound or ErrPublicKeyNotFound when the target does
-	// not exist in the namespace or the tag is deleted while it is being attached, and
-	// ErrDeviceSelectorOutOfReach when the target is a device and
-	// a [DeviceSelector] holds the tag whose source's EditPermission the role of the caller identity
-	// on ctx lacks. A ctx carrying no identity holds no permission. Any failure listing those rules,
-	// or other errors if the operation fails, is returned unchanged.
+	// ErrTagNameNotFound if tag not found, [ErrTagSystem] if it is a system tag, ErrDeviceNotFound or
+	// ErrPublicKeyNotFound when the target does not exist in the namespace or the tag is deleted while
+	// it is being attached, and ErrDeviceSelectorOutOfReach when the target is a device and a
+	// [DeviceSelector] holds the tag whose source's EditPermission the role of the caller identity on
+	// ctx lacks. A ctx carrying no identity holds no permission. Any failure listing those rules, or
+	// other errors if the operation fails, is returned unchanged.
 	//
 	// A device holds at most [maxTagsPerDevice] tags through this call: one more is refused with
 	// [ErrMaxTagReached], while a tag the device already carries is accepted again whatever the
@@ -84,7 +86,8 @@ type TagsService interface {
 	// or the tag is deleted while it is being detached.
 	PullTagFrom(ctx context.Context, target store.TagTarget, req *requests.PullTag) (err error)
 
-	// ListTags retrieves a batch of tags that belong to the given namespace.
+	// ListTags retrieves a batch of tags that belong to the given namespace, its system tags included
+	// and flagged as such.
 	//
 	// It returns the list of tags with pagination, an integer representing the total count of tags in the
 	// database, ignoring pagination, and an error if any.
@@ -96,6 +99,7 @@ type TagsService interface {
 	// It returns [ErrForbidden] for an empty tenant. Any failure resolving the namespace yields
 	// [ErrNamespaceNotFound] and any failure resolving the tag by name yields [ErrTagNameNotFound], as
 	// does an update that finds the tag deleted by a parallel request since it was resolved.
+	// [ErrTagSystem] is returned for a system tag.
 	// [ErrDuplicateTagName], carrying the conflicting field name(s), is returned whenever the conflict
 	// check reports the new name taken, even alongside a store failure, and when the update finds it
 	// taken by a rename or create that ran between the check and the update. Changing the name returns
@@ -111,7 +115,8 @@ type TagsService interface {
 	// every device carrying it.
 	//
 	// It returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when the namespace cannot
-	// be resolved, [ErrTagNameNotFound] when the tag cannot, and [ErrTagInUse], naming them, while the
+	// be resolved, [ErrTagNameNotFound] when the tag cannot, [ErrTagSystem] when it is a system tag,
+	// and [ErrTagInUse], naming them, while the
 	// device filter of a public key, an access policy or any registered [DeviceSelectorSource], or a
 	// provisioning key not revoked, holds the tag: a public key filter or a firewall rule filter left
 	// without its only tag would select every device, a deny policy that loses a tag blocks fewer
@@ -159,7 +164,7 @@ func (s *service) createTag(ctx context.Context, sc scope.Scope, tenantID, name 
 		return "", NewErrTagDuplicated(conflicts, err)
 	}
 
-	_, count, err := s.store.TagList(ctx, sc, s.store.Options().Paginate(&query.Paginator{Page: 1, PerPage: 1}))
+	_, count, err := s.store.TagList(ctx, sc, s.userTagsOnly(), s.store.Options().Paginate(&query.Paginator{Page: 1, PerPage: 1}))
 	if err != nil {
 		return "", err
 	}
@@ -181,9 +186,9 @@ func (s *service) SetDeviceTag(ctx context.Context, req *requests.SetDeviceTag) 
 		return NewErrNamespaceNotFound(req.TenantID, err)
 	}
 
-	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name)
+	tag, err := s.resolveUserTag(ctx, sc, req.Name)
 	if err != nil {
-		return NewErrTagNotFound(req.Name, err)
+		return err
 	}
 
 	if err := s.setDeviceTagValue(ctx, sc, tag.ID, req.UID, req.Value); err != nil {
@@ -203,9 +208,9 @@ func (s *service) PushTagTo(ctx context.Context, target store.TagTarget, req *re
 		return NewErrNamespaceNotFound(req.TenantID, err)
 	}
 
-	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name)
+	tag, err := s.resolveUserTag(ctx, sc, req.Name)
 	if err != nil {
-		return NewErrTagNotFound(req.Name, err)
+		return err
 	}
 
 	if err := s.attachTag(ctx, sc, target, tag.ID, req.TargetID); err != nil {
@@ -236,9 +241,9 @@ func (s *service) PullTagFrom(ctx context.Context, target store.TagTarget, req *
 		return NewErrNamespaceNotFound(req.TenantID, err)
 	}
 
-	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name)
+	tag, err := s.resolveUserTag(ctx, sc, req.Name)
 	if err != nil {
-		return NewErrTagNotFound(req.Name, err)
+		return err
 	}
 
 	if err := s.detachTag(ctx, sc, target, tag.ID, req.TargetID); err != nil {
@@ -310,9 +315,9 @@ func (s *service) updateTag(ctx context.Context, req *requests.UpdateTag) (*mode
 		return nil, NewErrNamespaceNotFound(req.TenantID, err)
 	}
 
-	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name)
+	tag, err := s.resolveUserTag(ctx, sc, req.Name)
 	if err != nil {
-		return nil, NewErrTagNotFound(req.Name, err)
+		return nil, err
 	}
 
 	renamed := req.NewName != "" && req.NewName != tag.Name
@@ -367,9 +372,9 @@ func (s *service) deleteTagCallback(req *requests.DeleteTag) store.TransactionCb
 			return NewErrNamespaceNotFound(req.TenantID, err)
 		}
 
-		tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name, s.store.Options().ForUpdate())
+		tag, err := s.resolveUserTag(ctx, sc, req.Name, s.store.Options().ForUpdate())
 		if err != nil {
-			return NewErrTagNotFound(req.Name, err)
+			return err
 		}
 
 		if err := s.detachUnheldTag(ctx, sc, tag.ID); err != nil {
@@ -439,4 +444,24 @@ func (s *service) tagHolders(ctx context.Context, sc scope.Scope, tagID string) 
 	}
 
 	return holders, nil
+}
+
+func (s *service) resolveUserTag(ctx context.Context, sc scope.Scope, name string, opts ...store.QueryOption) (*models.Tag, error) {
+	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, name, opts...)
+	if err != nil {
+		return nil, NewErrTagNotFound(name, err)
+	}
+
+	if tag.System {
+		return nil, NewErrTagSystem(name)
+	}
+
+	return tag, nil
+}
+
+func (s *service) userTagsOnly() store.QueryOption {
+	return s.store.Options().Match(&query.Filters{Data: []query.Filter{{
+		Type:   query.FilterTypeProperty,
+		Params: &query.FilterProperty{Name: "system", Operator: "eq", Value: false},
+	}}})
 }

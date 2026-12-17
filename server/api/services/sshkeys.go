@@ -29,11 +29,11 @@ type SSHKeysService interface {
 	GetPublicKey(ctx context.Context, fingerprint, tenant string) (*models.PublicKey, error)
 	// CreatePublicKey adds a public key to the namespace tenant and returns it as stored. It returns
 	// ErrForbidden for an empty tenant, ErrNoTags when the namespace's tags cannot be listed,
-	// ErrTagNameNotFound for a tag name the namespace does not hold, ErrPublicKeyDataInvalid when
-	// the key does not parse, ErrPublicKeyNotFound when the fingerprint lookup fails,
-	// ErrPublicKeyDuplicated when the namespace already holds the key, also when a request made at
-	// the same time stored it first, ErrPublicKeyLimitReached
-	// when the namespace already holds 100 keys, and the store's error otherwise. Requests made at
+	// ErrTagNameNotFound for a tag name the namespace does not hold, ErrTagSystem for the name of a
+	// system tag, ErrPublicKeyDataInvalid when the key does not parse, ErrPublicKeyNotFound when the
+	// fingerprint lookup fails, ErrPublicKeyDuplicated when the namespace already holds the key, also
+	// when a request made at the same time stored it first, ErrPublicKeyLimitReached when the
+	// namespace already holds 100 keys, and the store's error otherwise. Requests made at
 	// the same time do not get past that cap together.
 	CreatePublicKey(ctx context.Context, req requests.PublicKeyCreate, tenant string) (*responses.PublicKeyCreate, error)
 	// UpdatePublicKey replaces the name, username and filter of the public key carrying fingerprint
@@ -41,8 +41,8 @@ type SSHKeysService interface {
 	// ErrPublicKeyNotFound when the key cannot be resolved, whatever the store's error, also when a
 	// parallel request deletes it before the update or before it is read back, ErrNoTags when the
 	// namespace's tags cannot be listed, ErrTagNameNotFound for a tag name the namespace does not
-	// hold, and the store's error otherwise. A ctx cancelled or past its deadline fails the step it
-	// reaches with that step's error.
+	// hold, ErrTagSystem for the name of a system tag, and the store's error otherwise. A ctx
+	// cancelled or past its deadline fails the step it reaches with that step's error.
 	UpdatePublicKey(ctx context.Context, fingerprint, tenant string, key requests.PublicKeyUpdate) (*models.PublicKey, error)
 	// DeletePublicKey deletes the public key carrying fingerprint from the namespace tenant. It
 	// returns ErrForbidden for an empty tenant, ErrNamespaceNotFound when the namespace cannot be

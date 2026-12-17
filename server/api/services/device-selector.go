@@ -226,14 +226,19 @@ func (s *service) detachTag(ctx context.Context, sc scope.Scope, target store.Ta
 	return s.store.TagPullFromTarget(ctx, tagID, target, targetID)
 }
 
-// SelectorTagIDs returns the ID of each tag in tags that names selects devices by, in the order of
-// names. It returns [ErrTagNameNotFound] for a name no tag in tags has.
+// SelectorTagIDs returns the ID of the tag in tags that each name in names refers to, in the order
+// of names. It returns [ErrTagSystem] for a name of a system tag, which a rule never selects by
+// because a device reports some of those facts about itself, and [ErrTagNameNotFound] for a name no
+// tag in tags has.
 func SelectorTagIDs(tags []models.Tag, names []string) ([]string, error) {
 	tagIDs := make([]string, 0, len(names))
 	for _, name := range names {
 		i := slices.IndexFunc(tags, func(tag models.Tag) bool { return tag.Name == name })
-		if i < 0 {
+		switch {
+		case i < 0:
 			return nil, NewErrTagNotFound(name, nil)
+		case tags[i].System:
+			return nil, NewErrTagSystem(name)
 		}
 
 		tagIDs = append(tagIDs, tags[i].ID)

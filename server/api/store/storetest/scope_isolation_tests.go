@@ -642,12 +642,12 @@ func (s *Suite) TestScopeIsolationTagList(t *testing.T) {
 	other := s.CreateNamespace(t)
 	s.CreateTag(t, WithTagName("production"), WithTagTenant(owner))
 
-	tags, count, err := st.TagList(ctx, scope.MustBounded(owner))
+	tags, count, err := st.TagList(ctx, scope.MustBounded(owner), s.userTags())
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), count)
 	assert.Len(t, tags, 1)
 
-	tags, count, err = st.TagList(ctx, scope.MustBounded(other))
+	tags, count, err = st.TagList(ctx, scope.MustBounded(other), s.userTags())
 	require.NoError(t, err)
 	assert.Equal(t, int64(0), count)
 	assert.Empty(t, tags)

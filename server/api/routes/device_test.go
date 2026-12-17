@@ -854,6 +854,10 @@ func TestListDevicesByTagValue(t *testing.T) {
 		{description: "searches every value", params: url.Values{"filter": {filter("tags.value", "contains", "ABC")}}, status: http.StatusOK},
 		{description: "refuses a tag filter with an operator it does not take", params: url.Values{"filter": {filter("tag:serial", "contains", "ABC")}}, status: http.StatusBadRequest},
 		{description: "refuses a tag filter on a name outside the rule", params: url.Values{"filter": {filter("tag:a@b", "eq", "ABC")}}, status: http.StatusBadRequest},
+		{description: "sorts by a system tag", params: url.Values{"sort_by": {"tag:shellhub.io/agent-version"}}, status: http.StatusOK},
+		{description: "filters by a system tag", params: url.Values{"filter": {filter("tag:shellhub.io/os", "eq", "ubuntu")}}, status: http.StatusOK},
+		{description: "refuses a sort by an unknown system tag", params: url.Values{"sort_by": {"tag:shellhub.io/serial"}}, status: http.StatusBadRequest},
+		{description: "refuses a filter on an unknown system tag", params: url.Values{"filter": {filter("tag:shellhub.io/serial", "eq", "x")}}, status: http.StatusBadRequest},
 	}
 
 	for _, tc := range cases {

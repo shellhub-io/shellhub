@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
+	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
@@ -201,7 +202,12 @@ func TestCreateTagConcurrentCallsRespectTheNamespaceTagLimit(t *testing.T) {
 	}
 	require.Equal(t, 1, succeeded)
 
-	_, count, err := e.st.TagList(ctx, scope.MustBounded(e.tenantID))
+	userTags := e.st.Options().Match(&query.Filters{Data: []query.Filter{{
+		Type:   query.FilterTypeProperty,
+		Params: &query.FilterProperty{Name: "system", Operator: "eq", Value: false},
+	}}})
+
+	_, count, err := e.st.TagList(ctx, scope.MustBounded(e.tenantID), userTags)
 	require.NoError(t, err)
 	require.Equal(t, int64(maxTagsPerNamespace), count)
 }

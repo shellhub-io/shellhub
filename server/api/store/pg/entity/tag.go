@@ -14,6 +14,7 @@ type Tag struct {
 	ID          string    `bun:"id,pk"`
 	NamespaceID string    `bun:"namespace_id"`
 	Name        string    `bun:"name"`
+	System      bool      `bun:"system"`
 	CreatedAt   time.Time `bun:"created_at"`
 	UpdatedAt   time.Time `bun:"updated_at"`
 
@@ -53,6 +54,7 @@ func TagFromModel(model *models.Tag) *Tag {
 		ID:          model.ID,
 		NamespaceID: model.TenantID,
 		Name:        model.Name,
+		System:      model.System,
 		CreatedAt:   model.CreatedAt,
 		UpdatedAt:   model.UpdatedAt,
 	}
@@ -64,6 +66,7 @@ func TagToModel(entity *Tag) *models.Tag {
 		ID:        entity.ID,
 		TenantID:  entity.NamespaceID,
 		Name:      entity.Name,
+		System:    entity.System,
 		CreatedAt: entity.CreatedAt,
 		UpdatedAt: entity.UpdatedAt,
 	}

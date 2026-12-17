@@ -33,6 +33,7 @@ func TestCreateProvisioningKey(t *testing.T) {
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
 	queryOptionsMock.On("ForUpdate").Return(nil)
 	queryOptionsMock.On("Paginate", mock.Anything).Return(nil).Maybe()
+	queryOptionsMock.On("Match", mock.Anything).Return(nil).Maybe()
 	forUpdate := mock.MatchedBy(func(opts []store.QueryOption) bool { return len(opts) == 1 })
 	storeMock.On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
 		Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Maybe()
@@ -484,6 +485,7 @@ func TestUpdateProvisioningKey(t *testing.T) {
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
 	queryOptionsMock.On("ForUpdate").Return(nil)
 	queryOptionsMock.On("Paginate", mock.Anything).Return(nil).Maybe()
+	queryOptionsMock.On("Match", mock.Anything).Return(nil).Maybe()
 	forUpdate := mock.MatchedBy(func(opts []store.QueryOption) bool { return len(opts) == 1 })
 
 	now := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)

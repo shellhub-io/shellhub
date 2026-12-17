@@ -170,18 +170,18 @@ func (s *service) decryptProvisioningKey(encoded string) (string, error) {
 type ProvisioningKeyService interface {
 	// CreateProvisioningKey creates a new provisioning key for the specified namespace. It generates a
 	// random key, stores its SHA256 hash plus an encrypted-at-rest copy, and returns the plaintext key
-	// once. The key holds the tags it names, creating any the namespace lacks, so a later rename carries
-	// over to it. Tags and key are written in one transaction, so a failed request creates no tag. It
-	// returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when no namespace carries the
-	// tenant, [ErrNamespaceLegacy] in a legacy namespace, [ErrProvisioningKeyInvalidField] for an unknown
-	// mode or one its webhook or identity settings do not satisfy, or for a tag the namespace lacks
-	// whose name breaks the new tag name rule, [ErrNamespaceTagLimitReached] when such a tag would
-	// pass the namespace's limit of tags, and [ErrProvisioningKeyDuplicated] when
-	// the name is taken in any case, also by a parallel request, in the same case, between the conflict
-	// check and the insert. Any other failure returns the underlying error unchanged: the store's when the
-	// namespace cannot be read, the conflict check fails, a tag can be neither resolved nor created, or
-	// the insert or the read back fails, a ctx cancelled or past its deadline included, and the
-	// encryption's when the key cannot be encrypted.
+	// once. The key holds the tags it names, creating any the namespace lacks, so a later rename
+	// carries over to it. Tags and key are written in one transaction, so a failed request creates no
+	// tag. It returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when no namespace
+	// carries the tenant, [ErrNamespaceLegacy] in a legacy namespace, [ErrProvisioningKeyInvalidField]
+	// for an unknown mode or one its webhook or identity settings do not satisfy, or for a tag the
+	// namespace lacks whose name breaks the new tag name rule, [ErrTagSystem] for the name of a system
+	// tag, [ErrNamespaceTagLimitReached] when such a tag would pass the namespace's limit of tags, and
+	// [ErrProvisioningKeyDuplicated] when the name is taken in any case, also by a parallel request,
+	// in the same case, between the conflict check and the insert. Any other failure returns the
+	// underlying error unchanged: the store's when the namespace cannot be read, the conflict check
+	// fails, a tag can be neither resolved nor created, or the insert or the read back fails, a ctx
+	// cancelled or past its deadline included, and the encryption's when the key cannot be encrypted.
 	CreateProvisioningKey(ctx context.Context, req *requests.CreateProvisioningKey) (res *responses.CreateProvisioningKey, err error)
 
 	// RevealProvisioningKey returns the plaintext of a provisioning key, decrypted from its at-rest ciphertext. It
@@ -210,16 +210,16 @@ type ProvisioningKeyService interface {
 	// update that waits behind a revoke is refused. It returns [ErrForbidden] for an empty tenant,
 	// [ErrNamespaceNotFound] when no namespace carries the tenant, [ErrNamespaceLegacy] in a legacy
 	// namespace, and then, ahead of any error about the key, [ErrProvisioningKeyInvalidField] for a
-	// tag the namespace lacks whose name breaks the new tag name rule,
-	// [ErrNamespaceTagLimitReached] when such a tag would pass the namespace's limit of tags, and the
-	// store's error for a tag that can be neither resolved nor created. It returns [ErrProvisioningKeyNotFound] when no key has the current
-	// name and [ErrProvisioningKeyForbidden] for any field on a system key or a revoked key. It returns
-	// [ErrProvisioningKeyDuplicated] for a new name another key already holds in any case, also by a
-	// parallel request, in the same case, between the conflict check and the update,
-	// [ErrProvisioningKeyInvalidField] for an unknown mode or one
-	// its settings do not satisfy, a usage limit below the times the key was used or an expiry outside
-	// 1 to 36500 days. Any other failure returns the store's error, a ctx cancelled or past its
-	// deadline included.
+	// tag the namespace lacks whose name breaks the new tag name rule, [ErrTagSystem] for the name of
+	// a system tag, [ErrNamespaceTagLimitReached] when such a tag would pass the namespace's limit of
+	// tags, and the store's error for a tag that can be neither resolved nor created. It returns
+	// [ErrProvisioningKeyNotFound] when no key has the current name and [ErrProvisioningKeyForbidden]
+	// for any field on a system key or a revoked key. It returns [ErrProvisioningKeyDuplicated] for a
+	// new name another key already holds in any case, also by a parallel request, in the same case,
+	// between the conflict check and the update, [ErrProvisioningKeyInvalidField] for an unknown mode
+	// or one its settings do not satisfy, a usage limit below the times the key was used or an expiry
+	// outside 1 to 36500 days. Any other failure returns the store's error, a ctx cancelled or past
+	// its deadline included.
 	UpdateProvisioningKey(ctx context.Context, req *requests.UpdateProvisioningKey) (err error)
 
 	// ListProvisioningKeyEvents pages the append-only enrollment history of the provisioning key whose
@@ -561,6 +561,8 @@ func (s *service) provisioningKeyTagIDs(ctx context.Context, sc scope.Scope, nam
 	for _, name := range names {
 		tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, name, s.store.Options().ForUpdate())
 		switch {
+		case err == nil && tag.System:
+			return nil, NewErrTagSystem(name)
 		case err == nil:
 			tagIDs = append(tagIDs, tag.ID)
 		case errors.Is(err, store.ErrNoDocuments):

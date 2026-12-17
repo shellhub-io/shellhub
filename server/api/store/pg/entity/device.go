@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/pkg/sortkey"
 	"github.com/uptrace/bun"
 )
 
@@ -33,6 +34,9 @@ type Device struct {
 	Version           string    `bun:"version"`
 	Arch              string    `bun:"arch"`
 	Platform          string    `bun:"platform"`
+	OSVersion         string    `bun:"os_version,nullzero"`
+	OSVersionSort     string    `bun:"os_version_sort,nullzero"`
+	VersionSort       string    `bun:"version_sort,nullzero"`
 	RemoteAddr        string    `bun:"remote_addr"`
 	Longitude         float64   `bun:"longitude,type:numeric"`
 	Latitude          float64   `bun:"latitude,type:numeric"`
@@ -102,6 +106,8 @@ func DeviceFromModel(model *models.Device) *Device {
 		device.Version = model.Info.Version
 		device.Arch = model.Info.Arch
 		device.Platform = model.Info.Platform
+		device.OSVersion = model.Info.OSVersion
+		device.OSVersionSort, device.VersionSort = DeviceInfoSortKeys(model.Info)
 	}
 
 	if len(model.Tags) > 0 {
@@ -155,6 +161,7 @@ func DeviceToModel(entity *Device) *models.Device {
 			Version:    entity.Version,
 			Arch:       entity.Arch,
 			Platform:   entity.Platform,
+			OSVersion:  entity.OSVersion,
 		},
 		Identity: &models.DeviceIdentity{
 			MAC: entity.MAC,
@@ -200,4 +207,19 @@ func DeviceToModel(entity *Device) *models.Device {
 	}
 
 	return device
+}
+
+// DeviceInfoSortKeys returns the sort keys stored next to info's OS version and agent version: the
+// natural [sortkey.Of] the first and the semver [sortkey.OfSemver] the second. A key is "", stored
+// as NULL, when its value is empty, so a device that does not report it sorts last.
+func DeviceInfoSortKeys(info *models.DeviceInfo) (osVersionSort, versionSort string) {
+	if info.OSVersion != "" {
+		osVersionSort = sortkey.Of(info.OSVersion)
+	}
+
+	if info.Version != "" {
+		versionSort = sortkey.OfSemver(info.Version)
+	}
+
+	return osVersionSort, versionSort
 }

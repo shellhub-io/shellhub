@@ -27,6 +27,17 @@ const (
 	DeviceStatusEmpty DeviceStatus = ""
 )
 
+// DeviceStatuses returns every status a device can hold, as the devices.status column stores it.
+func DeviceStatuses() []string {
+	return []string{
+		string(DeviceStatusAccepted),
+		string(DeviceStatusPending),
+		string(DeviceStatusRejected),
+		string(DeviceStatusRemoved),
+		string(DeviceStatusUnused),
+	}
+}
+
 // DeviceOnlineWindow is how recently a device must have been seen, without disconnecting since,
 // to count as online.
 const DeviceOnlineWindow = 2 * time.Minute

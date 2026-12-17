@@ -26,6 +26,13 @@ get:
     `tags.value` field takes the `contains` operator and matches part of a value
     under any tag, ignoring case. `tags.name` keeps matching tag names.
 
+    **System tags.** `tag:shellhub.io/<fact>` filters by what ShellHub knows
+    about each device: `os`, `os-version`, `arch`, `platform` and
+    `agent-version` as the device reports them, and `status`, `ephemeral`,
+    `provisioning-key` and `owner` as the server holds them. `eq` and `exists`
+    work as for any tag. `ephemeral` compares against `true` or `false`, and
+    `owner` against a user ID.
+
     **Deprecated filter field names.** `custom_fields` with `contains` is an
     alias of `tags.value`. The `filter` parameter still accepts the
     legacy Mongo-style field names `info.platform` and `identity.mac`, which are
@@ -67,12 +74,14 @@ get:
         the tag named `<name>`, comparing numbers inside a value as numbers and
         putting pre-releases such as `4.0-rc1` before their release. Devices
         carrying the tag without a value come after those with one, and devices
-        without the tag come last, in both orders. Any other value is rejected
-        with 400.
+        without the tag come last, in both orders. `tag:shellhub.io/<fact>`
+        sorts by a system tag: `agent-version` by semantic version precedence,
+        and `os-version` the way a tag value sorts. Devices without the fact
+        come last in both orders. Any other value is rejected with 400.
       schema:
         type: string
         maxLength: 259
-        pattern: '^(name|status|last_seen|created_at|tag:[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*)$'
+        pattern: '^(name|status|last_seen|created_at|tag:[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*|tag:shellhub\.io/(os|os-version|arch|platform|agent-version|status|ephemeral|provisioning-key|owner))$'
         example: tag:serial
         default: last_seen
       required: false

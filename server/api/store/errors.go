@@ -51,6 +51,10 @@ var (
 	// ErrLockOutsideTransaction is returned when a lock that lasts until the transaction ends is
 	// asked for without one, where it would be released as soon as it was taken.
 	ErrLockOutsideTransaction = errors.New("lock requires a transaction", ErrLayer, ErrCodeInternal)
+
+	// ErrSystemTag is returned when a write would attach a system tag to anything, rename it, or
+	// turn a tag into or out of one.
+	ErrSystemTag = errors.New("system tag is read-only", ErrLayer, ErrCodeConstraint)
 )
 
 // DuplicateFieldError carries the name of the field that caused a duplicate-key violation.

@@ -256,6 +256,13 @@ func WithDevicePlatform(platform string) DeviceOption {
 	}
 }
 
+// WithDeviceInfo sets what the device's agent reports about itself.
+func WithDeviceInfo(info models.DeviceInfo) DeviceOption {
+	return func(d *models.Device) {
+		d.Info = &info
+	}
+}
+
 var deviceSeq atomic.Uint64
 
 func nextDeviceUID() string {

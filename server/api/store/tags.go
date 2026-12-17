@@ -79,21 +79,25 @@ type TagsStore interface {
 
 	// TagUpdate updates a tag.
 	//
-	// It returns an error, if any, or store.ErrNoDocuments if the tag does not exist.
+	// It returns store.ErrNoDocuments if the tag does not exist, store.ErrSystemTag when the update
+	// renames a system tag or changes whether a tag is one, store.ErrDuplicate when the new name is
+	// already taken in the namespace, and the store's error otherwise.
 	TagUpdate(ctx context.Context, tag *models.Tag) error
 
 	// TagPushToTarget pushs an existent tag to the provided target. A device that already carries
 	// the tag keeps its value.
 	//
-	// Returns ErrNoDocuments when the tag does not exist or the target does not exist in the tag's namespace, or
-	// another error if any issues occur during the tag addition.
+	// Returns ErrNoDocuments when the tag does not exist or the target does not exist in the tag's
+	// namespace, ErrSystemTag when the tag is a system tag, or another error if any issues occur
+	// during the tag addition.
 	TagPushToTarget(ctx context.Context, id string, target TagTarget, targetID string) (err error)
 
 	// TagSetOnDevice attaches the tag to the device when the device does not carry it yet, and sets
 	// the value it holds there. A nil value leaves a plain label. Other devices keep their values.
 	//
 	// It returns ErrInvalidScope when sc is not bounded, ErrNoDocuments when the tag or the device
-	// does not exist in the scope's namespace, and the store's error otherwise.
+	// does not exist in the scope's namespace, ErrSystemTag when the tag is a system tag, and the
+	// store's error otherwise.
 	TagSetOnDevice(ctx context.Context, sc scope.Scope, id string, deviceUID string, value *string) error
 
 	// TagLockNamespace blocks until no other transaction holds the lock on the vocabulary of the

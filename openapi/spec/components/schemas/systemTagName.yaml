@@ -1,0 +1,17 @@
+description: |
+  The name of a system tag. ShellHub owns these tags, and each one names a fact
+  it knows about a device. `os`, `os-version`, `arch`, `platform` and
+  `agent-version` are what the device reports about itself. `status`,
+  `ephemeral`, `provisioning-key` and `owner` are what the server holds.
+type: string
+enum:
+  - shellhub.io/os
+  - shellhub.io/os-version
+  - shellhub.io/arch
+  - shellhub.io/platform
+  - shellhub.io/agent-version
+  - shellhub.io/status
+  - shellhub.io/ephemeral
+  - shellhub.io/provisioning-key
+  - shellhub.io/owner
+example: shellhub.io/os-version

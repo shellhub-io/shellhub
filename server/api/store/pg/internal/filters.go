@@ -182,6 +182,10 @@ func ParseFilterProperty(fp *query.FilterProperty, tableAlias string, onlineCuto
 	}
 
 	if name, ok := strings.CutPrefix(fp.Name, query.TagFieldPrefix); ok {
+		if fact, ok := SystemTagFact(name); ok {
+			return fact.filter(fp.Operator, fp.Value)
+		}
+
 		return fromTagValueFilter(name, fp.Operator, fp.Value)
 	}
 

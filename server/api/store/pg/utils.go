@@ -11,6 +11,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 	"github.com/shellhub-io/shellhub/server/api/store"
+	"github.com/shellhub-io/shellhub/server/api/store/pg/internal"
 	"github.com/uptrace/bun"
 )
 
@@ -37,6 +38,18 @@ const (
 
 const constraintSystemsInstanceTenantIDFkey = "systems_instance_tenant_id_fkey"
 
+const constraintSystemTagReadOnly = "system_tag_read_only"
+
+const pgCheckViolation = "23514"
+
+// IsSystemTagViolation reports whether err carries the refusal the system tag triggers of
+// migration 082 raise, so a store built on their tables maps it to [store.ErrSystemTag] too.
+func IsSystemTagViolation(err error) bool {
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
+
+	return ok && pgErr.Code == pgCheckViolation && pgErr.ConstraintName == constraintSystemTagReadOnly
+}
+
 func fromSQLError(err error) error {
 	switch {
 	case err == nil:
@@ -51,6 +64,10 @@ func fromSQLError(err error) error {
 				}
 
 				return store.ErrDuplicate
+			}
+
+			if IsSystemTagViolation(err) {
+				return store.ErrSystemTag
 			}
 
 			if (pgErr.Code == "23001" || pgErr.Code == "23503") && pgErr.ConstraintName == constraintSystemsInstanceTenantIDFkey {
@@ -90,6 +107,7 @@ type queryWrapper struct {
 type tagSort struct {
 	name  string
 	order string
+	fact  *internal.DeviceFact
 }
 
 func applyOptions(ctx context.Context, query *bun.SelectQuery, opts ...store.QueryOption) (*bun.SelectQuery, error) {
