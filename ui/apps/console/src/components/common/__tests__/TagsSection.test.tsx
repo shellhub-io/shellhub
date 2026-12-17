@@ -171,19 +171,23 @@ describe("TagsSection", () => {
       },
       {
         server: "namespace tag limit reached",
-        message: "The namespace holds as many tags as it can. Delete one first.",
+        message:
+          "The namespace holds as many tags as it can. Delete one first.",
       },
-    ])("tells a limit apart from a missing permission: $server", async ({ server, message }) => {
-      renderTagsSection({
-        addTag: vi.fn().mockRejectedValue({ status: 403, message: server }),
-      });
+    ])(
+      "tells a limit apart from a missing permission: $server",
+      async ({ server, message }) => {
+        renderTagsSection({
+          addTag: vi.fn().mockRejectedValue({ status: 403, message: server }),
+        });
 
-      await typeAndSubmit("newtag");
+        await typeAndSubmit("newtag");
 
-      await waitFor(() => {
-        expect(screen.getByRole("alert")).toHaveTextContent(message);
-      });
-    });
+        await waitFor(() => {
+          expect(screen.getByRole("alert")).toHaveTextContent(message);
+        });
+      },
+    );
 
     it.each([
       { status: 403, message: "You don't have permission to add tags." },

@@ -284,8 +284,8 @@ describe("buildRuleDefaults", () => {
         filter: {
           hostname: undefined,
           tags: [
-            { name: "prod", tenant_id: "t", created_at: "2024-01-01", updated_at: "2024-01-01" },
-            { name: "db", tenant_id: "t", created_at: "2024-01-01", updated_at: "2024-01-01" },
+            { name: "prod", tenant_id: "t", created_at: "2024-01-01", updated_at: "2024-01-01", system: false },
+            { name: "db", tenant_id: "t", created_at: "2024-01-01", updated_at: "2024-01-01", system: false },
           ],
         },
       }),
@@ -300,7 +300,7 @@ describe("buildRuleDefaults", () => {
       makeResponse({
         filter: {
           hostname: undefined,
-          tags: [{ name: "edge", tenant_id: "t", created_at: "2024-01-01", updated_at: "2024-01-01" }],
+          tags: [{ name: "edge", tenant_id: "t", created_at: "2024-01-01", updated_at: "2024-01-01", system: false }],
         },
       }),
     );

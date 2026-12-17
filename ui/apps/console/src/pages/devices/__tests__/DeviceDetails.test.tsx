@@ -214,10 +214,7 @@ describe("DeviceDetails", () => {
 
       expect(
         await screen.findByRole("link", { name: "Tenant-only registration" }),
-      ).toHaveAttribute(
-        "href",
-        "/devices/add/fleet/legacy-digest/activity",
-      );
+      ).toHaveAttribute("href", "/devices/add/fleet/legacy-digest/activity");
     });
   });
 
@@ -253,6 +250,28 @@ describe("DeviceDetails", () => {
           body: { value: "ABC123" },
         });
       });
+    });
+
+    it("shows the OS version in the System card and no device fact among the tags", async () => {
+      setDevice(
+        makeDevice({
+          info: {
+            id: "poky",
+            pretty_name: "Poky 5.0.1",
+            arch: "aarch64",
+            platform: "native",
+            version: "v0.22.0",
+            os_version: "5.0.1+snapshot-20241112",
+          },
+        }),
+      );
+      renderPage();
+
+      expect(
+        await screen.findByText("5.0.1+snapshot-20241112"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("OS Version")).toBeInTheDocument();
+      expect(screen.queryByText(/shellhub\.io\//)).not.toBeInTheDocument();
     });
 
     it("drops the Custom Fields section", async () => {

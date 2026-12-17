@@ -1,9 +1,5 @@
 import { useRef, useState } from "react";
-import {
-  TagIcon,
-  XMarkIcon,
-  PlusIcon,
-} from "@heroicons/react/24/outline";
+import { TagIcon, XMarkIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
 import { isSdkError } from "@/api/errors";
 import { useTags } from "@/hooks/useTagRequests";
@@ -94,7 +90,8 @@ export default function TagsSection({
       const status = isSdkError(e) ? e.status : undefined;
       const limit = tagLimitMessage(e);
       if (limit) setError(limit);
-      else if (status === 403) setError("You don't have permission to add tags.");
+      else if (status === 403)
+        setError("You don't have permission to add tags.");
       else if (status === 400) setError(`"${tag}" is not a valid tag name.`);
       else setError("Failed to add tag.");
     }

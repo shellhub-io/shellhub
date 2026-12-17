@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import FilterBadge from "../FilterBadge";
 
 function tag(name: string) {
-  return { name, tenant_id: "", created_at: "", updated_at: "" };
+  return { name, tenant_id: "", created_at: "", updated_at: "", system: false };
 }
 
 describe("FilterBadge", () => {

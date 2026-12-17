@@ -40,6 +40,13 @@ import RenameableName from "@/components/common/RenameableName";
 import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import { PER_PAGE } from "@/utils/pagination";
 import { tagField } from "@/utils/deviceTags";
+import {
+  isSystemTag,
+  systemTagValue,
+  tagDisplayName,
+} from "@/utils/systemTags";
+import { useSystemTagLabels } from "@/hooks/useSystemTagLabels";
+import { optionalColumn, useDeviceColumns } from "@/stores/deviceColumnsStore";
 import { tagFilterActions } from "@/utils/tagFilter";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 import WaitingForApproval from "./WaitingForApproval";
@@ -64,29 +71,64 @@ const DEFAULTS: DevicesParams = {
 
 type SortField = "name" | "last_seen" | ReturnType<typeof tagField>;
 
+function FilterableValue({
+  tag,
+  value,
+  label,
+  filterLabel,
+  onFilter,
+}: {
+  tag: string;
+  value: string;
+  label: string;
+  filterLabel: string;
+  onFilter: (tag: string, value: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onFilter(tag, value);
+      }}
+      title={`Filter by ${tagDisplayName(tag)} = ${filterLabel}`}
+      className="text-xs text-text-primary truncate max-w-[180px] hover:text-primary hover:underline transition-colors"
+    >
+      {label}
+    </button>
+  );
+}
+
 function TagValueCell({
   device,
   tag,
   onFilter,
+  systemTagLabel,
 }: {
   device: NormalizedDevice;
   tag: string;
   onFilter: (tag: string, value: string) => void;
+  systemTagLabel: (tag: string, value: string) => string;
 }) {
-  if (Object.hasOwn(device.tagValues, tag)) {
-    const value = device.tagValues[tag];
+  const value = isSystemTag(tag)
+    ? systemTagValue(device, tag)
+    : Object.hasOwn(device.tagValues, tag)
+      ? device.tagValues[tag]
+      : undefined;
+  if (value !== undefined) {
+    const filterLabel = systemTagLabel(tag, value);
+    const label =
+      tag === "shellhub.io/os"
+        ? device.info?.pretty_name || value
+        : filterLabel;
     return (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onFilter(tag, value);
-        }}
-        title={`Filter by ${tag} = ${value}`}
-        className="text-xs text-text-primary truncate max-w-[180px] hover:text-primary hover:underline transition-colors"
-      >
-        {value}
-      </button>
+      <FilterableValue
+        tag={tag}
+        value={value}
+        label={label}
+        filterLabel={filterLabel}
+        onFilter={onFilter}
+      />
     );
   }
   if (device.tags.includes(tag)) {
@@ -175,12 +217,18 @@ export default function Devices() {
     show: showTagColumn,
     hide: hideTagColumn,
   } = useShownTagColumns(sortBy, () => handleSort("last_seen"));
+  const { hiddenBuiltins, toggleBuiltin } = useDeviceColumns();
+  const systemTagLabel = useSystemTagLabels([
+    ...shownTagColumns,
+    ...valueFilters.map((f) => f.name),
+  ]);
 
   const columns = ((): Column<NormalizedDevice>[] => {
     const [hostnameColumn, ...detailColumns]: Column<NormalizedDevice>[] = [
       {
         key: "name",
         header: "Hostname",
+        stickyLeft: "3rem",
         sortable: true,
         render: (device) => (
           <RenameableName
@@ -194,8 +242,7 @@ export default function Devices() {
         ),
       },
       {
-        key: "os",
-        header: "Operating System",
+        ...optionalColumn("os"),
         render: (device) => (
           <div className="flex items-center gap-2">
             <span className="text-xs text-text-secondary truncate max-w-[160px]">
@@ -208,8 +255,7 @@ export default function Devices() {
         ),
       },
       {
-        key: "tags",
-        header: "Tags",
+        ...optionalColumn("tags"),
         render: (device) => (
           <TagsPopover
             uid={device.uid}
@@ -224,13 +270,14 @@ export default function Devices() {
       },
       ...shownTagColumns.map((tag): Column<NormalizedDevice> => ({
         key: tagField(tag),
-        header: tag,
+        header: tagDisplayName(tag),
+        headerTitle: tag,
         sortable: true,
         headerAction: (
           <button
             type="button"
-            aria-label={`Hide the ${tag} column`}
-            title={`Hide the ${tag} column`}
+            aria-label={`Hide the ${tagDisplayName(tag)} column`}
+            title={`Hide the ${tagDisplayName(tag)} column`}
             onClick={() => hideTagColumn(tag)}
             className="-my-1 p-0.5 rounded-sm text-text-muted hover:text-text-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/50"
           >
@@ -238,28 +285,32 @@ export default function Devices() {
           </button>
         ),
         render: (device) => (
-          <TagValueCell device={device} tag={tag} onFilter={addValueFilter} />
+          <TagValueCell
+            device={device}
+            tag={tag}
+            onFilter={addValueFilter}
+            systemTagLabel={systemTagLabel}
+          />
         ),
       })),
       {
-        key: "last_seen",
-        header: "Last Seen",
+        ...optionalColumn("last_seen"),
         sortable: true,
         render: (device) => <LastSeenCell value={device.last_seen} />,
       },
     ];
 
-    return [
+    const all: Column<NormalizedDevice>[] = [
       {
         key: "online",
         header: "",
-        headerClassName: "w-12",
+        stickyLeft: "0",
+        headerClassName: "w-12 min-w-[3rem] max-w-[3rem]",
         render: (device) => <OnlineDot online={device.online} />,
       },
       hostnameColumn,
       {
-        key: "sshid",
-        header: "SSHID",
+        ...optionalColumn("sshid"),
         render: (device) => {
           const sshid = nsName
             ? buildSshid(nsName, device.name)
@@ -304,6 +355,10 @@ export default function Devices() {
           ),
       },
     ];
+
+    return all.filter(
+      (column) => !hiddenBuiltins.some((key) => key === column.key),
+    );
   })();
 
   return (
@@ -339,6 +394,8 @@ export default function Devices() {
             shown={shownTagColumns}
             onShow={showTagColumn}
             onHide={hideTagColumn}
+            hiddenBuiltins={hiddenBuiltins}
+            onToggleBuiltin={toggleBuiltin}
           />
 
           <WaitingForApproval />
@@ -378,13 +435,16 @@ export default function Devices() {
           {valueFilters.map(({ name, value }) => (
             <span
               key={name}
+              title={`${name} = ${value}`}
               className="inline-flex items-center gap-1.5 h-7 pl-2.5 pr-1 text-xs rounded-md border border-primary/25 bg-primary/10 text-primary"
             >
-              <span className="text-text-secondary">{name} =</span>
-              {value}
+              <span className="text-text-secondary">
+                {tagDisplayName(name)} =
+              </span>
+              {systemTagLabel(name, value)}
               <IconButton
                 size="sm"
-                aria-label={`Remove the ${name} = ${value} filter`}
+                aria-label={`Remove the ${tagDisplayName(name)} = ${systemTagLabel(name, value)} filter`}
                 onClick={() => removeValueFilter(name)}
               >
                 <XMarkIcon className="w-3 h-3" strokeWidth={2.5} />

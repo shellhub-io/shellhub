@@ -190,7 +190,9 @@ export default function DeviceDetails() {
           )}
           <StatusDecisionActions
             status={device.status}
-            onRequest={(operation) => actionsController.requestAction(device, operation)}
+            onRequest={(operation) =>
+              actionsController.requestAction(device, operation)
+            }
           />
         </div>
       </div>
@@ -237,6 +239,7 @@ export default function DeviceDetails() {
               label="Operating System"
               value={device.info?.pretty_name}
             />
+            <InfoItem label="OS Version" value={device.info?.os_version} mono />
             <InfoItem label="Architecture" value={device.info?.arch} mono />
             <InfoItem label="Platform">
               {device.info?.platform && (
