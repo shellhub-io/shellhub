@@ -24,6 +24,8 @@ import (
 
 const allowlistName = ".deadcode-allow"
 
+const deadcodeMemoryLimit = "2GiB"
+
 var (
 	errDeadCode        = errors.New("dead code found")
 	errNothingAnalyzed = errors.New("no package was analyzed, so the absence of dead code proves nothing")
@@ -471,7 +473,7 @@ func unreachableFuncs(ctx context.Context, dir string, repos []repository, work,
 	args := []string{"-test", "-json", "-tags", tags, "-filter", "github.com/shellhub-io/", "github.com/shellhub-io/..."}
 	cmd := exec.CommandContext(ctx, deadcode, args...) //nolint:gosec // the binary is this module's pinned deadcode tool, the arguments come from this tool's own flags
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GOWORK="+work, "GOFLAGS=-buildvcs=false")
+	cmd.Env = append(append([]string{"GOMEMLIMIT=" + deadcodeMemoryLimit}, os.Environ()...), "GOWORK="+work, "GOFLAGS=-buildvcs=false")
 	cmd.Stderr = os.Stderr
 
 	out, err := cmd.Output()
