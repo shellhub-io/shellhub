@@ -13,6 +13,22 @@ const TH_CLASS =
   "px-4 py-3 text-left text-2xs font-mono font-semibold uppercase tracking-compact text-text-muted whitespace-nowrap";
 
 /**
+ * Hides an element's content, keeping its box, so a skeleton drawn over it with `visible` shows
+ * alone. It also switches off every transition inside the element.
+ */
+export const SKELETON_HIDDEN_CLASS =
+  "relative invisible [&_*]:!transition-none";
+
+function SkeletonBar() {
+  return (
+    <span
+      aria-hidden="true"
+      className="visible absolute inset-x-4 top-1/2 h-3 -translate-y-1/2 rounded bg-surface animate-pulse"
+    />
+  );
+}
+
+/**
  * One column: how to head it, and how to render a cell from a row. key is also what a sortable
  * header reports, so it has to match the field the API sorts on.
  */
@@ -29,6 +45,12 @@ export interface Column<T> {
  * would remount every row when the list is sorted or paged. onRowClick puts each row in the tab
  * order and also fires on Enter or Space pressed on the row itself; a link or button inside a row
  * keeps its own keys, but has to stop its click from reaching the row.
+ *
+ * isPlaceholderData marks data as the previous page's, kept while the next one loads. Its rows,
+ * expanded row included, keep their height but hide their content behind a skeleton bar per cell,
+ * so the controls inside them can be neither clicked nor focused; the rows themselves leave the tab
+ * order and ignore clicks, Enter and Space, whatever onRowClick says. Empty placeholder data shows
+ * the loader, as isLoading does. The table is aria-busy while either is set.
  */
 export interface DataTableProps<T> {
   columns: Column<T>[];
@@ -56,6 +78,7 @@ export interface DataTableProps<T> {
   renderExpandedRow?: (row: T) => ReactNode;
 
   isLoading?: boolean;
+  isPlaceholderData?: boolean;
   loadingMessage?: string;
   emptyState?: ReactNode;
   emptyMessage?: string;
@@ -127,6 +150,7 @@ export default function DataTable<T>({
   expandedRowKey,
   renderExpandedRow,
   isLoading,
+  isPlaceholderData = false,
   loadingMessage = "Loading...",
   emptyState,
   emptyMessage = "No data available",
@@ -139,7 +163,11 @@ export default function DataTable<T>({
 
   const tableContent = (
     <div className="overflow-x-auto">
-      <table className="w-full" aria-label={label}>
+      <table
+        className="w-full"
+        aria-label={label}
+        aria-busy={isLoading || isPlaceholderData || undefined}
+      >
         <thead>
           <tr className="border-b border-border bg-surface/50">
             {columns.map((col) => {
@@ -177,7 +205,7 @@ export default function DataTable<T>({
           </tr>
         </thead>
         <tbody className="divide-y divide-border/60">
-          {isLoading && data.length === 0 ? (
+          {(isLoading || isPlaceholderData) && data.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="px-4 py-16 text-center">
                 <PageLoader label={loadingMessage} showLabel padding="none" />
@@ -187,9 +215,7 @@ export default function DataTable<T>({
             <tr>
               <td colSpan={columns.length} className="px-4 py-16 text-center">
                 {emptyState ?? (
-                  <p className="text-xs text-text-muted">
-                    {emptyMessage}
-                  </p>
+                  <p className="text-xs text-text-muted">{emptyMessage}</p>
                 )}
               </td>
             </tr>
@@ -197,7 +223,7 @@ export default function DataTable<T>({
             <>
               {data.map((row, index) => {
                 const extraClass = rowClassName?.(row) ?? "";
-                const clickHandler = onRowClick;
+                const clickHandler = isPlaceholderData ? undefined : onRowClick;
                 const isClickable = !!clickHandler;
                 const key = rowKey(row, index);
                 const isExpanded =
@@ -245,14 +271,28 @@ export default function DataTable<T>({
                       )}
                     >
                       {columns.map((col) => (
-                        <td key={col.key} className="px-4 py-3.5">
+                        <td
+                          key={col.key}
+                          className={cn(
+                            "px-4 py-3.5",
+                            isPlaceholderData && SKELETON_HIDDEN_CLASS,
+                          )}
+                        >
+                          {isPlaceholderData && <SkeletonBar />}
                           {col.render(row)}
                         </td>
                       ))}
                     </tr>
                     {isExpanded && (
                       <tr>
-                        <td colSpan={columns.length} className="p-0">
+                        <td
+                          colSpan={columns.length}
+                          className={cn(
+                            "p-0",
+                            isPlaceholderData && SKELETON_HIDDEN_CLASS,
+                          )}
+                        >
+                          {isPlaceholderData && <SkeletonBar />}
                           {renderExpandedRow(row)}
                         </td>
                       </tr>

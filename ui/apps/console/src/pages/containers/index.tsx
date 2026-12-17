@@ -38,10 +38,7 @@ import {
   CubeIcon,
   ChevronDoubleRightIcon,
 } from "@heroicons/react/24/outline";
-import {
-  Button,
-  IconButton,
-} from "@shellhub/design-system/primitives";
+import { Button, IconButton } from "@shellhub/design-system/primitives";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import SegmentedTabs, {
   type SegmentedTab,
@@ -111,8 +108,18 @@ export default function Containers() {
   });
 
   const {
-    params, appliedSearch: searchTerm, setPage, setSearch, setFilter, mapArrayFilter, rows,
-    isLoading, error, refetch, pagination,
+    params,
+    appliedSearch: searchTerm,
+    setPage,
+    setSearch,
+    setFilter,
+    mapArrayFilter,
+    rows,
+    isLoading,
+    isPlaceholderData,
+    error,
+    refetch,
+    pagination,
   } = usePagedList({
     defaults: DEFAULTS,
     constraints: CONSTRAINTS,
@@ -233,7 +240,9 @@ export default function Containers() {
                   size="sm"
                   onClick={(e) => {
                     e.stopPropagation();
-                    useTerminalStore.getState().connect(container.uid, container.name);
+                    useTerminalStore
+                      .getState()
+                      .connect(container.uid, container.name);
                   }}
                   icon={
                     <ChevronDoubleRightIcon
@@ -410,6 +419,7 @@ export default function Containers() {
         data={containers}
         rowKey={(container) => container.uid}
         isLoading={isLoading}
+        isPlaceholderData={isPlaceholderData}
         loadingMessage="Loading containers..."
         {...pagination}
         itemLabel="container"

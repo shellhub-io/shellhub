@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
+  keepPreviousData,
   useQuery,
   type QueryKey,
   type UseQueryOptions,
@@ -84,7 +85,8 @@ function useListState<T extends Record<string, unknown>>({
   return {
     params,
     setPage: (page: number) => update(() => ({ page })),
-    setSearch: (search: string) => update(() => ({ search, page: defaults.page })),
+    setSearch: (search: string) =>
+      update(() => ({ search, page: defaults.page })),
     setFilter: <K extends keyof T>(key: K, value: T[K]) =>
       update(() => ({ [key]: value, page: defaults.page })),
     mapArrayFilter: <K extends keyof T>(key: K, fn: (current: T[K]) => T[K]) =>
@@ -104,12 +106,17 @@ function useListState<T extends Record<string, unknown>>({
  * first when it is empty; it never moves while a request is pending or after one fails. Pages are
  * counted at PER_PAGE rows, so query must request that many.
  *
+ * While a new page, search or filter loads, rows, totalCount, totalPages and pagination's counts
+ * stay the previous response's and isPlaceholderData is true, so a table keeps its height instead
+ * of collapsing to a loader; isLoading is true while a request runs with no response held.
+ *
  * pagination carries the props a DataTable or Pagination pages with, to spread into it.
  */
 export function usePagedList<
   T extends Record<string, unknown> & { page: number },
   TQueryFnData,
-  TData extends PaginatedResult<unknown> = TQueryFnData & PaginatedResult<unknown>,
+  TData extends PaginatedResult<unknown> = TQueryFnData &
+    PaginatedResult<unknown>,
   TKey extends QueryKey = QueryKey,
 >({
   query,
@@ -123,9 +130,14 @@ export function usePagedList<
   const search = typeof params.search === "string" ? params.search.trim() : "";
   const debouncedSearch = useDebouncedValue(search);
   const queryParams =
-    "search" in config.defaults ? { ...params, search: debouncedSearch } : params;
+    "search" in config.defaults
+      ? { ...params, search: debouncedSearch }
+      : params;
 
-  const result = useQuery(query(queryParams));
+  const result = useQuery({
+    ...query(queryParams),
+    placeholderData: keepPreviousData,
+  });
   const totalCount = result.data?.totalCount ?? 0;
   const totalPages = pageCount(totalCount);
   const lastPage = Math.max(1, totalPages);
@@ -141,8 +153,14 @@ export function usePagedList<
     rows: (result.data?.data ?? []) as TData["data"],
     totalCount,
     totalPages,
-    pagination: { page: params.page, totalPages, totalCount, onPageChange: setPage },
+    pagination: {
+      page: params.page,
+      totalPages,
+      totalCount,
+      onPageChange: setPage,
+    },
     isLoading: result.isLoading,
+    isPlaceholderData: result.isPlaceholderData,
     error: result.error,
     refetch: result.refetch,
   };

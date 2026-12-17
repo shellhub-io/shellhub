@@ -1,6 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { buildFilter } from "../useDevices";
+import { renderHook, waitFor } from "@testing-library/react";
+import { http } from "msw";
+import { buildFilter, useDevices } from "../useDevices";
 import { decodeB64url as decodeFilter } from "@/tests/decodeB64url";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { mockDevice } from "@/tests/factories";
+import { createTestWrapper } from "@/tests/wrapper";
 
 describe("buildFilter", () => {
   describe("search only", () => {
@@ -93,5 +98,46 @@ describe("buildFilter", () => {
         },
       ]);
     });
+  });
+});
+
+describe("useDevices — while the next page loads", () => {
+  function servePage1ThenHang() {
+    server.use(
+      http.get("*/api/devices", ({ request }) => {
+        if (new URL(request.url).searchParams.get("page") === "1")
+          return jsonWithTotal([mockDevice({ uid: "page-1" })], 20);
+        return new Promise(() => {});
+      }),
+    );
+  }
+
+  it("keeps the previous page's devices as placeholder with keepPreviousPage", async () => {
+    servePage1ThenHang();
+    const { result, rerender } = renderHook(
+      ({ page }) => useDevices({ page, keepPreviousPage: true }),
+      { wrapper: createTestWrapper(), initialProps: { page: 1 } },
+    );
+    await waitFor(() => expect(result.current.devices).toHaveLength(1));
+
+    rerender({ page: 2 });
+
+    await waitFor(() => expect(result.current.isPlaceholderData).toBe(true));
+    expect(result.current.devices[0].uid).toBe("page-1");
+    expect(result.current.totalCount).toBe(20);
+  });
+
+  it("empties the devices without keepPreviousPage", async () => {
+    servePage1ThenHang();
+    const { result, rerender } = renderHook(
+      ({ page }) => useDevices({ page }),
+      { wrapper: createTestWrapper(), initialProps: { page: 1 } },
+    );
+    await waitFor(() => expect(result.current.devices).toHaveLength(1));
+
+    rerender({ page: 2 });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(true));
+    expect(result.current.devices).toEqual([]);
   });
 });

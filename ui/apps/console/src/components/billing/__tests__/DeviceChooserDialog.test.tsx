@@ -517,4 +517,46 @@ describe("DeviceChooserDialog", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
   });
+
+  describe("paging while a narrower search loads", () => {
+    it("returns to the last page of the new results when Next was clicked meanwhile", async () => {
+      const unfiltered = Array.from({ length: 5 }, (_, i) =>
+        makeDevice(20 + i),
+      );
+      const matches = [makeDevice(90), makeDevice(91), makeDevice(92)];
+      let releaseSearch!: () => void;
+      const searchHeld = new Promise<void>((resolve) => {
+        releaseSearch = resolve;
+      });
+      server.use(
+        http.get("*/api/billing/devices-most-used", () =>
+          HttpResponse.json([]),
+        ),
+        http.get("*/api/devices", async ({ request }) => {
+          const url = new URL(request.url);
+          if (!url.searchParams.get("filter"))
+            return jsonWithTotal(unfiltered, 50);
+          if (url.searchParams.get("page") === "1") await searchHeld;
+          return url.searchParams.get("page") === "1"
+            ? jsonWithTotal(matches, 3)
+            : jsonWithTotal([], 3);
+        }),
+      );
+      const user = userEvent.setup();
+      renderDialog();
+      await screen.findByText("hostname-20");
+
+      await user.type(
+        screen.getByLabelText("Search devices by hostname"),
+        "hostname-9",
+      );
+      await waitFor(() =>
+        expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true"),
+      );
+      await user.click(screen.getByRole("button", { name: "Next page" }));
+      releaseSearch();
+
+      expect(await screen.findByText("hostname-90")).toBeInTheDocument();
+    });
+  });
 });

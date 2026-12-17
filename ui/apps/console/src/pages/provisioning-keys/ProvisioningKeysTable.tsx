@@ -133,6 +133,7 @@ export default function ProvisioningKeysTable({
   page,
   totalPages,
   totalCount,
+  isPlaceholderData,
   noCustomKeys,
   onPageChange,
   onCreate,
@@ -144,6 +145,7 @@ export default function ProvisioningKeysTable({
   page: number;
   totalPages: number;
   totalCount: number;
+  isPlaceholderData: boolean;
   selectedName: string | undefined;
   onSelect: (key: ProvisioningKey) => void;
   renderInstall: (key: ProvisioningKey) => ReactNode;
@@ -180,10 +182,7 @@ export default function ProvisioningKeysTable({
       headerClassName: "w-20",
       render: (key) => (
         <div className="flex items-center justify-end gap-1">
-          <div
-            role="presentation"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div role="presentation" onClick={(e) => e.stopPropagation()}>
             <ProvisioningKeyActionsMenu
               provisioningKey={key}
               onEdit={onEdit}
@@ -220,6 +219,7 @@ export default function ProvisioningKeysTable({
         label="Provisioning keys"
         columns={columns}
         data={ordered}
+        isPlaceholderData={isPlaceholderData}
         rowKey={(key) => key.name}
         sectionOf={(key) => (isSystemKey(key) ? "Built-in" : undefined)}
         expandedRowKey={selectedName ?? null}

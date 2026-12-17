@@ -8,7 +8,9 @@ import {
   CheckIcon,
   ArrowRightStartOnRectangleIcon,
 } from "@heroicons/react/24/outline";
-import SegmentedTabs, { type SegmentedTab } from "@/components/common/SegmentedTabs";
+import SegmentedTabs, {
+  type SegmentedTab,
+} from "@/components/common/SegmentedTabs";
 import { features } from "@/edition";
 import {
   adminUsersQueryOptions,
@@ -32,11 +34,7 @@ import EditUserModal from "./EditUserModal";
 import DeleteUserDialog from "./DeleteUserDialog";
 import ApproveAccountDialog from "./ApproveAccountDialog";
 import RejectAccountDialog from "./RejectAccountDialog";
-import {
-  Badge,
-  Button,
-  IconButton,
-} from "@shellhub/design-system/primitives";
+import { Badge, Button, IconButton } from "@shellhub/design-system/primitives";
 import { PER_PAGE } from "@/utils/pagination";
 
 const subsetTabs: SegmentedTab<AdminUserSubset>[] = [
@@ -74,7 +72,14 @@ export default function AdminUsers() {
   const visibleSubset = (subset: AdminUserSubset) =>
     tabs.some((tab) => tab.value === subset) ? subset : "";
   const {
-    params, appliedSearch: searchTerm, setSearch, setFilter, rows: users, isLoading, error,
+    params,
+    appliedSearch: searchTerm,
+    setSearch,
+    setFilter,
+    rows: users,
+    isLoading,
+    isPlaceholderData,
+    error,
     pagination,
   } = usePagedList({
     defaults: DEFAULTS,
@@ -253,6 +258,7 @@ export default function AdminUsers() {
         data={users}
         rowKey={(user) => user.id}
         isLoading={isLoading}
+        isPlaceholderData={isPlaceholderData}
         loadingMessage="Loading users..."
         {...pagination}
         itemLabel="user"
@@ -272,10 +278,7 @@ export default function AdminUsers() {
         }
       />
 
-      <CreateUserModal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-      />
+      <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} />
 
       <EditUserModal
         open={!!editTarget}

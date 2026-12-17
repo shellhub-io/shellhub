@@ -43,7 +43,14 @@ export default function AdminNamespaces() {
   const navigate = useNavigate();
   const isAdmin = useAuthStore((s) => s.isAdmin);
   const {
-    params, appliedSearch: searchTerm, setSearch, rows: namespaces, isLoading, error, pagination,
+    params,
+    appliedSearch: searchTerm,
+    setSearch,
+    rows: namespaces,
+    isLoading,
+    isPlaceholderData,
+    error,
+    pagination,
   } = usePagedList({
     defaults: DEFAULTS,
     query: ({ page, search }: AdminNamespacesParams) =>
@@ -153,6 +160,7 @@ export default function AdminNamespaces() {
         data={namespaces}
         rowKey={(ns) => ns.tenant_id}
         isLoading={isLoading}
+        isPlaceholderData={isPlaceholderData}
         loadingMessage="Loading namespaces..."
         {...pagination}
         itemLabel="namespace"

@@ -1,4 +1,4 @@
-import { startTransition, useId, useRef, useState } from "react";
+import { startTransition, useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
@@ -26,7 +26,11 @@ import { normalizeDeviceTags } from "@/utils/deviceTags";
 import { isSdkError } from "@/api/errors";
 import { FREE_TIER_DEVICE_LIMIT } from "./DeviceChooserTrigger";
 import { cn } from "@shellhub/design-system/cn";
-import { Button, Callout, IconButton } from "@shellhub/design-system/primitives";
+import {
+  Button,
+  Callout,
+  IconButton,
+} from "@shellhub/design-system/primitives";
 import { pageCount } from "@/utils/pagination";
 import DialogHeader from "@/components/common/DialogHeader";
 
@@ -101,17 +105,24 @@ export default function DeviceChooserDialog({
     devices: allDevices,
     totalCount,
     isLoading: allLoading,
+    isPlaceholderData: allPlaceholder,
   } = useDevices({
     page,
     perPage: DEVICES_PER_PAGE,
     status: "accepted",
     search: debouncedSearch,
     enabled: tab === "all",
+    keepPreviousPage: true,
     sortBy,
     orderBy,
   });
 
   const totalPages = Math.max(1, pageCount(totalCount, DEVICES_PER_PAGE));
+
+  useEffect(() => {
+    if (tab === "all" && !allLoading && !allPlaceholder && page > totalPages)
+      setPage(totalPages);
+  }, [tab, allLoading, allPlaceholder, page, totalPages]);
 
   const toggleSelected = (device: NormalizedDevice) => {
     if (userTab === null) setUserTab("all");
@@ -243,6 +254,7 @@ export default function DeviceChooserDialog({
             <AllTab
               devices={allDevices}
               isLoading={allLoading}
+              isPlaceholderData={allPlaceholder}
               selected={selected}
               onToggle={toggleSelected}
               page={page}
@@ -368,6 +380,7 @@ function SuggestedTab({
 interface AllTabProps {
   devices: NormalizedDevice[];
   isLoading: boolean;
+  isPlaceholderData: boolean;
   selected: NormalizedDevice[];
   onToggle: (d: NormalizedDevice) => void;
   page: number;
@@ -382,6 +395,7 @@ interface AllTabProps {
 function AllTab({
   devices,
   isLoading,
+  isPlaceholderData,
   selected,
   onToggle,
   page,
@@ -417,6 +431,7 @@ function AllTab({
       data={devices}
       rowKey={(d, i) => d.uid ?? `all-${i}`}
       isLoading={isLoading}
+      isPlaceholderData={isPlaceholderData}
       loadingMessage="Loading devices…"
       emptyMessage="No devices match your search."
       label="All accepted devices"

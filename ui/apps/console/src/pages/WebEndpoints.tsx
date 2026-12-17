@@ -45,6 +45,7 @@ import RestrictedAction from "@/components/common/RestrictedAction";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import PageLoader from "@/components/common/PageLoader";
 import Pagination from "@/components/common/Pagination";
+import { SKELETON_HIDDEN_CLASS } from "@/components/common/DataTable";
 import {
   Badge,
   Button,
@@ -821,7 +822,14 @@ function addressFilter(address: string): string {
 function WebEndpointsContent() {
   const sectionTitle = useNavSectionTitle("/web-endpoints");
   const {
-    params, appliedSearch: searchTerm, setSearch, rows: webEndpoints, totalCount, isLoading, error,
+    params,
+    appliedSearch: searchTerm,
+    setSearch,
+    rows: webEndpoints,
+    totalCount,
+    isLoading,
+    isPlaceholderData,
+    error,
     pagination,
   } = usePagedList({
     defaults: DEFAULTS,
@@ -857,12 +865,15 @@ function WebEndpointsContent() {
   };
 
   const isSearching = searchTerm.length > 0;
-  const isTrulyEmpty = !isLoading && !error && !isSearching && totalCount === 0;
-  const isNoResults = !isLoading && !error && isSearching && totalCount === 0;
+  const settled = !isLoading && !isPlaceholderData && !error;
+  const isTrulyEmpty = settled && !isSearching && totalCount === 0;
+  const isNoResults = settled && isSearching && totalCount === 0;
 
   return (
     <>
-      {isLoading && webEndpoints.length === 0 && !isSearching ? (
+      {(isLoading || isPlaceholderData) &&
+      webEndpoints.length === 0 &&
+      !isSearching ? (
         <PageLoader label="Loading web endpoints" />
       ) : isTrulyEmpty ? (
         <EmptyState
@@ -959,10 +970,19 @@ function WebEndpointsContent() {
               <ul
                 className="space-y-2 animate-fade-in list-none p-0"
                 aria-label="Web endpoints"
-                aria-busy={isLoading}
+                aria-busy={isLoading || isPlaceholderData}
               >
                 {webEndpoints.map((ep) => (
-                  <li key={ep.address}>
+                  <li
+                    key={ep.address}
+                    className={cn(isPlaceholderData && SKELETON_HIDDEN_CLASS)}
+                  >
+                    {isPlaceholderData && (
+                      <span
+                        aria-hidden="true"
+                        className="visible absolute inset-0 rounded-xl border border-border bg-surface animate-pulse"
+                      />
+                    )}
                     <EndpointCard
                       endpoint={ep}
                       onDelete={() => deleteEndpoint.open(ep)}
@@ -971,10 +991,7 @@ function WebEndpointsContent() {
                 ))}
               </ul>
 
-              <Pagination
-                {...pagination}
-                itemLabel="endpoint"
-              />
+              <Pagination {...pagination} itemLabel="endpoint" />
             </>
           )}
         </>
@@ -992,7 +1009,8 @@ function WebEndpointsContent() {
           <>
             The endpoint for{" "}
             <ObjectName>
-              {deleteEndpoint.target?.device?.name || deleteEndpoint.target?.device_uid}
+              {deleteEndpoint.target?.device?.name ||
+                deleteEndpoint.target?.device_uid}
             </ObjectName>{" "}
             stops serving traffic. This can't be undone.
           </>

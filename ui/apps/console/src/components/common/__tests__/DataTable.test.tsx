@@ -34,6 +34,7 @@ interface RenderOptions {
   onRowClick?: (row: Row) => void;
   rowClassName?: (row: Row) => string | undefined;
   isLoading?: boolean;
+  isPlaceholderData?: boolean;
   loadingMessage?: string;
   emptyState?: React.ReactNode;
   emptyMessage?: string;
@@ -65,7 +66,9 @@ beforeEach(() => {
 describe("DataTable", () => {
   it("renders a header per column and a row per data item", () => {
     renderTable();
-    expect(screen.getByRole("columnheader", { name: "ID" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: "ID" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("columnheader", { name: "Name" }),
     ).toBeInTheDocument();
@@ -87,6 +90,47 @@ describe("DataTable", () => {
     it("does NOT show spinner when isLoading is true but data is non-empty", () => {
       renderTable({ isLoading: true, data: ROWS });
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("placeholder data", () => {
+    it.each(["Enter", " "])("ignores %s pressed on a placeholder row", (key) => {
+      const onRowClick = vi.fn();
+      renderTable({ isPlaceholderData: true, onRowClick });
+
+      fireEvent.keyDown(dataRows()[0], { key });
+
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("marks the table busy", () => {
+      renderTable({ isPlaceholderData: true });
+      expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+    });
+
+    it("ignores clicks on a placeholder row", async () => {
+      const user = userEvent.setup();
+      const onRowClick = vi.fn();
+      renderTable({ isPlaceholderData: true, onRowClick });
+
+      await user.click(dataRows()[0]);
+
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("takes placeholder rows out of the tab order", () => {
+      renderTable({ isPlaceholderData: true, onRowClick: vi.fn() });
+      dataRows().forEach((row) => expect(row).not.toHaveAttribute("tabindex"));
+    });
+
+    it("shows the loader, not the empty state, when the placeholder is empty", () => {
+      renderTable({ isPlaceholderData: true, data: [] });
+      expect(screen.getByRole("status")).toBeInTheDocument();
+    });
+
+    it("is not busy once the data is real", () => {
+      renderTable();
+      expect(screen.getByRole("table")).not.toHaveAttribute("aria-busy");
     });
   });
 
@@ -127,16 +171,13 @@ describe("DataTable", () => {
     it.each([
       ["provided", vi.fn(), "0"],
       ["undefined", undefined, null],
-    ])(
-      "onRowClick %s sets tabindex to %s",
-      (_label, onRowClick, expected) => {
-        renderTable({ onRowClick });
-        dataRows().forEach((row) => {
-          if (expected === null) expect(row).not.toHaveAttribute("tabindex");
-          else expect(row).toHaveAttribute("tabindex", expected);
-        });
-      },
-    );
+    ])("onRowClick %s sets tabindex to %s", (_label, onRowClick, expected) => {
+      renderTable({ onRowClick });
+      dataRows().forEach((row) => {
+        if (expected === null) expect(row).not.toHaveAttribute("tabindex");
+        else expect(row).toHaveAttribute("tabindex", expected);
+      });
+    });
 
     it.each([
       ["Enter", true],
@@ -204,29 +245,32 @@ describe("DataTable", () => {
     it.each([
       ["Next", 1, 2],
       ["Prev", 2, 1],
-    ])("clicking %s from page %i calls onPageChange with %i", async (
-      button,
-      page,
-      expected,
-    ) => {
-      const onPageChange = vi.fn();
-      renderTable({ page, totalPages: 3, totalCount: 25, onPageChange });
-      await userEvent.click(screen.getByText(button));
-      expect(onPageChange).toHaveBeenCalledWith(expected);
-    });
+    ])(
+      "clicking %s from page %i calls onPageChange with %i",
+      async (button, page, expected) => {
+        const onPageChange = vi.fn();
+        renderTable({ page, totalPages: 3, totalCount: 25, onPageChange });
+        await userEvent.click(screen.getByText(button));
+        expect(onPageChange).toHaveBeenCalledWith(expected);
+      },
+    );
 
     it.each([
       [1, "Prev", "Next"],
       [3, "Next", "Prev"],
-    ])("on page %i of 3, %s is disabled and %s is not", (
-      page,
-      disabled,
-      enabled,
-    ) => {
-      renderTable({ page, totalPages: 3, totalCount: 25, onPageChange: vi.fn() });
-      expect(screen.getByText(disabled)).toBeDisabled();
-      expect(screen.getByText(enabled)).not.toBeDisabled();
-    });
+    ])(
+      "on page %i of 3, %s is disabled and %s is not",
+      (page, disabled, enabled) => {
+        renderTable({
+          page,
+          totalPages: 3,
+          totalCount: 25,
+          onPageChange: vi.fn(),
+        });
+        expect(screen.getByText(disabled)).toBeDisabled();
+        expect(screen.getByText(enabled)).not.toBeDisabled();
+      },
+    );
   });
 
   describe("sorting", () => {
@@ -250,7 +294,9 @@ describe("DataTable", () => {
     it("calls onSort with the column key when sort button is clicked", async () => {
       const onSort = vi.fn();
       renderTable({ columns: SORTABLE_COLUMNS, onSort });
-      await userEvent.click(screen.getByRole("button", { name: /sort by id/i }));
+      await userEvent.click(
+        screen.getByRole("button", { name: /sort by id/i }),
+      );
       expect(onSort).toHaveBeenCalledWith("id");
     });
 
@@ -258,21 +304,20 @@ describe("DataTable", () => {
       ["asc", "ascending"],
       ["desc", "descending"],
       [undefined, "none"],
-    ] as const)("sortOrder=%s sets aria-sort='%s' on the sorted column", (
-      sortOrder,
-      expected,
-    ) => {
-      renderTable({
-        columns: SORTABLE_COLUMNS,
-        onSort: vi.fn(),
-        sortField: "id",
-        sortOrder,
-      });
-      expect(screen.getByRole("columnheader", { name: /id/i })).toHaveAttribute(
-        "aria-sort",
-        expected,
-      );
-    });
+    ] as const)(
+      "sortOrder=%s sets aria-sort='%s' on the sorted column",
+      (sortOrder, expected) => {
+        renderTable({
+          columns: SORTABLE_COLUMNS,
+          onSort: vi.fn(),
+          sortField: "id",
+          sortOrder,
+        });
+        expect(
+          screen.getByRole("columnheader", { name: /id/i }),
+        ).toHaveAttribute("aria-sort", expected);
+      },
+    );
 
     it("sets aria-sort='none' on a sortable column that is not the active sort field", () => {
       renderTable({

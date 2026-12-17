@@ -13,11 +13,7 @@ import { paginatedQueryOptions } from "@/api/pagination";
 import { useApiKeySshIdentities } from "@/hooks/useSSHIdentityRequests";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useTableSort } from "@/hooks/useTableSort";
-import {
-  apiKeyList,
-  apiKeyListQueryKey,
-  type ApiKey,
-} from "@/client";
+import { apiKeyList, apiKeyListQueryKey, type ApiKey } from "@/client";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { type Column } from "@/components/common/DataTable";
 import ApiKeyList from "@/components/common/ApiKeyList";
@@ -95,7 +91,14 @@ function ApiKeysTab() {
     onSortChange: () => setPage(1),
   });
   const {
-    params, setPage, rows: apiKeys, totalCount, totalPages, isLoading, error,
+    params,
+    setPage,
+    rows: apiKeys,
+    totalCount,
+    totalPages,
+    isLoading,
+    isPlaceholderData,
+    error,
   } = usePagedList({
     prefix: "key",
     defaults: API_KEY_LIST_DEFAULTS,
@@ -218,6 +221,7 @@ function ApiKeysTab() {
         isExpired={(key) => isExpired(key.expires_in)}
         error={error}
         isLoading={isLoading}
+        isPlaceholderData={isPlaceholderData}
         loadingMessage="Loading API keys..."
         emptyTitle="No API keys yet"
         emptyHint="Generate a key to access the ShellHub API"
@@ -262,8 +266,8 @@ function ApiKeysTab() {
         title="Delete API key"
         description={
           <>
-            Integrations using <ObjectName>{deleteKey.target?.name}</ObjectName> stop
-            working on their next request.
+            Integrations using <ObjectName>{deleteKey.target?.name}</ObjectName>{" "}
+            stop working on their next request.
           </>
         }
         confirmLabel="Delete key"
