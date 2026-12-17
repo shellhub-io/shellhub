@@ -182,7 +182,9 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 				res.Header().Set("Content-Type", "application/json")
 				res.WriteHeader(status)
 
-				encoder.Encode(data) //nolint:errcheck
+				if err := encoder.Encode(data); err != nil {
+					log.WithError(err).Warn("failed to write the response")
+				}
 			}
 
 			var request Credentials

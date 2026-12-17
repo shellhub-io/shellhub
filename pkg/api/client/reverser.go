@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"path"
 
 	"github.com/gorilla/websocket"
 	"github.com/shellhub-io/shellhub/pkg/api/client/reverser"
@@ -34,7 +35,7 @@ func NewReverser(host string, selectProxy proxy.Func) *Reverser {
 
 // Auth creates a initial connection to the ShellHub SSH's server and authenticate it with the token received.
 func (r *Reverser) Auth(ctx context.Context, token string, connPath string) error {
-	uri, err := url.JoinPath(r.host, connPath)
+	uri, err := joinURL(r.host, connPath)
 	if err != nil {
 		return err
 	}
@@ -64,11 +65,23 @@ func (r *Reverser) NewListener() (*revdial.Listener, error) {
 	}
 
 	return revdial.NewListener(wsconnadapter.New(r.conn), func(ctx context.Context, path string) (*websocket.Conn, *http.Response, error) {
-		uri, err := url.JoinPath(r.host, path)
+		uri, err := joinURL(r.host, path)
 		if err != nil {
 			return nil, nil, err
 		}
 
 		return DialContext(ctx, r.proxy, uri, nil)
 	}), nil
+}
+
+func joinURL(base, route string) (string, error) {
+	u, err := url.Parse(base)
+	if err != nil {
+		return "", err
+	}
+
+	u.Path = path.Join("/", u.Path, route)
+	u.RawPath = ""
+
+	return u.String(), nil
 }

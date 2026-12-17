@@ -88,7 +88,7 @@ func newCollector(t *testing.T, drop string) *collector {
 		c.mu.Unlock()
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"results": results})
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"results": results}))
 	}))
 	t.Cleanup(c.listener.Close)
 

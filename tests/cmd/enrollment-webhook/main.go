@@ -54,7 +54,9 @@ func main() {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"decision": r.PathValue("decision")})
+		if err := json.NewEncoder(w).Encode(map[string]string{"decision": r.PathValue("decision")}); err != nil {
+			log.Printf("writing the decision: %v", err)
+		}
 	})
 
 	address := os.Getenv("ADDRESS")

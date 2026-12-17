@@ -153,14 +153,14 @@ func completeUpdateFrom(t *testing.T, parentEnv []string) containertypes.Config 
 				image = "shellhubio/agent:v0.30.3"
 			}
 
-			_ = json.NewEncoder(w).Encode(containertypes.InspectResponse{
+			assert.NoError(t, json.NewEncoder(w).Encode(containertypes.InspectResponse{
 				ContainerJSONBase: &containertypes.ContainerJSONBase{ID: parentID, Name: "/shellhub", HostConfig: &containertypes.HostConfig{}},
 				Config: &containertypes.Config{
 					Image: image,
 					Env:   parentEnv,
 				},
 				NetworkSettings: &containertypes.NetworkSettings{Networks: map[string]*network.EndpointSettings{}},
-			})
+			}))
 		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/containers/create"):
 			if err := json.NewDecoder(r.Body).Decode(&created); err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
@@ -168,7 +168,7 @@ func completeUpdateFrom(t *testing.T, parentEnv []string) containertypes.Config 
 				return
 			}
 
-			_ = json.NewEncoder(w).Encode(containertypes.CreateResponse{ID: "replacement"})
+			assert.NoError(t, json.NewEncoder(w).Encode(containertypes.CreateResponse{ID: "replacement"}))
 		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/images/create"):
 			_, _ = w.Write([]byte("{}"))
 		default:

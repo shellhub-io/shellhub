@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"time"
 
@@ -313,7 +312,7 @@ func (c *client) NewReverseListenerV2(ctx context.Context, token string, path st
 		return nil, errors.New("token is empty")
 	}
 
-	u, err := url.JoinPath(c.http.BaseURL, path)
+	u, err := joinURL(c.http.BaseURL, path)
 	if err != nil {
 		return nil, err
 	}
