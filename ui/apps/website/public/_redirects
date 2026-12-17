@@ -1,0 +1,10 @@
+/features            /product                                  301
+/features/*          /product                                  301
+/get-started         /getting-started                          301
+/get-started/        /getting-started                          301
+/register            /getting-started                          301
+/register/           /getting-started                          301
+/free-trial          /getting-started                          301
+/free-trial/         /getting-started                          301
+/community           https://github.com/shellhub-io/shellhub   301
+/community/          https://github.com/shellhub-io/shellhub   301
