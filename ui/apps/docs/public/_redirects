@@ -187,6 +187,40 @@
 /api/openapi    /api#the-specification  301
 /api/openapi/   /api#the-specification  301
 
+/getting-started/installing   /get-started/install  301
+/getting-started/installing/  /get-started/install  301
+/getting-started              /get-started          301
+/getting-started/*            /get-started          301
+
+/user-manual/installing                          /get-started/install                   301
+/user-manual/installing/                         /get-started/install                   301
+/user-manual/devices/connecting                  /connect                               301
+/user-manual/devices/connecting/                 /connect                               301
+/user-manual/security/managing-firewall-rules    /manage/access-control/firewall-rules  301
+/user-manual/security/managing-firewall-rules/   /manage/access-control/firewall-rules  301
+/user-manual                                     /manage/devices                        301
+/user-manual/*                                   /manage/devices                        301
+
+/editions   /about/editions  301
+/editions/  /about/editions  301
+
+/api/auth          /api/reference  301
+/api/auth/*        /api/reference  301
+/api/containers    /api/reference  301
+/api/containers/*  /api/reference  301
+/api/devices       /api/reference  301
+/api/devices/*     /api/reference  301
+/api/namespaces    /api/reference  301
+/api/namespaces/*  /api/reference  301
+/api/sessions      /api/reference  301
+/api/sessions/*    /api/reference  301
+/api/sshkeys       /api/reference  301
+/api/sshkeys/*     /api/reference  301
+/api/stats         /api/reference  301
+/api/stats/        /api/reference  301
+/api/tags          /api/reference  301
+/api/tags/*        /api/reference  301
+
 # Anything else under the old site's sections. Scoped to those prefixes rather than a bare
 # /*, which would be evaluated ahead of the site's own pages and redirect the home to itself.
 /overview/*      /about/editions         301
