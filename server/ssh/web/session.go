@@ -24,6 +24,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/banner"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/challenge"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/sshclient"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
 	log "github.com/sirupsen/logrus"
 	"golang.org/x/crypto/ssh"
@@ -366,7 +367,7 @@ func dialDevice(ctx context.Context, service services.Service, handoff *webhando
 		return nil, ErrAuthentication
 	}
 
-	return ssh.NewClient(sshConn, chans, reqs), nil
+	return sshclient.NewClient(sshConn, chans, reqs), nil
 }
 
 func serveSession(ctx context.Context, conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry, open *terminals, creds *Credentials) error {

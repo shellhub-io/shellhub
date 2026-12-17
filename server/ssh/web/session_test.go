@@ -2,6 +2,8 @@ package web
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -17,10 +19,12 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/banner"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/challenge"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/webhandoff"
 	"github.com/shellhub-io/shellhub/server/ssh/web/mocks"
 	log "github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/goleak"
 	gossh "golang.org/x/crypto/ssh"
 	"golang.org/x/net/websocket"
 )
@@ -344,14 +348,21 @@ func TestDeniedChallengeCarriesTheReasonToTheBrowser(t *testing.T) {
 
 const sessionUID = "the-session-uid"
 
-func dialShell(t *testing.T, handler gliderssh.Handler, options ...func(*gliderssh.Server)) *gossh.Client {
+func startShell(t *testing.T, handler gliderssh.Handler, options ...func(*gliderssh.Server)) (string, gossh.PublicKey) {
 	t.Helper()
 
 	listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 
-	server := &gliderssh.Server{ //nolint:exhaustruct // a shell that accepts any login needs only its handlers
-		Handler: handler,
+	_, private, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+
+	signer, err := gossh.NewSignerFromKey(private)
+	require.NoError(t, err)
+
+	server := &gliderssh.Server{ //nolint:exhaustruct // a shell that accepts any login needs only its handlers and its key
+		Handler:     handler,
+		HostSigners: []gliderssh.Signer{signer},
 		RequestHandlers: map[string]gliderssh.RequestHandler{
 			"session-uid@shellhub.io": func(gliderssh.Context, *gliderssh.Server, *gossh.Request) (bool, []byte) {
 				return true, []byte(sessionUID)
@@ -367,16 +378,41 @@ func dialShell(t *testing.T, handler gliderssh.Handler, options ...func(*gliders
 
 	t.Cleanup(func() { server.Close() }) //nolint:errcheck // the listener is gone either way
 
-	raw, err := new(net.Dialer).DialContext(t.Context(), "tcp", listener.Addr().String())
+	return listener.Addr().String(), signer.PublicKey()
+}
+
+func dialShell(t *testing.T, handler gliderssh.Handler, options ...func(*gliderssh.Server)) *gossh.Client {
+	t.Helper()
+
+	address, _ := startShell(t, handler, options...)
+
+	raw, err := new(net.Dialer).DialContext(t.Context(), "tcp", address)
 	require.NoError(t, err)
 
-	sshConn, chans, reqs, err := gossh.NewClientConn(raw, listener.Addr().String(), &gossh.ClientConfig{ //nolint:exhaustruct // a test login needs a user and a host key policy
+	sshConn, chans, reqs, err := gossh.NewClientConn(raw, address, &gossh.ClientConfig{ //nolint:exhaustruct // a test login needs a user and a host key policy
 		User:            "test",
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the server is the test's own
 	})
 	require.NoError(t, err)
 
 	return gossh.NewClient(sshConn, chans, reqs)
+}
+
+func dialShellAsTheTerminal(t *testing.T, handler gliderssh.Handler) *gossh.Client {
+	t.Helper()
+
+	address, hostKey := startShell(t, handler, func(server *gliderssh.Server) {
+		server.PasswordHandler = func(gliderssh.Context, string) bool { return true }
+	})
+
+	creds := &Credentials{Username: "user", Password: "password", Device: "device"} //nolint:exhaustruct // a password login names nothing else
+
+	client, err := dialDevice(t.Context(), nil, webhandoff.NewStore(), nil, creds, Info{IP: "127.0.0.1"}, gossh.FixedHostKey(hostKey), address, log.NewEntry(log.StandardLogger()))
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = client.Close() })
+
+	return client
 }
 
 func echoShell(s gliderssh.Session) {
@@ -561,6 +597,51 @@ func TestServeSessionEndsWithTheShell(t *testing.T) {
 
 	_, kept := open.get(sessionUID)
 	assert.False(t, kept, "a terminal whose shell exited cannot be resumed")
+}
+
+func TestServeSessionEndsAfterAnExitStatusThatDoesNotDecode(t *testing.T) {
+	tests := []struct {
+		description string
+		request     string
+	}{
+		{description: "an exit status without a payload", request: "exit-status"},
+		{description: "an exit signal without a payload", request: "exit-signal"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.description, func(t *testing.T) {
+			running := goleak.IgnoreCurrent()
+			t.Cleanup(func() { goleak.VerifyNone(t, running) })
+
+			ended := make(chan struct{})
+
+			browser, output, served := serveBrowser(t, dialShellAsTheTerminal(t, func(s gliderssh.Session) {
+				defer close(ended)
+
+				s.SendRequest(test.request, false, nil) //nolint:errcheck // a lost request fails awaitOutput instead
+
+				for range 128 {
+					s.SendRequest("keepalive@openssh.com", false, nil) //nolint:errcheck // a lost request fails awaitOutput instead
+				}
+
+				io.WriteString(s, "still running") //nolint:errcheck // a lost write fails awaitOutput instead
+
+				<-s.Context().Done()
+			}), newTerminals(time.Minute))
+
+			awaitOutput(t, output, "still running")
+
+			require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindClose}))
+
+			awaitServed(t, served)
+
+			select {
+			case <-ended:
+			case <-time.After(5 * time.Second):
+				t.Fatal("the shell outlived the browser closing it")
+			}
+		})
+	}
 }
 
 func TestServeSessionSendsTheShellsLastOutputBeforeEnding(t *testing.T) {
@@ -1043,7 +1124,7 @@ func TestResumeReplaysTheOutputAfterTheOffset(t *testing.T) {
 			more := make(chan struct{})
 			open := newTerminals(time.Minute)
 
-			browser, output, served := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+			browser, output, served := serveBrowser(t, dialShellAsTheTerminal(t, func(s gliderssh.Session) {
 				io.WriteString(s, "one") //nolint:errcheck // a lost write fails awaitOutput instead
 				<-more
 				io.WriteString(s, "two") //nolint:errcheck // a lost write fails the resumed browser's read instead
