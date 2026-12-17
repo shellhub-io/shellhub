@@ -9,11 +9,7 @@ import {
   PencilSquareIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
-import {
-  Badge,
-  Button,
-  IconButton,
-} from "@shellhub/design-system/primitives";
+import { Badge, Button, IconButton } from "@shellhub/design-system/primitives";
 import {
   deleteFirewallRuleMutation,
   getFirewallRules,
@@ -55,7 +51,14 @@ const DEFAULTS: FirewallRulesParams = {
 export default function FirewallRules() {
   const sectionTitle = useNavSectionTitle("/firewall-rules");
   const {
-    params, setSearch, rows: rules, totalCount, isLoading, error, pagination,
+    params,
+    setSearch,
+    rows: rules,
+    totalCount,
+    isLoading,
+    isPlaceholderData,
+    error,
+    pagination,
   } = usePagedList({
     defaults: DEFAULTS,
     query: ({ page }: FirewallRulesParams) =>
@@ -177,7 +180,7 @@ export default function FirewallRules() {
     },
   ];
 
-  if (!isLoading && !error && totalCount === 0) {
+  if (!isLoading && !isPlaceholderData && !error && totalCount === 0) {
     return (
       <>
         <EmptyState
@@ -272,6 +275,7 @@ export default function FirewallRules() {
         data={filtered}
         rowKey={(rule) => rule.id}
         isLoading={isLoading}
+        isPlaceholderData={isPlaceholderData}
         loadingMessage="Loading firewall rules..."
         {...(!params.search && {
           ...pagination,
@@ -299,8 +303,8 @@ export default function FirewallRules() {
         description={
           <>
             The rule with priority{" "}
-            <ObjectName>{deleteRule.target?.priority}</ObjectName> stops filtering
-            connections. This can't be undone.
+            <ObjectName>{deleteRule.target?.priority}</ObjectName> stops
+            filtering connections. This can't be undone.
           </>
         }
         confirmLabel="Delete rule"

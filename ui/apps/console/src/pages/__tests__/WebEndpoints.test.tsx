@@ -152,6 +152,44 @@ describe("WebEndpoints — address search", () => {
   });
 });
 
+describe("WebEndpoints — while a new search loads after an empty one", () => {
+  const searchField = () =>
+    screen.getByLabelText("Search web endpoints by address");
+
+  async function showNoMatchesThenHang() {
+    renderPage(["/?search=nomatch"]);
+    await screen.findByText(/No endpoints matching/);
+    let requests = 0;
+    server.use(
+      http.get("*/api/web-endpoints", () => {
+        requests++;
+        return new Promise(() => {});
+      }),
+    );
+    return () => requests;
+  }
+
+  it("does not show no-results for the new search before it answers", async () => {
+    const user = userEvent.setup();
+    const requests = await showNoMatchesThenHang();
+
+    await user.type(searchField(), "x");
+
+    await waitFor(() => expect(requests()).toBeGreaterThan(0));
+    expect(screen.queryByText(/No endpoints matching/)).not.toBeInTheDocument();
+  });
+
+  it("does not show the first-endpoint splash when the search is cleared", async () => {
+    const user = userEvent.setup();
+    const requests = await showNoMatchesThenHang();
+
+    await user.clear(searchField());
+
+    await waitFor(() => expect(requests()).toBeGreaterThan(0));
+    expect(screen.queryByText("Create your first endpoint")).not.toBeInTheDocument();
+  });
+});
+
 describe("WebEndpoints — list error", () => {
   it("does not show the first-endpoint splash when the list fails to load", async () => {
     server.use(

@@ -555,6 +555,39 @@ describe("usePagedList — query", () => {
     await waitFor(() => expect(result.current.params.page).toBe(1));
   });
 
+  it("keeps the previous page's rows as placeholder data while the next page loads", async () => {
+    let releasePage2 = () => {};
+    const page2Released = new Promise<void>((resolve) => {
+      releasePage2 = resolve;
+    });
+    server.use(
+      http.get(PUBLIC_KEYS, async ({ request }) => {
+        const page = new URL(request.url).searchParams.get("page");
+        if (page === "2") await page2Released;
+        return jsonWithTotal([{ name: `key-${page}` }], PER_PAGE + 1);
+      }),
+    );
+    const { result } = renderHookWithRouter(usePublicKeyList);
+    await waitFor(() =>
+      expect(result.current.rows).toEqual([{ name: "key-1" }]),
+    );
+
+    act(() => {
+      result.current.setPage(2);
+    });
+
+    await waitFor(() => expect(result.current.isPlaceholderData).toBe(true));
+    expect(result.current.rows).toEqual([{ name: "key-1" }]);
+    expect(result.current.isLoading).toBe(false);
+
+    releasePage2();
+
+    await waitFor(() =>
+      expect(result.current.rows).toEqual([{ name: "key-2" }]),
+    );
+    expect(result.current.isPlaceholderData).toBe(false);
+  });
+
   it("surfaces a failed request as error", async () => {
     server.use(
       http.get(PUBLIC_KEYS, () => HttpResponse.json({}, { status: 500 })),

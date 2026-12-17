@@ -21,6 +21,7 @@ function renderList(
       isExpired={(key) => key.expired}
       error={null}
       isLoading={false}
+      isPlaceholderData={false}
       loadingMessage="Loading test keys..."
       emptyTitle="No test keys yet"
       emptyHint="Generate one to begin"

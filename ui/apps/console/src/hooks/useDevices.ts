@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import {
   getDevices as getDevicesSdk,
   getDevicesQueryKey,
@@ -52,6 +52,7 @@ interface DevicesQueryParams {
 
 interface UseDevicesParams extends DevicesQueryParams {
   enabled?: boolean;
+  keepPreviousPage?: boolean;
   refetchInterval?:
     | number
     | false
@@ -93,16 +94,20 @@ export function devicesQueryOptions({
 
 /**
  * A page of the namespace's devices, filtered by status, search and tags. refetchInterval keeps it
- * polling, and as a function it gets the latest page and returns false to stop.
+ * polling, and as a function it gets the latest page and returns false to stop. With
+ * keepPreviousPage, devices and totalCount stay the previous page's while new params load, and
+ * isPlaceholderData is true meanwhile; without it they are empty until the new page arrives.
  */
 export function useDevices({
   enabled = true,
+  keepPreviousPage = false,
   refetchInterval = false,
   ...params
 }: UseDevicesParams = {}) {
   const result = useQuery({
     ...devicesQueryOptions(params),
     enabled,
+    placeholderData: keepPreviousPage ? keepPreviousData : undefined,
     refetchInterval:
       typeof refetchInterval === "function"
         ? (query) => refetchInterval(query.state.data)
@@ -113,6 +118,7 @@ export function useDevices({
     devices: result.data?.data ?? [],
     totalCount: result.data?.totalCount ?? 0,
     isLoading: result.isLoading,
+    isPlaceholderData: result.isPlaceholderData,
     error: result.error,
     refetch: result.refetch,
   };

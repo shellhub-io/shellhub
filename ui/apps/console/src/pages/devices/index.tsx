@@ -28,10 +28,7 @@ import {
   CpuChipIcon,
   ChevronDoubleRightIcon,
 } from "@heroicons/react/24/outline";
-import {
-  Button,
-  IconButton,
-} from "@shellhub/design-system/primitives";
+import { Button, IconButton } from "@shellhub/design-system/primitives";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import RenameableName from "@/components/common/RenameableName";
 import ApiErrorCallout from "@/components/common/ApiErrorCallout";
@@ -73,6 +70,7 @@ export default function Devices() {
     mapArrayFilter,
     rows: devices,
     isLoading,
+    isPlaceholderData,
     error,
     refetch,
     pagination,
@@ -293,6 +291,7 @@ export default function Devices() {
         data={devices}
         rowKey={(device) => device.uid}
         isLoading={isLoading}
+        isPlaceholderData={isPlaceholderData}
         loadingMessage="Loading devices..."
         {...pagination}
         itemLabel="device"

@@ -117,7 +117,14 @@ const DEFAULTS: PublicKeysParams = {
 export default function PublicKeys() {
   const sectionTitle = useNavSectionTitle("/sshkeys/public-keys");
   const {
-    params, appliedSearch: searchTerm, setSearch, rows: publicKeys, totalCount, isLoading, error,
+    params,
+    appliedSearch: searchTerm,
+    setSearch,
+    rows: publicKeys,
+    totalCount,
+    isLoading,
+    isPlaceholderData,
+    error,
     pagination,
   } = usePagedList({
     defaults: DEFAULTS,
@@ -212,7 +219,13 @@ export default function PublicKeys() {
     },
   ];
 
-  if (!isLoading && !error && totalCount === 0 && !searchTerm) {
+  if (
+    !isLoading &&
+    !isPlaceholderData &&
+    !error &&
+    totalCount === 0 &&
+    !searchTerm
+  ) {
     return (
       <>
         <EmptyState
@@ -295,6 +308,7 @@ export default function PublicKeys() {
         data={publicKeys}
         rowKey={(pk) => pk.fingerprint}
         isLoading={isLoading}
+        isPlaceholderData={isPlaceholderData}
         loadingMessage="Loading public keys..."
         {...pagination}
         itemLabel="key"
@@ -305,7 +319,11 @@ export default function PublicKeys() {
         }
       />
 
-      <KeyModal open={modal.isOpen} editKey={modal.target} onClose={modal.close} />
+      <KeyModal
+        open={modal.isOpen}
+        editKey={modal.target}
+        onClose={modal.close}
+      />
 
       <ConfirmDialog
         open={!!deleteKey.target}
@@ -315,8 +333,8 @@ export default function PublicKeys() {
         title="Delete public key"
         description={
           <>
-            Whoever holds <ObjectName>{deleteKey.target?.name}</ObjectName> can no
-            longer connect with it. This can't be undone.
+            Whoever holds <ObjectName>{deleteKey.target?.name}</ObjectName> can
+            no longer connect with it. This can't be undone.
           </>
         }
         confirmLabel="Delete key"

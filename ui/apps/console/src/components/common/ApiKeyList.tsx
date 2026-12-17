@@ -10,6 +10,7 @@ interface ApiKeyListProps<T extends { name: string }> {
   isExpired: (key: T) => boolean;
   error: Error | null;
   isLoading: boolean;
+  isPlaceholderData: boolean;
   loadingMessage: string;
   emptyTitle: string;
   emptyHint: string;
@@ -34,6 +35,7 @@ export default function ApiKeyList<T extends { name: string }>({
   isExpired,
   error,
   isLoading,
+  isPlaceholderData,
   loadingMessage,
   emptyTitle,
   emptyHint,
@@ -61,6 +63,7 @@ export default function ApiKeyList<T extends { name: string }>({
         data={keys}
         rowKey={(key) => key.name}
         isLoading={isLoading}
+        isPlaceholderData={isPlaceholderData}
         loadingMessage={loadingMessage}
         page={page}
         totalPages={totalPages}
