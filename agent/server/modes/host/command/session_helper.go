@@ -14,7 +14,11 @@ import (
 	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
 )
 
-const sessionHelperArg = "__shellhub_session__"
+const (
+	sandboxProbeArg           = "__shellhub_sandbox_probe__"
+	sessionHelperArg          = "__shellhub_session__"
+	sandboxedSessionHelperArg = "__shellhub_sandboxed_session__"
+)
 
 type sessionHelperArgs struct {
 	uid     string
@@ -38,17 +42,67 @@ func decodeSessionHelperArgs(args []string) (sessionHelperArgs, bool) {
 	return sessionHelperArgs{uid: args[2], gid: args[3], groups: args[4], home: args[5], program: args[6], argv: args[fields:]}, true
 }
 
+func sandboxHelperArgs(args []string, profile string) []string {
+	out := make([]string, 0, len(args)+1)
+	out = append(out, args[0], sandboxedSessionHelperArg, profile)
+
+	return append(out, args[2:]...)
+}
+
+func decodeSandboxedHelperArgs(args []string) (string, []string, bool) {
+	if len(args) < 3 || args[1] != sandboxedSessionHelperArg {
+		return "", nil, false
+	}
+
+	inner := make([]string, 0, len(args)-1)
+	inner = append(inner, args[0], sessionHelperArg)
+
+	return args[2], append(inner, args[3:]...), true
+}
+
 func init() {
-	args, ok := decodeSessionHelperArgs(os.Args)
+	if len(os.Args) == 3 && os.Args[1] == sandboxProbeArg {
+		runSandboxProbe(os.Args[2])
+	}
+
+	argv := os.Args
+	profileArg, inner, sandboxed := decodeSandboxedHelperArgs(argv)
+	if sandboxed {
+		argv = inner
+	}
+
+	args, ok := decodeSessionHelperArgs(argv)
 	if !ok {
+		if sandboxed {
+			fmt.Fprintln(os.Stderr, "sandbox: malformed session")
+			os.Exit(1)
+		}
+
 		return
 	}
 
 	runtime.LockOSThread()
 
+	var lock func() error
+
+	if sandboxed {
+		var err error
+		if lock, err = enterSandbox(profileArg); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	}
+
 	if err := becomeSessionUserFromArgs(args.uid, args.gid, args.groups, args.home); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+
+	if lock != nil {
+		if err := lock(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	}
 
 	err := syscall.Exec(args.program, args.argv, os.Environ()) //nolint:gosec // the agent names the program it starts for the session
@@ -104,4 +158,20 @@ func throughSessionHelper(cmd *exec.Cmd, u *osauth.User, groups []uint32) {
 		argv:    cmd.Args,
 	}.encode(self)
 	cmd.Path = self
+}
+
+func runSandboxProbe(arg string) {
+	runtime.LockOSThread()
+
+	lock, err := enterSandbox(arg)
+	if err == nil {
+		err = lock()
+	}
+
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+
+	os.Exit(0)
 }

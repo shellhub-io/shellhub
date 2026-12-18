@@ -1,7 +1,10 @@
 // Package mode defines the interfaces used by the server to determine how to handle authentication and sessions.
 package modes
 
-import gliderssh "github.com/gliderlabs/ssh"
+import (
+	gliderssh "github.com/gliderlabs/ssh"
+	"github.com/shellhub-io/shellhub/agent/pkg/sandbox"
+)
 
 // Mode defines the SSH's server mode type.
 type Mode interface {
@@ -40,4 +43,12 @@ type Sessioner interface {
 type Subsystemer interface {
 	// SFTP must be implemented to deal with SFTP session.
 	SFTP(session gliderssh.Session) error
+}
+
+// Sandboxer is implemented by a [Mode] that can run a connection's sessions inside a sandbox. The
+// SSH server refuses the gateway's sandbox request for a mode that does not implement it.
+type Sandboxer interface {
+	// Sandbox reports what the mode will enforce for p on this device, or returns an error when it
+	// cannot build p here, in which case the connection's sessions run without a sandbox.
+	Sandbox(p *sandbox.Profile) (*sandbox.Report, error)
 }
