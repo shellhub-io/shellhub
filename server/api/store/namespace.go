@@ -100,6 +100,14 @@ type NamespaceStore interface {
 	// the name, and the store's error when the update fails.
 	NamespaceUpdate(ctx context.Context, tenantID string, changes *models.NamespaceChanges) error
 
+	// NamespaceRenameDeviceListColumn replaces the column from with to in the default device list
+	// columns of the namespace sc is bounded to, in one statement, so a concurrent write of those
+	// columns is never lost. When the columns already hold to, it drops from instead, so no column
+	// appears twice. It writes nothing and returns nil when the namespace does not exist or its
+	// columns do not hold from. It returns [ErrInvalidScope] for a scope not bounded to a tenant,
+	// ctx's error when ctx ends and an error wrapping [ErrInternal] for any other database failure.
+	NamespaceRenameDeviceListColumn(ctx context.Context, sc scope.Scope, from, to string) error
+
 	// NamespaceUpgrade clears the legacy flag of a namespace in one conditional update, so two
 	// concurrent calls cannot both succeed. It returns [ErrNamespaceNotLegacy] when the namespace is
 	// already new or does not exist, and the database's error otherwise.

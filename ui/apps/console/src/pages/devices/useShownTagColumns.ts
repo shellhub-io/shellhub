@@ -50,13 +50,13 @@ export function useShownTagColumns(
     rename: columns.rename,
     shown,
     show: (tag: string) => {
-      if (
+      const full =
         !isSystemTag(tag) &&
-        countedTagColumns(columns.columns) >= MAX_TAG_COLUMNS
-      )
-        for (const gone of columns.columns.filter((t) => !shown.includes(t)))
-          columns.hide(gone);
-      columns.show(tag);
+        countedTagColumns(columns.columns) >= MAX_TAG_COLUMNS;
+      columns.show(
+        tag,
+        full ? columns.columns.filter((t) => !shown.includes(t)) : [],
+      );
     },
     hide: (tag: string) => {
       if (sortBy === tagField(tag)) onSortedColumnHidden();

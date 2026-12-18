@@ -29,11 +29,12 @@ type Namespace struct {
 // NamespaceSettings is embedded into the namespaces row rather than being its own table, so a
 // namespace and its settings are read in one query.
 type NamespaceSettings struct {
-	MaxDevices               int    `bun:"max_devices"`
-	SessionRecord            bool   `bun:"record_sessions"`
-	ConnectionAnnouncement   string `bun:"connection_announcement,type:text"`
-	Legacy                   bool   `bun:"legacy,skipupdate"`
-	RequireVerifiedDeviceKey bool   `bun:"require_verified_device_key"`
+	MaxDevices               int      `bun:"max_devices"`
+	SessionRecord            bool     `bun:"record_sessions"`
+	ConnectionAnnouncement   string   `bun:"connection_announcement,type:text"`
+	Legacy                   bool     `bun:"legacy,skipupdate"`
+	RequireVerifiedDeviceKey bool     `bun:"require_verified_device_key"`
+	DeviceListColumns        []string `bun:"device_list_columns,array"`
 }
 
 // NamespaceFromModel projects a namespace into its row form, defaulting an unset type to
@@ -55,7 +56,8 @@ func NamespaceFromModel(model *models.Namespace) *Namespace {
 		DevicesRejectedCount: model.DevicesRejectedCount,
 		DevicesRemovedCount:  model.DevicesRemovedCount,
 		Settings: NamespaceSettings{
-			MaxDevices: model.MaxDevices,
+			MaxDevices:        model.MaxDevices,
+			DeviceListColumns: []string{},
 		},
 	}
 
@@ -64,6 +66,10 @@ func NamespaceFromModel(model *models.Namespace) *Namespace {
 		namespace.Settings.ConnectionAnnouncement = model.Settings.ConnectionAnnouncement
 		namespace.Settings.Legacy = model.Settings.Legacy
 		namespace.Settings.RequireVerifiedDeviceKey = model.Settings.RequireVerifiedDeviceKey
+
+		if model.Settings.DeviceListColumns != nil {
+			namespace.Settings.DeviceListColumns = model.Settings.DeviceListColumns
+		}
 	}
 
 	namespace.Memberships = make([]Membership, len(model.Members))
@@ -97,6 +103,7 @@ func NamespaceToModel(entity *Namespace) *models.Namespace {
 			ConnectionAnnouncement:   entity.Settings.ConnectionAnnouncement,
 			Legacy:                   entity.Settings.Legacy,
 			RequireVerifiedDeviceKey: entity.Settings.RequireVerifiedDeviceKey,
+			DeviceListColumns:        entity.Settings.DeviceListColumns,
 		},
 	}
 

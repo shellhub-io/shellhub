@@ -1002,6 +1002,42 @@ func TestService_UpdateTag(t *testing.T) {
 			},
 		},
 		{
+			description: "fails when renaming the tag's device list column fails",
+			req: &requests.UpdateTag{
+				Name:     "production",
+				NewName:  "staging",
+				TenantID: "tenant1",
+			},
+			requiredMocks: func() {
+				tag := &models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000", Name: "production"}
+				updatedTag := &models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000", Name: "staging"}
+
+				storeMock.
+					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
+					Return(&models.Namespace{}, nil).
+					Once()
+				storeMock.
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					Return(tag, nil).
+					Once()
+				storeMock.
+					On("TagConflicts", ctx, scope.MustBounded("tenant1"), &models.TagConflicts{Name: "staging"}).
+					Return([]string{}, false, nil).
+					Once()
+				storeMock.
+					On("TagUpdate", ctx, updatedTag).
+					Return(nil).
+					Once()
+				storeMock.
+					On("NamespaceRenameDeviceListColumn", ctx, scope.MustBounded("tenant1"), "tag:production", "tag:staging").
+					Return(errors.New("error")).
+					Once()
+			},
+			expected: Expected{
+				err: errors.New("error"),
+			},
+		},
+		{
 			description: "fails when reading back the renamed tag fails",
 			req: &requests.UpdateTag{
 				Name:     "production",
@@ -1026,6 +1062,10 @@ func TestService_UpdateTag(t *testing.T) {
 					Once()
 				storeMock.
 					On("TagUpdate", ctx, updatedTag).
+					Return(nil).
+					Once()
+				storeMock.
+					On("NamespaceRenameDeviceListColumn", ctx, scope.MustBounded("tenant1"), mock.Anything, mock.Anything).
 					Return(nil).
 					Once()
 				storeMock.
@@ -1062,6 +1102,10 @@ func TestService_UpdateTag(t *testing.T) {
 					Once()
 				storeMock.
 					On("TagUpdate", ctx, updatedTag).
+					Return(nil).
+					Once()
+				storeMock.
+					On("NamespaceRenameDeviceListColumn", ctx, scope.MustBounded("tenant1"), mock.Anything, mock.Anything).
 					Return(nil).
 					Once()
 				storeMock.
@@ -1111,6 +1155,10 @@ func TestService_UpdateTag(t *testing.T) {
 					Once()
 				storeMock.
 					On("TagUpdate", ctx, updatedTag).
+					Return(nil).
+					Once()
+				storeMock.
+					On("NamespaceRenameDeviceListColumn", ctx, scope.MustBounded("tenant1"), mock.Anything, mock.Anything).
 					Return(nil).
 					Once()
 				storeMock.

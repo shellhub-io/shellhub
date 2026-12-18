@@ -92,6 +92,10 @@ type NamespaceSettings struct {
 	ConnectionAnnouncement   string `json:"connection_announcement"`
 	Legacy                   bool   `json:"legacy"`
 	RequireVerifiedDeviceKey bool   `json:"require_verified_device_key"`
+	// DeviceListColumns are the device list columns each member sees until they pick their own,
+	// as [validator.DeviceListColumnTag] keys in the order shown. Empty means the console's own
+	// default.
+	DeviceListColumns []string `json:"device_list_columns,omitempty"`
 }
 
 // NamespaceChanges is a partial update to a namespace: a nil field is left alone, which is why
@@ -102,6 +106,7 @@ type NamespaceChanges struct {
 	SessionRecord            *bool
 	ConnectionAnnouncement   *string
 	RequireVerifiedDeviceKey *bool
+	DeviceListColumns        *[]string
 }
 
 // IsLegacy reports whether the namespace still runs the legacy model. It is nil-safe: nil

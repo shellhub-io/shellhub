@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
+  columnKeys,
+  columnViewOf,
   MAX_TAG_COLUMNS,
   useDeviceColumnsStore,
 } from "@/stores/deviceColumnsStore";
@@ -60,6 +62,64 @@ describe("deviceColumnsStore", () => {
     expect(useDeviceColumnsStore.getState().hiddenByScope).toEqual({
       [SCOPE]: [],
       other: ["sshid"],
+    });
+  });
+
+  it("leaves a namespace without a choice alone on a rename", () => {
+    useDeviceColumnsStore.getState().rename(SCOPE, "serial", "serial-number");
+
+    expect(useDeviceColumnsStore.getState().byScope).toEqual({});
+  });
+
+  it("seeds a choice only where the user has none, and forgets it on reset", () => {
+    useDeviceColumnsStore.setState({ byScope: { other: ["site"] } });
+    const { seed, reset } = useDeviceColumnsStore.getState();
+
+    seed(SCOPE, { tags: ["serial"], hidden: ["os"] });
+    seed("other", { tags: ["serial"], hidden: ["os"] });
+    expect(useDeviceColumnsStore.getState().byScope).toEqual({
+      [SCOPE]: ["serial"],
+      other: ["site"],
+    });
+
+    reset(SCOPE);
+    expect(useDeviceColumnsStore.getState().byScope).toEqual({
+      other: ["site"],
+    });
+    expect(useDeviceColumnsStore.getState().hiddenByScope).toEqual({
+      other: ["os"],
+    });
+  });
+});
+
+describe("column keys", () => {
+  it("lists the shown built-in columns, then a tag: key per tag column", () => {
+    expect(
+      columnKeys({ tags: ["serial", "shellhub.io/arch"], hidden: ["os"] }),
+    ).toEqual(["sshid", "tags", "last_seen", "tag:serial", "tag:shellhub.io/arch"]);
+  });
+
+  it("reads back the view it wrote", () => {
+    const view = { tags: ["serial", "site"], hidden: ["sshid" as const] };
+
+    expect(columnViewOf(columnKeys(view))).toEqual(view);
+  });
+
+  it("drops unknown, empty and repeated keys and user tags past the limit", () => {
+    const tags = ["a", "b", "c", "d", "e", "f"];
+
+    expect(
+      columnViewOf([
+        "hostname",
+        "tag:",
+        "tag:a",
+        "tag:a",
+        ...tags.map((t) => `tag:${t}`),
+        "tag:shellhub.io/arch",
+      ]),
+    ).toEqual({
+      tags: ["a", "b", "c", "d", "e", "shellhub.io/arch"],
+      hidden: ["sshid", "os", "tags", "last_seen"],
     });
   });
 });

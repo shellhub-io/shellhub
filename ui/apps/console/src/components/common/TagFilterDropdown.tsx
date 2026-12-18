@@ -8,11 +8,14 @@ import {
 import { cn } from "@shellhub/design-system/cn";
 import { Dropdown } from "@shellhub/design-system/primitives";
 import { useTags } from "@/hooks/useTagRequests";
+import { useScrollEdges } from "@/hooks/useScrollEdges";
+import ScrollFades from "@/components/common/ScrollFades";
 
 /**
  * The tag filter's body: a search over the namespace's tags, each one toggled on or off, then
  * Clear all while any is active and Manage tags when onManageTags is given. close is called after
- * Clear all and before Manage tags, so a dropdown hosting it can shut.
+ * Clear all and before Manage tags, so a dropdown hosting it can shut. The list scrolls within
+ * listClassName's height and fades at an edge with more tags past it.
  */
 export function TagFilterList({
   filterTags,
@@ -21,6 +24,7 @@ export function TagFilterList({
   onClearAll,
   onManageTags,
   close,
+  listClassName = "max-h-[200px]",
 }: {
   filterTags: string[];
   onAdd: (tag: string) => void;
@@ -28,8 +32,14 @@ export function TagFilterList({
   onClearAll: () => void;
   onManageTags?: () => void;
   close: () => void;
+  listClassName?: string;
 }) {
   const { tags: tagObjects } = useTags();
+  const {
+    ref: scrollRef,
+    moreAbove,
+    moreBelow,
+  } = useScrollEdges<HTMLDivElement>();
   const allTags = tagObjects.map((t) => t.name);
   const [search, setSearch] = useState("");
 
@@ -50,51 +60,59 @@ export function TagFilterList({
         />
       </div>
 
-      <div className="max-h-[200px] overflow-y-auto p-1">
-        {filtered.length === 0 ? (
-          <p className="px-2.5 py-3 text-2xs text-text-muted text-center">
-            No tags found
-          </p>
-        ) : (
-          filtered.map((tag) => {
-            const active = filterTags.includes(tag);
-            return (
-              <button
-                type="button"
-                key={tag}
-                onClick={() => {
-                  if (active) onRemove(tag);
-                  else onAdd(tag);
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md hover:bg-hover-medium transition-colors"
-              >
-                <span
-                  className={cn(
-                    "w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 transition-all",
-                    active
-                      ? "bg-primary border-primary"
-                      : "border-text-muted/30",
-                  )}
+      <div className="relative">
+        <div
+          ref={scrollRef}
+          className={cn(listClassName, "overflow-y-auto p-1")}
+        >
+          {filtered.length === 0 ? (
+            <p className="px-2.5 py-3 text-2xs text-text-muted text-center">
+              No tags found
+            </p>
+          ) : (
+            filtered.map((tag) => {
+              const active = filterTags.includes(tag);
+              return (
+                <button
+                  type="button"
+                  key={tag}
+                  onClick={() => {
+                    if (active) onRemove(tag);
+                    else onAdd(tag);
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md hover:bg-hover-medium transition-colors"
                 >
-                  {active && (
-                    <CheckIcon
-                      className="w-2.5 h-2.5 text-white"
-                      strokeWidth={3}
-                    />
-                  )}
-                </span>
-                <span
-                  className={cn(
-                    "truncate",
-                    active ? "text-primary font-medium" : "text-text-secondary",
-                  )}
-                >
-                  {tag}
-                </span>
-              </button>
-            );
-          })
-        )}
+                  <span
+                    className={cn(
+                      "w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 transition-all",
+                      active
+                        ? "bg-primary border-primary"
+                        : "border-text-muted/30",
+                    )}
+                  >
+                    {active && (
+                      <CheckIcon
+                        className="w-2.5 h-2.5 text-white"
+                        strokeWidth={3}
+                      />
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      "truncate",
+                      active
+                        ? "text-primary font-medium"
+                        : "text-text-secondary",
+                    )}
+                  >
+                    {tag}
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
+        <ScrollFades moreAbove={moreAbove} moreBelow={moreBelow} />
       </div>
 
       {(hasActive || onManageTags) && (

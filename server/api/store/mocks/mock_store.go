@@ -4982,6 +4982,75 @@ func (_c *MockStore_NamespaceMembershipInvitationList_Call) RunAndReturn(run fun
 	return _c
 }
 
+// NamespaceRenameDeviceListColumn provides a mock function for the type MockStore
+func (_mock *MockStore) NamespaceRenameDeviceListColumn(ctx context.Context, sc scope.Scope, from string, to string) error {
+	ret := _mock.Called(ctx, sc, from, to)
+
+	if len(ret) == 0 {
+		panic("no return value specified for NamespaceRenameDeviceListColumn")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string, string) error); ok {
+		r0 = returnFunc(ctx, sc, from, to)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_NamespaceRenameDeviceListColumn_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'NamespaceRenameDeviceListColumn'
+type MockStore_NamespaceRenameDeviceListColumn_Call struct {
+	*mock.Call
+}
+
+// NamespaceRenameDeviceListColumn is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - from string
+//   - to string
+func (_e *MockStore_Expecter) NamespaceRenameDeviceListColumn(ctx any, sc any, from any, to any) *MockStore_NamespaceRenameDeviceListColumn_Call {
+	return &MockStore_NamespaceRenameDeviceListColumn_Call{Call: _e.mock.On("NamespaceRenameDeviceListColumn", ctx, sc, from, to)}
+}
+
+func (_c *MockStore_NamespaceRenameDeviceListColumn_Call) Run(run func(ctx context.Context, sc scope.Scope, from string, to string)) *MockStore_NamespaceRenameDeviceListColumn_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_NamespaceRenameDeviceListColumn_Call) Return(err error) *MockStore_NamespaceRenameDeviceListColumn_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_NamespaceRenameDeviceListColumn_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, from string, to string) error) *MockStore_NamespaceRenameDeviceListColumn_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // NamespaceResolve provides a mock function for the type MockStore
 func (_mock *MockStore) NamespaceResolve(ctx context.Context, resolver store.NamespaceResolver, value string) (*models.Namespace, error) {
 	ret := _mock.Called(ctx, resolver, value)

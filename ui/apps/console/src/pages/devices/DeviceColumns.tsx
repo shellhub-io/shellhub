@@ -1,16 +1,31 @@
 import { useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDownIcon, ViewColumnsIcon } from "@heroicons/react/24/outline";
+import {
+  ChevronDownIcon,
+  LinkIcon,
+  ViewColumnsIcon,
+} from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Checkbox, Dropdown } from "@shellhub/design-system/primitives";
 import { getTags, getTagsQueryKey } from "@/client";
 import { paginatedQueryOptions } from "@/api/pagination";
+import { useCopy } from "@/hooks/useCopy";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
+import { useScrollEdges } from "@/hooks/useScrollEdges";
+import ScrollFades from "@/components/common/ScrollFades";
 import {
+  columnKeys,
+  COLUMNS_PARAM,
   countedTagColumns,
   MAX_TAG_COLUMNS,
   OPTIONAL_BUILTIN_COLUMNS,
+  useDeviceColumns,
   type BuiltinColumn,
+  type ColumnSource,
+  type ColumnView,
 } from "@/stores/deviceColumnsStore";
 import { isSystemTag, SYSTEM_TAGS, tagDisplayName } from "@/utils/systemTags";
 import { operatorFilter, propertyFilter, toBase64Json } from "@/utils/encoding";
@@ -50,6 +65,64 @@ function ColumnToggle({
   );
 }
 
+const FOOTER_ACTION =
+  "inline-flex items-center gap-1 text-2xs font-medium text-primary hover:underline";
+
+const SOURCE_NOTE: Record<ColumnSource, string> = {
+  url: "Columns from a shared link.",
+  user: "Your columns.",
+  namespace: "The namespace's default columns.",
+  builtin: "The default columns.",
+};
+
+function ColumnViewFooter({ view }: { view: ColumnView }) {
+  const { source, reset } = useDeviceColumns();
+  const { namespace } = useCurrentNamespace();
+  const canSetDefault = useHasPermission("NamespaceUpdate");
+  const copy = useCopy();
+  const [searchParams] = useSearchParams();
+  const { pathname } = useLocation();
+  const [copied, setCopied] = useState(false);
+  const hasDefault =
+    (namespace?.settings?.device_list_columns ?? []).length > 0;
+
+  const copyLink = () => {
+    const params = new URLSearchParams(searchParams);
+    params.set(COLUMNS_PARAM, columnKeys(view).join(","));
+    copy(`${window.location.origin}${pathname}?${params.toString()}`);
+    setCopied(true);
+  };
+
+  return (
+    <div className="px-3 py-2 border-t border-border space-y-1">
+      <p className="text-2xs text-text-muted">
+        {SOURCE_NOTE[source]}{" "}
+        {source === "url" && (
+          <button type="button" className={FOOTER_ACTION} onClick={reset}>
+            Use mine
+          </button>
+        )}
+        {source === "user" && (
+          <button type="button" className={FOOTER_ACTION} onClick={reset}>
+            {hasDefault ? "Use the namespace default" : "Reset"}
+          </button>
+        )}
+      </p>
+      <div className="flex items-center justify-between gap-3">
+        <button type="button" className={FOOTER_ACTION} onClick={copyLink}>
+          <LinkIcon className="w-3 h-3" strokeWidth={2} />
+          {copied ? "Link copied" : "Copy link to this view"}
+        </button>
+        {canSetDefault && (
+          <Link to="/settings/general" className={FOOTER_ACTION}>
+            Namespace default
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The Devices page's Columns button: a search over the whole menu, then three groups of the
  * columns whose name contains it. Built-in lists the built-in columns a user may hide. Device facts
@@ -58,7 +131,10 @@ function ColumnToggle({
  * one page of tags is searchable too. A group with no match is left out, except Tags, which says
  * so. The groups scroll under the search, so the menu keeps the Filters menu's size. Each entry is
  * a checkbox that shows or hides its column. A user tag not yet shown is disabled once
- * MAX_TAG_COLUMNS user tags are; device facts do not count against it.
+ * MAX_TAG_COLUMNS user tags are; device facts do not count against it. The groups fade at an edge
+ * with more past it. The footer says where the shown columns come from, goes back from a shared
+ * view or the user's own columns, copies a link carrying them, and links a member with
+ * NamespaceUpdate to the namespace default in the general settings.
  */
 export default function DeviceColumns({
   shown,
@@ -76,6 +152,11 @@ export default function DeviceColumns({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const query = useDebouncedValue(search.trim());
+  const {
+    ref: scrollRef,
+    moreAbove,
+    moreBelow,
+  } = useScrollEdges<HTMLDivElement>();
   const { data } = useQuery({
     ...paginatedQueryOptions(getTags, getTagsQueryKey, {
       query: {
@@ -137,7 +218,7 @@ export default function DeviceColumns({
         </button>
       </Dropdown.Trigger>
 
-      <Dropdown.Panel aria-label="Device list columns" className="w-[260px]">
+      <Dropdown.Panel aria-label="Device list columns" className="w-[320px]">
         <div className="p-2 border-b border-border">
           <input
             type="text"
@@ -149,80 +230,84 @@ export default function DeviceColumns({
           />
         </div>
 
-        <div className="max-h-[240px] overflow-y-auto">
-          {builtins.length > 0 && (
-            <>
-              <p className={GROUP_LABEL}>Built-in</p>
-              <ul aria-label="Built-in columns" className="pb-1.5">
-                {builtins.map(({ key, label }) => (
-                  <ColumnToggle
-                    key={key}
-                    label={label}
-                    checked={!hiddenBuiltins.includes(key)}
-                    onChange={() => onToggleBuiltin(key)}
-                  />
-                ))}
-              </ul>
-            </>
-          )}
+        <div className="relative">
+          <div ref={scrollRef} className="max-h-[360px] overflow-y-auto">
+            {builtins.length > 0 && (
+              <>
+                <p className={GROUP_LABEL}>Built-in</p>
+                <ul aria-label="Built-in columns" className="pb-1.5">
+                  {builtins.map(({ key, label }) => (
+                    <ColumnToggle
+                      key={key}
+                      label={label}
+                      checked={!hiddenBuiltins.includes(key)}
+                      onChange={() => onToggleBuiltin(key)}
+                    />
+                  ))}
+                </ul>
+              </>
+            )}
 
-          {facts.length > 0 && (
-            <>
-              <p
-                className={cn(
-                  GROUP_LABEL,
-                  builtins.length > 0 && "border-t border-border",
-                )}
-              >
-                Device facts
-              </p>
-              <ul aria-label="Device fact columns" className="pb-1.5">
-                {facts.map((tag) => (
+            {facts.length > 0 && (
+              <>
+                <p
+                  className={cn(
+                    GROUP_LABEL,
+                    builtins.length > 0 && "border-t border-border",
+                  )}
+                >
+                  Device facts
+                </p>
+                <ul aria-label="Device fact columns" className="pb-1.5">
+                  {facts.map((tag) => (
+                    <ColumnToggle
+                      key={tag}
+                      label={tagDisplayName(tag)}
+                      title={tag}
+                      checked={shown.includes(tag)}
+                      onChange={() => toggle(tag)}
+                    />
+                  ))}
+                </ul>
+              </>
+            )}
+
+            <p
+              className={cn(
+                GROUP_LABEL,
+                builtins.length + facts.length > 0 && "border-t border-border",
+              )}
+            >
+              Tags
+            </p>
+            <ul aria-label="Tag columns" className="pb-1.5">
+              {matching.map((tag) => {
+                const checked = shown.includes(tag);
+                return (
                   <ColumnToggle
                     key={tag}
-                    label={tagDisplayName(tag)}
-                    title={tag}
-                    checked={shown.includes(tag)}
+                    label={tag}
+                    checked={checked}
+                    disabled={!checked && full}
                     onChange={() => toggle(tag)}
                   />
-                ))}
-              </ul>
-            </>
-          )}
-
-          <p
-            className={cn(
-              GROUP_LABEL,
-              builtins.length + facts.length > 0 && "border-t border-border",
-            )}
-          >
-            Tags
-          </p>
-          <ul aria-label="Tag columns" className="pb-1.5">
-            {matching.map((tag) => {
-              const checked = shown.includes(tag);
-              return (
-                <ColumnToggle
-                  key={tag}
-                  label={tag}
-                  checked={checked}
-                  disabled={!checked && full}
-                  onChange={() => toggle(tag)}
-                />
-              );
-            })}
-            {matching.length === 0 && (
-              <li className="px-3 py-1.5 text-2xs text-text-muted">
-                No tags found
-              </li>
-            )}
-          </ul>
+                );
+              })}
+              {matching.length === 0 && (
+                <li className="px-3 py-1.5 text-2xs text-text-muted">
+                  No tags found
+                </li>
+              )}
+            </ul>
+          </div>
+          <ScrollFades moreAbove={moreAbove} moreBelow={moreBelow} />
         </div>
         {full && (
           <p className="px-3 py-2 border-t border-border text-2xs text-text-muted">
             Up to {MAX_TAG_COLUMNS} tag columns.
           </p>
         )}
+        <ColumnViewFooter view={{ tags: shown, hidden: hiddenBuiltins }} />
       </Dropdown.Panel>
     </Dropdown>
   );

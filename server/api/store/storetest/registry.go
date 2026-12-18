@@ -36,6 +36,8 @@ var Groups = []Group{
 	{Name: "NamespaceStore", Tests: []TestFunc{
 		(*Suite).TestNamespaceList,
 		(*Suite).TestNamespaceResolve,
+		(*Suite).TestNamespaceDeviceListColumnsRoundTrip,
+		(*Suite).TestNamespaceRenameDeviceListColumn,
 		(*Suite).TestNamespaceGetDeviceLimit,
 		(*Suite).TestNamespaceGetWithoutMembers,
 		(*Suite).TestNamespaceGetTenantID,

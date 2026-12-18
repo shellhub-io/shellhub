@@ -200,6 +200,7 @@ func TestTagRenameFollowsTheRulesSelectingByTheTag(t *testing.T) {
 				storeMock.On("TagUpdate", ctx, mock.MatchedBy(func(written *models.Tag) bool {
 					return written.ID == selectorTagID && written.Name == "production"
 				})).Return(nil).Once()
+				storeMock.On("NamespaceRenameDeviceListColumn", ctx, scope.MustBounded("tenant1"), "tag:staging", "tag:production").Return(nil).Once()
 				storeMock.On("TagResolve", ctx, mock.Anything, store.TagIDResolver, selectorTagID).
 					Return(&models.Tag{ID: selectorTagID, Name: "production", TenantID: "tenant1"}, nil).Once()
 			}
