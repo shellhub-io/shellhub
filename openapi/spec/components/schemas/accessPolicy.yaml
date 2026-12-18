@@ -24,6 +24,10 @@ properties:
       CIDRs the connection's client IP must fall within for the policy to apply
       (a client IP in any of them matches). Empty matches any IP; a single host
       is a /32 (or /128 for IPv6).
+      An IPv4 address or range written in IPv4-mapped IPv6 form, such as
+      ::ffff:10.0.0.0/104, is the IPv4 range it describes; create and update
+      store it in IPv4 form, though a policy stored earlier may still return the
+      mapped form. A mapped prefix shorter than /96 matches no IPv4 client.
     type: array
     items:
       type: string

@@ -82,7 +82,8 @@ type AccessPolicy struct {
 	Logins []string `json:"logins"`
 	// SourceIP restricts the policy to connections from these CIDRs (a client IP
 	// in any of them matches). Empty matches any IP. A single host is a /32 (or
-	// /128 for IPv6).
+	// /128 for IPv6). An IPv4-mapped IPv6 prefix of /96 or longer is the IPv4
+	// range it describes; a shorter one matches no IPv4 client.
 	SourceIP []string `json:"source_ip"`
 	// Action is whether this policy grants (allow) or blocks (deny) the covered
 	// access. Defaults to allow.

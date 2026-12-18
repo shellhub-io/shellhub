@@ -13,6 +13,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/server/api/pkg/origin"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	log "github.com/sirupsen/logrus"
 )
@@ -221,6 +222,10 @@ func normalizeSourceIPs(entries []string) []string {
 			if addr, err := netip.ParseAddr(entry); err == nil {
 				entry = netip.PrefixFrom(addr.Unmap(), addr.Unmap().BitLen()).String()
 			}
+		} else if prefix, err := netip.ParsePrefix(entry); err == nil {
+			if unmapped := origin.UnmapPrefix(prefix); unmapped != prefix {
+				entry = unmapped.String()
+			}
 		}
 
 		out = append(out, entry)
@@ -247,7 +252,7 @@ func sourceIPMatches(cidrs []string, clientIP string) (bool, error) {
 			return false, fmt.Errorf("invalid source cidr %q: %w", cidr, err)
 		}
 
-		if prefix.Contains(addr) {
+		if origin.UnmapPrefix(prefix).Contains(addr) {
 			return true, nil
 		}
 	}
