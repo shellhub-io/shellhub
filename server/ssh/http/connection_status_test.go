@@ -4,17 +4,23 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
 	"github.com/shellhub-io/shellhub/pkg/api/identity"
 	"github.com/shellhub-io/shellhub/pkg/api/identity/identitytest"
+	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/tunnelproto"
 	"github.com/shellhub-io/shellhub/server/api/pkg/echo/handlers"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	servicemocks "github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/shellhub-io/shellhub/server/api/store"
+	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -211,5 +217,132 @@ func TestHandleConnectionV2StatusCodes(t *testing.T) {
 				assert.Equal(t, tt.expectedBody, rec.Body.String())
 			}
 		})
+	}
+}
+
+type resolverFunc func() (*identity.Identity, error)
+
+func (f resolverFunc) Resolve(*echo.Context) (*identity.Identity, error) {
+	return f()
+}
+
+func TestHandleConnectionChecksTheCallerAgainAfterTheUpgrade(t *testing.T) {
+	caller := identity.Identity{DeviceUID: testDeviceUID, TenantID: "00000000-0000-4000-0000-000000000000"} //nolint:exhaustruct // a device holds nothing else
+
+	tests := []struct {
+		description string
+		resolved    *identity.Identity
+		resolveErr  error
+		status      models.DeviceStatus
+		registered  bool
+	}{
+		{
+			description: "a caller that is still the same keeps the tunnel",
+			resolved:    &caller,
+			status:      models.DeviceStatusAccepted,
+			registered:  true,
+		},
+		{
+			description: "a credential refused during the upgrade registers nothing",
+			resolved:    nil,
+			status:      models.DeviceStatusAccepted,
+			registered:  false,
+		},
+		{
+			description: "a credential the server cannot check registers nothing",
+			resolved:    nil,
+			resolveErr:  errors.New("connection refused"),
+			status:      models.DeviceStatusAccepted,
+			registered:  false,
+		},
+		{
+			description: "a credential that resolves to another caller registers nothing",
+			resolved:    &identity.Identity{DeviceUID: testDeviceUID, TenantID: "11111111-1111-4111-1111-111111111111"}, //nolint:exhaustruct // a device holds nothing else
+			status:      models.DeviceStatusAccepted,
+			registered:  false,
+		},
+		{
+			description: "a device no longer accepted after the upgrade registers nothing",
+			resolved:    &caller,
+			status:      models.DeviceStatusRemoved,
+			registered:  false,
+		},
+	}
+
+	for _, path := range []string{tunnelproto.ConnectionV1Path, tunnelproto.ConnectionV2Path} {
+		for _, tt := range tests {
+			t.Run(path+": "+tt.description, func(t *testing.T) {
+				serviceMock := servicemocks.NewMockService(t)
+				serviceMock.EXPECT().
+					GetDevice(mock.Anything, mock.Anything, models.UID(testDeviceUID)).
+					Return(&models.Device{UID: testDeviceUID, Status: models.DeviceStatusAccepted}, nil). //nolint:exhaustruct // the test sets only the field it exercises
+					Once()
+				serviceMock.EXPECT().
+					GetDevice(mock.Anything, mock.Anything, models.UID(testDeviceUID)).
+					Return(&models.Device{UID: testDeviceUID, Status: tt.status}, nil). //nolint:exhaustruct // the test sets only the field it exercises
+					Maybe()
+
+				tunnels := dialer.NewManager(clock.New())
+
+				e := echo.New()
+				e.Binder = handlers.NewBinder()
+				e.Validator = handlers.NewValidator()
+				e.HTTPErrorHandler = handlers.NewErrors(nil)
+
+				h := &Handlers{ //nolint:exhaustruct // a tunnel request reaches neither the dialer nor the sessions
+					Config:      &Config{RequireAcceptedTunnel: true}, //nolint:exhaustruct // the test sets only the field it exercises
+					Tunnels:     tunnels,
+					Service:     serviceMock,
+					Credentials: resolverFunc(func() (*identity.Identity, error) { return tt.resolved, tt.resolveErr }),
+				}
+
+				handle := h.HandleConnectionV1
+				if path == tunnelproto.ConnectionV2Path {
+					handle = h.HandleConnectionV2
+				}
+
+				handled := make(chan error, 1)
+
+				e.GET(path, func(c *echo.Context) error {
+					err := handle(c)
+					handled <- err
+
+					return err
+				})
+
+				srv := httptest.NewServer(identitytest.Serve(e, caller))
+				t.Cleanup(srv.Close)
+
+				conn, _, err := websocket.DefaultDialer.DialContext( //nolint:bodyclose // gorilla/websocket documents that the handshake response body need not be closed.
+					t.Context(),
+					"ws"+strings.TrimPrefix(srv.URL, "http")+path,
+					http.Header{"X-Request-ID": []string{"request-id"}},
+				)
+				require.NoError(t, err)
+				t.Cleanup(func() { _ = conn.Close() })
+				t.Cleanup(tunnels.Close)
+
+				select {
+				case err := <-handled:
+					require.NoError(t, err)
+				case <-time.After(5 * time.Second):
+					require.FailNow(t, "the handler did not return")
+				}
+
+				if tt.registered {
+					assert.Equal(t, 1, tunnels.Stats().Devices)
+
+					return
+				}
+
+				assert.Zero(t, tunnels.Stats().Devices)
+
+				require.NoError(t, conn.SetReadDeadline(time.Now().Add(5*time.Second))) //nolint:forbidigo // a network deadline needs the wall clock
+
+				_, _, err = conn.ReadMessage()
+				require.Error(t, err)
+				assert.NotErrorIs(t, err, os.ErrDeadlineExceeded, "the server must have closed the connection")
+			})
+		}
 	}
 }

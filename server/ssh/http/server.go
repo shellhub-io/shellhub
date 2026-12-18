@@ -67,8 +67,9 @@ var upgrader = websocket.Upgrader{
 // error handler are the API's; they are a superset of what these handlers need.
 //
 // authn is the API's authenticator, used to declare which of these routes are
-// reachable without a credential and which accept a device token. It must not be
-// nil.
+// reachable without a credential and which accept a device token, and to resolve
+// a tunnel request's credential a second time once its connection is upgraded.
+// It must not be nil.
 func Register(router *echo.Echo, authn *routesmiddleware.Authenticator, d *dialer.Dialer, service services.Service, sessions *session.Registry, cfg *Config) {
 	handlers := &Handlers{
 		Dialer:   d,
@@ -76,6 +77,8 @@ func Register(router *echo.Echo, authn *routesmiddleware.Authenticator, d *diale
 		Service:  service,
 		Sessions: sessions,
 		Config:   cfg,
+
+		Credentials: authn,
 	}
 
 	router.GET(tunnelproto.ConnectionV1Path, handlers.HandleConnectionV1)

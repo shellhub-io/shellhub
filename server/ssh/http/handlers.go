@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"time"
 
@@ -37,6 +38,16 @@ type Handlers struct {
 	// Sessions is the set of sessions this process owns. The close endpoint reads it to tell a
 	// session whose teardown will run from one that has been orphaned by a restart.
 	Sessions *session.Registry
+	// Credentials resolves the credential of a tunnel request a second time, once its connection
+	// is upgraded and before the tunnel is registered. It must not be nil.
+	Credentials CredentialResolver
+}
+
+// CredentialResolver maps the credential a request carries to the identity it stands for. It
+// returns a nil identity when the request has no credential or has one the server refuses, and
+// an error when the server was unable to check the credential.
+type CredentialResolver interface {
+	Resolve(c *echo.Context) (*identity.Identity, error)
 }
 
 const (
@@ -177,12 +188,51 @@ func (h *Handlers) requireAcceptedDevice(ctx context.Context, uid string) (*mode
 	return device, nil
 }
 
+var errTunnelAccessLost = errors.New("the credential no longer resolves to the caller admitted before the upgrade")
+
+func (h *Handlers) stillAllowed(c *echo.Context, uid string) error {
+	caller, _ := identity.FromContext(c.Request().Context())
+
+	again, err := h.Credentials.Resolve(c)
+	if err != nil {
+		return err
+	}
+
+	if again == nil || *again != caller {
+		return errTunnelAccessLost
+	}
+
+	if h.Config.RequireAcceptedTunnel {
+		if _, err := h.requireAcceptedDevice(c.Request().Context(), uid); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (h *Handlers) closeUnlessStillAllowed(c *echo.Context, uid string, conn io.Closer, logger *log.Entry) bool {
+	if err := h.stillAllowed(c, uid); err != nil {
+		logger.WithError(err).Warn("closing the upgraded connection: its access no longer holds or could not be checked")
+
+		_ = conn.Close()
+
+		return true
+	}
+
+	return false
+}
+
 // HandleConnectionV1 upgrades the HTTP connection to WebSocket and
 // registers a legacy (V1) reverse dialer for the agent. Each new logical
 // session requires an extra reverse dial handshake. It returns a 500 error when
 // the device cannot be resolved, and a 403 error when RequireAcceptedTunnel is
 // set and the device is not accepted. When the upgrade fails it logs the cause
-// and returns nil, because the upgrader has already written the response.
+// and returns nil, because the upgrader has already written the response. It
+// returns nil as well, having closed the connection and registered no dialer,
+// when, once the upgrade is done, the caller's credential no longer resolves to
+// the identity admitted, the device is no longer accepted while
+// RequireAcceptedTunnel is set, or either cannot be checked.
 func (h *Handlers) HandleConnectionV1(c *echo.Context) error {
 	requestID := c.Request().Header.Get("X-Request-ID")
 
@@ -220,6 +270,10 @@ func (h *Handlers) HandleConnectionV1(c *echo.Context) error {
 		return nil
 	}
 
+	if h.closeUnlessStillAllowed(c, uid, conn, logger) {
+		return nil
+	}
+
 	h.Tunnels.Set(
 		dialer.NewKey(tenant, uid),
 		wsconnadapter.New(
@@ -251,7 +305,10 @@ type HandleConnectionV2Data struct {
 // missing request ID or a request without a device identity, the device errors
 // of HandleConnectionV1 when RequireAcceptedTunnel is set, and the tunnel's error
 // when binding the upgraded connection fails. When the upgrade fails it logs the cause and returns nil,
-// because the upgrader has already written the response.
+// because the upgrader has already written the response. It returns nil as well, having closed the
+// connection and bound nothing, when, once the upgrade is done, the caller's credential no longer
+// resolves to the identity admitted, the device is no longer accepted while RequireAcceptedTunnel
+// is set, or either cannot be checked.
 func (h *Handlers) HandleConnectionV2(c *echo.Context) error {
 	log.Trace("handling v2 connection")
 	defer log.Trace("v2 connection handle closed")
@@ -286,6 +343,10 @@ func (h *Handlers) HandleConnectionV2(c *echo.Context) error {
 	if err != nil {
 		logger.WithError(err).Warn("failed to upgrade the v2 connection")
 
+		return nil
+	}
+
+	if h.closeUnlessStillAllowed(c, data.UID, conn, logger) {
 		return nil
 	}
 
