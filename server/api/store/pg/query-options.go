@@ -84,6 +84,9 @@ func (*queryOptions) Sort(sorter *query.Sorter) store.QueryOption {
 
 		if name, ok := strings.CutPrefix(sorter.By, query.TagFieldPrefix); ok {
 			wrapper.tagSort = &tagSort{name: name, order: sorter.Order}
+			if fact, ok := internal.SystemTagFact(name); ok {
+				wrapper.tagSort.fact = &fact
+			}
 
 			return nil
 		}

@@ -96,6 +96,10 @@ func (pg *Pg) DeviceList(ctx context.Context, sc scope.Scope, acceptable store.D
 	switch {
 	case wrapper.tagSort == nil:
 		ids, total, err = devicePage(ctx, wrapper.query)
+	case wrapper.tagSort.fact != nil && (!sc.IsBounded() || wrapper.matched):
+		ids, total, err = devicePage(ctx, sortByFact(wrapper.query, *wrapper.tagSort.fact, wrapper.tagSort.order))
+	case wrapper.tagSort.fact != nil:
+		ids, total, err = pg.devicePageByFact(ctx, *wrapper.tagSort.fact, wrapper.tagSort.order, wrapper.page, selection)
 	case !sc.IsBounded() || wrapper.matched:
 		ids, total, err = devicePage(ctx, sortByTagJoin(wrapper.query, wrapper.tagSort))
 	default:
@@ -205,13 +209,22 @@ func (pg *Pg) devicePageByTag(ctx context.Context, sc scope.Scope, sort *tagSort
 		return nil, 0, fromSQLError(err)
 	}
 
-	skip, want := int64(0), counts.Total
+	ids, err := devicePageInParts(ctx, page, counts.Total, tagSortParts(tagID, sort.order, counts), selection)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return ids, counts.Total, nil
+}
+
+func devicePageInParts(ctx context.Context, page *query.Paginator, total int64, parts []tagSortPart, selection func() (*queryWrapper, error)) ([]string, error) {
+	skip, want := int64(0), total
 	if page != nil {
 		skip, want = page.PerPage*(page.Page-1), page.PerPage
 	}
 
-	ids := make([]string, 0, min(want, counts.Total))
-	for _, part := range tagSortParts(tagID, sort.order, counts) {
+	ids := make([]string, 0, min(want, total))
+	for _, part := range parts {
 		if skip >= part.size {
 			skip -= part.size
 
@@ -222,12 +235,12 @@ func (pg *Pg) devicePageByTag(ctx context.Context, sc scope.Scope, sort *tagSort
 
 		listing, err := selection()
 		if err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 
 		partIDs := make([]string, 0, take)
 		if err := part.query(listing.query).ColumnExpr("device.id").Offset(skip).Limit(take).Scan(ctx, &partIDs); err != nil {
-			return nil, 0, fromSQLError(err)
+			return nil, fromSQLError(err)
 		}
 
 		ids = append(ids, partIDs...)
@@ -236,6 +249,55 @@ func (pg *Pg) devicePageByTag(ctx context.Context, sc scope.Scope, sort *tagSort
 		if int64(len(ids)) >= want {
 			break
 		}
+	}
+
+	return ids, nil
+}
+
+func sortByFact(page *bun.SelectQuery, fact internal.DeviceFact, order string) *bun.SelectQuery {
+	direction := sortDirection(order)
+	present, args := fact.Present()
+
+	return page.OrderExpr("NOT ("+present+"), ? ?, device.id ?", append(args, fact.Sort(), direction, direction)...)
+}
+
+func (pg *Pg) devicePageByFact(ctx context.Context, fact internal.DeviceFact, order string, page *query.Paginator, selection func() (*queryWrapper, error)) ([]string, int64, error) {
+	counting, err := selection()
+	if err != nil {
+		return nil, 0, err
+	}
+
+	present, args := fact.Present()
+
+	var counts tagSortCounts
+	if err := counting.query.
+		ColumnExpr("count(*) AS total").
+		ColumnExpr("count(*) FILTER (WHERE "+present+") AS tagged", args...).
+		Limit(0).
+		Offset(0).
+		Scan(ctx, &counts); err != nil {
+		return nil, 0, fromSQLError(err)
+	}
+
+	direction := sortDirection(order)
+	parts := []tagSortPart{
+		{
+			size: counts.Tagged,
+			query: func(q *bun.SelectQuery) *bun.SelectQuery {
+				return q.Where(present, args...).OrderExpr("? ?, device.id ?", fact.Sort(), direction, direction)
+			},
+		},
+		{
+			size: counts.Total - counts.Tagged,
+			query: func(q *bun.SelectQuery) *bun.SelectQuery {
+				return q.Where("NOT ("+present+")", args...).OrderExpr("device.id ?", direction)
+			},
+		},
+	}
+
+	ids, err := devicePageInParts(ctx, page, counts.Total, parts, selection)
+	if err != nil {
+		return nil, 0, err
 	}
 
 	return ids, counts.Total, nil
@@ -947,6 +1009,12 @@ func (pg *Pg) DeviceRefresh(ctx context.Context, sc scope.Scope, uid string, ref
 			Set("version = ?", refresh.Info.Version).
 			Set("arch = ?", refresh.Info.Arch).
 			Set("platform = ?", refresh.Info.Platform)
+
+		osVersionSort, versionSort := entity.DeviceInfoSortKeys(refresh.Info)
+		query = query.
+			Set("os_version = ?", nullIfEmpty(refresh.Info.OSVersion)).
+			Set("os_version_sort = ?", nullIfEmpty(osVersionSort)).
+			Set("version_sort = ?", nullIfEmpty(versionSort))
 	}
 
 	if refresh.LastEnrollmentAttemptAt != nil {

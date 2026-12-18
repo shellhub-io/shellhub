@@ -146,6 +146,7 @@ export function mockTag(overrides: Partial<Tag> = {}): Tag {
   return {
     name: "tag",
     tenant_id: "tenant-456",
+    system: false,
     created_at: "2024-01-01T00:00:00Z",
     updated_at: "2024-01-01T00:00:00Z",
     ...overrides,

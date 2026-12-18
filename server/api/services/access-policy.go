@@ -66,9 +66,10 @@ type AccessPolicyService interface {
 	// It returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when the namespace
 	// cannot be resolved, [ErrAccessPolicyInvalidField] for a subject that names no one who could
 	// connect or a filter that gives neither every device nor a tag, or both, [ErrTagEmpty] when the
-	// namespace's tags cannot be listed, [ErrTagNotFound] for a tag name it does not hold and
-	// [ErrAccessPolicyLimitReached] when the namespace already holds 100 policies; requests made at
-	// the same time do not get past that cap together. Any other store failure is returned unchanged.
+	// namespace's tags cannot be listed, [ErrTagNameNotFound] for a tag name it does not hold,
+	// [ErrTagSystem] for the name of a system tag and [ErrAccessPolicyLimitReached] when the
+	// namespace already holds 100 policies; requests made at the same time do not get past that cap
+	// together. Any other store failure is returned unchanged.
 	CreateAccessPolicy(ctx context.Context, req *requests.AccessPolicyCreate) (*models.AccessPolicy, error)
 
 	// UpdateAccessPolicy replaces an access policy in the namespace and returns it as stored. It
@@ -623,21 +624,9 @@ func (s *service) resolveAccessPolicyFilter(ctx context.Context, sc scope.Scope,
 		return filter, NewErrTagEmpty(sc.TenantID(), err)
 	}
 
-	tagIDs := make([]string, 0, len(reqFilter.Tags))
-	for _, tagName := range reqFilter.Tags {
-		found := false
-		for _, tag := range tags {
-			if tagName == tag.Name {
-				tagIDs = append(tagIDs, tag.ID)
-				found = true
-
-				break
-			}
-		}
-
-		if !found {
-			return filter, NewErrTagNotFound(tagName, nil)
-		}
+	tagIDs, err := SelectorTagIDs(tags, reqFilter.Tags)
+	if err != nil {
+		return filter, err
 	}
 
 	filter.TagIDs = tagIDs

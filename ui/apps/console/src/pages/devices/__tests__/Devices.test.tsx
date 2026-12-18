@@ -63,17 +63,25 @@ vi.mock("@/utils/date", () => ({
 
 vi.mock("@/components/ManageTagsModal", () => ({
   default: ({
+    open,
     onTagRenamed,
     onTagDeleted,
   }: {
+    open: boolean;
     onTagRenamed: (oldName: string, newName: string) => void;
     onTagDeleted: (tag: string) => void;
   }) => (
     <div>
-      <button type="button" onClick={() => onTagRenamed("serial", "serial-number")}>
+      {open && <div role="dialog" aria-label="Manage tags" />}
+      <button
+        type="button"
+        onClick={() => onTagRenamed("serial", "serial-number")}
+      >
         Rename serial
       </button>
-      <button type="button" onClick={() => onTagDeleted("serial")}>Delete serial</button>
+      <button type="button" onClick={() => onTagDeleted("serial")}>
+        Delete serial
+      </button>
     </div>
   ),
 }));
@@ -211,7 +219,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   lastDevicesUrl = null;
   seedAuthStore();
-  useDeviceColumnsStore.setState({ byScope: {} });
+  useDeviceColumnsStore.setState({ byScope: {}, hiddenByScope: {} });
   useTerminalStore.setState({ sessions: [], reconnectTarget: null });
   setDevices([]);
   server.use(
@@ -495,6 +503,24 @@ describe("Devices toolbar", () => {
     ).toBeInTheDocument();
   });
 
+  it("opens Manage tags from the toolbar rather than from Filters", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: /^filters/i }));
+    await screen.findByRole("button", { name: "prod" });
+    expect(
+      screen.queryByRole("button", { name: /manage tags/i }),
+    ).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("button", { name: "Manage tags" }));
+
+    expect(
+      await screen.findByRole("dialog", { name: "Manage tags" }),
+    ).toBeInTheDocument();
+  });
+
   it("drops a tag from the request when its chip is removed", async () => {
     const user = userEvent.setup();
     renderPage(["/?tags=prod&tags=edge"]);
@@ -569,26 +595,39 @@ describe("Devices tag columns", () => {
     server.use(
       http.get("*/api/tags", ({ request }) => {
         const filter = new URL(request.url).searchParams.get("filter");
-        const lookup = filter
-          ? (decodeB64url(filter) as FilterNode[]).find(
-              (node) => node.params.operator === "eq",
-            )
-          : undefined;
-        const matching = lookup
-          ? names.filter((name) => name === lookup.params.value)
-          : names;
-        return jsonWithTotal(matching.map((name) => mockTag({ name })));
+        const nodes = filter ? (decodeB64url(filter) as FilterNode[]) : [];
+        const lookup = nodes.find((node) => node.params.operator === "eq");
+        const userTagsOnly = nodes.some(
+          (node) =>
+            node.params.name === "system" && node.params.value === false,
+        );
+        const isSystem = (name: string) => name.startsWith("shellhub.io/");
+        const matching = names
+          .filter((name) => !lookup || name === lookup.params.value)
+          .filter((name) => !userTagsOnly || !isSystem(name));
+        return jsonWithTotal(
+          matching.map((name) => mockTag({ name, system: isSystem(name) })),
+        );
       }),
     );
   }
 
   async function addColumn(
-    name: string,
+    name: string | RegExp,
     user = userEvent.setup(),
   ): Promise<ReturnType<typeof userEvent.setup>> {
     await user.click(await screen.findByRole("button", { name: /^columns/i }));
     await user.click(await screen.findByRole("checkbox", { name }));
     await user.keyboard("{Escape}");
+    return user;
+  }
+
+  async function openColumnsMenu(user = userEvent.setup()) {
+    await user.click(await screen.findByRole("button", { name: /^columns/i }));
+    const menu = await screen.findByLabelText("Device list columns");
+    await waitFor(() => {
+      expect(menu).toContainElement(document.activeElement as HTMLElement);
+    });
     return user;
   }
 
@@ -687,14 +726,24 @@ describe("Devices tag columns", () => {
     setDevices(serialDevices());
     const queryClient = createTestQueryClient();
     queryClient.setDefaultOptions({
-      queries: { ...queryClient.getDefaultOptions().queries, staleTime: 30_000 },
+      queries: {
+        ...queryClient.getDefaultOptions().queries,
+        staleTime: 30_000,
+      },
     });
     renderPage(["/"], queryClient);
     await screen.findByText("valued");
-    serveVocabulary(["serial", "site", "rack", "env", "owner", "room", "fresh"]);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /^columns/i }));
-    await user.type(screen.getByLabelText("Search tags"), "fresh");
+    serveVocabulary([
+      "serial",
+      "site",
+      "rack",
+      "env",
+      "owner",
+      "room",
+      "fresh",
+    ]);
+    const user = await openColumnsMenu();
+    await user.type(screen.getByLabelText("Search columns"), "fresh");
 
     await user.click(await screen.findByRole("checkbox", { name: "fresh" }));
     await user.keyboard("{Escape}");
@@ -738,7 +787,10 @@ describe("Devices tag columns", () => {
         const filter = new URL(request.url).searchParams.get("filter");
         if (filter) return jsonWithTotal([], 0);
         const names = Array.from({ length: 100 }, (_, i) => `tag-${i}`);
-        return jsonWithTotal(names.map((name) => mockTag({ name })), 101);
+        return jsonWithTotal(
+          names.map((name) => mockTag({ name })),
+          101,
+        );
       }),
     );
 
@@ -762,7 +814,10 @@ describe("Devices tag columns", () => {
         const filter = new URL(request.url).searchParams.get("filter");
         if (filter) return jsonWithTotal([mockTag({ name: "serial" })], 1);
         const names = Array.from({ length: 100 }, (_, i) => `tag-${i}`);
-        return jsonWithTotal(names.map((name) => mockTag({ name })), 101);
+        return jsonWithTotal(
+          names.map((name) => mockTag({ name })),
+          101,
+        );
       }),
     );
 
@@ -818,19 +873,22 @@ describe("Devices tag columns", () => {
     server.use(
       http.get("*/api/tags", ({ request }) => {
         const filter = new URL(request.url).searchParams.get("filter");
-        const names = filter && JSON.stringify(decodeB64url(filter)).includes("rack")
-          ? ["rack-101"]
-          : Array.from({ length: 100 }, (_, i) => `tag-${i}`);
-        return jsonWithTotal(names.map((name) => mockTag({ name })), 101);
+        const names =
+          filter && JSON.stringify(decodeB64url(filter)).includes("rack")
+            ? ["rack-101"]
+            : Array.from({ length: 100 }, (_, i) => `tag-${i}`);
+        return jsonWithTotal(
+          names.map((name) => mockTag({ name })),
+          101,
+        );
       }),
     );
     setDevices(serialDevices());
     renderPage();
     await screen.findByText("valued");
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /^columns/i }));
+    const user = await openColumnsMenu();
 
-    await user.type(screen.getByLabelText("Search tags"), "rack");
+    await user.type(screen.getByLabelText("Search columns"), "rack");
 
     expect(
       await screen.findByRole("checkbox", { name: "rack-101" }),
@@ -853,7 +911,9 @@ describe("Devices tag columns", () => {
     await screen.findByText("valued");
     const user = await addColumn("serial");
 
-    await user.click(within(rowOf("valued")).getByRole("button", { name: "ABC123" }));
+    await user.click(
+      within(rowOf("valued")).getByRole("button", { name: "ABC123" }),
+    );
 
     expect(screen.getByText("Up to 2 value filters")).toBeInTheDocument();
   });
@@ -883,7 +943,9 @@ describe("Devices tag columns", () => {
     renderPage(["/?tags=serial&values=serial%3DA&values=site%3DB"]);
     await screen.findByText("valued");
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Rename serial" }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Rename serial" }));
 
     await waitFor(() => {
       expect(requestedValueTags()).toEqual(["tag:serial-number", "tag:site"]);
@@ -896,7 +958,9 @@ describe("Devices tag columns", () => {
     renderPage(["/?tags=serial&values=serial%3DA&values=site%3DB"]);
     await screen.findByText("valued");
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Delete serial" }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Delete serial" }));
 
     await waitFor(() => {
       expect(requestedValueTags()).toEqual(["tag:site"]);
@@ -918,7 +982,9 @@ describe("Devices tag columns", () => {
     await user.click(screen.getByRole("button", { name: "Rename serial" }));
 
     await waitFor(() => {
-      expect(lastDevicesUrl?.searchParams.get("sort_by")).toBe("tag:serial-number");
+      expect(lastDevicesUrl?.searchParams.get("sort_by")).toBe(
+        "tag:serial-number",
+      );
     });
     expect(lastDevicesUrl?.searchParams.get("order_by")).toBe("asc");
   });
@@ -938,5 +1004,228 @@ describe("Devices tag columns", () => {
     await waitFor(() => {
       expect(lastDevicesUrl?.searchParams.get("sort_by")).toBe("last_seen");
     });
+  });
+
+  it("hides a built-in column for this namespace only", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /^columns/i }));
+    await user.click(await screen.findByRole("checkbox", { name: "SSHID" }));
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.queryByRole("columnheader", { name: "SSHID" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: /last seen/i }),
+    ).toBeInTheDocument();
+
+    cleanupAndSwitchTenant();
+    renderPage();
+    expect(
+      await screen.findByRole("columnheader", { name: "SSHID" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a system tag's value from the device and filters by it", async () => {
+    serveVocabulary(["serial", "shellhub.io/os-version"]);
+    setDevices([
+      mockDevice({
+        uid: "yocto",
+        name: "yocto",
+        info: {
+          id: "poky",
+          pretty_name: "Poky",
+          arch: "aarch64",
+          platform: "native",
+          version: "v0.22.0",
+          os_version: "5.0.1",
+        },
+      }),
+      mockDevice({ uid: "old-agent", name: "old-agent" }),
+    ]);
+    renderPage();
+    await screen.findByText("yocto");
+
+    const user = await addColumn("OS version");
+
+    expect(
+      screen.getByRole("columnheader", { name: /^OS version/ }),
+    ).toHaveAttribute("title", "shellhub.io/os-version");
+
+    expect(within(rowOf("old-agent")).getByText("—")).toBeInTheDocument();
+    await user.click(
+      within(rowOf("yocto")).getByRole("button", { name: "5.0.1" }),
+    );
+
+    await waitFor(() => {
+      expect(requestedFilter()).toContainEqual({
+        type: "property",
+        params: {
+          name: "tag:shellhub.io/os-version",
+          operator: "eq",
+          value: "5.0.1",
+        },
+      });
+    });
+  });
+
+  it("shows the owner's email in the owner column and filters by the owner's ID", async () => {
+    serveVocabulary(["shellhub.io/owner"]);
+    server.use(
+      http.get("*/api/namespaces/:tenant/members", () =>
+        jsonWithTotal([
+          { id: "user-1", email: "ana@example.com", role: "operator" },
+        ]),
+      ),
+    );
+    setDevices([
+      mockDevice({ uid: "owned", name: "owned", owner_id: "user-1" }),
+    ]);
+    renderPage();
+    await screen.findByText("owned");
+
+    const user = await addColumn("Owner");
+    await user.click(
+      await within(rowOf("owned")).findByRole("button", {
+        name: "ana@example.com",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(requestedFilter()).toContainEqual({
+        type: "property",
+        params: {
+          name: "tag:shellhub.io/owner",
+          operator: "eq",
+          value: "user-1",
+        },
+      });
+    });
+    expect(
+      await screen.findByTitle("shellhub.io/owner = user-1"),
+    ).toHaveTextContent(/^Owner =\s*ana@example\.com$/);
+    expect(
+      screen.getByRole("button", {
+        name: "Remove the Owner = ana@example.com filter",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows each device's own OS pretty name and filters by the OS ID", async () => {
+    setDevices([
+      mockDevice({
+        uid: "noble",
+        name: "noble",
+        info: {
+          id: "ubuntu",
+          pretty_name: "Ubuntu 24.04.1 LTS",
+          arch: "amd64",
+          platform: "native",
+          version: "v0.22.0",
+        },
+      }),
+      mockDevice({
+        uid: "jammy",
+        name: "jammy",
+        info: {
+          id: "ubuntu",
+          pretty_name: "Ubuntu 22.04.5 LTS",
+          arch: "amd64",
+          platform: "native",
+          version: "v0.22.0",
+        },
+      }),
+    ]);
+    renderPage();
+    await screen.findByText("jammy");
+
+    const user = await addColumn("OS");
+    expect(
+      within(rowOf("noble")).getByRole("button", {
+        name: "Ubuntu 24.04.1 LTS",
+      }),
+    ).toBeInTheDocument();
+    const jammyOS = within(rowOf("jammy")).getByRole("button", {
+      name: "Ubuntu 22.04.5 LTS",
+    });
+    expect(jammyOS).toHaveAttribute("title", "Filter by OS = ubuntu");
+    await user.click(jammyOS);
+
+    await waitFor(() => {
+      expect(requestedFilter()).toContainEqual({
+        type: "property",
+        params: { name: "tag:shellhub.io/os", operator: "eq", value: "ubuntu" },
+      });
+    });
+    expect(
+      await screen.findByTitle("shellhub.io/os = ubuntu"),
+    ).toHaveTextContent(/^OS =\s*ubuntu$/);
+  });
+
+  it("searches every group of the Columns menu and asks for user tags only", async () => {
+    let tagsFilter: FilterNode[] = [];
+    server.use(
+      http.get("*/api/tags", ({ request }) => {
+        const filter = new URL(request.url).searchParams.get("filter");
+        tagsFilter = filter ? (decodeB64url(filter) as FilterNode[]) : [];
+        return jsonWithTotal([mockTag({ name: "archive" })]);
+      }),
+    );
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+
+    const user = await openColumnsMenu();
+    await user.type(screen.getByLabelText("Search columns"), "arch");
+
+    expect(
+      await screen.findByRole("checkbox", { name: "archive" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "Architecture" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: "OS" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("list", { name: "Built-in columns" }),
+    ).not.toBeInTheDocument();
+    expect(tagsFilter).toEqual([
+      { type: "operator", params: { name: "and" } },
+      {
+        type: "property",
+        params: { name: "system", operator: "bool", value: false },
+      },
+      {
+        type: "property",
+        params: { name: "name", operator: "contains", value: "arch" },
+      },
+    ]);
+  });
+
+  it("lists device facts apart from the user's tags in the Columns menu", async () => {
+    serveVocabulary(["serial", "shellhub.io/arch"]);
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^columns/i }));
+
+    const facts = await screen.findByRole("list", {
+      name: "Device fact columns",
+    });
+    expect(
+      within(facts).getByRole("checkbox", { name: "Architecture" }),
+    ).toBeInTheDocument();
+    const tags = screen.getByRole("list", { name: "Tag columns" });
+    expect(
+      await within(tags).findByRole("checkbox", { name: "serial" }),
+    ).toBeInTheDocument();
+    expect(within(tags).queryByText(/shellhub\.io/)).not.toBeInTheDocument();
   });
 });

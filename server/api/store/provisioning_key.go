@@ -23,9 +23,10 @@ const (
 type ProvisioningKeyStore interface {
 	// ProvisioningKeyCreate creates a provisioning key with the provided data, linked to the tags its
 	// TagIDs name, in one transaction, and returns the inserted ID. A key digest or (namespace, name)
-	// already in use fails the create with [ErrDuplicate], a ctx cancelled or past its deadline fails
-	// it with ctx's error, and any other failure, such as a TagIDs entry no tag holds, fails it with
-	// [ErrInternal]. Whatever fails, nothing is written.
+	// already in use fails the create with [ErrDuplicate], a TagIDs entry naming a system tag with
+	// [ErrSystemTag], a ctx cancelled or past its deadline with ctx's error, and any other failure,
+	// such as a TagIDs entry no tag holds, fails it with [ErrInternal]. Whatever fails, nothing is
+	// written.
 	ProvisioningKeyCreate(ctx context.Context, provisioningKey *models.ProvisioningKey) (insertedID string, err error)
 
 	// ProvisioningKeyResolve fetches a provisioning key and its tags using a specific resolver within
@@ -70,11 +71,12 @@ type ProvisioningKeyStore interface {
 	// ends, and an error wrapping [ErrInternal] for any other database failure.
 	ProvisioningKeyPendingDevices(ctx context.Context, sc scope.Scope, keyDigest string) (int, error)
 
-	// ProvisioningKeyUpdate updates a provisioning key and, unless its TagIDs are nil, replaces its tag
-	// links with the ones TagIDs name, in one transaction; empty TagIDs drop every link. It returns
-	// [ErrNoDocuments] when no key matches, [ErrDuplicate] when the (namespace, name) pair is taken,
-	// ctx's error when it is cancelled or its deadline passes and [ErrInternal] for any other failure,
-	// such as a TagIDs entry no tag holds, with nothing written.
+	// ProvisioningKeyUpdate updates a provisioning key and, unless its TagIDs are nil, replaces its
+	// tag links with the ones TagIDs name, in one transaction; empty TagIDs drop every link. It
+	// returns [ErrNoDocuments] when no key matches, [ErrDuplicate] when the (namespace, name) pair is
+	// taken, [ErrSystemTag] when a TagIDs entry names a system tag, ctx's error when it is cancelled
+	// or its deadline passes and [ErrInternal] for any other failure, such as a TagIDs entry no tag
+	// holds, with nothing written.
 	ProvisioningKeyUpdate(ctx context.Context, provisioningKey *models.ProvisioningKey) (err error)
 
 	// ProvisioningKeyIncrementUsage atomically increments the provisioning key's usage counter and sets its last-used

@@ -2,17 +2,23 @@ import { useQuery } from "@tanstack/react-query";
 import { createTag, getTags, getTagsQueryKey } from "@/client";
 import { isSdkError } from "@/api/errors";
 import { paginatedQueryOptions } from "@/api/pagination";
+import { propertyFilter, toBase64Json } from "@/utils/encoding";
 import { tagNameProblem } from "@/utils/tagName";
 
 /**
- * The namespace's first hundred tags, for populating filters rather than paging through. Empty
- * while loading and when the request fails. isComplete is true once a read returned every tag, so
- * a name missing from tags is not a tag; it stays false while loading and when the request fails.
+ * The namespace's first hundred user tags, for populating filters and pickers rather than paging
+ * through. System tags are left out: no user attaches them or selects devices by them. Empty while
+ * loading and when the request fails. isComplete is true once a read returned every user tag, so a
+ * name missing from tags is not one; it stays false while loading and when the request fails.
  */
 export function useTags() {
   const { data, isLoading } = useQuery(
     paginatedQueryOptions(getTags, getTagsQueryKey, {
-      query: { page: 1, per_page: 100 },
+      query: {
+        page: 1,
+        per_page: 100,
+        filter: toBase64Json([propertyFilter("system", "bool", false)]),
+      },
     }),
   );
 

@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 // Taggable is an embeddable struct that adds tagging capability to other models.
 //
@@ -31,6 +34,9 @@ type Tag struct {
 	Name      string    `json:"name"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	// System marks a tag ShellHub owns, such as shellhub.io/os. Its value on each device comes from
+	// what ShellHub knows about the device, and no user can rename, delete, attach or detach it.
+	System bool `json:"system"`
 	// Value is what the tag holds on one device, such as a serial number. It is nil for a plain
 	// label and for a tag read anywhere but through a device.
 	Value *string `json:"value,omitempty"`
@@ -40,4 +46,41 @@ type Tag struct {
 // which one collided.
 type TagConflicts struct {
 	Name string
+}
+
+// SystemTagPrefix starts the name of every tag ShellHub owns. A user tag name cannot hold a "/", so
+// it never takes this prefix.
+const SystemTagPrefix = "shellhub.io/"
+
+// The system tags every namespace holds. Each one names a fact ShellHub knows about a device.
+const (
+	SystemTagOS              = SystemTagPrefix + "os"
+	SystemTagOSVersion       = SystemTagPrefix + "os-version"
+	SystemTagArch            = SystemTagPrefix + "arch"
+	SystemTagPlatform        = SystemTagPrefix + "platform"
+	SystemTagAgentVersion    = SystemTagPrefix + "agent-version"
+	SystemTagStatus          = SystemTagPrefix + "status"
+	SystemTagEphemeral       = SystemTagPrefix + "ephemeral"
+	SystemTagProvisioningKey = SystemTagPrefix + "provisioning-key"
+	SystemTagOwner           = SystemTagPrefix + "owner"
+)
+
+// IsSystemTag reports whether name is one of [SystemTags].
+func IsSystemTag(name string) bool {
+	return slices.Contains(SystemTags(), name)
+}
+
+// SystemTags returns the name of every system tag, in the order the console lists them.
+func SystemTags() []string {
+	return []string{
+		SystemTagOS,
+		SystemTagOSVersion,
+		SystemTagArch,
+		SystemTagPlatform,
+		SystemTagAgentVersion,
+		SystemTagStatus,
+		SystemTagEphemeral,
+		SystemTagProvisioningKey,
+		SystemTagOwner,
+	}
 }

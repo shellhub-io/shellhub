@@ -653,6 +653,7 @@ func TestUpdateTag(t *testing.T) {
 	renamedBody := `{
 		"tenant_id": "00000000-0000-4000-0000-000000000000",
 		"name": "staging",
+		"system": false,
 		"created_at": "2026-01-01T12:00:00Z",
 		"updated_at": "2026-01-02T12:00:00Z"
 	}`

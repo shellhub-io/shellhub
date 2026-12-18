@@ -9,6 +9,12 @@ import { cn } from "@shellhub/design-system/cn";
 import Pagination from "./Pagination";
 import PageLoader from "@/components/common/PageLoader";
 
+const STICKY_TH =
+  "sticky z-10 bg-card shadow-[inset_0_0_0_9999px_rgb(var(--c-surface)/0.5)]";
+
+const STICKY_TD =
+  "sticky z-10 bg-card transition-shadow group-hover:shadow-[inset_0_0_0_9999px_theme(colors.hover-subtle)]";
+
 const TH_CLASS =
   "px-4 py-3 text-left text-2xs font-mono font-semibold uppercase tracking-compact text-text-muted whitespace-nowrap";
 
@@ -31,11 +37,15 @@ function SkeletonBar() {
 /**
  * One column: how to head it, and how to render a cell from a row. key is also what a sortable
  * header reports, so it has to match the field the API sorts on. headerAction renders after the
- * header, as a control of the column itself.
+ * header, as a control of the column itself. headerTitle is the header's tooltip. stickyLeft pins
+ * the column at that CSS offset from the left edge while the table scrolls sideways, so every
+ * column before a pinned one has to be pinned too, each at the sum of the widths before it.
  */
 export interface Column<T> {
   key: string;
   header: string;
+  headerTitle?: string;
+  stickyLeft?: string;
   headerAction?: ReactNode;
   headerClassName?: string;
   sortable?: boolean;
@@ -181,7 +191,17 @@ export default function DataTable<T>({
               return (
                 <th
                   key={col.key}
-                  className={cn(TH_CLASS, col.headerClassName)}
+                  title={col.headerTitle}
+                  style={
+                    col.stickyLeft !== undefined
+                      ? { left: col.stickyLeft }
+                      : undefined
+                  }
+                  className={cn(
+                    TH_CLASS,
+                    col.stickyLeft !== undefined && STICKY_TH,
+                    col.headerClassName,
+                  )}
                   aria-sort={
                     isSortable
                       ? getAriaSort(col.key, sortField, sortOrder)
@@ -282,10 +302,16 @@ export default function DataTable<T>({
                       {columns.map((col) => (
                         <td
                           key={col.key}
+                          style={
+                            col.stickyLeft !== undefined
+                              ? { left: col.stickyLeft }
+                              : undefined
+                          }
                           className={cn(
                             "px-4 py-3.5",
                             singleLineCells && "whitespace-nowrap",
                             isPlaceholderData && SKELETON_HIDDEN_CLASS,
+                            col.stickyLeft !== undefined && STICKY_TD,
                           )}
                         >
                           {isPlaceholderData && <SkeletonBar />}

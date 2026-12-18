@@ -14,8 +14,9 @@ import (
 // Info identifies the operating system, or the container image, the agent runs on.
 // It is reported to the server so the device can be shown with the right platform.
 type Info struct {
-	ID   string
-	Name string
+	ID        string
+	Name      string
+	OSVersion string
 }
 
 // Mode is the Agent execution mode.
@@ -54,8 +55,9 @@ func (m *HostMode) Serve(agent *Agent) {
 	)
 }
 
-// GetInfo reports the host's distribution, read from its os-release file. It never returns an
-// error: an os-release file it cannot read is logged and the generic Linux identity reported.
+// GetInfo reports the host's distribution and its version, read from its os-release file. It
+// never returns an error: an os-release file it cannot read is logged and the generic Linux
+// identity reported.
 func (m *HostMode) GetInfo() (*Info, error) {
 	osrelease, err := sysinfo.GetOSRelease()
 	if err != nil {
@@ -63,8 +65,9 @@ func (m *HostMode) GetInfo() (*Info, error) {
 	}
 
 	return &Info{
-		ID:   osrelease.ID,
-		Name: osrelease.Name,
+		ID:        osrelease.ID,
+		Name:      osrelease.Name,
+		OSVersion: osrelease.VersionID,
 	}, nil
 }
 

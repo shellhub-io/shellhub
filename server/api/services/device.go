@@ -46,21 +46,19 @@ var DeviceFilterFields = query.NewFieldConstraints(map[string][]string{
 },
 	"online", "located",
 ).WithValues(map[string][]string{
-	"status": {
-		string(models.DeviceStatusAccepted),
-		string(models.DeviceStatusPending),
-		string(models.DeviceStatusRejected),
-		string(models.DeviceStatusRemoved),
-		string(models.DeviceStatusUnused),
-	},
+	"status": models.DeviceStatuses(),
 }).WithUUIDs("owner_id").WithNumbers("latitude", "longitude").
 	WithStrings("custom_fields", "tags.value").
-	WithPrefix(query.TagFieldPrefix, validator.IsTagRef, "eq", "exists")
+	WithPrefix(query.TagFieldPrefix, isDeviceTagField, "eq", "exists")
 
 var (
 	outsideTagName = regexp.MustCompile(`[^A-Za-z0-9._-]`)
 	dashRuns       = regexp.MustCompile(`-{2,}`)
 )
+
+func isDeviceTagField(name string) bool {
+	return validator.IsTagRef(name) || models.IsSystemTag(name)
+}
 
 // DeviceSortFields is the set of field names accepted in the sort_by query
 // parameter when listing devices: the device's own fields, and tag:<name> for the value a device
@@ -70,7 +68,7 @@ var DeviceSortFields = query.NewFieldSet(
 	"status",
 	"last_seen",
 	"created_at",
-).WithPrefix(query.TagFieldPrefix, validator.IsTagRef)
+).WithPrefix(query.TagFieldPrefix, isDeviceTagField)
 
 // DeviceService owns the device lifecycle: enrolment, acceptance, renaming, tagging and
 // removal, all within a namespace scope.

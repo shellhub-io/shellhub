@@ -24,6 +24,7 @@ func TestService_CreateTag(t *testing.T) {
 	queryOptionsMock := storemock.NewMockQueryOptions(t)
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
 	queryOptionsMock.On("Paginate", mock.Anything).Return(nil).Maybe()
+	queryOptionsMock.On("Match", mock.Anything).Return(nil).Maybe()
 	ctx := context.TODO()
 
 	type Expected struct {

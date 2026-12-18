@@ -2,10 +2,11 @@ patch:
   operationId: updateTag
   summary: Update a tag
   description: >-
-    Update a tag. Renaming a tag that an access policy, a public key or, in the
-    enterprise edition, a firewall rule holds needs the permission to edit those
-    rules; without it the endpoint answers 403, before the new name is checked for
-    a duplicate.
+    Update a tag. A system tag cannot be renamed: the request answers 403.
+    Renaming a tag that an access policy, a public key or, in the enterprise
+    edition, a firewall rule holds needs the permission to edit those rules;
+    without it the endpoint answers 403, before the new name is checked for a
+    duplicate.
   tags:
     - community
     - tags
@@ -51,7 +52,8 @@ delete:
     Delete a tag and remove it from all devices and containers. A tag held by the
     device filter of a public key or an access policy, or applied by a provisioning
     key that is not revoked, is not deleted: the request answers 409, and
-    `fields.name` names what holds it.
+    `fields.name` names what holds it. A system tag cannot be deleted: the
+    request answers 403.
   tags:
     - community
     - tags

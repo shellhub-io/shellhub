@@ -76,7 +76,8 @@ type NamespaceStore interface {
 	// issued again. It returns ErrNamespaceSingle once the instance is bound to its namespace, and
 	// the database's error otherwise. It always stores it as new, clearing
 	// namespace.Settings.Legacy on the caller's struct; only NamespaceUpgrade writes the flag. It
-	// seeds the owner's access policy, enrolling the owner as a member when namespace.Members omits
+	// seeds the namespace's system tags, one read-only tag per models.SystemTags entry, and the
+	// owner's access policy, enrolling the owner as a member when namespace.Members omits
 	// them, appending to the slice the caller passed, because that policy has a foreign key to the
 	// membership row. It joins the transaction ctx carries, so the caller's rollback also removes
 	// the namespace.

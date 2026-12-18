@@ -29,9 +29,11 @@ type AccessPolicyStore interface {
 	// [ErrLockOutsideTransaction] when ctx carries no transaction, ctx's error when it is cancelled
 	// or its deadline passes and [ErrInternal] for any other failure.
 	AccessPolicyLockNamespace(ctx context.Context, sc scope.Scope) (held int64, err error)
-	// AccessPolicyCreate creates a new access policy and returns its ID.
+	// AccessPolicyCreate creates a new access policy and returns its ID. It returns [ErrSystemTag]
+	// when the tags its filter names include a system tag.
 	AccessPolicyCreate(ctx context.Context, accessPolicy *models.AccessPolicy) (string, error)
-	// AccessPolicyUpdate updates an existing access policy.
+	// AccessPolicyUpdate updates an existing access policy. It returns [ErrSystemTag] when the tags
+	// its filter names include a system tag.
 	AccessPolicyUpdate(ctx context.Context, accessPolicy *models.AccessPolicy) error
 	// AccessPolicyDelete removes an access policy.
 	AccessPolicyDelete(ctx context.Context, accessPolicy *models.AccessPolicy) error

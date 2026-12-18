@@ -32,6 +32,13 @@ properties:
       - snap
       - connector
     example: docker
+  os_version:
+    description: |
+      VERSION_ID from the device's os-release file, such as `24.04` or
+      `5.0.1+snapshot-20241112`. Omitted for an agent that does not report it.
+    type: string
+    maxLength: 64
+    example: '24.04'
 required:
   - id
   - pretty_name

@@ -95,6 +95,7 @@ var (
 	ErrTagNameNotFound                 = errors.New("tag not found", ErrLayer, ErrCodeNotFound)
 	ErrNoTags                          = errors.New("no tags has found", ErrLayer, ErrCodeNotFound)
 	ErrTagInUse                        = errors.New("tag in use", ErrLayer, ErrCodeConflict)
+	ErrTagSystem                       = errors.New("system tag is read-only", ErrLayer, ErrCodeForbidden)
 	ErrDeviceNotFound                  = errors.New("device not found", ErrLayer, ErrCodeNotFound)
 	ErrDeviceNotOwned                  = errors.New("device not owned by the member", ErrLayer, ErrCodeInvalid)
 	ErrDeviceLoginCodeNotFound         = errors.New("device login code not found", ErrLayer, ErrCodeNotFound)
@@ -346,6 +347,12 @@ func NewErrTagDuplicated(conflicts []string, next error) error {
 // edit the rule, and for renaming a tag that such a rule holds.
 func NewErrDeviceSelectorOutOfReach() error {
 	return NewErrForbidden(ErrDeviceSelectorOutOfReach, nil)
+}
+
+// NewErrTagSystem returns the refusal a caller gets for renaming, deleting, attaching or
+// detaching the system tag name, or for naming it in a rule that selects devices.
+func NewErrTagSystem(name string) error {
+	return NewErrForbidden(ErrTagSystem, errors.New(name, ErrLayer, ErrCodeForbidden))
 }
 
 // NewErrTagInUse returns the conflict a tag delete gets while holders hold the tag, each described

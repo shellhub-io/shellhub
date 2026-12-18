@@ -318,3 +318,24 @@ func TagResolverToString(resolver store.TagResolver) (string, error) {
 		return "", store.ErrResolverNotFound
 	}
 }
+
+func (pg *Pg) systemTagsCreate(ctx context.Context, namespaceID string) error {
+	names := models.SystemTags()
+	tags := make([]entity.Tag, len(names))
+	for i, name := range names {
+		tags[i] = entity.Tag{
+			ID:          uuid.Generate(),
+			NamespaceID: namespaceID,
+			Name:        name,
+			System:      true,
+			CreatedAt:   pg.clock.Now(),
+			UpdatedAt:   pg.clock.Now(),
+		}
+	}
+
+	if _, err := pg.GetConnection(ctx).NewInsert().Model(&tags).On("CONFLICT (namespace_id, name) DO NOTHING").Exec(ctx); err != nil {
+		return fromSQLError(err)
+	}
+
+	return nil
+}

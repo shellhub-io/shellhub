@@ -2,8 +2,10 @@ get:
   operationId: getTags
   summary: List tags
   description: |
-    List all tags. The `filter` parameter accepts the `name` field with the `contains`, `eq` and
-    `ne` operators; any other field or operator is rejected with 400.
+    List all tags, the namespace's system tags included with `system` set. The
+    `filter` parameter accepts the `name` field with the `contains`, `eq` and
+    `ne` operators, and the `system` field with the `bool` operator; any other
+    field or operator is rejected with 400.
   tags:
     - community
     - tags
@@ -53,7 +55,7 @@ post:
   summary: Create a tag
   description: |
     Create a tag. Tag names must be unique. A namespace holds at most 1000
-    tags: one more answers 403.
+    tags, system tags not counted: one more answers 403.
   tags:
     - community
     - tags

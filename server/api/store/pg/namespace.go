@@ -66,6 +66,10 @@ func (pg *Pg) NamespaceCreate(ctx context.Context, namespace *models.Namespace) 
 			}
 		}
 
+		if err := pg.systemTagsCreate(ctx, namespace.TenantID); err != nil {
+			return err
+		}
+
 		legacyDigest := sha256.Sum256([]byte("system:" + namespace.TenantID))
 		if _, err := pg.ProvisioningKeyCreate(ctx, &models.ProvisioningKey{
 			ID:       hex.EncodeToString(legacyDigest[:]),

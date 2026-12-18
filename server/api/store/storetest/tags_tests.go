@@ -87,7 +87,7 @@ func (s *Suite) TestTagList(t *testing.T) {
 		s.CreateTag(t, WithTagName("staging"), WithTagTenant(tenant1))
 		s.CreateTag(t, WithTagName("development"), WithTagTenant(tenant2))
 
-		tags, count, err := st.TagList(ctx, scope.NewUnbounded("test: asserting that an unbounded scope really does span namespaces"))
+		tags, count, err := st.TagList(ctx, scope.NewUnbounded("test: asserting that an unbounded scope really does span namespaces"), s.userTags())
 		require.NoError(t, err)
 		assert.Equal(t, int64(3), count)
 		assert.Len(t, tags, 3)
@@ -107,7 +107,7 @@ func (s *Suite) TestTagList(t *testing.T) {
 		s.CreateTag(t, WithTagName("staging"), WithTagTenant(tenant1))
 		s.CreateTag(t, WithTagName("development"), WithTagTenant(tenant2))
 
-		tags, count, err := st.TagList(ctx, scope.MustBounded(tenant1))
+		tags, count, err := st.TagList(ctx, scope.MustBounded(tenant1), s.userTags())
 		require.NoError(t, err)
 		assert.Equal(t, int64(2), count)
 		assert.Len(t, tags, 2)

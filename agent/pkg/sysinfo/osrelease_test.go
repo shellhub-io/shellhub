@@ -3,6 +3,7 @@ package sysinfo_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/shellhub-io/shellhub/agent/pkg/sysinfo"
@@ -21,6 +22,21 @@ func TestGetOSRelease(t *testing.T) {
 			description: "takes ID and PRETTY_NAME",
 			etc:         new("ID=ubuntu\nNAME=\"Ubuntu\"\nPRETTY_NAME=\"Ubuntu 24.04 LTS\"\n"),
 			expected:    &sysinfo.OSRelease{ID: "ubuntu", Name: "Ubuntu 24.04 LTS"},
+		},
+		{
+			description: "takes VERSION_ID",
+			etc:         new("ID=ubuntu\nPRETTY_NAME=\"Ubuntu 24.04 LTS\"\nVERSION_ID=\"24.04\"\n"),
+			expected:    &sysinfo.OSRelease{ID: "ubuntu", Name: "Ubuntu 24.04 LTS", VersionID: "24.04"},
+		},
+		{
+			description: "keeps the build suffix of a Yocto VERSION_ID",
+			etc:         new("ID=poky\nPRETTY_NAME=\"Poky 5.0.1\"\nVERSION_ID=5.0.1+snapshot-20241112\n"),
+			expected:    &sysinfo.OSRelease{ID: "poky", Name: "Poky 5.0.1", VersionID: "5.0.1+snapshot-20241112"},
+		},
+		{
+			description: "leaves out a VERSION_ID longer than the server accepts",
+			etc:         new("ID=custom\nVERSION_ID=" + strings.Repeat("9", 65) + "\n"),
+			expected:    &sysinfo.OSRelease{ID: "custom", Name: "Linux"},
 		},
 		{
 			description: "falls back to NAME when PRETTY_NAME is unset",
@@ -62,7 +78,7 @@ func TestGetOSRelease(t *testing.T) {
 			description: "does not fill keys missing from /etc/os-release from /usr/lib/os-release",
 			etc:         new("VERSION_ID=12\n"),
 			usrLib:      new("ID=fedora\nPRETTY_NAME=\"Fedora Linux 40\"\n"),
-			expected:    &sysinfo.OSRelease{ID: "linux", Name: "Linux"},
+			expected:    &sysinfo.OSRelease{ID: "linux", Name: "Linux", VersionID: "12"},
 		},
 		{
 			description: "returns the defaults when no os-release file exists",

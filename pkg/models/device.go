@@ -27,6 +27,17 @@ const (
 	DeviceStatusEmpty DeviceStatus = ""
 )
 
+// DeviceStatuses returns every status a device can hold, as the devices.status column stores it.
+func DeviceStatuses() []string {
+	return []string{
+		string(DeviceStatusAccepted),
+		string(DeviceStatusPending),
+		string(DeviceStatusRejected),
+		string(DeviceStatusRemoved),
+		string(DeviceStatusUnused),
+	}
+}
+
 // DeviceOnlineWindow is how recently a device must have been seen, without disconnecting since,
 // to count as online.
 const DeviceOnlineWindow = 2 * time.Minute
@@ -301,6 +312,9 @@ type DeviceInfo struct {
 	Version    string `json:"version"`
 	Arch       string `json:"arch"`
 	Platform   string `json:"platform"`
+	// OSVersion is VERSION_ID from the device's os-release file, such as 24.04 or 5.0.1. It is
+	// empty for an agent that does not report it.
+	OSVersion string `json:"os_version,omitempty"`
 }
 
 // DevicePosition is the device's geolocation, resolved from the address it connected from. It is

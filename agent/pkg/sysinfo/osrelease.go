@@ -20,21 +20,32 @@ var osReleaseFiles = []string{"etc/os-release", "usr/lib/os-release"}
 
 // OSRelease is the distribution identity reported to the server.
 type OSRelease struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	VersionID string `json:"version_id"`
 }
 
+const maxVersionIDLength = 64
+
 // GetOSRelease reads the host's os-release file under [OSReleaseRoot]: etc/os-release, or
-// usr/lib/os-release only when the first does not exist. ID defaults to "linux", and the name
-// is PRETTY_NAME, then NAME, then "Linux". A line whose value does not parse is skipped. When
-// neither file exists it returns those defaults and a nil error. It never returns a nil
-// OSRelease: on an open or read error it returns the defaults alongside the error.
+// usr/lib/os-release only when the first does not exist. ID defaults to "linux", and the name is
+// PRETTY_NAME, then NAME, then "Linux". VersionID is VERSION_ID, such as 24.04 or 5.0.1, and empty
+// when the file has none or it is longer than 64 bytes, the most the server accepts. A line whose
+// value does not parse is skipped. When neither file exists it returns those defaults and a nil
+// error. It never returns a nil OSRelease: on an open or read error it returns the defaults
+// alongside the error.
 func GetOSRelease() (*OSRelease, error) {
 	values, err := readOSRelease()
 
+	versionID := values["VERSION_ID"]
+	if len(versionID) > maxVersionIDLength {
+		versionID = ""
+	}
+
 	return &OSRelease{
-		ID:   cmp.Or(values["ID"], "linux"),
-		Name: cmp.Or(values["PRETTY_NAME"], values["NAME"], "Linux"),
+		ID:        cmp.Or(values["ID"], "linux"),
+		Name:      cmp.Or(values["PRETTY_NAME"], values["NAME"], "Linux"),
+		VersionID: versionID,
 	}, err
 }
 
