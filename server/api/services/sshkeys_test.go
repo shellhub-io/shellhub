@@ -506,7 +506,7 @@ func TestUpdatePublicKeys(t *testing.T) {
 
 				expectedKey := *existingKey
 				expectedKey.Filter.TagIDs = []string{"tag1_id", "tag2_id"}
-				expectedKey.Filter.Tags = nil
+				expectedKey.Filter.Tags = tags
 
 				storeMock.On("PublicKeyResolve", ctx, mock.Anything, store.PublicKeyFingerprintResolver, "fingerprint").Return(existingKey, nil).Once()
 				storeMock.On("TagList", ctx, mock.Anything).Return(tags, int64(len(tags)), nil).Once()
@@ -536,7 +536,7 @@ func TestUpdatePublicKeys(t *testing.T) {
 
 				expectedKey := *existingKey
 				expectedKey.Filter.TagIDs = []string{"tag1_id", "tag2_id"}
-				expectedKey.Filter.Tags = nil
+				expectedKey.Filter.Tags = tags
 
 				updatedKey := &models.PublicKey{
 					Fingerprint: "fingerprint",
@@ -1081,7 +1081,7 @@ func TestCreatePublicKeys(t *testing.T) {
 					CreatedAt:   clk.Now(),
 					TenantID:    "tenant",
 					Filter: models.PublicKeyFilter{
-						Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}, Tags: nil},
+						Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}, Tags: tags},
 					},
 				}
 
@@ -1124,7 +1124,7 @@ func TestCreatePublicKeys(t *testing.T) {
 					CreatedAt:   clk.Now(),
 					TenantID:    "tenant",
 					Filter: models.PublicKeyFilter{
-						Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}, Tags: nil},
+						Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}, Tags: tags},
 					},
 				}
 

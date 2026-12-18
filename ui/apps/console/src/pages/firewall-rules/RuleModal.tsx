@@ -253,6 +253,8 @@ export default function RuleModal({
               control={control}
               id="rule-filter-tags"
               label="Filter by tags"
+              withValues
+              hint="A device carrying any of these tags matches. Give a tag a value to match only devices holding it."
             />
           </div>
         )}

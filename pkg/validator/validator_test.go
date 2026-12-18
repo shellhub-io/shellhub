@@ -793,3 +793,32 @@ func TestTagRef(t *testing.T) {
 		})
 	}
 }
+
+func TestTagSelector(t *testing.T) {
+	tests := []struct {
+		description string
+		value       string
+		want        bool
+	}{
+		{description: "a tag name alone selects the tag under any value", value: "production", want: true},
+		{description: "a name and a value select that value", value: "site=lisbon", want: true},
+		{description: "an empty value is refused, since a name alone selects any value", value: "site=", want: false},
+		{description: "a value may hold `=`, since only the first one splits", value: "query=a=b", want: true},
+		{description: "a value may hold spaces and non-ASCII letters", value: "site=São Paulo", want: true},
+		{description: "a 256 character value is accepted", value: "serial=" + strings.Repeat("é", 256), want: true},
+		{description: "a 257 character value is refused", value: "serial=" + strings.Repeat("a", 257), want: false},
+		{description: "an empty name is refused", value: "=lisbon", want: false},
+		{description: "a reserved name is refused", value: "shellhub.io/arch=amd64", want: false},
+		{description: "a name of only dots is refused", value: "..=x", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.description, func(t *testing.T) {
+			data := struct {
+				Tag string `validate:"required,tag_selector"`
+			}{Tag: tt.value}
+
+			assert.Equal(t, tt.want, New().Struct(data) == nil)
+		})
+	}
+}

@@ -15,12 +15,13 @@ type ListPublicKeys struct {
 }
 
 // PublicKeyFilter is the device selector attached to a key: either a hostname pattern or a
-// non-empty tag set, never both. It mirrors models.PublicKeyFilter, kept apart so the wire shape
+// non-empty tag set of at most 16 entries, never both. Each entry is a tag name, or a name, `=` and
+// the value a device must hold. It mirrors models.PublicKeyFilter, kept apart so the wire shape
 // can change without moving the stored one. A filter with neither, an empty tag list, or a hostname
 // pattern that validator.CheckRegexp refuses is rejected.
 type PublicKeyFilter struct {
 	Hostname string   `json:"hostname,omitempty" validate:"required_without=Tags,excluded_with=Tags,max=255,access_pattern"`
-	Tags     []string `json:"tags,omitempty" validate:"required_without=Hostname,omitempty,min=1,max=3,dive,required,tag_ref"`
+	Tags     []string `json:"tags,omitempty" validate:"required_without=Hostname,omitempty,min=1,max=16,dive,required,tag_selector"`
 }
 
 // PublicKeyCreate is the structure to represent the request data for create public key endpoint.

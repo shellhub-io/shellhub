@@ -43,6 +43,7 @@ import { formatRelative } from "@/utils/date";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 import AccessPolicyModal from "./AccessPolicyModal";
 import ObjectName from "@/components/common/ObjectName";
+import { tagSelectorEntry, tagSelectorLabel } from "@/utils/tagSelector";
 
 const CHIP_TONE = {
   neutral: "bg-card text-text-secondary border border-border",
@@ -174,11 +175,17 @@ function DevicesCell({ policy }: { policy: AccessPolicy }) {
             mono
             icon={<TagIcon className={CHIP_ICON} strokeWidth={2} />}
           >
-            {tag.name}
+            {tagSelectorLabel(tagSelectorEntry(tag))}
           </Chip>
         ))}
         {rest.length > 0 && (
-          <Chip title={rest.map((t) => t.name).join(", ")}>+{rest.length}</Chip>
+          <Chip
+            title={rest
+              .map((t) => tagSelectorLabel(tagSelectorEntry(t)))
+              .join(", ")}
+          >
+            +{rest.length}
+          </Chip>
         )}
       </span>
     );

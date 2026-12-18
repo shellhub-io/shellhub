@@ -30,7 +30,7 @@ func TestPublicKeyFromModel(t *testing.T) {
 					Taggable: models.Taggable{
 						Tags: []models.Tag{
 							{ID: "tag-1", Name: "prod", TenantID: "t1"},
-							{ID: "tag-2", Name: "staging", TenantID: "t1"},
+							{ID: "tag-2", Name: "site", TenantID: "t1", Value: new("lisbon")},
 						},
 					},
 				},
@@ -45,8 +45,8 @@ func TestPublicKeyFromModel(t *testing.T) {
 				assert.Equal(t, "*.example.com", result.FilterHostname)
 				assert.Equal(t, now, result.CreatedAt)
 				require.Len(t, result.Tags, 2)
-				assert.Equal(t, "tag-1", result.Tags[0].ID)
-				assert.Equal(t, "prod", result.Tags[0].Name)
+				assert.Equal(t, &PublicKeyTag{PublicKeyFingerprint: "SHA256:abc123", PublicKeyNamespaceID: "tenant-id-1", TagID: "tag-1"}, result.Tags[0])
+				assert.Equal(t, &PublicKeyTag{PublicKeyFingerprint: "SHA256:abc123", PublicKeyNamespaceID: "tenant-id-1", TagID: "tag-2", Value: new("lisbon")}, result.Tags[1])
 				assert.True(t, result.UpdatedAt.IsZero())
 			},
 		},
@@ -66,8 +66,8 @@ func TestPublicKeyFromModel(t *testing.T) {
 				t.Helper()
 
 				require.Len(t, result.Tags, 2)
-				assert.Equal(t, "tag-1", result.Tags[0].ID)
-				assert.Empty(t, result.Tags[0].Name)
+				assert.Equal(t, "tag-1", result.Tags[0].TagID)
+				assert.Nil(t, result.Tags[0].Value)
 			},
 		},
 		{
@@ -126,9 +126,9 @@ func TestPublicKeyToModel(t *testing.T) {
 				CreatedAt:      now,
 				Name:           "my-key",
 				FilterHostname: "*.example.com",
-				Tags: []*Tag{
-					{ID: "tag-1", NamespaceID: "t1", Name: "prod"},
-					{ID: "tag-2", NamespaceID: "t1", Name: "staging"},
+				Tags: []*PublicKeyTag{
+					{TagID: "tag-1", Tag: &Tag{ID: "tag-1", NamespaceID: "t1", Name: "prod"}},
+					{TagID: "tag-2", Value: new("lisbon"), Tag: &Tag{ID: "tag-2", NamespaceID: "t1", Name: "site"}},
 				},
 			},
 			check: func(t *testing.T, result *models.PublicKey) {
@@ -141,10 +141,11 @@ func TestPublicKeyToModel(t *testing.T) {
 				assert.Equal(t, "my-key", result.PublicKeyFields.Name)
 				assert.Empty(t, result.PublicKeyFields.Username)
 				assert.Equal(t, "*.example.com", result.Filter.Hostname)
-				require.Len(t, result.Filter.Tags, 2)
-				assert.Equal(t, "tag-1", result.Filter.Tags[0].ID)
-				require.Len(t, result.Filter.TagIDs, 2)
-				assert.Equal(t, "tag-1", result.Filter.TagIDs[0])
+				assert.Equal(t, []models.Tag{
+					{ID: "tag-1", TenantID: "t1", Name: "prod"},
+					{ID: "tag-2", TenantID: "t1", Name: "site", Value: new("lisbon")},
+				}, result.Filter.Tags)
+				assert.Equal(t, []string{"tag-1", "tag-2"}, result.Filter.TagIDs)
 			},
 		},
 		{
@@ -154,7 +155,7 @@ func TestPublicKeyToModel(t *testing.T) {
 				Fingerprint:    "SHA256:def456",
 				Name:           "empty-key",
 				FilterHostname: "host",
-				Tags:           []*Tag{},
+				Tags:           []*PublicKeyTag{},
 			},
 			check: func(t *testing.T, result *models.PublicKey) {
 				t.Helper()

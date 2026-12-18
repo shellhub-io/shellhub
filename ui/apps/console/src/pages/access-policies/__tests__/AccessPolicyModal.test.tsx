@@ -70,6 +70,14 @@ describe("AccessPolicyModal", () => {
       filter: { all: false, tags: [mockTag({ name: "production" })] },
       sent: { tags: ["production"] },
     },
+    {
+      option: "a tag value",
+      filter: {
+        all: false,
+        tags: [mockTag({ name: "site", value: "lisbon" })],
+      },
+      sent: { tags: ["site=lisbon"] },
+    },
   ])("reopens a policy on $option", async ({ filter, sent }) => {
     const user = userEvent.setup();
 

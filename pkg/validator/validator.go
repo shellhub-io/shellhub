@@ -8,6 +8,7 @@ import (
 	"math"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
@@ -66,6 +67,10 @@ const (
 	// names of up to 255 characters, which the rule before [TagNameTag] allowed, and refuses a name
 	// of only dots as [TagNameTag] does.
 	TagRefTag = "tag_ref"
+	// TagSelectorTag contains the rule an entry of a rule that selects devices by tag follows: a
+	// name under [TagRefTag], alone or followed by `=` and a value of 1 to [MaxTagValue]
+	// characters.
+	TagSelectorTag = "tag_selector"
 	// MemberRoleTag contains the rule to validate a namespace member's role.
 	MemberRoleTag = "member_role"
 	// DevicePairingCodeTag contains the rule to validate a device pairing code, as a user may type it.
@@ -88,6 +93,19 @@ func IsTagName(name string) bool {
 // IsTagRef reports whether name follows the [TagRefTag] rule, so it may name an existing tag.
 func IsTagRef(name string) bool {
 	return tagRef.MatchString(name) && !onlyDots(name)
+}
+
+// MaxTagValue is how many characters a value a tag holds on a device may have.
+const MaxTagValue = 256
+
+// IsTagSelector reports whether entry follows the [TagSelectorTag] rule.
+func IsTagSelector(entry string) bool {
+	name, value, hasValue := strings.Cut(entry, "=")
+	if hasValue && value == "" {
+		return false
+	}
+
+	return IsTagRef(name) && utf8.RuneCountInString(value) <= MaxTagValue
 }
 
 func onlyDots(name string) bool {
@@ -164,6 +182,13 @@ var Rules = []Rule{
 			return IsTagRef(field.Field().String())
 		},
 		Error: errors.New("the tag name must be between 1 and 255 characters, can only contain letters, numbers, `-`, `_` and `.`, and cannot be only dots"),
+	},
+	{
+		Tag: TagSelectorTag,
+		Handler: func(field validator.FieldLevel) bool {
+			return IsTagSelector(field.Field().String())
+		},
+		Error: fmt.Errorf("the tag must be a tag name, or a tag name followed by `=` and a value of 1 to %d characters", MaxTagValue),
 	},
 	{
 		Tag: APIKeyNameTag,

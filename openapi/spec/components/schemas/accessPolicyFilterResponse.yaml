@@ -7,12 +7,14 @@ properties:
     description: Whether the policy selects every device.
     type: boolean
   tags:
-    description: Tags the policy selects devices by.
+    description: |
+      The tags the policy selects devices by, each with the `value` a device
+      must hold under it, absent for any value.
     type: array
     items:
       $ref: tag.yaml
     minItems: 0
-    maxItems: 3
+    maxItems: 16
 required:
   - all
   - tags

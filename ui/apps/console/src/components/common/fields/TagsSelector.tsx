@@ -6,9 +6,14 @@ import { useTags } from "@/hooks/useTagRequests";
 import FieldLabel from "@/components/common/fields/FieldLabel";
 import FieldError from "@/components/common/fields/FieldError";
 import FieldHint from "@/components/common/fields/FieldHint";
+import TagValueInputs from "@/components/common/fields/TagValueInputs";
+import { MAX_SELECTOR_TAGS, parseTagSelector } from "@/utils/tagSelector";
 
 /**
- * Picks tags from the namespace's existing ones, and creates a tag that does not exist yet.
+ * Picks up to max tags from the namespace's existing ones. With withValues, each picked tag also
+ * takes an optional value through TagValueInputs, worded for a value set on a device when
+ * withValues is "set", and selected holds entries as the API takes them:
+ * the name alone, or `name=value`.
  */
 export default function TagsSelector({
   id,
@@ -17,6 +22,8 @@ export default function TagsSelector({
   onChange,
   error,
   hint,
+  max = MAX_SELECTOR_TAGS,
+  withValues = false,
 }: {
   id: string;
   label: string;
@@ -24,19 +31,26 @@ export default function TagsSelector({
   onChange: (tags: string[]) => void;
   error?: string;
   hint?: string;
+  max?: number;
+  withValues?: boolean | "set";
 }) {
   const { tags: allTags, isLoading: loading } = useTags();
   const tags = allTags.map((t) => t.name);
   const [search, setSearch] = useState("");
 
+  const picked = selected.map(parseTagSelector);
+  const pickedNames = picked.map((p) => p.name);
+
   const filtered = tags.filter(
     (t) =>
-      t.toLowerCase().includes(search.toLowerCase()) && !selected.includes(t),
+      t.toLowerCase().includes(search.toLowerCase()) &&
+      !pickedNames.includes(t),
   );
 
   const toggle = (tag: string) => {
-    if (selected.includes(tag)) onChange(selected.filter((s) => s !== tag));
-    else if (selected.length < 3) onChange([...selected, tag]);
+    if (pickedNames.includes(tag))
+      onChange(selected.filter((_, i) => pickedNames[i] !== tag));
+    else if (selected.length < max) onChange([...selected, tag]);
   };
 
   const errorId = `${id}-error`;
@@ -57,7 +71,7 @@ export default function TagsSelector({
             error && "border-accent-red/50",
           )}
         >
-          {selected.map((tag) => (
+          {pickedNames.map((tag) => (
             <span
               key={tag}
               className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-md font-medium"
@@ -112,6 +126,14 @@ export default function TagsSelector({
           )}
         </Dropdown.Panel>
       </Dropdown>
+      {withValues && (
+        <TagValueInputs
+          id={id}
+          entries={selected}
+          onChange={onChange}
+          mode={withValues === "set" ? "set" : "match"}
+        />
+      )}
       {error ? (
         <FieldError id={errorId}>{error}</FieldError>
       ) : (

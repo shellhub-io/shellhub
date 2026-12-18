@@ -222,11 +222,11 @@ describe("keySchema — tags", () => {
     ).toBeDefined();
   });
 
-  it("rejects more than 3 tags when filterOption is 'tags'", () => {
+  it("rejects more than 16 tags when filterOption is 'tags'", () => {
     expect(
       errorsFor(
         "create",
-        makeValues({ filterOption: "tags", tags: ["t1", "t2", "t3", "t4"] }),
+        makeValues({ filterOption: "tags", tags: Array.from({ length: 17 }, (_, i) => `t${i}`) }),
       ).tags,
     ).toBeDefined();
   });

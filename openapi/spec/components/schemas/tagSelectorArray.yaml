@@ -1,0 +1,9 @@
+description: |
+  The tags a rule selects devices by. A device carrying any one of them is
+  selected. A tag may appear once.
+type: array
+items:
+  $ref: tagSelector.yaml
+minItems: 1
+maxItems: 16
+uniqueItems: true

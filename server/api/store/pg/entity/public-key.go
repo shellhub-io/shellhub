@@ -21,7 +21,7 @@ type PublicKey struct {
 	Data           []byte    `bun:"data,type:bytea"`
 	FilterHostname string    `bun:"filter_hostname"`
 
-	Tags []*Tag `bun:"m2m:public_key_tags,join:PublicKey=Tag"`
+	Tags []*PublicKeyTag `bun:"rel:has-many,join:fingerprint=public_key_fingerprint,join:namespace_id=public_key_namespace_id"`
 }
 
 // PublicKeyFromModel projects a public key into its row form, flattening its filter.
@@ -35,19 +35,16 @@ func PublicKeyFromModel(model *models.PublicKey) *PublicKey {
 		Username:       model.PublicKeyFields.Username,
 		Data:           model.Data,
 		FilterHostname: model.Filter.Hostname,
-		Tags:           []*Tag{},
+		Tags:           []*PublicKeyTag{},
 	}
 
-	if len(model.Filter.Tags) > 0 {
-		publicKey.Tags = make([]*Tag, len(model.Filter.Tags))
-		for i, t := range model.Filter.Tags {
-			publicKey.Tags[i] = TagFromModel(&t)
-		}
-	} else if len(model.Filter.TagIDs) > 0 {
-		publicKey.Tags = make([]*Tag, len(model.Filter.TagIDs))
-		for i, tagID := range model.Filter.TagIDs {
-			publicKey.Tags[i] = &Tag{ID: tagID}
-		}
+	for _, selector := range model.Filter.Selectors() {
+		publicKey.Tags = append(publicKey.Tags, &PublicKeyTag{
+			PublicKeyFingerprint: model.Fingerprint,
+			PublicKeyNamespaceID: model.TenantID,
+			TagID:                selector.ID,
+			Value:                selector.Value,
+		})
 	}
 
 	return publicKey
@@ -70,13 +67,8 @@ func PublicKeyToModel(entity *PublicKey) *models.PublicKey {
 		},
 	}
 
-	if len(entity.Tags) > 0 {
-		publicKey.Filter.Tags = make([]models.Tag, len(entity.Tags))
-		publicKey.Filter.TagIDs = make([]string, len(entity.Tags))
-		for i, t := range entity.Tags {
-			publicKey.Filter.Tags[i] = *TagToModel(t)
-			publicKey.Filter.TagIDs[i] = t.ID
-		}
+	for _, row := range entity.Tags {
+		publicKey.Filter.Taggable = WithSelector(publicKey.Filter.Taggable, row.TagID, row.Value, row.Tag)
 	}
 
 	return publicKey

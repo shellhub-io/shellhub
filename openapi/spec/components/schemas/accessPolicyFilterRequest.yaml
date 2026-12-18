@@ -1,5 +1,5 @@
 description: |
-  Access policy's device filter. Exactly one of `all: true` or one to three
+  Access policy's device filter. Exactly one of `all: true` or one to sixteen
   `tags` must be given; a filter with neither, or with both, is refused.
 type: object
 properties:
@@ -8,9 +8,12 @@ properties:
     type: boolean
     default: false
   tags:
-    description: Tags the policy selects devices by.
+    description: |
+      The tags the policy selects devices by. A device carrying any one of
+      them is selected. A tag may appear once.
     type: array
     items:
-      type: string
+      $ref: tagSelector.yaml
     minItems: 0
-    maxItems: 3
+    maxItems: 16
+    uniqueItems: true
