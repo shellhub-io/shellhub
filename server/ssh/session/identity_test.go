@@ -155,6 +155,68 @@ func TestResolveKeyAuth(t *testing.T) {
 		assert.Equal(t, "WXYZ2K7Q", sess.ApprovalCode)
 	})
 
+	t.Run("offering an enrolled key leaves its last-used time alone", func(t *testing.T) {
+		serviceMock := servicemocks.NewMockService(t)
+		serviceMock.EXPECT().
+			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
+			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil). //nolint:exhaustruct // only the principal is read
+			Once()
+
+		sess := newIdentitySession(serviceMock, false)
+
+		auth, err := sess.ResolveKeyAuth(newStubContext(), pubKey)
+		require.NoError(t, err)
+		require.NoError(t, auth.Offer(t.Context(), sess))
+	})
+
+	t.Run("a proven enrolled key is stamped as used, whatever the policy decides", func(t *testing.T) {
+		serviceMock := servicemocks.NewMockService(t)
+		serviceMock.EXPECT().
+			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
+			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil). //nolint:exhaustruct // only the principal is read
+			Once()
+		serviceMock.EXPECT().
+			TouchSSHIdentity(mock.Anything, "tenant-id", fingerprint).
+			Return(nil).
+			Once()
+		serviceMock.EXPECT().
+			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1").
+			Return(&models.Decision{Allowed: false, Reason: models.ReasonNotAMember}, nil). //nolint:exhaustruct // only Allowed and Reason are read
+			Once()
+
+		sess := newIdentitySession(serviceMock, false)
+
+		auth, err := sess.ResolveKeyAuth(newStubContext(), pubKey)
+		require.NoError(t, err)
+
+		_, err = auth.Evaluate(sess)
+		require.ErrorIs(t, err, ErrAccessDenied)
+	})
+
+	t.Run("a failed last-used stamp does not stop the login", func(t *testing.T) {
+		serviceMock := servicemocks.NewMockService(t)
+		serviceMock.EXPECT().
+			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
+			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil). //nolint:exhaustruct // only the principal is read
+			Once()
+		serviceMock.EXPECT().
+			TouchSSHIdentity(mock.Anything, "tenant-id", fingerprint).
+			Return(errors.New("store down")).
+			Once()
+		serviceMock.EXPECT().
+			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1").
+			Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct // only Allowed is read
+			Once()
+
+		sess := newIdentitySession(serviceMock, false)
+
+		auth, err := sess.ResolveKeyAuth(newStubContext(), pubKey)
+		require.NoError(t, err)
+
+		_, err = auth.Evaluate(sess)
+		require.NoError(t, err)
+	})
+
 	t.Run("the approval is parked once the key is proven, and nothing waits on it", func(t *testing.T) {
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
@@ -227,6 +289,10 @@ func TestResolveKeyAuth(t *testing.T) {
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", enrolledFingerprint).
 			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil). //nolint:exhaustruct
+			Once()
+		serviceMock.EXPECT().
+			TouchSSHIdentity(mock.Anything, "tenant-id", enrolledFingerprint).
+			Return(nil).
 			Once()
 		serviceMock.EXPECT().
 			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1").

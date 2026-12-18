@@ -58,12 +58,10 @@ func TestResolveSSHIdentity(t *testing.T) {
 			expectedErr:   false,
 		},
 		{
-			description: "resolves the identity and stamps last-used on a hit",
+			description: "resolves the identity on a hit and leaves last-used alone",
 			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
 				storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 					Return(&models.SSHIdentity{ID: "id1", PrincipalID: "user1", TenantID: tenantID, Fingerprint: fingerprint}, nil).Once()
-				storeMock.On("SSHIdentityTouchLastUsed", ctx, tenantID, fingerprint).
-					Return(nil).Once()
 			},
 			expectedFound: true,
 			expectedUser:  "user1",

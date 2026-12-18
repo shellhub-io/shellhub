@@ -12,7 +12,6 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/store"
-	log "github.com/sirupsen/logrus"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -48,9 +47,16 @@ func sshIdentityExpiry(now time.Time, days *int) *time.Time {
 type SSHIdentityService interface {
 	// ResolveSSHIdentity looks up an enrolled identity by namespace and
 	// fingerprint. found is false (with a nil identity and nil error) when the
-	// key is not enrolled. A recognized lookup stamps the identity's last-used
-	// time.
+	// key is not enrolled. It returns ErrForbidden when the tenant is empty and
+	// the store's error when the lookup fails. It writes nothing, so the
+	// last-used time stays where it was.
 	ResolveSSHIdentity(ctx context.Context, tenantID, fingerprint string) (identity *models.SSHIdentity, found bool, err error)
+
+	// TouchSSHIdentity records now as the last-used time of the identity enrolled
+	// under the namespace and fingerprint. A fingerprint with no enrolled identity
+	// changes nothing and is not an error; it returns the store's error when the
+	// write fails.
+	TouchSSHIdentity(ctx context.Context, tenantID, fingerprint string) error
 
 	// ConsumeSSHIdentity atomically burns a single-use identity once its session
 	// is established, returning whether this call won the burn. A false means a
@@ -132,12 +138,11 @@ func (s *service) ResolveSSHIdentity(ctx context.Context, tenantID, fingerprint 
 		return nil, false, err
 	}
 
-	if err := s.store.SSHIdentityTouchLastUsed(ctx, tenantID, fingerprint); err != nil {
-		log.WithError(err).WithField("fingerprint", fingerprint).
-			Warn("failed to stamp ssh identity last-used; connection proceeds")
-	}
-
 	return identity, true, nil
+}
+
+func (s *service) TouchSSHIdentity(ctx context.Context, tenantID, fingerprint string) error {
+	return s.store.SSHIdentityTouchLastUsed(ctx, tenantID, fingerprint)
 }
 
 func (s *service) ConsumeSSHIdentity(ctx context.Context, tenantID, fingerprint string) (bool, error) {

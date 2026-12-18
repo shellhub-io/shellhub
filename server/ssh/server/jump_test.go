@@ -207,6 +207,18 @@ func TestJumpRefusesAnUnknownKeyAndAMissingDeviceAlike(t *testing.T) {
 			},
 		},
 		{
+			name: "a key whose identity has expired",
+			setup: func(service *servicemocks.MockService) {
+				expired := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+
+				service.On("LookupDevice", mock.Anything, "acme", "web01").Return(jumpDevice(true), nil)
+				service.On("GetNamespace", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil)
+				service.On("GetNamespaceWithoutMembers", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil).Maybe()
+				service.On("ResolveSSHIdentity", mock.Anything, jumpTenant, gossh.FingerprintSHA256(signer.PublicKey())).
+					Return(&models.SSHIdentity{TenantID: jumpTenant, Fingerprint: gossh.FingerprintSHA256(signer.PublicKey()), ExpiresAt: &expired}, true, nil) //nolint:exhaustruct // the jump reads only whether the identity is active
+			},
+		},
+		{
 			name: "a key a legacy namespace does not hold",
 			setup: func(service *servicemocks.MockService) {
 				service.On("LookupDevice", mock.Anything, "acme", "web01").Return(jumpDevice(true), nil)
@@ -260,6 +272,7 @@ func TestJumpHandsTheChannelToTheGatewayBoundToTheDevice(t *testing.T) {
 			service.On("GetNamespaceWithoutMembers", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil).Maybe()
 			service.On("ResolveSSHIdentity", mock.Anything, jumpTenant, gossh.FingerprintSHA256(signer.PublicKey())).
 				Return(&models.SSHIdentity{TenantID: jumpTenant, Fingerprint: gossh.FingerprintSHA256(signer.PublicKey())}, true, nil) //nolint:exhaustruct // the jump reads only whether the identity is active
+			service.On("TouchSSHIdentity", mock.Anything, jumpTenant, gossh.FingerprintSHA256(signer.PublicKey())).Return(nil)
 
 			client := dialJump(t, serveJumpServer(t, service), signer)
 
@@ -284,6 +297,24 @@ func TestJumpHandsTheChannelToTheGatewayBoundToTheDevice(t *testing.T) {
 				"the inner session resolved acme.web01 from the jump and found it offline")
 		})
 	}
+}
+
+func TestJumpGoesThroughWhenTheKeysLastUsedStampFails(t *testing.T) {
+	signer := newClientSigner(t)
+
+	service := servicemocks.NewMockService(t)
+	service.On("LookupDevice", mock.Anything, "acme", "web01").Return(jumpDevice(false), nil)
+	service.On("GetNamespace", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil)
+	service.On("GetNamespaceWithoutMembers", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil).Maybe()
+	service.On("ResolveSSHIdentity", mock.Anything, jumpTenant, gossh.FingerprintSHA256(signer.PublicKey())).
+		Return(&models.SSHIdentity{TenantID: jumpTenant, Fingerprint: gossh.FingerprintSHA256(signer.PublicKey())}, true, nil) //nolint:exhaustruct // the jump reads only whether the identity is active
+	service.On("TouchSSHIdentity", mock.Anything, jumpTenant, gossh.FingerprintSHA256(signer.PublicKey())).Return(assert.AnError).Once()
+
+	client := dialJump(t, serveJumpServer(t, service), signer)
+
+	conn, err := client.Dial("tcp", "acme.web01.shellhub:22")
+	require.NoError(t, err)
+	_ = conn.Close()
 }
 
 type closingChannel struct {

@@ -109,6 +109,18 @@ func jumpKnowsKey(ctx context.Context, service services.Service, now time.Time, 
 	return found && identity.Active(now), nil
 }
 
+func stampJumpKey(ctx context.Context, service services.Service, namespace *models.Namespace, key gossh.PublicKey) {
+	if namespace.Settings.IsLegacy() {
+		return
+	}
+
+	fingerprint := gossh.FingerprintSHA256(key)
+	if err := service.TouchSSHIdentity(ctx, namespace.TenantID, fingerprint); err != nil {
+		log.WithError(err).WithField("fingerprint", fingerprint).
+			Warn("failed to stamp ssh identity last-used; jump proceeds")
+	}
+}
+
 func (s *Server) resolveJump(ctx gliderssh.Context, host string) (*models.Device, error) {
 	key, ok := jumpKey(ctx)
 	if !ok {
@@ -133,6 +145,8 @@ func (s *Server) resolveJump(ctx gliderssh.Context, host string) (*models.Device
 	if !known {
 		return nil, errJumpRefused
 	}
+
+	stampJumpKey(ctx, s.service, namespace, key)
 
 	return device, nil
 }

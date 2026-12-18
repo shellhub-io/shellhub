@@ -8433,6 +8433,69 @@ func (_c *MockService_TelemetryStatus_Call) RunAndReturn(run func(ctx context.Co
 	return _c
 }
 
+// TouchSSHIdentity provides a mock function for the type MockService
+func (_mock *MockService) TouchSSHIdentity(ctx context.Context, tenantID string, fingerprint string) error {
+	ret := _mock.Called(ctx, tenantID, fingerprint)
+
+	if len(ret) == 0 {
+		panic("no return value specified for TouchSSHIdentity")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = returnFunc(ctx, tenantID, fingerprint)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockService_TouchSSHIdentity_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TouchSSHIdentity'
+type MockService_TouchSSHIdentity_Call struct {
+	*mock.Call
+}
+
+// TouchSSHIdentity is a helper method to define mock.On call
+//   - ctx context.Context
+//   - tenantID string
+//   - fingerprint string
+func (_e *MockService_Expecter) TouchSSHIdentity(ctx any, tenantID any, fingerprint any) *MockService_TouchSSHIdentity_Call {
+	return &MockService_TouchSSHIdentity_Call{Call: _e.mock.On("TouchSSHIdentity", ctx, tenantID, fingerprint)}
+}
+
+func (_c *MockService_TouchSSHIdentity_Call) Run(run func(ctx context.Context, tenantID string, fingerprint string)) *MockService_TouchSSHIdentity_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_TouchSSHIdentity_Call) Return(err error) *MockService_TouchSSHIdentity_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockService_TouchSSHIdentity_Call) RunAndReturn(run func(ctx context.Context, tenantID string, fingerprint string) error) *MockService_TouchSSHIdentity_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // UpdateAPIKey provides a mock function for the type MockService
 func (_mock *MockService) UpdateAPIKey(ctx context.Context, sc scope.Scope, req *requests.UpdateAPIKey) error {
 	ret := _mock.Called(ctx, sc, req)

@@ -109,6 +109,10 @@ func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.
 		Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", Fingerprint: fingerprint}, true, nil). //nolint:exhaustruct // a key bound a moment ago has no re-authentication on record
 		Once()
 	serviceMock.EXPECT().
+		TouchSSHIdentity(mock.Anything, "tenant-id", fingerprint).
+		Return(nil).
+		Once()
+	serviceMock.EXPECT().
 		ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
 		Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", Fingerprint: fingerprint, LastReauthAt: &identityNow}, true, nil). //nolint:exhaustruct // the redeemed re-authentication is on record
 		Once()
@@ -176,6 +180,10 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
 			Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, true, nil). //nolint:exhaustruct // the id and the principal are all that is read
+			Once()
+		serviceMock.EXPECT().
+			TouchSSHIdentity(mock.Anything, "tenant-id", fingerprint).
+			Return(nil).
 			Once()
 		serviceMock.EXPECT().
 			Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1").

@@ -95,8 +95,8 @@ when the connection is made. To end a live session, end the session.
 
 Worth knowing because they answer different questions:
 
-- **Last used** moves every time the key is resolved to its identity — the answer to "is this key
-  still in use".
+- **Last used** moves every time a client connects and signs with the key, and answers "is this
+  key still in use". A client that only offers the public key, without signing, does not move it.
 - **Last re-authenticated** moves only on a successful re-authentication, and is what a policy's
   re-auth window is measured against. A change of the owner's password empties it again.
 

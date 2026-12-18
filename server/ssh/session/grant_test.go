@@ -55,6 +55,12 @@ func (f *grantFixture) enroll(key gliderssh.PublicKey, identity *models.SSHIdent
 	f.service.EXPECT().
 		ResolveSSHIdentity(mock.Anything, "tenant-id", gossh.FingerprintSHA256(key)).
 		Return(identity, identity != nil, nil)
+
+	if identity != nil {
+		f.service.EXPECT().
+			TouchSSHIdentity(mock.Anything, "tenant-id", gossh.FingerprintSHA256(key)).
+			Return(nil)
+	}
 }
 
 func (f *grantFixture) allow(principal models.Principal) {
