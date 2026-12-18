@@ -2523,11 +2523,41 @@ func TestDeviceUpdate(t *testing.T) {
 			},
 			requiredMocks: func(ctx context.Context) {
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
 					Return(nil, errors.New("error", "", 0)).
 					Once()
 			},
 			expected: NewErrDeviceNotFound(models.UID("d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"), errors.New("error", "", 0)),
+		},
+		{
+			description: "returns ctx's error when ctx passes its deadline during the resolve",
+			req: &requests.DeviceUpdate{
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				Name:     "newname",
+			},
+			requiredMocks: func(ctx context.Context) {
+				storeMock.
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
+					Return(nil, context.DeadlineExceeded).
+					Once()
+			},
+			expected: context.DeadlineExceeded,
+		},
+		{
+			description: "returns ctx's error when ctx is cancelled during the resolve",
+			req: &requests.DeviceUpdate{
+				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
+				TenantID: "00000000-0000-0000-0000-000000000000",
+				Name:     "newname",
+			},
+			requiredMocks: func(ctx context.Context) {
+				storeMock.
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
+					Return(nil, context.Canceled).
+					Once()
+			},
+			expected: context.Canceled,
 		},
 		{
 			description: "fails when already exists a device with same name",
@@ -2543,7 +2573,7 @@ func TestDeviceUpdate(t *testing.T) {
 					DisconnectedAt: &now,
 				}
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
 					Return(device, nil).
 					Once()
 				storeMock.
@@ -2567,7 +2597,7 @@ func TestDeviceUpdate(t *testing.T) {
 					DisconnectedAt: &now,
 				}
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
 					Return(device, nil).
 					Once()
 				storeMock.
@@ -2591,7 +2621,7 @@ func TestDeviceUpdate(t *testing.T) {
 					DisconnectedAt: &now,
 				}
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
 					Return(device, nil).
 					Once()
 				storeMock.
@@ -2619,7 +2649,7 @@ func TestDeviceUpdate(t *testing.T) {
 					DisconnectedAt: &now,
 				}
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
 					Return(device, nil).
 					Once()
 			},
@@ -2639,7 +2669,7 @@ func TestDeviceUpdate(t *testing.T) {
 					DisconnectedAt: &now,
 				}
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
 					Return(device, nil).
 					Once()
 				storeMock.
@@ -2667,7 +2697,7 @@ func TestDeviceUpdate(t *testing.T) {
 					DisconnectedAt: &now,
 				}
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
 					Return(device, nil).
 					Once()
 				storeMock.
@@ -2695,7 +2725,7 @@ func TestDeviceUpdate(t *testing.T) {
 					DisconnectedAt: &now,
 				}
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
 					Return(device, nil).
 					Once()
 				storeMock.
@@ -2723,7 +2753,7 @@ func TestDeviceUpdate(t *testing.T) {
 					DisconnectedAt: &now,
 				}
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
 					Return(device, nil).
 					Once()
 				storeMock.
@@ -2751,7 +2781,7 @@ func TestDeviceUpdate(t *testing.T) {
 					DisconnectedAt: &now,
 				}
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
 					Return(device, nil).
 					Once()
 			},
@@ -2764,6 +2794,11 @@ func TestDeviceUpdate(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.description, func(t *testing.T) {
 			ctx := context.Background()
+			storeMock.
+				On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+				Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+				Once()
+			queryOptionsMock.On("ForUpdate").Return(nil).Once()
 			test.requiredMocks(ctx)
 
 			err := service.UpdateDevice(ctx, test.req)

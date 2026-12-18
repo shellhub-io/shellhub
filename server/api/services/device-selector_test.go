@@ -285,13 +285,21 @@ func TestDeviceRenameFollowsTheRulesSelectingByName(t *testing.T) {
 			device := &models.Device{UID: selectorDeviceUID, Name: tc.from, TenantID: "tenant1"}
 
 			storeMock := storemock.NewMockStore(t)
-			storeMock.On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, selectorDeviceUID).Return(device, nil).Once()
-			storeMock.On("AccessPolicyList", ctx, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe()
-			storeMock.On("PublicKeyList", ctx, mock.Anything).Return(tc.publicKeys, int64(len(tc.publicKeys)), nil).Maybe()
+			queryOptionsMock := storemock.NewMockQueryOptions(t)
+			queryOptionsMock.On("ForUpdate").Return(nil).Once()
+			storeMock.On("Options").Return(queryOptionsMock).Once()
+			inTx := context.WithValue(ctx, transactionKey{}, "device")
+			storeMock.
+				On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+				Return(func(_ context.Context, cb store.TransactionCb) error { return cb(inTx) }).
+				Once()
+			deviceLocked := storeMock.On("DeviceResolve", inTx, mock.Anything, store.DeviceUIDResolver, selectorDeviceUID, mock.Anything).Return(device, nil).Once()
+			storeMock.On("AccessPolicyList", inTx, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe().NotBefore(deviceLocked)
+			storeMock.On("PublicKeyList", inTx, mock.Anything).Return(tc.publicKeys, int64(len(tc.publicKeys)), nil).Maybe().NotBefore(deviceLocked)
 
 			if tc.renamed {
-				storeMock.On("DeviceConflicts", ctx, mock.Anything, mock.Anything).Return(nil, false, nil).Once()
-				storeMock.On("DeviceRename", ctx, mock.Anything, selectorDeviceUID, tc.to).Return(nil).Once()
+				storeMock.On("DeviceConflicts", inTx, mock.Anything, mock.Anything).Return(nil, false, nil).Once()
+				storeMock.On("DeviceRename", inTx, mock.Anything, selectorDeviceUID, tc.to).Return(nil).Once()
 			}
 
 			service := NewService(storeMock, privateKey, publicKey, nil, WithDeviceSelectorSource(firewallSelectors(tc.extra...)))
