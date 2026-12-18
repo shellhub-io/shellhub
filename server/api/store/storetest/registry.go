@@ -169,6 +169,7 @@ var Groups = []Group{
 	}},
 	{Name: "AccessPolicyStore", Tests: []TestFunc{
 		(*Suite).TestAccessPolicyTagFilterRoundTrip,
+		(*Suite).TestAccessPolicyTagValueRoundTrip,
 		(*Suite).TestAccessPolicyAllDevicesRoundTrip,
 		(*Suite).TestAccessPolicyUpdateStoresTheNewSubject,
 		(*Suite).TestAccessPolicyCreateLeavesNothingWhenATagIsGone,
@@ -192,6 +193,7 @@ var Groups = []Group{
 		(*Suite).TestPublicKeyLockNamespace,
 		(*Suite).TestPublicKeyCreate,
 		(*Suite).TestPublicKeyUpdate,
+		(*Suite).TestPublicKeyTagValueRoundTrip,
 		(*Suite).TestPublicKeyDelete,
 	}},
 	{Name: "StatsStore", Tests: []TestFunc{

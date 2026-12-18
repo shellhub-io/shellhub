@@ -1,7 +1,6 @@
 package models
 
 import (
-	"slices"
 	"time"
 
 	pkgvalidator "github.com/shellhub-io/shellhub/pkg/validator"
@@ -18,25 +17,19 @@ type PublicKeyFilter struct {
 
 // Matches reports whether the given device satisfies the filter. A filter is
 // either a hostname pattern matched against the whole device name (see
-// MatchPattern), or a tag set matched by intersection against the device's tag
-// ids; an empty filter matches every device. Access Policies select devices
+// MatchPattern), or a tag set matched as [Taggable.Selects] does; an empty
+// filter matches every device. Access Policies select devices
 // with their own AccessPolicyFilter, which never treats empty as every device.
 //
-// The device must already carry its tag ids (Taggable.TagIDs) for the tag
-// branch; callers resolving a device from an agent-sent payload must populate
-// them first, since the agent does not send tag ids.
+// The device must already carry its tags with their values (Taggable) for the
+// tag branch; callers resolving a device from an agent-sent payload must
+// populate them first, since the agent does not send tags.
 func (f PublicKeyFilter) Matches(device *Device) (bool, error) {
 	switch {
 	case f.Hostname != "":
 		return MatchPattern(f.Hostname, device.Name)
 	case len(f.TagIDs) > 0:
-		for _, tagID := range f.TagIDs {
-			if slices.Contains(device.TagIDs, tagID) {
-				return true, nil
-			}
-		}
-
-		return false, nil
+		return f.Selects(device), nil
 	default:
 		return true, nil
 	}

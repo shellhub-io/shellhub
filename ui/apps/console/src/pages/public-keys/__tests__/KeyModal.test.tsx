@@ -163,8 +163,12 @@ describe("KeyModal", () => {
           },
         }),
       });
-      expect(screen.getByText("production")).toBeInTheDocument();
-      expect(screen.getByText("linux")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Match a value of production" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Match a value of linux" }),
+      ).toBeInTheDocument();
     });
   });
 

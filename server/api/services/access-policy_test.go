@@ -1,6 +1,7 @@
 package services
 
 import (
+	"cmp"
 	"context"
 	"testing"
 	"time"
@@ -1470,6 +1471,7 @@ func TestCreateAccessPolicyStoresTheFilter(t *testing.T) {
 		filter      requests.AccessPolicyFilter
 		stored      models.AccessPolicyFilter
 		rejected    bool
+		refusal     error
 	}{
 		{
 			description: "every device is stored as every device",
@@ -1484,7 +1486,24 @@ func TestCreateAccessPolicyStoresTheFilter(t *testing.T) {
 		{
 			description: "tag names are stored as the tags' ids",
 			filter:      requests.AccessPolicyFilter{Tags: []string{"production"}},
-			stored:      models.AccessPolicyFilter{Taggable: models.Taggable{TagIDs: []string{"tag-production"}}},
+			stored: models.AccessPolicyFilter{Taggable: models.Taggable{
+				TagIDs: []string{"tag-production"},
+				Tags:   []models.Tag{{ID: "tag-production", Name: "production"}},
+			}},
+		},
+		{
+			description: "a tag with a value is stored with the value it selects",
+			filter:      requests.AccessPolicyFilter{Tags: []string{"production=eu"}},
+			stored: models.AccessPolicyFilter{Taggable: models.Taggable{
+				TagIDs: []string{"tag-production"},
+				Tags:   []models.Tag{{ID: "tag-production", Name: "production", Value: new("eu")}},
+			}},
+		},
+		{
+			description: "a tag named twice is refused",
+			filter:      requests.AccessPolicyFilter{Tags: []string{"production=eu", "production=us"}},
+			rejected:    true,
+			refusal:     ErrTagSelectedTwice,
 		},
 		{
 			description: "a filter with neither every device nor a tag is refused",
@@ -1533,7 +1552,7 @@ func TestCreateAccessPolicyStoresTheFilter(t *testing.T) {
 			})
 
 			if tc.rejected {
-				require.ErrorIs(t, err, ErrAccessPolicyInvalidField)
+				require.ErrorIs(t, err, cmp.Or(tc.refusal, ErrAccessPolicyInvalidField))
 
 				return
 			}

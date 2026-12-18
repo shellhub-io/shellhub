@@ -12,7 +12,7 @@ import { server, setTags } from "@/tests/msw";
 import RuleModal from "../RuleModal";
 import type { FirewallRulesResponse } from "@/client";
 import { createTestWrapper } from "@/tests/wrapper";
-import { mockFirewallRule } from "@/tests/factories";
+import { mockFirewallRule, mockTag } from "@/tests/factories";
 
 vi.mock("@/components/common/Modal", async () => ({
   default: (await import("@/tests/mocks")).MockModal,
@@ -114,9 +114,10 @@ describe("RuleModal — create mode", () => {
     await waitFor(() => expect(getConfirmButton()).toBeDisabled());
   });
 
-  it("caps tag selection at 3, ignoring a 4th tag and keeping submit enabled", async () => {
+  it("caps tag selection at 16, ignoring a 17th tag and keeping submit enabled", async () => {
     const user = userEvent.setup();
-    setTags(["a", "b", "c", "d"]);
+    const names = Array.from({ length: 17 }, (_, i) => `t${i}`);
+    setTags(names);
 
     renderModal();
 
@@ -125,13 +126,13 @@ describe("RuleModal — create mode", () => {
 
     const tagInput = screen.getByPlaceholderText("Search tags...");
     await user.click(tagInput);
-    await user.click(await screen.findByRole("option", { name: "a" }));
-    await user.click(screen.getByRole("option", { name: "b" }));
-    await user.click(screen.getByRole("option", { name: "c" }));
-    await user.click(screen.getByRole("option", { name: "d" }));
+    await user.click(await screen.findByRole("option", { name: names[0] }));
+    for (const name of names.slice(1)) {
+      await user.click(screen.getByRole("option", { name }));
+    }
 
     expect(screen.getAllByRole("button", { name: /remove tag/i })).toHaveLength(
-      3,
+      16,
     );
     await waitFor(() => expect(getConfirmButton()).not.toBeDisabled());
   });
@@ -197,6 +198,109 @@ describe("RuleModal — edit mode", () => {
     await user.click(getConfirmButton());
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+});
+
+describe("RuleModal — tag values", () => {
+  it("sends a tag with the value typed for it", async () => {
+    const user = userEvent.setup();
+    let body: unknown;
+    server.use(
+      http.post("*/api/firewall/rules", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(mockFirewallRule());
+      }),
+    );
+    setTags(["site", "production"]);
+    const onClose = vi.fn();
+    renderModal({ onClose });
+
+    await typePriority(user, "50");
+    await user.click(screen.getByRole("radio", { name: /filter by tags/i }));
+    await user.click(screen.getByPlaceholderText("Search tags..."));
+    await user.click(await screen.findByRole("option", { name: "site" }));
+    await user.click(screen.getByRole("option", { name: "production" }));
+    expect(screen.queryByLabelText("site =")).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Match a value of site" }),
+    );
+    expect(screen.getByLabelText("site =")).toHaveFocus();
+    await user.keyboard("lisbon");
+    await user.click(getConfirmButton());
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(body).toMatchObject({
+      filter: { tags: ["site=lisbon", "production"] },
+    });
+  });
+
+  it("starts from the value a rule selects, and keeps it on save", async () => {
+    const user = userEvent.setup();
+    let body: unknown;
+    server.use(
+      http.put("*/api/firewall/rules/:id", async ({ request }) => {
+        body = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const rule = mockFirewallRule({
+      filter: { tags: [mockTag({ name: "site", value: "lisbon" })] },
+    });
+    const onClose = vi.fn();
+    renderModal({ editRule: rule, onClose });
+
+    expect(await screen.findByLabelText("site =")).toHaveValue("lisbon");
+    await user.click(getConfirmButton());
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(body).toMatchObject({ filter: { tags: ["site=lisbon"] } });
+  });
+
+  it("selects any value once the value is cleared", async () => {
+    const user = userEvent.setup();
+    let body: unknown;
+    server.use(
+      http.put("*/api/firewall/rules/:id", async ({ request }) => {
+        body = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const rule = mockFirewallRule({
+      filter: { tags: [mockTag({ name: "site", value: "lisbon" })] },
+    });
+    const onClose = vi.fn();
+    renderModal({ editRule: rule, onClose });
+
+    await user.clear(await screen.findByLabelText("site ="));
+    await user.click(getConfirmButton());
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(body).toMatchObject({ filter: { tags: ["site"] } });
+  });
+
+  it("goes back to any value from the value's close button", async () => {
+    const user = userEvent.setup();
+    let body: unknown;
+    server.use(
+      http.put("*/api/firewall/rules/:id", async ({ request }) => {
+        body = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const rule = mockFirewallRule({
+      filter: { tags: [mockTag({ name: "site", value: "lisbon" })] },
+    });
+    const onClose = vi.fn();
+    renderModal({ editRule: rule, onClose });
+
+    await user.click(
+      await screen.findByRole("button", { name: "Match any value of site" }),
+    );
+
+    expect(screen.queryByLabelText("site =")).not.toBeInTheDocument();
+    await user.click(getConfirmButton());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(body).toMatchObject({ filter: { tags: ["site"] } });
   });
 });
 

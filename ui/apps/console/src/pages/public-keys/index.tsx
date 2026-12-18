@@ -39,6 +39,7 @@ import { PER_PAGE } from "@/utils/pagination";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 import ObjectName from "@/components/common/ObjectName";
 import TagBadge from "@/components/common/TagBadge";
+import { tagLabel } from "@/utils/tagSelector";
 
 function ScopeCell({ pk }: { pk: PublicKey }) {
   const isAllUsers = pk.username === ".*" || !pk.username;
@@ -48,11 +49,9 @@ function ScopeCell({ pk }: { pk: PublicKey }) {
   if (pk.filter.tags && pk.filter.tags.length > 0) {
     deviceNode = (
       <span className="inline-flex items-center gap-1.5 flex-wrap">
-        {pk.filter.tags.map((tag) => {
-          const label =
-            typeof tag === "string" ? tag : (tag as { name: string }).name;
-          return <TagBadge key={label} name={label} />;
-        })}
+        {pk.filter.tags.map((tag) => (
+          <TagBadge key={tag.name} name={tagLabel(tag)} />
+        ))}
       </span>
     );
   } else if (pk.filter.hostname && pk.filter.hostname !== ".*") {

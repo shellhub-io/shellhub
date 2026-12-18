@@ -30,8 +30,7 @@ func (pg *Pg) AccessPolicyCreate(ctx context.Context, accessPolicy *models.Acces
 			return fromSQLError(err)
 		}
 
-		for _, tag := range e.Tags {
-			apTag := entity.NewAccessPolicyTag(tag.ID, e.ID)
+		for _, apTag := range e.Tags {
 			apTag.CreatedAt = now
 
 			if _, err := db.NewInsert().
@@ -80,7 +79,7 @@ func (pg *Pg) AccessPolicyList(ctx context.Context, sc scope.Scope, opts ...stor
 	var count int64
 
 	err := pg.WithSnapshot(ctx, func(ctx context.Context) error {
-		query := pg.GetConnection(ctx).NewSelect().Model(&entities).Relation("Tags")
+		query := pg.GetConnection(ctx).NewSelect().Model(&entities).Relation("Tags.Tag")
 
 		query, err := applyScopedOptions(ctx, query, sc, opts...)
 		if err != nil {
@@ -114,7 +113,7 @@ func (pg *Pg) AccessPolicyResolve(ctx context.Context, sc scope.Scope, resolver 
 
 	err = pg.WithSnapshot(ctx, func(ctx context.Context) error {
 		query := pg.GetConnection(ctx).NewSelect().Model(e).
-			Relation("Tags").
+			Relation("Tags.Tag").
 			Where("? = ?", bun.Ident(column), value)
 
 		query, err := applyScopedOptions(ctx, query, sc, opts...)
@@ -160,8 +159,7 @@ func (pg *Pg) AccessPolicyUpdate(ctx context.Context, accessPolicy *models.Acces
 			return fromSQLError(err)
 		}
 
-		for _, tag := range e.Tags {
-			apTag := entity.NewAccessPolicyTag(tag.ID, e.ID)
+		for _, apTag := range e.Tags {
 			apTag.CreatedAt = e.UpdatedAt
 
 			if _, err := db.NewInsert().

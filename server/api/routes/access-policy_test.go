@@ -67,14 +67,32 @@ func TestAccessPolicyFilterTagLimit(t *testing.T) {
 			expectedStatus: http.StatusOK,
 		},
 		{
-			description:    "succeeds with 3 tags",
-			filter:         map[string]any{"tags": []string{"tag1", "tag2", "tag3"}},
+			description:    "succeeds with 16 tags",
+			filter:         map[string]any{"tags": numberedTags(16)},
 			reachesService: true,
 			expectedStatus: http.StatusOK,
 		},
 		{
-			description:    "fails with more than 3 tags",
-			filter:         map[string]any{"tags": []string{"tag1", "tag2", "tag3", "tag4"}},
+			description:    "succeeds with a tag and a value",
+			filter:         map[string]any{"tags": []string{"site=lisbon", "production"}},
+			reachesService: true,
+			expectedStatus: http.StatusOK,
+		},
+		{
+			description:    "fails with more than 16 tags",
+			filter:         map[string]any{"tags": numberedTags(17)},
+			reachesService: false,
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			description:    "fails with a value over 256 characters",
+			filter:         map[string]any{"tags": []string{"serial=" + strings.Repeat("a", 257)}},
+			reachesService: false,
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			description:    "fails with a value under no name",
+			filter:         map[string]any{"tags": []string{"=lisbon"}},
 			reachesService: false,
 			expectedStatus: http.StatusBadRequest,
 		},
@@ -174,4 +192,13 @@ func sourceIPList(count int) []string {
 	}
 
 	return list
+}
+
+func numberedTags(n int) []string {
+	tags := make([]string, n)
+	for i := range tags {
+		tags[i] = fmt.Sprintf("tag%d", i)
+	}
+
+	return tags
 }

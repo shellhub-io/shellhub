@@ -27,22 +27,24 @@ type SSHKeysService interface {
 	EvaluateKeyUsername(ctx context.Context, key *models.PublicKey, username string) (bool, error)
 	ListPublicKeys(ctx context.Context, req *requests.ListPublicKeys) ([]models.PublicKey, int64, error)
 	GetPublicKey(ctx context.Context, fingerprint, tenant string) (*models.PublicKey, error)
-	// CreatePublicKey adds a public key to the namespace tenant and returns it as stored. It returns
-	// ErrForbidden for an empty tenant, ErrNoTags when the namespace's tags cannot be listed,
-	// ErrTagNameNotFound for a tag name the namespace does not hold, ErrTagSystem for the name of a
-	// system tag, ErrPublicKeyDataInvalid when the key does not parse, ErrPublicKeyNotFound when the
-	// fingerprint lookup fails, ErrPublicKeyDuplicated when the namespace already holds the key, also
-	// when a request made at the same time stored it first, ErrPublicKeyLimitReached when the
-	// namespace already holds 100 keys, and the store's error otherwise. Requests made at
-	// the same time do not get past that cap together.
+	// CreatePublicKey adds a public key to the namespace tenant and returns it as stored. It
+	// returns ErrForbidden for an empty tenant, ErrNoTags when the namespace's tags cannot be
+	// listed, ErrTagNameNotFound for a tag name the namespace does not hold, ErrTagSystem for the
+	// name of a system tag, ErrTagSelectedTwice for a tag named in two entries,
+	// ErrPublicKeyDataInvalid when the key does not parse, ErrPublicKeyNotFound when the
+	// fingerprint lookup fails, ErrPublicKeyDuplicated when the namespace already holds the key,
+	// also when a request made at the same time stored it first, ErrPublicKeyLimitReached when the
+	// namespace already holds 100 keys, and the store's error otherwise. Requests made at the same
+	// time do not get past that cap together.
 	CreatePublicKey(ctx context.Context, req requests.PublicKeyCreate, tenant string) (*responses.PublicKeyCreate, error)
 	// UpdatePublicKey replaces the name, username and filter of the public key carrying fingerprint
-	// in the namespace tenant and returns it as stored. It returns ErrForbidden for an empty tenant,
-	// ErrPublicKeyNotFound when the key cannot be resolved, whatever the store's error, also when a
-	// parallel request deletes it before the update or before it is read back, ErrNoTags when the
-	// namespace's tags cannot be listed, ErrTagNameNotFound for a tag name the namespace does not
-	// hold, ErrTagSystem for the name of a system tag, and the store's error otherwise. A ctx
-	// cancelled or past its deadline fails the step it reaches with that step's error.
+	// in the namespace tenant and returns it as stored. It returns ErrForbidden for an empty
+	// tenant, ErrPublicKeyNotFound when the key cannot be resolved, whatever the store's error,
+	// also when a parallel request deletes it before the update or before it is read back,
+	// ErrNoTags when the namespace's tags cannot be listed, ErrTagNameNotFound for a tag name the
+	// namespace does not hold, ErrTagSystem for the name of a system tag, ErrTagSelectedTwice for a
+	// tag named in two entries, and the store's error otherwise. A ctx cancelled or past its
+	// deadline fails the step it reaches with that step's error.
 	UpdatePublicKey(ctx context.Context, fingerprint, tenant string, key requests.PublicKeyUpdate) (*models.PublicKey, error)
 	// DeletePublicKey deletes the public key carrying fingerprint from the namespace tenant. It
 	// returns ErrForbidden for an empty tenant, ErrNamespaceNotFound when the namespace cannot be
@@ -68,7 +70,7 @@ func (s *service) EvaluateKeyFilter(ctx context.Context, key *models.PublicKey, 
 			return false, NewErrDeviceNotFound(models.UID(dev.UID), err)
 		}
 
-		dev.TagIDs = d.TagIDs
+		dev.Taggable = d.Taggable
 	}
 
 	return key.Filter.Matches(&dev)
@@ -104,14 +106,14 @@ func (s *service) CreatePublicKey(ctx context.Context, req requests.PublicKeyCre
 		return nil, err
 	}
 
-	tagIDs := []string{}
+	selected := models.Taggable{TagIDs: []string{}, Tags: nil}
 	if req.Filter.Tags != nil {
 		tags, _, err := s.store.TagList(ctx, sc)
 		if err != nil {
 			return nil, NewErrTagEmpty(tenant, err)
 		}
 
-		tagIDs, err = SelectorTagIDs(tags, req.Filter.Tags)
+		selected, err = SelectorTags(tags, req.Filter.Tags)
 		if err != nil {
 			return nil, err
 		}
@@ -142,7 +144,7 @@ func (s *service) CreatePublicKey(ctx context.Context, req requests.PublicKeyCre
 		Username:    req.Username,
 		Filter: models.PublicKeyFilter{
 			Hostname: req.Filter.Hostname,
-			Taggable: models.Taggable{TagIDs: tagIDs, Tags: nil},
+			Taggable: selected,
 		},
 	}
 
@@ -204,14 +206,14 @@ func (s *service) UpdatePublicKey(ctx context.Context, fingerprint, tenant strin
 		return nil, NewErrPublicKeyNotFound(fingerprint, err)
 	}
 
-	tagIDs := []string{}
+	selected := models.Taggable{TagIDs: []string{}, Tags: nil}
 	if key.Filter.Tags != nil {
 		tags, _, err := s.store.TagList(ctx, sc)
 		if err != nil {
 			return nil, NewErrTagEmpty(tenant, err)
 		}
 
-		tagIDs, err = SelectorTagIDs(tags, key.Filter.Tags)
+		selected, err = SelectorTags(tags, key.Filter.Tags)
 		if err != nil {
 			return nil, err
 		}
@@ -220,8 +222,7 @@ func (s *service) UpdatePublicKey(ctx context.Context, fingerprint, tenant strin
 	publicKey.Name = key.Name
 	publicKey.Username = key.Username
 	publicKey.Filter.Hostname = key.Filter.Hostname
-	publicKey.Filter.TagIDs = tagIDs
-	publicKey.Filter.Tags = nil
+	publicKey.Filter.Taggable = selected
 
 	if err := s.store.PublicKeyUpdate(ctx, publicKey); err != nil {
 		return nil, publicKeyStoreError(fingerprint, err)

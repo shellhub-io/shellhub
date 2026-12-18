@@ -176,9 +176,9 @@ describe("ruleSchema — tags", () => {
     expect(errorsFor(makeValues({ filterOption: "tags", tags: [] })).tags).toBeDefined();
   });
 
-  it("rejects more than 3 tags in tags mode", () => {
+  it("rejects more than 16 tags in tags mode", () => {
     expect(
-      errorsFor(makeValues({ filterOption: "tags", tags: ["t1", "t2", "t3", "t4"] }))
+      errorsFor(makeValues({ filterOption: "tags", tags: Array.from({ length: 17 }, (_, i) => `t${i}`) }))
         .tags,
     ).toBeDefined();
   });

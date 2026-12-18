@@ -28,24 +28,20 @@ type AccessPolicy struct {
 	Action        string    `bun:"action"`
 	AllDevices    bool      `bun:"all_devices"`
 
-	Tags []*Tag `bun:"m2m:access_policy_tags,join:AccessPolicy=Tag"`
+	Tags []*AccessPolicyTag `bun:"rel:has-many,join:id=access_policy_id"`
 }
 
-// AccessPolicyTag joins a policy to a tag. It is declared because bun needs the join model
-// registered, even though nothing reads it directly.
+// AccessPolicyTag joins a policy to a tag it selects devices by, with the value a device must hold
+// under it. Value is NULL for a tag selected under any value.
 type AccessPolicyTag struct {
 	bun.BaseModel  `bun:"table:access_policy_tags"`
 	AccessPolicyID string    `bun:"access_policy_id,pk"`
 	TagID          string    `bun:"tag_id,pk"`
 	CreatedAt      time.Time `bun:"created_at"`
+	Value          *string   `bun:"value"`
 
 	AccessPolicy *AccessPolicy `bun:"rel:belongs-to,join:access_policy_id=id"`
 	Tag          *Tag          `bun:"rel:belongs-to,join:tag_id=id"`
-}
-
-// NewAccessPolicyTag returns the join row binding tagID to accessPolicyID.
-func NewAccessPolicyTag(tagID, accessPolicyID string) *AccessPolicyTag {
-	return &AccessPolicyTag{TagID: tagID, AccessPolicyID: accessPolicyID}
 }
 
 // AccessPolicyFromModel projects a policy into its row form, flattening the subject into its
@@ -67,19 +63,11 @@ func AccessPolicyFromModel(model *models.AccessPolicy) *AccessPolicy {
 		ReauthPeriod:  model.ReauthPeriod,
 		Action:        string(model.Action),
 		AllDevices:    model.Filter.All,
-		Tags:          []*Tag{},
+		Tags:          []*AccessPolicyTag{},
 	}
 
-	if len(model.Filter.Tags) > 0 {
-		accessPolicy.Tags = make([]*Tag, len(model.Filter.Tags))
-		for i, t := range model.Filter.Tags {
-			accessPolicy.Tags[i] = TagFromModel(&t)
-		}
-	} else if len(model.Filter.TagIDs) > 0 {
-		accessPolicy.Tags = make([]*Tag, len(model.Filter.TagIDs))
-		for i, tagID := range model.Filter.TagIDs {
-			accessPolicy.Tags[i] = &Tag{ID: tagID}
-		}
+	for _, selector := range model.Filter.Selectors() {
+		accessPolicy.Tags = append(accessPolicy.Tags, &AccessPolicyTag{AccessPolicyID: model.ID, TagID: selector.ID, Value: selector.Value})
 	}
 
 	return accessPolicy
@@ -110,13 +98,8 @@ func AccessPolicyToModel(entity *AccessPolicy) *models.AccessPolicy {
 		Action:        models.PolicyAction(entity.Action),
 	}
 
-	if len(entity.Tags) > 0 {
-		accessPolicy.Filter.Tags = make([]models.Tag, len(entity.Tags))
-		accessPolicy.Filter.TagIDs = make([]string, len(entity.Tags))
-		for i, t := range entity.Tags {
-			accessPolicy.Filter.Tags[i] = *TagToModel(t)
-			accessPolicy.Filter.TagIDs[i] = t.ID
-		}
+	for _, row := range entity.Tags {
+		accessPolicy.Filter.Taggable = WithSelector(accessPolicy.Filter.Taggable, row.TagID, row.Value, row.Tag)
 	}
 
 	return accessPolicy

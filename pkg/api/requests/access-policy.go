@@ -1,11 +1,13 @@
 package requests
 
 // AccessPolicyFilter selects the devices an access policy applies to: every device when All is
-// set, or the devices carrying any of Tags. More than three tags fails validation; the service
-// refuses a filter that gives neither, or both.
+// set, or the devices carrying any of Tags. Each entry of Tags is a tag name, selecting the tag
+// under any value, or a name, `=` and the value a device must hold. More than 16 entries, or an
+// entry outside the tag_selector rule, fails validation; the service refuses a filter that gives
+// neither, or both.
 type AccessPolicyFilter struct {
 	All  bool     `json:"all"`
-	Tags []string `json:"tags" validate:"max=3"`
+	Tags []string `json:"tags" validate:"max=16,dive,required,tag_selector"`
 }
 
 // AccessPolicySubject identifies who an access policy grants access to. Validation fails on a Type

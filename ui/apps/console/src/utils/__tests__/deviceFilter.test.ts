@@ -45,7 +45,7 @@ describe("addDeviceFilterIssues", () => {
 
   it.each<[string, string[], string]>([
     ["no tags", [], "Select at least one tag"],
-    ["four tags", ["a", "b", "c", "d"], "You can select up to 3 tags"],
+    ["17 tags", Array.from({ length: 17 }, (_, i) => `t${i}`), "You can select up to 16 tags"],
   ])("reports %s on the tags path", (_, tags, message) => {
     expect(issuesFor({ filterOption: "tags", hostname: "", tags })).toEqual([
       { path: "tags", message },

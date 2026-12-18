@@ -43,6 +43,7 @@ import { formatRelative } from "@/utils/date";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 import AccessPolicyModal from "./AccessPolicyModal";
 import ObjectName from "@/components/common/ObjectName";
+import { tagLabel } from "@/utils/tagSelector";
 
 const CHIP_TONE = {
   neutral: "bg-card text-text-secondary border border-border",
@@ -174,11 +175,11 @@ function DevicesCell({ policy }: { policy: AccessPolicy }) {
             mono
             icon={<TagIcon className={CHIP_ICON} strokeWidth={2} />}
           >
-            {tag.name}
+            {tagLabel(tag)}
           </Chip>
         ))}
         {rest.length > 0 && (
-          <Chip title={rest.map((t) => t.name).join(", ")}>+{rest.length}</Chip>
+          <Chip title={rest.map(tagLabel).join(", ")}>+{rest.length}</Chip>
         )}
       </span>
     );
@@ -466,9 +467,9 @@ export default function AccessPolicies() {
         title="Delete access policy"
         description={
           <>
-            <ObjectName>{deletePolicy.target?.name}</ObjectName> stops granting access.
-            Anyone who reached a device only through it loses that access. This
-            can't be undone.
+            <ObjectName>{deletePolicy.target?.name}</ObjectName> stops granting
+            access. Anyone who reached a device only through it loses that
+            access. This can't be undone.
           </>
         }
         confirmLabel="Delete policy"

@@ -303,8 +303,10 @@ func TestPublicKeyFieldBounds(t *testing.T) {
 		{"rejects a filter with neither hostname nor tags", map[string]any{"filter": map[string]any{}}, false, false},
 		{"rejects a filter with both hostname and tags", map[string]any{"filter": map[string]any{"hostname": ".*", "tags": []string{"aaa"}}}, false, false},
 		{"rejects an empty filter tag list", map[string]any{"filter": map[string]any{"tags": []string{}}}, false, false},
-		{"accepts three filter tags", map[string]any{"filter": map[string]any{"tags": []string{"aaa", "bbb", "ccc"}}}, false, true},
-		{"rejects four filter tags", map[string]any{"filter": map[string]any{"tags": []string{"aaa", "bbb", "ccc", "ddd"}}}, false, false},
+		{"accepts 16 filter tags", map[string]any{"filter": map[string]any{"tags": numberedTags(16)}}, false, true},
+		{"accepts a filter tag with a value", map[string]any{"filter": map[string]any{"tags": []string{"site=lisbon"}}}, false, true},
+		{"rejects 17 filter tags", map[string]any{"filter": map[string]any{"tags": numberedTags(17)}}, false, false},
+		{"rejects a filter tag value over 256 characters", map[string]any{"filter": map[string]any{"tags": []string{"serial=" + strings.Repeat("a", 257)}}}, false, false},
 		{"rejects a filter tag over 255 characters", map[string]any{"filter": map[string]any{"tags": []string{strings.Repeat("t", 256)}}}, false, false},
 	}
 
