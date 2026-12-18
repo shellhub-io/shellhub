@@ -62,6 +62,12 @@ func TestTaggableSelects(t *testing.T) {
 			want:        false,
 		},
 		{
+			description: "a system tag selects nothing, even on a device carrying it",
+			selector:    Taggable{TagIDs: []string{"serial"}, Tags: []Tag{{ID: "serial", System: true}}},
+			device:      deviceWith(Tag{ID: "serial", Value: &lisbon}),
+			want:        false,
+		},
+		{
 			description: "a tag with a value skips a device read with tag IDs alone",
 			selector:    Taggable{TagIDs: []string{"site"}, Tags: []Tag{{ID: "site", Value: &lisbon}}},
 			device:      &Device{TagIDs: []string{"site"}},

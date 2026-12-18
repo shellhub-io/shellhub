@@ -148,6 +148,9 @@ type DeviceRefresh struct {
 	Info                    *DeviceInfo
 	LastEnrollmentAttemptAt *time.Time
 	KeyVerifiedAt           *time.Time
+	// Labels, when non-nil, replaces every label the device reported before, each key stored under
+	// [DeviceLabelTag]. An empty map clears them.
+	Labels *map[string]string
 }
 
 // DeviceRevival is what bringing a removed device back as pending writes besides its status: when
@@ -168,6 +171,9 @@ type DeviceAuthRequest struct {
 	Sessions  []string    `json:"sessions,omitempty"`
 	Challenge string      `json:"challenge,omitempty"`
 	Signature string      `json:"signature,omitempty"`
+	// Labels are the key=value facts the device reports about itself. The server replaces the
+	// labels it holds for the device with them on every authentication, so an absent map clears them.
+	Labels map[string]string `json:"labels,omitempty"`
 	*DeviceAuth
 }
 

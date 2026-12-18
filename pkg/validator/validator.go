@@ -74,8 +74,12 @@ const (
 	TagSelectorTag = "tag_selector"
 	// DeviceListColumnTag contains the rule a column of the device list follows: one of
 	// [DeviceListBuiltinColumns], or `tag:` and a tag name under [TagRefTag], which may start
-	// with the reserved prefix shellhub.io/ to name a system tag.
+	// with the reserved prefix shellhub.io/ to name a system tag, or device.shellhub.io/ followed
+	// by a [TagNameTag] name to name a label a device reports.
 	DeviceListColumnTag = "device_list_column"
+	// StorableTextTag contains the rule a string Postgres stores as text follows: valid UTF-8
+	// without a NUL character, which Postgres refuses in text.
+	StorableTextTag = "storable_text"
 	// MemberRoleTag contains the rule to validate a namespace member's role.
 	MemberRoleTag = "member_role"
 	// DevicePairingCodeTag contains the rule to validate a device pairing code, as a user may type it.
@@ -130,6 +134,10 @@ func IsDeviceListColumn(key string) bool {
 	name, ok := strings.CutPrefix(key, "tag:")
 	if !ok {
 		return false
+	}
+
+	if key, ok := strings.CutPrefix(name, "device.shellhub.io/"); ok {
+		return IsTagName(key)
 	}
 
 	return IsTagRef(strings.TrimPrefix(name, "shellhub.io/"))
@@ -219,6 +227,15 @@ var Rules = []Rule{
 			return IsDeviceListColumn(field.Field().String())
 		},
 		Error: errors.New("the column must be a built-in column ID, or `tag:` followed by a tag name"),
+	},
+	{
+		Tag: StorableTextTag,
+		Handler: func(field validator.FieldLevel) bool {
+			text := field.Field().String()
+
+			return utf8.ValidString(text) && !strings.ContainsRune(text, 0)
+		},
+		Error: errors.New("the text must be valid UTF-8 without a NUL character"),
 	},
 	{
 		Tag: APIKeyNameTag,

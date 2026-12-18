@@ -37,6 +37,26 @@ properties:
       provisioning key and the public key, in that order, each empty when the request omits it.
     type: string
     maxLength: 4096
+  labels:
+    description: |
+      Facts the device reports about itself, such as the serial number of the machine it is
+      attached to. Each key follows the tag name rule, and each becomes the read-only tag
+      `device.shellhub.io/<key>`, holding the value on this device. Every authentication replaces
+      the labels the device reported before, so an absent or empty map clears them. No access
+      policy, public key or firewall rule can select devices by these tags, since the device
+      could report anything.
+    type: object
+    maxProperties: 32
+    propertyNames:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: '^[A-Za-z0-9._-]+$'
+    additionalProperties:
+      type: string
+      maxLength: 256
+    example:
+      serial: ABC123
 required:
   - info
   - public_key

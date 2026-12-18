@@ -209,12 +209,23 @@ func (s *service) writeDeviceTag(ctx context.Context, sc scope.Scope, tagID, dev
 			return err
 		}
 
-		if !slices.Contains(device.TagIDs, tagID) && len(device.TagIDs) >= maxTagsPerDevice {
+		if !slices.Contains(device.TagIDs, tagID) && userTagCount(device) >= maxTagsPerDevice {
 			return NewErrTagLimit(maxTagsPerDevice, nil)
 		}
 
 		return write(ctx)
 	})
+}
+
+func userTagCount(device *models.Device) int {
+	labels := 0
+	for _, tag := range device.Tags {
+		if models.IsDeviceLabelTag(tag.Name) {
+			labels++
+		}
+	}
+
+	return len(device.TagIDs) - labels
 }
 
 func (s *service) detachTag(ctx context.Context, sc scope.Scope, target store.TagTarget, tagID, targetID string) error {

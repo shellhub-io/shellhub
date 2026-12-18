@@ -31,9 +31,16 @@ type Taggable struct {
 // in TagIDs, and the value it requires in the Tags entry with that ID. A tag without a Value there
 // selects a device carrying the tag whatever it holds, and one with a Value selects only a device
 // holding that value under it. The device must carry its Tags, values included, for a value to
-// match: a device read with TagIDs alone matches only the tags t selects under any value.
+// match: a device read with TagIDs alone matches only the tags t selects under any value. A tag
+// whose Tags entry is System selects nothing, since a device reports some system tags about itself.
+// The services refuse such a selector when a rule is saved; this keeps a rule stored by a path that
+// skipped them from matching.
 func (t Taggable) Selects(device *Device) bool {
 	for _, tagID := range t.TagIDs {
+		if t.isSystem(tagID) {
+			continue
+		}
+
 		if device.holds(tagID, t.valueOf(tagID)) {
 			return true
 		}
@@ -60,6 +67,10 @@ func (t Taggable) Selectors() []Tag {
 	}
 
 	return selectors
+}
+
+func (t Taggable) isSystem(tagID string) bool {
+	return slices.ContainsFunc(t.Tags, func(tag Tag) bool { return tag.ID == tagID && tag.System })
 }
 
 func (t Taggable) valueOf(tagID string) *string {
@@ -142,6 +153,23 @@ const (
 	SystemTagProvisioningKey = SystemTagPrefix + "provisioning-key"
 	SystemTagOwner           = SystemTagPrefix + "owner"
 )
+
+// DeviceLabelPrefix starts the name of every tag holding a label a device reports about itself, such
+// as device.shellhub.io/serial. Such a tag is a system tag: the agent alone sets its value, and no
+// rule may select devices by it, since a compromised device could report anything.
+const DeviceLabelPrefix = "device." + SystemTagPrefix
+
+// DeviceLabelTag returns [DeviceLabelPrefix] followed by key. It does not check key, so the caller
+// must have checked it against the tag name rule first.
+func DeviceLabelTag(key string) string {
+	return DeviceLabelPrefix + key
+}
+
+// IsDeviceLabelTag reports whether name starts with [DeviceLabelPrefix], so it can only be the tag
+// of a label a device reports. It does not check the key after the prefix.
+func IsDeviceLabelTag(name string) bool {
+	return strings.HasPrefix(name, DeviceLabelPrefix) && len(name) > len(DeviceLabelPrefix)
+}
 
 // IsSystemTag reports whether name is one of [SystemTags].
 func IsSystemTag(name string) bool {
