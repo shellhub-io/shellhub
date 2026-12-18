@@ -103,25 +103,31 @@ func TestDeviceTagLinkFollowsTheRulesSelectingByTheTag(t *testing.T) {
 
 			t.Run(name, func(t *testing.T) {
 				ctx := asRole(tc.role)
+				inTx := context.WithValue(ctx, transactionKey{}, "tag")
 
 				storeMock := storemock.NewMockStore(t)
-				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").Return(&models.Namespace{}, nil).Once()
-				storeMock.On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").Return(tag, nil).Once()
-				storeMock.On("AccessPolicyList", ctx, mock.Anything).Return(tc.policies, int64(len(tc.policies)), nil).Maybe()
-				storeMock.On("PublicKeyList", ctx, mock.Anything).Return(tc.publicKeys, int64(len(tc.publicKeys)), nil).Maybe()
+				queryOptionsMock := storemock.NewMockQueryOptions(t)
+				storeMock.On("Options").Return(queryOptionsMock).Once()
+				queryOptionsMock.On("ForUpdate").Return(nil).Once()
+				storeMock.On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).Return(func(_ context.Context, cb store.TransactionCb) error { return cb(inTx) }).Once()
+				storeMock.On("NamespaceResolve", inTx, store.NamespaceTenantIDResolver, "tenant1").Return(&models.Namespace{}, nil).Once()
+				tagLocked := storeMock.On("TagResolve", inTx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).Return(tag, nil).Once()
+				storeMock.On("AccessPolicyList", inTx, mock.Anything).Return(tc.policies, int64(len(tc.policies)), nil).Maybe().NotBefore(tagLocked)
+				storeMock.On("PublicKeyList", inTx, mock.Anything).Return(tc.publicKeys, int64(len(tc.publicKeys)), nil).Maybe().NotBefore(tagLocked)
 
 				if tc.linked && attach {
 					queryOptionsMock := storemock.NewMockQueryOptions(t)
-					queryOptionsMock.On("ForUpdate").Return(nil).Once()
-					storeMock.On("Options").Return(queryOptionsMock).Once()
-					storeMock.On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+					queryOptionsMock.On("ForUpdate").Return(nil).Twice()
+					storeMock.On("Options").Return(queryOptionsMock).Twice()
+					storeMock.On("WithTransaction", inTx, mock.AnythingOfType("store.TransactionCb")).
 						Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
-					storeMock.On("DeviceResolve", ctx, scope.MustBounded("tenant1"), store.DeviceUIDResolver, selectorDeviceUID, mock.Anything).Return(&models.Device{}, nil).Once()
-					storeMock.On("TagPushToTarget", ctx, selectorTagID, store.TagTargetDevice, selectorDeviceUID).Return(nil).Once()
+					tagLockedByID := storeMock.On("TagResolve", inTx, scope.MustBounded("tenant1"), store.TagIDResolver, selectorTagID, mock.AnythingOfType("[]store.QueryOption")).Return(tag, nil).Once()
+					storeMock.On("DeviceResolve", inTx, scope.MustBounded("tenant1"), store.DeviceUIDResolver, selectorDeviceUID, mock.Anything).Return(&models.Device{}, nil).Once().NotBefore(tagLockedByID)
+					storeMock.On("TagPushToTarget", inTx, selectorTagID, store.TagTargetDevice, selectorDeviceUID).Return(nil).Once()
 				}
 
 				if tc.linked && !attach {
-					storeMock.On("TagPullFromTarget", ctx, selectorTagID, store.TagTargetDevice, []string{selectorDeviceUID}).Return(nil).Once()
+					storeMock.On("TagPullFromTarget", inTx, selectorTagID, store.TagTargetDevice, []string{selectorDeviceUID}).Return(nil).Once()
 				}
 
 				service := NewService(storeMock, privateKey, publicKey, nil, WithDeviceSelectorSource(firewallSelectors(tc.extra...)))
@@ -196,7 +202,10 @@ func TestTagRenameFollowsTheRulesSelectingByTheTag(t *testing.T) {
 			storeMock := storemock.NewMockStore(t)
 			storeMock.On("WithTransaction", ctx, mock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
 			storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").Return(&models.Namespace{}, nil).Once()
-			storeMock.On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "staging").Return(tag, nil).Once()
+			queryOptionsMock := storemock.NewMockQueryOptions(t)
+			storeMock.On("Options").Return(queryOptionsMock).Once()
+			queryOptionsMock.On("ForUpdate").Return(nil).Once()
+			storeMock.On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "staging", mock.AnythingOfType("[]store.QueryOption")).Return(tag, nil).Once()
 			storeMock.On("AccessPolicyList", ctx, mock.Anything).Return(tc.policies, int64(len(tc.policies)), nil).Maybe()
 			storeMock.On("PublicKeyList", ctx, mock.Anything).Return(tc.publicKeys, int64(len(tc.publicKeys)), nil).Maybe()
 

@@ -44,16 +44,19 @@ type TagsService interface {
 	//
 	// Returns [ErrForbidden] for an empty tenant, ErrNamespaceNotFound if namespace not found,
 	// ErrTagNameNotFound if tag not found, ErrDeviceNotFound or ErrPublicKeyNotFound when the target does
-	// not exist in the namespace or the tag is deleted while it is being attached, and
-	// ErrDeviceSelectorOutOfReach when the target is a device and
-	// a [DeviceSelector] holds the tag whose source's EditPermission the role of the caller identity
-	// on ctx lacks. A ctx carrying no identity holds no permission. Any failure listing those rules,
-	// or other errors if the operation fails, is returned unchanged.
+	// not exist in the namespace, and ErrDeviceSelectorOutOfReach when the target is a device and a
+	// [DeviceSelector] holds the tag whose source's EditPermission the role of the caller identity on
+	// ctx lacks. A ctx carrying no identity holds no permission. Any failure listing those rules, or
+	// other errors if the operation fails, is returned unchanged. The attach runs in one transaction
+	// that keeps the tag's row locked, joining the one ctx carries when there is one, so the lock is
+	// then held until the caller commits. For a device target the rules are read inside it: a rule
+	// linking the tag in the meantime waits for the attach to commit, and an attach that had to wait
+	// for such a rule reads it and is refused when the caller's role may not edit it.
 	//
 	// A device holds at most three tags through this call: one more is refused with
 	// [ErrMaxTagReached], while a tag the device already carries is accepted again whatever the
-	// count. The device is counted and the tag attached in one transaction under the device's row
-	// lock, so concurrent calls on one device take turns and cannot pass the limit together.
+	// count. The device is counted and the tag attached in the same transaction under the device's
+	// row lock, so concurrent calls on one device take turns and cannot pass the limit together.
 	PushTagTo(ctx context.Context, target store.TagTarget, req *requests.PushTag) (err error)
 
 	// PullTagFrom removes a tag from a target document in a namespace. The tag itself is not deleted.
@@ -61,8 +64,9 @@ type TagsService interface {
 	//
 	// It fails as [TagsService.PushTagTo] does, ErrDeviceSelectorOutOfReach included, except that
 	// it never returns ErrMaxTagReached, and ErrTagNameNotFound replaces ErrDeviceNotFound and
-	// ErrPublicKeyNotFound: it is returned when the target does not exist, does not carry the tag,
-	// or the tag is deleted while it is being detached.
+	// ErrPublicKeyNotFound: it is returned when the target does not exist or does not carry the tag.
+	// Like the attach, it runs in one transaction that keeps the tag's row locked, joining the one ctx
+	// carries, and reads the rules inside it for a device target.
 	PullTagFrom(ctx context.Context, target store.TagTarget, req *requests.PullTag) (err error)
 
 	// ListTags retrieves a batch of tags that belong to the given namespace.
@@ -76,7 +80,8 @@ type TagsService interface {
 	//
 	// It returns [ErrForbidden] for an empty tenant. Any failure resolving the namespace yields
 	// [ErrNamespaceNotFound] and any failure resolving the tag by name yields [ErrTagNameNotFound], as
-	// does an update that finds the tag deleted by a parallel request since it was resolved.
+	// does an update that affects no row; the tag is resolved under its row lock, so a parallel
+	// delete either commits first or waits.
 	// [ErrDuplicateTagName], carrying the conflicting field name(s), is returned whenever the conflict
 	// check reports the new name taken, even alongside a store failure, and when the update finds it
 	// taken by a rename or create that ran between the check and the update. Changing the name returns
@@ -136,6 +141,12 @@ func (s *service) CreateTag(ctx context.Context, req *requests.CreateTag) (strin
 }
 
 func (s *service) PushTagTo(ctx context.Context, target store.TagTarget, req *requests.PushTag) (err error) {
+	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		return s.pushTagTo(ctx, target, req)
+	})
+}
+
+func (s *service) pushTagTo(ctx context.Context, target store.TagTarget, req *requests.PushTag) error {
 	sc, err := BoundTo(req.TenantID)
 	if err != nil {
 		return err
@@ -145,7 +156,7 @@ func (s *service) PushTagTo(ctx context.Context, target store.TagTarget, req *re
 		return NewErrNamespaceNotFound(req.TenantID, err)
 	}
 
-	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name)
+	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name, s.store.Options().ForUpdate())
 	if err != nil {
 		return NewErrTagNotFound(req.Name, err)
 	}
@@ -169,6 +180,12 @@ func tagTargetStoreError(target store.TagTarget, targetID string, err error) err
 }
 
 func (s *service) PullTagFrom(ctx context.Context, target store.TagTarget, req *requests.PullTag) (err error) {
+	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		return s.pullTagFrom(ctx, target, req)
+	})
+}
+
+func (s *service) pullTagFrom(ctx context.Context, target store.TagTarget, req *requests.PullTag) error {
 	sc, err := BoundTo(req.TenantID)
 	if err != nil {
 		return err
@@ -178,7 +195,7 @@ func (s *service) PullTagFrom(ctx context.Context, target store.TagTarget, req *
 		return NewErrNamespaceNotFound(req.TenantID, err)
 	}
 
-	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name)
+	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name, s.store.Options().ForUpdate())
 	if err != nil {
 		return NewErrTagNotFound(req.Name, err)
 	}
@@ -252,7 +269,7 @@ func (s *service) updateTag(ctx context.Context, req *requests.UpdateTag) (*mode
 		return nil, NewErrNamespaceNotFound(req.TenantID, err)
 	}
 
-	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name)
+	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name, s.store.Options().ForUpdate())
 	if err != nil {
 		return nil, NewErrTagNotFound(req.Name, err)
 	}

@@ -55,7 +55,11 @@ type DeviceSelectorSource interface {
 	ReadableBy(caller identity.Identity) bool
 	// DeviceSelectors returns every rule of the source in sc, or an error when they cannot be
 	// listed. A store read through ctx joins the caller's transaction when there is one, and an
-	// error fails the change being checked.
+	// error fails the change being checked. Attaching a tag to a device, detaching it, or renaming a
+	// tag runs in a transaction that locks the tag's row for update before the rules are listed. A
+	// source is covered
+	// by that lock only if linking a tag to one of its rules takes a key-share lock on the same row,
+	// as a foreign key to tags does: the link and the move then never overlap unseen by each other.
 	DeviceSelectors(ctx context.Context, sc scope.Scope) ([]DeviceSelector, error)
 }
 
@@ -201,6 +205,10 @@ func (s *service) attachTag(ctx context.Context, sc scope.Scope, target store.Ta
 
 func (s *service) pushDeviceTag(ctx context.Context, sc scope.Scope, tagID, deviceUID string) error {
 	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		if _, err := s.store.TagResolve(ctx, sc, store.TagIDResolver, tagID, s.store.Options().ForUpdate()); err != nil {
+			return NewErrTagNotFound(tagID, err)
+		}
+
 		device, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, deviceUID, s.store.Options().ForUpdate())
 		if err != nil {
 			return err
