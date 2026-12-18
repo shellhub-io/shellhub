@@ -36,7 +36,9 @@ type SSHApprovalService interface {
 	CreateSSHApproval(ctx context.Context, req *requests.SSHApprovalCreate) (*models.SSHApprovalCreated, error)
 
 	// GetSSHApprovalStatus reports the decision to the gateway waiting on it. An
-	// unknown or expired code returns not found.
+	// unknown or expired code returns not found, and so does a confirmation
+	// whose approver has had their tokens revoked since making it. It returns
+	// ErrUserNotFound when the approver's account cannot be read to tell.
 	GetSSHApprovalStatus(ctx context.Context, req *requests.SSHApprovalStatus) (*models.SSHApprovalStatus, error)
 
 	// GetSSHApproval returns the request details the console renders, for a member of the
@@ -68,6 +70,10 @@ type SSHApprovalService interface {
 	// an identity only when RedeemSSHApproval receives the code. On an API key
 	// approval the key binds to the API key that asked, at once and expiring with
 	// it, and the user must also be able to manage SSH identities.
+	//
+	// The approval keeps req.TokenVersion, and GetSSHApprovalStatus and
+	// RedeemSSHApproval void it once the approver's tokens are revoked. A nil
+	// TokenVersion records none, and that confirmation is never voided.
 	//
 	// It returns the confirmation code to show the approver, which they carry to
 	// the terminal the login is waiting at, and an empty code on an API key
@@ -102,7 +108,9 @@ type SSHApprovalService interface {
 	// approver.
 	//
 	// It returns ErrSSHApprovalCodeNotFound when no confirmed, unexpired
-	// identity approval matches the code and confirmation code;
+	// identity approval matches the code and confirmation code, or when the
+	// approver's tokens were revoked after they confirmed it; ErrUserNotFound
+	// when the approver's account cannot be read to tell;
 	// ErrNamespaceNotFound when the namespace is gone; ErrNamespaceMemberNotFound
 	// when the approver has left it and ErrRoleForbidden when their role can no
 	// longer add SSH keys, since the approver's authority is read again here;
@@ -159,6 +167,10 @@ func (s *service) GetSSHApprovalStatus(ctx context.Context, req *requests.SSHApp
 	approval, err := s.store.SSHApprovalGet(ctx, code, s.clock.Now())
 	if err != nil {
 		return nil, NewErrSSHApprovalCodeNotFound(code, err)
+	}
+
+	if err := s.requireApproverTokenVersion(ctx, approval); err != nil {
+		return nil, err
 	}
 
 	return &models.SSHApprovalStatus{
@@ -219,9 +231,10 @@ func (s *service) GetSSHApproval(ctx context.Context, userID, code string) (*mod
 
 func (s *service) ConfirmSSHApproval(ctx context.Context, userID string, req *requests.SSHApprovalConfirm) (string, error) {
 	return s.decideSSHApproval(ctx, req.Code, models.SSHApprovalDecision{
-		State:             models.SSHApprovalConfirmed,
-		DecidedBy:         userID,
-		IdentityExpiresIn: req.ExpiresIn,
+		State:               models.SSHApprovalConfirmed,
+		DecidedBy:           userID,
+		DecidedTokenVersion: req.TokenVersion,
+		IdentityExpiresIn:   req.ExpiresIn,
 	})
 }
 
@@ -288,10 +301,11 @@ func (s *service) RequestAPIKeySSHIdentity(ctx context.Context, req *requests.AP
 
 func (s *service) RejectSSHApproval(ctx context.Context, userID string, req *requests.SSHApprovalReject) error {
 	_, err := s.decideSSHApproval(ctx, req.Code, models.SSHApprovalDecision{
-		State:             models.SSHApprovalRejected,
-		DecidedBy:         userID,
-		ConfirmationCode:  "",
-		IdentityExpiresIn: nil,
+		State:               models.SSHApprovalRejected,
+		DecidedBy:           userID,
+		DecidedTokenVersion: nil,
+		ConfirmationCode:    "",
+		IdentityExpiresIn:   nil,
 	})
 
 	return err
@@ -478,6 +492,23 @@ func (s *service) requireSSHApprovalBinder(ctx context.Context, approval *models
 
 	if !member.Role.HasPermission(authorizer.SSHIdentityAdd) {
 		return NewErrRoleForbidden()
+	}
+
+	return s.requireApproverTokenVersion(ctx, approval)
+}
+
+func (s *service) requireApproverTokenVersion(ctx context.Context, approval *models.SSHApproval) error {
+	if approval.DecidedTokenVersion == nil {
+		return nil
+	}
+
+	user, err := s.store.UserResolve(ctx, store.UserIDResolver, approval.DecidedBy)
+	if err != nil {
+		return NewErrUserNotFound(approval.DecidedBy, err)
+	}
+
+	if user.TokenVersion != *approval.DecidedTokenVersion {
+		return NewErrSSHApprovalCodeNotFound(approval.Code, nil)
 	}
 
 	return nil

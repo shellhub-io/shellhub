@@ -67,6 +67,12 @@ type SSHApproval struct {
 	// approval it is the account the key binds to, and the gateway adopts it as
 	// the session's identity.
 	DecidedBy string `json:"decided_by"`
+	// DecidedTokenVersion is DecidedBy's token version when the approval was
+	// confirmed. A login's confirmation is only finished later, at the terminal,
+	// and that must fail once the account's version has moved on; an API key
+	// approval binds when confirmed and never reads it. Nil until confirmed, and
+	// when the confirmation recorded no version.
+	DecidedTokenVersion *int `json:"decided_token_version"`
 	// ConfirmationCode is minted when a login's approval is confirmed and shown
 	// only in the console, to the person who confirmed it. They type it at the
 	// terminal, which is what proves they reached the console rather than merely
@@ -85,6 +91,9 @@ type SSHApproval struct {
 type SSHApprovalDecision struct {
 	State     SSHApprovalState
 	DecidedBy string
+	// DecidedTokenVersion is set on a confirmation only; see
+	// [SSHApproval.DecidedTokenVersion].
+	DecidedTokenVersion *int
 	// ConfirmationCode is set on a login's confirmation only; an API key
 	// approval's confirmation and every rejection leave it empty.
 	ConfirmationCode string

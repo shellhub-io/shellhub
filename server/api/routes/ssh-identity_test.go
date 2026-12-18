@@ -12,6 +12,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/identity/identitytest"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/server/api/pkg/authctx"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	servicemock "github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/stretchr/testify/mock"
@@ -163,6 +164,7 @@ func TestSSHIdentityExpiresInIsAtMost365Days(t *testing.T) {
 				req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, endpoint.url, body)
 				req.Header.Set("Content-Type", "application/json")
 				req = identitytest.As(req, identity.Identity{ID: userID, TenantID: tenantID, Role: authorizer.RoleOwner})
+				req = req.WithContext(authctx.WithUserBearer(req.Context(), userID, 0, false, 0, ""))
 
 				rec := httptest.NewRecorder()
 				newTestRouter(t, svcMock).ServeHTTP(rec, req)

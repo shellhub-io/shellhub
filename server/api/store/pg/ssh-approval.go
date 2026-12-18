@@ -43,6 +43,7 @@ func (pg *Pg) SSHApprovalDecide(ctx context.Context, code string, decision model
 		Model((*entity.SSHApproval)(nil)).
 		Set("state = ?", string(decision.State)).
 		Set("decided_by = ?", decision.DecidedBy).
+		Set("decided_token_version = ?", decision.DecidedTokenVersion).
 		Set("confirmation_code = ?", decision.ConfirmationCode).
 		Set("identity_expires_in = ?", decision.IdentityExpiresIn).
 		Where("code = ?", code).

@@ -11,6 +11,8 @@ post:
     On success the identity's re-auth window is refreshed and, when
     `approval_code` is given, the login waiting on it is released — the same call
     proves the factor and lets the login through, so the two cannot drift apart.
+    That release is void once your tokens are revoked before the confirmation
+    code is typed at the terminal, which changing your password does.
 
     The key must belong to the caller: owning the identity is the authorization
     for releasing its login.

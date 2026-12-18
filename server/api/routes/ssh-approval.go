@@ -5,6 +5,7 @@ import (
 
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/server/api/pkg/authctx"
 	"github.com/shellhub-io/shellhub/server/api/pkg/gateway"
 	errs "github.com/shellhub-io/shellhub/server/api/routes/errors"
 )
@@ -47,7 +48,8 @@ func (h *Handler) GetSSHApproval(c *gateway.Context) error {
 
 // ConfirmSSHApproval approves a pending approval: a login, or an API key's request to enroll an
 // SSH key. Authorization against the target's namespace happens in the service, since the session
-// may be scoped elsewhere.
+// may be scoped elsewhere. The approval keeps the token version of the user's bearer, and a request
+// that did not authenticate with a user bearer is refused as unauthorized.
 func (h *Handler) ConfirmSSHApproval(c *gateway.Context) error {
 	req := new(requests.SSHApprovalConfirm)
 	if err := c.Bind(req); err != nil {
@@ -62,6 +64,13 @@ func (h *Handler) ConfirmSSHApproval(c *gateway.Context) error {
 	if !ok {
 		return errs.NewErrUnauthorized(nil)
 	}
+
+	version, ok := authctx.UserTokenVersion(c.Ctx(), userID)
+	if !ok {
+		return errs.NewErrUnauthorized(nil)
+	}
+
+	req.TokenVersion = &version
 
 	confirmationCode, err := h.service.ConfirmSSHApproval(c.Ctx(), userID, req)
 	if err != nil {

@@ -736,7 +736,7 @@ func TestRenewUserTokenSerializesTenantAndRoleAsNullWithoutAMembership(t *testin
 	}`, string(body))
 }
 
-func TestRenewalCarriesTheBearerTokenVersion(t *testing.T) {
+func TestHandlersCarryTheBearerTokenVersion(t *testing.T) {
 	const (
 		userID = "000000000000000000000000"
 		tenant = "00000000-0000-4000-0000-000000000000"
@@ -779,6 +779,16 @@ func TestRenewalCarriesTheBearerTokenVersion(t *testing.T) {
 				service.On("RenewUserToken", gomock.Anything, gomock.MatchedBy(func(req *requests.RenewUserToken) bool {
 					return presentedVersion(req.TokenVersion)
 				})).Return(&models.UserAuthResponse{}, nil).Once()
+			},
+		},
+		{
+			description: "confirming an SSH approval",
+			method:      http.MethodPost,
+			path:        "/api/ssh-approvals/ABCD1234/confirm",
+			requiredMocks: func(service *mocks.MockService) {
+				service.On("ConfirmSSHApproval", gomock.Anything, userID, gomock.MatchedBy(func(req *requests.SSHApprovalConfirm) bool {
+					return presentedVersion(req.TokenVersion)
+				})).Return("confirmation", nil).Once()
 			},
 		},
 		{
@@ -829,4 +839,22 @@ func TestCreateDeviceAuthChallengeIsAnonymous(t *testing.T) {
 	var res models.DeviceAuthChallenge
 	require.NoError(t, json.NewDecoder(rec.Body).Decode(&res))
 	assert.Equal(t, models.DeviceAuthChallenge{Challenge: "challenge", ExpiresIn: 60}, res)
+}
+
+func TestSSHApprovalConfirmationWithoutAUserBearerIsRefused(t *testing.T) {
+	const (
+		userID = "11111111-1111-4111-1111-111111111111"
+		tenant = "00000000-0000-4000-0000-000000000000"
+	)
+
+	service := mocks.NewMockService(t)
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/ssh-approvals/ABCD1234/confirm", strings.NewReader(`{}`))
+	req.Header.Set("Content-Type", "application/json")
+	req = identitytest.As(req, identity.Identity{ID: userID, TenantID: tenant, Role: authorizer.RoleOwner})
+
+	rec := httptest.NewRecorder()
+	newTestRouter(t, service).ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 }

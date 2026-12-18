@@ -75,7 +75,9 @@ func VerifyWebReauth(ctx context.Context, st store.Store, req *requests.WebReaut
 // The caller's token version, read at the time of the call, is recorded with
 // the stamp, and the stamp is honoured only as long as the caller still has
 // that version. Revoking the caller's tokens, which a password change does,
-// therefore ends the step-up together with the sessions.
+// therefore ends the step-up together with the sessions. The released approval
+// keeps the same version, so a revocation before the confirmation code is typed
+// at the terminal also voids the release.
 //
 // It returns [ErrUserNotFound] when the caller cannot be resolved,
 // [ErrSSHIdentityNotFound] when the key is not one of the caller's identities or
@@ -124,7 +126,7 @@ func stampWebReauth(ctx context.Context, st store.Store, req *requests.WebReauth
 			return nil
 		}
 
-		code, err := releaseSSHApproval(ctx, st, req, now)
+		code, err := releaseSSHApproval(ctx, st, req, tokenVersion, now)
 		if err != nil {
 			return err
 		}
@@ -140,7 +142,7 @@ func stampWebReauth(ctx context.Context, st store.Store, req *requests.WebReauth
 	return confirmationCode, nil
 }
 
-func releaseSSHApproval(ctx context.Context, st store.Store, req *requests.WebReauthVerify, now time.Time) (string, error) {
+func releaseSSHApproval(ctx context.Context, st store.Store, req *requests.WebReauthVerify, tokenVersion int, now time.Time) (string, error) {
 	approval, err := st.SSHApprovalGet(ctx, pairingcode.Normalize(req.ApprovalCode), now)
 	if err != nil {
 		return "", NewErrSSHApprovalCodeNotFound(req.ApprovalCode, err)
@@ -156,10 +158,11 @@ func releaseSSHApproval(ctx context.Context, st store.Store, req *requests.WebRe
 	confirmationCode := pairingcode.New(pairingcode.DeviceCodeLength)
 
 	claimed, err := st.SSHApprovalDecide(ctx, approval.Code, models.SSHApprovalDecision{
-		State:             models.SSHApprovalConfirmed,
-		DecidedBy:         req.UserID,
-		ConfirmationCode:  confirmationCode,
-		IdentityExpiresIn: nil,
+		State:               models.SSHApprovalConfirmed,
+		DecidedBy:           req.UserID,
+		DecidedTokenVersion: &tokenVersion,
+		ConfirmationCode:    confirmationCode,
+		IdentityExpiresIn:   nil,
 	}, now)
 	if err != nil {
 		return "", err

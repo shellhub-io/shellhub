@@ -69,12 +69,13 @@ func (s *Suite) TestSSHApprovalDecideIsClaimedOnce(t *testing.T) {
 
 	s.newPendingApproval(t, tenantID, "BBBB2222", now.Add(time.Minute))
 
-	days := 30
+	days, version := 30, 2
 	claimed, err := st.SSHApprovalDecide(ctx, "BBBB2222", models.SSHApprovalDecision{
-		State:             models.SSHApprovalConfirmed,
-		DecidedBy:         userID,
-		ConfirmationCode:  "CONF1234",
-		IdentityExpiresIn: &days,
+		State:               models.SSHApprovalConfirmed,
+		DecidedBy:           userID,
+		DecidedTokenVersion: &version,
+		ConfirmationCode:    "CONF1234",
+		IdentityExpiresIn:   &days,
 	}, now)
 	require.NoError(t, err)
 	assert.True(t, claimed)
@@ -92,6 +93,8 @@ func (s *Suite) TestSSHApprovalDecideIsClaimedOnce(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, models.SSHApprovalConfirmed, approval.State)
 	assert.Equal(t, userID, approval.DecidedBy)
+	require.NotNil(t, approval.DecidedTokenVersion)
+	assert.Equal(t, 2, *approval.DecidedTokenVersion)
 	assert.Equal(t, "CONF1234", approval.ConfirmationCode,
 		"the code the person types at their terminal has to survive the round trip, and this is the only seam with a real database")
 	require.NotNil(t, approval.IdentityExpiresIn)

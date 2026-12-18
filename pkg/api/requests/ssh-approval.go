@@ -52,6 +52,11 @@ type SSHApprovalConfirm struct {
 	// omitted for a key that never expires. Only meaningful for the identity
 	// kind, since a re-auth binds nothing. More than 365 days is refused.
 	ExpiresIn *int `json:"expires_in" validate:"omitempty,min=1,max=365"`
+	// TokenVersion is the token version of the bearer the confirmation was made
+	// with. The approval keeps it, so that a revocation of the user's tokens
+	// before the confirmation code is typed cancels the confirmation. It is set
+	// server-side from the authenticated request, never the body.
+	TokenVersion *int `json:"-"`
 }
 
 // SSHApprovalReject is the request data for the deny endpoint.
