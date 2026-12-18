@@ -180,11 +180,13 @@ func within[N int | int64](value, highest N) bool {
 }
 
 // Confinement is what the agent hands the session helper: the profile, the floor patterns every
-// sandbox hides, and the namespaces the agent itself runs in, which the helper must not share.
+// sandbox hides, the namespaces the agent itself runs in, which the helper must not share, and the
+// cgroup the agent readied to hold sessions' cgroups, empty when it readied none.
 type Confinement struct {
 	Profile *Profile          `json:"profile"`
 	Floor   []string          `json:"floor"`
 	Agent   map[string]string `json:"agent"`
+	Cgroup  string            `json:"cgroup,omitempty"`
 }
 
 // Encode writes c into one command-line argument, which ParseConfinement reads back.
@@ -206,6 +208,7 @@ func ParseConfinement(arg string) (*Confinement, error) {
 		Profile json.RawMessage   `json:"profile"`
 		Floor   []string          `json:"floor"`
 		Agent   map[string]string `json:"agent"`
+		Cgroup  string            `json:"cgroup"`
 	}
 
 	if err := json.Unmarshal(raw, &c); err != nil {
@@ -217,7 +220,7 @@ func ParseConfinement(arg string) (*Confinement, error) {
 		return nil, err
 	}
 
-	return &Confinement{Profile: p, Floor: c.Floor, Agent: c.Agent}, nil
+	return &Confinement{Profile: p, Floor: c.Floor, Agent: c.Agent, Cgroup: c.Cgroup}, nil
 }
 
 var agentKeyPath string

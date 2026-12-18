@@ -14,8 +14,8 @@ func Confine(cmd *exec.Cmd, _ *sandbox.Profile) {
 	cmd.Err = sandbox.ErrUnsupported
 }
 
-func enterSandbox(string) (func() error, error) {
-	return nil, sandbox.ErrUnsupported
+func enterSandbox(string) (func() error, bool, error) {
+	return nil, false, sandbox.ErrUnsupported
 }
 
 // SandboxReport returns sandbox.ErrUnsupported: this build of the agent does not build a sandbox.

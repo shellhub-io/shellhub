@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 
 	"github.com/shellhub-io/shellhub/agent/pkg/sandbox"
@@ -46,21 +47,23 @@ func Confine(cmd *exec.Cmd, p *sandbox.Profile) {
 	cmd.SysProcAttr.Cloneflags |= sandbox.CloneFlags(p)
 }
 
-func enterSandbox(arg string) (func() error, error) {
+func enterSandbox(arg string) (func() error, bool, error) {
 	confinement, err := sandbox.ParseConfinement(arg)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
+	limited, _ := sandbox.ApplyLimits(confinement)
+
 	if err := sandbox.Enter(confinement); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	if err := sandbox.DropBounding(); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
-	return func() error { return sandbox.Lock(confinement.Profile) }, nil
+	return func() error { return sandbox.Lock(confinement.Profile) }, limited, nil
 }
 
 // SandboxReport returns what a session confined to p enforces on this host. Before answering it
@@ -83,7 +86,7 @@ func SandboxReport(p *sandbox.Profile) (*sandbox.Report, error) {
 		return nil, err
 	}
 
-	var stderr bytes.Buffer
+	var stdout, stderr bytes.Buffer
 
 	confinement, err := sandbox.NewConfinement(p)
 	if err != nil {
@@ -92,11 +95,13 @@ func SandboxReport(p *sandbox.Profile) (*sandbox.Report, error) {
 
 	cmd := exec.Command(self, sandboxProbeArg, confinement.Encode()) //nolint:gosec,noctx // the agent re-executes itself as a probe that exits at once
 	cmd.SysProcAttr = &syscall.SysProcAttr{Cloneflags: sandbox.CloneFlags(p)}
-	cmd.Stderr = &stderr
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 
 	if err := cmd.Run(); err != nil {
 		return nil, fmt.Errorf("sandbox: cannot build it here: %w: %s", err, bytes.TrimSpace(stderr.Bytes()))
 	}
+
+	report.Limits = strings.TrimSpace(stdout.String()) == sandboxProbeLimited
 
 	return report, nil
 }

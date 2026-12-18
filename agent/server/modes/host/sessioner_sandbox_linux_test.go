@@ -259,6 +259,18 @@ func runProbe(action, target string) error {
 		cmd.SysProcAttr = &syscall.SysProcAttr{Cloneflags: syscall.CLONE_NEWUSER}
 
 		return cmd.Run()
+	case "alloc":
+		megabytes, err := strconv.Atoi(target)
+		if err != nil {
+			return err
+		}
+
+		block := make([]byte, megabytes<<20)
+		for i := 0; i < len(block); i += 4096 {
+			block[i] = 1
+		}
+
+		return nil
 	case "root":
 		if os.Geteuid() != 0 {
 			return errors.New("not root")
@@ -553,5 +565,60 @@ func TestSandboxedSessionWithIsolatedProcesses(t *testing.T) {
 		report, err = (&Mode{}).Sandbox(readOnlyProfile())
 		require.NoError(t, err)
 		assert.NotContains(t, report.Enforced, sandbox.EnforcedProcesses)
+	})
+}
+
+func skipUnlessCgroupV2(t *testing.T) {
+	t.Helper()
+
+	if _, err := os.Stat("/sys/fs/cgroup/cgroup.controllers"); err != nil {
+		t.Skip("this host has no unified cgroup hierarchy")
+	}
+}
+
+func TestSandboxedSessionLimits(t *testing.T) {
+	skipUnlessSandboxable(t)
+	skipUnlessCgroupV2(t)
+
+	probe := newSandboxProbe(t)
+	limited := loosened(func(p *sandbox.Profile) {
+		p.Limits = sandbox.Limits{CPUPercent: 25, MemoryBytes: 64 << 20, Tasks: 16}
+	})
+
+	t.Run("a command that outgrows the memory limit is ended", func(t *testing.T) {
+		r := runSandboxed(t, limited, probe.command("alloc 256"))
+		assert.NotEqual(t, int32(0), r.code)
+	})
+
+	t.Run("a command within the memory limit runs", func(t *testing.T) {
+		runSandboxed(t, limited, probe.command("alloc 8")).assertRuns(t)
+	})
+
+	t.Run("a command cannot start more tasks than the limit", func(t *testing.T) {
+		runSandboxed(t, limited, "for i in $(seq 32); do sleep 1 & done; wait").assertRefused(t, "fork")
+	})
+
+	t.Run("the session's CPU share is capped", func(t *testing.T) {
+		runSandboxed(t, limited, `grep -q '^25000 100000$' /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/cpu.max`).assertRuns(t)
+	})
+
+	t.Run("a session without limits runs outside a session cgroup", func(t *testing.T) {
+		unlimited := loosened(func(p *sandbox.Profile) { p.Limits = sandbox.Limits{} })
+		runSandboxed(t, unlimited, "! grep -q shellhub.sandbox /proc/self/cgroup").assertRuns(t)
+	})
+
+	t.Run("the cgroup of an ended session is gone after the next one", func(t *testing.T) {
+		runSandboxed(t, limited, "true").assertRuns(t)
+		runSandboxed(t, limited, "true").assertRuns(t)
+
+		left, err := filepath.Glob("/sys/fs/cgroup/shellhub.sandbox/*/cgroup.procs")
+		require.NoError(t, err)
+		assert.LessOrEqual(t, len(left), 1, "only the last session's cgroup may remain: %v", left)
+	})
+
+	t.Run("reports the limits", func(t *testing.T) {
+		report, err := (&Mode{}).Sandbox(limited)
+		require.NoError(t, err)
+		assert.True(t, report.Limits)
 	})
 }
