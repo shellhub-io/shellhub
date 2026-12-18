@@ -1,4 +1,4 @@
-//go:build linux && !docker
+//go:build linux
 
 package host
 

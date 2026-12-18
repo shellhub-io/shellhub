@@ -400,7 +400,7 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 	}
 
 	cmd := command.NewCmd(user, shell, term, *s.deviceName, sessionEnv(session.Environ()), shell, "-c", session.RawCommand())
-	confine(cmd, session)
+	confine(cmd, session, user)
 
 	var pipes []io.Closer
 
@@ -543,7 +543,7 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 	}
 
 	cmd := command.NewCmd(looked, shell, "", *s.deviceName, sessionEnv(session.Environ()), shell, "-c", subsystem)
-	confine(cmd, session)
+	confine(cmd, session, looked)
 	cmd.ExtraFiles = files
 
 	input, output, erro, err := commandPipesFn(cmd)
@@ -670,8 +670,8 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 	return nil
 }
 
-func confine(cmd *exec.Cmd, session gliderssh.Session) {
+func confine(cmd *exec.Cmd, session gliderssh.Session, user *osauth.User) {
 	if profile := sandbox.From(session.Context()); profile != nil {
-		command.Confine(cmd, profile)
+		command.Confine(cmd, profile, user)
 	}
 }

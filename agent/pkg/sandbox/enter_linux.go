@@ -55,6 +55,40 @@ var namespaceKinds = []string{"mnt", "net", "pid"}
 // agent, runs in, and, when p sets limits on a host without systemd, the cgroup the agent readied
 // for sessions. It returns the error of reading a namespace from /proc.
 func NewConfinement(p *Profile) (*Confinement, error) {
+	agent, err := ownNamespaceLinks()
+	if err != nil {
+		return nil, err
+	}
+
+	c := &Confinement{Profile: p, Floor: Floor(), Agent: agent}
+	if p.Limits != (Limits{}) {
+		c.Cgroup = unifiedSandboxCgroup()
+	}
+
+	return c, nil
+}
+
+// AdoptHost makes c belong to where the calling process runs: the namespaces a session must not
+// share become the caller's, and, when c's profile sets limits on a host without systemd, the
+// cgroup that holds sessions is readied under the caller's cgroup. A launcher that entered the
+// host's namespaces from a container calls it, since the agent that built c sees the container's.
+// It returns the error of reading a namespace from /proc.
+func (c *Confinement) AdoptHost() error {
+	agent, err := ownNamespaceLinks()
+	if err != nil {
+		return err
+	}
+
+	c.Agent = agent
+
+	if c.Profile.Limits != (Limits{}) {
+		c.Cgroup = unifiedSandboxCgroup()
+	}
+
+	return nil
+}
+
+func ownNamespaceLinks() (map[string]string, error) {
 	agent := make(map[string]string, len(namespaceKinds))
 
 	for _, kind := range namespaceKinds {
@@ -66,12 +100,7 @@ func NewConfinement(p *Profile) (*Confinement, error) {
 		agent[kind] = link
 	}
 
-	c := &Confinement{Profile: p, Floor: Floor(), Agent: agent}
-	if p.Limits != (Limits{}) {
-		c.Cgroup = unifiedSandboxCgroup()
-	}
-
-	return c, nil
+	return agent, nil
 }
 
 // CloneFlags are the namespaces a process running under p must be created in: always a mount

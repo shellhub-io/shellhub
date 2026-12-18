@@ -197,7 +197,7 @@ type Confinement struct {
 }
 
 // Encode writes c into one command-line argument, which ParseConfinement reads back.
-func (c Confinement) Encode() string {
+func (c *Confinement) Encode() string {
 	raw, _ := json.Marshal(c) //nolint:errchkjson // a confinement holds only strings, ints and bools
 
 	return base64.RawURLEncoding.EncodeToString(raw)

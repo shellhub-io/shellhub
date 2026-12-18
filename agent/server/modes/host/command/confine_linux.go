@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
 	"github.com/shellhub-io/shellhub/agent/pkg/sandbox"
 )
 
@@ -20,7 +21,7 @@ import (
 // says. When cmd does not run through the session helper, Confine sets cmd.Err, so Start fails
 // instead of running the program unconfined; a sandbox that cannot be built later makes the helper
 // write the reason to the session's stderr and exit with status 1.
-func Confine(cmd *exec.Cmd, p *sandbox.Profile) {
+func Confine(cmd *exec.Cmd, p *sandbox.Profile, _ *osauth.User) {
 	if cmd.Err != nil {
 		return
 	}
@@ -58,27 +59,6 @@ func Confine(cmd *exec.Cmd, p *sandbox.Profile) {
 	}
 
 	cmd.SysProcAttr.Cloneflags |= sandbox.CloneFlags(p)
-}
-
-const firstExtraFile = 3
-
-func enterSandbox(arg string) (func() error, bool, error) {
-	confinement, err := sandbox.ParseConfinement(arg)
-	if err != nil {
-		return nil, false, err
-	}
-
-	limited, _ := sandbox.ApplyLimits(confinement)
-
-	if err := sandbox.Enter(confinement); err != nil {
-		return nil, false, err
-	}
-
-	if err := sandbox.DropBounding(); err != nil {
-		return nil, false, err
-	}
-
-	return func() error { return sandbox.Lock(confinement.Profile) }, limited, nil
 }
 
 // SandboxReport returns what a session confined to p enforces on this host. Before answering it
@@ -119,4 +99,11 @@ func SandboxReport(p *sandbox.Profile) (*sandbox.Report, error) {
 	report.Limits = strings.TrimSpace(stdout.String()) == sandboxProbeLimited
 
 	return report, nil
+}
+
+func sandboxHelperArgs(args []string, profile string) []string {
+	out := make([]string, 0, len(args)+1)
+	out = append(out, args[0], sandboxedSessionHelperArg, profile)
+
+	return append(out, args[2:]...)
 }
