@@ -16,7 +16,6 @@ const (
 	DeviceRemove
 	DeviceConnect
 	DeviceDetails
-	DeviceCustomFieldUpdate
 
 	TagCreate
 	TagUpdate
@@ -90,7 +89,6 @@ var operatorPermissions = []Permission{
 	DeviceConnect,
 	DeviceDetails,
 	DeviceUpdate,
-	DeviceCustomFieldUpdate,
 
 	TagCreate,
 	TagUpdate,
@@ -110,7 +108,6 @@ var adminPermissions = []Permission{
 	DeviceConnect,
 	DeviceDetails,
 	DeviceUpdate,
-	DeviceCustomFieldUpdate,
 
 	TagCreate,
 	TagUpdate,
@@ -164,7 +161,6 @@ var ownerPermissions = []Permission{
 	DeviceConnect,
 	DeviceDetails,
 	DeviceUpdate,
-	DeviceCustomFieldUpdate,
 
 	TagCreate,
 	TagUpdate,

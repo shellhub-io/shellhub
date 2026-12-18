@@ -99,10 +99,13 @@ properties:
   tags:
     type: array
     items:
-      type: string
-    description: The names of the namespace tags applied to registered devices.
+      $ref: provisioningKeyTag.yaml
+    description: |
+      The namespace tags applied to registered devices: a name, or a name, `=`
+      and the value the tag holds on each device.
     example:
       - production
+      - site=lisbon
   revoked:
     type: boolean
     description: Whether the key has been permanently revoked (one-way).

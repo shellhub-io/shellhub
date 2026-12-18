@@ -1228,4 +1228,176 @@ describe("Devices tag columns", () => {
     ).toBeInTheDocument();
     expect(within(tags).queryByText(/shellhub\.io/)).not.toBeInTheDocument();
   });
+
+  describe("views", () => {
+    function serveDefaultColumns(columns: string[]) {
+      server.use(
+        http.get("*/api/namespaces/:tenant", ({ params }) =>
+          params.tenant === "provisioning-key"
+            ? undefined
+            : HttpResponse.json(
+                mockNamespace({
+                  settings: {
+                    session_record: false,
+                    connection_announcement: "",
+                    legacy: false,
+                    require_verified_device_key: false,
+                    device_list_columns: columns,
+                  },
+                }),
+              ),
+        ),
+      );
+    }
+
+    const header = (name: string | RegExp) =>
+      screen.queryByRole("columnheader", { name });
+
+    it("shows the namespace default columns until the user picks their own", async () => {
+      serveDefaultColumns(["sshid", "tag:serial"]);
+      setDevices(serialDevices());
+      renderPage();
+
+      expect(
+        await screen.findByRole("columnheader", { name: /serial/i }),
+      ).toBeInTheDocument();
+      expect(header("SSHID")).toBeInTheDocument();
+      expect(header(/last seen/i)).not.toBeInTheDocument();
+    });
+
+    it("keeps the other namespace default columns when the user hides one", async () => {
+      serveDefaultColumns(["sshid", "last_seen", "tag:serial", "tag:site"]);
+      setDevices(serialDevices());
+      const { unmount } = renderPage();
+      await screen.findByRole("columnheader", { name: /serial/i });
+
+      const user = userEvent.setup();
+      await user.click(
+        screen.getByRole("button", { name: "Hide the serial column" }),
+      );
+      unmount();
+      renderPage();
+
+      expect(
+        await screen.findByRole("columnheader", { name: /site/i }),
+      ).toBeInTheDocument();
+      expect(header(/serial/i)).not.toBeInTheDocument();
+      expect(header("SSHID")).toBeInTheDocument();
+    });
+
+    it("goes back to the namespace default from the user's own columns", async () => {
+      serveDefaultColumns(["tag:serial"]);
+      setDevices(serialDevices());
+      renderPage();
+      await screen.findByRole("columnheader", { name: /serial/i });
+
+      const user = userEvent.setup();
+      await user.click(
+        screen.getByRole("button", { name: "Hide the serial column" }),
+      );
+      await openColumnsMenu(user);
+      expect(screen.getByText(/Your columns\./)).toBeInTheDocument();
+      await user.click(
+        screen.getByRole("button", { name: "Use the namespace default" }),
+      );
+      await user.keyboard("{Escape}");
+
+      expect(
+        await screen.findByRole("columnheader", { name: /serial/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("opens the columns a link carries over the user's own, and leaves the user's alone", async () => {
+      setDevices(serialDevices());
+      const first = renderPage();
+      await screen.findByText("valued");
+      await addColumn("rack");
+      first.unmount();
+
+      const shared = renderPage(["/?columns=last_seen,tag:serial"]);
+      expect(
+        await screen.findByRole("columnheader", { name: /serial/i }),
+      ).toBeInTheDocument();
+      expect(header(/rack/i)).not.toBeInTheDocument();
+      expect(header("SSHID")).not.toBeInTheDocument();
+      const user = userEvent.setup();
+      await user.click(
+        screen.getByRole("button", { name: "Hide the serial column" }),
+      );
+      await waitFor(() => {
+        expect(header(/serial/i)).not.toBeInTheDocument();
+      });
+      shared.unmount();
+
+      renderPage();
+      expect(
+        await screen.findByRole("columnheader", { name: /rack/i }),
+      ).toBeInTheDocument();
+      expect(header(/serial/i)).not.toBeInTheDocument();
+    });
+
+    it("ignores unknown keys and user tags past the limit in a link", async () => {
+      setDevices(serialDevices());
+      renderPage([
+        "/?columns=bogus,tag:serial,tag:site,tag:rack,tag:env,tag:owner,tag:room,tag:,sshid",
+      ]);
+
+      expect(
+        await screen.findByRole("columnheader", { name: /owner/i }),
+      ).toBeInTheDocument();
+      expect(header(/room/i)).not.toBeInTheDocument();
+      expect(header("SSHID")).toBeInTheDocument();
+      expect(header(/last seen/i)).not.toBeInTheDocument();
+    });
+
+    it("links an owner to the namespace default", async () => {
+      seedAuthStore({ role: "owner" });
+      setDevices(serialDevices());
+      renderPage();
+      await screen.findByText("valued");
+
+      await openColumnsMenu();
+
+      expect(
+        screen.getByRole("button", { name: "Copy link to this view" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Namespace default" }),
+      ).toHaveAttribute("href", "/settings/general");
+    });
+
+    it("gives an operator no link to the namespace default", async () => {
+      seedAuthStore({ role: "operator" });
+      setDevices(serialDevices());
+      renderPage();
+      await screen.findByText("valued");
+
+      await openColumnsMenu();
+
+      expect(
+        screen.getByRole("button", { name: "Copy link to this view" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "Namespace default" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("leaves a shared view for the user's own columns", async () => {
+      setDevices(serialDevices());
+      renderPage(["/?columns=tag:serial"]);
+      await screen.findByRole("columnheader", { name: /serial/i });
+
+      const user = await openColumnsMenu();
+      expect(
+        screen.getByText(/Columns from a shared link\./),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Use mine" }));
+      await user.keyboard("{Escape}");
+
+      await waitFor(() => {
+        expect(header(/serial/i)).not.toBeInTheDocument();
+      });
+      expect(header("SSHID")).toBeInTheDocument();
+    });
+  });
 });

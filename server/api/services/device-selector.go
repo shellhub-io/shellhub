@@ -63,7 +63,6 @@ func WithDeviceSelectorSource(source DeviceSelectorSource) Option {
 
 var deviceSelectorInputs = []authorizer.Permission{
 	authorizer.TagCreate, authorizer.TagUpdate, authorizer.TagDelete, authorizer.DeviceUpdate,
-	authorizer.DeviceCustomFieldUpdate,
 }
 
 func mustSetApart(source DeviceSelectorSource) {
@@ -226,23 +225,34 @@ func (s *service) detachTag(ctx context.Context, sc scope.Scope, target store.Ta
 	return s.store.TagPullFromTarget(ctx, tagID, target, targetID)
 }
 
-// SelectorTagIDs returns the ID of the tag in tags that each name in names refers to, in the order
-// of names. It returns [ErrTagSystem] for a name of a system tag, which a rule never selects by
-// because a device reports some of those facts about itself, and [ErrTagNameNotFound] for a name no
-// tag in tags has.
-func SelectorTagIDs(tags []models.Tag, names []string) ([]string, error) {
-	tagIDs := make([]string, 0, len(names))
-	for _, name := range names {
+// SelectorTags resolves entries, each a tag name alone or a name, `=` and a value
+// ([models.ParseTagSelector]), against tags into what a rule selects devices by: TagIDs holds the
+// ID of each tag in the order of entries, and Tags each tag with the value it requires, nil for a
+// name alone. It returns [ErrTagSystem] for a name of a system tag, which a rule never selects by
+// because a device reports some of those facts about itself, [ErrTagNameNotFound] for a name no
+// tag in tags has, and [ErrTagSelectedTwice] for a name in more than one entry, since a rule holds
+// one entry per tag.
+func SelectorTags(tags []models.Tag, entries []string) (models.Taggable, error) {
+	selected := models.Taggable{TagIDs: make([]string, 0, len(entries)), Tags: make([]models.Tag, 0, len(entries))}
+	for _, entry := range entries {
+		name, value := models.ParseTagSelector(entry)
+
 		i := slices.IndexFunc(tags, func(tag models.Tag) bool { return tag.Name == name })
 		switch {
 		case i < 0:
-			return nil, NewErrTagNotFound(name, nil)
+			return models.Taggable{}, NewErrTagNotFound(name, nil)
 		case tags[i].System:
-			return nil, NewErrTagSystem(name)
+			return models.Taggable{}, NewErrTagSystem(name)
+		case slices.Contains(selected.TagIDs, tags[i].ID):
+			return models.Taggable{}, NewErrTagSelectedTwice(name)
 		}
 
-		tagIDs = append(tagIDs, tags[i].ID)
+		tag := tags[i]
+		tag.Value = value
+
+		selected.TagIDs = append(selected.TagIDs, tag.ID)
+		selected.Tags = append(selected.Tags, tag)
 	}
 
-	return tagIDs, nil
+	return selected, nil
 }

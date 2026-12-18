@@ -25,6 +25,7 @@ import {
   provisioningKeyDisplayName,
   provisioningKeyLink,
 } from "./helpers";
+import { tagSelectorLabel } from "@/utils/tagSelector";
 
 function KeyCell({
   provisioningKey: key,
@@ -75,7 +76,7 @@ function KeyCell({
             {provisioningKeyDisplayName(key)}
           </Link>
           {key.tags?.map((tag) => (
-            <StatusChip key={tag} label={tag} tone="primary" mono />
+            <StatusChip key={tag} label={tagSelectorLabel(tag)} tone="primary" mono />
           ))}
         </div>
         <p

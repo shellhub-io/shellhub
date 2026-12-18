@@ -177,7 +177,7 @@ func ParseFilterProperty(fp *query.FilterProperty, tableAlias string, onlineCuto
 		return fromTagsFilter(fp.Operator, fp.Value)
 	}
 
-	if fp.Name == TagValueSearchField || fp.Name == "custom_fields" {
+	if fp.Name == TagValueSearchField {
 		return fromTagValueSearch(fp.Operator, fp.Value)
 	}
 

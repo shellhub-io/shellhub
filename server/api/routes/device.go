@@ -20,16 +20,14 @@ import (
 
 // The device routes, relative to the API's base path.
 const (
-	GetDeviceListURL           = "/devices"
-	GetDeviceURL               = "/devices/:uid"
-	ResolveDeviceURL           = "/devices/resolve"
-	DeviceLocationsURL         = "/devices/locations"
-	DeleteDeviceURL            = "/devices/:uid"
-	UpdateDeviceStatusURL      = "/devices/:uid/:status"
-	UpdateDevice               = "/devices/:uid"
-	SetDeviceCustomFieldURL    = "/devices/:uid/custom_fields/:key"
-	DeleteDeviceCustomFieldURL = "/devices/:uid/custom_fields/:key"
-	MakeTeamDeviceURL          = "/devices/:uid/owner"
+	GetDeviceListURL      = "/devices"
+	GetDeviceURL          = "/devices/:uid"
+	ResolveDeviceURL      = "/devices/resolve"
+	DeviceLocationsURL    = "/devices/locations"
+	DeleteDeviceURL       = "/devices/:uid"
+	UpdateDeviceStatusURL = "/devices/:uid/:status"
+	UpdateDevice          = "/devices/:uid"
+	MakeTeamDeviceURL     = "/devices/:uid/owner"
 )
 
 const geoipSourceHeader = "X-GeoIP-Source"
@@ -318,44 +316,6 @@ func (h *Handler) UpdateDevice(c *gateway.Context) error {
 	}
 
 	if err := h.service.UpdateDevice(c.Ctx(), req); err != nil {
-		return err
-	}
-
-	return c.NoContent(http.StatusOK)
-}
-
-// SetDeviceCustomField sets one operator-defined field on a device.
-func (h *Handler) SetDeviceCustomField(c *gateway.Context) error {
-	req := new(requests.DeviceSetCustomField)
-
-	if err := c.Bind(req); err != nil {
-		return err
-	}
-
-	if err := c.Validate(req); err != nil {
-		return err
-	}
-
-	if err := h.service.SetDeviceCustomField(c.Ctx(), req); err != nil {
-		return err
-	}
-
-	return c.NoContent(http.StatusOK)
-}
-
-// DeleteDeviceCustomField removes one operator-defined field from a device.
-func (h *Handler) DeleteDeviceCustomField(c *gateway.Context) error {
-	req := new(requests.DeviceDeleteCustomField)
-
-	if err := c.Bind(req); err != nil {
-		return err
-	}
-
-	if err := c.Validate(req); err != nil {
-		return err
-	}
-
-	if err := h.service.DeleteDeviceCustomField(c.Ctx(), req); err != nil {
 		return err
 	}
 

@@ -42,7 +42,7 @@ export default function DeviceFilters({
         </button>
       </Dropdown.Trigger>
 
-      <Dropdown.Panel aria-label="Filter devices" className="w-[260px]">
+      <Dropdown.Panel aria-label="Filter devices" className="w-[320px]">
         <p className="px-3 pt-2.5 pb-1 text-2xs font-mono font-semibold uppercase tracking-label text-text-muted">
           Tags
         </p>
@@ -52,6 +52,7 @@ export default function DeviceFilters({
           onRemove={onRemove}
           onClearAll={onClearAll}
           close={() => setOpen(false)}
+          listClassName="max-h-[320px]"
         />
       </Dropdown.Panel>
     </Dropdown>

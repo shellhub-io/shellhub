@@ -181,7 +181,10 @@ func TestProvisioningKeyFieldBounds(t *testing.T) {
 		accepted    bool
 	}{
 		{"accepts three tags at the name length limit", map[string]any{"tags": []string{tagAtLimit, "b" + tagAtLimit[1:], "c" + tagAtLimit[1:]}}, true},
-		{"rejects four tags", map[string]any{"tags": []string{"aaa", "bbb", "ccc", "ddd"}}, false},
+		{"accepts 16 tags", map[string]any{"tags": numberedTags(16)}, true},
+		{"rejects 17 tags", map[string]any{"tags": numberedTags(17)}, false},
+		{"accepts a tag with a value", map[string]any{"tags": []string{"site=lisbon"}}, true},
+		{"rejects a tag value over 256 characters", map[string]any{"tags": []string{"serial=" + strings.Repeat("a", 257)}}, false},
 		{"rejects an empty tag name", map[string]any{"tags": []string{""}}, false},
 		{"rejects a tag name over 255 characters", map[string]any{"tags": []string{tagAtLimit + "a"}}, false},
 		{"rejects a tag name with a slash", map[string]any{"tags": []string{"web/prod"}}, false},

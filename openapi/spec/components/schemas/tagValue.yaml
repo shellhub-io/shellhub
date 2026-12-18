@@ -1,6 +1,7 @@
 description: |
   The value a tag holds on one device, such as a serial number. Absent for a
-  tag the device carries as a plain label.
+  tag the device carries as a plain label. On a rule that selects devices by
+  tag, the value a device must hold, absent when any value is selected.
 type: string
 maxLength: 256
 example: ABC123

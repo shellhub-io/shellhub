@@ -7,6 +7,7 @@ import {
   buildDeviceFilter,
   deviceFilterFields,
 } from "@/utils/deviceFilter";
+import { tagSelectorEntry } from "@/utils/tagSelector";
 
 /**
  * Whether the key form is creating or editing, which decides if the key material is editable.
@@ -112,6 +113,6 @@ export function buildKeyDefaults(key: PublicKeyResponse): KeyFormValues {
     username: key.username === ".*" ? "" : key.username,
     filterOption,
     hostname: filterOption === "hostname" ? (key.filter.hostname ?? "") : "",
-    tags: hasTags ? key.filter.tags.map((t) => t.name) : [],
+    tags: hasTags ? key.filter.tags.map(tagSelectorEntry) : [],
   };
 }

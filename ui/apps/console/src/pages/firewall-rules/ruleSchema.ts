@@ -6,6 +6,7 @@ import {
   buildDeviceFilter,
   deviceFilterFields,
 } from "@/utils/deviceFilter";
+import { tagSelectorEntry } from "@/utils/tagSelector";
 
 /**
  * Validates the firewall rule form, including the parts that depend on each other: a rule
@@ -120,6 +121,6 @@ export function buildRuleDefaults(rule: FirewallRulesResponse): RuleFormValues {
     username: rule.username === ".*" ? "" : rule.username,
     filterOption,
     hostname: filterOption === "hostname" ? (rule.filter.hostname ?? "") : "",
-    tags: hasTags ? rule.filter.tags.map((t) => t.name) : [],
+    tags: hasTags ? rule.filter.tags.map(tagSelectorEntry) : [],
   };
 }

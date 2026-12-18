@@ -35,13 +35,8 @@ func (pg *Pg) ProvisioningKeyCreate(ctx context.Context, provisioningKey *models
 func (pg *Pg) provisioningKeyLinkTags(ctx context.Context, e *entity.ProvisioningKey, at time.Time) error {
 	db := pg.GetConnection(ctx)
 
-	for _, tag := range e.Tags {
-		link := &entity.ProvisioningKeyTag{
-			ProvisioningKeyDigest:      e.KeyDigest,
-			ProvisioningKeyNamespaceID: e.NamespaceID,
-			TagID:                      tag.ID,
-			CreatedAt:                  at,
-		}
+	for _, link := range e.Tags {
+		link.CreatedAt = at
 
 		if _, err := db.NewInsert().
 			Model(link).
@@ -77,7 +72,7 @@ func (pg *Pg) ProvisioningKeyList(ctx context.Context, sc scope.Scope, opts ...s
 			Model(&entities).
 			ExcludeColumn("allowed_identities").
 			ColumnExpr(pendingDevicesExpr).
-			Relation("Tags").
+			Relation("Tags.Tag").
 			OrderExpr("(type = 'user') ASC, (type = 'pairing') ASC")
 
 		query, err := applyScopedOptions(ctx, query, sc, opts...)
@@ -114,7 +109,7 @@ func (pg *Pg) ProvisioningKeyResolve(ctx context.Context, sc scope.Scope, resolv
 
 	err = pg.WithSnapshot(ctx, func(ctx context.Context) error {
 		var err error
-		provisioningKey, err = resolveUnique[entity.ProvisioningKey](ctx, pg.GetConnection(ctx), sc, column, val, []string{"Tags"}, opts...)
+		provisioningKey, err = resolveUnique[entity.ProvisioningKey](ctx, pg.GetConnection(ctx), sc, column, val, []string{"Tags.Tag"}, opts...)
 
 		return err
 	})
@@ -166,7 +161,7 @@ func (pg *Pg) provisioningKeyResolveSystem(ctx context.Context, sc scope.Scope, 
 	err = pg.WithSnapshot(ctx, func(ctx context.Context) error {
 		return fromSQLError(pg.GetConnection(ctx).NewSelect().
 			Model(provisioningKey).
-			Relation("Tags").
+			Relation("Tags.Tag").
 			Where("type = ?", string(keyType)).
 			Where("namespace_id = ?", tenantID).
 			Scan(ctx))

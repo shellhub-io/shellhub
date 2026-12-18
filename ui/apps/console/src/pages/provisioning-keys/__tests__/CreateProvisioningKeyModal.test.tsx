@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
+import { server, jsonWithTotal, setTags } from "@/tests/msw";
 import CreateProvisioningKeyModal from "../CreateProvisioningKeyModal";
 import { createTestWrapper } from "@/tests/wrapper";
 import { seedAuthStore } from "@/tests/seedAuthStore";
@@ -76,5 +76,22 @@ describe("CreateProvisioningKeyModal", () => {
     );
 
     expect(captured.body?.replace_offline_devices).toBe(false);
+  });
+
+  it("sends each tag with the value typed for it", async () => {
+    const captured = captureCreateBody();
+    setTags(["site", "production"]);
+
+    await createKey(async (user) => {
+      await user.click(screen.getByPlaceholderText("Search tags..."));
+      await user.click(await screen.findByRole("option", { name: "site" }));
+      await user.click(screen.getByRole("option", { name: "production" }));
+      await user.click(
+        screen.getByRole("button", { name: "Set a value for site" }),
+      );
+      await user.keyboard("lisbon");
+    });
+
+    expect(captured.body?.tags).toEqual(["site=lisbon", "production"]);
   });
 });

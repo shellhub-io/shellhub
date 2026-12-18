@@ -22,6 +22,13 @@ import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { useCurrentNamespace, type NamespaceMember } from "@/hooks/useNamespaceRequests";
 import { useApiKeys } from "@/hooks/useApiKeyRequests";
 import { useTags } from "@/hooks/useTagRequests";
+import {
+  MAX_SELECTOR_TAGS,
+  parseTagSelector,
+  tagSelectorEntry,
+  tagSelectorLabel,
+} from "@/utils/tagSelector";
+import TagValueInputs from "@/components/common/fields/TagValueInputs";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { useCreateAccessPolicy } from "@/hooks/useAccessPolicyRequests";
 import {
@@ -381,6 +388,7 @@ function AccessPolicyModal({
   const [apiKeyValue, setApiKeyValue] = useState<string>("");
   const [filterOption, setFilterOption] = useState<FilterOption>("all");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const selectedTagNames = selectedTags.map((t) => parseTagSelector(t).name);
   const [logins, setLogins] = useState<string[]>(ANY_LOGIN);
   const [sourceIP, setSourceIP] = useState<string[]>([]);
   const [sourceIpDraftError, setSourceIpDraftError] = useState(false);
@@ -415,7 +423,7 @@ function AccessPolicyModal({
     setDevTab(filterInit);
     setSelectedTags(
       editPolicy && filterInit === "tags"
-        ? editPolicy.filter.tags.map((t) => t.name)
+        ? editPolicy.filter.tags.map(tagSelectorEntry)
         : [],
     );
     setLogins(editPolicy?.logins ?? ANY_LOGIN);
@@ -445,7 +453,8 @@ function AccessPolicyModal({
     (subjectType === "user" && !userValue) ||
     (subjectType === "api-key" && !apiKeyValue) ||
     (filterOption === "tags" &&
-      (selectedTags.length === 0 || selectedTags.length > 3)) ||
+      (selectedTags.length === 0 ||
+        selectedTags.length > MAX_SELECTOR_TAGS)) ||
     logins.length === 0 ||
     sourceIpDraftError;
 
@@ -463,7 +472,7 @@ function AccessPolicyModal({
   const deviceLabel = (): string => {
     if (filterOption === "tags")
       return selectedTags.length
-        ? `devices tagged ${selectedTags.join(", ")}`
+        ? `devices tagged ${selectedTags.map(tagSelectorLabel).join(", ")}`
         : "devices";
     return "all devices";
   };
@@ -540,7 +549,7 @@ function AccessPolicyModal({
       <>
         {selectedTags.map((t) => (
           <Pill key={t} icon={<TagIcon className="w-3.5 h-3.5" />}>
-            {t}
+            {tagSelectorLabel(t)}
           </Pill>
         ))}
       </>
@@ -768,14 +777,17 @@ function AccessPolicyModal({
                           icon={<TagIcon className="w-4 h-4" />}
                           label={<span className="font-mono">{t}</span>}
                           selected={
-                            filterOption === "tags" && selectedTags.includes(t)
+                            filterOption === "tags" &&
+                            selectedTagNames.includes(t)
                           }
                           onClick={() => {
                             setFilterOption("tags");
                             setSelectedTags((prev) =>
-                              prev.includes(t)
-                                ? prev.filter((x) => x !== t)
-                                : prev.length < 3
+                              prev.some((x) => parseTagSelector(x).name === t)
+                                ? prev.filter(
+                                    (x) => parseTagSelector(x).name !== t,
+                                  )
+                                : prev.length < MAX_SELECTOR_TAGS
                                   ? [...prev, t]
                                   : prev,
                             );
@@ -787,8 +799,18 @@ function AccessPolicyModal({
                         No tags in this namespace.
                       </p>
                     )}
+                    {filterOption === "tags" && (
+                      <div className="px-2">
+                        <TagValueInputs
+                          id="policy-tag"
+                          entries={selectedTags}
+                          onChange={setSelectedTags}
+                        />
+                      </div>
+                    )}
                     <p className="px-2 pt-1 text-2xs text-text-muted">
-                      Up to 3 tags · any match.
+                      Up to {MAX_SELECTOR_TAGS} tags · any match. Give a tag a
+                      value to match only devices holding it.
                     </p>
                   </div>
                 )}

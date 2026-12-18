@@ -12,12 +12,12 @@ describe("registerMcpSchema", () => {
       tags,
     });
 
-  it("takes up to three tags, the most an access policy holds", () => {
-    expect(tagged(["a", "b", "c"]).success).toBe(true);
+  it("takes up to 16 tags, the most an access policy holds", () => {
+    expect(tagged(Array.from({ length: 16 }, (_, i) => `t${i}`)).success).toBe(true);
   });
 
-  it("refuses a fourth tag before the key is created", () => {
-    const result = tagged(["a", "b", "c", "d"]);
+  it("refuses a 17th tag before the key is created", () => {
+    const result = tagged(Array.from({ length: 17 }, (_, i) => `t${i}`));
 
     expect(result.success).toBe(false);
     expect(result.error?.issues.map((issue) => issue.path)).toContainEqual([

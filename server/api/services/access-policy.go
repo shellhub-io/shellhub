@@ -67,9 +67,10 @@ type AccessPolicyService interface {
 	// cannot be resolved, [ErrAccessPolicyInvalidField] for a subject that names no one who could
 	// connect or a filter that gives neither every device nor a tag, or both, [ErrTagEmpty] when the
 	// namespace's tags cannot be listed, [ErrTagNameNotFound] for a tag name it does not hold,
-	// [ErrTagSystem] for the name of a system tag and [ErrAccessPolicyLimitReached] when the
-	// namespace already holds 100 policies; requests made at the same time do not get past that cap
-	// together. Any other store failure is returned unchanged.
+	// [ErrTagSystem] for the name of a system tag, [ErrTagSelectedTwice] for a tag named in two
+	// entries and [ErrAccessPolicyLimitReached] when the namespace already holds 100 policies;
+	// requests made at the same time do not get past that cap together. Any other store failure is
+	// returned unchanged.
 	CreateAccessPolicy(ctx context.Context, req *requests.AccessPolicyCreate) (*models.AccessPolicy, error)
 
 	// UpdateAccessPolicy replaces an access policy in the namespace and returns it as stored. It
@@ -624,12 +625,9 @@ func (s *service) resolveAccessPolicyFilter(ctx context.Context, sc scope.Scope,
 		return filter, NewErrTagEmpty(sc.TenantID(), err)
 	}
 
-	tagIDs, err := SelectorTagIDs(tags, reqFilter.Tags)
-	if err != nil {
+	if filter.Taggable, err = SelectorTags(tags, reqFilter.Tags); err != nil {
 		return filter, err
 	}
-
-	filter.TagIDs = tagIDs
 
 	return filter, nil
 }

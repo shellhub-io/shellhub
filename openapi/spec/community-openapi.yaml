@@ -150,8 +150,6 @@ paths:
     $ref: paths/api@devices@locations.yaml
   /api/devices/{uid}/{status}:
     $ref: paths/api@devices@{uid}@{status}.yaml
-  /api/devices/{uid}/custom_fields/{key}:
-    $ref: paths/api@devices@{uid}@custom_fields@{key}.yaml
   /api/devices/{uid}/owner:
     $ref: paths/api@devices@{uid}@owner.yaml
   /api/devices/auth/code:

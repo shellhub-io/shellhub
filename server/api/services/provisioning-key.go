@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -168,20 +169,23 @@ func (s *service) decryptProvisioningKey(encoded string) (string, error) {
 // ProvisioningKeyService manages the keys an agent presents to enrol itself. Unlike an API key,
 // a provisioning key is also kept encrypted so an operator can read it back.
 type ProvisioningKeyService interface {
-	// CreateProvisioningKey creates a new provisioning key for the specified namespace. It generates a
-	// random key, stores its SHA256 hash plus an encrypted-at-rest copy, and returns the plaintext key
-	// once. The key holds the tags it names, creating any the namespace lacks, so a later rename
-	// carries over to it. Tags and key are written in one transaction, so a failed request creates no
-	// tag. It returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when no namespace
-	// carries the tenant, [ErrNamespaceLegacy] in a legacy namespace, [ErrProvisioningKeyInvalidField]
-	// for an unknown mode or one its webhook or identity settings do not satisfy, or for a tag the
-	// namespace lacks whose name breaks the new tag name rule, [ErrTagSystem] for the name of a system
-	// tag, [ErrNamespaceTagLimitReached] when such a tag would pass the namespace's limit of tags, and
-	// [ErrProvisioningKeyDuplicated] when the name is taken in any case, also by a parallel request,
-	// in the same case, between the conflict check and the insert. Any other failure returns the
-	// underlying error unchanged: the store's when the namespace cannot be read, the conflict check
-	// fails, a tag can be neither resolved nor created, or the insert or the read back fails, a ctx
-	// cancelled or past its deadline included, and the encryption's when the key cannot be encrypted.
+	// CreateProvisioningKey creates a new provisioning key for the specified namespace. It
+	// generates a random key, stores its SHA256 hash plus an encrypted-at-rest copy, and returns
+	// the plaintext key once. The key holds the tags it names, creating any the namespace lacks, so
+	// a later rename carries over to it. A tag entry of `name=value` stamps the value under the tag
+	// on every device the key enrolls. Tags and key are written in one transaction, so a failed
+	// request creates no tag. It returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound]
+	// when no namespace carries the tenant, [ErrNamespaceLegacy] in a legacy namespace,
+	// [ErrProvisioningKeyInvalidField] for an unknown mode or one its webhook or identity settings
+	// do not satisfy, or for a tag the namespace lacks whose name breaks the new tag name rule,
+	// [ErrTagSystem] for the name of a system tag, [ErrTagSelectedTwice] for a tag named in two
+	// entries, [ErrNamespaceTagLimitReached] when creating the tags it lacks would pass the
+	// namespace's limit of tags, and [ErrProvisioningKeyDuplicated] when the name is taken in any
+	// case, also by a parallel request, in the same case, between the conflict check and the
+	// insert. Any other failure returns the underlying error unchanged: the store's when the
+	// namespace cannot be read, the conflict check fails, a tag can be neither resolved nor
+	// created, or the insert or the read back fails, a ctx cancelled or past its deadline included,
+	// and the encryption's when the key cannot be encrypted.
 	CreateProvisioningKey(ctx context.Context, req *requests.CreateProvisioningKey) (res *responses.CreateProvisioningKey, err error)
 
 	// RevealProvisioningKey returns the plaintext of a provisioning key, decrypted from its at-rest ciphertext. It
@@ -211,8 +215,9 @@ type ProvisioningKeyService interface {
 	// [ErrNamespaceNotFound] when no namespace carries the tenant, [ErrNamespaceLegacy] in a legacy
 	// namespace, and then, ahead of any error about the key, [ErrProvisioningKeyInvalidField] for a
 	// tag the namespace lacks whose name breaks the new tag name rule, [ErrTagSystem] for the name of
-	// a system tag, [ErrNamespaceTagLimitReached] when such a tag would pass the namespace's limit of
-	// tags, and the store's error for a tag that can be neither resolved nor created. It returns
+	// a system tag, [ErrTagSelectedTwice] for a tag named in two entries,
+	// [ErrNamespaceTagLimitReached] when creating the tags it lacks would pass the namespace's limit of tags, and the
+	// store's error for a tag that can be neither resolved nor created. It returns
 	// [ErrProvisioningKeyNotFound] when no key has the current name and [ErrProvisioningKeyForbidden]
 	// for any field on a system key or a revoked key. It returns [ErrProvisioningKeyDuplicated] for a
 	// new name another key already holds in any case, also by a parallel request, in the same case,
@@ -342,12 +347,13 @@ func (s *service) CreateProvisioningKey(ctx context.Context, req *requests.Creat
 	}
 
 	if err := s.store.WithTransaction(ctx, func(ctx context.Context) error {
-		tagIDs, err := s.provisioningKeyTagIDs(ctx, sc, req.Tags)
+		tagIDs, tagValues, err := s.provisioningKeyTags(ctx, sc, req.Tags)
 		if err != nil {
 			return err
 		}
 
 		data.TagIDs = tagIDs
+		data.TagValues = tagValues
 
 		if _, err := s.store.ProvisioningKeyCreate(ctx, data); err != nil {
 			if errors.Is(err, store.ErrDuplicate) {
@@ -422,9 +428,10 @@ func (s *service) UpdateProvisioningKey(ctx context.Context, req *requests.Updat
 
 func (s *service) updateProvisioningKey(ctx context.Context, sc scope.Scope, req *requests.UpdateProvisioningKey) error {
 	var tagIDs []string
+	var tagValues map[string]string
 	if req.Tags != nil {
 		var err error
-		if tagIDs, err = s.provisioningKeyTagIDs(ctx, sc, req.Tags); err != nil {
+		if tagIDs, tagValues, err = s.provisioningKeyTags(ctx, sc, req.Tags); err != nil {
 			return err
 		}
 	}
@@ -533,6 +540,7 @@ func (s *service) updateProvisioningKey(ctx context.Context, sc scope.Scope, req
 	provisioningKey.TagIDs = tagIDs
 	if req.Tags != nil {
 		provisioningKey.Tags = req.Tags
+		provisioningKey.TagValues = tagValues
 	}
 
 	if err := s.store.ProvisioningKeyUpdate(ctx, provisioningKey); err != nil {
@@ -548,40 +556,58 @@ func (s *service) updateProvisioningKey(ctx context.Context, sc scope.Scope, req
 
 const newTagNameRule = "a tag the namespace lacks must be named with 1 to 64 letters, numbers, dots, dashes or underscores, not all of them dots"
 
-func (s *service) provisioningKeyTagIDs(ctx context.Context, sc scope.Scope, names []string) ([]string, error) {
-	tagIDs := make([]string, 0, len(names))
-	if len(names) == 0 {
-		return tagIDs, nil
+func (s *service) provisioningKeyTags(ctx context.Context, sc scope.Scope, entries []string) ([]string, map[string]string, error) {
+	tagIDs := make([]string, 0, len(entries))
+	var tagValues map[string]string
+	if len(entries) == 0 {
+		return tagIDs, nil, nil
 	}
 
 	if err := s.store.TagLockNamespace(ctx, sc); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	for _, name := range names {
-		tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, name, s.store.Options().ForUpdate())
-		switch {
-		case err == nil && tag.System:
-			return nil, NewErrTagSystem(name)
-		case err == nil:
-			tagIDs = append(tagIDs, tag.ID)
-		case errors.Is(err, store.ErrNoDocuments):
-			if !validator.IsTagName(name) {
-				return nil, NewErrProvisioningKeyInvalidField(map[string]string{"tags": newTagNameRule})
+	for _, entry := range entries {
+		name, value := models.ParseTagSelector(entry)
+
+		tagID, err := s.provisioningKeyTagID(ctx, sc, name)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		if slices.Contains(tagIDs, tagID) {
+			return nil, nil, NewErrTagSelectedTwice(name)
+		}
+
+		tagIDs = append(tagIDs, tagID)
+		if value != nil {
+			if tagValues == nil {
+				tagValues = map[string]string{}
 			}
 
-			id, err := s.createTag(ctx, sc, sc.TenantID(), name)
-			if err != nil {
-				return nil, err
-			}
-
-			tagIDs = append(tagIDs, id)
-		default:
-			return nil, err
+			tagValues[tagID] = *value
 		}
 	}
 
-	return tagIDs, nil
+	return tagIDs, tagValues, nil
+}
+
+func (s *service) provisioningKeyTagID(ctx context.Context, sc scope.Scope, name string) (string, error) {
+	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, name, s.store.Options().ForUpdate())
+	switch {
+	case err == nil && tag.System:
+		return "", NewErrTagSystem(name)
+	case err == nil:
+		return tag.ID, nil
+	case errors.Is(err, store.ErrNoDocuments):
+		if !validator.IsTagName(name) {
+			return "", NewErrProvisioningKeyInvalidField(map[string]string{"tags": newTagNameRule})
+		}
+
+		return s.createTag(ctx, sc, sc.TenantID(), name)
+	default:
+		return "", err
+	}
 }
 
 func (s *service) RevealProvisioningKey(ctx context.Context, req *requests.RevealProvisioningKey) (string, error) {

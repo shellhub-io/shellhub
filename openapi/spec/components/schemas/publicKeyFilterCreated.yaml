@@ -9,4 +9,4 @@ properties:
     type: string
     example: .*
   tags:
-    $ref: tagNameArray.yaml
+    $ref: tagSelectorArray.yaml

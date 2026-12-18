@@ -2,6 +2,7 @@ package models
 
 import (
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -26,6 +27,72 @@ type Taggable struct {
 	Tags []Tag `json:"tags"`
 }
 
+// Selects reports whether device carries any tag of t that t selects by. t names each tag by its ID
+// in TagIDs, and the value it requires in the Tags entry with that ID. A tag without a Value there
+// selects a device carrying the tag whatever it holds, and one with a Value selects only a device
+// holding that value under it. The device must carry its Tags, values included, for a value to
+// match: a device read with TagIDs alone matches only the tags t selects under any value.
+func (t Taggable) Selects(device *Device) bool {
+	for _, tagID := range t.TagIDs {
+		if device.holds(tagID, t.valueOf(tagID)) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// Selectors returns the tags t selects by, each as its ID and the Value it requires, nil for any
+// value. It reads Tags when t carries any, and TagIDs, each under any value, otherwise.
+func (t Taggable) Selectors() []Tag {
+	if len(t.Tags) > 0 {
+		selectors := make([]Tag, len(t.Tags))
+		for i, tag := range t.Tags {
+			selectors[i] = Tag{ID: tag.ID, Value: tag.Value}
+		}
+
+		return selectors
+	}
+
+	selectors := make([]Tag, len(t.TagIDs))
+	for i, tagID := range t.TagIDs {
+		selectors[i] = Tag{ID: tagID}
+	}
+
+	return selectors
+}
+
+func (t Taggable) valueOf(tagID string) *string {
+	i := slices.IndexFunc(t.Tags, func(tag Tag) bool { return tag.ID == tagID })
+	if i < 0 {
+		return nil
+	}
+
+	return t.Tags[i].Value
+}
+
+func (t Taggable) holds(tagID string, value *string) bool {
+	if value == nil {
+		return slices.Contains(t.TagIDs, tagID)
+	}
+
+	return slices.ContainsFunc(t.Tags, func(tag Tag) bool {
+		return tag.ID == tagID && tag.Value != nil && *tag.Value == *value
+	})
+}
+
+// ParseTagSelector splits entry, a tag name alone or a name, `=` and a value, into the name and the
+// value a device must hold under it to be selected. The value is nil for a name alone, and the
+// first `=` splits, so a value may hold another one.
+func ParseTagSelector(entry string) (string, *string) {
+	name, value, found := strings.Cut(entry, "=")
+	if !found {
+		return name, nil
+	}
+
+	return name, &value
+}
+
 // Tag is a named label owned by a namespace. Devices reference it by ID, so renaming a tag keeps
 // every device that carries it, together with the value it holds on each device.
 type Tag struct {
@@ -37,8 +104,9 @@ type Tag struct {
 	// System marks a tag ShellHub owns, such as shellhub.io/os. Its value on each device comes from
 	// what ShellHub knows about the device, and no user can rename, delete, attach or detach it.
 	System bool `json:"system"`
-	// Value is what the tag holds on one device, such as a serial number. It is nil for a plain
-	// label and for a tag read anywhere but through a device.
+	// Value is what the tag holds on one device, such as a serial number, or, on a rule that selects
+	// devices by tag or a provisioning key, the value it selects or stamps. It is nil for a plain
+	// label, for a selector that takes any value, and for a tag read through the vocabulary.
 	Value *string `json:"value,omitempty"`
 }
 

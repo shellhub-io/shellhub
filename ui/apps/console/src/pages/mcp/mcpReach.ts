@@ -1,4 +1,5 @@
 import type { AccessPolicy, ApiKey } from "@/client";
+import { tagSelectorEntry, tagSelectorLabel } from "@/utils/tagSelector";
 
 /**
  * Where a connection runs commands, in words. `none` is a connection that runs commands, by
@@ -12,7 +13,8 @@ export type McpReach =
 
 function describeDevices(policy: AccessPolicy): string {
   if (policy.filter.all) return "any device";
-  return `devices tagged ${policy.filter.tags.map((t) => t.name).join(", ")}`;
+  const tags = policy.filter.tags.map((t) => tagSelectorLabel(tagSelectorEntry(t)));
+  return `devices tagged ${tags.join(", ")}`;
 }
 
 function describeLogins(policy: AccessPolicy): string {

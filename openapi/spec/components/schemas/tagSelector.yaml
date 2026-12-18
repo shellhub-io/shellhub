@@ -1,0 +1,11 @@
+description: |
+  A tag a rule selects devices by. A name alone, such as `production`, selects
+  every device carrying the tag, whatever value it holds there. A name, `=` and
+  a value, such as `site=lisbon`, selects only the devices holding that value
+  under the tag. The first `=` splits, so the value may hold another one, and
+  it runs from 1 to 256 characters.
+type: string
+minLength: 1
+maxLength: 512
+pattern: ^[a-zA-Z0-9._-]*[a-zA-Z0-9_-][a-zA-Z0-9._-]*(=[\s\S]+)?$
+example: site=lisbon

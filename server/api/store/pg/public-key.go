@@ -23,8 +23,7 @@ func (pg *Pg) PublicKeyCreate(ctx context.Context, publicKey *models.PublicKey) 
 		}
 
 		now := pg.clock.Now()
-		for _, tag := range e.Tags {
-			pkTag := entity.NewPublicKeyTag(tag.ID, e.Fingerprint, e.NamespaceID)
+		for _, pkTag := range e.Tags {
 			pkTag.CreatedAt = now
 
 			if _, err := db.NewInsert().
@@ -51,7 +50,7 @@ func (pg *Pg) PublicKeyList(ctx context.Context, sc scope.Scope, opts ...store.Q
 	var count int64
 
 	err := pg.WithSnapshot(ctx, func(ctx context.Context) error {
-		query := pg.GetConnection(ctx).NewSelect().Model(&entities).Relation("Tags")
+		query := pg.GetConnection(ctx).NewSelect().Model(&entities).Relation("Tags.Tag")
 
 		query, err := applyScopedOptions(ctx, query, sc, opts...)
 		if err != nil {
@@ -125,8 +124,7 @@ func (pg *Pg) PublicKeyUpdate(ctx context.Context, publicKey *models.PublicKey) 
 			return fromSQLError(err)
 		}
 
-		for _, tag := range a.Tags {
-			pkTag := entity.NewPublicKeyTag(tag.ID, a.Fingerprint, a.NamespaceID)
+		for _, pkTag := range a.Tags {
 			pkTag.CreatedAt = a.UpdatedAt
 
 			if _, err := db.NewInsert().
@@ -152,7 +150,7 @@ func (pg *Pg) PublicKeyResolve(ctx context.Context, sc scope.Scope, resolver sto
 
 	err = pg.WithSnapshot(ctx, func(ctx context.Context) error {
 		query := pg.GetConnection(ctx).NewSelect().Model(a).
-			Relation("Tags").
+			Relation("Tags.Tag").
 			Where("? = ?", bun.Ident(column), value)
 
 		query, err := applyScopedOptions(ctx, query, sc, opts...)

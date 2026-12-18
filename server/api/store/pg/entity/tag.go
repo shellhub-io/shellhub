@@ -36,13 +36,15 @@ type DeviceTag struct {
 	Tag    *Tag    `bun:"rel:belongs-to,join:tag_id=id"`
 }
 
-// PublicKeyTag joins a public key to a tag.
+// PublicKeyTag joins a public key to a tag it selects devices by, with the value a device must hold
+// under it. Value is NULL for a tag selected under any value.
 type PublicKeyTag struct {
 	bun.BaseModel        `bun:"table:public_key_tags"`
 	PublicKeyFingerprint string    `bun:"public_key_fingerprint,pk"`
 	PublicKeyNamespaceID string    `bun:"public_key_namespace_id,pk"`
 	TagID                string    `bun:"tag_id,pk"`
 	CreatedAt            time.Time `bun:"created_at"`
+	Value                *string   `bun:"value"`
 
 	PublicKey *PublicKey `bun:"rel:belongs-to,join:public_key_fingerprint=fingerprint,join:public_key_namespace_id=namespace_id"`
 	Tag       *Tag       `bun:"rel:belongs-to,join:tag_id=id"`
@@ -70,6 +72,22 @@ func TagToModel(entity *Tag) *models.Tag {
 		CreatedAt: entity.CreatedAt,
 		UpdatedAt: entity.UpdatedAt,
 	}
+}
+
+// WithSelector returns taggable with the tag tagID added as one it selects devices by, requiring
+// value, nil for any value. tag is the tag's row, and nil leaves the entry with its ID alone.
+func WithSelector(taggable models.Taggable, tagID string, value *string, tag *Tag) models.Taggable {
+	selector := models.Tag{ID: tagID}
+	if tag != nil {
+		selector = *TagToModel(tag)
+	}
+
+	selector.Value = value
+
+	taggable.Tags = append(taggable.Tags, selector)
+	taggable.TagIDs = append(taggable.TagIDs, tagID)
+
+	return taggable
 }
 
 // NewDeviceTag returns the join row binding tagID to deviceID.

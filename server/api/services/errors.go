@@ -96,6 +96,7 @@ var (
 	ErrNoTags                          = errors.New("no tags has found", ErrLayer, ErrCodeNotFound)
 	ErrTagInUse                        = errors.New("tag in use", ErrLayer, ErrCodeConflict)
 	ErrTagSystem                       = errors.New("system tag is read-only", ErrLayer, ErrCodeForbidden)
+	ErrTagSelectedTwice                = errors.New("tag selected twice", ErrLayer, ErrCodeInvalid)
 	ErrDeviceNotFound                  = errors.New("device not found", ErrLayer, ErrCodeNotFound)
 	ErrDeviceNotOwned                  = errors.New("device not owned by the member", ErrLayer, ErrCodeInvalid)
 	ErrDeviceLoginCodeNotFound         = errors.New("device login code not found", ErrLayer, ErrCodeNotFound)
@@ -353,6 +354,12 @@ func NewErrDeviceSelectorOutOfReach() error {
 // detaching the system tag name, or for naming it in a rule that selects devices.
 func NewErrTagSystem(name string) error {
 	return NewErrForbidden(ErrTagSystem, errors.New(name, ErrLayer, ErrCodeForbidden))
+}
+
+// NewErrTagSelectedTwice returns the refusal a rule that selects devices, or a provisioning key,
+// gets for naming the tag name in more than one entry. The tags field carries the name.
+func NewErrTagSelectedTwice(name string) error {
+	return NewErrInvalidFields(ErrTagSelectedTwice, map[string]string{"tags": name})
 }
 
 // NewErrTagInUse returns the conflict a tag delete gets while holders hold the tag, each described

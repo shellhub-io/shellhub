@@ -188,14 +188,6 @@ func DeviceToModel(entity *Device) *models.Device {
 		tag.Value = deviceTag.Value
 
 		device.Tags = append(device.Tags, *tag)
-
-		if tag.Value != nil {
-			if device.CustomFields == nil {
-				device.CustomFields = map[string]string{}
-			}
-
-			device.CustomFields[tag.Name] = *tag.Value
-		}
 	}
 
 	if entity.ReplacedAt != nil {

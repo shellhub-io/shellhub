@@ -71,18 +71,6 @@ properties:
         example: -52.322474
   tags:
     $ref: deviceTags.yaml
-  custom_fields:
-    description: |
-      Deprecated: read the `value` of each element of `tags` instead. The
-      device's tags that hold a value, keyed by tag name.
-    deprecated: true
-    type: object
-    maxProperties: 64
-    additionalProperties:
-      $ref: tagValue.yaml
-    example:
-      env: production
-      owner: team-a
   public_url:
     $ref: devicePublicURL.yaml
   acceptable:

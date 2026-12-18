@@ -18,6 +18,8 @@ properties:
     example: false
   require_verified_device_key:
     $ref: namespaceRequireVerifiedDeviceKey.yaml
+  device_list_columns:
+    $ref: namespaceDeviceListColumns.yaml
 required:
   - session_record
   - connection_announcement

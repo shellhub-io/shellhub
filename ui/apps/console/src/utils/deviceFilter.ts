@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { validatePattern } from "@/utils/validation";
+import { MAX_SELECTOR_TAGS } from "@/utils/tagSelector";
 
 /**
  * deviceFilterFields is the Zod shape of the form fields that choose which devices a rule or key
@@ -18,11 +19,9 @@ export type DeviceFilterValues = z.infer<
   z.ZodObject<typeof deviceFilterFields>
 >;
 
-const MAX_FILTER_TAGS = 3;
-
 /**
  * addDeviceFilterIssues adds the device filter's issues to a schema refinement: a hostname filter
- * needs a valid pattern, and a tags filter needs between one and MAX_FILTER_TAGS tags. Issues are
+ * needs a valid pattern, and a tags filter needs between one and MAX_SELECTOR_TAGS tags. Issues are
  * reported on the "hostname" and "tags" paths.
  */
 export function addDeviceFilterIssues(
@@ -39,7 +38,7 @@ export function addDeviceFilterIssues(
 
 /**
  * addTagFilterIssues adds the issues of a filter by tags to a schema refinement: it needs between
- * one and MAX_FILTER_TAGS tags, the most an access policy's filter holds. Issues are reported on the
+ * one and MAX_SELECTOR_TAGS tags, the most a rule's filter holds. Issues are reported on the
  * "tags" path.
  */
 export function addTagFilterIssues(tags: string[], ctx: z.RefinementCtx) {
@@ -49,11 +48,11 @@ export function addTagFilterIssues(tags: string[], ctx: z.RefinementCtx) {
       path: ["tags"],
       message: "Select at least one tag",
     });
-  } else if (tags.length > MAX_FILTER_TAGS) {
+  } else if (tags.length > MAX_SELECTOR_TAGS) {
     ctx.addIssue({
       code: "custom",
       path: ["tags"],
-      message: `You can select up to ${MAX_FILTER_TAGS} tags`,
+      message: `You can select up to ${MAX_SELECTOR_TAGS} tags`,
     });
   }
 }

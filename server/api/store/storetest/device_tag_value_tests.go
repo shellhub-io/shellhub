@@ -263,11 +263,6 @@ func (s *Suite) TestDeviceListFiltersByTagValue(t *testing.T) {
 			filters:     []query.Filter{tagFilter("tags.value", "contains", "abc")},
 			want:        []string{"paired", "other", "lisbon", "named-value"},
 		},
-		{
-			description: "the custom fields search is an alias of the value search",
-			filters:     []query.Filter{tagFilter("custom_fields", "contains", "lisbon")},
-			want:        []string{"lisbon"},
-		},
 	}
 
 	for _, tc := range cases {

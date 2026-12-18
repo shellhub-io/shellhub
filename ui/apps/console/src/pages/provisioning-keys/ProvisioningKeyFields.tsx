@@ -76,7 +76,8 @@ function ProvisioningKeyFields({
         label="Tags"
         selected={form.tags}
         onChange={form.setTags}
-        hint="Tags applied to every device registered with this key."
+        withValues="set"
+        hint="Tags applied to every device registered with this key. Give a tag a value to set it on each device."
       />
       {form.error && <p className="text-2xs text-accent-red">{form.error}</p>}
     </>

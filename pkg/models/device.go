@@ -78,8 +78,6 @@ type Device struct { //nolint:recvcheck // MarshalJSON takes a value so a Device
 	Position        *DevicePosition `json:"position"`
 	Acceptable      bool            `json:"acceptable"`
 
-	CustomFields map[string]string `json:"custom_fields,omitempty"`
-
 	// Ephemeral reports whether the device was enrolled with an ephemeral provisioning key and should be
 	// removed automatically once it stays offline past EphemeralTimeout.
 	Ephemeral bool `json:"ephemeral"`
