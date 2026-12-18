@@ -233,8 +233,10 @@ func (h *Handler) GetDeviceLocations(c *gateway.Context) error {
 	return c.JSON(http.StatusOK, locations)
 }
 
-// ResolveDevice serves the device matching a name or SSHID, for callers that have a name
-// rather than a UID.
+// ResolveDevice serves the device matching a UID, or the accepted device holding a hostname, for
+// callers that have a name rather than a UID. It answers 400 for a request naming neither, and 404
+// when the namespace or the device does not resolve, a hostname only a pending, rejected or
+// removed device holds included.
 func (h *Handler) ResolveDevice(c *gateway.Context) error {
 	var req requests.ResolveDevice
 	if err := c.Bind(&req); err != nil {

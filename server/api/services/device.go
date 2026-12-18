@@ -93,10 +93,15 @@ type DeviceService interface {
 	// ResolveDevice attempts to resolve a device by searching for either its UID or hostname. When both are provided,
 	// UID takes precedence over hostname. The search is scoped to the namespace's tenant ID to limit results.
 	//
+	// A UID finds its device whatever its status. A hostname finds an accepted device only, the one
+	// LookupDevice returns for an SSHID: names are unique among accepted devices and nowhere else.
+	//
 	// One of them must be set. A request naming neither resolves nothing and returns
 	// ErrDeviceInvalid, the same refusal the route answers for it.
 	//
-	// It returns the resolved device and any error encountered.
+	// It returns ErrNamespaceNotFound when the tenant does not resolve, and ErrDeviceNotFound when
+	// no device matches, a hostname only a pending, rejected or removed device holds included. Each
+	// lookup reports any store failure, a cancelled or expired ctx included, as its not-found error.
 	ResolveDevice(ctx context.Context, req *requests.ResolveDevice) (*models.Device, error)
 
 	// DeleteDevice deletes the device uid from the namespace tenant. An accepted device is marked
@@ -297,7 +302,8 @@ func (s *service) ResolveDevice(ctx context.Context, req *requests.ResolveDevice
 	case req.UID != "":
 		device, err = s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, req.UID)
 	case req.Hostname != "":
-		device, err = s.store.DeviceResolve(ctx, sc, store.DeviceHostnameResolver, req.Hostname)
+		device, err = s.store.DeviceResolve(ctx, sc, store.DeviceHostnameResolver, req.Hostname,
+			s.store.Options().WithDeviceStatus(models.DeviceStatusAccepted))
 	default:
 		return nil, NewErrDeviceInvalid(nil, nil)
 	}

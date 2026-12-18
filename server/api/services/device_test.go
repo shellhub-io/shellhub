@@ -847,15 +847,19 @@ func TestResolveDevice(t *testing.T) {
 			},
 		},
 		{
-			description: "fails when cannot retrieve a device with the specified hostname",
+			description: "fails when no accepted device has the specified hostname",
 			req:         &requests.ResolveDevice{TenantID: "00000000-0000-0000-0000-000000000000", UID: "", Hostname: "hostname"},
 			requiredMocks: func() {
 				storeMock.
 					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-0000-0000-000000000000").
 					Return(&models.Namespace{Name: "namespace", TenantID: "00000000-0000-0000-0000-000000000000"}, nil).
 					Once()
+				queryOptionsMock.
+					On("WithDeviceStatus", models.DeviceStatusAccepted).
+					Return(nil).
+					Once()
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "hostname").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "hostname", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, errors.New("error", "", 0)).
 					Once()
 			},
@@ -865,15 +869,19 @@ func TestResolveDevice(t *testing.T) {
 			},
 		},
 		{
-			description: "succeeds to fetch a device using hostname",
+			description: "succeeds to fetch an accepted device using hostname",
 			req:         &requests.ResolveDevice{TenantID: "00000000-0000-0000-0000-000000000000", UID: "", Hostname: "hostname"},
 			requiredMocks: func() {
 				storeMock.
 					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "00000000-0000-0000-0000-000000000000").
 					Return(&models.Namespace{Name: "namespace", TenantID: "00000000-0000-0000-0000-000000000000"}, nil).
 					Once()
+				queryOptionsMock.
+					On("WithDeviceStatus", models.DeviceStatusAccepted).
+					Return(nil).
+					Once()
 				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "hostname").
+					On("DeviceResolve", ctx, mock.Anything, store.DeviceHostnameResolver, "hostname", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Device{UID: "uid"}, nil).
 					Once()
 			},

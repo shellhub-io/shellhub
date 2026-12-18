@@ -434,6 +434,37 @@ func (s *Suite) TestDeviceResolve(t *testing.T) {
 		assert.Equal(t, "my-hostname", device.Name)
 	})
 
+	t.Run("resolves a hostname among accepted devices only when filtered by status", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		tenantID := s.CreateNamespace(t)
+		acceptedUID := s.CreateDevice(t,
+			WithDeviceName("shared-name"),
+			WithTenantID(tenantID),
+			WithDeviceStatus(models.DeviceStatusAccepted),
+		)
+		s.CreateDevice(t,
+			WithDeviceName("shared-name"),
+			WithTenantID(tenantID),
+			WithDeviceStatus(models.DeviceStatusPending),
+		)
+		s.CreateDevice(t,
+			WithDeviceName("pending-only"),
+			WithTenantID(tenantID),
+			WithDeviceStatus(models.DeviceStatusPending),
+		)
+
+		accepted := st.Options().WithDeviceStatus(models.DeviceStatusAccepted)
+
+		device, err := st.DeviceResolve(ctx, scope.MustBounded(tenantID), store.DeviceHostnameResolver, "shared-name", accepted)
+		require.NoError(t, err)
+		assert.Equal(t, string(acceptedUID), device.UID)
+
+		device, err = st.DeviceResolve(ctx, scope.MustBounded(tenantID), store.DeviceHostnameResolver, "pending-only", accepted)
+		require.ErrorIs(t, err, store.ErrNoDocuments)
+		assert.Nil(t, device)
+	})
+
 	t.Run("succeeds resolving device by MAC", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
 
