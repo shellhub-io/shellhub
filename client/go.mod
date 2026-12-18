@@ -3,13 +3,17 @@ module github.com/shellhub-io/shellhub/client
 go 1.27.5
 
 require (
+	github.com/creack/pty v1.1.24
 	github.com/go-resty/resty/v2 v2.17.2
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
+	github.com/kr/fs v0.1.0
+	github.com/pkg/sftp v1.13.13
 	github.com/shellhub-io/shellhub v0.0.0
 	github.com/spf13/cobra v1.10.1
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/crypto v0.60.0
 	golang.org/x/sys v0.51.0
+	golang.org/x/term v0.48.0
 )
 
 require (

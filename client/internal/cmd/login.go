@@ -370,6 +370,12 @@ func finishLogin(ctx context.Context, errOut io.Writer, server string, metadata 
 		return nil, err
 	}
 
+	if previous, err := session.Load(); err == nil && previous.Server == server {
+		if _, err := s.Namespace(previous.DefaultNamespace); err == nil {
+			s.DefaultNamespace = previous.DefaultNamespace
+		}
+	}
+
 	if err := s.Save(); err != nil {
 		return nil, err
 	}
