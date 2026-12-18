@@ -150,6 +150,10 @@ func Enter(c *Confinement) error {
 		}
 	}
 
+	if p.Network.Mode == NetworkLoopback && c.Relay > 0 {
+		return handOverLoopback(p, c.Relay)
+	}
+
 	return nil
 }
 

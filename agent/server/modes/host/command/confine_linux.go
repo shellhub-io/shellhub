@@ -38,6 +38,19 @@ func Confine(cmd *exec.Cmd, p *sandbox.Profile) {
 		return
 	}
 
+	if p.Network.Mode == sandbox.NetworkLoopback {
+		relay, err := sandbox.NewLoopbackRelay()
+		if err != nil {
+			cmd.Err = err
+
+			return
+		}
+
+		cmd.ExtraFiles = append(cmd.ExtraFiles, relay.Helper())
+		confinement.Relay = firstExtraFile + len(cmd.ExtraFiles) - 1
+		relay.Serve()
+	}
+
 	cmd.Args = sandboxHelperArgs(cmd.Args, confinement.Encode())
 
 	if cmd.SysProcAttr == nil {
@@ -46,6 +59,8 @@ func Confine(cmd *exec.Cmd, p *sandbox.Profile) {
 
 	cmd.SysProcAttr.Cloneflags |= sandbox.CloneFlags(p)
 }
+
+const firstExtraFile = 3
 
 func enterSandbox(arg string) (func() error, bool, error) {
 	confinement, err := sandbox.ParseConfinement(arg)
