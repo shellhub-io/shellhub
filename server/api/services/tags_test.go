@@ -149,15 +149,20 @@ func TestService_PushTagTo(t *testing.T) {
 
 	ctx := context.TODO()
 
-	resolvesDeviceInTransaction := func(device *models.Device, err error) {
+	locksTagThenDeviceInTransaction := func(device *models.Device, err error) {
 		storeMock.
 			On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
 			Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
 			Once()
+		tagLocked := storeMock.
+			On("TagResolve", ctx, mock.Anything, store.TagIDResolver, "tag_00000000-0000-4000-0000-000000000000", mock.AnythingOfType("[]store.QueryOption")).
+			Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
+			Once()
 		storeMock.
 			On("DeviceResolve", ctx, scope.MustBounded("tenant1"), store.DeviceUIDResolver, "device_00000000-0000-4000-0000-000000000000", mock.Anything).
 			Return(device, err).
-			Once()
+			Once().
+			NotBefore(tagLocked)
 	}
 
 	cases := []struct {
@@ -197,7 +202,7 @@ func TestService_PushTagTo(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, errors.New("error")).
 					Once()
 			},
@@ -217,10 +222,10 @@ func TestService_PushTagTo(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
-				resolvesDeviceInTransaction(nil, errors.New("error"))
+				locksTagThenDeviceInTransaction(nil, errors.New("error"))
 			},
 			expected: errors.New("error"),
 		},
@@ -238,10 +243,10 @@ func TestService_PushTagTo(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
-				resolvesDeviceInTransaction(&models.Device{}, nil)
+				locksTagThenDeviceInTransaction(&models.Device{}, nil)
 				storeMock.
 					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetDevice, "device_00000000-0000-4000-0000-000000000000").
 					Return(errors.New("error")).
@@ -263,10 +268,10 @@ func TestService_PushTagTo(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
-				resolvesDeviceInTransaction(nil, store.ErrNoDocuments)
+				locksTagThenDeviceInTransaction(nil, store.ErrNoDocuments)
 			},
 			expected: NewErrDeviceNotFound("device_00000000-0000-4000-0000-000000000000", store.ErrNoDocuments),
 		},
@@ -284,10 +289,10 @@ func TestService_PushTagTo(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
-				resolvesDeviceInTransaction(&models.Device{}, nil)
+				locksTagThenDeviceInTransaction(&models.Device{}, nil)
 				storeMock.
 					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetDevice, "device_00000000-0000-4000-0000-000000000000").
 					Return(store.ErrNoDocuments).
@@ -309,10 +314,10 @@ func TestService_PushTagTo(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
-				resolvesDeviceInTransaction(&models.Device{TagIDs: []string{"tag1", "tag2", "tag3"}}, nil)
+				locksTagThenDeviceInTransaction(&models.Device{TagIDs: []string{"tag1", "tag2", "tag3"}}, nil)
 			},
 			expected: NewErrTagLimit(maxTagsPerDevice, nil),
 		},
@@ -330,10 +335,10 @@ func TestService_PushTagTo(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
-				resolvesDeviceInTransaction(&models.Device{TagIDs: []string{"tag1", "tag2", "tag_00000000-0000-4000-0000-000000000000"}}, nil)
+				locksTagThenDeviceInTransaction(&models.Device{TagIDs: []string{"tag1", "tag2", "tag_00000000-0000-4000-0000-000000000000"}}, nil)
 				storeMock.
 					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetDevice, "device_00000000-0000-4000-0000-000000000000").
 					Return(nil).
@@ -355,10 +360,10 @@ func TestService_PushTagTo(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
-				resolvesDeviceInTransaction(&models.Device{TagIDs: []string{"tag1", "tag2"}}, nil)
+				locksTagThenDeviceInTransaction(&models.Device{TagIDs: []string{"tag1", "tag2"}}, nil)
 				storeMock.
 					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetDevice, "device_00000000-0000-4000-0000-000000000000").
 					Return(nil).
@@ -380,7 +385,7 @@ func TestService_PushTagTo(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
 				storeMock.
@@ -404,10 +409,10 @@ func TestService_PushTagTo(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
-				resolvesDeviceInTransaction(&models.Device{}, nil)
+				locksTagThenDeviceInTransaction(&models.Device{}, nil)
 				storeMock.
 					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetDevice, "device_00000000-0000-4000-0000-000000000000").
 					Return(nil).
@@ -418,6 +423,11 @@ func TestService_PushTagTo(t *testing.T) {
 	}
 
 	service := NewService(storeMock, privateKey, publicKey, nil)
+
+	storeMock.
+		On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+		Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+		Times(len(cases))
 
 	for _, tc := range cases {
 		t.Run(tc.description, func(t *testing.T) {
@@ -435,6 +445,7 @@ func TestService_PullTagFrom(t *testing.T) {
 	storeMock := storemock.NewMockStore(t)
 	queryOptionsMock := storemock.NewMockQueryOptions(t)
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
+	queryOptionsMock.On("ForUpdate").Return(nil).Maybe()
 	storeMock.On("PublicKeyList", mock.Anything, mock.Anything).Return([]models.PublicKey{}, int64(0), nil).Maybe()
 	storeMock.On("AccessPolicyList", mock.Anything, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe()
 
@@ -477,7 +488,7 @@ func TestService_PullTagFrom(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, errors.New("error")).
 					Once()
 			},
@@ -497,7 +508,7 @@ func TestService_PullTagFrom(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
 				storeMock.
@@ -521,7 +532,7 @@ func TestService_PullTagFrom(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
 				storeMock.
@@ -545,7 +556,7 @@ func TestService_PullTagFrom(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
 				storeMock.
@@ -558,6 +569,11 @@ func TestService_PullTagFrom(t *testing.T) {
 	}
 
 	service := NewService(storeMock, privateKey, publicKey, nil)
+
+	storeMock.
+		On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+		Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+		Times(len(cases))
 
 	for _, tc := range cases {
 		t.Run(tc.description, func(t *testing.T) {
@@ -698,6 +714,7 @@ func TestService_UpdateTag(t *testing.T) {
 	storeMock := storemock.NewMockStore(t)
 	queryOptionsMock := storemock.NewMockQueryOptions(t)
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
+	queryOptionsMock.On("ForUpdate").Return(nil).Maybe()
 	storeMock.On("PublicKeyList", mock.Anything, mock.Anything).Return([]models.PublicKey{}, int64(0), nil).Maybe()
 	storeMock.On("AccessPolicyList", mock.Anything, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe()
 
@@ -744,7 +761,7 @@ func TestService_UpdateTag(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(nil, errors.New("error")).
 					Once()
 			},
@@ -765,7 +782,7 @@ func TestService_UpdateTag(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000", Name: "production"}, nil).
 					Once()
 				storeMock.
@@ -790,7 +807,7 @@ func TestService_UpdateTag(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000", Name: "production"}, nil).
 					Once()
 				storeMock.
@@ -818,7 +835,7 @@ func TestService_UpdateTag(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(tag, nil).
 					Once()
 				storeMock.
@@ -850,7 +867,7 @@ func TestService_UpdateTag(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(tag, nil).
 					Once()
 				storeMock.
@@ -867,7 +884,7 @@ func TestService_UpdateTag(t *testing.T) {
 			},
 		},
 		{
-			description: "reports not found when a parallel request deletes the tag before the update",
+			description: "reports not found when the update affects no row",
 			req: &requests.UpdateTag{
 				Name:     "production",
 				NewName:  "staging",
@@ -882,7 +899,7 @@ func TestService_UpdateTag(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(tag, nil).
 					Once()
 				storeMock.
@@ -914,7 +931,7 @@ func TestService_UpdateTag(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(tag, nil).
 					Once()
 				storeMock.
@@ -950,7 +967,7 @@ func TestService_UpdateTag(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
 					Return(tag, nil).
 					Once()
 				storeMock.
@@ -999,7 +1016,7 @@ func TestService_UpdateTag(t *testing.T) {
 					Return(&models.Namespace{}, nil).
 					Once()
 				storeMock.
-					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "Prod").
+					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "Prod", mock.AnythingOfType("[]store.QueryOption")).
 					Return(tag, nil).
 					Once()
 				storeMock.
