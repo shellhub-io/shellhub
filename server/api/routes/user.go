@@ -16,6 +16,8 @@ const (
 	URLDeprecatedUpdateUser   = "/users/:id/data"
 	URLRevokeUserTokens       = "/users/tokens" //nolint:gosec // a route path, not a credential
 	URLRecordOnboardingSurvey = "/users/onboarding-survey"
+	URLUserSessions           = "/users/sessions"
+	URLUserSession            = "/users/sessions/:id"
 )
 
 // UpdateUser changes the caller's profile.
@@ -75,6 +77,76 @@ func (h *Handler) RecordOnboardingSurvey(c *gateway.Context) error {
 	}
 
 	if err := h.service.RecordOnboardingSurvey(c.Ctx(), &req); err != nil {
+		return err
+	}
+
+	return c.NoContent(http.StatusOK)
+}
+
+// ListUserSessions answers the caller's live sign-in sessions, newest first, flagging the one the
+// request was made with. It answers 400 without an identity and 500 when the sessions cannot be
+// read.
+func (h *Handler) ListUserSessions(c *gateway.Context) error {
+	req := new(requests.UserSessionList)
+
+	if err := c.Bind(req); err != nil {
+		return err
+	}
+
+	if err := c.Validate(req); err != nil {
+		return err
+	}
+
+	currentID, _ := authctx.UserSessionID(c.Ctx(), req.UserID)
+
+	sessions, err := h.service.ListUserSessions(c.Ctx(), req.UserID, currentID)
+	if err != nil {
+		return err
+	}
+
+	return c.JSON(http.StatusOK, sessions)
+}
+
+// DeleteUserSession ends one of the caller's sign-in sessions. It answers 400 without an identity
+// or when the ID is not a UUID, 404 when no session of the caller has it, and 500 when it cannot be ended.
+func (h *Handler) DeleteUserSession(c *gateway.Context) error {
+	req := new(requests.UserSessionDelete)
+
+	if err := c.Bind(req); err != nil {
+		return err
+	}
+
+	if err := c.Validate(req); err != nil {
+		return err
+	}
+
+	if err := h.service.DeleteUserSession(c.Ctx(), req.UserID, req.ID); err != nil {
+		return err
+	}
+
+	return c.NoContent(http.StatusOK)
+}
+
+// DeleteOtherUserSessions ends every sign-in session of the caller but the one the request was
+// made with. It answers 400 without an identity or when the token names no session, and 500 when
+// they cannot be ended.
+func (h *Handler) DeleteOtherUserSessions(c *gateway.Context) error {
+	req := new(requests.UserSessionDeleteOthers)
+
+	if err := c.Bind(req); err != nil {
+		return err
+	}
+
+	if err := c.Validate(req); err != nil {
+		return err
+	}
+
+	currentID, _ := authctx.UserSessionID(c.Ctx(), req.UserID)
+	if currentID == "" {
+		return errs.NewErrInvalidEntity(map[string]string{"sid": "the token names no session"})
+	}
+
+	if err := h.service.DeleteOtherUserSessions(c.Ctx(), req.UserID, currentID); err != nil {
 		return err
 	}
 

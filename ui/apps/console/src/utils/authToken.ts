@@ -1,10 +1,15 @@
+function tokenPayload(token: string): unknown {
+  const base64 = token.split(".")[1].replaceAll("-", "+").replaceAll("_", "/");
+  return JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")));
+}
+
 /**
  * Whether a session token can no longer be used: its `exp` claim is in the past, or it is not a
  * JWT whose payload can be read, which the server would refuse anyway.
  */
 export function isTokenExpired(token: string): boolean {
   try {
-    const payload: unknown = JSON.parse(atob(token.split(".")[1]));
+    const payload = tokenPayload(token);
     if (typeof payload === "object" && payload !== null && "exp" in payload) {
       const { exp } = payload;
       return typeof exp === "number" && exp * 1000 < Date.now();
@@ -12,6 +17,23 @@ export function isTokenExpired(token: string): boolean {
     return false;
   } catch {
     return true;
+  }
+}
+
+/**
+ * The session a token was signed in with: its `sid` claim, or null for a token that names none,
+ * issued before sessions were recorded, or that is not a JWT whose payload can be read.
+ */
+export function tokenSessionId(token: string): string | null {
+  try {
+    const payload = tokenPayload(token);
+    if (typeof payload === "object" && payload !== null && "sid" in payload) {
+      const { sid } = payload;
+      return typeof sid === "string" && sid !== "" ? sid : null;
+    }
+    return null;
+  } catch {
+    return null;
   }
 }
 

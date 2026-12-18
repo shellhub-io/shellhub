@@ -40,9 +40,9 @@ type SignInService interface {
 	// for any reason other than no user matching it. It returns [ErrSignInCheckUnavailable],
 	// wrapping the cache's error and without checking the password, when the lockout for sourceIP
 	// and the user cannot be read.
-	// It returns [ErrTokenSigned] when the token cannot be signed, and
-	// [ErrUserUpdate] when the upgrade of a legacy password hash, the user's last login or
-	// preferred namespace cannot be saved.
+	// It returns [ErrUserSessionCreate] when the sign-in's session cannot be stored,
+	// [ErrTokenSigned] when the token cannot be signed, and [ErrUserUpdate] when the upgrade of a
+	// legacy password hash, the user's last login or preferred namespace cannot be saved.
 	AuthLocalUser(ctx context.Context, req *requests.AuthLocalUser, sourceIP string) (res *models.UserAuthResponse, lockout int64, mfaToken string, err error)
 	// SignIn signs in the user userID names, whom the caller has authenticated by method, under
 	// the same rules as [SignInService.AuthLocalUser]: the instance must have method on, the user
@@ -54,8 +54,10 @@ type SignInService interface {
 	// that edition's check returns; the store's error as is when the system settings cannot be
 	// read; [ErrUserNotFound] when the user cannot be resolved; [ErrAuthUnathorized] when the user
 	// does not sign in with method; [ErrUserNotConfirmed] and [ErrUserAwaitingApproval] as
-	// AuthLocalUser does; [ErrTokenSigned] when the token cannot be signed; and [ErrUserUpdate]
-	// when the last login or the preferred namespace cannot be saved. ctx bounds the store and
+	// AuthLocalUser does; [ErrUserSessionCreate] when the sign-in's session cannot be stored;
+	// [ErrTokenSigned] when the token cannot be signed; and [ErrUserUpdate] when the last login or
+	// the preferred namespace cannot be saved. A sign-in that fails after its session was stored
+	// deletes the session. ctx bounds the store and
 	// cache calls and is handed to the method's check.
 	SignIn(ctx context.Context, userID string, method models.UserAuthMethod) (*models.UserAuthResponse, error)
 	// SignInAt signs in like [SignInService.SignIn] a user whose credential the caller checked
@@ -81,12 +83,19 @@ type SignInService interface {
 	// [ErrAuthMethodNotAllowed] as is. It returns [ErrNamespaceNotFound] when req.TenantID names no
 	// namespace, [ErrNamespaceMemberNotFound] when the user is not a member of the namespace,
 	// [ErrUserUpdate] when the preferred namespace cannot be saved, and [ErrTokenSigned] when the
-	// token cannot be signed.
+	// token cannot be signed. With req.SessionID set, the renewed token names that session and
+	// moves its expiry with the token's; it returns [ErrAuthUnathorized] when the session no
+	// longer exists, and the store's error as is when its expiry cannot be saved. Without it, as
+	// for a token issued before sessions existed, it stores a session for the renewed token to
+	// name and returns [ErrUserSessionCreate] when it cannot.
 	RenewUserToken(ctx context.Context, req *requests.RenewUserToken) (*models.UserAuthResponse, error)
 	// Impersonate issues the token an instance administrator acts as the user userID names with.
-	// The token is marked impersonated, and every token renewed from it stays so. It returns
-	// what [SignInService.RenewUserToken] returns for a request without a tenant. ctx bounds the
-	// store and cache calls.
+	// The token is marked impersonated, and every token renewed from it stays so. It names a
+	// session of its own, marked impersonated by the administrator the context carries, which the
+	// user sees and can end. It returns [ErrUserNotFound] when the user cannot be resolved,
+	// [ErrUserSessionCreate] when the session cannot be stored, and otherwise what
+	// [SignInService.RenewUserToken] returns for a request without a tenant, deleting the
+	// session when no token is issued. ctx bounds the store and cache calls.
 	Impersonate(ctx context.Context, userID string) (*models.UserAuthResponse, error)
 }
 
@@ -336,20 +345,18 @@ func (s *service) issueSignIn(ctx context.Context, user *models.User, tokenVersi
 		}
 	}
 
-	token, err := s.mintUserToken(user, tenantID, tokenVersion, false, s.clock.Now().Unix())
+	now := s.clock.Now()
+
+	session, err := s.createUserSession(ctx, user, tokenVersion, now, false, "")
 	if err != nil {
 		return nil, err
 	}
 
-	user.LastLogin = s.clock.Now()
-	if err := s.store.UserUpdate(ctx, user.ID, &models.UserChanges{LastLogin: &user.LastLogin}); err != nil {
-		return nil, NewErrUserUpdate(user, err)
-	}
+	token, err := s.finishSignIn(ctx, user, tenantID, tokenVersion, now, session.ID)
+	if err != nil {
+		s.abandonUserSession(ctx, user.ID, session.ID)
 
-	if user.Preferences.PreferredNamespace != tenantID {
-		if err := s.store.UserUpdatePreferredNamespace(ctx, user.ID, tenantID); err != nil {
-			return nil, NewErrUserUpdate(user, err)
-		}
+		return nil, err
 	}
 
 	if err := s.AuthCacheToken(ctx, tenantID, user.ID, token); err != nil {
@@ -359,6 +366,26 @@ func (s *service) issueSignIn(ctx context.Context, user *models.User, tokenVersi
 	}
 
 	return userAuthResponse(user, tenantID, role, token, false), nil
+}
+
+func (s *service) finishSignIn(ctx context.Context, user *models.User, tenantID string, tokenVersion int, now time.Time, sessionID string) (string, error) {
+	token, err := s.mintUserToken(user, tenantID, tokenVersion, false, now.Unix(), sessionID, now)
+	if err != nil {
+		return "", err
+	}
+
+	user.LastLogin = now
+	if err := s.store.UserUpdate(ctx, user.ID, &models.UserChanges{LastLogin: &user.LastLogin}); err != nil {
+		return "", NewErrUserUpdate(user, err)
+	}
+
+	if user.Preferences.PreferredNamespace != tenantID {
+		if err := s.store.UserUpdatePreferredNamespace(ctx, user.ID, tenantID); err != nil {
+			return "", NewErrUserUpdate(user, err)
+		}
+	}
+
+	return token, nil
 }
 
 func (s *service) RenewUserToken(ctx context.Context, req *requests.RenewUserToken) (*models.UserAuthResponse, error) {
@@ -421,8 +448,19 @@ func (s *service) RenewUserToken(ctx context.Context, req *requests.RenewUserTok
 		tokenVersion = *req.TokenVersion
 	}
 
-	token, err := s.mintUserToken(user, tenantID, tokenVersion, req.Impersonated, req.SignedInAt)
+	now := s.clock.Now()
+
+	sessionID, err := s.renewedUserSession(ctx, user, tokenVersion, req, now)
 	if err != nil {
+		return nil, err
+	}
+
+	token, err := s.mintUserToken(user, tenantID, tokenVersion, req.Impersonated, req.SignedInAt, sessionID, now)
+	if err != nil {
+		if req.SessionID == "" {
+			s.abandonUserSession(ctx, user.ID, sessionID)
+		}
+
 		return nil, err
 	}
 
@@ -434,10 +472,40 @@ func (s *service) RenewUserToken(ctx context.Context, req *requests.RenewUserTok
 }
 
 func (s *service) Impersonate(ctx context.Context, userID string) (*models.UserAuthResponse, error) {
-	return s.RenewUserToken(ctx, &requests.RenewUserToken{UserID: userID, Impersonated: true})
+	user, err := s.store.UserResolve(ctx, store.UserIDResolver, userID)
+	if err != nil {
+		return nil, NewErrUserNotFound(userID, err)
+	}
+
+	session, err := s.createUserSession(ctx, user, user.TokenVersion, s.clock.Now(), true, impersonator(ctx))
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := s.RenewUserToken(ctx, &requests.RenewUserToken{UserID: userID, Impersonated: true, SessionID: session.ID})
+	if err != nil {
+		s.abandonUserSession(ctx, user.ID, session.ID)
+
+		return nil, err
+	}
+
+	return res, nil
 }
 
-func (s *service) mintUserToken(user *models.User, tenantID string, tokenVersion int, impersonated bool, signedInAt int64) (string, error) {
+func (s *service) renewedUserSession(ctx context.Context, user *models.User, tokenVersion int, req *requests.RenewUserToken, now time.Time) (string, error) {
+	if req.SessionID != "" {
+		return req.SessionID, s.extendUserSession(ctx, req.SessionID, now)
+	}
+
+	session, err := s.createUserSession(ctx, user, tokenVersion, now, req.Impersonated, "")
+	if err != nil {
+		return "", err
+	}
+
+	return session.ID, nil
+}
+
+func (s *service) mintUserToken(user *models.User, tenantID string, tokenVersion int, impersonated bool, signedInAt int64, sessionID string, now time.Time) (string, error) {
 	claims := authorizer.UserClaims{
 		ID:           user.ID,
 		Origin:       user.Origin.String(),
@@ -448,9 +516,10 @@ func (s *service) mintUserToken(user *models.User, tenantID string, tokenVersion
 		TokenVersion: tokenVersion,
 		Impersonated: impersonated,
 		SignedInAt:   signedInAt,
+		SessionID:    sessionID,
 	}
 
-	token, err := jwttoken.EncodeUserClaims(claims, s.issuer, s.privKey, s.clock.Now())
+	token, err := jwttoken.EncodeUserClaims(claims, s.issuer, s.privKey, now)
 	if err != nil {
 		return "", NewErrTokenSigned(err)
 	}

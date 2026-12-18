@@ -13,7 +13,9 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/identity"
 	"github.com/shellhub-io/shellhub/pkg/api/identity/identitytest"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
+	"github.com/shellhub-io/shellhub/pkg/api/responses"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/server/api/pkg/authctx"
 	svc "github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/stretchr/testify/assert"
@@ -340,6 +342,191 @@ func TestRecordOnboardingSurvey(t *testing.T) {
 			newTestRouter(t, svcMock).ServeHTTP(rec, req)
 
 			assert.Equal(t, tc.expected, rec.Result().StatusCode, rec.Body.String())
+		})
+	}
+}
+
+func TestListUserSessions(t *testing.T) {
+	const userID = "000000000000000000000000"
+	const sessionID = "11111111-1111-4111-8111-111111111111"
+
+	cases := []struct {
+		description   string
+		request       func() *http.Request
+		requiredMocks func(svcMock *mocks.MockService)
+		expected      int
+		expectedBody  []responses.UserSession
+	}{
+		{
+			description: "fails when the caller has no ID",
+			request: func() *http.Request {
+				req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/users/sessions", nil)
+
+				return identitytest.As(req, identity.Identity{Role: authorizer.RoleObserver})
+			},
+			requiredMocks: func(_ *mocks.MockService) {},
+			expected:      http.StatusBadRequest,
+		},
+		{
+			description: "lists the caller's sessions and marks the current one",
+			request: func() *http.Request {
+				req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/users/sessions", nil)
+				req = req.WithContext(authctx.WithUserBearer(req.Context(), userID, 0, false, 0, sessionID))
+
+				return identitytest.As(req, identity.Identity{ID: userID, Role: authorizer.RoleObserver})
+			},
+			requiredMocks: func(svcMock *mocks.MockService) {
+				svcMock.
+					On("ListUserSessions", gomock.Anything, userID, sessionID).
+					Return([]responses.UserSession{{ID: sessionID, Browser: "Firefox", OS: "Linux", Current: true}}, nil).
+					Once()
+			},
+			expected:     http.StatusOK,
+			expectedBody: []responses.UserSession{{ID: sessionID, Browser: "Firefox", OS: "Linux", Current: true}},
+		},
+		{
+			description: "lists with no current session when the token carries none",
+			request: func() *http.Request {
+				req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/users/sessions", nil)
+
+				return identitytest.As(req, identity.Identity{ID: userID, Role: authorizer.RoleObserver})
+			},
+			requiredMocks: func(svcMock *mocks.MockService) {
+				svcMock.
+					On("ListUserSessions", gomock.Anything, userID, "").
+					Return([]responses.UserSession{}, nil).
+					Once()
+			},
+			expected:     http.StatusOK,
+			expectedBody: []responses.UserSession{},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			svcMock := mocks.NewMockService(t)
+			tc.requiredMocks(svcMock)
+
+			rec := httptest.NewRecorder()
+
+			e := newTestRouter(t, svcMock)
+			e.ServeHTTP(rec, tc.request())
+
+			require.Equal(t, tc.expected, rec.Result().StatusCode)
+
+			if tc.expectedBody != nil {
+				var got []responses.UserSession
+				require.NoError(t, json.NewDecoder(rec.Body).Decode(&got))
+				assert.Equal(t, tc.expectedBody, got)
+			}
+		})
+	}
+}
+
+func TestDeleteUserSession(t *testing.T) {
+	const userID = "000000000000000000000000"
+	const sessionID = "11111111-1111-4111-8111-111111111111"
+
+	cases := []struct {
+		description   string
+		path          string
+		requiredMocks func(svcMock *mocks.MockService)
+		expected      int
+	}{
+		{
+			description:   "fails when the ID is not a UUID",
+			path:          "/api/users/sessions/not-a-uuid",
+			requiredMocks: func(_ *mocks.MockService) {},
+			expected:      http.StatusBadRequest,
+		},
+		{
+			description: "is not found when the session is not the caller's",
+			path:        "/api/users/sessions/" + sessionID,
+			requiredMocks: func(svcMock *mocks.MockService) {
+				svcMock.
+					On("DeleteUserSession", gomock.Anything, userID, sessionID).
+					Return(svc.NewErrUserSessionNotFound(sessionID, nil)).
+					Once()
+			},
+			expected: http.StatusNotFound,
+		},
+		{
+			description: "ends the session",
+			path:        "/api/users/sessions/" + sessionID,
+			requiredMocks: func(svcMock *mocks.MockService) {
+				svcMock.
+					On("DeleteUserSession", gomock.Anything, userID, sessionID).
+					Return(nil).
+					Once()
+			},
+			expected: http.StatusOK,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			svcMock := mocks.NewMockService(t)
+			tc.requiredMocks(svcMock)
+
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodDelete, tc.path, nil)
+			req = identitytest.As(req, identity.Identity{ID: userID, Role: authorizer.RoleObserver})
+
+			rec := httptest.NewRecorder()
+
+			e := newTestRouter(t, svcMock)
+			e.ServeHTTP(rec, req)
+
+			assert.Equal(t, tc.expected, rec.Result().StatusCode)
+		})
+	}
+}
+
+func TestDeleteOtherUserSessions(t *testing.T) {
+	const userID = "000000000000000000000000"
+	const sessionID = "11111111-1111-4111-8111-111111111111"
+
+	cases := []struct {
+		description   string
+		sessionID     string
+		requiredMocks func(svcMock *mocks.MockService)
+		expected      int
+	}{
+		{
+			description:   "fails when the token carries no session",
+			sessionID:     "",
+			requiredMocks: func(_ *mocks.MockService) {},
+			expected:      http.StatusBadRequest,
+		},
+		{
+			description: "ends every session but the current one",
+			sessionID:   sessionID,
+			requiredMocks: func(svcMock *mocks.MockService) {
+				svcMock.
+					On("DeleteOtherUserSessions", gomock.Anything, userID, sessionID).
+					Return(nil).
+					Once()
+			},
+			expected: http.StatusOK,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			svcMock := mocks.NewMockService(t)
+			tc.requiredMocks(svcMock)
+
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodDelete, "/api/users/sessions", nil)
+			if tc.sessionID != "" {
+				req = req.WithContext(authctx.WithUserBearer(req.Context(), userID, 0, false, 0, tc.sessionID))
+			}
+			req = identitytest.As(req, identity.Identity{ID: userID, Role: authorizer.RoleObserver})
+
+			rec := httptest.NewRecorder()
+
+			e := newTestRouter(t, svcMock)
+			e.ServeHTTP(rec, req)
+
+			assert.Equal(t, tc.expected, rec.Result().StatusCode)
 		})
 	}
 }

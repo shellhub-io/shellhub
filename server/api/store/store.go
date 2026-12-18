@@ -14,6 +14,7 @@ type Store interface {
 	SSHIdentityStore
 	SSHApprovalStore
 	OAuthStore
+	UserSessionStore
 	StatsStore
 	APIKeyStore
 	InstanceAPIKeyStore

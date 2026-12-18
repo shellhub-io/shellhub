@@ -36,6 +36,7 @@ func TestRenewUserTokenKeepsTheSignInTime(t *testing.T) {
 		Status:      models.UserStatusConfirmed,
 		Preferences: models.UserPreferences{AuthMethods: []models.UserAuthMethod{models.UserAuthMethodExternal}},
 	}
+	storeMock.On("UserSessionCreate", testifymock.Anything, testifymock.AnythingOfType("*models.UserSession")).Return(nil).Once()
 	storeMock.On("UserResolve", ctx, store.UserIDResolver, user.ID).Return(user, nil).Once()
 	storeMock.On("NamespaceGetPreferred", ctx, user.ID).Return(nil, store.ErrNoDocuments).Once()
 

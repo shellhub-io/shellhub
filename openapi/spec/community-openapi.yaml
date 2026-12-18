@@ -134,6 +134,10 @@ paths:
     $ref: paths/api@users@tokens.yaml
   /api/users/onboarding-survey:
     $ref: paths/api@users@onboarding-survey.yaml
+  /api/users/sessions:
+    $ref: paths/api@users@sessions.yaml
+  /api/users/sessions/{id}:
+    $ref: paths/api@users@sessions@{id}.yaml
   /api/users/security/{tenant}:
     $ref: paths/api@users@security@{tenant}.yaml
   /api/devices:

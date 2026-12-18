@@ -146,6 +146,12 @@ var Groups = []Group{
 		(*Suite).TestOAuthGrantRebindsAKeyToTheGrantThatRegisteredItLast,
 		(*Suite).TestOAuthRefreshTokenRotate,
 	}},
+	{Name: "UserSessionStore", Tests: []TestFunc{
+		(*Suite).TestUserSession,
+		(*Suite).TestUserSessionListHidesWhatEnded,
+		(*Suite).TestUserSessionDeleteOthers,
+		(*Suite).TestUserSessionGoesWithTheUser,
+	}},
 	{Name: "SSHApprovalStore", Tests: []TestFunc{
 		(*Suite).TestSSHApprovalExpiryHidesTheRow,
 		(*Suite).TestSSHApprovalDecideIsClaimedOnce,

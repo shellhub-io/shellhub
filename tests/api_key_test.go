@@ -168,6 +168,21 @@ func TestRoutesThatRefuseAPIKeys(t *testing.T) {
 			path:        "/api/users/tokens",
 		},
 		{
+			description: "listing the user's sign-in sessions",
+			method:      http.MethodGet,
+			path:        "/api/users/sessions",
+		},
+		{
+			description: "ending one of the user's sign-in sessions",
+			method:      http.MethodDelete,
+			path:        "/api/users/sessions/00000000-0000-4000-0000-000000000000",
+		},
+		{
+			description: "ending the user's other sign-in sessions",
+			method:      http.MethodDelete,
+			path:        "/api/users/sessions",
+		},
+		{
 			description: "leaving the namespace",
 			method:      http.MethodDelete,
 			path:        "/api/namespaces/" + ShellHubNamespace + "/members",

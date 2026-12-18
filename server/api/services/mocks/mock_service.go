@@ -2580,6 +2580,66 @@ func (_c *MockService_DeleteDeviceCustomField_Call) RunAndReturn(run func(ctx co
 	return _c
 }
 
+// DeleteEndedUserSessions provides a mock function for the type MockService
+func (_mock *MockService) DeleteEndedUserSessions(ctx context.Context) (int64, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteEndedUserSessions")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (int64, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) int64); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_DeleteEndedUserSessions_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteEndedUserSessions'
+type MockService_DeleteEndedUserSessions_Call struct {
+	*mock.Call
+}
+
+// DeleteEndedUserSessions is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockService_Expecter) DeleteEndedUserSessions(ctx any) *MockService_DeleteEndedUserSessions_Call {
+	return &MockService_DeleteEndedUserSessions_Call{Call: _e.mock.On("DeleteEndedUserSessions", ctx)}
+}
+
+func (_c *MockService_DeleteEndedUserSessions_Call) Run(run func(ctx context.Context)) *MockService_DeleteEndedUserSessions_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_DeleteEndedUserSessions_Call) Return(n int64, err error) *MockService_DeleteEndedUserSessions_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *MockService_DeleteEndedUserSessions_Call) RunAndReturn(run func(ctx context.Context) (int64, error)) *MockService_DeleteEndedUserSessions_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DeleteInstanceAPIKey provides a mock function for the type MockService
 func (_mock *MockService) DeleteInstanceAPIKey(ctx context.Context, req *requests.DeleteInstanceAPIKey) error {
 	ret := _mock.Called(ctx, req)
@@ -2696,6 +2756,69 @@ func (_c *MockService_DeleteNamespace_Call) Return(err error) *MockService_Delet
 }
 
 func (_c *MockService_DeleteNamespace_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, tenantID string) error) *MockService_DeleteNamespace_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteOtherUserSessions provides a mock function for the type MockService
+func (_mock *MockService) DeleteOtherUserSessions(ctx context.Context, userID string, currentID string) error {
+	ret := _mock.Called(ctx, userID, currentID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteOtherUserSessions")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = returnFunc(ctx, userID, currentID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockService_DeleteOtherUserSessions_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteOtherUserSessions'
+type MockService_DeleteOtherUserSessions_Call struct {
+	*mock.Call
+}
+
+// DeleteOtherUserSessions is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - currentID string
+func (_e *MockService_Expecter) DeleteOtherUserSessions(ctx any, userID any, currentID any) *MockService_DeleteOtherUserSessions_Call {
+	return &MockService_DeleteOtherUserSessions_Call{Call: _e.mock.On("DeleteOtherUserSessions", ctx, userID, currentID)}
+}
+
+func (_c *MockService_DeleteOtherUserSessions_Call) Run(run func(ctx context.Context, userID string, currentID string)) *MockService_DeleteOtherUserSessions_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_DeleteOtherUserSessions_Call) Return(err error) *MockService_DeleteOtherUserSessions_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockService_DeleteOtherUserSessions_Call) RunAndReturn(run func(ctx context.Context, userID string, currentID string) error) *MockService_DeleteOtherUserSessions_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2930,6 +3053,69 @@ func (_c *MockService_DeleteUser_Call) Return(err error) *MockService_DeleteUser
 }
 
 func (_c *MockService_DeleteUser_Call) RunAndReturn(run func(ctx context.Context, userID string) error) *MockService_DeleteUser_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteUserSession provides a mock function for the type MockService
+func (_mock *MockService) DeleteUserSession(ctx context.Context, userID string, id string) error {
+	ret := _mock.Called(ctx, userID, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteUserSession")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = returnFunc(ctx, userID, id)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockService_DeleteUserSession_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteUserSession'
+type MockService_DeleteUserSession_Call struct {
+	*mock.Call
+}
+
+// DeleteUserSession is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - id string
+func (_e *MockService_Expecter) DeleteUserSession(ctx any, userID any, id any) *MockService_DeleteUserSession_Call {
+	return &MockService_DeleteUserSession_Call{Call: _e.mock.On("DeleteUserSession", ctx, userID, id)}
+}
+
+func (_c *MockService_DeleteUserSession_Call) Run(run func(ctx context.Context, userID string, id string)) *MockService_DeleteUserSession_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_DeleteUserSession_Call) Return(err error) *MockService_DeleteUserSession_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockService_DeleteUserSession_Call) RunAndReturn(run func(ctx context.Context, userID string, id string) error) *MockService_DeleteUserSession_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -6105,6 +6291,80 @@ func (_c *MockService_ListTenantRegistrations_Call) Return(events []models.Provi
 }
 
 func (_c *MockService_ListTenantRegistrations_Call) RunAndReturn(run func(ctx context.Context, req *requests.ListTenantRegistrations) ([]models.ProvisioningKeyEvent, int64, error)) *MockService_ListTenantRegistrations_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListUserSessions provides a mock function for the type MockService
+func (_mock *MockService) ListUserSessions(ctx context.Context, userID string, currentID string) ([]responses.UserSession, error) {
+	ret := _mock.Called(ctx, userID, currentID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListUserSessions")
+	}
+
+	var r0 []responses.UserSession
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) ([]responses.UserSession, error)); ok {
+		return returnFunc(ctx, userID, currentID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) []responses.UserSession); ok {
+		r0 = returnFunc(ctx, userID, currentID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]responses.UserSession)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, userID, currentID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_ListUserSessions_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListUserSessions'
+type MockService_ListUserSessions_Call struct {
+	*mock.Call
+}
+
+// ListUserSessions is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - currentID string
+func (_e *MockService_Expecter) ListUserSessions(ctx any, userID any, currentID any) *MockService_ListUserSessions_Call {
+	return &MockService_ListUserSessions_Call{Call: _e.mock.On("ListUserSessions", ctx, userID, currentID)}
+}
+
+func (_c *MockService_ListUserSessions_Call) Run(run func(ctx context.Context, userID string, currentID string)) *MockService_ListUserSessions_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_ListUserSessions_Call) Return(userSessions []responses.UserSession, err error) *MockService_ListUserSessions_Call {
+	_c.Call.Return(userSessions, err)
+	return _c
+}
+
+func (_c *MockService_ListUserSessions_Call) RunAndReturn(run func(ctx context.Context, userID string, currentID string) ([]responses.UserSession, error)) *MockService_ListUserSessions_Call {
 	_c.Call.Return(run)
 	return _c
 }

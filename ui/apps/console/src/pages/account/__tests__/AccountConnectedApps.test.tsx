@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-import { mockNamespace } from "@/tests/factories";
+import { mockNamespace, mockUserSession } from "@/tests/factories";
 import { seedAuthStore } from "@/tests/seedAuthStore";
 import type { McpOAuthGrant } from "@/client";
 import AccountConnectedApps from "../AccountConnectedApps";
@@ -29,6 +29,37 @@ function grant(overrides: Partial<McpOAuthGrant> = {}): McpOAuthGrant {
   };
 }
 
+function thisAndAnotherBrowser() {
+  return [
+    mockUserSession({ current: true }),
+    mockUserSession({ id: "session-2", browser: "Chrome", os: "Windows" }),
+  ];
+}
+
+async function signOutChrome(user: UserEvent) {
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Sign out \u2068Chrome on Windows\u2069",
+    }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  await user.click(within(dialog).getByRole("button", { name: "Sign out" }));
+  return dialog;
+}
+
+async function signOutOthers(user: UserEvent) {
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Sign out of all other browsers",
+    }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  await user.click(
+    within(dialog).getByRole("button", { name: "Sign out all" }),
+  );
+  return dialog;
+}
+
 function renderPage() {
   return render(<AccountConnectedApps />, { wrapper: createTestWrapper() });
 }
@@ -42,6 +73,8 @@ beforeEach(() => {
         mockNamespace({ name: "prod", tenant_id: "tenant-prod" }),
       ]),
     ),
+    http.get("*/api/users/sessions", () => HttpResponse.json([])),
+    http.get("*/api/oauth/grants", () => HttpResponse.json([])),
   );
 });
 
@@ -120,12 +153,15 @@ describe("AccountConnectedApps", () => {
     expect(within(rows[1]).getByText("SHA256:bbbbbbbb")).toBeInTheDocument();
   });
 
-  it("says when no client is connected", async () => {
-    server.use(http.get("*/api/oauth/grants", () => HttpResponse.json([])));
+  it("says how each empty section fills", async () => {
     renderPage();
 
+    expect(await screen.findByText(/no browser to show/i)).toBeInTheDocument();
     expect(
-      await screen.findByText(/nothing is connected/i),
+      await screen.findByText(/no machine is signed in/i),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(/no ai client is connected/i),
     ).toBeInTheDocument();
   });
 
@@ -183,7 +219,203 @@ describe("AccountConnectedApps", () => {
 
     await waitFor(() => expect(revoked).toBe("grant-1"));
     expect(
-      await screen.findByText(/nothing is connected/i),
+      await screen.findByText(/no ai client is connected/i),
+    ).toBeInTheDocument();
+  });
+
+  it("puts the command line and the AI clients in their own sections", async () => {
+    server.use(
+      http.get("*/api/oauth/grants", () =>
+        HttpResponse.json([
+          grant(),
+          grant({
+            id: "grant-2",
+            client_id: "shellhub-cli",
+            client_name: "ShellHub command line",
+            client_kind: "command_line",
+            client_built_in: true,
+            machine: "SHA256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            machine_name: "laptop",
+          }),
+        ]),
+      ),
+    );
+    renderPage();
+
+    const cli = await screen.findByRole("list", { name: "Command line" });
+    expect(await within(cli).findByText("laptop")).toBeInTheDocument();
+    expect(within(cli).queryByText("Claude")).not.toBeInTheDocument();
+
+    const ai = screen.getByRole("list", { name: "AI clients" });
+    expect(within(ai).getByText("Claude")).toBeInTheDocument();
+    expect(within(ai).queryByText("laptop")).not.toBeInTheDocument();
+  });
+
+  it("lists each browser, marking this one and a support session", async () => {
+    server.use(
+      http.get("*/api/users/sessions", () =>
+        HttpResponse.json([
+          mockUserSession({ current: true }),
+          mockUserSession({
+            id: "session-2",
+            browser: "Chrome",
+            os: "Windows",
+            remote_ip: "198.51.100.4",
+            impersonated: true,
+          }),
+        ]),
+      ),
+    );
+    renderPage();
+
+    const browsers = await screen.findByRole("list", { name: "Browsers" });
+    const rows = await within(browsers).findAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+
+    expect(within(rows[0]).getByText("Firefox on Linux")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("This browser")).toBeInTheDocument();
+    expect(within(rows[0]).getByText(/203\.0\.113\.7/)).toBeInTheDocument();
+    expect(within(rows[0]).queryByRole("button")).not.toBeInTheDocument();
+
+    expect(within(rows[1]).getByText("Chrome on Windows")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("Support session")).toBeInTheDocument();
+    expect(
+      within(rows[1]).getByRole("button", {
+        name: "Sign out \u2068Chrome on Windows\u2069",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("signs out another browser after confirming", async () => {
+    const user = userEvent.setup();
+    let sessions = thisAndAnotherBrowser();
+    let ended = "";
+    server.use(
+      http.get("*/api/users/sessions", () => HttpResponse.json(sessions)),
+      http.delete("*/api/users/sessions/:id", ({ params }) => {
+        ended = String(params.id);
+        sessions = sessions.filter((s) => s.id !== ended);
+        return new HttpResponse(null, { status: 200 });
+      }),
+    );
+    renderPage();
+
+    await signOutChrome(user);
+
+    await waitFor(() => expect(ended).toBe("session-2"));
+    await waitFor(() =>
+      expect(screen.queryByText("Chrome on Windows")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("signs out every other browser at once", async () => {
+    const user = userEvent.setup();
+    let sessions = thisAndAnotherBrowser();
+    let endedOthers = false;
+    server.use(
+      http.get("*/api/users/sessions", () => HttpResponse.json(sessions)),
+      http.delete("*/api/users/sessions", () => {
+        endedOthers = true;
+        sessions = sessions.filter((s) => s.current);
+        return new HttpResponse(null, { status: 200 });
+      }),
+    );
+    renderPage();
+
+    await signOutOthers(user);
+
+    await waitFor(() => expect(endedOthers).toBe(true));
+    await waitFor(() =>
+      expect(screen.queryByText("Chrome on Windows")).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Sign out of all other browsers" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers to sign out other browsers only when there are any", async () => {
+    server.use(
+      http.get("*/api/users/sessions", () =>
+        HttpResponse.json([mockUserSession({ current: true })]),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText("This browser")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign out of all other browsers" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not offer to sign out other browsers when this one is not listed", async () => {
+    server.use(
+      http.get("*/api/users/sessions", () =>
+        HttpResponse.json([
+          mockUserSession(),
+          mockUserSession({
+            id: "session-2",
+            browser: "Chrome",
+            os: "Windows",
+          }),
+        ]),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText("Chrome on Windows")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign out of all other browsers" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says when the browsers could not be loaded", async () => {
+    server.use(
+      http.get("*/api/users/sessions", () =>
+        HttpResponse.json({ message: "internal" }, { status: 500 }),
+      ),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/failed to load your browsers/i),
+    ).toBeInTheDocument();
+  });
+
+  it("says when a browser could not be signed out", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/api/users/sessions", () =>
+        HttpResponse.json(thisAndAnotherBrowser()),
+      ),
+      http.delete("*/api/users/sessions/:id", () =>
+        HttpResponse.json({ message: "internal" }, { status: 500 }),
+      ),
+    );
+    renderPage();
+
+    const dialog = await signOutChrome(user);
+
+    expect(
+      await within(dialog).findByText(/failed to sign out/i),
+    ).toBeInTheDocument();
+  });
+
+  it("says when the other browsers could not be signed out", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/api/users/sessions", () =>
+        HttpResponse.json(thisAndAnotherBrowser()),
+      ),
+      http.delete("*/api/users/sessions", () =>
+        HttpResponse.json({ message: "internal" }, { status: 500 }),
+      ),
+    );
+    renderPage();
+
+    const dialog = await signOutOthers(user);
+
+    expect(
+      await within(dialog).findByText(/failed to sign out the other browsers/i),
     ).toBeInTheDocument();
   });
 });

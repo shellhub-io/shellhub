@@ -20,6 +20,10 @@ type UserClaims struct {
 	// SignedInAt is when, in Unix seconds, the person last signed in interactively to get the token
 	// or the one it renewed; zero when that is unknown, which counts as long ago.
 	SignedInAt int64 `json:"auth_time,omitempty"`
+	// SessionID names the console sign-in that minted the token or the one it renewed, which the
+	// server keeps a record of and the person may end; empty on a token issued before sessions
+	// were recorded.
+	SessionID string `json:"sid,omitempty"`
 }
 
 // DeviceClaims represents the attributes needed to authenticate a device.

@@ -46,7 +46,7 @@ func do(router *echo.Echo, req *http.Request) *httptest.ResponseRecorder {
 
 func asPerson(req *http.Request, signedInAt int64) *http.Request {
 	ctx := identity.NewContext(req.Context(), identity.Identity{ID: testUserID, Username: "maria"})
-	ctx = authctx.WithUserBearer(ctx, testUserID, 2, false, signedInAt)
+	ctx = authctx.WithUserBearer(ctx, testUserID, 2, false, signedInAt, "")
 
 	return req.WithContext(ctx)
 }

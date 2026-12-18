@@ -1,0 +1,45 @@
+type: object
+description: A browser signed in to the user's account.
+properties:
+  id:
+    description: The session's ID.
+    type: string
+    format: uuid
+    example: 11111111-1111-4111-8111-111111111111
+  browser:
+    description: The browser the session signed in from, read from its User-Agent. Empty when unknown.
+    type: string
+    example: Firefox
+  os:
+    description: The operating system the session signed in from, read from its User-Agent. Empty when unknown.
+    type: string
+    example: Linux
+  remote_ip:
+    description: The address the session signed in from.
+    type: string
+    example: 203.0.113.7
+  impersonated:
+    description: Whether an instance administrator opened the session while signed in as the user.
+    type: boolean
+    example: false
+  current:
+    description: Whether the request listing the sessions was made with this one.
+    type: boolean
+    example: true
+  created_at:
+    description: When the session signed in.
+    type: string
+    format: date-time
+  last_seen_at:
+    description: When the session last made a request, to the minute.
+    type: string
+    format: date-time
+required:
+  - id
+  - browser
+  - os
+  - remote_ip
+  - impersonated
+  - current
+  - created_at
+  - last_seen_at

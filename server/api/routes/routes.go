@@ -49,6 +49,7 @@ func DefaultHTTPHandler() http.Handler {
 	}))
 	server.Use(echoMiddleware.Secure())
 	server.Use(gateway.WithContext())
+	server.Use(routesmiddleware.RequestOrigin())
 	server.Use(pkgmiddleware.Log)
 	server.Use(routesmiddleware.DefaultBodyLimit(defaultBodyLimit))
 
