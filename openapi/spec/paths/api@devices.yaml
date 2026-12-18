@@ -33,8 +33,7 @@ get:
     work as for any tag. `ephemeral` compares against `true` or `false`, and
     `owner` against a user ID.
 
-    **Deprecated filter field names.** `custom_fields` with `contains` is an
-    alias of `tags.value`. The `filter` parameter still accepts the
+    **Deprecated filter field names.** The `filter` parameter still accepts the
     legacy Mongo-style field names `info.platform` and `identity.mac`, which are
     duplicates of `platform` and `mac` respectively. These aliases are kept for
     backward compatibility and will be removed in the next major API version.

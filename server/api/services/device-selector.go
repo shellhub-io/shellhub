@@ -63,7 +63,6 @@ func WithDeviceSelectorSource(source DeviceSelectorSource) Option {
 
 var deviceSelectorInputs = []authorizer.Permission{
 	authorizer.TagCreate, authorizer.TagUpdate, authorizer.TagDelete, authorizer.DeviceUpdate,
-	authorizer.DeviceCustomFieldUpdate,
 }
 
 func mustSetApart(source DeviceSelectorSource) {

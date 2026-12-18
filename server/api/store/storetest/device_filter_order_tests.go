@@ -41,7 +41,7 @@ func (s *Suite) TestDeviceListFilterEvaluationOrder(t *testing.T) {
 	tagged(otherTenantID, s.CreateTag(t, WithTagName("prod"), WithTagTenant(otherTenantID)), "web-other")
 
 	name := query.Filter{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "name", Operator: "contains", Value: "web"}}
-	customFields := query.Filter{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "custom_fields", Operator: "contains", Value: "web"}}
+	tagValue := query.Filter{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "tags.value", Operator: "contains", Value: "web"}}
 	tag := query.Filter{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "tags.name", Operator: "contains", Value: []any{"prod"}}}
 	and := query.Filter{Type: query.FilterTypeOperator, Params: &query.FilterOperator{Name: "and"}}
 	or := query.Filter{Type: query.FilterTypeOperator, Params: &query.FilterOperator{Name: "or"}}
@@ -72,7 +72,7 @@ func (s *Suite) TestDeviceListFilterEvaluationOrder(t *testing.T) {
 		},
 		{
 			description: "leading or operators keep every condition ORed",
-			filters:     []query.Filter{or, name, or, customFields, tag},
+			filters:     []query.Filter{or, name, or, tagValue, tag},
 			want:        []string{"web-untagged", "db-tagged", "web-tagged", "db-custom"},
 		},
 		{
@@ -87,12 +87,12 @@ func (s *Suite) TestDeviceListFilterEvaluationOrder(t *testing.T) {
 		},
 		{
 			description: "and binds tighter than or",
-			filters:     []query.Filter{or, name, or, customFields, and, tag},
+			filters:     []query.Filter{or, name, or, tagValue, and, tag},
 			want:        []string{"web-untagged", "web-tagged", "db-custom"},
 		},
 		{
 			description: "repeating the tag beside each search condition requires it",
-			filters:     []query.Filter{tag, and, name, or, tag, and, customFields},
+			filters:     []query.Filter{tag, and, name, or, tag, and, tagValue},
 			want:        []string{"web-tagged", "db-custom"},
 		},
 		{
@@ -102,22 +102,22 @@ func (s *Suite) TestDeviceListFilterEvaluationOrder(t *testing.T) {
 		},
 		{
 			description: "a group is evaluated before the operator after it",
-			filters:     []query.Filter{group(name, or, customFields), and, tag},
+			filters:     []query.Filter{group(name, or, tagValue), and, tag},
 			want:        []string{"web-tagged", "db-custom"},
 		},
 		{
 			description: "a group after a condition joins with the operator before it",
-			filters:     []query.Filter{tag, and, group(name, or, customFields)},
+			filters:     []query.Filter{tag, and, group(name, or, tagValue)},
 			want:        []string{"web-tagged", "db-custom"},
 		},
 		{
 			description: "a group joins with or",
-			filters:     []query.Filter{group(name, and, tag), or, customFields},
+			filters:     []query.Filter{group(name, and, tag), or, tagValue},
 			want:        []string{"web-tagged", "db-custom"},
 		},
 		{
 			description: "a group starts with or whatever the operator outside it",
-			filters:     []query.Filter{tag, and, group(name, customFields)},
+			filters:     []query.Filter{tag, and, group(name, tagValue)},
 			want:        []string{"web-tagged", "db-custom"},
 		},
 	}

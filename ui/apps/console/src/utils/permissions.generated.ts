@@ -7,7 +7,6 @@ export type Permission =
   | "DeviceRemove"
   | "DeviceConnect"
   | "DeviceDetails"
-  | "DeviceCustomFieldUpdate"
   | "TagCreate"
   | "TagUpdate"
   | "TagDelete"
@@ -61,7 +60,6 @@ export const rolePermissions = {
     "DeviceConnect",
     "DeviceDetails",
     "DeviceUpdate",
-    "DeviceCustomFieldUpdate",
     "TagCreate",
     "TagUpdate",
     "TagDelete",
@@ -113,7 +111,6 @@ export const rolePermissions = {
     "DeviceConnect",
     "DeviceDetails",
     "DeviceUpdate",
-    "DeviceCustomFieldUpdate",
     "TagCreate",
     "TagUpdate",
     "TagDelete",
@@ -154,7 +151,6 @@ export const rolePermissions = {
     "DeviceConnect",
     "DeviceDetails",
     "DeviceUpdate",
-    "DeviceCustomFieldUpdate",
     "TagCreate",
     "TagUpdate",
     "TagDelete",

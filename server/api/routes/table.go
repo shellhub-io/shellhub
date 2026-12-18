@@ -77,8 +77,6 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodPost, Path: RejectSSHApprovalURL, Endpoint: gateway.Legacy(h.RejectSSHApproval), Access: routetable.PathCode},
 		{Method: http.MethodDelete, Path: DeleteDeviceURL, Endpoint: gateway.Legacy(h.DeleteDevice), Access: routetable.Requires(authorizer.DeviceRemove)},
 		{Method: http.MethodDelete, Path: MakeTeamDeviceURL, Endpoint: gateway.Legacy(h.MakeTeamDevice), Access: routetable.Requires(authorizer.ProvisioningKeyCreate)},
-		{Method: http.MethodPut, Path: SetDeviceCustomFieldURL, Endpoint: gateway.Legacy(h.SetDeviceCustomField), Access: routetable.Requires(authorizer.DeviceCustomFieldUpdate)},
-		{Method: http.MethodDelete, Path: DeleteDeviceCustomFieldURL, Endpoint: gateway.Legacy(h.DeleteDeviceCustomField), Access: routetable.Requires(authorizer.DeviceCustomFieldUpdate)},
 
 		{Method: http.MethodGet, Path: URLGetTags, Endpoint: gateway.Legacy(h.GetTags), Access: routetable.NamespaceMember},
 		{Method: http.MethodPost, Path: URLCreateTag, Endpoint: gateway.Legacy(h.CreateTag), Access: routetable.Requires(authorizer.TagCreate)},
