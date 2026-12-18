@@ -58,7 +58,10 @@ func (h *Handler) GetDevicePairingStatus(c *gateway.Context) error {
 
 // AcceptDevicePairing materializes the pairing as a device in the namespace
 // chosen by the user. Authorization against the chosen namespace happens in
-// the service, since the session may be scoped to another tenant.
+// the service, since a console session may be scoped to another tenant. An
+// OAuth token reaches only the namespaces its grant covers, and is checked
+// only on the namespace its request acts in, so it accepts only into that one
+// and is refused with 403 for any other.
 func (h *Handler) AcceptDevicePairing(c *gateway.Context) error {
 	req := new(requests.DevicePairingAccept)
 	if err := c.Bind(req); err != nil {
@@ -72,6 +75,10 @@ func (h *Handler) AcceptDevicePairing(c *gateway.Context) error {
 	userID, ok := c.GetID()
 	if !ok {
 		return errs.NewErrUnauthorized(nil)
+	}
+
+	if acting, _ := c.TenantID(); c.OAuthGrantID() != "" && acting != req.TenantID {
+		return errs.NewErrForbidden(nil)
 	}
 
 	accepted, err := h.service.AcceptDevicePairing(c.Ctx(), userID, req)
