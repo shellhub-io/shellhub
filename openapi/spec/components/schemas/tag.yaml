@@ -13,14 +13,16 @@ properties:
     anyOf:
       - $ref: tagName.yaml
       - $ref: systemTagName.yaml
+      - $ref: deviceLabelTagName.yaml
   system:
     type: boolean
     description: |
       Whether ShellHub owns the tag. A system tag's value on each device comes
       from what ShellHub knows about the device, and it cannot be renamed,
       deleted, attached, detached or named in a public key, access policy,
-      provisioning key or firewall rule. Every namespace holds the same system
-      tags.
+      provisioning key or firewall rule. Every namespace holds the same
+      `shellhub.io/` system tags. A `device.shellhub.io/` tag is also a system
+      tag: ShellHub creates it the first time a device reports that label.
     example: false
   tenant_id:
     type: string

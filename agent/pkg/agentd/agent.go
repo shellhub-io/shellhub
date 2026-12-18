@@ -114,6 +114,14 @@ type Config struct {
 	// state. Default is 30 seconds.
 	KeepAliveInterval uint32 `env:"KEEPALIVE_INTERVAL,overwrite,default=30"`
 
+	// Labels are key=value facts the device reports about itself, separated by commas, such as
+	// "site=lisbon,serial=ABC123". The server shows each as a read-only device.shellhub.io/<key> tag.
+	Labels string `env:"LABELS"`
+
+	// LabelsFile is the path of a file holding one key=value label per line, read again on every
+	// authentication, so a program can write facts found at boot. Its labels override [Config.Labels].
+	LabelsFile string `env:"LABELS_FILE"`
+
 	// Set the device preferred hostname. This provides a hint to the server to
 	// use this as hostname if it is available.
 	PreferredHostname string `env:"PREFERRED_HOSTNAME"`
@@ -734,6 +742,7 @@ func (a *Agent) authorize(ctx context.Context) error {
 	req := &models.DeviceAuthRequest{
 		Info:       a.Info,
 		DeviceAuth: auth,
+		Labels:     readLabels(a.config.Labels, a.config.LabelsFile),
 	}
 
 	a.authMu.Lock()

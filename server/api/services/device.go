@@ -50,6 +50,10 @@ var DeviceFilterFields = query.NewFieldConstraints(map[string][]string{
 	WithPrefix(query.TagFieldPrefix, isDeviceTagField, "eq", "exists")
 
 func isDeviceTagField(name string) bool {
+	if key, ok := strings.CutPrefix(name, models.DeviceLabelPrefix); ok {
+		return validator.IsTagName(key)
+	}
+
 	return validator.IsTagRef(name) || models.IsSystemTag(name)
 }
 

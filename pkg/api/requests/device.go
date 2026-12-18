@@ -173,4 +173,7 @@ type DeviceAuth struct {
 	ProvisioningKey string          `json:"provisioning_key,omitempty"`
 	Challenge       string          `json:"challenge,omitempty" validate:"omitempty,max=128"`
 	Signature       string          `json:"signature,omitempty" validate:"omitempty,max=4096"`
+	// Labels are the key=value facts the device reports about itself, at most 32, each key a tag
+	// name and each value at most 256 characters of text Postgres can store.
+	Labels map[string]string `json:"labels,omitempty" validate:"omitempty,max=32,dive,keys,tag_name,endkeys,max=256,storable_text"`
 }
