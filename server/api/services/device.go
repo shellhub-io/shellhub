@@ -115,15 +115,18 @@ type DeviceService interface {
 	// UpdateDevice stores req.Name, lowercased, as the name of the device req.UID in the namespace
 	// req.TenantID. An empty name, or one that differs only in case, leaves the device as it is. It
 	// returns ErrForbidden for an empty tenant, ErrDeviceNotFound when the device cannot be resolved,
-	// whatever the store's error, also when a parallel request deletes its row before the update,
-	// ErrDeviceDuplicated when another accepted device in the namespace holds the name,
+	// whatever the store's error other than ctx's, also when a parallel request deletes its row before
+	// the update, ErrDeviceDuplicated when another accepted device in the namespace holds the name,
 	// ErrDeviceSelectorOutOfReach when the new name moves the device into or out of the name pattern
 	// of a [DeviceSelector] whose source's EditPermission the role of the caller identity on ctx
 	// lacks, and the store's error otherwise. A rename that reaches the write also returns
 	// ErrDeviceNotFound when the device is marked removed, also when another request marks it removed
 	// before the update. A ctx carrying no identity holds no permission. Any failure listing those rules
-	// is returned unchanged. A ctx cancelled or past its deadline fails the step it reaches, with
-	// ErrDeviceNotFound at the device lookup and with that step's error after it.
+	// is returned unchanged. The rename is judged against the name it replaces, concurrent calls
+	// included: the lookup takes the device's row lock and shares one transaction with the checks and
+	// the write, so renames of one device run in turn and none overwrites a name it did not check. A
+	// ctx cancelled or past its deadline fails the step it reaches with that step's error, the lookup
+	// included while it waits for another holder of the lock.
 	UpdateDevice(ctx context.Context, req *requests.DeviceUpdate) error
 	// UpdateDeviceStatus updates a device's status. It returns ErrNamespaceNotFound when the namespace cannot
 	// be resolved, ErrDeviceNotFound when the device cannot, and ErrDeviceStatusAccepted when the device is
@@ -715,16 +718,30 @@ func (s *service) UpdateDevice(ctx context.Context, req *requests.DeviceUpdate) 
 		return err
 	}
 
-	device, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, req.UID)
-	if err != nil {
-		return NewErrDeviceNotFound(models.UID(req.UID), err)
+	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		device, err := s.resolveLockedDevice(ctx, sc, req.UID)
+		if err != nil {
+			return err
+		}
+
+		if req.Name == "" || strings.EqualFold(req.Name, device.Name) {
+			return nil
+		}
+
+		return s.renameDevice(ctx, sc, device, req.Name)
+	})
+}
+
+func (s *service) resolveLockedDevice(ctx context.Context, sc scope.Scope, uid string) (*models.Device, error) {
+	device, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, uid, s.store.Options().ForUpdate())
+	switch {
+	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		return nil, err
+	case err != nil:
+		return nil, NewErrDeviceNotFound(models.UID(uid), err)
 	}
 
-	if req.Name == "" || strings.EqualFold(req.Name, device.Name) {
-		return nil
-	}
-
-	return s.renameDevice(ctx, sc, device, req.Name)
+	return device, nil
 }
 
 const maxCustomFieldsPerDevice = 20
@@ -736,12 +753,9 @@ func (s *service) SetDeviceCustomField(ctx context.Context, req *requests.Device
 	}
 
 	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
-		device, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, req.UID, s.store.Options().ForUpdate())
-		switch {
-		case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		device, err := s.resolveLockedDevice(ctx, sc, req.UID)
+		if err != nil {
 			return err
-		case err != nil:
-			return NewErrDeviceNotFound(models.UID(req.UID), err)
 		}
 
 		if _, exists := device.CustomFields[req.Key]; !exists && len(device.CustomFields) >= maxCustomFieldsPerDevice {
