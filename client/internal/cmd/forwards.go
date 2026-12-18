@@ -354,7 +354,7 @@ func newForwardListCommand() *cobra.Command {
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if output != "" && output != "json" {
-				return errors.New("the only output format is json")
+				return errOnlyJSONOutput
 			}
 
 			records, err := pruneRecords()

@@ -48,7 +48,7 @@ func newListCommand() *cobra.Command {
 		Args:    cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if output != "" && output != "json" {
-				return errors.New("the only output format is json")
+				return errOnlyJSONOutput
 			}
 
 			s, err := session.Load()

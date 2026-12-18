@@ -7,6 +7,7 @@ package user
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 
 	resty "github.com/go-resty/resty/v2"
 	"github.com/shellhub-io/shellhub/pkg/api/client"
+	"github.com/shellhub-io/shellhub/pkg/api/responses"
 )
 
 // Timeout bounds a single request. It is short on purpose: every caller is a
@@ -42,7 +44,8 @@ type DeviceFilter struct {
 // [ErrConnectionFailed] wrapping the cause when the server cannot be reached or ctx ends, so
 // errors.Is tells a cancelled request by [context.Canceled], the error [Credentials.Renew] returns
 // when the server refused the access token and it could not be renewed, and the error
-// [client.ErrorFromResponse] maps the status to otherwise.
+// [client.ErrorFromResponse] maps the status to otherwise, wrapped in an [APIError] when the server
+// explained the refusal in its body.
 type Client struct {
 	http *resty.Client
 }
@@ -168,8 +171,31 @@ func send[T any](response *resty.Response, err error, result *T) (*T, error) {
 	}
 
 	if err := client.ErrorFromResponse(response); err != nil {
-		return nil, err
+		return nil, withBody(err, response)
 	}
 
 	return result, nil
+}
+
+// APIError is a refusal the server explained: the status [client.ErrorFromResponse] maps, which
+// errors.Is still finds through Unwrap, with the message the server sent and the request fields
+// it named, as a device accept names the offline device it would replace on "replace".
+type APIError struct {
+	Message string
+	Fields  map[string]string
+
+	mapped error
+}
+
+func (e *APIError) Error() string { return e.Message }
+
+func (e *APIError) Unwrap() error { return e.mapped }
+
+func withBody(mapped error, response *resty.Response) error {
+	var body responses.Error
+	if json.Unmarshal(response.Body(), &body) != nil || body.Message == "" {
+		return mapped
+	}
+
+	return &APIError{Message: body.Message, Fields: body.Fields, mapped: mapped}
 }

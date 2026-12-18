@@ -243,6 +243,18 @@ func (s *Session) Namespace(name string) (*Namespace, error) {
 	return nil, &UnknownNamespaceError{Name: name, Known: s.Names()}
 }
 
+// NamespaceByTenant returns the session's namespace with the tenant id tenant, and false when the
+// sign-in does not cover it.
+func (s *Session) NamespaceByTenant(tenant string) (*Namespace, bool) {
+	for i := range s.Namespaces {
+		if s.Namespaces[i].Tenant == tenant {
+			return &s.Namespaces[i], true
+		}
+	}
+
+	return nil, false
+}
+
 // Only returns the session's one namespace, and false when it has several or none.
 func (s *Session) Only() (*Namespace, bool) {
 	if len(s.Namespaces) != 1 {

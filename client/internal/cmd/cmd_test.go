@@ -25,6 +25,7 @@ import (
 	"github.com/shellhub-io/shellhub/client/internal/oauth"
 	"github.com/shellhub-io/shellhub/client/internal/session"
 	"github.com/shellhub-io/shellhub/pkg/api/client"
+	"github.com/shellhub-io/shellhub/pkg/api/responses"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/wsconnadapter"
 	"github.com/stretchr/testify/assert"
@@ -73,6 +74,169 @@ type fakeServer struct {
 	jumps      []http.Header
 	device     *fakeDevice
 	jumpDown   bool
+
+	codes            map[string]models.DeviceLoginCodePreview
+	accepts          []acceptCall
+	replaceAsks      string
+	pairedDevice     models.Device
+	installScript    string
+	installFetches   int
+	forbidAccept     bool
+	deviceReads      int
+	forbidReadsAfter int
+}
+
+type acceptCall struct {
+	code    string
+	uid     string
+	tenant  string
+	replace bool
+}
+
+func (f *fakeServer) serveAccept(t *testing.T, mux *http.ServeMux) {
+	t.Helper()
+
+	mux.HandleFunc("GET /install.sh", func(w http.ResponseWriter, _ *http.Request) {
+		f.mu.Lock()
+		f.installFetches++
+		script := f.installScript
+		f.mu.Unlock()
+
+		w.Header().Set("Content-Type", "text/x-shellscript")
+		_, _ = io.WriteString(w, script)
+	})
+
+	mux.HandleFunc("GET /api/devices/login-code/{code}", func(w http.ResponseWriter, r *http.Request) {
+		if !f.authorized(w, r) {
+			return
+		}
+
+		if r.Header.Get("X-Tenant-ID") == f.refusedTenant {
+			w.WriteHeader(http.StatusUnauthorized)
+
+			return
+		}
+
+		preview, ok := f.codes[r.PathValue("code")]
+		if ok && preview.Kind == models.DeviceLoginCodeKindDevice && r.Header.Get("X-Tenant-ID") != preview.TenantID {
+			ok = false
+		}
+
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			writeJSON(w, responses.Error{Message: "device login code not found", Fields: nil})
+
+			return
+		}
+
+		writeJSON(w, preview)
+	})
+
+	refuseReplacement := func(w http.ResponseWriter, replace bool) bool {
+		if f.replaceAsks == "" || replace {
+			return false
+		}
+
+		w.WriteHeader(http.StatusConflict)
+		writeJSON(w, responses.Error{Message: "accepting the device replaces an offline device with the same identity and deletes its record", Fields: map[string]string{"replace": f.replaceAsks}})
+
+		return true
+	}
+
+	mux.HandleFunc("POST /api/devices/pairing/{code}/accept", func(w http.ResponseWriter, r *http.Request) {
+		if !f.authorized(w, r) {
+			return
+		}
+
+		var body struct {
+			TenantID string `json:"tenant_id"`
+			Replace  bool   `json:"replace"`
+		}
+		if !assert.NoError(t, json.NewDecoder(r.Body).Decode(&body)) {
+			return
+		}
+
+		assert.Equal(t, body.TenantID, r.Header.Get("X-Tenant-ID"), "a pairing is accepted in the namespace it goes into")
+
+		f.mu.Lock()
+		f.accepts = append(f.accepts, acceptCall{code: r.PathValue("code"), uid: "", tenant: body.TenantID, replace: body.Replace})
+		f.mu.Unlock()
+
+		if f.forbidAccept {
+			w.WriteHeader(http.StatusForbidden)
+			writeJSON(w, responses.Error{Message: "you may not accept devices here", Fields: nil})
+
+			return
+		}
+
+		if f.legacy[body.TenantID] {
+			w.WriteHeader(http.StatusForbidden)
+			writeJSON(w, responses.Error{Message: "namespace is legacy", Fields: nil})
+
+			return
+		}
+
+		if refuseReplacement(w, body.Replace) {
+			return
+		}
+
+		writeJSON(w, models.DevicePairingAccepted{UID: f.pairedDevice.UID, TenantID: body.TenantID, Namespace: names[body.TenantID], OwnerID: "owner-id"})
+	})
+
+	mux.HandleFunc("PATCH /api/devices/{uid}/accept", func(w http.ResponseWriter, r *http.Request) {
+		if !f.authorized(w, r) {
+			return
+		}
+
+		var body struct {
+			Replace bool `json:"replace"`
+		}
+		if !assert.NoError(t, json.NewDecoder(r.Body).Decode(&body)) {
+			return
+		}
+
+		f.mu.Lock()
+		f.accepts = append(f.accepts, acceptCall{code: "", uid: r.PathValue("uid"), tenant: r.Header.Get("X-Tenant-ID"), replace: body.Replace})
+		f.mu.Unlock()
+
+		if refuseReplacement(w, body.Replace) {
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
+	})
+
+	mux.HandleFunc("GET /api/devices/{uid}", func(w http.ResponseWriter, r *http.Request) {
+		if !f.authorized(w, r) {
+			return
+		}
+
+		f.mu.Lock()
+		defer f.mu.Unlock()
+
+		f.deviceReads++
+		if f.forbidAccept || f.forbidReadsAfter > 0 && f.deviceReads > f.forbidReadsAfter {
+			w.WriteHeader(http.StatusForbidden)
+
+			return
+		}
+
+		if r.PathValue("uid") == f.pairedDevice.UID {
+			writeJSON(w, f.pairedDevice)
+
+			return
+		}
+
+		for _, device := range f.devices[r.Header.Get("X-Tenant-ID")] {
+			if device.UID == r.PathValue("uid") {
+				writeJSON(w, device)
+
+				return
+			}
+		}
+
+		w.WriteHeader(http.StatusNotFound)
+	})
 }
 
 func writeJSON(w http.ResponseWriter, value any) {
@@ -263,6 +427,8 @@ func (f *fakeServer) handler(t *testing.T) http.Handler {
 
 		writeJSON(w, devices)
 	})
+
+	f.serveAccept(t, mux)
 
 	mux.HandleFunc("GET /ssh/jump", func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
