@@ -23,7 +23,7 @@ describe("InstallStep", () => {
       waiting: "Waiting for acceptance... (code expires in 10 minutes)",
     },
   ])(
-    "shows the shellhub-agent login output for $namespace namespace",
+    "shows the shellhub-agent pair output for $namespace namespace",
     ({ props, waiting }) => {
       renderInstallStep(props);
 
@@ -65,6 +65,6 @@ describe("InstallStep", () => {
         `curl -sSf ${origin}/install.sh | TENANT_ID=tenant-1 sh`,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("shellhub-agent login")).toBeInTheDocument();
+    expect(screen.getByText("shellhub-agent pair")).toBeInTheDocument();
   });
 });

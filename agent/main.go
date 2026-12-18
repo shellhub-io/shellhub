@@ -288,14 +288,65 @@ func main() {
 		},
 	})
 
+	rootCmd.AddCommand(newPairCommand())
+
+	registerInstallerCommands(rootCmd)
+
 	rootCmd.AddCommand(&cobra.Command{ //nolint:exhaustruct
-		Use:   "login",
-		Short: "Accept this device from your browser",
-		Long: `Prints a URL that accepts this device into its namespace. Open the URL in any
+		Use:   "sftp",
+		Short: "Starts the SFTP server",
+		Long: `Starts the SFTP server. This command is used internally by the agent and should not be used directly.
+It is initialized by the agent when a new SFTP session is created.`,
+		Args: cobra.NoArgs,
+		Run: func(_ *cobra.Command, _ []string) {
+			if err := host.ServeSFTP(); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+		},
+	})
+
+	rootCmd.Version = AgentVersion
+
+	rootCmd.SetVersionTemplate(fmt.Sprintf("{{ .Name }} version: {{ .Version }}\ngo: %s\n",
+		runtime.Version(),
+	))
+
+	if err := rootCmd.Execute(); err != nil {
+		os.Exit(1)
+	}
+}
+
+func printPairReport(cmd *cobra.Command, report models.DevicePairReport) {
+	data, err := json.Marshal(report)
+	if err != nil {
+		log.WithError(err).Fatal("Failed to marshal the pairing report")
+	}
+
+	fmt.Fprintln(cmd.OutOrStdout(), string(data)) //nolint:errcheck // stdout gone leaves the installer without a report, which it reports
+}
+
+func newPairCommand() *cobra.Command {
+	var output string
+
+	command := &cobra.Command{ //nolint:exhaustruct
+		Use:     "pair",
+		Aliases: []string{"login"},
+		Short:   "Pair this device with a namespace from your browser",
+		Long: `Prints a URL that accepts this device into a namespace. Open the URL in any
 browser, sign in to the console, review the device and click Accept. The command
-waits until the device is accepted, rejected, or the code expires.`,
+waits until the device is accepted, rejected, or the code expires.
+
+With -o json it prints one JSON object and returns at once: the code and its
+expiry while the device is pending, or the status and tenant once it is accepted.
+The running agent keeps waiting for the acceptance on its own.`,
 		Run: func(cmd *cobra.Command, _ []string) {
 			loglevel.SetLogLevel(envs.OS())
+
+			if output != "" && output != "json" {
+				cmd.PrintErrln("✗ The only output format is json.")
+				os.Exit(1)
+			}
 
 			cfg, fields, err := agentd.LoadConfigFromEnv(envs.OS())
 			if err != nil {
@@ -306,7 +357,7 @@ waits until the device is accepted, rejected, or the code expires.`,
 			cfg.Platform = AgentPlatform
 
 			if !cfg.HasNamespaceCredential() {
-				pairingLogin(cmd, cfg)
+				pairingLogin(cmd, cfg, output == "json")
 
 				return
 			}
@@ -317,6 +368,12 @@ waits until the device is accepted, rejected, or the code expires.`,
 			}
 
 			if err := ag.Initialize(cmd.Context()); err != nil {
+				if output == "json" && errors.Is(err, agentd.ErrDeviceRemoved) {
+					printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusRemoved}) //nolint:exhaustruct // a removed device has no code and no tenant
+
+					return
+				}
+
 				log.WithError(err).Fatal("Failed to authenticate with the ShellHub server")
 			}
 
@@ -326,7 +383,19 @@ waits until the device is accepted, rejected, or the code expires.`,
 			}
 
 			if status == models.DeviceStatusAccepted {
+				if output == "json" {
+					printPairReport(cmd, models.DevicePairReport{Status: status, TenantID: cfg.TenantID}) //nolint:exhaustruct // an accepted device has no code
+
+					return
+				}
+
 				cmd.Printf("✓ Device is already accepted into namespace %q.\n", ag.Namespace())
+
+				return
+			}
+
+			if output == "json" && status == models.DeviceStatusRejected {
+				printPairReport(cmd, models.DevicePairReport{Status: status}) //nolint:exhaustruct // a rejected device has no code and no tenant
 
 				return
 			}
@@ -334,6 +403,12 @@ waits until the device is accepted, rejected, or the code expires.`,
 			code, err := ag.CreateDeviceLoginCode()
 			if err != nil {
 				log.WithError(err).Fatal("Failed to create the device login code")
+			}
+
+			if output == "json" {
+				printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusPending, Code: code.Code, ExpiresIn: code.ExpiresIn}) //nolint:exhaustruct // a pending device has no tenant to report
+
+				return
 			}
 
 			printPairingInstructions(cmd, cfg.ServerAddress, code.Code)
@@ -362,36 +437,14 @@ waits until the device is accepted, rejected, or the code expires.`,
 				}
 			}
 
-			cmd.PrintErrln("✗ The code expired before the device was accepted. Run 'shellhub-agent login' again.")
+			cmd.PrintErrln("✗ The code expired before the device was accepted. Run 'shellhub-agent pair' again.")
 			os.Exit(1)
 		},
-	})
-
-	registerInstallerCommands(rootCmd)
-
-	rootCmd.AddCommand(&cobra.Command{ //nolint:exhaustruct
-		Use:   "sftp",
-		Short: "Starts the SFTP server",
-		Long: `Starts the SFTP server. This command is used internally by the agent and should not be used directly.
-It is initialized by the agent when a new SFTP session is created.`,
-		Args: cobra.NoArgs,
-		Run: func(_ *cobra.Command, _ []string) {
-			if err := host.ServeSFTP(); err != nil {
-				fmt.Fprintln(os.Stderr, err)
-				os.Exit(1)
-			}
-		},
-	})
-
-	rootCmd.Version = AgentVersion
-
-	rootCmd.SetVersionTemplate(fmt.Sprintf("{{ .Name }} version: {{ .Version }}\ngo: %s\n",
-		runtime.Version(),
-	))
-
-	if err := rootCmd.Execute(); err != nil {
-		os.Exit(1)
 	}
+
+	command.Flags().StringVarP(&output, "output", "o", "", "print one JSON object and return at once (json)")
+
+	return command
 }
 
 func unpairRemovedDevice(ag *agentd.Agent, cfg *agentd.Config) {
@@ -428,11 +481,7 @@ func pairDevice(ctx context.Context, ag *agentd.Agent, cfg *agentd.Config) (stri
 	}
 
 	if pairing.Status == models.DeviceStatusAccepted && pairing.TenantID != "" {
-		if err := agentd.PersistTenant(tenantFile, pairing.TenantID); err != nil {
-			log.WithError(err).Warn("Failed to persist the tenant; the device will need to be paired again on restart")
-		}
-
-		return pairing.TenantID, nil
+		return keepTenant(tenantFile, pairing.TenantID), nil
 	}
 
 	base := strings.TrimRight(cfg.ServerAddress, "/")
@@ -453,31 +502,32 @@ func pairDevice(ctx context.Context, ag *agentd.Agent, cfg *agentd.Config) (stri
 	tenant, err := agentd.AwaitPairing(ctx, clock.New(), 3*time.Second, pairing.ExpiresIn, status)
 	switch {
 	case err == nil:
-		if err := agentd.PersistTenant(tenantFile, tenant); err != nil {
-			log.WithError(err).Warn("Failed to persist the tenant; the device will need to be paired again on restart")
-		}
-
-		return tenant, nil
+		return keepTenant(tenantFile, tenant), nil
 	case !errors.Is(err, agentd.ErrPairingExpired):
 		return "", err
 	}
 
-	log.Info("The pairing code expired. Run 'shellhub-agent login' to get a new one.")
+	log.Info("The pairing code expired. Run 'shellhub-agent pair' to get a new one.")
 
-	for {
-		select {
-		case <-ctx.Done():
-			return "", ctx.Err()
-		case <-time.After(10 * time.Second):
-		}
-
-		if tenant, err := agentd.ReadPersistedTenant(tenantFile); err == nil && tenant != "" {
-			return tenant, nil
-		}
+	tenant, err = agentd.AwaitAcceptanceAfterExpiry(ctx, 30*time.Second,
+		func() (string, error) { return agentd.ReadPersistedTenant(tenantFile) },
+		ag.CreatePairing)
+	if err != nil {
+		return "", err
 	}
+
+	return keepTenant(tenantFile, tenant), nil
 }
 
-func pairingLogin(cmd *cobra.Command, cfg *agentd.Config) {
+func keepTenant(tenantFile, tenant string) string {
+	if err := agentd.PersistTenant(tenantFile, tenant); err != nil {
+		log.WithError(err).Warn("Failed to persist the tenant; the device will need to be paired again on restart")
+	}
+
+	return tenant
+}
+
+func pairingLogin(cmd *cobra.Command, cfg *agentd.Config, asJSON bool) {
 	ag, err := agentd.NewAgentWithConfig(cfg, new(agentd.HostMode))
 	if err != nil {
 		log.WithError(err).Fatal("Failed to create agent")
@@ -499,7 +549,19 @@ func pairingLogin(cmd *cobra.Command, cfg *agentd.Config) {
 			log.WithError(err).Fatal("Device already accepted, but failed to persist the tenant")
 		}
 
+		if asJSON {
+			printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusAccepted, TenantID: pairing.TenantID}) //nolint:exhaustruct // an accepted device has no code
+
+			return
+		}
+
 		cmd.Println("✓ This device is already accepted. The agent will connect automatically.")
+
+		return
+	}
+
+	if asJSON {
+		printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusPending, Code: pairing.Code, ExpiresIn: pairing.ExpiresIn}) //nolint:exhaustruct // a pending device has no tenant to report
 
 		return
 	}
@@ -511,7 +573,7 @@ func pairingLogin(cmd *cobra.Command, cfg *agentd.Config) {
 	tenant, err := agentd.AwaitPairing(cmd.Context(), clock.New(), 3*time.Second, pairing.ExpiresIn, status)
 	switch {
 	case errors.Is(err, agentd.ErrPairingExpired):
-		cmd.PrintErrln("✗ The code expired before the device was accepted. Run 'shellhub-agent login' again.")
+		cmd.PrintErrln("✗ The code expired before the device was accepted. Run 'shellhub-agent pair' again.")
 		os.Exit(1)
 	case err != nil:
 		log.WithError(err).Fatal("Stopped waiting for the device to be accepted")

@@ -60,7 +60,7 @@ $ curl -sSf https://cloud.shellhub.io/install.sh | INSTALL_METHOD=standalone sh
 
 ### Pair it
 
-Given no credentials, the installer runs `shellhub-agent login`, which asks the server for a code,
+Given no credentials, the installer runs `shellhub-agent pair`, which asks the server for a code,
 prints it, and waits:
 
 ```
@@ -90,8 +90,8 @@ address. Pick the namespace there and click **Accept device**:
 The agent stops waiting, joins the namespace and connects. There is no second command to run.
 
 <Callout variant="info">
-The code stays valid while `shellhub-agent login` waits, up to an hour. If it expires, run
-`shellhub-agent login` on the device, with `sudo` on a native install, for a new one.
+The code stays valid while `shellhub-agent pair` waits, up to an hour. If it expires, run
+`shellhub-agent pair` on the device, with `sudo` on a native install, for a new one.
 </Callout>
 
 ## Open a shell in the browser

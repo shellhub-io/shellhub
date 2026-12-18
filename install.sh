@@ -37,7 +37,12 @@ if [ "\$(printf '%s\n' "\$_containers" | wc -l)" -gt 1 ]; then
   exit 1
 fi
 
-if [ "\$1" = "login" ] && command -v xdg-open > /dev/null 2>&1; then
+_JSON=""
+case " \$* " in
+*" -o"* | *" --output"*) _JSON=1 ;;
+esac
+
+if { [ "\$1" = "pair" ] || [ "\$1" = "login" ]; } && [ -z "\$_JSON" ] && command -v xdg-open > /dev/null 2>&1; then
   _STATUS_FILE=\$(mktemp)
   trap 'rm -f "\$_STATUS_FILE"' EXIT
 
@@ -92,7 +97,7 @@ enrollment_summary() {
   elif [ -n "$TENANT_ID" ]; then
     echo "tenant $TENANT_ID"
   else
-    echo "none — enroll with 'shellhub-agent login'"
+    echo "none — pair with 'shellhub-agent pair'"
   fi
 }
 
@@ -346,10 +351,44 @@ observe_enrollment() {
   esac
 }
 
+wait_for_agent_key() {
+  _i=0
+  while [ "$_i" -lt 30 ] && [ ! -f "$1" ]; do
+    sleep 1
+    _i=$((_i + 1))
+  done
+}
+
+hand_over_pairing() {
+  _AGENT_CMD="$1"
+  _WAIT_KEY="$2"
+
+  wait_for_agent_key "$_WAIT_KEY"
+
+  _REPORT=$($_AGENT_CMD pair -o json) || return 1
+
+  case "$_REPORT" in
+  "{"*"}")
+    printf '%s\n' "$_REPORT"
+    return 0
+    ;;
+  *)
+    echo "❌ The agent printed no pairing report."
+    return 1
+    ;;
+  esac
+}
+
 enroll_agent_interactively() {
   _AGENT_CMD="$1"
   _WAIT_KEY="$2"
   _AGENT_LOG="$3"
+
+  if [ "$PAIR_OUTPUT" = "json" ]; then
+    hand_over_pairing "$_AGENT_CMD" "$_WAIT_KEY"
+
+    return "$?"
+  fi
 
   if [ -n "$PERSISTED_TENANT" ] || [ -n "$PROVISIONING_KEY" ] || [ -n "$TENANT_ID" ]; then
     echo ""
@@ -364,19 +403,15 @@ enroll_agent_interactively() {
     return "$?"
   fi
 
-  _i=0
-  while [ "$_i" -lt 30 ] && [ ! -f "$_WAIT_KEY" ]; do
-    sleep 1
-    _i=$((_i + 1))
-  done
+  wait_for_agent_key "$_WAIT_KEY"
 
   echo ""
   trap ':' INT
-  $_AGENT_CMD login
-  _LOGIN_STATUS=$?
+  $_AGENT_CMD pair
+  _PAIR_STATUS=$?
   trap - INT
 
-  case "$_LOGIN_STATUS" in
+  case "$_PAIR_STATUS" in
   0 | 130) return 0 ;;
   *) return 1 ;;
   esac

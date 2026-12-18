@@ -178,7 +178,6 @@ func registerInstallerCommands(rootCmd *cobra.Command) {
 	installCmd.Flags().String("http-proxy", "", "Proxy for an http:// server, written as HTTP_PROXY (http://, https://, socks5:// or socks5h://)")
 	installCmd.Flags().String("no-proxy", "", "Hosts, domains and CIDRs that bypass the proxy, written as NO_PROXY")
 	installCmd.MarkFlagRequired("server-address") //nolint:errcheck
-	installCmd.MarkFlagsOneRequired("tenant-id", "provisioning-key")
 
 	rootCmd.AddCommand(installCmd)
 

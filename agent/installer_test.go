@@ -116,3 +116,13 @@ func TestInstallRefusesAProxyThatCannotWork(t *testing.T) {
 		})
 	}
 }
+
+func TestInstallNeedsNoCredentialSinceTheDevicePairs(t *testing.T) {
+	t.Setenv(agentd.AllowInsecureServerEnv, "")
+
+	root := &cobra.Command{Use: "shellhub-agent"}
+	registerInstallerCommands(root)
+	root.SetArgs([]string{"install", "--server-address", "http://shellhub.example.com"})
+
+	require.ErrorIs(t, root.Execute(), agentd.ErrPlaintextServerAddress, "the flags pass without a tenant or a provisioning key")
+}

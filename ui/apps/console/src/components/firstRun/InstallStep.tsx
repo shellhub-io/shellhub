@@ -5,9 +5,9 @@ import CopyButton from "@/components/common/CopyButton";
 /**
  * The install command, followed by the lines the agent prints, with the code marked, so the user
  * knows what to look for before running anything. In a new namespace the command carries no
- * credential and the installer runs `shellhub-agent login`, which prints a code. In a legacy
+ * credential and the installer runs `shellhub-agent pair`, which prints a code. In a legacy
  * namespace it carries the tenant, the device waits to be accepted, and the user runs
- * `shellhub-agent login` to print the code that accepts it. Both show the login output copied from
+ * `shellhub-agent pair` to print the code that accepts it. Both show the pair output copied from
  * what the agent prints when it does not open a browser, which differs only in its last line: a
  * new namespace's code can be renewed while the command waits, a legacy one's expires in ten
  * minutes.
@@ -52,7 +52,7 @@ export default function InstallStep({
               </span>
               {"\n"}
               <span className="text-text-muted select-none">$ </span>
-              <span className="text-accent-cyan">shellhub-agent login</span>
+              <span className="text-accent-cyan">shellhub-agent pair</span>
               {"\n"}
             </>
           )}

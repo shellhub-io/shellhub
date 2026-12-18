@@ -24,8 +24,11 @@ var (
 )
 
 // GeneratePrivateKey writes a new 2048-bit RSA key to filename in PEM form, creating the
-// directory if needed. A file it creates is readable only by its owner; an existing file is
-// overwritten and keeps its mode, so use [EnsurePrivateKey] to restrict one.
+// directory if needed. The key is written to a temporary file beside filename and renamed into
+// place, so a reader never sees a partial key. A file it creates is readable only by its owner;
+// an existing file is replaced and ends up readable only by its owner too. It returns the key
+// generator's error, or the file system's when the directory, the temporary file or the rename
+// fails; filename is then left as it was.
 func GeneratePrivateKey(filename string) error {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -41,24 +44,35 @@ func GeneratePrivateKey(filename string) error {
 		return err
 	}
 
-	f, err := os.OpenFile(filename, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600) //nolint:gosec // filename is a configured key path, not user-supplied taint input.
+	f, err := os.CreateTemp(filepath.Dir(filename), filepath.Base(filename)+".*.tmp")
 	if err != nil {
 		return err
 	}
 
-	defer f.Close() //nolint:errcheck
+	defer os.Remove(f.Name()) //nolint:errcheck // the rename leaves nothing to remove; this only cleans up a key that never got there
 
 	privateKey := &pem.Block{
 		Type:  "RSA PRIVATE KEY",
 		Bytes: x509.MarshalPKCS1PrivateKey(key),
 	}
 
-	err = pem.Encode(f, privateKey)
-	if err != nil {
+	if err := pem.Encode(f, privateKey); err != nil {
+		f.Close() //nolint:errcheck // the write already failed, and that error is the one returned
+
 		return err
 	}
 
-	return f.Sync()
+	if err := f.Sync(); err != nil {
+		f.Close() //nolint:errcheck // the sync already failed, and that error is the one returned
+
+		return err
+	}
+
+	if err := f.Close(); err != nil {
+		return err
+	}
+
+	return os.Rename(f.Name(), filename)
 }
 
 // EnsurePrivateKey makes sure filename holds a private key readable only by its owner. A missing
