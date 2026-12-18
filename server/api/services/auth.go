@@ -160,12 +160,23 @@ func deviceHostname(hostname, mac string) string {
 	return outsideDeviceName.ReplaceAllLiteralString(mac, "-")
 }
 
-func (s *service) applyProvisioningKeyTags(ctx context.Context, sc scope.Scope, deviceUID string, tagIDs []string) {
-	for _, tagID := range tagIDs {
-		if err := s.pushDeviceTag(ctx, sc, tagID, deviceUID); err != nil {
+func (s *service) applyProvisioningKeyTags(ctx context.Context, sc scope.Scope, deviceUID string, key *models.ProvisioningKey) {
+	for _, tagID := range key.TagIDs {
+		if err := s.stampProvisioningKeyTag(ctx, sc, tagID, deviceUID, key.TagValues); err != nil {
 			log.WithError(err).WithField("tag_id", tagID).Warn("failed to apply provisioning key tag to device")
 		}
 	}
+}
+
+func (s *service) stampProvisioningKeyTag(ctx context.Context, sc scope.Scope, tagID, deviceUID string, values map[string]string) error {
+	value, ok := values[tagID]
+	if !ok {
+		return s.pushDeviceTag(ctx, sc, tagID, deviceUID)
+	}
+
+	return s.writeDeviceTag(ctx, sc, tagID, deviceUID, func(ctx context.Context) error {
+		return s.store.TagSetOnDevice(ctx, sc, tagID, deviceUID, &value)
+	})
 }
 
 func (s *service) appendProvisioningKeyEvent(ctx context.Context, key *models.ProvisioningKey, req deviceAuth, uid, hostname string, reRegistration bool) {
@@ -640,7 +651,7 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 		}
 
 		if provisioningKey != nil && len(provisioningKey.TagIDs) > 0 {
-			s.applyProvisioningKeyTags(ctx, sc, uid, provisioningKey.TagIDs)
+			s.applyProvisioningKeyTags(ctx, sc, uid, provisioningKey)
 		}
 
 		device.Status = s.applyEnrollmentDecision(ctx, s.evaluateEnrollment(ctx, provisioningKey, req, uid, hostname, enrollment.paired), provisioningKey, req, device, hostname, enrollment, false, true)
@@ -698,7 +709,7 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 				device = revived
 
 				if provisioningKey != nil && len(provisioningKey.TagIDs) > 0 {
-					s.applyProvisioningKeyTags(ctx, sc, uid, provisioningKey.TagIDs)
+					s.applyProvisioningKeyTags(ctx, sc, uid, provisioningKey)
 				}
 
 				decision := s.evaluateEnrollment(ctx, provisioningKey, req, uid, hostname, enrollment.paired)

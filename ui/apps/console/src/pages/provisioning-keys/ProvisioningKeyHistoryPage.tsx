@@ -38,6 +38,7 @@ import {
   lastUsedPhrase,
   provisioningKeyDisplayName,
 } from "./helpers";
+import { tagSelectorLabel } from "@/utils/tagSelector";
 
 function elideUrl(raw: string): string {
   let url: URL;
@@ -240,7 +241,7 @@ function UsageSummary({
           {key.tags.length > 0 && (
             <span className="flex flex-wrap items-center gap-1">
               {key.tags.map((tag) => (
-                <StatusChip key={tag} label={tag} tone="primary" mono />
+                <StatusChip key={tag} label={tagSelectorLabel(tag)} tone="primary" mono />
               ))}
             </span>
           )}

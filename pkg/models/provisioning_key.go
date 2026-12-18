@@ -123,12 +123,16 @@ type ProvisioningKey struct {
 	// which is how a reflashed device gets its place back. It is set by default. Unset, such a device
 	// stays pending instead.
 	ReplaceOfflineDevices bool `json:"replace_offline_devices"`
-	// Tags are the names of the namespace tags applied to devices enrolled with the key, as of the
-	// last read. The store writes the tags through TagIDs only.
+	// Tags are the namespace tags applied to devices enrolled with the key, as of the last read: a
+	// tag's name, or its name, `=` and the value the key stamps under it. The store writes the tags
+	// through TagIDs and TagValues only.
 	Tags []string `json:"tags"`
 	// TagIDs are the IDs of the tags the key holds, so a renamed tag stays on it under its new name.
 	// On an update, nil leaves the key's tags as they are and an empty slice drops them all.
 	TagIDs []string `json:"-"`
+	// TagValues holds, by tag ID, the value the key stamps under each tag of TagIDs that has one. A
+	// tag of TagIDs missing from it is stamped as a plain label.
+	TagValues map[string]string `json:"-"`
 	// Revoked reports whether the key has been permanently revoked. Revocation is one-way: a revoked
 	// key can never enroll again. For a reversible pause, use Disabled instead.
 	Revoked bool `json:"revoked"`
