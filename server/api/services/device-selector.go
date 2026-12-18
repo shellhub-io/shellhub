@@ -61,7 +61,10 @@ func WithDeviceSelectorSource(source DeviceSelectorSource) Option {
 	}
 }
 
-var deviceSelectorInputs = []authorizer.Permission{authorizer.TagCreate, authorizer.TagUpdate, authorizer.TagDelete, authorizer.DeviceUpdate}
+var deviceSelectorInputs = []authorizer.Permission{
+	authorizer.TagCreate, authorizer.TagUpdate, authorizer.TagDelete, authorizer.DeviceUpdate,
+	authorizer.DeviceCustomFieldUpdate,
+}
 
 func mustSetApart(source DeviceSelectorSource) {
 	edit := source.EditPermission()
@@ -170,7 +173,7 @@ func (s *service) guardHeldTag(ctx context.Context, sc scope.Scope, tagID string
 	return nil
 }
 
-const maxTagsPerDevice = 3
+const maxTagsPerDevice = 64
 
 func (s *service) attachTag(ctx context.Context, sc scope.Scope, target store.TagTarget, tagID, targetID string) error {
 	if err := s.guardDeviceTag(ctx, sc, target, tagID); err != nil {
@@ -185,6 +188,22 @@ func (s *service) attachTag(ctx context.Context, sc scope.Scope, target store.Ta
 }
 
 func (s *service) pushDeviceTag(ctx context.Context, sc scope.Scope, tagID, deviceUID string) error {
+	return s.writeDeviceTag(ctx, sc, tagID, deviceUID, func(ctx context.Context) error {
+		return s.store.TagPushToTarget(ctx, tagID, store.TagTargetDevice, deviceUID)
+	})
+}
+
+func (s *service) setDeviceTagValue(ctx context.Context, sc scope.Scope, tagID, deviceUID string, value *string) error {
+	if err := s.guardDeviceTag(ctx, sc, store.TagTargetDevice, tagID); err != nil {
+		return err
+	}
+
+	return s.writeDeviceTag(ctx, sc, tagID, deviceUID, func(ctx context.Context) error {
+		return s.store.TagSetOnDevice(ctx, sc, tagID, deviceUID, value)
+	})
+}
+
+func (s *service) writeDeviceTag(ctx context.Context, sc scope.Scope, tagID, deviceUID string, write store.TransactionCb) error {
 	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
 		device, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, deviceUID, s.store.Options().ForUpdate())
 		if err != nil {
@@ -195,7 +214,7 @@ func (s *service) pushDeviceTag(ctx context.Context, sc scope.Scope, tagID, devi
 			return NewErrTagLimit(maxTagsPerDevice, nil)
 		}
 
-		return s.store.TagPushToTarget(ctx, tagID, store.TagTargetDevice, deviceUID)
+		return write(ctx)
 	})
 }
 

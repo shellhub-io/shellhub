@@ -6,6 +6,7 @@ import {
   getDeviceOptions,
   pullTagFromDeviceMutation,
   pushTagToDevice,
+  setDeviceTag,
   updateDeviceMutation,
   type Device,
 } from "@/client";
@@ -110,7 +111,12 @@ export function useRenameDevice() {
 }
 
 /**
- * Tags a device, creating the tag first when it does not exist yet.
+ * Tags a device, creating the tag first when it does not exist yet and its name can be a new
+ * tag's (see ensureTag). Rejects with the SDK error when creating the tag fails other than as a
+ * duplicate, and when the push fails: 400 for a name no tag can hold, 404 when the device or the
+ * tag does not exist, 403 without permission, at the device's tag limit or for a device selector
+ * out of reach, 401 without a valid session, and 500 on a server failure. A network failure
+ * rejects with the fetch error as thrown.
  */
 export function useAddDeviceTag() {
   const invalidate = useInvalidateByIds(...DEVICE_ROW_QUERIES, "getTags");
@@ -118,6 +124,34 @@ export function useAddDeviceTag() {
     mutationFn: async (options: { path: { uid: string; name: string } }) => {
       await ensureTag(options.path.name);
       return pushTagToDevice({ ...options, throwOnError: true });
+    },
+    onSuccess: invalidate,
+  });
+}
+
+/**
+ * Sets the value a tag holds on a device, tagging the device first when it does not carry the tag.
+ * For a value, the tag is created first when it does not exist yet and its name can be a new tag's
+ * (see ensureTag); a null value creates nothing and keeps the tag as a plain label. Other devices
+ * keep their values. Rejects with the SDK error when creating the tag fails other than as a
+ * duplicate, and when the write fails: 400 for a name no tag can hold or a value past its bound,
+ * 404 when the device or the tag does not exist (always for a null value on a missing tag), 403
+ * without permission, at the device's tag limit or for a device selector out of reach, 401
+ * without a valid session, and 500 on a server failure. The write answers 404 also when the server
+ * fails to look the tag up. A network failure rejects with the fetch error as thrown.
+ */
+export function useSetDeviceTagValue() {
+  const invalidate = useInvalidateByIds(...DEVICE_ROW_QUERIES, "getTags");
+  return useMutation({
+    mutationFn: async ({
+      path,
+      value,
+    }: {
+      path: { uid: string; name: string };
+      value: string | null;
+    }) => {
+      if (value !== null) await ensureTag(path.name);
+      return setDeviceTag({ path, body: { value }, throwOnError: true });
     },
     onSuccess: invalidate,
   });

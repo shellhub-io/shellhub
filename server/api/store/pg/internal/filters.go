@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/query"
+	"github.com/shellhub-io/shellhub/pkg/sortkey"
 	"github.com/uptrace/bun"
 )
 
@@ -176,8 +177,12 @@ func ParseFilterProperty(fp *query.FilterProperty, tableAlias string, onlineCuto
 		return fromTagsFilter(fp.Operator, fp.Value)
 	}
 
-	if fp.Name == "custom_fields" {
-		return fromCustomFieldsFilter(fp.Operator, fp.Value)
+	if fp.Name == TagValueSearchField || fp.Name == "custom_fields" {
+		return fromTagValueSearch(fp.Operator, fp.Value)
+	}
+
+	if name, ok := strings.CutPrefix(fp.Name, query.TagFieldPrefix); ok {
+		return fromTagValueFilter(name, fp.Operator, fp.Value)
 	}
 
 	var condition string
@@ -307,7 +312,10 @@ func fromNe(column string, value any, tableAlias string) (string, []any) {
 	return "? <> ?", []any{qualifyColumn(column, tableAlias), value}
 }
 
-func fromCustomFieldsFilter(operator string, value any) (string, []any, bool, error) {
+// TagValueSearchField is the filter field matching part of a value under any tag.
+const TagValueSearchField = "tags.value"
+
+func fromTagValueSearch(operator string, value any) (string, []any, bool, error) {
 	if operator != "contains" {
 		return "", nil, false, nil
 	}
@@ -317,7 +325,35 @@ func fromCustomFieldsFilter(operator string, value any) (string, []any, bool, er
 		return "", nil, false, ErrUnsupportedContainsType
 	}
 
-	const sql = `EXISTS (SELECT 1 FROM jsonb_each_text("device"."custom_fields") WHERE value ILIKE ?)`
+	const sql = `"device"."id" IN (SELECT "device_tags"."device_id" FROM "device_tags" WHERE "device_tags"."value" ILIKE ?)`
 
 	return sql, []any{"%" + v + "%"}, true, nil
+}
+
+func fromTagValueFilter(name, operator string, value any) (string, []any, bool, error) {
+	const carries = `EXISTS (SELECT 1 FROM "device_tags" JOIN "tags" ON "tags"."id" = "device_tags"."tag_id" ` +
+		`WHERE "device_tags"."device_id" = "device"."id" AND "tags"."name" = ?`
+
+	switch operator {
+	case "eq":
+		v, ok := value.(string)
+		if !ok {
+			return "", nil, false, ErrUnsupportedContainsType
+		}
+
+		return carries + ` AND "device_tags"."sort_key" = ? AND "device_tags"."value" = ?)`, []any{name, sortkey.Of(v), v}, true, nil
+	case "exists":
+		exists, err := parseBoolFilterValue(value)
+		if err != nil {
+			return "", nil, false, err
+		}
+
+		if exists {
+			return carries + `)`, []any{name}, true, nil
+		}
+
+		return `NOT ` + carries + `)`, []any{name}, true, nil
+	default:
+		return "", nil, false, nil
+	}
 }

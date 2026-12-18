@@ -1,7 +1,9 @@
 post:
   operationId: pushTagToDevice
   summary: Add a tag to a device
-  description: Add a tag to a device.
+  description: |
+    Add a tag to a device. A device that already carries the tag keeps its
+    value. A device holds at most 64 tags: one more answers 403.
   tags:
     - community
     - tags
@@ -14,6 +16,52 @@ post:
   responses:
     '204':
       description: Tag successfully associated with device
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml
+put:
+  operationId: setDeviceTag
+  summary: Set a tag's value on a device
+  description: |
+    Attach a tag of the namespace to a device, when the device does not carry
+    it yet, and set the value it holds there. Other devices keep their own
+    values. A null or absent value leaves a plain label. The tag must exist in
+    the namespace. A device holds at most 64 tags: attaching one more answers
+    403, while a tag the device carries takes a new value whatever the count.
+  tags:
+    - community
+    - tags
+  security:
+    - jwt: []
+    - api-key: []
+  parameters:
+    - $ref: ../components/parameters/path/deviceUIDPath.yaml
+    - $ref: ../components/parameters/path/tagNamePath.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            value:
+              description: |
+                The value the tag holds on the device, such as a serial number.
+                Null or absent for a plain label.
+              type: string
+              maxLength: 256
+              nullable: true
+              example: ABC123
+  responses:
+    '204':
+      description: Tag set on the device
     '400':
       $ref: ../components/responses/400.yaml
     '401':

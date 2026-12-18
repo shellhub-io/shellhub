@@ -20,6 +20,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/uuid"
+	"github.com/shellhub-io/shellhub/pkg/validator"
 	"github.com/shellhub-io/shellhub/server/api/store"
 )
 
@@ -173,7 +174,9 @@ type ProvisioningKeyService interface {
 	// over to it. Tags and key are written in one transaction, so a failed request creates no tag. It
 	// returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when no namespace carries the
 	// tenant, [ErrNamespaceLegacy] in a legacy namespace, [ErrProvisioningKeyInvalidField] for an unknown
-	// mode or one its webhook or identity settings do not satisfy and [ErrProvisioningKeyDuplicated] when
+	// mode or one its webhook or identity settings do not satisfy, or for a tag the namespace lacks
+	// whose name breaks the new tag name rule, [ErrNamespaceTagLimitReached] when such a tag would
+	// pass the namespace's limit of tags, and [ErrProvisioningKeyDuplicated] when
 	// the name is taken in any case, also by a parallel request, in the same case, between the conflict
 	// check and the insert. Any other failure returns the underlying error unchanged: the store's when the
 	// namespace cannot be read, the conflict check fails, a tag can be neither resolved nor created, or
@@ -206,8 +209,10 @@ type ProvisioningKeyService interface {
 	// updates of one key run one after the other, each from the row the previous one committed, and an
 	// update that waits behind a revoke is refused. It returns [ErrForbidden] for an empty tenant,
 	// [ErrNamespaceNotFound] when no namespace carries the tenant, [ErrNamespaceLegacy] in a legacy
-	// namespace, and then the store's error for a tag that can be neither resolved nor created, ahead
-	// of any error about the key. It returns [ErrProvisioningKeyNotFound] when no key has the current
+	// namespace, and then, ahead of any error about the key, [ErrProvisioningKeyInvalidField] for a
+	// tag the namespace lacks whose name breaks the new tag name rule,
+	// [ErrNamespaceTagLimitReached] when such a tag would pass the namespace's limit of tags, and the
+	// store's error for a tag that can be neither resolved nor created. It returns [ErrProvisioningKeyNotFound] when no key has the current
 	// name and [ErrProvisioningKeyForbidden] for any field on a system key or a revoked key. It returns
 	// [ErrProvisioningKeyDuplicated] for a new name another key already holds in any case, also by a
 	// parallel request, in the same case, between the conflict check and the update,
@@ -541,8 +546,17 @@ func (s *service) updateProvisioningKey(ctx context.Context, sc scope.Scope, req
 	return nil
 }
 
+const newTagNameRule = "a tag the namespace lacks must be named with 1 to 64 letters, numbers, dots, dashes or underscores, not all of them dots"
+
 func (s *service) provisioningKeyTagIDs(ctx context.Context, sc scope.Scope, names []string) ([]string, error) {
 	tagIDs := make([]string, 0, len(names))
+	if len(names) == 0 {
+		return tagIDs, nil
+	}
+
+	if err := s.store.TagLockNamespace(ctx, sc); err != nil {
+		return nil, err
+	}
 
 	for _, name := range names {
 		tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, name, s.store.Options().ForUpdate())
@@ -550,7 +564,11 @@ func (s *service) provisioningKeyTagIDs(ctx context.Context, sc scope.Scope, nam
 		case err == nil:
 			tagIDs = append(tagIDs, tag.ID)
 		case errors.Is(err, store.ErrNoDocuments):
-			id, err := s.store.TagCreate(ctx, &models.Tag{Name: name, TenantID: sc.TenantID()})
+			if !validator.IsTagName(name) {
+				return nil, NewErrProvisioningKeyInvalidField(map[string]string{"tags": newTagNameRule})
+			}
+
+			id, err := s.createTag(ctx, sc, sc.TenantID(), name)
 			if err != nil {
 				return nil, err
 			}

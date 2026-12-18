@@ -3,6 +3,7 @@ package pg
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/query"
@@ -76,21 +77,232 @@ func (pg *Pg) DeviceConflicts(ctx context.Context, sc scope.Scope, target *model
 
 // DeviceList implements [store.DeviceStore].
 func (pg *Pg) DeviceList(ctx context.Context, sc scope.Scope, acceptable store.DeviceAcceptable, opts ...store.QueryOption) ([]models.Device, int64, error) {
-	entities := make([]entity.Device, 0)
-
 	ctx = context.WithValue(ctx, CtxTableAlias, "device")
 
-	selection, err := applyScopedOptions(ctx, pg.deviceListSelect(ctx, &entities, acceptable), sc, opts...)
+	selection := func() (*queryWrapper, error) {
+		return applyScopedOptionsWrapped(ctx, pg.GetConnection(ctx).
+			NewSelect().
+			TableExpr("devices AS device").
+			Join("LEFT JOIN namespaces AS namespace ON namespace.id = device.namespace_id"), sc, opts...)
+	}
+
+	wrapper, err := selection()
 	if err != nil {
 		return nil, 0, err
 	}
 
-	count, err := ScanThenCount(ctx, selection)
+	var ids []string
+	var total int64
+	switch {
+	case wrapper.tagSort == nil:
+		ids, total, err = devicePage(ctx, wrapper.query)
+	case !sc.IsBounded() || wrapper.matched:
+		ids, total, err = devicePage(ctx, sortByTagJoin(wrapper.query, wrapper.tagSort))
+	default:
+		ids, total, err = pg.devicePageByTag(ctx, sc, wrapper.tagSort, wrapper.page, selection)
+	}
+
 	if err != nil {
+		return nil, 0, err
+	}
+
+	if len(ids) == 0 {
+		return []models.Device{}, total, nil
+	}
+
+	position := make(map[string]int, len(ids))
+	for i, id := range ids {
+		position[id] = i
+	}
+
+	entities := make([]entity.Device, 0, len(ids))
+	if err := pg.deviceListSelect(ctx, &entities, acceptable).Where("device.id IN (?)", bun.List(ids)).Scan(ctx); err != nil {
 		return nil, 0, fromSQLError(err)
 	}
 
-	return devicesToModels(entities), count, nil
+	slices.SortFunc(entities, func(a, b entity.Device) int { return position[a.ID] - position[b.ID] })
+
+	return devicesToModels(entities), total, nil
+}
+
+type devicePageRow struct {
+	ID    string `bun:"id"`
+	Total int64  `bun:"total"`
+}
+
+func devicePage(ctx context.Context, page *bun.SelectQuery) ([]string, int64, error) {
+	rows := make([]devicePageRow, 0)
+	if err := page.ColumnExpr("device.id").ColumnExpr("count(*) OVER () AS total").Scan(ctx, &rows); err != nil {
+		return nil, 0, fromSQLError(err)
+	}
+
+	if len(rows) == 0 {
+		count, err := page.Count(ctx)
+		if err != nil {
+			return nil, 0, fromSQLError(err)
+		}
+
+		return nil, count, nil
+	}
+
+	ids := make([]string, len(rows))
+	for i, row := range rows {
+		ids[i] = row.ID
+	}
+
+	return ids, rows[0].Total, nil
+}
+
+func sortByTagJoin(page *bun.SelectQuery, sort *tagSort) *bun.SelectQuery {
+	direction := sortDirection(sort.order)
+
+	return page.
+		Join(`LEFT JOIN (device_tags AS sort_tag JOIN tags AS sort_tag_name ON sort_tag_name.id = sort_tag.tag_id AND sort_tag_name.name = ?)
+			ON sort_tag.device_id = device.id AND sort_tag_name.namespace_id = device.namespace_id`, sort.name).
+		OrderExpr("sort_tag.device_id IS NULL, sort_tag.sort_key ? NULLS LAST, device.id ?", direction, direction)
+}
+
+type tagSortPart struct {
+	size  int64
+	query func(*bun.SelectQuery) *bun.SelectQuery
+}
+
+type tagSortCounts struct {
+	Total  int64 `bun:"total"`
+	Tagged int64 `bun:"tagged"`
+	Valued int64 `bun:"valued"`
+}
+
+func (pg *Pg) devicePageByTag(ctx context.Context, sc scope.Scope, sort *tagSort, page *query.Paginator, selection func() (*queryWrapper, error)) ([]string, int64, error) {
+	tagID, err := pg.sortTagID(ctx, sc, sort.name)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	if tagID == "" {
+		listing, err := selection()
+		if err != nil {
+			return nil, 0, err
+		}
+
+		return devicePage(ctx, listing.query.OrderExpr("device.id ?", sortDirection(sort.order)))
+	}
+
+	counting, err := selection()
+	if err != nil {
+		return nil, 0, err
+	}
+
+	var counts tagSortCounts
+	if err := counting.query.
+		Join("LEFT JOIN device_tags AS sort_tag ON sort_tag.device_id = device.id AND sort_tag.tag_id = ?", tagID).
+		ColumnExpr("count(*) AS total").
+		ColumnExpr("count(sort_tag.device_id) AS tagged").
+		ColumnExpr("count(sort_tag.sort_key) AS valued").
+		Limit(0).
+		Offset(0).
+		Scan(ctx, &counts); err != nil {
+		return nil, 0, fromSQLError(err)
+	}
+
+	skip, want := int64(0), counts.Total
+	if page != nil {
+		skip, want = page.PerPage*(page.Page-1), page.PerPage
+	}
+
+	ids := make([]string, 0, min(want, counts.Total))
+	for _, part := range tagSortParts(tagID, sort.order, counts) {
+		if skip >= part.size {
+			skip -= part.size
+
+			continue
+		}
+
+		take := min(want-int64(len(ids)), part.size-skip)
+
+		listing, err := selection()
+		if err != nil {
+			return nil, 0, err
+		}
+
+		partIDs := make([]string, 0, take)
+		if err := part.query(listing.query).ColumnExpr("device.id").Offset(skip).Limit(take).Scan(ctx, &partIDs); err != nil {
+			return nil, 0, fromSQLError(err)
+		}
+
+		ids = append(ids, partIDs...)
+		skip = 0
+
+		if int64(len(ids)) >= want {
+			break
+		}
+	}
+
+	return ids, counts.Total, nil
+}
+
+func (pg *Pg) sortTagID(ctx context.Context, sc scope.Scope, name string) (string, error) {
+	lookup, err := whereBounded(pg.GetConnection(ctx).NewSelect().Table("tags").Column("id").Where("name = ?", name), sc, "namespace_id")
+	if err != nil {
+		return "", err
+	}
+
+	var ids []string
+	if err := lookup.Scan(ctx, &ids); err != nil {
+		return "", fromSQLError(err)
+	}
+
+	if len(ids) == 0 {
+		return "", nil
+	}
+
+	return ids[0], nil
+}
+
+func tagSortParts(tagID, order string, counts tagSortCounts) []tagSortPart {
+	direction := sortDirection(order)
+	carrying := func(valued string) func(*bun.SelectQuery) *bun.SelectQuery {
+		return func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Join("JOIN device_tags AS sort_tag ON sort_tag.device_id = device.id AND sort_tag.tag_id = ?"+valued, tagID)
+		}
+	}
+
+	untagged := tagSortPart{
+		size: counts.Total - counts.Tagged,
+		query: func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.
+				Where("NOT EXISTS (SELECT 1 FROM device_tags AS sort_tag WHERE sort_tag.device_id = device.id AND sort_tag.tag_id = ?)", tagID).
+				OrderExpr("device.id ?", direction)
+		},
+	}
+
+	if order == query.OrderAsc {
+		return []tagSortPart{
+			{
+				size: counts.Tagged,
+				query: func(q *bun.SelectQuery) *bun.SelectQuery {
+					return carrying("")(q).OrderExpr("sort_tag.sort_key ASC NULLS LAST, sort_tag.device_id ASC")
+				},
+			},
+			untagged,
+		}
+	}
+
+	return []tagSortPart{
+		{
+			size: counts.Valued,
+			query: func(q *bun.SelectQuery) *bun.SelectQuery {
+				return carrying(" AND sort_tag.sort_key IS NOT NULL")(q).OrderExpr("sort_tag.sort_key DESC, sort_tag.device_id DESC")
+			},
+		},
+		{
+			size: counts.Tagged - counts.Valued,
+			query: func(q *bun.SelectQuery) *bun.SelectQuery {
+				return carrying(" AND sort_tag.sort_key IS NULL")(q).OrderExpr("sort_tag.device_id DESC")
+			},
+		},
+		untagged,
+	}
 }
 
 // DeviceLocations implements [store.DeviceStore].
@@ -164,7 +376,7 @@ func (pg *Pg) deviceListSelect(ctx context.Context, entities *[]entity.Device, a
 		Model(entities).
 		Column("device.*").
 		Relation("Namespace").
-		Relation("Tags").
+		Relation("Tags.Tag").
 		ColumnExpr(onlineExpr, onlineThreshold).
 		ColumnExpr(deviceExprAcceptable(acceptable))
 }
@@ -225,7 +437,7 @@ func (pg *Pg) DeviceResolve(ctx context.Context, sc scope.Scope, resolver store.
 		Where("? = ?", bun.Ident("device."+column), val).
 		Column("device.*").
 		Relation("Namespace").
-		Relation("Tags").
+		Relation("Tags.Tag").
 		ColumnExpr(onlineExpr, onlineThreshold).
 		ColumnExpr("replacement.replaced_device_uid, replacement.replaced_device_name, replacement.created_at AS replaced_at").
 		Join(`LEFT JOIN LATERAL (
@@ -336,54 +548,6 @@ func (pg *Pg) deviceForgetKeyVerification(ctx context.Context, id, namespaceID s
 		Where("namespace_id = ?", namespaceID).
 		Exec(ctx); err != nil {
 		return fromSQLError(err)
-	}
-
-	return nil
-}
-
-// DeviceSetCustomField implements [store.DeviceStore].
-func (pg *Pg) DeviceSetCustomField(ctx context.Context, sc scope.Scope, uid, key, value string) error {
-	db := pg.GetConnection(ctx)
-
-	query, err := whereBounded(db.NewUpdate().
-		Model((*entity.Device)(nil)).
-		Set("custom_fields = jsonb_set(coalesce(custom_fields, '{}'::jsonb), ?, to_jsonb(?::text))", pgdialect.Array([]string{key}), value).
-		Where("id = ?", uid), sc, "namespace_id")
-	if err != nil {
-		return err
-	}
-
-	r, err := query.Exec(ctx)
-	if err != nil {
-		return fromSQLError(err)
-	}
-
-	if rowsAffected, err := r.RowsAffected(); err != nil || rowsAffected == 0 {
-		return store.ErrNoDocuments
-	}
-
-	return nil
-}
-
-// DeviceDeleteCustomField implements [store.DeviceStore].
-func (pg *Pg) DeviceDeleteCustomField(ctx context.Context, sc scope.Scope, uid, key string) error {
-	db := pg.GetConnection(ctx)
-
-	query, err := whereBounded(db.NewUpdate().
-		Model((*entity.Device)(nil)).
-		Set("custom_fields = coalesce(custom_fields, '{}'::jsonb) - ?", key).
-		Where("id = ?", uid), sc, "namespace_id")
-	if err != nil {
-		return err
-	}
-
-	r, err := query.Exec(ctx)
-	if err != nil {
-		return fromSQLError(err)
-	}
-
-	if rowsAffected, err := r.RowsAffected(); err != nil || rowsAffected == 0 {
-		return store.ErrNoDocuments
 	}
 
 	return nil

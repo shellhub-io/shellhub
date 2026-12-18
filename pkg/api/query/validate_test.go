@@ -191,6 +191,19 @@ func TestValidateFilters(t *testing.T) {
 			wantErr: ErrFilterPropertyInvalid,
 		},
 		{
+			name: "string value at the limit in characters is accepted",
+			filters: &Filters{Data: []Filter{
+				{Type: FilterTypeProperty, Params: &FilterProperty{Name: "name", Operator: "eq", Value: strings.Repeat("é", MaxStringValueLen)}},
+			}},
+		},
+		{
+			name: "string value over the limit in characters",
+			filters: &Filters{Data: []Filter{
+				{Type: FilterTypeProperty, Params: &FilterProperty{Name: "name", Operator: "eq", Value: strings.Repeat("é", MaxStringValueLen+1)}},
+			}},
+			wantErr: ErrFilterPropertyInvalid,
+		},
+		{
 			name: "array over length limit",
 			filters: &Filters{Data: []Filter{
 				{Type: FilterTypeProperty, Params: &FilterProperty{Name: "name", Operator: "contains", Value: func() []any {
@@ -641,4 +654,59 @@ func groupedFilter(items int) []Filter {
 	}
 
 	return []Filter{{Type: FilterTypeGroup, Params: inner}}
+}
+
+func TestFieldConstraints_WithPrefix(t *testing.T) {
+	constraints := NewFieldConstraints(map[string][]string{
+		"tags.name": {"contains"},
+	}).WithPrefix("tag:", func(name string) bool { return name != "" && !strings.ContainsAny(name, "/@") }, "eq", "exists")
+
+	property := func(name, operator string, value any) *Filters {
+		return &Filters{Data: []Filter{{Type: FilterTypeProperty, Params: &FilterProperty{Name: name, Operator: operator, Value: value}}}}
+	}
+
+	cases := []struct {
+		name    string
+		filters *Filters
+		wantErr error
+	}{
+		{"a valid name under the prefix with eq", property("tag:serial", "eq", "ABC123"), nil},
+		{"a valid name under the prefix with exists", property("tag:serial", "exists", true), nil},
+		{"exists takes a bool-convertible string", property("tag:serial", "exists", "false"), nil},
+		{"exists refuses a value that is not a bool", property("tag:serial", "exists", "maybe"), ErrFilterPropertyInvalid},
+		{"eq refuses a value that is not a string", property("tag:serial", "eq", true), ErrFilterPropertyInvalid},
+		{"an operator the prefix does not declare", property("tag:serial", "contains", "ABC"), ErrFilterPropertyInvalid},
+		{"a name the check refuses", property("tag:a@b", "eq", "ABC123"), ErrFilterPropertyInvalid},
+		{"an empty name", property("tag:", "eq", "ABC123"), ErrFilterPropertyInvalid},
+		{"a field declared on its own keeps its operators", property("tags.name", "contains", "prod"), nil},
+		{"a field declared on its own does not take the prefix operators", property("tags.name", "eq", "prod"), ErrFilterPropertyInvalid},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.wantErr, ValidateFilters(tc.filters, constraints))
+		})
+	}
+}
+
+func TestValidateSorterWithPrefix(t *testing.T) {
+	allowed := NewFieldSet("name").WithPrefix("tag:", func(name string) bool { return name != "" && !strings.Contains(name, "@") })
+
+	cases := []struct {
+		name    string
+		sorter  *Sorter
+		wantErr error
+	}{
+		{"a field of the set", &Sorter{By: "name"}, nil},
+		{"a valid name under the prefix", &Sorter{By: "tag:serial"}, nil},
+		{"a name the check refuses", &Sorter{By: "tag:a@b"}, ErrSorterFieldInvalid},
+		{"an empty name", &Sorter{By: "tag:"}, ErrSorterFieldInvalid},
+		{"a field outside the set", &Sorter{By: "tenant_id"}, ErrSorterFieldInvalid},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.wantErr, ValidateSorter(tc.sorter, allowed))
+		})
+	}
 }

@@ -511,12 +511,12 @@ func TestCreateTag(t *testing.T) {
 			expected:      Expected{status: http.StatusForbidden},
 		},
 		{
-			description: "fails when name is too short (< 3 chars)",
+			description: "fails when name holds a character outside the name rule",
 			url:         "/api/tags",
 			headers:     map[string]string{"Content-Type": "application/json"},
 			caller:      identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner, ID: "000000000000000000000000"},
 			body: map[string]any{
-				"name": "a",
+				"name": "shellhub.io/os",
 			},
 			requiredMocks: func(_ *mocks.MockService) {},
 			expected:      Expected{status: http.StatusBadRequest},
@@ -689,12 +689,12 @@ func TestUpdateTag(t *testing.T) {
 			expected:      Expected{status: http.StatusForbidden},
 		},
 		{
-			description: "fails when NewName is too short (< 3 chars)",
+			description: "fails when NewName is longer than 64 characters",
 			url:         "/api/tags/production",
 			headers:     map[string]string{"Content-Type": "application/json"},
 			caller:      identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner, ID: "000000000000000000000000"},
 			body: map[string]any{
-				"name": "ab",
+				"name": strings.Repeat("a", 65),
 			},
 			requiredMocks: func(_ *mocks.MockService) {},
 			expected:      Expected{status: http.StatusBadRequest},
@@ -838,8 +838,8 @@ func TestPushTagToDevice(t *testing.T) {
 			expectedStatus: http.StatusForbidden,
 		},
 		{
-			description:    "fails when tag name is too short (< 3 chars)",
-			url:            "/api/devices/" + deviceUID + "/tags/ab",
+			description:    "fails when tag name holds a character outside the name rule",
+			url:            "/api/devices/" + deviceUID + "/tags/a@b",
 			caller:         identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner, ID: "000000000000000000000000"},
 			requiredMocks:  func(_ *mocks.MockService) {},
 			expectedStatus: http.StatusBadRequest,
@@ -939,8 +939,8 @@ func TestPullTagFromDevice(t *testing.T) {
 			expectedStatus: http.StatusForbidden,
 		},
 		{
-			description:    "fails when tag name is too short (< 3 chars)",
-			url:            "/api/devices/" + deviceUID + "/tags/ab",
+			description:    "fails when tag name holds a character outside the name rule",
+			url:            "/api/devices/" + deviceUID + "/tags/a@b",
 			caller:         identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner, ID: "000000000000000000000000"},
 			requiredMocks:  func(_ *mocks.MockService) {},
 			expectedStatus: http.StatusBadRequest,
@@ -1001,6 +1001,115 @@ func TestPullTagFromDevice(t *testing.T) {
 			tc.requiredMocks(svcMock)
 
 			req := httptest.NewRequestWithContext(t.Context(), http.MethodDelete, tc.url, nil)
+			req = identitytest.As(req, tc.caller)
+
+			rec := httptest.NewRecorder()
+
+			e := newTestRouter(t, svcMock)
+			e.ServeHTTP(rec, req)
+
+			assert.Equal(t, tc.expectedStatus, rec.Result().StatusCode)
+
+			svcMock.AssertExpectations(t)
+		})
+	}
+}
+
+func TestSetDeviceTag(t *testing.T) {
+	const (
+		deviceUID = "aabbccddee00112233445566778899aabbccddee"
+		tenantID  = "00000000-0000-4000-0000-000000000000"
+	)
+
+	owner := identity.Identity{TenantID: tenantID, Role: authorizer.RoleOwner, ID: "000000000000000000000000"}
+	value := "ABC123"
+
+	cases := []struct {
+		description    string
+		caller         identity.Identity
+		name           string
+		body           string
+		requiredMocks  func(svcMock *mocks.MockService)
+		expectedStatus int
+	}{
+		{
+			description:    "fails when role is observer",
+			caller:         identity.Identity{TenantID: tenantID, Role: authorizer.RoleObserver, ID: "000000000000000000000000"},
+			name:           "serial",
+			body:           `{"value": "ABC123"}`,
+			requiredMocks:  func(_ *mocks.MockService) {},
+			expectedStatus: http.StatusForbidden,
+		},
+		{
+			description:    "fails when the value is longer than 256 characters",
+			caller:         owner,
+			name:           "serial",
+			body:           `{"value": "` + strings.Repeat("v", 257) + `"}`,
+			requiredMocks:  func(_ *mocks.MockService) {},
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			description:    "fails when the tag name holds a character outside the name rule",
+			caller:         owner,
+			name:           "a@b",
+			body:           `{"value": "ABC123"}`,
+			requiredMocks:  func(_ *mocks.MockService) {},
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			description: "fails when the device holds the most tags it may",
+			caller:      owner,
+			name:        "serial",
+			body:        `{"value": "ABC123"}`,
+			requiredMocks: func(svcMock *mocks.MockService) {
+				svcMock.On("SetDeviceTag", gomock.Anything, gomock.Anything).Return(svc.NewErrTagLimit(64, nil)).Once()
+			},
+			expectedStatus: http.StatusForbidden,
+		},
+		{
+			description: "sets the value and answers 204",
+			caller:      owner,
+			name:        "serial",
+			body:        `{"value": "ABC123"}`,
+			requiredMocks: func(svcMock *mocks.MockService) {
+				svcMock.
+					On("SetDeviceTag", gomock.Anything, &requests.SetDeviceTag{
+						TenantID: tenantID,
+						UID:      deviceUID,
+						Name:     "serial",
+						Value:    &value,
+					}).
+					Return(nil).
+					Once()
+			},
+			expectedStatus: http.StatusNoContent,
+		},
+		{
+			description: "an absent value leaves a plain label",
+			caller:      owner,
+			name:        "serial",
+			body:        `{}`,
+			requiredMocks: func(svcMock *mocks.MockService) {
+				svcMock.
+					On("SetDeviceTag", gomock.Anything, &requests.SetDeviceTag{
+						TenantID: tenantID,
+						UID:      deviceUID,
+						Name:     "serial",
+					}).
+					Return(nil).
+					Once()
+			},
+			expectedStatus: http.StatusNoContent,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			svcMock := mocks.NewMockService(t)
+			tc.requiredMocks(svcMock)
+
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPut, "/api/devices/"+deviceUID+"/tags/"+tc.name, strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
 			req = identitytest.As(req, tc.caller)
 
 			rec := httptest.NewRecorder()

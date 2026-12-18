@@ -34,9 +34,30 @@ type TagsService interface {
 	// Tags can share the same attributes (e.g. name) if they belong to different tenants.
 	// For example, tenant1 and tenant2 can each have a tag named "production".
 	//
-	// It returns the insertedID and an error if any. A name already taken yields
-	// [ErrDuplicateTagName], carrying the conflicting field name(s).
+	// It returns the insertedID, or [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when
+	// the namespace cannot be resolved, [ErrDuplicateTagName], carrying the conflicting field
+	// name(s), for a name already taken, even alongside a store failure, and
+	// [ErrNamespaceTagLimitReached] when the namespace already holds [maxTagsPerNamespace] tags. The
+	// count and the insert run in one transaction under the namespace's vocabulary lock, so
+	// concurrent calls on one namespace take turns and cannot pass the limit together. Any other
+	// failure taking the lock, in the conflict check, the count, the insert or the transaction is
+	// returned unchanged and creates nothing.
 	CreateTag(ctx context.Context, req *requests.CreateTag) (insertedID string, err error)
+
+	// SetDeviceTag attaches a tag of the namespace's vocabulary to a device, when the device does not
+	// carry it yet, and sets the value it holds there. A nil value leaves a plain label. Other devices
+	// keep their values.
+	//
+	// It returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when the namespace cannot
+	// be resolved and [ErrTagNameNotFound] when the tag cannot be, whatever the store's error,
+	// ctx's cancellation included, [ErrDeviceNotFound] when the device is not in the namespace or
+	// the device or the tag is deleted while it is being set, ErrDeviceSelectorOutOfReach when a
+	// [DeviceSelector] holds the tag and the role of the caller identity on ctx lacks its source's
+	// EditPermission, and [ErrMaxTagReached] when the device does not carry the tag and already
+	// holds [maxTagsPerDevice]. A tag the device carries takes a new value whatever the count. The
+	// write holds the device's row lock, so calls on one device take turns. Any other failure, ctx's
+	// cancellation while it waits on that lock included, is returned unchanged and writes nothing.
+	SetDeviceTag(ctx context.Context, req *requests.SetDeviceTag) error
 
 	// PushTagTo adds an existing tag in a namespace to a target document (e.g. Device, PublicKey, FirewallRule).
 	//
@@ -48,7 +69,7 @@ type TagsService interface {
 	// on ctx lacks. A ctx carrying no identity holds no permission. Any failure listing those rules,
 	// or other errors if the operation fails, is returned unchanged.
 	//
-	// A device holds at most three tags through this call: one more is refused with
+	// A device holds at most [maxTagsPerDevice] tags through this call: one more is refused with
 	// [ErrMaxTagReached], while a tag the device already carries is accepted again whatever the
 	// count. The device is counted and the tag attached in one transaction under the device's row
 	// lock, so concurrent calls on one device take turns and cannot pass the limit together.
@@ -111,7 +132,26 @@ func (s *service) CreateTag(ctx context.Context, req *requests.CreateTag) (strin
 		return "", NewErrNamespaceNotFound(req.TenantID, err)
 	}
 
-	if conflicts, has, err := s.store.TagConflicts(ctx, sc, &models.TagConflicts{Name: req.Name}); has || err != nil {
+	var insertedID string
+	if err := s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		insertedID, err = s.createTag(ctx, sc, req.TenantID, req.Name)
+
+		return err
+	}); err != nil {
+		return "", err
+	}
+
+	return insertedID, nil
+}
+
+const maxTagsPerNamespace = 1000
+
+func (s *service) createTag(ctx context.Context, sc scope.Scope, tenantID, name string) (string, error) {
+	if err := s.store.TagLockNamespace(ctx, sc); err != nil {
+		return "", err
+	}
+
+	if conflicts, has, err := s.store.TagConflicts(ctx, sc, &models.TagConflicts{Name: name}); has || err != nil {
 		if !has {
 			return "", err
 		}
@@ -119,12 +159,38 @@ func (s *service) CreateTag(ctx context.Context, req *requests.CreateTag) (strin
 		return "", NewErrTagDuplicated(conflicts, err)
 	}
 
-	insertedID, err := s.store.TagCreate(ctx, &models.Tag{Name: req.Name, TenantID: req.TenantID})
+	_, count, err := s.store.TagList(ctx, sc, s.store.Options().Paginate(&query.Paginator{Page: 1, PerPage: 1}))
 	if err != nil {
 		return "", err
 	}
 
-	return insertedID, nil
+	if count >= maxTagsPerNamespace {
+		return "", NewErrNamespaceTagLimitReached(maxTagsPerNamespace, nil)
+	}
+
+	return s.store.TagCreate(ctx, &models.Tag{Name: name, TenantID: tenantID})
+}
+
+func (s *service) SetDeviceTag(ctx context.Context, req *requests.SetDeviceTag) error {
+	sc, err := BoundTo(req.TenantID)
+	if err != nil {
+		return err
+	}
+
+	if _, err := s.store.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, req.TenantID); err != nil {
+		return NewErrNamespaceNotFound(req.TenantID, err)
+	}
+
+	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, req.Name)
+	if err != nil {
+		return NewErrTagNotFound(req.Name, err)
+	}
+
+	if err := s.setDeviceTagValue(ctx, sc, tag.ID, req.UID, req.Value); err != nil {
+		return deviceStoreError(models.UID(req.UID), err)
+	}
+
+	return nil
 }
 
 func (s *service) PushTagTo(ctx context.Context, target store.TagTarget, req *requests.PushTag) (err error) {

@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/cache"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/pkg/validator"
 	"github.com/shellhub-io/shellhub/server/api/pkg/authctx"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	log "github.com/sirupsen/logrus"
@@ -33,6 +35,7 @@ var DeviceFilterFields = query.NewFieldConstraints(map[string][]string{
 	"key_verified":  {"bool", "eq"},
 	"located":       {"bool", "eq"},
 	"custom_fields": {"contains"},
+	"tags.value":    {"contains"},
 	"owner_id":      {"eq"},
 
 	"info.platform": {"contains", "eq", "ne"},
@@ -50,16 +53,24 @@ var DeviceFilterFields = query.NewFieldConstraints(map[string][]string{
 		string(models.DeviceStatusRemoved),
 		string(models.DeviceStatusUnused),
 	},
-}).WithUUIDs("owner_id").WithNumbers("latitude", "longitude")
+}).WithUUIDs("owner_id").WithNumbers("latitude", "longitude").
+	WithStrings("custom_fields", "tags.value").
+	WithPrefix(query.TagFieldPrefix, validator.IsTagRef, "eq", "exists")
+
+var (
+	outsideTagName = regexp.MustCompile(`[^A-Za-z0-9._-]`)
+	dashRuns       = regexp.MustCompile(`-{2,}`)
+)
 
 // DeviceSortFields is the set of field names accepted in the sort_by query
-// parameter when listing devices.
+// parameter when listing devices: the device's own fields, and tag:<name> for the value a device
+// holds under a tag.
 var DeviceSortFields = query.NewFieldSet(
 	"name",
 	"status",
 	"last_seen",
 	"created_at",
-)
+).WithPrefix(query.TagFieldPrefix, validator.IsTagRef)
 
 // DeviceService owns the device lifecycle: enrolment, acceptance, renaming, tagging and
 // removal, all within a namespace scope.
@@ -166,21 +177,29 @@ type DeviceService interface {
 	// owner is cleared, nil for one that already has no owner, and the store's error otherwise.
 	MakeTeamDevice(ctx context.Context, tenantID, uid string) error
 
-	// SetDeviceCustomField sets or updates a single custom_fields entry on the device. Adding a new
-	// key to a device that already holds [maxCustomFieldsPerDevice] entries returns
-	// ErrDeviceCustomFieldLimitReached; updating an existing key never does. The cap holds under
-	// concurrent calls: the check and the write run in one transaction holding the device's row lock,
-	// so calls on the same device run one at a time, and a call returns ctx's error when ctx ends
-	// while it queries the store, including while it waits on another's lock. It returns
-	// ErrForbidden for a request without a tenant; ErrDeviceNotFound when the device cannot be
-	// resolved in that namespace, whatever the store's error other than ctx's; and the store's error
-	// when the transaction cannot begin or commit or the write fails. Any failure leaves nothing
-	// written.
+	// SetDeviceCustomField is the deprecated alias of [TagsService.SetDeviceTag] for one custom
+	// field: the key names the tag as the custom field migration named it (a key the tag name rule
+	// accepts as it is; otherwise every character outside the rule becomes a dash, a key of only
+	// dots has its dots become dashes, and runs of dashes collapse). The tag is created in the
+	// vocabulary when missing, and the value is the one the tag holds on the device. A key the
+	// migration had to suffix to avoid a clash reaches the unsuffixed tag. The tag is created in the
+	// transaction that sets the value, so a refused call leaves no tag behind. It returns
+	// [ErrForbidden] for a request without a tenant, [ErrDeviceNotFound] when the device is not in
+	// the namespace, [ErrDeviceSelectorOutOfReach] when a rule out of the caller's reach selects by
+	// the tag, [ErrNamespaceTagLimitReached] when the tag is missing and the namespace holds its
+	// limit of tags, [ErrMaxTagReached] when the device does not carry the tag and already holds
+	// [maxTagsPerDevice], and the store's error otherwise, ctx's cancellation included. A tag the
+	// device carries takes a new value whatever the count. Calls on one namespace take turns on its
+	// tag lock, and a call returns ctx's error when ctx ends while it waits.
 	SetDeviceCustomField(ctx context.Context, req *requests.DeviceSetCustomField) error
-	// DeleteDeviceCustomField removes a single custom_fields entry from the device.
-	// It is idempotent: removing a non-existent key is not an error. It returns ErrForbidden for a
-	// request without a tenant, ErrDeviceNotFound when no device in that namespace carries req.UID,
-	// and the store's error otherwise, ctx's cancellation included.
+	// DeleteDeviceCustomField is the deprecated alias that removes one custom field: it detaches the
+	// tag the key names, normalized as SetDeviceCustomField does, when the device holds a value under
+	// it. The check and the detach run in one transaction holding the device's row lock, the lock
+	// every value write takes, so a value cleared meanwhile leaves the plain label in place. It is
+	// idempotent: a key that names no tag, or a tag the device does not carry or carries as a plain
+	// label, is not an error. It returns [ErrForbidden] for a request without a tenant,
+	// [ErrDeviceNotFound] when the device is not in the namespace, ErrDeviceSelectorOutOfReach as
+	// [TagsService.PullTagFrom] does, and the store's error otherwise, ctx's cancellation included.
 	DeleteDeviceCustomField(ctx context.Context, req *requests.DeviceDeleteCustomField) error
 }
 
@@ -215,7 +234,7 @@ func (s *service) ListDevices(ctx context.Context, sc scope.Scope, req *requests
 func (s *service) ListDeviceLocations(ctx context.Context, sc scope.Scope, req *requests.DeviceLocationList) ([]models.DeviceLocation, error) {
 	return s.store.DeviceLocations(ctx, sc,
 		s.store.Options().Match(&req.Filters),
-		s.store.Options().Match(platformFilter(false)),
+		s.store.Options().WithDevicePlatform(false),
 	)
 }
 
@@ -237,7 +256,7 @@ func (s *service) deviceListSelection(ctx context.Context, sc scope.Scope, req *
 
 	opts = append(opts,
 		s.store.Options().Match(&req.Filters),
-		s.store.Options().Match(platformFilter(req.Connector)),
+		s.store.Options().WithDevicePlatform(req.Connector),
 	)
 
 	if req.DeviceStatus == models.DeviceStatusRemoved {
@@ -258,18 +277,6 @@ func (s *service) deviceListSelection(ctx context.Context, sc scope.Scope, req *
 	}
 
 	return store.DeviceAcceptableIfNotAccepted, opts, nil
-}
-
-func platformFilter(connector bool) *query.Filters {
-	operator := "ne"
-	if connector {
-		operator = "eq"
-	}
-
-	return &query.Filters{Data: []query.Filter{{
-		Type:   query.FilterTypeProperty,
-		Params: &query.FilterProperty{Name: "platform", Operator: operator, Value: "connector"},
-	}}}
 }
 
 func (s *service) GetDevice(ctx context.Context, sc scope.Scope, uid models.UID) (*models.Device, error) {
@@ -727,8 +734,6 @@ func (s *service) UpdateDevice(ctx context.Context, req *requests.DeviceUpdate) 
 	return s.renameDevice(ctx, sc, device, req.Name)
 }
 
-const maxCustomFieldsPerDevice = 20
-
 func (s *service) SetDeviceCustomField(ctx context.Context, req *requests.DeviceSetCustomField) error {
 	sc, err := BoundTo(req.TenantID)
 	if err != nil {
@@ -736,20 +741,47 @@ func (s *service) SetDeviceCustomField(ctx context.Context, req *requests.Device
 	}
 
 	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
-		device, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, req.UID, s.store.Options().ForUpdate())
-		switch {
-		case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		if _, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, req.UID); err != nil {
+			return deviceStoreError(models.UID(req.UID), err)
+		}
+
+		tagID, err := s.fieldTagID(ctx, sc, req.TenantID, customFieldTagName(req.Key))
+		if err != nil {
 			return err
-		case err != nil:
-			return NewErrDeviceNotFound(models.UID(req.UID), err)
 		}
 
-		if _, exists := device.CustomFields[req.Key]; !exists && len(device.CustomFields) >= maxCustomFieldsPerDevice {
-			return NewErrDeviceCustomFieldLimitReached(maxCustomFieldsPerDevice, nil)
-		}
-
-		return s.store.DeviceSetCustomField(ctx, sc, req.UID, req.Key, req.Value)
+		return deviceStoreError(models.UID(req.UID), s.setDeviceTagValue(ctx, sc, tagID, req.UID, &req.Value))
 	})
+}
+
+func customFieldTagName(key string) string {
+	if validator.IsTagName(key) {
+		return key
+	}
+
+	name := outsideTagName.ReplaceAllString(key, "-")
+	if strings.Trim(name, ".") == "" {
+		name = strings.ReplaceAll(name, ".", "-")
+	}
+
+	return dashRuns.ReplaceAllString(name, "-")
+}
+
+func (s *service) fieldTagID(ctx context.Context, sc scope.Scope, tenantID, key string) (string, error) {
+	if err := s.store.TagLockNamespace(ctx, sc); err != nil {
+		return "", err
+	}
+
+	tag, err := s.store.TagResolve(ctx, sc, store.TagNameResolver, key)
+	if errors.Is(err, store.ErrNoDocuments) {
+		return s.createTag(ctx, sc, tenantID, key)
+	}
+
+	if err != nil {
+		return "", err
+	}
+
+	return tag.ID, nil
 }
 
 func (s *service) DeleteDeviceCustomField(ctx context.Context, req *requests.DeviceDeleteCustomField) error {
@@ -758,11 +790,24 @@ func (s *service) DeleteDeviceCustomField(ctx context.Context, req *requests.Dev
 		return err
 	}
 
-	if err := s.store.DeviceDeleteCustomField(ctx, sc, req.UID, req.Key); err != nil {
-		return deviceStoreError(models.UID(req.UID), err)
-	}
+	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		device, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, req.UID, s.store.Options().ForUpdate())
+		if err != nil {
+			return deviceStoreError(models.UID(req.UID), err)
+		}
 
-	return nil
+		name := customFieldTagName(req.Key)
+		field := slices.IndexFunc(device.Tags, func(tag models.Tag) bool { return tag.Name == name && tag.Value != nil })
+		if field < 0 {
+			return nil
+		}
+
+		if err := s.detachTag(ctx, sc, store.TagTargetDevice, device.Tags[field].ID, req.UID); err != nil && !errors.Is(err, store.ErrNoDocuments) {
+			return err
+		}
+
+		return nil
+	})
 }
 
 func (s *service) acceptTwin(ctx context.Context, sc scope.Scope, device *models.Device, opts []store.QueryOption) (*models.Device, error) {

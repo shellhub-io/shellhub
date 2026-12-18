@@ -112,7 +112,7 @@ var (
 	ErrDeviceReplaceForbidden          = errors.New("accepting the device replaces an offline device with the same identity, which needs permission to remove devices", ErrLayer, ErrCodeForbidden)
 	ErrDeviceReplaceUnconfirmed        = errors.New("accepting the device replaces an offline device with the same identity and deletes its record", ErrLayer, ErrCodeConflict)
 	ErrDeviceCreate                    = errors.New("device create", ErrLayer, ErrCodeStore)
-	ErrDeviceCustomFieldLimitReached   = errors.New("device custom field limit reached", ErrLayer, ErrCodeLimit)
+	ErrNamespaceTagLimitReached        = errors.New("namespace tag limit reached", ErrLayer, ErrCodeLimit)
 	ErrMaxDeviceCountReached           = errors.New("maximum number of accepted devices reached", ErrLayer, ErrCodeLimit)
 	ErrPublicKeyDuplicated             = errors.New("public key duplicated", ErrLayer, ErrCodeDuplicated)
 	ErrPublicKeyNotFound               = errors.New("public key not found", ErrLayer, ErrCodeNotFound)
@@ -561,10 +561,10 @@ func NewErrSSHIdentityLimitReached(limit int, next error) error {
 	return NewErrLimit(ErrSSHIdentityLimitReached, limit, next)
 }
 
-// NewErrDeviceCustomFieldLimitReached returns an error when a device would exceed
-// the maximum allowed number of custom_fields entries.
-func NewErrDeviceCustomFieldLimitReached(limit int, next error) error {
-	return NewErrLimit(ErrDeviceCustomFieldLimitReached, limit, next)
+// NewErrNamespaceTagLimitReached returns an error when a namespace already holds limit tags and may
+// take no more.
+func NewErrNamespaceTagLimitReached(limit int, next error) error {
+	return NewErrLimit(ErrNamespaceTagLimitReached, limit, next)
 }
 
 // NewErrDeviceMACConnected returns the error an accept gets when it would merge away an accepted

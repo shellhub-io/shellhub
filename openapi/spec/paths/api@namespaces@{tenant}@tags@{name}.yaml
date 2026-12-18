@@ -22,7 +22,7 @@ patch:
             - name
           properties:
             name:
-              $ref: ../components/schemas/tagName.yaml
+              $ref: ../components/schemas/newTagName.yaml
   responses:
     '200':
       description: Tag successfully updated

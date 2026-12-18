@@ -3,7 +3,11 @@ parameters:
   - name: key
     in: path
     required: true
-    description: The custom field key.
+    description: |
+      The custom field key, which names a tag after the normalization the
+      custom field migration applied: every character other than a letter, a
+      number, a dot, a dash or an underscore becomes a dash, and runs of dashes
+      collapse, so `Serial Number` names the tag `Serial-Number`.
     schema:
       type: string
       minLength: 1
@@ -11,11 +15,14 @@ parameters:
 put:
   operationId: setDeviceCustomField
   summary: Set or update a device custom field
+  deprecated: true
   description: |
-    Sets or updates a single custom_fields entry on the device. Idempotent:
-    sending the same key with the same value has no effect. Adding a new
-    key when the device already holds the maximum number of custom_fields
-    entries returns 403.
+    Deprecated: use `PUT /api/devices/{uid}/tags/{name}`. A custom field is a
+    tag with a value, and this sets the value the tag the key names holds on
+    the device, creating the tag when the namespace does not have it.
+    Idempotent: sending the same key with the same value has no effect.
+    Attaching a new tag when the device already holds 64 tags, or creating
+    one when the namespace already holds 1000, returns 403.
   tags:
     - community
     - devices
@@ -52,9 +59,11 @@ put:
 delete:
   operationId: deleteDeviceCustomField
   summary: Remove a device custom field
+  deprecated: true
   description: |
-    Removes a single custom_fields entry from the device. Idempotent:
-    removing a key that does not exist returns 200.
+    Deprecated: use `DELETE /api/devices/{uid}/tags/{name}`. Detaches the tag
+    the key names when it holds a value on the device. Idempotent: removing a
+    key that does not exist returns 200.
   tags:
     - community
     - devices

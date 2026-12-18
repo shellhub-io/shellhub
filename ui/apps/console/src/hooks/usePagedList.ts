@@ -89,6 +89,8 @@ function useListState<T extends Record<string, unknown>>({
       update(() => ({ search, page: defaults.page })),
     setFilter: <K extends keyof T>(key: K, value: T[K]) =>
       update(() => ({ [key]: value, page: defaults.page })),
+    setFilters: (patch: Partial<T>) =>
+      update(() => ({ ...patch, page: defaults.page })),
     mapArrayFilter: <K extends keyof T>(key: K, fn: (current: T[K]) => T[K]) =>
       update((current) => ({ [key]: fn(current[key]), page: defaults.page })),
   };
@@ -97,8 +99,9 @@ function useListState<T extends Record<string, unknown>>({
 /**
  * A paginated list whose page, search and filters live in the URL, so a view is shareable
  * and survives a reload. Default-valued params stay out of the URL, params it does not manage are
- * kept, every setter but setPage returns to the first page, and a prefix namespaces the keys as
- * `<prefix>.<key>` so two lists can share a page.
+ * kept, and every setter but setPage returns to the first page. Two setter calls in a row keep only
+ * the second, so setFilters changes several filters in one URL update. A prefix namespaces the
+ * keys as `<prefix>.<key>` so two lists can share a page.
  *
  * query builds the request from the params. When defaults has a search, query sees it trimmed and
  * 300 ms after the last keystroke, as does appliedSearch, while params.search is the raw input. Once a

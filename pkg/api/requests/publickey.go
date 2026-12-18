@@ -20,7 +20,7 @@ type ListPublicKeys struct {
 // pattern that validator.CheckRegexp refuses is rejected.
 type PublicKeyFilter struct {
 	Hostname string   `json:"hostname,omitempty" validate:"required_without=Tags,excluded_with=Tags,max=255,access_pattern"`
-	Tags     []string `json:"tags,omitempty" validate:"required_without=Hostname,omitempty,min=1,max=3,dive,required,min=3,max=255,alphanum,ascii"`
+	Tags     []string `json:"tags,omitempty" validate:"required_without=Hostname,omitempty,min=1,max=3,dive,required,tag_ref"`
 }
 
 // PublicKeyCreate is the structure to represent the request data for create public key endpoint.

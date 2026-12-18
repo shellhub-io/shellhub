@@ -30,11 +30,13 @@ function SkeletonBar() {
 
 /**
  * One column: how to head it, and how to render a cell from a row. key is also what a sortable
- * header reports, so it has to match the field the API sorts on.
+ * header reports, so it has to match the field the API sorts on. headerAction renders after the
+ * header, as a control of the column itself.
  */
 export interface Column<T> {
   key: string;
   header: string;
+  headerAction?: ReactNode;
   headerClassName?: string;
   sortable?: boolean;
   render: (row: T) => ReactNode;
@@ -44,7 +46,9 @@ export interface Column<T> {
  * Props of DataTable. rowKey has to be stable across renders — React keys off it, and an index
  * would remount every row when the list is sorted or paged. onRowClick puts each row in the tab
  * order and also fires on Enter or Space pressed on the row itself; a link or button inside a row
- * keeps its own keys, but has to stop its click from reaching the row.
+ * keeps its own keys, but has to stop its click from reaching the row. singleLineCells keeps every
+ * cell on one line, so a row keeps its height and a table wider than its container scrolls
+ * sideways.
  *
  * isPlaceholderData marks data as the previous page's, kept while the next one loads. Its rows,
  * expanded row included, keep their height but hide their content behind a skeleton bar per cell,
@@ -84,6 +88,7 @@ export interface DataTableProps<T> {
   emptyMessage?: string;
 
   noWrapper?: boolean;
+  singleLineCells?: boolean;
 }
 
 function SortIndicator({
@@ -155,6 +160,7 @@ export default function DataTable<T>({
   emptyState,
   emptyMessage = "No data available",
   noWrapper = false,
+  singleLineCells = false,
 }: DataTableProps<T>) {
   const hasPagination =
     page !== undefined &&
@@ -182,23 +188,26 @@ export default function DataTable<T>({
                       : undefined
                   }
                 >
-                  {isSortable ? (
-                    <button
-                      type="button"
-                      onClick={() => onSort(col.key)}
-                      aria-label={`Sort by ${col.header}`}
-                      className="text-2xs font-mono font-semibold uppercase tracking-compact text-text-muted inline-flex items-center rounded-sm hover:text-text-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/50"
-                    >
-                      {col.header}
-                      <SortIndicator
-                        field={col.key}
-                        sortField={sortField}
-                        sortOrder={sortOrder}
-                      />
-                    </button>
-                  ) : (
-                    col.header
-                  )}
+                  <span className="inline-flex items-center gap-1">
+                    {isSortable ? (
+                      <button
+                        type="button"
+                        onClick={() => onSort(col.key)}
+                        aria-label={`Sort by ${col.header}`}
+                        className="text-2xs font-mono font-semibold uppercase tracking-compact text-text-muted inline-flex items-center rounded-sm hover:text-text-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/50"
+                      >
+                        {col.header}
+                        <SortIndicator
+                          field={col.key}
+                          sortField={sortField}
+                          sortOrder={sortOrder}
+                        />
+                      </button>
+                    ) : (
+                      col.header
+                    )}
+                    {col.headerAction}
+                  </span>
                 </th>
               );
             })}
@@ -275,6 +284,7 @@ export default function DataTable<T>({
                           key={col.key}
                           className={cn(
                             "px-4 py-3.5",
+                            singleLineCells && "whitespace-nowrap",
                             isPlaceholderData && SKELETON_HIDDEN_CLASS,
                           )}
                         >

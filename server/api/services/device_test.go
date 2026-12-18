@@ -21,13 +21,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func platformFilters(operator string) *query.Filters {
-	return &query.Filters{Data: []query.Filter{{
-		Type:   query.FilterTypeProperty,
-		Params: &query.FilterProperty{Name: "platform", Operator: operator, Value: "connector"},
-	}}}
-}
-
 func TestListDevices(t *testing.T) {
 	storeMock := storemock.NewMockStore(t)
 	queryOptionsMock := storemock.NewMockQueryOptions(t)
@@ -66,7 +59,7 @@ func TestListDevices(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -112,7 +105,7 @@ func TestListDevices(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -157,7 +150,7 @@ func TestListDevices(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -212,7 +205,7 @@ func TestListDevices_namespaceFromRequestContext(t *testing.T) {
 	expectQueryOptions := func(queryOptionsMock *storemock.MockQueryOptions) {
 		queryOptionsMock.On("WithDeviceStatus", models.DeviceStatusAccepted).Return(nil).Once()
 		queryOptionsMock.On("Match", &query.Filters{}).Return(nil).Once()
-		queryOptionsMock.On("Match", platformFilters("ne")).Return(nil).Once()
+		queryOptionsMock.On("WithDevicePlatform", false).Return(nil).Once()
 		queryOptionsMock.On("Sort", &query.Sorter{By: "created_at", Order: query.OrderAsc, Tiebreak: "id"}).Return(nil).Once()
 		queryOptionsMock.On("Paginate", &query.Paginator{Page: 1, PerPage: 10}).Return(nil).Once()
 	}
@@ -270,7 +263,7 @@ func TestListDevices_connector(t *testing.T) {
 	ctx := context.TODO()
 
 	queryOptionsMock.On("Match", &query.Filters{}).Return(nil).Once()
-	queryOptionsMock.On("Match", platformFilters("eq")).Return(nil).Once()
+	queryOptionsMock.On("WithDevicePlatform", true).Return(nil).Once()
 	queryOptionsMock.On("Sort", &query.Sorter{By: "last_seen", Tiebreak: "id"}).Return(nil).Once()
 	queryOptionsMock.On("Paginate", &query.Paginator{}).Return(nil).Once()
 	storeMock.
@@ -325,7 +318,7 @@ func TestListDevices_status_removed(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -367,7 +360,7 @@ func TestListDevices_status_removed(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -449,7 +442,7 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -492,7 +485,7 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -539,7 +532,7 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -586,7 +579,7 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -633,7 +626,7 @@ func TestListDevices_tenant_not_empty(t *testing.T) {
 					Return(nil).
 					Once()
 				queryOptionsMock.
-					On("Match", platformFilters("ne")).
+					On("WithDevicePlatform", false).
 					Return(nil).
 					Once()
 				queryOptionsMock.
@@ -2772,256 +2765,6 @@ func TestDeviceUpdate(t *testing.T) {
 	}
 }
 
-func TestSetDeviceCustomField(t *testing.T) {
-	storeMock := storemock.NewMockStore(t)
-	queryOptionsMock := storemock.NewMockQueryOptions(t)
-	storeMock.On("Options").Return(queryOptionsMock).Maybe()
-
-	cases := []struct {
-		description   string
-		req           *requests.DeviceSetCustomField
-		requiredMocks func(ctx context.Context)
-		expected      error
-	}{
-		{
-			description: "fails when device cannot be resolved",
-			req: &requests.DeviceSetCustomField{
-				TenantID: "00000000-0000-0000-0000-000000000000",
-				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-				Key:      "env",
-				Value:    "prod",
-			},
-			requiredMocks: func(ctx context.Context) {
-				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
-					Return(nil, errors.New("error", "", 0)).
-					Once()
-			},
-			expected: NewErrDeviceNotFound(models.UID("d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"), errors.New("error", "", 0)),
-		},
-		{
-			description: "returns ctx's error when ctx passes its deadline during the resolve",
-			req: &requests.DeviceSetCustomField{
-				TenantID: "00000000-0000-0000-0000-000000000000",
-				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-				Key:      "env",
-				Value:    "prod",
-			},
-			requiredMocks: func(ctx context.Context) {
-				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
-					Return(nil, context.DeadlineExceeded).
-					Once()
-			},
-			expected: context.DeadlineExceeded,
-		},
-		{
-			description: "returns ctx's error when ctx is cancelled during the resolve",
-			req: &requests.DeviceSetCustomField{
-				TenantID: "00000000-0000-0000-0000-000000000000",
-				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-				Key:      "env",
-				Value:    "prod",
-			},
-			requiredMocks: func(ctx context.Context) {
-				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
-					Return(nil, context.Canceled).
-					Once()
-			},
-			expected: context.Canceled,
-		},
-		{
-			description: "fails when adding a new key exceeds the per-device limit",
-			req: &requests.DeviceSetCustomField{
-				TenantID: "00000000-0000-0000-0000-000000000000",
-				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-				Key:      "new",
-				Value:    "v",
-			},
-			requiredMocks: func(ctx context.Context) {
-				full := make(map[string]string, maxCustomFieldsPerDevice)
-				for i := range maxCustomFieldsPerDevice {
-					full[string(rune('a'+i))] = "v"
-				}
-				device := &models.Device{
-					UID:          "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-					CustomFields: full,
-				}
-				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
-					Return(device, nil).
-					Once()
-			},
-			expected: NewErrDeviceCustomFieldLimitReached(maxCustomFieldsPerDevice, nil),
-		},
-		{
-			description: "fails when the store returns an error",
-			req: &requests.DeviceSetCustomField{
-				TenantID: "00000000-0000-0000-0000-000000000000",
-				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-				Key:      "env",
-				Value:    "prod",
-			},
-			requiredMocks: func(ctx context.Context) {
-				device := &models.Device{
-					UID:          "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-					CustomFields: map[string]string{},
-				}
-				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
-					Return(device, nil).
-					Once()
-				storeMock.
-					On("DeviceSetCustomField", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", "env", "prod").
-					Return(errors.New("store error", "", 0)).
-					Once()
-			},
-			expected: errors.New("store error", "", 0),
-		},
-		{
-			description: "succeeds when adding a new key under the limit",
-			req: &requests.DeviceSetCustomField{
-				TenantID: "00000000-0000-0000-0000-000000000000",
-				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-				Key:      "env",
-				Value:    "prod",
-			},
-			requiredMocks: func(ctx context.Context) {
-				device := &models.Device{
-					UID:          "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-					CustomFields: map[string]string{"region": "us-east"},
-				}
-				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
-					Return(device, nil).
-					Once()
-				storeMock.
-					On("DeviceSetCustomField", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", "env", "prod").
-					Return(nil).
-					Once()
-			},
-			expected: nil,
-		},
-		{
-			description: "succeeds when updating an existing key at the limit",
-			req: &requests.DeviceSetCustomField{
-				TenantID: "00000000-0000-0000-0000-000000000000",
-				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-				Key:      "a",
-				Value:    "updated",
-			},
-			requiredMocks: func(ctx context.Context) {
-				full := make(map[string]string, maxCustomFieldsPerDevice)
-				for i := range maxCustomFieldsPerDevice {
-					full[string(rune('a'+i))] = "v"
-				}
-				device := &models.Device{
-					UID:          "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-					CustomFields: full,
-				}
-				storeMock.
-					On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", mock.Anything).
-					Return(device, nil).
-					Once()
-				storeMock.
-					On("DeviceSetCustomField", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", "a", "updated").
-					Return(nil).
-					Once()
-			},
-			expected: nil,
-		},
-	}
-
-	service := NewService(storeMock, privateKey, publicKey, storecache.NewNullCache())
-
-	for _, test := range cases {
-		t.Run(test.description, func(t *testing.T) {
-			ctx := context.Background()
-			storeMock.
-				On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
-				Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
-				Once()
-			queryOptionsMock.On("ForUpdate").Return(nil).Once()
-			test.requiredMocks(ctx)
-
-			err := service.SetDeviceCustomField(ctx, test.req)
-			assert.Equal(t, test.expected, err)
-		})
-	}
-}
-
-func TestDeleteDeviceCustomField(t *testing.T) {
-	storeMock := storemock.NewMockStore(t)
-	queryOptionsMock := storemock.NewMockQueryOptions(t)
-	storeMock.On("Options").Return(queryOptionsMock).Maybe()
-
-	cases := []struct {
-		description   string
-		req           *requests.DeviceDeleteCustomField
-		requiredMocks func(ctx context.Context)
-		expected      error
-	}{
-		{
-			description: "fails when the namespace holds no such device",
-			req: &requests.DeviceDeleteCustomField{
-				TenantID: "00000000-0000-0000-0000-000000000000",
-				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-				Key:      "env",
-			},
-			requiredMocks: func(ctx context.Context) {
-				storeMock.
-					On("DeviceDeleteCustomField", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", "env").
-					Return(store.ErrNoDocuments).
-					Once()
-			},
-			expected: NewErrDeviceNotFound(models.UID("d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e"), store.ErrNoDocuments),
-		},
-		{
-			description: "fails when the store returns an error",
-			req: &requests.DeviceDeleteCustomField{
-				TenantID: "00000000-0000-0000-0000-000000000000",
-				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-				Key:      "env",
-			},
-			requiredMocks: func(ctx context.Context) {
-				storeMock.
-					On("DeviceDeleteCustomField", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", "env").
-					Return(errors.New("store error", "", 0)).
-					Once()
-			},
-			expected: errors.New("store error", "", 0),
-		},
-		{
-			description: "succeeds when deleting an existing key",
-			req: &requests.DeviceDeleteCustomField{
-				TenantID: "00000000-0000-0000-0000-000000000000",
-				UID:      "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e",
-				Key:      "env",
-			},
-			requiredMocks: func(ctx context.Context) {
-				storeMock.
-					On("DeviceDeleteCustomField", ctx, scope.MustBounded("00000000-0000-0000-0000-000000000000"), "d6c6a5e97217bbe4467eae46ab004695a766c5c43f70b95efd4b6a4d32b33c6e", "env").
-					Return(nil).
-					Once()
-			},
-			expected: nil,
-		},
-	}
-
-	service := NewService(storeMock, privateKey, publicKey, storecache.NewNullCache())
-
-	for _, test := range cases {
-		t.Run(test.description, func(t *testing.T) {
-			ctx := context.Background()
-			test.requiredMocks(ctx)
-
-			err := service.DeleteDeviceCustomField(ctx, test.req)
-			assert.Equal(t, test.expected, err)
-		})
-	}
-}
-
 func TestListDeviceLocations_leaves_connectors_out(t *testing.T) {
 	const tenantID = "00000000-0000-4000-0000-000000000000"
 
@@ -3033,7 +2776,7 @@ func TestListDeviceLocations_leaves_connectors_out(t *testing.T) {
 	filters := &query.Filters{}
 
 	queryOptionsMock.On("Match", filters).Return(nil).Once()
-	queryOptionsMock.On("Match", platformFilters("ne")).Return(nil).Once()
+	queryOptionsMock.On("WithDevicePlatform", false).Return(nil).Once()
 	storeMock.
 		On("DeviceLocations", ctx, scope.MustBounded(tenantID), mock.MatchedBy(func(opts []store.QueryOption) bool { return len(opts) == 2 })).
 		Return([]models.DeviceLocation{}, nil).

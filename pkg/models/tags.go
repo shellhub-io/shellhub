@@ -24,13 +24,16 @@ type Taggable struct {
 }
 
 // Tag is a named label owned by a namespace. Devices reference it by ID, so renaming a tag keeps
-// every device that carries it.
+// every device that carries it, together with the value it holds on each device.
 type Tag struct {
 	ID        string    `json:"-"`
 	TenantID  string    `json:"tenant_id"`
 	Name      string    `json:"name"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	// Value is what the tag holds on one device, such as a serial number. It is nil for a plain
+	// label and for a tag read anywhere but through a device.
+	Value *string `json:"value,omitempty"`
 }
 
 // TagConflicts names the fields that must be unique within a namespace, and is how a store reports

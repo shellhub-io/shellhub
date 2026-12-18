@@ -10,11 +10,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const maxDeviceCustomFields = 20
+const maxDeviceTags = 64
 
-// TestDeviceCustomFieldLimit covers the cap of twenty custom fields a device holds. A device at the
-// cap refuses a new key and keeps its fields, while overwriting a key it holds still works, and
-// removing a key makes room for another.
+// TestDeviceCustomFieldLimit covers the deprecated custom field routes against the cap of 64 tags a
+// device holds, since each field is a tag with a value. A device at the cap refuses a new key and
+// keeps its fields, while overwriting a key it holds still works, and removing a key makes room for
+// another.
 func TestDeviceCustomFieldLimit(t *testing.T) {
 	t.Parallel()
 
@@ -23,7 +24,7 @@ func TestDeviceCustomFieldLimit(t *testing.T) {
 	uid := enrollDevice(t, compose, "customfields", "02:00:00:00:15:01")
 	compose.UpdateDeviceStatus(t, uid, environment.DeviceActionAccept)
 
-	for i := range maxDeviceCustomFields {
+	for i := range maxDeviceTags {
 		setCustomField(t, compose, uid, fmt.Sprintf("field%02d", i), "value", http.StatusOK)
 	}
 
@@ -31,7 +32,7 @@ func TestDeviceCustomFieldLimit(t *testing.T) {
 		setCustomField(t, compose, uid, "onetoomany", "value", http.StatusForbidden)
 
 		fields := requireDevice(t, compose, uid).CustomFields
-		assert.Len(t, fields, maxDeviceCustomFields)
+		assert.Len(t, fields, maxDeviceTags)
 		assert.NotContains(t, fields, "onetoomany")
 	})
 
@@ -39,7 +40,7 @@ func TestDeviceCustomFieldLimit(t *testing.T) {
 		setCustomField(t, compose, uid, "field00", "overwritten", http.StatusOK)
 
 		fields := requireDevice(t, compose, uid).CustomFields
-		assert.Len(t, fields, maxDeviceCustomFields)
+		assert.Len(t, fields, maxDeviceTags)
 		assert.Equal(t, "overwritten", fields["field00"])
 	})
 
@@ -51,7 +52,7 @@ func TestDeviceCustomFieldLimit(t *testing.T) {
 		setCustomField(t, compose, uid, "replacement", "value", http.StatusOK)
 
 		fields := requireDevice(t, compose, uid).CustomFields
-		assert.Len(t, fields, maxDeviceCustomFields)
+		assert.Len(t, fields, maxDeviceTags)
 		assert.NotContains(t, fields, "field01")
 		assert.Equal(t, "value", fields["replacement"])
 	})

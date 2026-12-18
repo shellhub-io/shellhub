@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -20,11 +21,40 @@ import (
 
 func TestService_CreateTag(t *testing.T) {
 	storeMock := storemock.NewMockStore(t)
+	queryOptionsMock := storemock.NewMockQueryOptions(t)
+	storeMock.On("Options").Return(queryOptionsMock).Maybe()
+	queryOptionsMock.On("Paginate", mock.Anything).Return(nil).Maybe()
 	ctx := context.TODO()
 
 	type Expected struct {
 		insertedID string
 		err        error
+	}
+
+	lockedInTransaction := func() {
+		storeMock.
+			On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
+			Return(&models.Namespace{}, nil).
+			Once()
+		storeMock.
+			On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+			Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+			Once()
+		storeMock.
+			On("TagLockNamespace", ctx, scope.MustBounded("tenant1")).
+			Return(nil).
+			Once()
+	}
+
+	free := func(count int64) {
+		storeMock.
+			On("TagConflicts", ctx, scope.MustBounded("tenant1"), &models.TagConflicts{Name: "production"}).
+			Return([]string{}, false, nil).
+			Once()
+		storeMock.
+			On("TagList", ctx, scope.MustBounded("tenant1"), mock.Anything).
+			Return([]models.Tag{}, count, nil).
+			Once()
 	}
 
 	cases := []struct {
@@ -51,7 +81,7 @@ func TestService_CreateTag(t *testing.T) {
 			},
 		},
 		{
-			description: "fails when tag name conflicts",
+			description: "fails when the vocabulary lock fails",
 			req: &requests.CreateTag{
 				Name:     "production",
 				TenantID: "tenant1",
@@ -61,6 +91,28 @@ func TestService_CreateTag(t *testing.T) {
 					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
 					Return(&models.Namespace{}, nil).
 					Once()
+				storeMock.
+					On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+					Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+					Once()
+				storeMock.
+					On("TagLockNamespace", ctx, scope.MustBounded("tenant1")).
+					Return(errors.New("error")).
+					Once()
+			},
+			expected: Expected{
+				insertedID: "",
+				err:        errors.New("error"),
+			},
+		},
+		{
+			description: "fails when tag name conflicts",
+			req: &requests.CreateTag{
+				Name:     "production",
+				TenantID: "tenant1",
+			},
+			requiredMocks: func() {
+				lockedInTransaction()
 				storeMock.
 					On("TagConflicts", ctx, scope.MustBounded("tenant1"), &models.TagConflicts{Name: "production"}).
 					Return([]string{"name"}, true, nil).
@@ -72,20 +124,29 @@ func TestService_CreateTag(t *testing.T) {
 			},
 		},
 		{
+			description: "fails when the namespace holds the most tags it may",
+			req: &requests.CreateTag{
+				Name:     "production",
+				TenantID: "tenant1",
+			},
+			requiredMocks: func() {
+				lockedInTransaction()
+				free(maxTagsPerNamespace)
+			},
+			expected: Expected{
+				insertedID: "",
+				err:        NewErrNamespaceTagLimitReached(maxTagsPerNamespace, nil),
+			},
+		},
+		{
 			description: "fails when tag create fails",
 			req: &requests.CreateTag{
 				Name:     "production",
 				TenantID: "tenant1",
 			},
 			requiredMocks: func() {
-				storeMock.
-					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
-					Return(&models.Namespace{}, nil).
-					Once()
-				storeMock.
-					On("TagConflicts", ctx, scope.MustBounded("tenant1"), &models.TagConflicts{Name: "production"}).
-					Return([]string{}, false, nil).
-					Once()
+				lockedInTransaction()
+				free(0)
 				storeMock.
 					On("TagCreate", ctx, &models.Tag{Name: "production", TenantID: "tenant1"}).
 					Return("", errors.New("error")).
@@ -97,20 +158,14 @@ func TestService_CreateTag(t *testing.T) {
 			},
 		},
 		{
-			description: "succeeds creating tag",
+			description: "succeeds creating the last tag the namespace may hold",
 			req: &requests.CreateTag{
 				Name:     "production",
 				TenantID: "tenant1",
 			},
 			requiredMocks: func() {
-				storeMock.
-					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
-					Return(&models.Namespace{}, nil).
-					Once()
-				storeMock.
-					On("TagConflicts", ctx, scope.MustBounded("tenant1"), &models.TagConflicts{Name: "production"}).
-					Return([]string{}, false, nil).
-					Once()
+				lockedInTransaction()
+				free(maxTagsPerNamespace - 1)
 				storeMock.
 					On("TagCreate", ctx, &models.Tag{Name: "production", TenantID: "tenant1"}).
 					Return("000000000000000000000000", nil).
@@ -135,6 +190,99 @@ func TestService_CreateTag(t *testing.T) {
 	}
 
 	storeMock.AssertExpectations(t)
+}
+
+func TestService_SetDeviceTag(t *testing.T) {
+	storeMock := storemock.NewMockStore(t)
+	queryOptionsMock := storemock.NewMockQueryOptions(t)
+	storeMock.On("Options").Return(queryOptionsMock).Maybe()
+	queryOptionsMock.On("ForUpdate").Return(nil).Maybe()
+	storeMock.On("PublicKeyList", mock.Anything, mock.Anything).Return([]models.PublicKey{}, int64(0), nil).Maybe()
+	storeMock.On("AccessPolicyList", mock.Anything, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe()
+
+	const (
+		tenantID  = "00000000-0000-4000-0000-000000000000"
+		deviceUID = "device_00000000-0000-4000-0000-000000000000"
+		tagID     = "tag_00000000-0000-4000-0000-000000000000"
+	)
+
+	ctx := context.TODO()
+	value := "ABC123"
+
+	storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).Return(&models.Namespace{}, nil).Once()
+	storeMock.On("TagResolve", ctx, scope.MustBounded(tenantID), store.TagNameResolver, "serial").Return(&models.Tag{ID: tagID, Name: "serial"}, nil).Once()
+	storeMock.
+		On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+		Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+		Once()
+	storeMock.
+		On("DeviceResolve", ctx, scope.MustBounded(tenantID), store.DeviceUIDResolver, deviceUID, mock.Anything).
+		Return(&models.Device{UID: deviceUID}, nil).
+		Once()
+	storeMock.On("TagSetOnDevice", ctx, scope.MustBounded(tenantID), tagID, deviceUID, &value).Return(store.ErrNoDocuments).Once()
+
+	err := NewService(storeMock, privateKey, publicKey, nil).SetDeviceTag(ctx, &requests.SetDeviceTag{
+		TenantID: tenantID,
+		UID:      deviceUID,
+		Name:     "serial",
+		Value:    &value,
+	})
+
+	require.ErrorIs(t, err, ErrDeviceNotFound, "a device deleted between the resolve and the write is not found")
+	storeMock.AssertExpectations(t)
+}
+
+func TestService_SetDeviceCustomField(t *testing.T) {
+	storeMock := storemock.NewMockStore(t)
+	queryOptionsMock := storemock.NewMockQueryOptions(t)
+	storeMock.On("Options").Return(queryOptionsMock).Maybe()
+	queryOptionsMock.On("ForUpdate").Return(nil).Maybe()
+	storeMock.On("PublicKeyList", mock.Anything, mock.Anything).Return([]models.PublicKey{}, int64(0), nil).Maybe()
+	storeMock.On("AccessPolicyList", mock.Anything, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe()
+
+	const (
+		tenantID  = "00000000-0000-4000-0000-000000000000"
+		deviceUID = "device_00000000-0000-4000-0000-000000000000"
+		tagID     = "tag_00000000-0000-4000-0000-000000000000"
+	)
+
+	ctx := context.TODO()
+	value := "ABC123"
+
+	storeMock.
+		On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+		Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+		Twice()
+	storeMock.
+		On("DeviceResolve", ctx, scope.MustBounded(tenantID), store.DeviceUIDResolver, deviceUID).
+		Return(&models.Device{UID: deviceUID}, nil).
+		Once()
+	storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenantID)).Return(nil).Once()
+	storeMock.On("TagResolve", ctx, scope.MustBounded(tenantID), store.TagNameResolver, "serial").Return(&models.Tag{ID: tagID, Name: "serial"}, nil).Once()
+	storeMock.
+		On("DeviceResolve", ctx, scope.MustBounded(tenantID), store.DeviceUIDResolver, deviceUID, mock.Anything).
+		Return(&models.Device{UID: deviceUID}, nil).
+		Once()
+	storeMock.On("TagSetOnDevice", ctx, scope.MustBounded(tenantID), tagID, deviceUID, &value).Return(store.ErrNoDocuments).Once()
+
+	err := NewService(storeMock, privateKey, publicKey, nil).SetDeviceCustomField(ctx, &requests.DeviceSetCustomField{
+		TenantID: tenantID,
+		UID:      deviceUID,
+		Key:      "serial",
+		Value:    value,
+	})
+
+	require.ErrorIs(t, err, ErrDeviceNotFound, "a device deleted between the resolve and the write is not found")
+	storeMock.AssertExpectations(t)
+}
+
+func tagIDs(n int) []string {
+	ids := make([]string, n)
+	for i := range ids {
+		ids[i] = fmt.Sprintf("tag%d", i)
+	}
+
+	return ids
 }
 
 func TestService_PushTagTo(t *testing.T) {
@@ -310,7 +458,7 @@ func TestService_PushTagTo(t *testing.T) {
 					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
-				resolvesDeviceInTransaction(&models.Device{TagIDs: []string{"tag1", "tag2", "tag3"}}, nil)
+				resolvesDeviceInTransaction(&models.Device{TagIDs: tagIDs(maxTagsPerDevice)}, nil)
 			},
 			expected: NewErrTagLimit(maxTagsPerDevice, nil),
 		},
@@ -331,7 +479,7 @@ func TestService_PushTagTo(t *testing.T) {
 					On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production").
 					Return(&models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000"}, nil).
 					Once()
-				resolvesDeviceInTransaction(&models.Device{TagIDs: []string{"tag1", "tag2", "tag_00000000-0000-4000-0000-000000000000"}}, nil)
+				resolvesDeviceInTransaction(&models.Device{TagIDs: append(tagIDs(maxTagsPerDevice-1), "tag_00000000-0000-4000-0000-000000000000")}, nil)
 				storeMock.
 					On("TagPushToTarget", ctx, "tag_00000000-0000-4000-0000-000000000000", store.TagTargetDevice, "device_00000000-0000-4000-0000-000000000000").
 					Return(nil).

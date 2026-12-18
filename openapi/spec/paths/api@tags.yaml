@@ -51,7 +51,9 @@ get:
 post:
   operationId: createTag
   summary: Create a tag
-  description: Create a tag. Tag names must be unique.
+  description: |
+    Create a tag. Tag names must be unique. A namespace holds at most 1000
+    tags: one more answers 403.
   tags:
     - community
     - tags
@@ -68,10 +70,7 @@ post:
             - name
           properties:
             name:
-              type: string
-              minLength: 3
-              maxLength: 255
-              example: dev
+              $ref: ../components/schemas/newTagName.yaml
   responses:
     '201':
       description: Tag successfully created

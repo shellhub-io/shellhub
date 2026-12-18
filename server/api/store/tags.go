@@ -82,11 +82,26 @@ type TagsStore interface {
 	// It returns an error, if any, or store.ErrNoDocuments if the tag does not exist.
 	TagUpdate(ctx context.Context, tag *models.Tag) error
 
-	// TagPushToTarget pushs an existent tag to the provided target.
+	// TagPushToTarget pushs an existent tag to the provided target. A device that already carries
+	// the tag keeps its value.
 	//
 	// Returns ErrNoDocuments when the tag does not exist or the target does not exist in the tag's namespace, or
 	// another error if any issues occur during the tag addition.
 	TagPushToTarget(ctx context.Context, id string, target TagTarget, targetID string) (err error)
+
+	// TagSetOnDevice attaches the tag to the device when the device does not carry it yet, and sets
+	// the value it holds there. A nil value leaves a plain label. Other devices keep their values.
+	//
+	// It returns ErrInvalidScope when sc is not bounded, ErrNoDocuments when the tag or the device
+	// does not exist in the scope's namespace, and the store's error otherwise.
+	TagSetOnDevice(ctx context.Context, sc scope.Scope, id string, deviceUID string, value *string) error
+
+	// TagLockNamespace blocks until no other transaction holds the lock on the vocabulary of the
+	// scope's namespace, then holds it until the transaction in ctx ends. A caller enforcing the
+	// namespace's tag cap takes it before counting, so the count sees what the previous holder
+	// committed. It returns ErrInvalidScope for an unbounded scope, ErrLockOutsideTransaction when
+	// ctx carries no transaction, and the store's error otherwise.
+	TagLockNamespace(ctx context.Context, sc scope.Scope) error
 
 	// TagPullFromTarget removes a tag from tagged documents in a namespace. If targetsID is empty it removes the tag from
 	// all documents of the selected target type. If targetsID contains specific target IDs it only removes the tag from those

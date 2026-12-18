@@ -2,14 +2,18 @@ package openapi
 
 import (
 	"context"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 )
 
 const thingsSpec = `{
@@ -49,6 +53,55 @@ const responselessSpec = `{
   "info": {"title": "responseless", "version": "1"},
   "paths": {"/api/things": {"get": {}}}
 }`
+
+func patternsIn(node any, found map[string]bool) {
+	switch value := node.(type) {
+	case map[string]any:
+		for key, child := range value {
+			if pattern, ok := child.(string); ok && key == "pattern" {
+				found[pattern] = true
+			}
+
+			patternsIn(child, found)
+		}
+	case []any:
+		for _, child := range value {
+			patternsIn(child, found)
+		}
+	}
+}
+
+func TestSpecPatternsCompileUnderGoRegexp(t *testing.T) {
+	t.Parallel()
+
+	found := map[string]bool{}
+	spec := os.DirFS(filepath.Join("..", "..", "..", "..", "openapi", "spec"))
+	require.NoError(t, fs.WalkDir(spec, ".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || filepath.Ext(path) != ".yaml" {
+			return err
+		}
+
+		data, err := fs.ReadFile(spec, path)
+		if err != nil {
+			return err
+		}
+
+		var doc any
+		if err := yaml.Unmarshal(data, &doc); err != nil {
+			return err
+		}
+
+		patternsIn(doc, found)
+
+		return nil
+	}))
+	require.NotEmpty(t, found)
+
+	for pattern := range found {
+		_, err := regexp.Compile(pattern)
+		assert.NoError(t, err, pattern)
+	}
+}
 
 func TestNewOpenAPIValidatorRefusesASchemaWithoutOperations(t *testing.T) {
 	cases := []struct {

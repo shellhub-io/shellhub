@@ -102,33 +102,6 @@ func deviceWrites() []deviceWrite {
 			written: func(device *models.Device) bool { return device != nil && device.DisconnectedAt != nil },
 		},
 		{
-			description: "DeviceSetCustomField",
-			write: func(ctx context.Context, st store.Store, sc scope.Scope, device *models.Device) error {
-				return st.DeviceSetCustomField(ctx, sc, device.UID, "key", "value")
-			},
-			written: func(device *models.Device) bool { return device != nil && device.CustomFields["key"] == "value" },
-		},
-		{
-			description: "DeviceDeleteCustomField",
-			prepare: func(t *testing.T, s *Suite, uid models.UID) {
-				t.Helper()
-
-				require.NoError(t, s.provider.Store().DeviceSetCustomField(context.Background(), s.scopeOf(t, uid), string(uid), "key", "value"))
-			},
-			write: func(ctx context.Context, st store.Store, sc scope.Scope, device *models.Device) error {
-				return st.DeviceDeleteCustomField(ctx, sc, device.UID, "key")
-			},
-			written: func(device *models.Device) bool {
-				if device == nil {
-					return false
-				}
-
-				_, kept := device.CustomFields["key"]
-
-				return !kept
-			},
-		},
-		{
 			description: "DeviceDelete",
 			write: func(ctx context.Context, st store.Store, sc scope.Scope, device *models.Device) error {
 				return st.DeviceDelete(ctx, sc, device)

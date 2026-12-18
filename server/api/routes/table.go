@@ -85,6 +85,7 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodPatch, Path: URLUpdateTag, Endpoint: gateway.Legacy(h.UpdateTag), Access: routetable.Requires(authorizer.TagUpdate)},
 		{Method: http.MethodDelete, Path: URLDeleteTag, Endpoint: gateway.Legacy(h.DeleteTag), Access: routetable.Requires(authorizer.TagDelete)},
 		{Method: http.MethodPost, Path: URLPushTagToDevice, Endpoint: gateway.Legacy(h.PushTagToDevice), Access: routetable.Requires(authorizer.TagCreate)},
+		{Method: http.MethodPut, Path: URLSetDeviceTag, Endpoint: gateway.Legacy(h.SetDeviceTag), Access: routetable.Requires(authorizer.TagCreate)},
 		{Method: http.MethodDelete, Path: URLPullTagFromDevice, Endpoint: gateway.Legacy(h.PullTagFromDevice), Access: routetable.Requires(authorizer.TagDelete)},
 
 		{Method: http.MethodGet, Path: URLOldGetTags, Endpoint: gateway.Legacy(h.GetTags), Access: routetable.NamespaceMember},

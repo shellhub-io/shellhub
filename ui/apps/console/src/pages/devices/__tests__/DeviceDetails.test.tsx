@@ -11,6 +11,7 @@ import {
   mockDevice as mockDeviceFactory,
   mockProvisioningKey,
   mockNamespace,
+  mockTag,
 } from "@/tests/factories";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 
@@ -85,8 +86,7 @@ function makeDevice(overrides: Partial<Device> = {}): Device {
   });
 }
 
-const setCustomFieldSpy = vi.fn();
-const deleteCustomFieldSpy = vi.fn();
+const setTagSpy = vi.fn();
 
 function setDevice(device: Device | null) {
   server.use(
@@ -120,8 +120,7 @@ function renderLinkedPage(queryClient?: QueryClient) {
 beforeEach(() => {
   vi.clearAllMocks();
   seedAuthStore();
-  setCustomFieldSpy.mockReset();
-  deleteCustomFieldSpy.mockReset();
+  setTagSpy.mockReset();
   server.use(
     http.get("*/api/devices/:uid", () => HttpResponse.json(null)),
     http.get("*/api/namespaces/:tenant", () =>
@@ -149,19 +148,11 @@ beforeEach(() => {
       "*/api/devices/:uid",
       () => new HttpResponse(null, { status: 204 }),
     ),
-    http.put(
-      "*/api/devices/:uid/custom_fields/:key",
-      async ({ request, params }) => {
-        setCustomFieldSpy({
-          path: { uid: params.uid, key: params.key },
-          body: await request.json(),
-        });
-        return new HttpResponse(null, { status: 204 });
-      },
-    ),
-    http.delete("*/api/devices/:uid/custom_fields/:key", ({ params }) => {
-      deleteCustomFieldSpy({
-        path: { uid: params.uid, key: params.key },
+    http.put("*/api/devices/:uid/tags/:name", async ({ request, params }) => {
+      setTagSpy({
+        uid: params.uid,
+        name: params.name,
+        body: await request.json(),
       });
       return new HttpResponse(null, { status: 204 });
     }),
@@ -230,69 +221,46 @@ describe("DeviceDetails", () => {
     });
   });
 
-  describe("custom fields section", () => {
-    it("renders key-value pairs when custom fields are present", async () => {
-      setDevice(
-        makeDevice({ custom_fields: { env: "production", owner: "team-a" } }),
-      );
-      renderPage();
-      expect(await screen.findByText("env:")).toBeInTheDocument();
-      expect(screen.getByText("production")).toBeInTheDocument();
-      expect(screen.getByText("owner:")).toBeInTheDocument();
-      expect(screen.getByText("team-a")).toBeInTheDocument();
-    });
-
-    it("calls deleteDeviceCustomField when 'Yes' is clicked", async () => {
-      const user = userEvent.setup();
+  describe("tags section", () => {
+    it("shows a plain tag by name and a tag with a value as name and value", async () => {
       setDevice(
         makeDevice({
-          custom_fields: { env: "production", owner: "team-a" },
+          tags: [
+            mockTag({ name: "web" }),
+            mockTag({ name: "serial", value: "ABC123" }),
+          ],
         }),
       );
       renderPage();
-      await screen.findByText("env:");
 
-      const keyEl = screen.getByText("env:");
-      const fieldRow = keyEl.closest("div")!.parentElement!;
-      const xBtn = within(fieldRow).getByRole("button");
-      await user.click(xBtn);
-      await user.click(screen.getByText("Yes"));
-
-      expect(deleteCustomFieldSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          path: expect.objectContaining({ uid: "test-uid", key: "env" }),
-        }),
-      );
+      expect(await screen.findByText("serial:")).toBeInTheDocument();
+      expect(screen.getByText("ABC123")).toBeInTheDocument();
+      expect(screen.getByText("web")).toBeInTheDocument();
     });
 
-    it("calls setDeviceCustomField when add form is submitted via Enter key", async () => {
+    it("sets a tag with a value on the device", async () => {
       const user = userEvent.setup();
-      setDevice(makeDevice({ custom_fields: {} }));
+      setDevice(makeDevice());
       renderPage();
-      await screen.findByPlaceholderText("key");
 
-      await user.type(screen.getByPlaceholderText("key"), "region");
-      await user.type(screen.getByPlaceholderText("value"), "us-east{Enter}");
+      await user.type(await screen.findByLabelText("Tag value"), "ABC123");
+      await user.type(screen.getByLabelText("New tag"), "serial{Enter}");
 
-      expect(setCustomFieldSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          path: expect.objectContaining({ uid: "test-uid", key: "region" }),
-          body: { value: "us-east" },
-        }),
-      );
+      await waitFor(() => {
+        expect(setTagSpy).toHaveBeenCalledWith({
+          uid: "test-uid",
+          name: "serial",
+          body: { value: "ABC123" },
+        });
+      });
     });
 
-    it("shows an error when trying to add a duplicate key", async () => {
-      const user = userEvent.setup();
-      setDevice(makeDevice({ custom_fields: { env: "production" } }));
+    it("drops the Custom Fields section", async () => {
+      setDevice(makeDevice());
       renderPage();
-      await screen.findByPlaceholderText("key");
 
-      await user.type(screen.getByPlaceholderText("key"), "env");
-      await user.type(screen.getByPlaceholderText("value"), "staging{Enter}");
-
-      expect(screen.getByText("This key already exists.")).toBeInTheDocument();
-      expect(setCustomFieldSpy).not.toHaveBeenCalled();
+      await screen.findByLabelText("New tag");
+      expect(screen.queryByText(/custom fields/i)).not.toBeInTheDocument();
     });
   });
 

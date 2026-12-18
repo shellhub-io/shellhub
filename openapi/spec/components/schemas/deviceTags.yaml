@@ -1,8 +1,8 @@
-description: Device's Tags list
+description: Device's Tags list, each with the value it holds on the device when it has one.
 type: array
 items:
   $ref: ./tag.yaml
-maxItems: 3
+maxItems: 64
 example:
   - name: tag1
     tenant_id: 00000000-0000-4000-0000-000000000000
@@ -12,7 +12,8 @@ example:
     tenant_id: 00000000-0000-4000-0000-000000000000
     created_at: '2026-01-01T12:00:00Z'
     updated_at: '2026-01-02T12:00:00Z'
-  - name: tag3
+  - name: serial
     tenant_id: 00000000-0000-4000-0000-000000000000
     created_at: '2026-01-01T12:00:00Z'
     updated_at: '2026-01-02T12:00:00Z'
+    value: ABC123

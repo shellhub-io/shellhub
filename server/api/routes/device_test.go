@@ -832,3 +832,45 @@ func TestGetDeviceListAcceptsEveryDeviceStatus(t *testing.T) {
 		})
 	}
 }
+
+func TestListDevicesByTagValue(t *testing.T) {
+	filter := func(name, operator string, value any) string {
+		raw, err := json.Marshal([]map[string]any{{"type": "property", "params": map[string]any{"name": name, "operator": operator, "value": value}}})
+		require.NoError(t, err)
+
+		return base64.StdEncoding.EncodeToString(raw)
+	}
+
+	cases := []struct {
+		description string
+		params      url.Values
+		status      int
+	}{
+		{description: "sorts by a tag", params: url.Values{"sort_by": {"tag:serial"}}, status: http.StatusOK},
+		{description: "refuses a sort by a tag name outside the rule", params: url.Values{"sort_by": {"tag:a@b"}}, status: http.StatusBadRequest},
+		{description: "filters by a value under a tag", params: url.Values{"filter": {filter("tag:serial", "eq", "ABC123")}}, status: http.StatusOK},
+		{description: "filters by the presence of a tag", params: url.Values{"filter": {filter("tag:serial", "exists", true)}}, status: http.StatusOK},
+		{description: "filters by a value under a tag named value", params: url.Values{"filter": {filter("tag:value", "eq", "ABC123")}}, status: http.StatusOK},
+		{description: "searches every value", params: url.Values{"filter": {filter("tags.value", "contains", "ABC")}}, status: http.StatusOK},
+		{description: "refuses a tag filter with an operator it does not take", params: url.Values{"filter": {filter("tag:serial", "contains", "ABC")}}, status: http.StatusBadRequest},
+		{description: "refuses a tag filter on a name outside the rule", params: url.Values{"filter": {filter("tag:a@b", "eq", "ABC")}}, status: http.StatusBadRequest},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			svcMock := new(mocks.MockService)
+			if tc.status == http.StatusOK {
+				svcMock.On("ListDevices", gomock.Anything, gomock.Anything, gomock.AnythingOfType("*requests.DeviceList")).Return([]models.Device{}, int64(0), nil).Once()
+			}
+
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/devices?"+tc.params.Encode(), nil)
+			req = identitytest.As(req, identity.Identity{Role: authorizer.RoleOwner, ID: "000000000000000000000000", TenantID: "00000000-0000-4000-0000-000000000000"})
+
+			rec := httptest.NewRecorder()
+			newTestRouter(t, svcMock).ServeHTTP(rec, req)
+
+			assert.Equal(t, tc.status, rec.Result().StatusCode)
+			svcMock.AssertExpectations(t)
+		})
+	}
+}

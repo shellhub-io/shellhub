@@ -15,28 +15,58 @@ import {
   propertyFilter,
   toBase64Json,
 } from "@/utils/encoding";
-import { normalizeDeviceTags } from "@/utils/deviceTags";
+import { normalizeDeviceTags, tagField } from "@/utils/deviceTags";
 
 export type { TaggedDevice as NormalizedDevice } from "@/utils/deviceTags";
 
+/** A tag the device list requires to hold a value. */
+export interface TagValueFilter {
+  name: string;
+  value: string;
+}
+
 /**
- * Builds the device list filter the API expects: a device matches when its name or custom fields
- * contain the search and it has every chosen tag. An empty search or an empty tag list drops out.
+ * The most value filters buildFilter takes. The API refuses a filter of more than 8 nodes, and a
+ * search with tags takes 6 of them: the search group and the 3 nodes in it, an and, and the tag
+ * filter. Each value filter is one more node.
  */
-export function buildFilter(search: string, tags: string[]): string {
-  const tagCondition = propertyFilter("tags.name", "contains", tags);
+export const MAX_VALUE_FILTERS = 2;
+
+/**
+ * Builds the device list filter the API expects: a device matches when its name or one of its tag
+ * values contains the search, it has every chosen tag, and each tag in values holds its value. An
+ * empty search, tag list or value list drops out. values past MAX_VALUE_FILTERS make a filter the
+ * API refuses.
+ */
+export function buildFilter(
+  search: string,
+  tags: string[],
+  values: TagValueFilter[] = [],
+): string {
+  const requirements = [
+    ...(tags.length > 0 ? [propertyFilter("tags.name", "contains", tags)] : []),
+    ...values.map(({ name, value }) =>
+      propertyFilter(tagField(name), "eq", value),
+    ),
+  ];
   const searchConditions = orJoined([
     propertyFilter("name", "contains", search),
-    propertyFilter("custom_fields", "contains", search),
+    propertyFilter("tags.value", "contains", search),
   ]);
 
-  if (!search) return toBase64Json(tags.length > 0 ? [tagCondition] : []);
-  if (tags.length === 0) return toBase64Json(searchConditions);
+  if (!search) {
+    const [first, ...rest] = requirements;
+    if (!first) return toBase64Json([]);
+    return toBase64Json(
+      rest.length > 0 ? [first, operatorFilter("and"), ...rest] : [first],
+    );
+  }
+  if (requirements.length === 0) return toBase64Json(searchConditions);
 
   return toBase64Json([
     groupFilter(...searchConditions),
     operatorFilter("and"),
-    tagCondition,
+    ...requirements,
   ]);
 }
 
@@ -46,6 +76,7 @@ interface DevicesQueryParams {
   status?: DeviceStatus | "";
   search?: string;
   filterTags?: string[];
+  filterValues?: TagValueFilter[];
   sortBy?: NonNullable<GetDevicesData["query"]>["sort_by"];
   orderBy?: "asc" | "desc";
 }
@@ -64,8 +95,8 @@ function normalizePage(page: PaginatedResult<GeneratedDevice>) {
 }
 
 /**
- * Query options for a page of the namespace's devices, filtered by status, search and tags, with
- * each device's tags normalized.
+ * Query options for a page of the namespace's devices, filtered by status, search, tags and tag
+ * values, with each device's tags normalized.
  */
 export function devicesQueryOptions({
   page = 1,
@@ -73,13 +104,14 @@ export function devicesQueryOptions({
   status = "",
   search = "",
   filterTags = [],
+  filterValues = [],
   sortBy = "last_seen",
   orderBy = "desc",
 }: DevicesQueryParams = {}) {
   const query: GetDevicesData["query"] = { page, per_page: perPage };
   if (status) query.status = status;
-  if (search || filterTags.length > 0)
-    query.filter = buildFilter(search, filterTags);
+  if (search || filterTags.length > 0 || filterValues.length > 0)
+    query.filter = buildFilter(search, filterTags, filterValues);
   query.sort_by = sortBy;
   query.order_by = orderBy;
 

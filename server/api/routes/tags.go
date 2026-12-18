@@ -22,6 +22,7 @@ const (
 	URLDeleteTag         = "/tags/:name"
 	URLPushTagToDevice   = "/devices/:uid/tags/:name"
 	URLPullTagFromDevice = "/devices/:uid/tags/:name"
+	URLSetDeviceTag      = "/devices/:uid/tags/:name"
 
 	URLOldGetTags           = "/namespaces/:tenant/tags"
 	URLOldCreateTag         = "/namespaces/:tenant/tags"
@@ -33,7 +34,8 @@ const (
 
 // CreateTag adds a tag to the namespace and answers 201 with the new tag's ID in X-Inserted-ID.
 // It returns the binding or validation error for a malformed request, ErrNamespaceNotFound,
-// ErrDuplicateTagName for a name the namespace already has, and the store's error.
+// ErrDuplicateTagName for a name the namespace already has, ErrNamespaceTagLimitReached when the
+// namespace already holds its limit of tags, and the store's error.
 func (h *Handler) CreateTag(c *gateway.Context) error {
 	req := new(requests.CreateTag)
 
@@ -155,6 +157,28 @@ func (h *Handler) PushTagToDevice(c *gateway.Context) error {
 	}
 
 	if err := h.service.PushTagTo(c.Ctx(), store.TagTargetDevice, req); err != nil {
+		return err
+	}
+
+	return c.NoContent(http.StatusNoContent)
+}
+
+// SetDeviceTag attaches a tag of the vocabulary to a device when the device does not carry it, sets
+// the value it holds there, and answers 204. A null or absent value leaves a plain label. It
+// returns the binding or validation error for a malformed request and the errors
+// [services.TagsService.SetDeviceTag] returns.
+func (h *Handler) SetDeviceTag(c *gateway.Context) error {
+	req := new(requests.SetDeviceTag)
+
+	if err := c.Bind(req); err != nil {
+		return err
+	}
+
+	if err := c.Validate(req); err != nil {
+		return err
+	}
+
+	if err := h.service.SetDeviceTag(c.Ctx(), req); err != nil {
 		return err
 	}
 

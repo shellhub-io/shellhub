@@ -20,12 +20,16 @@ type Tag struct {
 	Namespace *Namespace `bun:"rel:belongs-to,join:namespace_id=id"`
 }
 
-// DeviceTag joins a device to a tag.
+// DeviceTag joins a device to a tag, with the value the tag holds on that device. SortKey is
+// [sortkey.Of] the value, and both are NULL for a plain label.
 type DeviceTag struct {
 	bun.BaseModel `bun:"table:device_tags"`
 	DeviceID      string    `bun:"device_id,pk"`
 	TagID         string    `bun:"tag_id,pk"`
 	CreatedAt     time.Time `bun:"created_at"`
+	Value         *string   `bun:"value"`
+	SortKey       *string   `bun:"sort_key"`
+	Source        string    `bun:"source,nullzero,default:'user'"`
 
 	Device *Device `bun:"rel:belongs-to,join:device_id=id"`
 	Tag    *Tag    `bun:"rel:belongs-to,join:tag_id=id"`

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -31,6 +32,7 @@ func TestCreateProvisioningKey(t *testing.T) {
 	queryOptionsMock := storemock.NewMockQueryOptions(t)
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
 	queryOptionsMock.On("ForUpdate").Return(nil)
+	queryOptionsMock.On("Paginate", mock.Anything).Return(nil).Maybe()
 	forUpdate := mock.MatchedBy(func(opts []store.QueryOption) bool { return len(opts) == 1 })
 	storeMock.On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
 		Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Maybe()
@@ -183,6 +185,7 @@ func TestCreateProvisioningKey(t *testing.T) {
 				uuid.Fix(t, generated)
 				storeMock.On("ProvisioningKeyConflicts", ctx, scope.MustBounded(tenant), &models.ProvisioningKeyConflicts{ID: hashedKey, Name: "ci"}).
 					Return([]string{}, false, nil).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
 				storeMock.On("TagResolve", ctx, scope.MustBounded(tenant), store.TagNameResolver, "prod", forUpdate).
 					Return(&models.Tag{ID: "prod-id", Name: "prod", TenantID: tenant}, nil).Once()
 				storeMock.On("ProvisioningKeyCreate", ctx, matchCreate(&models.ProvisioningKey{
@@ -206,8 +209,13 @@ func TestCreateProvisioningKey(t *testing.T) {
 				uuid.Fix(t, generated)
 				storeMock.On("ProvisioningKeyConflicts", ctx, scope.MustBounded(tenant), &models.ProvisioningKeyConflicts{ID: hashedKey, Name: "ci"}).
 					Return([]string{}, false, nil).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
 				storeMock.On("TagResolve", ctx, scope.MustBounded(tenant), store.TagNameResolver, "edge", forUpdate).
 					Return(nil, store.ErrNoDocuments).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
+				storeMock.On("TagConflicts", ctx, scope.MustBounded(tenant), &models.TagConflicts{Name: "edge"}).
+					Return([]string{}, false, nil).Once()
+				storeMock.On("TagList", ctx, scope.MustBounded(tenant), mock.Anything).Return(nil, int64(0), nil).Once()
 				storeMock.On("TagCreate", ctx, &models.Tag{Name: "edge", TenantID: tenant}).
 					Return("edge-id", nil).Once()
 				storeMock.On("ProvisioningKeyCreate", ctx, matchCreate(&models.ProvisioningKey{
@@ -223,6 +231,40 @@ func TestCreateProvisioningKey(t *testing.T) {
 			expectedKey: plain,
 		},
 		{
+			description: "fails without creating the key when the namespace holds its limit of tags",
+			req:         &requests.CreateProvisioningKey{TenantID: tenant, Name: "ci", Tags: []string{"edge"}},
+			requiredMocks: func(ctx context.Context) {
+				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenant).
+					Return(namespace, nil).Once()
+				uuid.Fix(t, generated)
+				storeMock.On("ProvisioningKeyConflicts", ctx, scope.MustBounded(tenant), &models.ProvisioningKeyConflicts{ID: hashedKey, Name: "ci"}).
+					Return([]string{}, false, nil).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
+				storeMock.On("TagResolve", ctx, scope.MustBounded(tenant), store.TagNameResolver, "edge", forUpdate).
+					Return(nil, store.ErrNoDocuments).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
+				storeMock.On("TagConflicts", ctx, scope.MustBounded(tenant), &models.TagConflicts{Name: "edge"}).
+					Return([]string{}, false, nil).Once()
+				storeMock.On("TagList", ctx, scope.MustBounded(tenant), mock.Anything).Return(nil, int64(1000), nil).Once()
+			},
+			expectedErr: NewErrNamespaceTagLimitReached(1000, nil),
+		},
+		{
+			description: "refuses to create a tag named past the new tag name rule",
+			req:         &requests.CreateProvisioningKey{TenantID: tenant, Name: "ci", Tags: []string{strings.Repeat("e", 65)}},
+			requiredMocks: func(ctx context.Context) {
+				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenant).
+					Return(namespace, nil).Once()
+				uuid.Fix(t, generated)
+				storeMock.On("ProvisioningKeyConflicts", ctx, scope.MustBounded(tenant), &models.ProvisioningKeyConflicts{ID: hashedKey, Name: "ci"}).
+					Return([]string{}, false, nil).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
+				storeMock.On("TagResolve", ctx, scope.MustBounded(tenant), store.TagNameResolver, strings.Repeat("e", 65), forUpdate).
+					Return(nil, store.ErrNoDocuments).Once()
+			},
+			expectedErr: NewErrProvisioningKeyInvalidField(map[string]string{"tags": newTagNameRule}),
+		},
+		{
 			description: "fails without creating the key when a tag it names cannot be resolved",
 			req:         &requests.CreateProvisioningKey{TenantID: tenant, Name: "ci", Tags: []string{"edge"}},
 			requiredMocks: func(ctx context.Context) {
@@ -231,6 +273,7 @@ func TestCreateProvisioningKey(t *testing.T) {
 				uuid.Fix(t, generated)
 				storeMock.On("ProvisioningKeyConflicts", ctx, scope.MustBounded(tenant), &models.ProvisioningKeyConflicts{ID: hashedKey, Name: "ci"}).
 					Return([]string{}, false, nil).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
 				storeMock.On("TagResolve", ctx, scope.MustBounded(tenant), store.TagNameResolver, "edge", forUpdate).
 					Return(nil, errors.New("tag error")).Once()
 			},
@@ -275,8 +318,13 @@ func TestCreateProvisioningKey(t *testing.T) {
 				uuid.Fix(t, generated)
 				storeMock.On("ProvisioningKeyConflicts", ctx, scope.MustBounded(tenant), &models.ProvisioningKeyConflicts{ID: hashedKey, Name: "ci"}).
 					Return([]string{}, false, nil).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
 				storeMock.On("TagResolve", ctx, scope.MustBounded(tenant), store.TagNameResolver, "edge", forUpdate).
 					Return(nil, store.ErrNoDocuments).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
+				storeMock.On("TagConflicts", ctx, scope.MustBounded(tenant), &models.TagConflicts{Name: "edge"}).
+					Return([]string{}, false, nil).Once()
+				storeMock.On("TagList", ctx, scope.MustBounded(tenant), mock.Anything).Return(nil, int64(0), nil).Once()
 				storeMock.On("TagCreate", ctx, &models.Tag{Name: "edge", TenantID: tenant}).
 					Return("", store.ErrDuplicate).Once()
 			},
@@ -435,6 +483,7 @@ func TestUpdateProvisioningKey(t *testing.T) {
 	queryOptionsMock := storemock.NewMockQueryOptions(t)
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
 	queryOptionsMock.On("ForUpdate").Return(nil)
+	queryOptionsMock.On("Paginate", mock.Anything).Return(nil).Maybe()
 	forUpdate := mock.MatchedBy(func(opts []store.QueryOption) bool { return len(opts) == 1 })
 
 	now := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -586,6 +635,7 @@ func TestUpdateProvisioningKey(t *testing.T) {
 					Return(&models.ProvisioningKey{ID: "hash", Name: "ci", TenantID: tenant}, nil).Once()
 				storeMock.On("ProvisioningKeyConflicts", ctx, scope.MustBounded(tenant), &models.ProvisioningKeyConflicts{Name: "runners"}).
 					Return([]string{}, false, nil).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
 				storeMock.On("TagResolve", ctx, scope.MustBounded(tenant), store.TagNameResolver, "prod", forUpdate).
 					Return(&models.Tag{ID: "prod-id", Name: "prod", TenantID: tenant}, nil).Once()
 				storeMock.On("ProvisioningKeyUpdate", ctx, &models.ProvisioningKey{ID: "hash", Name: "runners", TenantID: tenant, Tags: []string{"prod"}, TagIDs: []string{"prod-id"}}).
@@ -627,8 +677,13 @@ func TestUpdateProvisioningKey(t *testing.T) {
 					Return(namespace, nil).Once()
 				storeMock.On("ProvisioningKeyResolve", ctx, mock.Anything, store.ProvisioningKeyNameResolver, "ci", forUpdate).
 					Return(&models.ProvisioningKey{ID: "hash", Name: "ci", TenantID: tenant}, nil).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
 				storeMock.On("TagResolve", ctx, scope.MustBounded(tenant), store.TagNameResolver, "edge", forUpdate).
 					Return(nil, store.ErrNoDocuments).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
+				storeMock.On("TagConflicts", ctx, scope.MustBounded(tenant), &models.TagConflicts{Name: "edge"}).
+					Return([]string{}, false, nil).Once()
+				storeMock.On("TagList", ctx, scope.MustBounded(tenant), mock.Anything).Return(nil, int64(0), nil).Once()
 				storeMock.On("TagCreate", ctx, &models.Tag{Name: "edge", TenantID: tenant}).
 					Return("edge-id", nil).Once()
 				storeMock.On("ProvisioningKeyUpdate", ctx, &models.ProvisioningKey{ID: "hash", Name: "ci", TenantID: tenant, Tags: []string{"edge"}, TagIDs: []string{"edge-id"}}).
@@ -642,6 +697,7 @@ func TestUpdateProvisioningKey(t *testing.T) {
 			requiredMocks: func(ctx context.Context) {
 				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenant).
 					Return(namespace, nil).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
 				storeMock.On("TagResolve", ctx, scope.MustBounded(tenant), store.TagNameResolver, "edge", forUpdate).
 					Return(nil, errors.New("tag error")).Once()
 			},
@@ -683,8 +739,13 @@ func TestUpdateProvisioningKey(t *testing.T) {
 			requiredMocks: func(ctx context.Context) {
 				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenant).
 					Return(namespace, nil).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
 				storeMock.On("TagResolve", ctx, scope.MustBounded(tenant), store.TagNameResolver, "edge", forUpdate).
 					Return(nil, store.ErrNoDocuments).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
+				storeMock.On("TagConflicts", ctx, scope.MustBounded(tenant), &models.TagConflicts{Name: "edge"}).
+					Return([]string{}, false, nil).Once()
+				storeMock.On("TagList", ctx, scope.MustBounded(tenant), mock.Anything).Return(nil, int64(0), nil).Once()
 				storeMock.On("TagCreate", ctx, &models.Tag{Name: "edge", TenantID: tenant}).
 					Return("", store.ErrDuplicate).Once()
 			},
@@ -696,6 +757,7 @@ func TestUpdateProvisioningKey(t *testing.T) {
 			requiredMocks: func(ctx context.Context) {
 				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenant).
 					Return(namespace, nil).Once()
+				storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenant)).Return(nil).Once()
 				storeMock.On("TagResolve", ctx, scope.MustBounded(tenant), store.TagNameResolver, "edge", forUpdate).
 					Return(&models.Tag{ID: "edge-id", Name: "edge", TenantID: tenant}, nil).Once()
 				storeMock.On("ProvisioningKeyResolve", ctx, mock.Anything, store.ProvisioningKeyNameResolver, "ci", forUpdate).

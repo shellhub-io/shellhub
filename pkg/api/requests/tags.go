@@ -5,13 +5,13 @@ import "github.com/shellhub-io/shellhub/pkg/api/query"
 // CreateTag is the request to add a tag to a namespace's vocabulary, before anything carries it.
 type CreateTag struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
-	Name     string `json:"name" validate:"required,min=3,max=255,alphanum,ascii,excludes=/@&:"`
+	Name     string `json:"name" validate:"required,tag_name"`
 }
 
 // PushTag is the request to attach an existing tag to one target.
 type PushTag struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
-	Name     string `param:"name" json:"-" validate:"required,min=3,max=255,alphanum,ascii,excludes=/@&:"`
+	Name     string `param:"name" json:"-" validate:"required,tag_ref"`
 	// TargetID is the identifier of the target to push the tag on.
 	// For the reason cannot of it can be a list of things (UID for device, ID for firewall, etc...), it
 	// cannot be parsed and must be set manually
@@ -21,7 +21,7 @@ type PushTag struct {
 // PullTag is the request to detach a tag from one target. The tag itself survives.
 type PullTag struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
-	Name     string `param:"name" json:"-" validate:"required,min=3,max=255,alphanum,ascii,excludes=/@&:"`
+	Name     string `param:"name" json:"-" validate:"required,tag_ref"`
 	// TargetID is the identifier of the target to pull the tag of.
 	// For the reason cannot of it can be a list of things (UID for device, ID for firewall, etc...), it
 	// cannot be parsed and must be set manually
@@ -42,7 +42,7 @@ type UpdateTag struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
 	Name     string `param:"name" json:"-" validate:"required,max=255"`
 	// Similar to [UpdateTag.Name], but is used to update the tag's name instead of retrieve the tag.
-	NewName string `json:"name" validate:"omitempty,min=3,max=255,alphanum,ascii,excludes=/@&:"`
+	NewName string `json:"name" validate:"omitempty,tag_name"`
 }
 
 // DeleteTag is the request to remove a tag from the namespace, detaching it from everything that

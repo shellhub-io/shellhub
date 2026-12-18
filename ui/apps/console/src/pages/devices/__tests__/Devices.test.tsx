@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { http, HttpResponse } from "msw";
@@ -15,10 +21,12 @@ import {
   mockTag,
 } from "@/tests/factories";
 import { connectDialogHandlers } from "@/tests/handlers";
+import { decodeB64url } from "@/tests/decodeB64url";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { NamespaceModeProbe } from "@/tests/NamespaceModeProbe";
 import TerminalManager from "@/components/terminal/TerminalManager";
 import { useTerminalStore } from "@/stores/terminalStore";
+import { useDeviceColumnsStore } from "@/stores/deviceColumnsStore";
 import Devices from "../index";
 
 vi.mock("@/hooks/useDebouncedValue", () => ({
@@ -54,7 +62,20 @@ vi.mock("@/utils/date", () => ({
 }));
 
 vi.mock("@/components/ManageTagsModal", () => ({
-  default: () => <div />,
+  default: ({
+    onTagRenamed,
+    onTagDeleted,
+  }: {
+    onTagRenamed: (oldName: string, newName: string) => void;
+    onTagDeleted: (tag: string) => void;
+  }) => (
+    <div>
+      <button type="button" onClick={() => onTagRenamed("serial", "serial-number")}>
+        Rename serial
+      </button>
+      <button type="button" onClick={() => onTagDeleted("serial")}>Delete serial</button>
+    </div>
+  ),
 }));
 
 vi.mock("@/components/common/TagsPopover", () => ({
@@ -147,6 +168,33 @@ function requestedTags(): string[] {
   return (tagFilter?.params.value as string[] | undefined) ?? [];
 }
 
+type FilterNode = {
+  type: string;
+  params: { name: string; operator?: string; value?: unknown };
+};
+
+function requestedFilter(): FilterNode[] {
+  const filter = lastDevicesUrl?.searchParams.get("filter");
+  if (!filter) return [];
+  const flatten = (nodes: FilterNode[]): FilterNode[] =>
+    nodes.flatMap((node) =>
+      node.type === "group"
+        ? flatten(node.params as unknown as FilterNode[])
+        : [node],
+    );
+  return flatten(decodeB64url(filter) as FilterNode[]);
+}
+
+function cleanupAndSwitchTenant() {
+  cleanup();
+  seedAuthStore({ tenant: "another-tenant" });
+}
+
+function cleanupAndRender() {
+  cleanup();
+  renderPage();
+}
+
 function linkTargets() {
   return screen.queryAllByRole("link").map((link) => link.getAttribute("href"));
 }
@@ -163,6 +211,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   lastDevicesUrl = null;
   seedAuthStore();
+  useDeviceColumnsStore.setState({ byScope: {} });
   useTerminalStore.setState({ sessions: [], reconnectTarget: null });
   setDevices([]);
   server.use(
@@ -479,5 +528,415 @@ describe("Devices toolbar", () => {
     expect(
       await screen.findByRole("link", { name: /add device/i }),
     ).toHaveAttribute("href", "/devices/add");
+  });
+});
+
+describe("Devices search", () => {
+  it("searches hostnames and tag values", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(
+      await screen.findByPlaceholderText("Search by hostname or tag value..."),
+      "ABC",
+    );
+
+    await waitFor(() => {
+      expect(requestedFilter()).toContainEqual({
+        type: "property",
+        params: { name: "tags.value", operator: "contains", value: "ABC" },
+      });
+    });
+  });
+});
+
+describe("Devices tag columns", () => {
+  const serialDevices = () => [
+    mockDevice({
+      uid: "valued",
+      name: "valued",
+      tags: [mockTag({ name: "serial", value: "ABC123" })],
+    }),
+    mockDevice({
+      uid: "labelled",
+      name: "labelled",
+      tags: [mockTag({ name: "serial" })],
+    }),
+    mockDevice({ uid: "untagged", name: "untagged", tags: [] }),
+  ];
+
+  function serveVocabulary(names: string[]) {
+    server.use(
+      http.get("*/api/tags", ({ request }) => {
+        const filter = new URL(request.url).searchParams.get("filter");
+        const lookup = filter
+          ? (decodeB64url(filter) as FilterNode[]).find(
+              (node) => node.params.operator === "eq",
+            )
+          : undefined;
+        const matching = lookup
+          ? names.filter((name) => name === lookup.params.value)
+          : names;
+        return jsonWithTotal(matching.map((name) => mockTag({ name })));
+      }),
+    );
+  }
+
+  async function addColumn(
+    name: string,
+    user = userEvent.setup(),
+  ): Promise<ReturnType<typeof userEvent.setup>> {
+    await user.click(await screen.findByRole("button", { name: /^columns/i }));
+    await user.click(await screen.findByRole("checkbox", { name }));
+    await user.keyboard("{Escape}");
+    return user;
+  }
+
+  function rowOf(name: string) {
+    return screen.getByRole("row", { name: new RegExp(`\\b${name}\\b`) });
+  }
+
+  beforeEach(() => {
+    serveVocabulary(["serial", "site", "rack", "env", "owner", "room"]);
+  });
+
+  it("shows a tag's value, a check for a plain tag, and a dash without the tag", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+
+    await addColumn("serial");
+
+    expect(
+      screen.getByRole("columnheader", { name: /serial/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(rowOf("valued")).getByRole("button", { name: "ABC123" }),
+    ).toBeInTheDocument();
+    expect(
+      within(rowOf("labelled")).getByRole("img", { name: "Has serial" }),
+    ).toBeInTheDocument();
+    expect(within(rowOf("untagged")).getByText("—")).toBeInTheDocument();
+  });
+
+  it("keeps the column choice for this namespace only", async () => {
+    setDevices(serialDevices());
+    const { unmount } = renderPage();
+    await screen.findByText("valued");
+    await addColumn("serial");
+    unmount();
+
+    renderPage();
+    expect(
+      await screen.findByRole("columnheader", { name: /serial/i }),
+    ).toBeInTheDocument();
+    cleanupAndSwitchTenant();
+    renderPage();
+    await screen.findByText("valued");
+    expect(
+      screen.queryByRole("columnheader", { name: /serial/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sorts by a tag column", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    const user = await addColumn("serial");
+
+    await user.click(screen.getByRole("button", { name: "Sort by serial" }));
+
+    await waitFor(() => {
+      expect(lastDevicesUrl?.searchParams.get("sort_by")).toBe("tag:serial");
+    });
+  });
+
+  it("hides a tag column from its header", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    const user = await addColumn("serial");
+
+    await user.click(
+      screen.getByRole("button", { name: "Hide the serial column" }),
+    );
+
+    expect(
+      screen.queryByRole("columnheader", { name: /serial/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("drops a column naming a tag that no longer exists", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    await addColumn("serial");
+    serveVocabulary(["site"]);
+
+    cleanupAndRender();
+
+    await screen.findByText("valued");
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("columnheader", { name: /serial/i }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("shows a column for a tag created after the tag list was read", async () => {
+    setDevices(serialDevices());
+    const queryClient = createTestQueryClient();
+    queryClient.setDefaultOptions({
+      queries: { ...queryClient.getDefaultOptions().queries, staleTime: 30_000 },
+    });
+    renderPage(["/"], queryClient);
+    await screen.findByText("valued");
+    serveVocabulary(["serial", "site", "rack", "env", "owner", "room", "fresh"]);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^columns/i }));
+    await user.type(screen.getByLabelText("Search tags"), "fresh");
+
+    await user.click(await screen.findByRole("checkbox", { name: "fresh" }));
+    await user.keyboard("{Escape}");
+
+    expect(
+      await screen.findByRole("columnheader", { name: /fresh/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("frees the slot of a column whose tag was deleted elsewhere", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    const user = userEvent.setup();
+    for (const name of ["serial", "site", "rack", "env", "owner"]) {
+      await addColumn(name, user);
+    }
+    serveVocabulary(["site", "rack", "env", "owner", "room"]);
+
+    cleanupAndRender();
+    await screen.findByText("valued");
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("columnheader", { name: /serial/i }),
+      ).not.toBeInTheDocument();
+    });
+    await addColumn("room");
+
+    expect(
+      screen.getByRole("columnheader", { name: /room/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("drops a column naming a deleted tag when the namespace holds more tags than a page", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    await addColumn("serial");
+    server.use(
+      http.get("*/api/tags", ({ request }) => {
+        const filter = new URL(request.url).searchParams.get("filter");
+        if (filter) return jsonWithTotal([], 0);
+        const names = Array.from({ length: 100 }, (_, i) => `tag-${i}`);
+        return jsonWithTotal(names.map((name) => mockTag({ name })), 101);
+      }),
+    );
+
+    cleanupAndRender();
+
+    await screen.findByText("valued");
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("columnheader", { name: /serial/i }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("keeps a column whose tag is past the first page", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    await addColumn("serial");
+    server.use(
+      http.get("*/api/tags", ({ request }) => {
+        const filter = new URL(request.url).searchParams.get("filter");
+        if (filter) return jsonWithTotal([mockTag({ name: "serial" })], 1);
+        const names = Array.from({ length: 100 }, (_, i) => `tag-${i}`);
+        return jsonWithTotal(names.map((name) => mockTag({ name })), 101);
+      }),
+    );
+
+    cleanupAndRender();
+
+    expect(
+      await screen.findByRole("columnheader", { name: /serial/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("filters by a value clicked in a tag column, shown as a chip", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    const user = await addColumn("serial");
+
+    await user.click(
+      within(rowOf("valued")).getByRole("button", { name: "ABC123" }),
+    );
+
+    await waitFor(() => {
+      expect(requestedFilter()).toContainEqual({
+        type: "property",
+        params: { name: "tag:serial", operator: "eq", value: "ABC123" },
+      });
+    });
+    expect(
+      screen.getByRole("button", { name: "Remove the serial = ABC123 filter" }),
+    ).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("treats a tag named like an object property as a plain tag", async () => {
+    serveVocabulary(["constructor"]);
+    setDevices([
+      mockDevice({
+        uid: "proto",
+        name: "proto",
+        tags: [mockTag({ name: "constructor" })],
+      }),
+    ]);
+    renderPage();
+    await screen.findByText("proto");
+
+    await addColumn("constructor");
+
+    expect(
+      within(rowOf("proto")).getByRole("img", { name: "Has constructor" }),
+    ).toBeInTheDocument();
+  });
+
+  it("finds a tag past the first hundred by searching the Columns menu", async () => {
+    server.use(
+      http.get("*/api/tags", ({ request }) => {
+        const filter = new URL(request.url).searchParams.get("filter");
+        const names = filter && JSON.stringify(decodeB64url(filter)).includes("rack")
+          ? ["rack-101"]
+          : Array.from({ length: 100 }, (_, i) => `tag-${i}`);
+        return jsonWithTotal(names.map((name) => mockTag({ name })), 101);
+      }),
+    );
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^columns/i }));
+
+    await user.type(screen.getByLabelText("Search tags"), "rack");
+
+    expect(
+      await screen.findByRole("checkbox", { name: "rack-101" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps two value filters from a shared link and drops the rest", async () => {
+    setDevices(serialDevices());
+    renderPage(["/?values=serial%3DA&values=site%3DB&values=rack%3DC"]);
+    await screen.findByText("valued");
+
+    await waitFor(() => {
+      expect(requestedValueTags()).toEqual(["tag:serial", "tag:site"]);
+    });
+  });
+
+  it("says why a third value filter is not added", async () => {
+    setDevices(serialDevices());
+    renderPage(["/?values=site%3DB&values=rack%3DC"]);
+    await screen.findByText("valued");
+    const user = await addColumn("serial");
+
+    await user.click(within(rowOf("valued")).getByRole("button", { name: "ABC123" }));
+
+    expect(screen.getByText("Up to 2 value filters")).toBeInTheDocument();
+  });
+
+  it("offers at most five tag columns", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^columns/i }));
+
+    for (const name of ["serial", "site", "rack", "env", "owner"]) {
+      await user.click(await screen.findByRole("checkbox", { name }));
+    }
+
+    expect(screen.getByRole("checkbox", { name: "room" })).toBeDisabled();
+  });
+
+  function requestedValueTags(): string[] {
+    return requestedFilter()
+      .map((node) => node.params.name)
+      .filter((name) => name.startsWith("tag:"));
+  }
+
+  it("follows a tag renamed in Manage Tags in the tag and value filters", async () => {
+    setDevices(serialDevices());
+    renderPage(["/?tags=serial&values=serial%3DA&values=site%3DB"]);
+    await screen.findByText("valued");
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Rename serial" }));
+
+    await waitFor(() => {
+      expect(requestedValueTags()).toEqual(["tag:serial-number", "tag:site"]);
+    });
+    expect(requestedTags()).toEqual(["serial-number"]);
+  });
+
+  it("drops a tag deleted in Manage Tags from the tag and value filters", async () => {
+    setDevices(serialDevices());
+    renderPage(["/?tags=serial&values=serial%3DA&values=site%3DB"]);
+    await screen.findByText("valued");
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Delete serial" }));
+
+    await waitFor(() => {
+      expect(requestedValueTags()).toEqual(["tag:site"]);
+    });
+    expect(requestedTags()).toEqual([]);
+  });
+
+  it("keeps the sort on a tag renamed while the list sorts by it", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    const user = await addColumn("serial");
+    await user.click(screen.getByRole("button", { name: "Sort by serial" }));
+    await user.click(screen.getByRole("button", { name: "Sort by serial" }));
+    await waitFor(() => {
+      expect(lastDevicesUrl?.searchParams.get("order_by")).toBe("asc");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Rename serial" }));
+
+    await waitFor(() => {
+      expect(lastDevicesUrl?.searchParams.get("sort_by")).toBe("tag:serial-number");
+    });
+    expect(lastDevicesUrl?.searchParams.get("order_by")).toBe("asc");
+  });
+
+  it("returns to the default sort when the sorted tag is deleted", async () => {
+    setDevices(serialDevices());
+    renderPage();
+    await screen.findByText("valued");
+    const user = await addColumn("serial");
+    await user.click(screen.getByRole("button", { name: "Sort by serial" }));
+    await waitFor(() => {
+      expect(lastDevicesUrl?.searchParams.get("sort_by")).toBe("tag:serial");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Delete serial" }));
+
+    await waitFor(() => {
+      expect(lastDevicesUrl?.searchParams.get("sort_by")).toBe("last_seen");
+    });
   });
 });

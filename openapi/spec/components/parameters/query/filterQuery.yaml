@@ -70,7 +70,7 @@ description: |
   ]
   ```
 
-  Devices whose name or custom fields contain "web" and that carry the "prod" tag:
+  Devices whose name or a tag value contains "web" and that carry the "prod" tag:
   ```json
   [
     {
@@ -86,7 +86,7 @@ description: |
         },
         {
           "type": "property",
-          "params": { "name": "custom_fields", "operator": "contains", "value": "web" }
+          "params": { "name": "tags.value", "operator": "contains", "value": "web" }
         }
       ]
     },

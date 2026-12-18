@@ -98,6 +98,22 @@ func (s *Suite) TestDeviceList(t *testing.T) {
 		assert.Len(t, devices, 2, "page 2 should have 2 items")
 	})
 
+	t.Run("reports the total on a page past the last device", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		s.CreateDevice(t, WithDeviceName("device-1"))
+		s.CreateDevice(t, WithDeviceName("device-2"))
+		s.CreateDevice(t, WithDeviceName("device-3"))
+
+		devices, count, err := st.DeviceList(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.DeviceAcceptableIfNotAccepted,
+			st.Options().Sort(&query.Sorter{By: "last_seen", Order: query.OrderAsc}),
+			st.Options().Paginate(&query.Paginator{Page: 5, PerPage: 2}))
+
+		require.NoError(t, err)
+		assert.Equal(t, int64(3), count)
+		assert.Empty(t, devices)
+	})
+
 	orderCases := []struct {
 		description string
 		order       string

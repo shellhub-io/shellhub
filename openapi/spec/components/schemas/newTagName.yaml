@@ -1,0 +1,8 @@
+description: |
+  The name of a new tag, or the new name of a renamed one: 1 to 64 letters,
+  digits, `-`, `_` and `.`, not all of them dots.
+type: string
+minLength: 1
+maxLength: 64
+pattern: ^[a-zA-Z0-9._-]*[a-zA-Z0-9_-][a-zA-Z0-9._-]*$
+example: serial-number
