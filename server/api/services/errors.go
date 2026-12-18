@@ -350,8 +350,9 @@ func NewErrDeviceSelectorOutOfReach() error {
 
 // NewErrTagInUse returns the conflict a tag delete gets while holders hold the tag, each described
 // as `public key "name"`, `access policy "name"`, `provisioning key "name"` or in the form a
-// [DeviceSelectorSource] names, such as the enterprise build's `firewall rule "<id>"`. The name field
-// carries only that comma-separated list, so the client writes the sentence around it.
+// [DeviceSelectorSource] names, such as the enterprise build's `firewall rule "<id>"`, or, for all
+// those the caller may not read, as one "a rule or key you cannot see". The name field carries only that
+// comma-separated list, so the client writes the sentence around it.
 func NewErrTagInUse(holders []string) error {
 	return NewErrInvalidFields(ErrTagInUse, map[string]string{"name": strings.Join(holders, ", ")})
 }

@@ -14,7 +14,8 @@ import (
 
 // DeviceSelector is one rule of a namespace that picks devices by the tags they carry or by a
 // pattern over their name. Name is how a refused tag deletion lists the rule, such as
-// `access policy "production"`. A Hostname of "" selects by no name.
+// `access policy "production"`, to a caller its source finds [DeviceSelectorSource.ReadableBy]. A
+// Hostname of "" selects by no name.
 type DeviceSelector struct {
 	Name     string
 	TagIDs   []string
@@ -46,6 +47,12 @@ type DeviceSelectorSource interface {
 	// when no owner holds it, or when every role that moves or renames tags or renames devices holds
 	// it: such a role could change what the rule covers without editing it.
 	EditPermission() authorizer.Permission
+	// ReadableBy reports whether caller may list the source's rules through the API, and must
+	// answer exactly as the Access of the source's own list route does, credential type included.
+	// It decides from caller alone, without a store read. A refused tag deletion names the
+	// source's rules that hold the tag only when it answers true, and otherwise folds them into
+	// one anonymous entry.
+	ReadableBy(caller identity.Identity) bool
 	// DeviceSelectors returns every rule of the source in sc, or an error when they cannot be
 	// listed. A store read through ctx joins the caller's transaction when there is one, and an
 	// error fails the change being checked.
@@ -88,6 +95,10 @@ func (accessPolicySelectors) EditPermission() authorizer.Permission {
 	return authorizer.AccessPolicyManage
 }
 
+func (accessPolicySelectors) ReadableBy(caller identity.Identity) bool {
+	return caller.Role.HasPermission(authorizer.AccessPolicyManage)
+}
+
 func (a accessPolicySelectors) DeviceSelectors(ctx context.Context, sc scope.Scope) ([]DeviceSelector, error) {
 	policies, _, err := a.store.AccessPolicyList(ctx, sc)
 	if err != nil {
@@ -108,6 +119,10 @@ type publicKeySelectors struct {
 
 func (publicKeySelectors) EditPermission() authorizer.Permission {
 	return authorizer.PublicKeyEdit
+}
+
+func (publicKeySelectors) ReadableBy(identity.Identity) bool {
+	return true
 }
 
 func (p publicKeySelectors) DeviceSelectors(ctx context.Context, sc scope.Scope) ([]DeviceSelector, error) {

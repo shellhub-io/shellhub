@@ -18,11 +18,16 @@ import (
 
 type deviceSelectorSourceFunc struct {
 	permission authorizer.Permission
+	hidden     bool
 	list       func(ctx context.Context, sc scope.Scope) ([]DeviceSelector, error)
 }
 
 func (f deviceSelectorSourceFunc) EditPermission() authorizer.Permission {
 	return f.permission
+}
+
+func (f deviceSelectorSourceFunc) ReadableBy(identity.Identity) bool {
+	return !f.hidden
 }
 
 func (f deviceSelectorSourceFunc) DeviceSelectors(ctx context.Context, sc scope.Scope) ([]DeviceSelector, error) {

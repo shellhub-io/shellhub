@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
+	"github.com/shellhub-io/shellhub/pkg/api/identity"
 	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
@@ -96,6 +98,12 @@ type TagsService interface {
 	// without its only tag would select every device, a deny policy that loses a tag blocks fewer
 	// devices and so widens access, and a provisioning key would silently stop applying the tag on
 	// enrollment. A revoked key enrolls nothing and can no longer be edited, so it loses the tag.
+	// The refusal names a holder only to a caller who may read it elsewhere in the API: the identity
+	// on ctx must be one its source finds [DeviceSelectorSource.ReadableBy] or, for a provisioning
+	// key, hold [authorizer.ProvisioningKeyList] on a credential that is not an API key. Every other
+	// holder is folded into one last entry, "a rule or key you cannot see", so the
+	// caller learns neither its name nor how many there are. A ctx with no identity on it reads
+	// nothing.
 	// Any other failure listing those, detaching the tag or deleting it, or of the transaction
 	// itself, is returned unchanged and deletes nothing.
 	DeleteTag(ctx context.Context, req *requests.DeleteTag) (err error)
@@ -333,11 +341,32 @@ func (s *service) detachUnheldTag(ctx context.Context, sc scope.Scope, tagID str
 	return nil
 }
 
+const tagHolderUnreadable = "a rule or key you cannot see"
+
+func provisioningKeysReadableBy(caller identity.Identity) bool {
+	return caller.APIKey == "" && caller.Role.HasPermission(authorizer.ProvisioningKeyList)
+}
+
 func (s *service) tagHolders(ctx context.Context, sc scope.Scope, tagID string) ([]string, error) {
+	caller, identified := identity.FromContext(ctx)
+
 	holders := []string{}
+	hidden := false
+
+	appendHolder := func(name string, readable bool) {
+		if !readable {
+			hidden = true
+
+			return
+		}
+
+		holders = append(holders, name)
+	}
 
 	appendSelectors := func(sources []DeviceSelectorSource) error {
 		for _, source := range sources {
+			readable := identified && source.ReadableBy(caller)
+
 			selectors, err := source.DeviceSelectors(ctx, sc)
 			if err != nil {
 				return err
@@ -345,7 +374,7 @@ func (s *service) tagHolders(ctx context.Context, sc scope.Scope, tagID string) 
 
 			for _, selector := range selectors {
 				if selector.holdsTag(tagID) {
-					holders = append(holders, selector.Name)
+					appendHolder(selector.Name, readable)
 				}
 			}
 		}
@@ -362,14 +391,20 @@ func (s *service) tagHolders(ctx context.Context, sc scope.Scope, tagID string) 
 		return nil, err
 	}
 
+	keysReadable := identified && provisioningKeysReadableBy(caller)
+
 	for _, key := range provisioningKeys {
 		if !key.Revoked && slices.Contains(key.TagIDs, tagID) {
-			holders = append(holders, fmt.Sprintf("provisioning key %q", key.Name))
+			appendHolder(fmt.Sprintf("provisioning key %q", key.Name), keysReadable)
 		}
 	}
 
 	if err := appendSelectors(s.selectorSources); err != nil {
 		return nil, err
+	}
+
+	if hidden {
+		holders = append(holders, tagHolderUnreadable)
 	}
 
 	return holders, nil
