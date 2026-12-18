@@ -5,6 +5,9 @@ get:
     Resolve a device by UID or hostname. One of the two is required, and a
     request naming neither is refused. If both are provided, UID takes
     precedence.
+
+    A UID resolves a device whatever its status. A hostname resolves an
+    accepted device only, as only accepted devices hold a unique name.
   tags:
     - community
     - devices
@@ -15,7 +18,7 @@ get:
     - name: hostname
       in: query
       required: false
-      description: The hostname of the device
+      description: The hostname of an accepted device
       schema:
         type: string
     - name: uid
