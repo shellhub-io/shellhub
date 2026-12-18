@@ -23,6 +23,7 @@ import {
 import { formatCount } from "@/utils/count";
 import { formatDateShort } from "@/utils/date";
 import { capitalize } from "@/utils/string";
+import { tagSelectorLabel } from "@/utils/tagSelector";
 import ProvisioningKeyActions from "./ProvisioningKeyActions";
 import ProvisioningKeyTimeline from "./ProvisioningKeyTimeline";
 import StatusChip from "./StatusChip";
@@ -152,7 +153,9 @@ function KeyDetails({
           ))}
         </span>
       ) : identitiesFailed ? (
-        <span className="text-accent-red">Couldn't load this key's allowed identities.</span>
+        <span className="text-accent-red">
+          Couldn't load this key's allowed identities.
+        </span>
       ) : (
         <span className="text-text-muted">Loading…</span>
       ),
@@ -240,7 +243,12 @@ function UsageSummary({
           {key.tags.length > 0 && (
             <span className="flex flex-wrap items-center gap-1">
               {key.tags.map((tag) => (
-                <StatusChip key={tag} label={tag} tone="primary" mono />
+                <StatusChip
+                  key={tag}
+                  label={tagSelectorLabel(tag)}
+                  tone="primary"
+                  mono
+                />
               ))}
             </span>
           )}

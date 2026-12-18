@@ -93,6 +93,16 @@ func ParseTagSelector(entry string) (string, *string) {
 	return name, &value
 }
 
+// FormatTagSelector joins name and value into the entry [ParseTagSelector] splits: the name alone
+// when value is nil, or the name, `=` and the value.
+func FormatTagSelector(name string, value *string) string {
+	if value == nil {
+		return name
+	}
+
+	return name + "=" + *value
+}
+
 // Tag is a named label owned by a namespace. Devices reference it by ID, so renaming a tag keeps
 // every device that carries it, together with the value it holds on each device.
 type Tag struct {

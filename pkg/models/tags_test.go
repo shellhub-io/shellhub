@@ -112,6 +112,7 @@ func TestParseTagSelector(t *testing.T) {
 
 			assert.Equal(t, tt.name, name)
 			assert.Equal(t, tt.value, value)
+			assert.Equal(t, tt.entry, FormatTagSelector(name, value))
 		})
 	}
 }

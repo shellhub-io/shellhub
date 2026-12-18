@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -297,13 +298,18 @@ func TestTagsAppliedByProvisioningKey(t *testing.T) {
 	})
 
 	t.Run("a key the request refuses creates none of its tags", func(t *testing.T) {
+		seventeenTags := []string{"createdfirst"}
+		for i := range 16 {
+			seventeenTags = append(seventeenTags, fmt.Sprintf("refused%d", i))
+		}
+
 		cases := []struct {
 			description string
 			tags        []string
 		}{
 			{"a name with a space", []string{"createdfirst", "web prod"}},
 			{"a name with a slash", []string{"createdfirst", "web/prod"}},
-			{"four tags", []string{"createdfirst", "second", "third", "fourth"}},
+			{"seventeen tags", seventeenTags},
 		}
 
 		for _, tc := range cases {

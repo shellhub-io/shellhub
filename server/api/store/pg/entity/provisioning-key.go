@@ -39,16 +39,18 @@ type ProvisioningKey struct {
 	// PendingDevices is counted by ProvisioningKeyList; it is not a stored column.
 	PendingDevices int `bun:"pending_devices,scanonly"`
 
-	Tags []*Tag `bun:"m2m:provisioning_key_tags,join:ProvisioningKey=Tag"`
+	Tags []*ProvisioningKeyTag `bun:"rel:has-many,join:key_digest=provisioning_key_digest,join:namespace_id=provisioning_key_namespace_id"`
 }
 
-// ProvisioningKeyTag joins a provisioning key to a tag it applies on enrollment.
+// ProvisioningKeyTag joins a provisioning key to a tag it applies on enrollment, with the value it
+// stamps under the tag. Value is NULL for a tag applied as a plain label.
 type ProvisioningKeyTag struct {
 	bun.BaseModel              `bun:"table:provisioning_key_tags"`
 	ProvisioningKeyDigest      string    `bun:"provisioning_key_digest,pk"`
 	ProvisioningKeyNamespaceID string    `bun:"provisioning_key_namespace_id,pk"`
 	TagID                      string    `bun:"tag_id,pk"`
 	CreatedAt                  time.Time `bun:"created_at"`
+	Value                      *string   `bun:"value"`
 
 	ProvisioningKey *ProvisioningKey `bun:"rel:belongs-to,join:provisioning_key_digest=key_digest,join:provisioning_key_namespace_id=namespace_id"`
 	Tag             *Tag             `bun:"rel:belongs-to,join:tag_id=id"`
@@ -61,9 +63,12 @@ func ProvisioningKeyFromModel(model *models.ProvisioningKey) *ProvisioningKey {
 		allowedIdentities = []string{}
 	}
 
-	tags := make([]*Tag, len(model.TagIDs))
+	tags := make([]*ProvisioningKeyTag, len(model.TagIDs))
 	for i, tagID := range model.TagIDs {
-		tags[i] = &Tag{ID: tagID}
+		tags[i] = &ProvisioningKeyTag{ProvisioningKeyDigest: model.ID, ProvisioningKeyNamespaceID: model.TenantID, TagID: tagID}
+		if value, ok := model.TagValues[tagID]; ok {
+			tags[i].Value = &value
+		}
 	}
 
 	keyType := model.Type
@@ -104,9 +109,20 @@ func ProvisioningKeyFromModel(model *models.ProvisioningKey) *ProvisioningKey {
 func ProvisioningKeyToModel(entity *ProvisioningKey) *models.ProvisioningKey {
 	tags := make([]string, len(entity.Tags))
 	tagIDs := make([]string, len(entity.Tags))
-	for i, tag := range entity.Tags {
-		tags[i] = tag.Name
-		tagIDs[i] = tag.ID
+	var tagValues map[string]string
+	for i, row := range entity.Tags {
+		tagIDs[i] = row.TagID
+		if row.Tag != nil {
+			tags[i] = models.FormatTagSelector(row.Tag.Name, row.Value)
+		}
+
+		if row.Value != nil {
+			if tagValues == nil {
+				tagValues = map[string]string{}
+			}
+
+			tagValues[row.TagID] = *row.Value
+		}
 	}
 
 	return &models.ProvisioningKey{
@@ -129,6 +145,7 @@ func ProvisioningKeyToModel(entity *ProvisioningKey) *models.ProvisioningKey {
 		ReplaceOfflineDevices: entity.ReplaceOfflineDevices,
 		Tags:                  tags,
 		TagIDs:                tagIDs,
+		TagValues:             tagValues,
 		Revoked:               entity.Revoked,
 		Disabled:              entity.Disabled,
 		Type:                  models.ProvisioningKeyType(entity.Type),

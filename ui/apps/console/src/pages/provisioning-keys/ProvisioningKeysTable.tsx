@@ -11,6 +11,7 @@ import { type ProvisioningKey } from "@/client";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import { capitalize } from "@/utils/string";
 import RestrictedAction from "@/components/common/RestrictedAction";
+import { tagSelectorLabel } from "@/utils/tagSelector";
 import ProvisioningKeyActionsMenu from "./ProvisioningKeyActionsMenu";
 import StatusChip from "./StatusChip";
 import UsageMeter from "./UsageMeter";
@@ -75,7 +76,12 @@ function KeyCell({
             {provisioningKeyDisplayName(key)}
           </Link>
           {key.tags?.map((tag) => (
-            <StatusChip key={tag} label={tag} tone="primary" mono />
+            <StatusChip
+              key={tag}
+              label={tagSelectorLabel(tag)}
+              tone="primary"
+              mono
+            />
           ))}
         </div>
         <p

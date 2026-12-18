@@ -1,0 +1,10 @@
+description: |
+  A tag the key applies to each device it enrolls. A name alone, such as
+  `production`, applies the tag as a plain label. A name, `=` and a value, such
+  as `site=lisbon`, applies the tag holding that value. The first `=` splits,
+  so the value may hold another one, and it runs from 1 to 256 characters.
+type: string
+minLength: 1
+maxLength: 512
+pattern: ^[a-zA-Z0-9._-]*[a-zA-Z0-9_-][a-zA-Z0-9._-]*(=[\s\S]+)?$
+example: site=lisbon
