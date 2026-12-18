@@ -134,6 +134,8 @@ func TestService_RegisterUser(t *testing.T) {
 					}, nil).Once()
 				storeMock.On("NamespaceGetPreferred", ctx, "invitee").
 					Return(nil, store.ErrNoDocuments).Once()
+				storeMock.On("UserSessionCreate", ctx, mock.AnythingOfType("*models.UserSession")).
+					Return(nil).Once()
 				storeMock.On("UserUpdate", ctx, "invitee", mock.AnythingOfType("*models.UserChanges")).
 					Return(nil).Once()
 			},

@@ -1,0 +1,50 @@
+get:
+  operationId: listUserSessions
+  summary: List user sessions
+  description: |
+    List the browsers signed in to the authenticated user's account, newest first. A session
+    ends when it signs out, when its token expires, or when the user's tokens are revoked.
+  tags:
+    - community
+    - users
+  security:
+    - jwt: []
+  responses:
+    '200':
+      description: The user's live sessions.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/userSession.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '500':
+      $ref: ../components/responses/500.yaml
+delete:
+  operationId: deleteOtherUserSessions
+  summary: Sign out of other sessions
+  description: |
+    End every session of the authenticated user except the one making the request. Answers 400
+    when the request's token names no session.
+  tags:
+    - community
+    - users
+  security:
+    - jwt: []
+  responses:
+    '200':
+      $ref: ../components/responses/200.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

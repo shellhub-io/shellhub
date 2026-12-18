@@ -42,6 +42,9 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodPatch, Path: URLDeprecatedUpdateUser, Endpoint: gateway.Legacy(h.UpdateUser), Access: routetable.OwnAccount},
 		{Method: http.MethodDelete, Path: URLRevokeUserTokens, Endpoint: gateway.Legacy(h.RevokeUserTokens), Access: routetable.OwnAccount},
 		{Method: http.MethodPut, Path: URLRecordOnboardingSurvey, Endpoint: gateway.Legacy(h.RecordOnboardingSurvey), Access: routetable.OwnAccount},
+		{Method: http.MethodGet, Path: URLUserSessions, Endpoint: gateway.Legacy(h.ListUserSessions), Access: routetable.OwnAccount},
+		{Method: http.MethodDelete, Path: URLUserSession, Endpoint: gateway.Legacy(h.DeleteUserSession), Access: routetable.OwnAccount},
+		{Method: http.MethodDelete, Path: URLUserSessions, Endpoint: gateway.Legacy(h.DeleteOtherUserSessions), Access: routetable.OwnAccount},
 
 		{Method: http.MethodPost, Path: RegisterUserURL, Endpoint: gateway.Legacy(h.RegisterUser), Access: routetable.Anonymous},
 		{Method: http.MethodGet, Path: URLResolveInvitation, Endpoint: gateway.Legacy(h.ResolveInvitation), Access: routetable.Anonymous},

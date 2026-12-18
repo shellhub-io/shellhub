@@ -445,6 +445,8 @@ func (s *Server) Setup(ctx context.Context) error {
 		return fmt.Errorf("failed to mount the OAuth authorization server: %w", err)
 	}
 
+	go sweepUserSessions(ctx, service, userSessionSweepInterval)
+
 	s.worker = asynq.NewServer(
 		s.env.RedisURI,
 		asynq.UniquenessTimeout(s.env.AsynqUniquenessTimeout),

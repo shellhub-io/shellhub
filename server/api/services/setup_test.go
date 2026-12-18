@@ -444,6 +444,7 @@ func TestSetup(t *testing.T) {
 							{ID: "000000000000000000000000", Role: authorizer.RoleOwner, AddedAt: now},
 						},
 					}, nil).Once()
+				storeMock.On("UserSessionCreate", ctx, mock.AnythingOfType("*models.UserSession")).Return(nil).Once()
 				storeMock.On("UserUpdate", ctx, "000000000000000000000000", mock.AnythingOfType("*models.UserChanges")).Return(nil).Once()
 				storeMock.On("UserUpdatePreferredNamespace", ctx, "000000000000000000000000", tenant).Return(nil).Once()
 			},

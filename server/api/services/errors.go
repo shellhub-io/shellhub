@@ -65,6 +65,8 @@ var (
 	ErrBadRequest                      = errors.New("bad request", ErrLayer, ErrCodeInvalid)
 	ErrForbidden                       = errors.New("forbidden", ErrLayer, ErrCodeForbidden)
 	ErrUserNotFound                    = errors.New("user not found", ErrLayer, ErrCodeNotFound)
+	ErrUserSessionNotFound             = errors.New("user session not found", ErrLayer, ErrCodeNotFound)
+	ErrUserSessionCreate               = errors.New("user session could not be stored", ErrLayer, ErrCodeStore)
 	ErrUserOwnsNamespace               = errors.New("user still has a owned namespace", ErrLayer, ErrCodeForbidden)
 	ErrUserInvalid                     = errors.New("user invalid", ErrLayer, ErrCodeInvalid)
 	ErrUserDuplicated                  = errors.New("user duplicated", ErrLayer, ErrCodeDuplicated)
@@ -210,6 +212,16 @@ func NewErrForbidden(err error, next error) error {
 // NewErrNamespaceNotFound returns an error when the namespace is not found.
 func NewErrNamespaceNotFound(id string, next error) error {
 	return NewErrNotFound(ErrNamespaceNotFound, id, next)
+}
+
+// NewErrUserSessionNotFound returns an error when the caller has no session with id.
+func NewErrUserSessionNotFound(id string, next error) error {
+	return NewErrNotFound(ErrUserSessionNotFound, id, next)
+}
+
+// NewErrUserSessionCreate returns an error when a sign-in's session could not be stored.
+func NewErrUserSessionCreate(userID string, next error) error {
+	return NewErrStore(ErrUserSessionCreate, userID, next)
 }
 
 // NewErrAPIKeyNotFound returns an error when the APIKey is not found.

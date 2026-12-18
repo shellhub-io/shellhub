@@ -21,6 +21,7 @@ import type {
   Tag,
   UserAdminResponse,
   UserAuth,
+  UserSession,
   Webendpoint,
 } from "@/client";
 import type { RecordingMeta } from "@/utils/recordings";
@@ -614,6 +615,27 @@ export function mockKeptTerminal(
     opened_at: "2026-12-04T08:00:00Z",
     detached_at: "2026-12-04T09:00:00Z",
     attached: false,
+    ...overrides,
+  };
+}
+
+/**
+ * Builds a browser signed in to the account, not the current one and not a support session,
+ * signed in and last seen on fixed dates. Every field has a value, so a case names only what it
+ * is about.
+ */
+export function mockUserSession(
+  overrides: Partial<UserSession> = {},
+): UserSession {
+  return {
+    id: "session-1",
+    browser: "Firefox",
+    os: "Linux",
+    remote_ip: "203.0.113.7",
+    impersonated: false,
+    current: false,
+    created_at: "2026-12-15T10:00:00Z",
+    last_seen_at: "2026-12-15T11:00:00Z",
     ...overrides,
   };
 }

@@ -106,7 +106,11 @@ type AuthService interface {
 	// token against the user's current state. It returns [ErrUserNotFound] wrapping the store's
 	// error whenever the user cannot be resolved, a store failure or a cancelled ctx included, and
 	// [ErrAuthUnathorized] when the claims carry a token version other than the user's, as every
-	// token issued before the user's tokens were last revoked does.
+	// token issued before the user's tokens were last revoked does. When the claims name a session,
+	// it returns [ErrAuthUnathorized] when that session is gone, expired, another person's or
+	// behind the user's token version, and the store's error as is when the session cannot be
+	// read; a session that checks out has its use recorded, at most once a minute. A token naming
+	// no session, issued before sessions were recorded, is checked as before.
 	AuthUserClaims(ctx context.Context, claims *authorizer.UserClaims) (user *models.User, err error)
 	// GetUserAdmin checks whether the user currently has admin privileges.
 	// Unlike the JWT claim, this queries the store so changes take effect immediately.
@@ -863,6 +867,12 @@ func (s *service) AuthUserClaims(ctx context.Context, claims *authorizer.UserCla
 
 	if claims.TokenVersion != user.TokenVersion {
 		return nil, NewErrAuthUnathorized(nil)
+	}
+
+	if claims.SessionID != "" {
+		if err := s.authUserSession(ctx, claims.SessionID, user); err != nil {
+			return nil, err
+		}
 	}
 
 	return user, nil

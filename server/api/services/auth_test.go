@@ -1846,9 +1846,14 @@ func TestService_AuthLocalUser(t *testing.T) {
 					Return(nil, errors.New("error", "layer", 0)).
 					Once()
 
+				storesSession(mock, sessionID, func(*models.UserSession) bool { return true })
 				mock.
 					On("UserUpdate", ctx, "65fdd16b5f62f93184ec8a39", &models.UserChanges{LastLogin: &now}).
 					Return(errors.New("error", "", 0)).
+					Once()
+				mock.
+					On("UserSessionDelete", testifymock.Anything, "65fdd16b5f62f93184ec8a39", sessionID).
+					Return(nil).
 					Once()
 			},
 			expected: Expected{
@@ -1942,6 +1947,10 @@ func TestService_AuthLocalUser(t *testing.T) {
 					Once()
 
 				mock.
+					On("UserSessionCreate", ctx, testifymock.AnythingOfType("*models.UserSession")).
+					Return(nil).
+					Once()
+				mock.
 					On("UserUpdate", ctx, "65fdd16b5f62f93184ec8a39", &models.UserChanges{LastLogin: &now}).
 					Return(nil).
 					Once()
@@ -2032,6 +2041,10 @@ func TestService_AuthLocalUser(t *testing.T) {
 					Return(nil).
 					Once()
 
+				mock.
+					On("UserSessionCreate", ctx, testifymock.AnythingOfType("*models.UserSession")).
+					Return(nil).
+					Once()
 				mock.
 					On("UserUpdate", ctx, "65fdd16b5f62f93184ec8a39", &models.UserChanges{LastLogin: &now}).
 					Return(nil).
@@ -2130,6 +2143,10 @@ func TestService_AuthLocalUser(t *testing.T) {
 					Return(nil).
 					Once()
 
+				mock.
+					On("UserSessionCreate", ctx, testifymock.AnythingOfType("*models.UserSession")).
+					Return(nil).
+					Once()
 				mock.
 					On("UserUpdate", ctx, "65fdd16b5f62f93184ec8a39", &models.UserChanges{LastLogin: &now}).
 					Return(nil).
@@ -2230,6 +2247,10 @@ func TestService_AuthLocalUser(t *testing.T) {
 					Return(nil).
 					Once()
 
+				mock.
+					On("UserSessionCreate", ctx, testifymock.AnythingOfType("*models.UserSession")).
+					Return(nil).
+					Once()
 				mock.
 					On("UserUpdate", ctx, "65fdd16b5f62f93184ec8a39", &models.UserChanges{LastLogin: &now}).
 					Return(nil).
@@ -2393,6 +2414,10 @@ func TestService_AuthLocalUser(t *testing.T) {
 					Return(nil).
 					Once()
 				mock.
+					On("UserSessionCreate", ctx, testifymock.AnythingOfType("*models.UserSession")).
+					Return(nil).
+					Once()
+				mock.
 					On("UserUpdate", ctx, "65fdd16b5f62f93184ec8a39", &models.UserChanges{LastLogin: &now}).
 					Return(nil).
 					Once()
@@ -2439,6 +2464,7 @@ func TestRenewUserToken(t *testing.T) {
 	clk := clock.NewFixed(now)
 
 	storeMock := mocks.NewMockStore(t)
+	storeMock.On("UserSessionCreate", testifymock.Anything, testifymock.AnythingOfType("*models.UserSession")).Return(nil).Maybe()
 	storeMock.On("ProvisioningKeyResolveSystem", testifymock.Anything, testifymock.Anything).Return(nil, store.ErrNoDocuments).Maybe()
 	storeMock.On("SystemGet", testifymock.Anything).Return(localSignInOn(), nil).Maybe()
 	cacheMock := mockcache.NewMockCache(t)
@@ -2863,6 +2889,7 @@ func TestRenewUserTokenCarriesTheTokenVersion(t *testing.T) {
 				Preferences:  models.UserPreferences{AuthMethods: []models.UserAuthMethod{models.UserAuthMethodLocal}},
 			}
 
+			storeMock.On("UserSessionCreate", ctx, testifymock.AnythingOfType("*models.UserSession")).Return(nil).Once()
 			storeMock.On("UserResolve", ctx, store.UserIDResolver, user.ID).Return(user, nil).Once()
 			storeMock.On("SystemGet", ctx).Return(localSignInOn(), nil).Once()
 			storeMock.On("NamespaceGetPreferred", ctx, user.ID).Return(nil, store.ErrNoDocuments).Once()

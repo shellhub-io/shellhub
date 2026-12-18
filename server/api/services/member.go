@@ -87,8 +87,11 @@ type MemberService interface {
 	// before it is deleted; ErrNamespaceMemberNotFound when req.UserID is not a member;
 	// ErrAuthForbidden when the member is the owner; ErrUserNotFound when the user cannot be resolved
 	// after leaving the namespace the token names; ErrAuthUnathorized, unless req.Impersonated is set,
-	// when the instance no longer lets the user sign in; the error reading the system settings or an
-	// edition's check returns, as is; and the store's error otherwise.
+	// when the instance no longer lets the user sign in, and whatever req.Impersonated is when the
+	// session req.SessionID names no longer exists; ErrUserSessionCreate when req.SessionID is empty
+	// and the session for the renewed token cannot be stored; ErrTokenSigned when the token cannot be
+	// signed; the error reading the system settings or an edition's check returns, as is; and the
+	// store's error otherwise.
 	LeaveNamespace(ctx context.Context, req *requests.LeaveNamespace) (*models.UserAuthResponse, error)
 
 	// DepartNamespaceMember ends a member's standing in a namespace: their paired devices leave,
@@ -444,7 +447,7 @@ func (s *service) LeaveNamespace(ctx context.Context, req *requests.LeaveNamespa
 			Error("failed to reset user's preferred namespace")
 	}
 
-	return s.RenewUserToken(ctx, &requests.RenewUserToken{UserID: req.UserID, TokenVersion: req.TokenVersion, Impersonated: req.Impersonated, SignedInAt: req.SignedInAt})
+	return s.RenewUserToken(ctx, &requests.RenewUserToken{UserID: req.UserID, TokenVersion: req.TokenVersion, Impersonated: req.Impersonated, SignedInAt: req.SignedInAt, SessionID: req.SessionID})
 }
 
 func (s *service) DepartNamespaceMember(ctx context.Context, tenantID, memberID string, departure store.MemberDeparture) (*models.MemberDeparted, error) {

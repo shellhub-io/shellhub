@@ -21,13 +21,48 @@ type userBearer struct {
 	version      int
 	impersonated bool
 	signedInAt   int64
+	sessionID    string
 }
 
 // WithUserBearer returns ctx carrying what the bearer userID authenticated with says: its token
-// version, whether an instance administrator was issued it to act as the user, and when, in Unix
-// seconds, the person signed in to get it, zero when unknown.
-func WithUserBearer(ctx context.Context, userID string, version int, impersonated bool, signedInAt int64) context.Context {
-	return context.WithValue(ctx, userBearerKey, userBearer{userID: userID, version: version, impersonated: impersonated, signedInAt: signedInAt})
+// version, whether an instance administrator was issued it to act as the user, when, in Unix
+// seconds, the person signed in to get it, zero when unknown, and the session it names, empty on
+// a token issued before sessions were recorded.
+func WithUserBearer(ctx context.Context, userID string, version int, impersonated bool, signedInAt int64, sessionID string) context.Context {
+	return context.WithValue(ctx, userBearerKey, userBearer{userID: userID, version: version, impersonated: impersonated, signedInAt: signedInAt, sessionID: sessionID})
+}
+
+// UserSessionID returns the session the bearer userID authenticated with names, empty on a token
+// issued before sessions were recorded. It reports false for every request [UserTokenVersion]
+// reports false for.
+func UserSessionID(ctx context.Context, userID string) (string, bool) {
+	held, ok := ctx.Value(userBearerKey).(userBearer)
+	if !ok || held.userID != userID {
+		return "", false
+	}
+
+	return held.sessionID, true
+}
+
+const requestOriginKey ctxKey = "request-origin"
+
+type requestOrigin struct {
+	userAgent string
+	remoteIP  string
+}
+
+// WithRequestOrigin returns ctx carrying the User-Agent header and the client address of the
+// request, which a sign-in records on the session it creates.
+func WithRequestOrigin(ctx context.Context, userAgent, remoteIP string) context.Context {
+	return context.WithValue(ctx, requestOriginKey, requestOrigin{userAgent: userAgent, remoteIP: remoteIP})
+}
+
+// RequestOrigin returns the User-Agent header and the client address [WithRequestOrigin] put on
+// ctx, both empty on a context built outside an HTTP request.
+func RequestOrigin(ctx context.Context) (userAgent, remoteIP string) {
+	held, _ := ctx.Value(requestOriginKey).(requestOrigin)
+
+	return held.userAgent, held.remoteIP
 }
 
 // UserSignedInAt returns when, in Unix seconds, the person userID signed in to get the bearer the

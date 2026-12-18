@@ -38,3 +38,20 @@ type AuthLocalUser struct {
 	Identifier models.UserAuthIdentifier `json:"username" validate:"required"`
 	Password   string                    `json:"password" validate:"required"`
 }
+
+// UserSessionList is the request of the endpoint that lists the caller's live sign-in sessions.
+type UserSessionList struct {
+	UserID string `identity:"id" json:"-" validate:"required"`
+}
+
+// UserSessionDelete is the request of the endpoint that ends one of the caller's sign-in sessions.
+type UserSessionDelete struct {
+	UserID string `identity:"id" json:"-" validate:"required"`
+	ID     string `param:"id" json:"-" validate:"required,uuid"`
+}
+
+// UserSessionDeleteOthers is the request of the endpoint that ends every sign-in session of the
+// caller but the one it calls with.
+type UserSessionDeleteOthers struct {
+	UserID string `identity:"id" json:"-" validate:"required"`
+}

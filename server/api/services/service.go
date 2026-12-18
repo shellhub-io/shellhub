@@ -84,6 +84,7 @@ type Service interface {
 	InvitationService
 	AuthService
 	SignInService
+	UserSessionService
 	StatsService
 	SetupService
 	SystemService

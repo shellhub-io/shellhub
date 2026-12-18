@@ -18,4 +18,8 @@ type RenewUserToken struct {
 	// which the new token keeps. The handler fills it from the authentication step; no client input
 	// reaches it.
 	SignedInAt int64 `json:"-"`
+	// SessionID names the session of the bearer being renewed, which the new token keeps and whose
+	// expiry moves with it; empty on a bearer issued before sessions were recorded. The handler
+	// fills it from the authentication step; no client input reaches it.
+	SessionID string `json:"-"`
 }

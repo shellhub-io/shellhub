@@ -1365,6 +1365,7 @@ func TestService_LeaveNamespace(t *testing.T) {
 	}
 
 	storeMock := storemock.NewMockStore(t)
+	storeMock.On("UserSessionCreate", mock.Anything, mock.AnythingOfType("*models.UserSession")).Return(nil).Maybe()
 	cacheMock := cachemock.NewMockCache(t)
 
 	cases := []struct {

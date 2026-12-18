@@ -100,6 +100,9 @@ type LeaveNamespace struct {
 	// SignedInAt is when, in Unix seconds, the person signed in to get the bearer, which the token
 	// minted for them keeps. The handler fills it; no client input reaches it.
 	SignedInAt int64 `json:"-"`
+	// SessionID names the bearer's session, which the token minted for them keeps; empty on a
+	// bearer issued before sessions were recorded. The handler fills it; no client input reaches it.
+	SessionID string `json:"-"`
 	// Impersonated keeps the token minted on leaving marked as an instance administrator's, when
 	// the caller's bearer was. The handler fills it from the authentication step; no client input
 	// reaches it.

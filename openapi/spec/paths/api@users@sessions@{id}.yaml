@@ -1,0 +1,32 @@
+delete:
+  operationId: deleteUserSession
+  summary: Sign out of a session
+  description: |
+    End one of the authenticated user's sessions. The token it signed in with stops working on
+    its next request. Ending the session making the request signs it out.
+  tags:
+    - community
+    - users
+  security:
+    - jwt: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The session's ID.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    '200':
+      $ref: ../components/responses/200.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

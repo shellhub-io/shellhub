@@ -11572,6 +11572,534 @@ func (_c *MockStore_UserRevokeTokens_Call) RunAndReturn(run func(ctx context.Con
 	return _c
 }
 
+// UserSessionCreate provides a mock function for the type MockStore
+func (_mock *MockStore) UserSessionCreate(ctx context.Context, session *models.UserSession) error {
+	ret := _mock.Called(ctx, session)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UserSessionCreate")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.UserSession) error); ok {
+		r0 = returnFunc(ctx, session)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_UserSessionCreate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UserSessionCreate'
+type MockStore_UserSessionCreate_Call struct {
+	*mock.Call
+}
+
+// UserSessionCreate is a helper method to define mock.On call
+//   - ctx context.Context
+//   - session *models.UserSession
+func (_e *MockStore_Expecter) UserSessionCreate(ctx any, session any) *MockStore_UserSessionCreate_Call {
+	return &MockStore_UserSessionCreate_Call{Call: _e.mock.On("UserSessionCreate", ctx, session)}
+}
+
+func (_c *MockStore_UserSessionCreate_Call) Run(run func(ctx context.Context, session *models.UserSession)) *MockStore_UserSessionCreate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *models.UserSession
+		if args[1] != nil {
+			arg1 = args[1].(*models.UserSession)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_UserSessionCreate_Call) Return(err error) *MockStore_UserSessionCreate_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_UserSessionCreate_Call) RunAndReturn(run func(ctx context.Context, session *models.UserSession) error) *MockStore_UserSessionCreate_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UserSessionDelete provides a mock function for the type MockStore
+func (_mock *MockStore) UserSessionDelete(ctx context.Context, userID string, id string) error {
+	ret := _mock.Called(ctx, userID, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UserSessionDelete")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = returnFunc(ctx, userID, id)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_UserSessionDelete_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UserSessionDelete'
+type MockStore_UserSessionDelete_Call struct {
+	*mock.Call
+}
+
+// UserSessionDelete is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - id string
+func (_e *MockStore_Expecter) UserSessionDelete(ctx any, userID any, id any) *MockStore_UserSessionDelete_Call {
+	return &MockStore_UserSessionDelete_Call{Call: _e.mock.On("UserSessionDelete", ctx, userID, id)}
+}
+
+func (_c *MockStore_UserSessionDelete_Call) Run(run func(ctx context.Context, userID string, id string)) *MockStore_UserSessionDelete_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_UserSessionDelete_Call) Return(err error) *MockStore_UserSessionDelete_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_UserSessionDelete_Call) RunAndReturn(run func(ctx context.Context, userID string, id string) error) *MockStore_UserSessionDelete_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UserSessionDeleteEnded provides a mock function for the type MockStore
+func (_mock *MockStore) UserSessionDeleteEnded(ctx context.Context, now time.Time) (int64, error) {
+	ret := _mock.Called(ctx, now)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UserSessionDeleteEnded")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) (int64, error)); ok {
+		return returnFunc(ctx, now)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) int64); ok {
+		r0 = returnFunc(ctx, now)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time) error); ok {
+		r1 = returnFunc(ctx, now)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_UserSessionDeleteEnded_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UserSessionDeleteEnded'
+type MockStore_UserSessionDeleteEnded_Call struct {
+	*mock.Call
+}
+
+// UserSessionDeleteEnded is a helper method to define mock.On call
+//   - ctx context.Context
+//   - now time.Time
+func (_e *MockStore_Expecter) UserSessionDeleteEnded(ctx any, now any) *MockStore_UserSessionDeleteEnded_Call {
+	return &MockStore_UserSessionDeleteEnded_Call{Call: _e.mock.On("UserSessionDeleteEnded", ctx, now)}
+}
+
+func (_c *MockStore_UserSessionDeleteEnded_Call) Run(run func(ctx context.Context, now time.Time)) *MockStore_UserSessionDeleteEnded_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 time.Time
+		if args[1] != nil {
+			arg1 = args[1].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_UserSessionDeleteEnded_Call) Return(n int64, err error) *MockStore_UserSessionDeleteEnded_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *MockStore_UserSessionDeleteEnded_Call) RunAndReturn(run func(ctx context.Context, now time.Time) (int64, error)) *MockStore_UserSessionDeleteEnded_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UserSessionDeleteOthers provides a mock function for the type MockStore
+func (_mock *MockStore) UserSessionDeleteOthers(ctx context.Context, userID string, keepID string) ([]string, error) {
+	ret := _mock.Called(ctx, userID, keepID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UserSessionDeleteOthers")
+	}
+
+	var r0 []string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) ([]string, error)); ok {
+		return returnFunc(ctx, userID, keepID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) []string); ok {
+		r0 = returnFunc(ctx, userID, keepID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, userID, keepID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_UserSessionDeleteOthers_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UserSessionDeleteOthers'
+type MockStore_UserSessionDeleteOthers_Call struct {
+	*mock.Call
+}
+
+// UserSessionDeleteOthers is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - keepID string
+func (_e *MockStore_Expecter) UserSessionDeleteOthers(ctx any, userID any, keepID any) *MockStore_UserSessionDeleteOthers_Call {
+	return &MockStore_UserSessionDeleteOthers_Call{Call: _e.mock.On("UserSessionDeleteOthers", ctx, userID, keepID)}
+}
+
+func (_c *MockStore_UserSessionDeleteOthers_Call) Run(run func(ctx context.Context, userID string, keepID string)) *MockStore_UserSessionDeleteOthers_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_UserSessionDeleteOthers_Call) Return(strings []string, err error) *MockStore_UserSessionDeleteOthers_Call {
+	_c.Call.Return(strings, err)
+	return _c
+}
+
+func (_c *MockStore_UserSessionDeleteOthers_Call) RunAndReturn(run func(ctx context.Context, userID string, keepID string) ([]string, error)) *MockStore_UserSessionDeleteOthers_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UserSessionExtend provides a mock function for the type MockStore
+func (_mock *MockStore) UserSessionExtend(ctx context.Context, id string, expiresAt time.Time) error {
+	ret := _mock.Called(ctx, id, expiresAt)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UserSessionExtend")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) error); ok {
+		r0 = returnFunc(ctx, id, expiresAt)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_UserSessionExtend_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UserSessionExtend'
+type MockStore_UserSessionExtend_Call struct {
+	*mock.Call
+}
+
+// UserSessionExtend is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - expiresAt time.Time
+func (_e *MockStore_Expecter) UserSessionExtend(ctx any, id any, expiresAt any) *MockStore_UserSessionExtend_Call {
+	return &MockStore_UserSessionExtend_Call{Call: _e.mock.On("UserSessionExtend", ctx, id, expiresAt)}
+}
+
+func (_c *MockStore_UserSessionExtend_Call) Run(run func(ctx context.Context, id string, expiresAt time.Time)) *MockStore_UserSessionExtend_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 time.Time
+		if args[2] != nil {
+			arg2 = args[2].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_UserSessionExtend_Call) Return(err error) *MockStore_UserSessionExtend_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_UserSessionExtend_Call) RunAndReturn(run func(ctx context.Context, id string, expiresAt time.Time) error) *MockStore_UserSessionExtend_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UserSessionGet provides a mock function for the type MockStore
+func (_mock *MockStore) UserSessionGet(ctx context.Context, id string) (*models.UserSession, error) {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UserSessionGet")
+	}
+
+	var r0 *models.UserSession
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*models.UserSession, error)); ok {
+		return returnFunc(ctx, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *models.UserSession); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.UserSession)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_UserSessionGet_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UserSessionGet'
+type MockStore_UserSessionGet_Call struct {
+	*mock.Call
+}
+
+// UserSessionGet is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+func (_e *MockStore_Expecter) UserSessionGet(ctx any, id any) *MockStore_UserSessionGet_Call {
+	return &MockStore_UserSessionGet_Call{Call: _e.mock.On("UserSessionGet", ctx, id)}
+}
+
+func (_c *MockStore_UserSessionGet_Call) Run(run func(ctx context.Context, id string)) *MockStore_UserSessionGet_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_UserSessionGet_Call) Return(userSession *models.UserSession, err error) *MockStore_UserSessionGet_Call {
+	_c.Call.Return(userSession, err)
+	return _c
+}
+
+func (_c *MockStore_UserSessionGet_Call) RunAndReturn(run func(ctx context.Context, id string) (*models.UserSession, error)) *MockStore_UserSessionGet_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UserSessionList provides a mock function for the type MockStore
+func (_mock *MockStore) UserSessionList(ctx context.Context, userID string, now time.Time) ([]models.UserSession, error) {
+	ret := _mock.Called(ctx, userID, now)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UserSessionList")
+	}
+
+	var r0 []models.UserSession
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) ([]models.UserSession, error)); ok {
+		return returnFunc(ctx, userID, now)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) []models.UserSession); ok {
+		r0 = returnFunc(ctx, userID, now)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]models.UserSession)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time) error); ok {
+		r1 = returnFunc(ctx, userID, now)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_UserSessionList_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UserSessionList'
+type MockStore_UserSessionList_Call struct {
+	*mock.Call
+}
+
+// UserSessionList is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - now time.Time
+func (_e *MockStore_Expecter) UserSessionList(ctx any, userID any, now any) *MockStore_UserSessionList_Call {
+	return &MockStore_UserSessionList_Call{Call: _e.mock.On("UserSessionList", ctx, userID, now)}
+}
+
+func (_c *MockStore_UserSessionList_Call) Run(run func(ctx context.Context, userID string, now time.Time)) *MockStore_UserSessionList_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 time.Time
+		if args[2] != nil {
+			arg2 = args[2].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_UserSessionList_Call) Return(userSessions []models.UserSession, err error) *MockStore_UserSessionList_Call {
+	_c.Call.Return(userSessions, err)
+	return _c
+}
+
+func (_c *MockStore_UserSessionList_Call) RunAndReturn(run func(ctx context.Context, userID string, now time.Time) ([]models.UserSession, error)) *MockStore_UserSessionList_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UserSessionTouch provides a mock function for the type MockStore
+func (_mock *MockStore) UserSessionTouch(ctx context.Context, id string, at time.Time) error {
+	ret := _mock.Called(ctx, id, at)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UserSessionTouch")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time) error); ok {
+		r0 = returnFunc(ctx, id, at)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_UserSessionTouch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UserSessionTouch'
+type MockStore_UserSessionTouch_Call struct {
+	*mock.Call
+}
+
+// UserSessionTouch is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - at time.Time
+func (_e *MockStore_Expecter) UserSessionTouch(ctx any, id any, at any) *MockStore_UserSessionTouch_Call {
+	return &MockStore_UserSessionTouch_Call{Call: _e.mock.On("UserSessionTouch", ctx, id, at)}
+}
+
+func (_c *MockStore_UserSessionTouch_Call) Run(run func(ctx context.Context, id string, at time.Time)) *MockStore_UserSessionTouch_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 time.Time
+		if args[2] != nil {
+			arg2 = args[2].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_UserSessionTouch_Call) Return(err error) *MockStore_UserSessionTouch_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_UserSessionTouch_Call) RunAndReturn(run func(ctx context.Context, id string, at time.Time) error) *MockStore_UserSessionTouch_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // UserUpdate provides a mock function for the type MockStore
 func (_mock *MockStore) UserUpdate(ctx context.Context, userID string, changes *models.UserChanges) error {
 	ret := _mock.Called(ctx, userID, changes)

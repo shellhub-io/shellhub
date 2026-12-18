@@ -68,11 +68,14 @@ func claimKindFromString(str string) claimKind {
 	}
 }
 
+// UserTokenTTL is how long a user token is valid from the moment it is issued.
+const UserTokenTTL = 72 * time.Hour
+
 // EncodeUserClaims encodes the provided user claims into a signed JWT token. It returns
 // the encoded token and an error, if any.
 //
-// The token is issued at now and valid for 72 hours from it; tenantID is optional. issuer names
-// the instance signing the token and is written to the iss claim verbatim.
+// The token is issued at now and valid for [UserTokenTTL] from it; tenantID is optional. issuer
+// names the instance signing the token and is written to the iss claim verbatim.
 func EncodeUserClaims(claims authorizer.UserClaims, issuer string, privateKey *rsa.PrivateKey, now time.Time) (string, error) {
 	jwtClaims := userClaims{
 		Kind:       kindUserClaims,
@@ -82,7 +85,7 @@ func EncodeUserClaims(claims authorizer.UserClaims, issuer string, privateKey *r
 			Issuer:    issuer,
 			IssuedAt:  jwt.NewNumericDate(now),
 			NotBefore: jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(time.Hour * 72)),
+			ExpiresAt: jwt.NewNumericDate(now.Add(UserTokenTTL)),
 		},
 	}
 

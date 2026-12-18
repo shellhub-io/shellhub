@@ -333,7 +333,7 @@ func (a *Authenticator) Resolve(c *echo.Context) (*identity.Identity, error) {
 		}
 
 		c.SetRequest(c.Request().WithContext(
-			authctx.WithUserBearer(c.Request().Context(), claims.ID, claims.TokenVersion, claims.Impersonated, claims.SignedInAt),
+			authctx.WithUserBearer(c.Request().Context(), claims.ID, claims.TokenVersion, claims.Impersonated, claims.SignedInAt, claims.SessionID),
 		))
 
 		return &identity.Identity{
