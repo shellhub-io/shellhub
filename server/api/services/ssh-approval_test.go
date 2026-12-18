@@ -150,6 +150,57 @@ func TestGetSSHApprovalStatus(t *testing.T) {
 				err:    nil,
 			},
 		},
+		{
+			description: "returns the approver whose tokens were not revoked since",
+			req:         &requests.SSHApprovalStatus{Code: "WXYZ2K7Q"},
+			requiredMocks: func(storeMock *storemock.MockStore) {
+				version := 2
+				storeMock.
+					On("SSHApprovalGet", mock.Anything, "WXYZ2K7Q", now).
+					Return(&models.SSHApproval{State: models.SSHApprovalConfirmed, DecidedBy: "owner1", DecidedTokenVersion: &version}, nil).
+					Once()
+				storeMock.
+					On("UserResolve", mock.Anything, store.UserIDResolver, "owner1").
+					Return(&models.User{ID: "owner1", TokenVersion: 2}, nil).
+					Once()
+			},
+			expected: Expected{
+				status: &models.SSHApprovalStatus{State: models.SSHApprovalConfirmed, UserID: "owner1"},
+				err:    nil,
+			},
+		},
+		{
+			description: "fails when the approver's tokens were revoked since",
+			req:         &requests.SSHApprovalStatus{Code: "WXYZ2K7Q"},
+			requiredMocks: func(storeMock *storemock.MockStore) {
+				version := 2
+				storeMock.
+					On("SSHApprovalGet", mock.Anything, "WXYZ2K7Q", now).
+					Return(&models.SSHApproval{Code: "WXYZ2K7Q", State: models.SSHApprovalConfirmed, DecidedBy: "owner1", DecidedTokenVersion: &version}, nil).
+					Once()
+				storeMock.
+					On("UserResolve", mock.Anything, store.UserIDResolver, "owner1").
+					Return(&models.User{ID: "owner1", TokenVersion: 3}, nil).
+					Once()
+			},
+			expected: Expected{status: nil, err: NewErrSSHApprovalCodeNotFound("WXYZ2K7Q", nil)},
+		},
+		{
+			description: "fails when the approver's account cannot be read",
+			req:         &requests.SSHApprovalStatus{Code: "WXYZ2K7Q"},
+			requiredMocks: func(storeMock *storemock.MockStore) {
+				version := 2
+				storeMock.
+					On("SSHApprovalGet", mock.Anything, "WXYZ2K7Q", now).
+					Return(&models.SSHApproval{Code: "WXYZ2K7Q", State: models.SSHApprovalConfirmed, DecidedBy: "owner1", DecidedTokenVersion: &version}, nil).
+					Once()
+				storeMock.
+					On("UserResolve", mock.Anything, store.UserIDResolver, "owner1").
+					Return(nil, store.ErrNoDocuments).
+					Once()
+			},
+			expected: Expected{status: nil, err: NewErrUserNotFound("owner1", store.ErrNoDocuments)},
+		},
 	}
 
 	for _, tc := range cases {
@@ -508,12 +559,13 @@ func TestConfirmSSHApprovalIdentityBindsNothing(t *testing.T) {
 
 	service := NewService(storeMock, privateKey, publicKey, new(cachemock.MockCache), WithClock(clock.NewFixed(now)))
 
-	days := 30
-	confirmationCode, err := service.ConfirmSSHApproval(context.TODO(), "owner1", &requests.SSHApprovalConfirm{Code: "WXYZ2K7Q", ExpiresIn: &days})
+	days, version := 30, 2
+	confirmationCode, err := service.ConfirmSSHApproval(context.TODO(), "owner1", &requests.SSHApprovalConfirm{Code: "WXYZ2K7Q", ExpiresIn: &days, TokenVersion: &version})
 	require.NoError(t, err)
 
 	require.Equal(t, models.SSHApprovalConfirmed, decided.State)
 	require.Equal(t, "owner1", decided.DecidedBy)
+	require.Equal(t, &version, decided.DecidedTokenVersion)
 	require.Equal(t, confirmationCode, decided.ConfirmationCode)
 	require.Equal(t, &days, decided.IdentityExpiresIn)
 
@@ -647,7 +699,7 @@ func TestRedeemSSHApprovalBindsTheKeyToTheApprover(t *testing.T) {
 	queryOptionsMock := new(storemock.MockQueryOptions)
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
 
-	days := 30
+	days, version := 30, 2
 	storeMock.
 		On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
 		Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
@@ -655,19 +707,24 @@ func TestRedeemSSHApprovalBindsTheKeyToTheApprover(t *testing.T) {
 	storeMock.
 		On("SSHApprovalRedeem", mock.Anything, "WXYZ2K7Q", "CONF1234", now).
 		Return(&models.SSHApproval{
-			TenantID:          tenantID,
-			Kind:              models.SSHApprovalIdentity,
-			Fingerprint:       "SHA256:abc",
-			Data:              []byte("ssh-ed25519 AAAA"),
-			State:             models.SSHApprovalConfirmed,
-			DecidedBy:         "owner1",
-			ConfirmationCode:  "CONF1234",
-			IdentityExpiresIn: &days,
+			TenantID:            tenantID,
+			Kind:                models.SSHApprovalIdentity,
+			Fingerprint:         "SHA256:abc",
+			Data:                []byte("ssh-ed25519 AAAA"),
+			State:               models.SSHApprovalConfirmed,
+			DecidedBy:           "owner1",
+			DecidedTokenVersion: &version,
+			ConfirmationCode:    "CONF1234",
+			IdentityExpiresIn:   &days,
 		}, nil).
 		Once()
 	storeMock.
 		On("NamespaceResolve", mock.Anything, store.NamespaceTenantIDResolver, tenantID).
 		Return(&models.Namespace{TenantID: tenantID, Members: []models.Member{{ID: "owner1", Role: authorizer.RoleOwner}}}, nil).
+		Once()
+	storeMock.
+		On("UserResolve", mock.Anything, store.UserIDResolver, "owner1").
+		Return(&models.User{ID: "owner1", TokenVersion: version}, nil).
 		Once()
 	storeMock.
 		On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
@@ -791,11 +848,16 @@ func TestRedeemSSHApprovalLeavesAKeyAnotherAccountWonBound(t *testing.T) {
 
 func TestRedeemSSHApprovalChecksTheApproverWhenItBinds(t *testing.T) {
 	tenantID := "00000000-0000-4000-0000-000000000000"
+	version := 2
+	approver := []models.Member{{ID: "member1", Role: authorizer.RoleOwner}}
 
 	cases := []struct {
-		description string
-		members     []models.Member
-		expectedErr error
+		description         string
+		members             []models.Member
+		decidedTokenVersion *int
+		user                *models.User
+		userErr             error
+		expectedErr         error
 	}{
 		{
 			description: "the approver was demoted to a role that cannot add SSH keys",
@@ -806,6 +868,20 @@ func TestRedeemSSHApprovalChecksTheApproverWhenItBinds(t *testing.T) {
 			description: "the approver left the namespace",
 			members:     []models.Member{},
 			expectedErr: ErrNamespaceMemberNotFound,
+		},
+		{
+			description:         "the approver's tokens were revoked after they confirmed it",
+			members:             approver,
+			decidedTokenVersion: &version,
+			user:                &models.User{ID: "member1", TokenVersion: version + 1},
+			expectedErr:         ErrSSHApprovalCodeNotFound,
+		},
+		{
+			description:         "the approver's account cannot be read",
+			members:             approver,
+			decidedTokenVersion: &version,
+			userErr:             store.ErrNoDocuments,
+			expectedErr:         ErrUserNotFound,
 		},
 	}
 
@@ -819,17 +895,25 @@ func TestRedeemSSHApprovalChecksTheApproverWhenItBinds(t *testing.T) {
 			storeMock.
 				On("SSHApprovalRedeem", mock.Anything, "WXYZ2K7Q", "CONF1234", now).
 				Return(&models.SSHApproval{
-					TenantID:    tenantID,
-					Kind:        models.SSHApprovalIdentity,
-					Fingerprint: "SHA256:abc",
-					State:       models.SSHApprovalConfirmed,
-					DecidedBy:   "member1",
+					TenantID:            tenantID,
+					Kind:                models.SSHApprovalIdentity,
+					Fingerprint:         "SHA256:abc",
+					State:               models.SSHApprovalConfirmed,
+					DecidedBy:           "member1",
+					DecidedTokenVersion: tc.decidedTokenVersion,
 				}, nil).
 				Once()
 			storeMock.
 				On("NamespaceResolve", mock.Anything, store.NamespaceTenantIDResolver, tenantID).
 				Return(&models.Namespace{TenantID: tenantID, Members: tc.members}, nil).
 				Once()
+
+			if tc.user != nil || tc.userErr != nil {
+				storeMock.
+					On("UserResolve", mock.Anything, store.UserIDResolver, "member1").
+					Return(tc.user, tc.userErr).
+					Once()
+			}
 
 			service := NewService(storeMock, privateKey, publicKey, new(cachemock.MockCache), WithClock(clock.NewFixed(now)))
 
@@ -896,9 +980,10 @@ func TestRedeemSSHApprovalRefusesWhatItCannotBind(t *testing.T) {
 
 func rejectedBy(userID string) models.SSHApprovalDecision {
 	return models.SSHApprovalDecision{
-		State:             models.SSHApprovalRejected,
-		DecidedBy:         userID,
-		ConfirmationCode:  "",
-		IdentityExpiresIn: nil,
+		State:               models.SSHApprovalRejected,
+		DecidedBy:           userID,
+		DecidedTokenVersion: nil,
+		ConfirmationCode:    "",
+		IdentityExpiresIn:   nil,
 	}
 }

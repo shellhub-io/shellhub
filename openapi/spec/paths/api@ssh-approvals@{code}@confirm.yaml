@@ -6,7 +6,9 @@ post:
     a confirmation code; once it is typed at the terminal the login is waiting
     at, the gateway binds the presented key to your account and releases the
     login. Confirming alone binds nothing: if the code is never typed, the
-    approval lapses with its window and the key stays unknown.
+    approval lapses with its window and the key stays unknown. A confirmation
+    is also void once your tokens are revoked before the code is typed, which
+    changing your password does.
 
     A key that is already another member's identity in the namespace returns
     409.

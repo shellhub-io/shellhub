@@ -218,17 +218,21 @@ func TestStampWebReauthReleasesTheHeldLogin(t *testing.T) {
 			queryOptionsMock := new(storemock.MockQueryOptions)
 			storeMock.On("Options").Return(queryOptionsMock).Maybe()
 
+			version := 2
+
 			storeMock.On("UserResolve", ctx, store.UserIDResolver, userID).
-				Return(&models.User{ID: userID, TokenVersion: 2}, nil).Once()
+				Return(&models.User{ID: userID, TokenVersion: version}, nil).Once()
 			storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
 				Return(&models.SSHIdentity{ID: identityID, PrincipalID: userID, Fingerprint: fingerprint}, nil).Once()
 			storeMock.On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
 				Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
-			storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID, 2).Return(nil).Once()
+			storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID, version).Return(nil).Once()
 			storeMock.On("SSHApprovalGet", mock.Anything, code, now).Return(tc.approval, tc.approvalErr).Once()
 
 			if tc.expectDecide {
-				storeMock.On("SSHApprovalDecide", mock.Anything, code, mock.MatchedBy(confirmedBy(userID)), now).
+				storeMock.On("SSHApprovalDecide", mock.Anything, code, mock.MatchedBy(func(decision models.SSHApprovalDecision) bool {
+					return confirmedBy(userID)(decision) && decision.DecidedTokenVersion != nil && *decision.DecidedTokenVersion == version
+				}), now).
 					Return(tc.claimed, nil).Once()
 			}
 
