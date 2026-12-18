@@ -56,8 +56,8 @@ func TestWebReauthVerify(t *testing.T) {
 			},
 		},
 		{
-			description: "stamps the identity it checked, and releases nothing when that identity is gone",
-			req:         &requests.WebReauthVerify{TenantID: tenantID, UserID: userID, Password: "correct-horse", Fingerprint: fingerprint, ApprovalCode: "WXYZ2K7Q"},
+			description: "stamps the identity it checked, and fails when that identity is gone",
+			req:         &requests.WebReauthVerify{TenantID: tenantID, UserID: userID, Password: "correct-horse", Fingerprint: fingerprint},
 			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
 				storeMock.On("UserResolve", ctx, store.UserIDResolver, userID).Return(user, nil).Once()
 				storeMock.On("SSHIdentityResolve", ctx, mock.Anything, store.SSHIdentityFingerprintResolver, fingerprint).
@@ -226,7 +226,6 @@ func TestStampWebReauthReleasesTheHeldLogin(t *testing.T) {
 				Return(&models.SSHIdentity{ID: identityID, PrincipalID: userID, Fingerprint: fingerprint}, nil).Once()
 			storeMock.On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
 				Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
-			storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID, version).Return(nil).Once()
 			storeMock.On("SSHApprovalGet", mock.Anything, code, now).Return(tc.approval, tc.approvalErr).Once()
 
 			if tc.expectDecide {
@@ -250,6 +249,7 @@ func TestStampWebReauthReleasesTheHeldLogin(t *testing.T) {
 			}
 
 			storeMock.AssertExpectations(t)
+			storeMock.AssertNotCalled(t, "SSHIdentityTouchReauth", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 		})
 	}
 }
@@ -285,7 +285,6 @@ func TestStampWebReauthReturnsNoCodeWhenTheCommitFails(t *testing.T) {
 
 			return errors.New("commit failed")
 		}).Once()
-	storeMock.On("SSHIdentityTouchReauth", mock.Anything, tenantID, identityID, 0).Return(nil).Once()
 	storeMock.On("SSHApprovalGet", mock.Anything, code, now).
 		Return(&models.SSHApproval{
 			Code: code, TenantID: tenantID, Kind: models.SSHApprovalReauth,

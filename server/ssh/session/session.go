@@ -863,7 +863,9 @@ func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 // key to the approver here, once the access policy grants the approver this
 // login, so a refused login, a member who left after approving included, binds
 // nothing. A parked re-authentication was already authorized when it parked;
-// it is authorized a second time here, against the identity as it stands now.
+// it is authorized a second time here, against the identity as it stands now,
+// and it refreshes the identity's re-auth window here as well, with the
+// confirmation code, and not when the factor was proved in the console.
 //
 // Approving a key proves a console session and no factor, so it cannot count as
 // the re-authentication an access policy demands of the login. When the policy
@@ -875,15 +877,15 @@ func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 // ErrAccessDenied when no access policy grants the approver, when the approver
 // can no longer bind keys in the namespace, when the identity that
 // re-authenticated or the key it has just bound is gone, was replaced, has
-// expired or is no longer granted this login, when the re-authentication the
-// policy demands was voided after it was made, or when a single-use identity was
-// already consumed; ErrApprovalRequired when it has just bound the key and
+// expired or is no longer granted this login, when the key is no longer an
+// identity of the account that re-authenticated, or when a single-use identity
+// was already consumed; ErrApprovalRequired when it has just bound the key and
 // parked the login again on a re-authentication;
 // ErrApprovalExpired when the approval can no longer be redeemed;
 // ErrSSHIdentityLimit when binding the key would give the approver more live
 // SSH identities than allowed; and otherwise the service's error from reading
-// the identity, binding the key, opening the re-authentication, consuming the
-// identity or registering the session, or the error from reaching the device.
+// the identity, binding the key, opening the re-authentication, refreshing the
+// re-auth window, consuming the identity or registering the session, or the error from reaching the device.
 // That error is ErrClientClosing when the session finished before the stream to
 // the device arrived or just as the handshake completed, and the handshake's
 // transport error when it finished during the handshake.

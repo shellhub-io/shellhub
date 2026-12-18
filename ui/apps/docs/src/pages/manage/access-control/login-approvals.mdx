@@ -128,13 +128,13 @@ demanding one would hang the connection. See
 | | First use of a key | Re-authentication |
 |---|---|---|
 | Why it appeared | The key is not an identity yet | A policy requires fresh confirmation |
-| What confirming does | Binds the key to the approver once the code is typed | Refreshes the identity's freshness window |
+| What confirming does | Binds the key to the approver once the code is typed | Refreshes the identity's freshness window once the code is typed |
 | Creates anything | Yes, a new identity | No |
 | Happens again | No — the key is now an identity | When the window lapses |
 
 An approval is `pending`, then `confirmed` or `rejected`. There is no stored expired state — a
 pending approval past its deadline simply reads as unknown, and is pruned later. A confirmed
-first-use approval is used up when its code is typed.
+approval is used up when its code is typed.
 
 ## Where to go next
 

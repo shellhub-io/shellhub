@@ -335,7 +335,7 @@ func (a *identityAuth) presented() presentedKey {
 	return a.key
 }
 
-func (a *identityAuth) approved(session *Session, _ Approval) (grant, error) {
+func (a *identityAuth) approved(session *Session, approval Approval) (grant, error) {
 	identity, found, err := session.service.ResolveSSHIdentity(a.ctx, session.Namespace.TenantID, a.key.fingerprint)
 	if err != nil {
 		return grant{}, err
@@ -347,13 +347,22 @@ func (a *identityAuth) approved(session *Session, _ Approval) (grant, error) {
 
 	g := identityGrant(identity, a.key)
 
-	dec, err := session.authorize(a.ctx, g.principal)
-	if err != nil {
+	if _, err := session.authorize(a.ctx, g.principal); err != nil {
 		return grant{}, err
 	}
 
-	if dec.RequireReauth && identity.LastReauthAt == nil {
-		return grant{}, ErrAccessDenied
+	if err := session.service.RedeemSSHReauth(a.ctx, &requests.SSHApprovalRedeem{
+		Code:             session.ApprovalCode,
+		ConfirmationCode: approval.ConfirmationCode,
+	}); err != nil {
+		switch {
+		case errors.Is(err, services.ErrSSHApprovalCodeNotFound):
+			return grant{}, ErrApprovalExpired
+		case errors.Is(err, services.ErrSSHIdentityNotFound):
+			return grant{}, ErrAccessDenied
+		default:
+			return grant{}, err
+		}
 	}
 
 	return g, nil

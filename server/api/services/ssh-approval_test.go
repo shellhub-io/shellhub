@@ -978,6 +978,215 @@ func TestRedeemSSHApprovalRefusesWhatItCannotBind(t *testing.T) {
 	}
 }
 
+func TestRedeemSSHReauthRefreshesTheWindowOfTheKeyThatSteppedUp(t *testing.T) {
+	tenantID := "00000000-0000-4000-0000-000000000000"
+
+	cases := []struct {
+		description         string
+		decidedTokenVersion *int
+		currentTokenVersion int
+		stampedTokenVersion int
+	}{
+		{
+			description:         "stamps the version the step-up was confirmed under",
+			decidedTokenVersion: new(3),
+			currentTokenVersion: 3,
+			stampedTokenVersion: 3,
+		},
+		{
+			description:         "stamps the approver's current version on an approval confirmed before versions were kept",
+			decidedTokenVersion: nil,
+			currentTokenVersion: 4,
+			stampedTokenVersion: 4,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			storeMock := new(storemock.MockStore)
+			storeMock.
+				On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
+				Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+				Once()
+			storeMock.
+				On("SSHApprovalRedeem", mock.Anything, "WXYZ2K7Q", "CONF1234", now).
+				Return(&models.SSHApproval{
+					TenantID:            tenantID,
+					Kind:                models.SSHApprovalReauth,
+					Fingerprint:         "SHA256:abc",
+					State:               models.SSHApprovalConfirmed,
+					DecidedBy:           "owner1",
+					DecidedTokenVersion: tc.decidedTokenVersion,
+					ConfirmationCode:    "CONF1234",
+				}, nil).
+				Once()
+			storeMock.
+				On("UserResolve", mock.Anything, store.UserIDResolver, "owner1").
+				Return(&models.User{ID: "owner1", TokenVersion: tc.currentTokenVersion}, nil).
+				Once()
+			storeMock.
+				On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
+				Return(&models.SSHIdentity{ID: "id1", PrincipalID: "owner1", Fingerprint: "SHA256:abc"}, nil).
+				Once()
+			storeMock.
+				On("SSHIdentityTouchReauth", mock.Anything, tenantID, "id1", tc.stampedTokenVersion).
+				Return(nil).
+				Once()
+
+			service := NewService(storeMock, privateKey, publicKey, new(cachemock.MockCache), WithClock(clock.NewFixed(now)))
+
+			err := service.RedeemSSHReauth(context.TODO(), &requests.SSHApprovalRedeem{Code: "wxyz-2k7q", ConfirmationCode: "conf-1234"})
+			require.NoError(t, err)
+
+			storeMock.AssertExpectations(t)
+		})
+	}
+}
+
+func TestRedeemSSHReauthRefusesWhatItCannotRefresh(t *testing.T) {
+	tenantID := "00000000-0000-4000-0000-000000000000"
+	outage := errors.New("connection refused")
+
+	reauth := &models.SSHApproval{
+		TenantID:    tenantID,
+		Kind:        models.SSHApprovalReauth,
+		Fingerprint: "SHA256:abc",
+		State:       models.SSHApprovalConfirmed,
+		DecidedBy:   "owner1",
+	}
+
+	cases := []struct {
+		description  string
+		approval     *models.SSHApproval
+		redeemErr    error
+		requireMocks func(storeMock *storemock.MockStore)
+		expectedErr  error
+	}{
+		{
+			description:  "no confirmed approval matches the code and confirmation code",
+			approval:     nil,
+			redeemErr:    store.ErrNoDocuments,
+			requireMocks: func(*storemock.MockStore) {},
+			expectedErr:  ErrSSHApprovalCodeNotFound,
+		},
+		{
+			description:  "the approval is for a new key, which has no window to refresh",
+			approval:     &models.SSHApproval{Kind: models.SSHApprovalIdentity, DecidedBy: "owner1", State: models.SSHApprovalConfirmed},
+			redeemErr:    nil,
+			requireMocks: func(*storemock.MockStore) {},
+			expectedErr:  ErrSSHApprovalCodeNotFound,
+		},
+		{
+			description:  "the store fails",
+			approval:     nil,
+			redeemErr:    outage,
+			requireMocks: func(*storemock.MockStore) {},
+			expectedErr:  outage,
+		},
+		{
+			description: "the key was removed since",
+			approval:    reauth,
+			redeemErr:   nil,
+			requireMocks: func(storeMock *storemock.MockStore) {
+				storeMock.
+					On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
+					Return(nil, store.ErrNoDocuments).
+					Once()
+			},
+			expectedErr: ErrSSHIdentityNotFound,
+		},
+		{
+			description: "the key is another account's identity by now",
+			approval:    reauth,
+			redeemErr:   nil,
+			requireMocks: func(storeMock *storemock.MockStore) {
+				storeMock.
+					On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
+					Return(&models.SSHIdentity{ID: "id2", PrincipalID: "member1", Fingerprint: "SHA256:abc"}, nil).
+					Once()
+			},
+			expectedErr: ErrSSHIdentityNotFound,
+		},
+		{
+			description: "the key is removed between the check and the refresh",
+			approval:    reauth,
+			redeemErr:   nil,
+			requireMocks: func(storeMock *storemock.MockStore) {
+				storeMock.
+					On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
+					Return(&models.SSHIdentity{ID: "id1", PrincipalID: "owner1", Fingerprint: "SHA256:abc"}, nil).
+					Once()
+				storeMock.
+					On("UserResolve", mock.Anything, store.UserIDResolver, "owner1").
+					Return(&models.User{ID: "owner1", TokenVersion: 3}, nil).
+					Once()
+				storeMock.
+					On("SSHIdentityTouchReauth", mock.Anything, tenantID, "id1", 3).
+					Return(store.ErrNoDocuments).
+					Once()
+			},
+			expectedErr: ErrSSHIdentityNotFound,
+		},
+		{
+			description: "the approver's tokens were revoked after the confirmation",
+			approval: &models.SSHApproval{
+				TenantID:            tenantID,
+				Kind:                models.SSHApprovalReauth,
+				Fingerprint:         "SHA256:abc",
+				State:               models.SSHApprovalConfirmed,
+				DecidedBy:           "owner1",
+				DecidedTokenVersion: new(2),
+			},
+			redeemErr: nil,
+			requireMocks: func(storeMock *storemock.MockStore) {
+				storeMock.
+					On("UserResolve", mock.Anything, store.UserIDResolver, "owner1").
+					Return(&models.User{ID: "owner1", TokenVersion: 3}, nil).
+					Once()
+			},
+			expectedErr: ErrSSHApprovalCodeNotFound,
+		},
+		{
+			description: "the approver's account cannot be read",
+			approval:    reauth,
+			redeemErr:   nil,
+			requireMocks: func(storeMock *storemock.MockStore) {
+				storeMock.
+					On("SSHIdentityResolve", mock.Anything, mock.Anything, store.SSHIdentityFingerprintResolver, "SHA256:abc").
+					Return(&models.SSHIdentity{ID: "id1", PrincipalID: "owner1", Fingerprint: "SHA256:abc"}, nil).
+					Once()
+				storeMock.
+					On("UserResolve", mock.Anything, store.UserIDResolver, "owner1").
+					Return(nil, store.ErrNoDocuments).
+					Once()
+			},
+			expectedErr: ErrUserNotFound,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			storeMock := new(storemock.MockStore)
+			storeMock.
+				On("WithTransaction", mock.Anything, mock.AnythingOfType("store.TransactionCb")).
+				Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+				Once()
+			storeMock.
+				On("SSHApprovalRedeem", mock.Anything, "WXYZ2K7Q", "CONF1234", now).
+				Return(tc.approval, tc.redeemErr).
+				Once()
+			tc.requireMocks(storeMock)
+
+			service := NewService(storeMock, privateKey, publicKey, new(cachemock.MockCache), WithClock(clock.NewFixed(now)))
+
+			err := service.RedeemSSHReauth(context.TODO(), &requests.SSHApprovalRedeem{Code: "WXYZ2K7Q", ConfirmationCode: "CONF1234"})
+			require.ErrorIs(t, err, tc.expectedErr)
+
+			storeMock.AssertExpectations(t)
+		})
+	}
+}
+
 func rejectedBy(userID string) models.SSHApprovalDecision {
 	return models.SSHApprovalDecision{
 		State:               models.SSHApprovalRejected,

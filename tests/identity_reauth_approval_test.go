@@ -10,10 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSSHApprovalReauth covers the approval a login waits on when a policy asks an enrolled key to
-// re-authenticate: proving the factor refreshes the identity's re-authentication, the endpoint that
-// enrolls keys cannot stand in for it, and a lapsed window refuses the login without refreshing
-// anything. When a policy asks for one is covered by [TestAccessPolicyReauth].
 func TestSSHApprovalReauth(t *testing.T) {
 	t.Parallel()
 
@@ -39,7 +35,36 @@ func TestSSHApprovalReauth(t *testing.T) {
 		require.NoError(t, parked.result(t))
 
 		requireRecent(t, identityByFingerprint(t, compose, fingerprint).LastReauthAt)
-		assert.Equal(t, models.SSHApprovalConfirmed, approvalState(t, compose, prompt.code))
+
+		_, resp, err := getApprovalAs(t.Context(), compose, "", prompt.code)
+		require.NoError(t, err)
+		assert.Equal(t, 404, resp.StatusCode(), "the code that refreshed the window is spent: %s", resp.String())
+	})
+
+	t.Run("a re-authentication whose code is never typed refreshes nothing", func(t *testing.T) {
+		requireReauth(t, compose, "hourly", new(3600))
+		signer, fingerprint := enrollOwnerKey(t, compose)
+
+		compose.AgeSSHIdentityReauth(t, fingerprint, 24*time.Hour)
+		stale := identityByFingerprint(t, compose, fingerprint).LastReauthAt
+		require.NotNil(t, stale)
+
+		parked := startLogin(t, compose, sshid, signer)
+		prompt := parked.awaitApproval(t)
+		require.Equal(t, models.SSHApprovalReauth, prompt.kind)
+
+		reauthenticate(t, compose, fingerprint, prompt.code)
+		assert.Equal(t, stale.Unix(), identityByFingerprint(t, compose, fingerprint).LastReauthAt.Unix(),
+			"proving the factor in the console must not refresh the window by itself")
+
+		parked.answer("")
+		require.Error(t, parked.result(t), "a login that never had the code must not go on")
+		assert.Equal(t, dismissedReason, parked.denial())
+		assert.Equal(t, stale.Unix(), identityByFingerprint(t, compose, fingerprint).LastReauthAt.Unix(),
+			"a login that never typed the code must leave the window closed")
+
+		again := startLogin(t, compose, sshid, signer)
+		require.Equal(t, models.SSHApprovalReauth, again.awaitApproval(t).kind, "a later login with the key is still held")
 	})
 
 	t.Run("a re-authentication cannot be confirmed through the enrollment endpoint", func(t *testing.T) {

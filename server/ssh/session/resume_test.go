@@ -114,7 +114,11 @@ func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.
 		Once()
 	serviceMock.EXPECT().
 		ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
-		Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", Fingerprint: fingerprint, LastReauthAt: &identityNow}, true, nil). //nolint:exhaustruct // the redeemed re-authentication is on record
+		Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", Fingerprint: fingerprint}, true, nil). //nolint:exhaustruct // the id and the principal are all that is read
+		Once()
+	serviceMock.EXPECT().
+		RedeemSSHReauth(mock.Anything, &requests.SSHApprovalRedeem{Code: "EF56GH78", ConfirmationCode: "CONF5678"}).
+		Return(nil).
 		Once()
 	serviceMock.EXPECT().
 		CreateSSHApproval(mock.Anything, mock.MatchedBy(func(req *requests.SSHApprovalCreate) bool {
@@ -214,11 +218,15 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", sess.challengedFingerprint()).
-			Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", LastReauthAt: &identityNow}, true, nil). //nolint:exhaustruct // the id, the principal and the re-authentication are all that is read
+			Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, true, nil). //nolint:exhaustruct // the id and the principal are all that is read
 			Once()
 		serviceMock.EXPECT().
 			Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1").
-			Return(&models.Decision{Allowed: true, RequireReauth: true}, nil). //nolint:exhaustruct // Allowed and the re-auth fields are all that is read
+			Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct // only Allowed is read
+			Once()
+		serviceMock.EXPECT().
+			RedeemSSHReauth(mock.Anything, &requests.SSHApprovalRedeem{Code: "AB12CD34", ConfirmationCode: "CONF1234"}).
+			Return(nil).
 			Once()
 		serviceMock.EXPECT().
 			CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool {
@@ -246,36 +254,52 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 		description string
 		identity    *models.SSHIdentity
 		decision    *models.Decision
+		redeemErr   error
+		expectedErr error
 	}{
 		{
 			description: "the member left the namespace",
 			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"},    //nolint:exhaustruct // the id and the principal are all that is read
 			decision:    &models.Decision{Allowed: false, Reason: models.ReasonNotAMember}, //nolint:exhaustruct // Allowed and Reason are all that is read
+			expectedErr: ErrAccessDenied,
 		},
 		{
 			description: "the member was demoted to a role that cannot connect",
 			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"},           //nolint:exhaustruct // the id and the principal are all that is read
 			decision:    &models.Decision{Allowed: false, Reason: models.ReasonRoleCannotConnect}, //nolint:exhaustruct // Allowed and Reason are all that is read
+			expectedErr: ErrAccessDenied,
 		},
 		{
 			description: "the identity was revoked",
 			identity:    nil,
 			decision:    nil,
+			expectedErr: ErrAccessDenied,
 		},
 		{
 			description: "the key was revoked and enrolled again",
 			identity:    &models.SSHIdentity{ID: "another-identity-id", PrincipalID: "another-user-id"}, //nolint:exhaustruct // the id and the principal are all that is read
 			decision:    nil,
+			expectedErr: ErrAccessDenied,
 		},
 		{
 			description: "the re-authentication was voided by a token revocation",
-			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, //nolint:exhaustruct // the id, the principal and the absent re-authentication are all that is read
-			decision:    &models.Decision{Allowed: true, RequireReauth: true},           //nolint:exhaustruct // Allowed and the re-auth fields are all that is read
+			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, //nolint:exhaustruct // the id and the principal are all that is read
+			decision:    &models.Decision{Allowed: true},                                //nolint:exhaustruct // only Allowed is read
+			redeemErr:   services.NewErrSSHApprovalCodeNotFound("AB12CD34", nil),
+			expectedErr: ErrApprovalExpired,
+		},
+		{
+			description: "the key is no longer an identity of the account that stepped up",
+			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, //nolint:exhaustruct // the id and the principal are all that is read
+			decision:    &models.Decision{Allowed: true},                                //nolint:exhaustruct // only Allowed is read
+			redeemErr:   services.NewErrSSHIdentityNotFound("fingerprint", nil),
+			expectedErr: ErrAccessDenied,
 		},
 		{
 			description: "the identity expired",
 			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", ExpiresAt: &expired}, //nolint:exhaustruct // the id, the principal and the expiry are all that is read
 			decision:    nil,
+			expectedErr: ErrAccessDenied,
 		},
 	}
 
@@ -296,8 +320,15 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 					Once()
 			}
 
+			if tc.redeemErr != nil {
+				serviceMock.EXPECT().
+					RedeemSSHReauth(mock.Anything, &requests.SSHApprovalRedeem{Code: "AB12CD34", ConfirmationCode: "CONF1234"}).
+					Return(tc.redeemErr).
+					Once()
+			}
+
 			err := sess.Resume(ctx, Approval{Approver: "user-id", ConfirmationCode: "CONF1234"})
-			require.ErrorIs(t, err, ErrAccessDenied)
+			require.ErrorIs(t, err, tc.expectedErr)
 			assert.False(t, sess.registered, "a login the second decision refuses must never reach the device")
 		})
 	}

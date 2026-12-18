@@ -25,8 +25,9 @@ const maxChallengeAnswers = 3
 // The answer is the confirmation code the console showed the person who
 // approved, and a login goes on only with both: the approval decides it, and
 // the code proves that person is at this terminal. An identity approval binds
-// its key only once the code arrives here. An empty answer, which is what a
-// client with no way to prompt sends back, therefore denies rather than waits.
+// its key, and a re-authentication refreshes its key's re-auth window, only
+// once the code arrives here. An empty answer, which is what a client with no
+// way to prompt sends back, therefore denies rather than waits.
 //
 // A key bound this way has not been through the re-authentication an access
 // policy may require of the login. If the policy requires it, the same exchange
