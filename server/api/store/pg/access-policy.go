@@ -75,20 +75,24 @@ func (pg *Pg) AccessPolicyLockNamespace(ctx context.Context, sc scope.Scope) (in
 
 // AccessPolicyList implements [store.AccessPolicyStore].
 func (pg *Pg) AccessPolicyList(ctx context.Context, sc scope.Scope, opts ...store.QueryOption) ([]models.AccessPolicy, int64, error) {
-	db := pg.GetConnection(ctx)
-
 	entities := make([]entity.AccessPolicy, 0)
 
-	query := db.NewSelect().Model(&entities).Relation("Tags")
+	var count int64
 
-	query, err := applyScopedOptions(ctx, query, sc, opts...)
+	err := pg.WithSnapshot(ctx, func(ctx context.Context) error {
+		query := pg.GetConnection(ctx).NewSelect().Model(&entities).Relation("Tags")
+
+		query, err := applyScopedOptions(ctx, query, sc, opts...)
+		if err != nil {
+			return err
+		}
+
+		count, err = ScanThenCount(ctx, query)
+
+		return fromSQLError(err)
+	})
 	if err != nil {
 		return nil, 0, err
-	}
-
-	count, err := ScanThenCount(ctx, query)
-	if err != nil {
-		return nil, 0, fromSQLError(err)
 	}
 
 	accessPolicies := make([]models.AccessPolicy, len(entities))
@@ -101,25 +105,27 @@ func (pg *Pg) AccessPolicyList(ctx context.Context, sc scope.Scope, opts ...stor
 
 // AccessPolicyResolve implements [store.AccessPolicyStore].
 func (pg *Pg) AccessPolicyResolve(ctx context.Context, sc scope.Scope, resolver store.AccessPolicyResolver, value string, opts ...store.QueryOption) (*models.AccessPolicy, error) {
-	db := pg.GetConnection(ctx)
-
 	column, err := AccessPolicyResolverToString(resolver)
 	if err != nil {
 		return nil, err
 	}
 
 	e := new(entity.AccessPolicy)
-	query := db.NewSelect().Model(e).
-		Relation("Tags").
-		Where("? = ?", bun.Ident(column), value)
 
-	query, err = applyScopedOptions(ctx, query, sc, opts...)
+	err = pg.WithSnapshot(ctx, func(ctx context.Context) error {
+		query := pg.GetConnection(ctx).NewSelect().Model(e).
+			Relation("Tags").
+			Where("? = ?", bun.Ident(column), value)
+
+		query, err := applyScopedOptions(ctx, query, sc, opts...)
+		if err != nil {
+			return err
+		}
+
+		return fromSQLError(query.Scan(ctx))
+	})
 	if err != nil {
 		return nil, err
-	}
-
-	if err := query.Scan(ctx); err != nil {
-		return nil, fromSQLError(err)
 	}
 
 	return entity.AccessPolicyToModel(e), nil

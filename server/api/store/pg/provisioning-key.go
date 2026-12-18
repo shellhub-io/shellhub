@@ -68,25 +68,29 @@ const pendingDevicesExpr = `(
 
 // ProvisioningKeyList implements [store.ProvisioningKeyStore].
 func (pg *Pg) ProvisioningKeyList(ctx context.Context, sc scope.Scope, opts ...store.QueryOption) ([]models.ProvisioningKey, int64, error) {
-	db := pg.GetConnection(ctx)
-
 	entities := make([]entity.ProvisioningKey, 0)
 
-	query := db.NewSelect().
-		Model(&entities).
-		ExcludeColumn("allowed_identities").
-		ColumnExpr(pendingDevicesExpr).
-		Relation("Tags").
-		OrderExpr("(type = 'user') ASC, (type = 'pairing') ASC")
-	var err error
-	query, err = applyScopedOptions(ctx, query, sc, opts...)
+	var count int64
+
+	err := pg.WithSnapshot(ctx, func(ctx context.Context) error {
+		query := pg.GetConnection(ctx).NewSelect().
+			Model(&entities).
+			ExcludeColumn("allowed_identities").
+			ColumnExpr(pendingDevicesExpr).
+			Relation("Tags").
+			OrderExpr("(type = 'user') ASC, (type = 'pairing') ASC")
+
+		query, err := applyScopedOptions(ctx, query, sc, opts...)
+		if err != nil {
+			return err
+		}
+
+		count, err = ScanThenCount(ctx, query)
+
+		return fromSQLError(err)
+	})
 	if err != nil {
 		return nil, 0, err
-	}
-
-	count, err := ScanThenCount(ctx, query)
-	if err != nil {
-		return nil, 0, fromSQLError(err)
 	}
 
 	provisioningKeys := make([]models.ProvisioningKey, len(entities))
@@ -106,7 +110,14 @@ func (pg *Pg) ProvisioningKeyResolve(ctx context.Context, sc scope.Scope, resolv
 
 	ctx = context.WithValue(ctx, CtxTableAlias, "provisioning_key")
 
-	provisioningKey, err := resolveUnique[entity.ProvisioningKey](ctx, pg.GetConnection(ctx), sc, column, val, []string{"Tags"}, opts...)
+	var provisioningKey *entity.ProvisioningKey
+
+	err = pg.WithSnapshot(ctx, func(ctx context.Context) error {
+		var err error
+		provisioningKey, err = resolveUnique[entity.ProvisioningKey](ctx, pg.GetConnection(ctx), sc, column, val, []string{"Tags"}, opts...)
+
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -145,22 +156,23 @@ func (pg *Pg) ProvisioningKeyResolveSystemPairing(ctx context.Context, sc scope.
 }
 
 func (pg *Pg) provisioningKeyResolveSystem(ctx context.Context, sc scope.Scope, keyType models.ProvisioningKeyType) (*models.ProvisioningKey, error) {
-	db := pg.GetConnection(ctx)
-
 	tenantID, err := requireBounded(sc)
 	if err != nil {
 		return nil, err
 	}
 
 	provisioningKey := new(entity.ProvisioningKey)
-	query := db.NewSelect().
-		Model(provisioningKey).
-		Relation("Tags").
-		Where("type = ?", string(keyType)).
-		Where("namespace_id = ?", tenantID)
 
-	if err := query.Scan(ctx); err != nil {
-		return nil, fromSQLError(err)
+	err = pg.WithSnapshot(ctx, func(ctx context.Context) error {
+		return fromSQLError(pg.GetConnection(ctx).NewSelect().
+			Model(provisioningKey).
+			Relation("Tags").
+			Where("type = ?", string(keyType)).
+			Where("namespace_id = ?", tenantID).
+			Scan(ctx))
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return entity.ProvisioningKeyToModel(provisioningKey), nil

@@ -37,8 +37,9 @@ type QueryOptions interface {
 
 	// ForUpdate locks the rows the query returns until the transaction in the context ends, so a
 	// concurrent ForUpdate on the same rows waits for that transaction and then reads what it
-	// committed. Outside a transaction the lock is released as soon as the query returns. The pg
-	// store fails the query with ErrLockWithoutTableAlias when the query sets no table alias.
+	// committed. Outside a transaction the lock is released as soon as the query returns, except on
+	// a read that runs in a read-only snapshot of its own, which fails with ErrLockOutsideTransaction.
+	// The pg store fails the query with ErrLockWithoutTableAlias when the query sets no table alias.
 	ForUpdate() QueryOption
 
 	// Match narrows the records to those the filter matches, as one condition joined with AND to the
