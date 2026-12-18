@@ -42,3 +42,14 @@ export function normalizeDeviceTags(device: Device): TaggedDevice {
 export function tagField(name: string): `tag:${string}` {
   return `tag:${name}`;
 }
+
+/**
+ * The tag name a field written by tagField names, or null when field is not `tag:<name>` with a
+ * name, so a column key from a link anyone can write is never taken for a tag by mistake.
+ */
+export function tagOfField(field: string): string | null {
+  const prefix = tagField("");
+  if (!field.startsWith(prefix) || field.length === prefix.length) return null;
+
+  return field.slice(prefix.length);
+}

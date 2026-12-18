@@ -275,6 +275,7 @@ func (s *service) EditNamespace(ctx context.Context, sc scope.Scope, req *reques
 		SessionRecord:            req.Settings.SessionRecord,
 		ConnectionAnnouncement:   req.Settings.ConnectionAnnouncement,
 		RequireVerifiedDeviceKey: req.Settings.RequireVerifiedDeviceKey,
+		DeviceListColumns:        req.Settings.DeviceListColumns,
 	}
 
 	if req.Name != "" && !strings.EqualFold(req.Name, namespace.Name) {

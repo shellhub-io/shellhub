@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -71,6 +72,10 @@ const (
 	// name under [TagRefTag], alone or followed by `=` and a value of 1 to [MaxTagValue]
 	// characters.
 	TagSelectorTag = "tag_selector"
+	// DeviceListColumnTag contains the rule a column of the device list follows: one of
+	// [DeviceListBuiltinColumns], or `tag:` and a tag name under [TagRefTag], which may start
+	// with the reserved prefix shellhub.io/ to name a system tag.
+	DeviceListColumnTag = "device_list_column"
 	// MemberRoleTag contains the rule to validate a namespace member's role.
 	MemberRoleTag = "member_role"
 	// DevicePairingCodeTag contains the rule to validate a device pairing code, as a user may type it.
@@ -110,6 +115,24 @@ func IsTagSelector(entry string) bool {
 
 func onlyDots(name string) bool {
 	return strings.Trim(name, ".") == ""
+}
+
+// DeviceListBuiltinColumns are the device list's columns a user may hide, by the IDs the console
+// gives them.
+var DeviceListBuiltinColumns = []string{"sshid", "os", "tags", "last_seen"}
+
+// IsDeviceListColumn reports whether key follows the [DeviceListColumnTag] rule.
+func IsDeviceListColumn(key string) bool {
+	if slices.Contains(DeviceListBuiltinColumns, key) {
+		return true
+	}
+
+	name, ok := strings.CutPrefix(key, "tag:")
+	if !ok {
+		return false
+	}
+
+	return IsTagRef(strings.TrimPrefix(name, "shellhub.io/"))
 }
 
 // MaxWebEndpointTTL is the largest web endpoint time to live, in seconds, that the database
@@ -189,6 +212,13 @@ var Rules = []Rule{
 			return IsTagSelector(field.Field().String())
 		},
 		Error: fmt.Errorf("the tag must be a tag name, or a tag name followed by `=` and a value of 1 to %d characters", MaxTagValue),
+	},
+	{
+		Tag: DeviceListColumnTag,
+		Handler: func(field validator.FieldLevel) bool {
+			return IsDeviceListColumn(field.Field().String())
+		},
+		Error: errors.New("the column must be a built-in column ID, or `tag:` followed by a tag name"),
 	},
 	{
 		Tag: APIKeyNameTag,

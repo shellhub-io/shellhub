@@ -48,9 +48,10 @@ type NamespaceEdit struct {
 	TenantParam
 	Name     string `json:"name" validate:"omitempty,hostname_rfc1123,excludes=."`
 	Settings struct {
-		SessionRecord            *bool   `json:"session_record" validate:"omitempty"`
-		ConnectionAnnouncement   *string `json:"connection_announcement" validate:"omitempty,min=0,max=4096"`
-		RequireVerifiedDeviceKey *bool   `json:"require_verified_device_key" validate:"omitempty"`
+		SessionRecord            *bool     `json:"session_record" validate:"omitempty"`
+		ConnectionAnnouncement   *string   `json:"connection_announcement" validate:"omitempty,min=0,max=4096"`
+		RequireVerifiedDeviceKey *bool     `json:"require_verified_device_key" validate:"omitempty"`
+		DeviceListColumns        *[]string `json:"device_list_columns" validate:"omitempty,max=10,unique,dive,max=128,device_list_column"`
 	} `json:"settings"`
 }
 

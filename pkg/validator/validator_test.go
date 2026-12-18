@@ -822,3 +822,31 @@ func TestTagSelector(t *testing.T) {
 		})
 	}
 }
+
+func TestDeviceListColumn(t *testing.T) {
+	tests := []struct {
+		description string
+		value       string
+		want        bool
+	}{
+		{description: "a built-in column ID is accepted", value: "last_seen", want: true},
+		{description: "a tag column is accepted", value: "tag:serial", want: true},
+		{description: "a system tag column is accepted", value: "tag:shellhub.io/os", want: true},
+		{description: "a bare tag name is refused, since it could clash with a built-in ID", value: "serial", want: false},
+		{description: "an unknown column ID is refused", value: "hostname", want: false},
+		{description: "a tag column without a name is refused", value: "tag:", want: false},
+		{description: "a tag column with a value is refused", value: "tag:site=lisbon", want: false},
+		{description: "a reserved prefix alone is refused", value: "tag:shellhub.io/", want: false},
+		{description: "a name of only dots is refused", value: "tag:..", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.description, func(t *testing.T) {
+			data := struct {
+				Column string `validate:"device_list_column"`
+			}{Column: tt.value}
+
+			assert.Equal(t, tt.want, New().Struct(data) == nil)
+		})
+	}
+}

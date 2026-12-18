@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
+import { server, jsonWithTotal, setTags } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import { mockNamespace } from "@/tests/factories";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
@@ -40,6 +40,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   setEdition("community");
   seedAuthStore();
+  setTags(["serial", "site"]);
   server.use(
     http.get("*/api/namespaces/:tenant", () => HttpResponse.json(defaultNs())),
     http.get("*/api/access-policies", () => jsonWithTotal([])),
@@ -171,7 +172,7 @@ describe("GeneralSettings", () => {
 
     it("keeps Save disabled while the name is unchanged", async () => {
       await openRenameModal();
-      expect(screen.getByRole("button", { name: /save/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
     });
 
     it("keeps Save disabled while the new name is invalid", async () => {
@@ -179,7 +180,7 @@ describe("GeneralSettings", () => {
       const input = screen.getByLabelText(/namespace name/i);
       await user.clear(input);
       await user.type(input, "ab");
-      expect(screen.getByRole("button", { name: /save/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
     });
 
     it("enables Save once the name is changed and valid", async () => {
@@ -187,7 +188,7 @@ describe("GeneralSettings", () => {
       const input = screen.getByLabelText(/namespace name/i);
       await user.clear(input);
       await user.type(input, "new-valid-name");
-      expect(screen.getByRole("button", { name: /save/i })).toBeEnabled();
+      expect(screen.getByRole("button", { name: /^save$/i })).toBeEnabled();
     });
 
     it("closes after a successful rename", async () => {
@@ -195,7 +196,7 @@ describe("GeneralSettings", () => {
       const input = screen.getByLabelText(/namespace name/i);
       await user.clear(input);
       await user.type(input, "new-valid-name");
-      await user.click(screen.getByRole("button", { name: /save/i }));
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
@@ -222,8 +223,128 @@ describe("GeneralSettings", () => {
       const input = screen.getByLabelText(/namespace name/i);
       await user.clear(input);
       await user.type(input, "new-valid-name");
-      await user.click(screen.getByRole("button", { name: /save/i }));
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
       expect(await screen.findByRole("alert")).toBeInTheDocument();
     });
+  });
+});
+
+describe("GeneralSettings device list columns", () => {
+  function serveColumns(columns: string[]) {
+    server.use(
+      http.get("*/api/namespaces/:tenant", () =>
+        HttpResponse.json(
+          mockNamespace({
+            settings: {
+              session_record: false,
+              connection_announcement: "",
+              legacy: false,
+              require_verified_device_key: false,
+              device_list_columns: columns,
+            },
+          }),
+        ),
+      ),
+    );
+  }
+
+  function captureEdit() {
+    const captured: { body?: unknown } = {};
+    server.use(
+      http.put("*/api/namespaces/:tenant", async ({ request }) => {
+        captured.body = await request.json();
+        return HttpResponse.json(defaultNs());
+      }),
+    );
+    return captured;
+  }
+
+  it("saves the picked columns as the namespace default", async () => {
+    const captured = captureEdit();
+    const user = userEvent.setup();
+    renderGeneral();
+    const card = await screen.findByRole("group", {
+      name: "Device list columns",
+    });
+
+    const save = within(card).getByRole("button", { name: "Save columns" });
+    expect(save).toBeDisabled();
+    await user.click(within(card).getByRole("checkbox", { name: "SSHID" }));
+    await user.click(
+      within(card).getByRole("checkbox", { name: "Architecture" }),
+    );
+    await user.click(within(card).getByPlaceholderText("Search tags..."));
+    await user.click(await screen.findByRole("option", { name: "serial" }));
+    await user.click(save);
+
+    expect(await within(card).findByText("Saved")).toBeInTheDocument();
+    expect(captured.body).toEqual({
+      settings: {
+        device_list_columns: [
+          "os",
+          "tags",
+          "last_seen",
+          "tag:serial",
+          "tag:shellhub.io/arch",
+        ],
+      },
+    });
+  });
+
+  it("refuses to save a default with no columns", async () => {
+    const user = userEvent.setup();
+    renderGeneral();
+    const card = await screen.findByRole("group", {
+      name: "Device list columns",
+    });
+
+    for (const name of ["SSHID", "Operating System", "Tags", "Last Seen"]) {
+      await user.click(within(card).getByRole("checkbox", { name }));
+    }
+
+    expect(
+      within(card).getByRole("button", { name: "Save columns" }),
+    ).toBeDisabled();
+    expect(within(card).getByRole("alert")).toHaveTextContent(
+      "Pick at least one column",
+    );
+  });
+
+  it("resets the namespace default to the built-in columns", async () => {
+    serveColumns(["sshid", "tag:serial"]);
+    const captured = captureEdit();
+    const user = userEvent.setup();
+    renderGeneral();
+    const card = await screen.findByRole("group", {
+      name: "Device list columns",
+    });
+
+    expect(
+      await within(card).findByRole("checkbox", { name: "Last Seen" }),
+    ).not.toBeChecked();
+    await user.click(
+      within(card).getByRole("button", { name: "Reset to built-in columns" }),
+    );
+
+    await waitFor(() => {
+      expect(captured.body).toEqual({ settings: { device_list_columns: [] } });
+    });
+  });
+
+  it("shows the namespace default read-only to a member who may not edit it", async () => {
+    serveColumns(["sshid", "tag:serial", "tag:shellhub.io/os"]);
+    seedAuthStore({ role: "operator" });
+    renderGeneral();
+    const card = await screen.findByRole("group", {
+      name: "Device list columns",
+    });
+
+    expect(
+      await within(card).findByText("SSHID, serial, OS"),
+    ).toBeInTheDocument();
+    expect(within(card).queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(
+      within(card).queryByRole("button", { name: "Save columns" }),
+    ).not.toBeInTheDocument();
   });
 });

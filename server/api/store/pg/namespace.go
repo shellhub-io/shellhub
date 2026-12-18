@@ -12,6 +12,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/api/store"
 	"github.com/shellhub-io/shellhub/server/api/store/pg/entity"
 	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/dialect/pgdialect"
 )
 
 // NamespaceCreate implements [store.NamespaceStore].
@@ -336,6 +337,10 @@ func (pg *Pg) NamespaceUpdate(ctx context.Context, tenantID string, changes *mod
 		query = query.Set("require_verified_device_key = ?", *changes.RequireVerifiedDeviceKey)
 	}
 
+	if changes.DeviceListColumns != nil {
+		query = query.Set("device_list_columns = ?", pgdialect.Array(append([]string{}, *changes.DeviceListColumns...)))
+	}
+
 	r, err := query.Exec(ctx)
 	if err != nil {
 		return fromSQLError(err)
@@ -346,6 +351,47 @@ func (pg *Pg) NamespaceUpdate(ctx context.Context, tenantID string, changes *mod
 	}
 
 	return nil
+}
+
+// NamespaceRenameDeviceListColumn implements [store.NamespaceStore].
+func (pg *Pg) NamespaceRenameDeviceListColumn(ctx context.Context, sc scope.Scope, from, to string) error {
+	tenantID, err := requireBounded(sc)
+	if err != nil {
+		return err
+	}
+
+	_, err = pg.GetConnection(ctx).NewUpdate().
+		Model((*entity.Namespace)(nil)).
+		Set(
+			"device_list_columns = CASE WHEN ?::varchar = ANY(device_list_columns) "+
+				"THEN array_remove(device_list_columns, ?::varchar) "+
+				"ELSE array_replace(device_list_columns, ?::varchar, ?::varchar) END",
+			to, from, from, to,
+		).
+		Set("updated_at = ?", pg.clock.Now()).
+		Where("id = ?", tenantID).
+		Where("?::varchar = ANY(device_list_columns)", from).
+		Exec(ctx)
+
+	return fromSQLError(err)
+}
+
+// NamespaceDropDeviceListColumn implements [store.NamespaceStore].
+func (pg *Pg) NamespaceDropDeviceListColumn(ctx context.Context, sc scope.Scope, column string) error {
+	tenantID, err := requireBounded(sc)
+	if err != nil {
+		return err
+	}
+
+	_, err = pg.GetConnection(ctx).NewUpdate().
+		Model((*entity.Namespace)(nil)).
+		Set("device_list_columns = array_remove(device_list_columns, ?::varchar)", column).
+		Set("updated_at = ?", pg.clock.Now()).
+		Where("id = ?", tenantID).
+		Where("?::varchar = ANY(device_list_columns)", column).
+		Exec(ctx)
+
+	return fromSQLError(err)
 }
 
 // NamespaceUpgrade implements [store.NamespaceStore].

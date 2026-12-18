@@ -34,6 +34,7 @@ import {
   type NamespaceRenameFormValues,
 } from "./namespaceRenameSchema";
 import { DeleteNamespaceZone, LeaveDialog } from "./NamespaceDangerZone";
+import DeviceListColumnsCard from "./DeviceListColumnsCard";
 
 function RenameModal({
   open,
@@ -228,8 +229,9 @@ function NamespaceCard({
 }
 
 /**
- * The general settings: the namespace at a glance, with the role held in it and its tenant ID, and
- * the way out of it: deleting it for the owner, leaving it for everyone else.
+ * The general settings: the namespace at a glance, with the role held in it and its tenant ID, the
+ * device list's default columns, and the way out of it: deleting it for the owner, leaving it for
+ * everyone else.
  */
 export default function GeneralSettings() {
   const { namespace: ns } = useCurrentNamespace();
@@ -250,6 +252,8 @@ export default function GeneralSettings() {
         onRename={canRename ? () => setRenameOpen(true) : undefined}
         onLeave={canDelete ? undefined : () => setLeaveOpen(true)}
       />
+
+      <DeviceListColumnsCard ns={ns} />
 
       <DeleteNamespaceZone ns={ns} />
 

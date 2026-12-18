@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Device } from "@/client";
-import { normalizeDeviceTags } from "@/utils/deviceTags";
+import { normalizeDeviceTags, tagField, tagOfField } from "@/utils/deviceTags";
 
 function makeDevice(tags: unknown): Device {
   return { uid: "device-1", name: "edge-01", tags } as unknown as Device;
@@ -34,5 +34,17 @@ describe("normalizeDeviceTags", () => {
 
     expect(normalized.uid).toBe("device-1");
     expect(normalized.name).toBe("edge-01");
+  });
+});
+
+describe("tagOfField", () => {
+  it.each([
+    [tagField("site"), "site"],
+    [tagField("a:b"), "a:b"],
+    ["tag:", null],
+    ["os", null],
+    ["tags.name", null],
+  ])("reads %s as %s", (field, tag) => {
+    expect(tagOfField(field)).toBe(tag);
   });
 });

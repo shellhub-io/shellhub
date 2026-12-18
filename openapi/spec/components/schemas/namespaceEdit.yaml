@@ -13,3 +13,5 @@ properties:
         $ref: namespaceConnectionAnnouncement.yaml
       require_verified_device_key:
         $ref: namespaceRequireVerifiedDeviceKey.yaml
+      device_list_columns:
+        $ref: namespaceDeviceListColumns.yaml

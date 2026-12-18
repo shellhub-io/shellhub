@@ -94,7 +94,8 @@ type TagsService interface {
 	ListTags(ctx context.Context, req *requests.ListTags) (tags []models.Tag, totalCount int64, err error)
 
 	// UpdateTag updates a tag with the specified name in the specified namespace and returns the tag
-	// as stored after the update, with the updated_at the store set.
+	// as stored after the update, with the updated_at the store set. A rename also renames the tag's
+	// column in the namespace's default device list columns, in the same transaction.
 	//
 	// It returns [ErrForbidden] for an empty tenant. Any failure resolving the namespace yields
 	// [ErrNamespaceNotFound] and any failure resolving the tag by name yields [ErrTagNameNotFound], as
@@ -105,14 +106,14 @@ type TagsService interface {
 	// taken by a rename or create that ran between the check and the update. Changing the name returns
 	// [ErrDeviceSelectorOutOfReach] when the tag is held by a [DeviceSelector] of a source whose
 	// EditPermission the role of the caller identity on ctx does not have, and a ctx without an
-	// identity has no permission at all. Any other failure in listing those rules, the
-	// conflict check, the update, the read back or the transaction itself is returned unchanged. The
-	// rename and the read back run in one transaction, so a failed read back undoes the rename. The tag
-	// is nil whenever the error is not.
+	// identity has no permission at all. Any other failure in listing those rules, the conflict
+	// check, the update, the column rename, the read back or the transaction itself is returned
+	// unchanged. The rename and the read back run in one transaction, so a failed read back undoes
+	// the rename. The tag is nil whenever the error is not.
 	UpdateTag(ctx context.Context, req *requests.UpdateTag) (tag *models.Tag, err error)
 
-	// DeleteTag deletes a tag with the specified name in the specified namespace and detaches it from
-	// every device carrying it.
+	// DeleteTag deletes a tag with the specified name in the specified namespace, detaches it from
+	// every device carrying it and drops its column from the namespace's default device list columns.
 	//
 	// It returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when the namespace cannot
 	// be resolved, [ErrTagNameNotFound] when the tag cannot, [ErrTagSystem] when it is a system tag,
@@ -122,8 +123,8 @@ type TagsService interface {
 	// without its only tag would select every device, a deny policy that loses a tag blocks fewer
 	// devices and so widens access, and a provisioning key would silently stop applying the tag on
 	// enrollment. A revoked key enrolls nothing and can no longer be edited, so it loses the tag.
-	// Any other failure listing those, detaching the tag or deleting it, or of the transaction
-	// itself, is returned unchanged and deletes nothing.
+	// Any other failure listing those, detaching the tag, deleting it or dropping its column, or of
+	// the transaction itself, is returned unchanged and deletes nothing.
 	DeleteTag(ctx context.Context, req *requests.DeleteTag) (err error)
 }
 
@@ -339,6 +340,7 @@ func (s *service) updateTag(ctx context.Context, req *requests.UpdateTag) (*mode
 		return nil, NewErrTagDuplicated(conflicts, err)
 	}
 
+	oldName := tag.Name
 	if renamed {
 		tag.Name = req.NewName
 	}
@@ -350,6 +352,12 @@ func (s *service) updateTag(ctx context.Context, req *requests.UpdateTag) (*mode
 		case errors.Is(err, store.ErrNoDocuments):
 			return nil, NewErrTagNotFound(req.Name, err)
 		default:
+			return nil, err
+		}
+	}
+
+	if renamed {
+		if err := s.store.NamespaceRenameDeviceListColumn(ctx, sc, query.TagFieldPrefix+oldName, query.TagFieldPrefix+tag.Name); err != nil {
 			return nil, err
 		}
 	}
@@ -381,7 +389,11 @@ func (s *service) deleteTagCallback(req *requests.DeleteTag) store.TransactionCb
 			return err
 		}
 
-		return s.store.TagDelete(ctx, tag)
+		if err := s.store.TagDelete(ctx, tag); err != nil {
+			return err
+		}
+
+		return s.store.NamespaceDropDeviceListColumn(ctx, sc, query.TagFieldPrefix+tag.Name)
 	}
 }
 
