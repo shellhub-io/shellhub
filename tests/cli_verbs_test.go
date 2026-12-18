@@ -204,6 +204,29 @@ func TestCLIVerbs(t *testing.T) {
 		_, err = probe(t, local)
 		assert.Error(t, err, "a stopped forward no longer listens")
 	})
+
+	t.Run("device accept takes the code a tenant-less agent prints and the agent connects", func(t *testing.T) {
+		agent := startAgent(t, t.Context(), compose, NewAgentContainerUnpaired(), NewAgentContainerWithHostname("cli-accepted"))
+		code := awaitAgentPairingCode(t, agent)
+
+		stdout, stderr, exit := cli.run(t, "device", "accept", code, "-o", "json")
+		require.Equal(t, 0, exit, stderr)
+		assert.Contains(t, stderr, "cli-accepted", "the device is described before it is accepted")
+
+		var accepted struct {
+			UID       string `json:"uid"`
+			Name      string `json:"name"`
+			Namespace string `json:"namespace"`
+			Tenant    string `json:"tenant"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(stdout), &accepted), stdout)
+		assert.Equal(t, "cli-accepted", accepted.Name)
+		assert.Equal(t, ShellHubNamespaceName, accepted.Namespace)
+		assert.Equal(t, ShellHubNamespace, accepted.Tenant)
+		assert.NotEmpty(t, accepted.UID)
+
+		assert.Equal(t, ShellHubNamespace, awaitAgentConnected(t, agent), "the agent learns its tenant and connects")
+	})
 }
 
 func probe(t *testing.T, address string) (int, error) {
