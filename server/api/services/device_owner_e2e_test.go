@@ -5,7 +5,9 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/x509"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
@@ -398,7 +400,10 @@ func TestAnAcceptedDeviceKeepsItsOwner(t *testing.T) {
 	accepted, err := e.svc.AcceptDevicePairing(ctx, first, &requests.DevicePairingAccept{Code: pairing.Code, TenantID: e.tenantID})
 	require.NoError(t, err)
 
-	pairing, err = e.svc.CreateDevicePairing(ctx, e.provenPairingRequest(t, key, "aa:bb:cc:dd:ee:01"))
+	resume := e.provenPairingRequest(t, key, "aa:bb:cc:dd:ee:01")
+	resume.Code = pairing.Code
+
+	pairing, err = e.svc.CreateDevicePairing(ctx, resume)
 	require.NoError(t, err)
 	assert.Equal(t, models.DeviceStatusAccepted, pairing.Status)
 	assert.Empty(t, pairing.Code)
@@ -434,11 +439,43 @@ func TestAPublicKeyAloneDoesNotStandForItsDevice(t *testing.T) {
 	assert.Equal(t, models.DeviceStatusPending, again.Status, "a request that only repeated the public key was told where its device is")
 	assert.Empty(t, again.TenantID)
 
-	resumed, err := e.svc.CreateDevicePairing(ctx, e.provenPairingRequest(t, key, "aa:bb:cc:dd:ee:01"))
+	resume := e.provenPairingRequest(t, key, "aa:bb:cc:dd:ee:01")
+	resume.Code = waiting.Code
+
+	resumed, err := e.svc.CreateDevicePairing(ctx, resume)
 	require.NoError(t, err)
 	assert.Equal(t, waiting.Code, resumed.Code, "the device was sent into a namespace by a code it never held")
 	assert.Equal(t, models.DeviceStatusPending, resumed.Status)
 	assert.Empty(t, resumed.TenantID)
+}
+
+func TestAProvenPairingIgnoresTheCodeAnOlderServerFiledUnderItsPublicKey(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	e := setupOwnershipE2E(t)
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	proven := e.provenPairingRequest(t, key, "aa:bb:cc:dd:ee:01")
+
+	planted, err := e.svc.CreateDevicePairing(ctx, pairingRequest("aa:bb:cc:dd:ee:01", proven.PublicKey))
+	require.NoError(t, err)
+
+	digest := sha256.Sum256([]byte(proven.PublicKey))
+	require.NoError(t, e.svc.cache.Set(ctx, "pairing_code_pubkey/"+hex.EncodeToString(digest[:]), planted.Code, time.Hour))
+
+	given, err := e.svc.CreateDevicePairing(ctx, proven)
+	require.NoError(t, err)
+	assert.Equal(t, models.DeviceStatusPending, given.Status)
+	assert.NotEqual(t, planted.Code, given.Code, "the device was handed a code minted for a request that did not prove its key")
+
+	naming := e.provenPairingRequest(t, key, "aa:bb:cc:dd:ee:01")
+	naming.Code = planted.Code
+
+	named, err := e.svc.CreateDevicePairing(ctx, naming)
+	require.NoError(t, err)
+	assert.NotEqual(t, planted.Code, named.Code, "the device resumed a code minted for a request that did not prove its key")
 }
 
 func TestARemovedPairedDeviceGoesBackToPairing(t *testing.T) {

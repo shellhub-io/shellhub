@@ -789,7 +789,7 @@ func TestCreatePairingSignsWithTheDeviceKey(t *testing.T) {
 
 	agent := &Agent{
 		cli:      cli,
-		config:   new(Config),
+		config:   &Config{PrivateKey: filepath.Join(t.TempDir(), "shellhub.key")},
 		key:      key,
 		Info:     new(models.DeviceInfo),
 		Identity: &models.DeviceIdentity{MAC: "83:18:77:25:78:0d"},
@@ -798,6 +798,73 @@ func TestCreatePairingSignsWithTheDeviceKey(t *testing.T) {
 	pairing, err := agent.CreatePairing(context.Background())
 	require.NoError(t, err)
 	assert.Equal(t, pending, pairing)
+}
+
+func TestCreatePairingResumesTheCodeItWasGiven(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	pending := &models.DevicePairing{Code: "ABCD1234", ExpiresIn: 600, Status: models.DeviceStatusPending}
+	accepted := &models.DevicePairing{Status: models.DeviceStatusAccepted, TenantID: "tenant1"}
+
+	cases := []struct {
+		description string
+		held        string
+		named       string
+		answer      *models.DevicePairing
+		kept        string
+	}{
+		{
+			description: "a first pairing names no code and keeps the one it is given",
+			named:       "",
+			answer:      pending,
+			kept:        "ABCD1234",
+		},
+		{
+			description: "a pairing names the code an earlier one kept",
+			held:        "ABCD1234",
+			named:       "ABCD1234",
+			answer:      pending,
+			kept:        "ABCD1234",
+		},
+		{
+			description: "an accepted pairing forgets the code it named",
+			held:        "ABCD1234",
+			named:       "ABCD1234",
+			answer:      accepted,
+			kept:        "",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			privateKey := filepath.Join(t.TempDir(), "shellhub.key")
+			if tc.held != "" {
+				require.NoError(t, os.WriteFile(PairingCodeFilePath(privateKey), []byte(tc.held+"\n"), 0o600))
+			}
+
+			cli := client_mocks.NewMockClient(t)
+			cli.On("CreateDevicePairing", mock.Anything, mock.MatchedBy(func(req *models.DevicePairingRequest) bool {
+				return req.Code == tc.named
+			}), key).Return(tc.answer, nil).Once()
+
+			agent := &Agent{
+				cli:      cli,
+				config:   &Config{PrivateKey: privateKey},
+				key:      key,
+				Info:     new(models.DeviceInfo),
+				Identity: &models.DeviceIdentity{MAC: "83:18:77:25:78:0d"},
+			}
+
+			pairing, err := agent.CreatePairing(context.Background())
+			require.NoError(t, err)
+			assert.Equal(t, tc.answer, pairing)
+
+			kept, err := readLineFile(PairingCodeFilePath(privateKey))
+			require.NoError(t, err)
+			assert.Equal(t, tc.kept, kept)
+		})
+	}
 }
 
 func TestAuthorizeNamesAProvisioningKeyAsTheLikelyCauseOfABadRequest(t *testing.T) {

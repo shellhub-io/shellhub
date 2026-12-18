@@ -762,7 +762,13 @@ func (a *Agent) auth() *models.DeviceAuthResponse {
 // CreatePairing submits this tenant-less agent's identity to the server and
 // returns a short-lived pairing code. [Agent.Setup] must have been run first.
 // It signs the request with the device key, which is how the server tells
-// this agent from anyone else who sends the same public key.
+// this agent from anyone else who sends the same public key, and names the
+// code kept at [PairingCodeFilePath] from an earlier call, so the server can
+// give that code back, or the tenant it was accepted into, instead of a new
+// one. It keeps the code it gets there and removes the file once the answer
+// carries no code. A file it cannot read costs this call its resume, one it
+// cannot write costs the next call's, and one it cannot remove costs nothing
+// beyond a new code; each is logged.
 // It blocks until the server accepts the request, refuses it, or ctx ends. It
 // returns [ErrNoIdentityAndHostname] when the agent has neither, ctx's error
 // when ctx ends first, the error [client.ErrorFromResponse] maps a refusal to,
@@ -775,12 +781,42 @@ func (a *Agent) CreatePairing(ctx context.Context) (*models.DevicePairing, error
 		return nil, err
 	}
 
-	return a.cli.CreateDevicePairing(ctx, &models.DevicePairingRequest{
+	codeFile := PairingCodeFilePath(a.config.PrivateKey)
+
+	held, err := readLineFile(codeFile)
+	if err != nil {
+		log.WithError(err).WithField("file", codeFile).Warn("Failed to read the pairing code this device was given; asking for a new one")
+	}
+
+	pairing, err := a.cli.CreateDevicePairing(ctx, &models.DevicePairingRequest{
 		Hostname:  auth.Hostname,
 		Identity:  auth.Identity,
 		Info:      a.Info,
 		PublicKey: auth.PublicKey,
+		Code:      held,
 	}, a.key)
+	if err != nil {
+		return nil, err
+	}
+
+	keepPairingCode(codeFile, held, pairing.Code)
+
+	return pairing, nil
+}
+
+func keepPairingCode(path, held, given string) {
+	switch given {
+	case held:
+		return
+	case "":
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			log.WithError(err).WithField("file", path).Warn("Failed to remove the pairing code of an accepted device")
+		}
+	default:
+		if err := writeLineFile(path, given); err != nil {
+			log.WithError(err).WithField("file", path).Warn("Failed to keep the pairing code; a restart asks for a new one")
+		}
+	}
 }
 
 // GetPairingStatus polls the outcome of a pairing code. It blocks until the

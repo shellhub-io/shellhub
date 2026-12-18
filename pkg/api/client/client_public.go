@@ -179,8 +179,14 @@ func (c *client) CreateDeviceLoginCode(token string) (*models.DeviceLoginCode, e
 // it must then be the private half of req's public key, each attempt asks the server for a new
 // challenge and signs it, the way AuthDevice does, which lets the server tell the device that
 // owns the key from anyone repeating its public key. The request goes out without a signature
-// when key is nil, or when the server is too old to issue challenges. Any other failure to get a
-// challenge ends the call with that error, as it does in AuthDevice.
+// when key is nil, or when the server answers the challenge with 404, 405 or 401, which a server
+// too old to issue challenges does.
+//
+// It fails with the challenge request's transport error, the server's refusal of the challenge,
+// ErrEmptyResponse for a challenge or a pairing answered without a body, the error from a key
+// that cannot sign, the pairing request's transport error, and the error [ErrorFromResponse] maps
+// the server's refusal of the pairing to, ErrForbidden for a key proof the server refused among
+// them. Once ctx is done it returns ctx's error instead.
 func (c *client) CreateDevicePairing(ctx context.Context, req *models.DevicePairingRequest, key crypto.Signer) (*models.DevicePairing, error) {
 	var res *models.DevicePairing
 

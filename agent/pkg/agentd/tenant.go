@@ -31,9 +31,29 @@ func TenantFilePath(privateKeyPath string) string {
 	return privateKeyPath + ".tenant"
 }
 
+// PairingCodeFilePath returns the path where the agent keeps the pairing code
+// the server gave it, beside the private key like the tenant file. A restart,
+// or another agent process on the same key, names that code to the server so
+// it gets the same code back while the code is pending, or the tenant it was
+// accepted into, instead of a new one.
+func PairingCodeFilePath(privateKeyPath string) string {
+	return privateKeyPath + ".pairing"
+}
+
 // ReadPersistedTenant reads the tenant persisted by a previous pairing. A
 // missing file is not an error; it returns an empty tenant.
 func ReadPersistedTenant(path string) (string, error) {
+	return readLineFile(path)
+}
+
+// PersistTenant atomically writes the tenant learned from a pairing. The file
+// is plain text (one line) so an operator can inspect or write it by hand as
+// an escape hatch.
+func PersistTenant(path, tenant string) error {
+	return writeLineFile(path, tenant)
+}
+
+func readLineFile(path string) (string, error) {
 	data, err := os.ReadFile(path) //nolint:gosec // path is derived from the PRIVATE_KEY env var (operator-configured, not end-user input).
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -46,10 +66,7 @@ func ReadPersistedTenant(path string) (string, error) {
 	return strings.TrimSpace(string(data)), nil
 }
 
-// PersistTenant atomically writes the tenant learned from a pairing. The file
-// is plain text (one line) so an operator can inspect or write it by hand as
-// an escape hatch.
-func PersistTenant(path, tenant string) error {
+func writeLineFile(path, line string) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*")
 	if err != nil {
 		return err
@@ -62,7 +79,7 @@ func PersistTenant(path, tenant string) error {
 		return err
 	}
 
-	if _, err := tmp.WriteString(tenant + "\n"); err != nil {
+	if _, err := tmp.WriteString(line + "\n"); err != nil {
 		_ = tmp.Close()
 
 		return err
