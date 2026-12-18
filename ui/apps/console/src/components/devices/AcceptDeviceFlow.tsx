@@ -895,7 +895,7 @@ function CommandChip() {
         className="w-3.5 h-3.5 text-text-muted"
         strokeWidth={1.5}
       />
-      shellhub-agent login
+      shellhub-agent pair
     </code>
   );
 }

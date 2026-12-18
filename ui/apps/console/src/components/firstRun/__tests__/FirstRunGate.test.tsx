@@ -336,7 +336,7 @@ describe("FirstRunGate pairing", () => {
     expect(
       await screen.findByText(/invalid or has expired/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/shellhub-agent login/i)).toBeInTheDocument();
+    expect(screen.getByText(/shellhub-agent pair/i)).toBeInTheDocument();
   });
 
   it("shows why an accept was refused", async () => {
@@ -663,6 +663,6 @@ describe("FirstRunGate when the counts fail", () => {
     renderAt("/dashboard");
 
     expect(await screen.findByText(/TENANT_ID=tenant-1/)).toBeInTheDocument();
-    expect(screen.getByText(/shellhub-agent login/)).toBeInTheDocument();
+    expect(screen.getByText(/shellhub-agent pair/)).toBeInTheDocument();
   });
 });

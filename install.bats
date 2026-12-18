@@ -251,10 +251,10 @@ discover_version() {
     [ "$output" = "tenant $TENANT_ID" ]
 }
 
-@test "enrollment_summary points at the login flow when no credential is given" {
+@test "enrollment_summary points at the pair flow when no credential is given" {
     call_install enrollment_summary
 
-    [ "$output" = "none — enroll with 'shellhub-agent login'" ]
+    [ "$output" = "none — pair with 'shellhub-agent pair'" ]
 }
 
 @test "enrollment_summary reports a tenant a previous enrollment left behind" {
@@ -296,16 +296,16 @@ discover_version() {
     [ "$output" = "00000000-0000-4000-0000-000000000000" ]
 }
 
-@test "enroll_agent_interactively runs the login flow when no credential names a namespace" {
+@test "enroll_agent_interactively runs the pair flow when no credential names a namespace" {
     stub_bin shellhub-agent
 
     call_install enroll_agent_interactively shellhub-agent "$AGENT_KEY"
 
     [ "$status" -eq 0 ]
-    assert_called "shellhub-agent login"
+    assert_called "shellhub-agent pair"
 }
 
-@test "enroll_agent_interactively waits for the agent key before starting the login flow" {
+@test "enroll_agent_interactively waits for the agent key before starting the pair flow" {
     rm -f "$AGENT_KEY"
     stub_bin sleep 'echo "sleep $*" >> "$CALLS"'
     stub_bin shellhub-agent
@@ -314,7 +314,7 @@ discover_version() {
 
     [ "$status" -eq 0 ]
     [ "$(grep -c '^sleep 1$' "$CALLS")" -eq 30 ]
-    assert_called "shellhub-agent login"
+    assert_called "shellhub-agent pair"
 }
 
 @test "enroll_agent_interactively does not wait when the agent key is already on disk" {
@@ -327,7 +327,7 @@ discover_version() {
     refute_called "sleep"
 }
 
-@test "enroll_agent_interactively survives a login the user abandons" {
+@test "enroll_agent_interactively survives a pairing the user abandons" {
     stub_bin shellhub-agent 'echo "shellhub-agent $*" >> "$CALLS"; kill -INT "$PPID" "$$"'
 
     call_install enroll_agent_interactively shellhub-agent "$AGENT_KEY"
@@ -335,7 +335,7 @@ discover_version() {
     [ "$status" -eq 0 ]
 }
 
-@test "enroll_agent_interactively lets Ctrl-C stop the installer again after the login" {
+@test "enroll_agent_interactively lets Ctrl-C stop the installer again after the pairing" {
     stub_bin shellhub-agent 'echo "shellhub-agent $*" >> "$CALLS"; kill -INT "$PPID" "$$"'
 
     call_install eval "enroll_agent_interactively shellhub-agent '$AGENT_KEY'; kill -INT \$\$; echo survived"
@@ -344,7 +344,7 @@ discover_version() {
     refute_output_contains "survived"
 }
 
-@test "enroll_agent_interactively skips the login flow for a provisioning key" {
+@test "enroll_agent_interactively skips the pair flow for a provisioning key" {
     export PROVISIONING_KEY=key-1
     stub_bin shellhub-agent
 
@@ -354,7 +354,7 @@ discover_version() {
     refute_called "shellhub-agent"
 }
 
-@test "enroll_agent_interactively skips the login flow for a persisted tenant" {
+@test "enroll_agent_interactively skips the pair flow for a persisted tenant" {
     export PERSISTED_TENANT=00000000-0000-4000-0000-000000000000
     export PRIVATE_KEY="$AGENT_KEY"
     stub_bin shellhub-agent
@@ -377,7 +377,7 @@ discover_version() {
     assert_output_contains "remembered at $AGENT_KEY.tenant"
 }
 
-@test "enroll_agent_interactively skips the login flow for a tenant" {
+@test "enroll_agent_interactively skips the pair flow for a tenant" {
     with_tenant
     stub_bin shellhub-agent
 
@@ -385,6 +385,50 @@ discover_version() {
 
     [ "$status" -eq 0 ]
     refute_called "shellhub-agent"
+}
+
+@test "enroll_agent_interactively hands the pairing report over when PAIR_OUTPUT is json" {
+    export PAIR_OUTPUT=json
+    stub_bin shellhub-agent 'echo "shellhub-agent $*" >> "$CALLS"; echo "{\"status\":\"pending\",\"code\":\"Y9BD55MV\"}"'
+
+    call_install enroll_agent_interactively shellhub-agent "$AGENT_KEY"
+
+    [ "$status" -eq 0 ]
+    assert_called "shellhub-agent pair -o json"
+    [ "$(wc -l < "$CALLS")" -eq 1 ]
+    [ "${lines[${#lines[@]}-1]}" = '{"status":"pending","code":"Y9BD55MV"}' ]
+}
+
+@test "enroll_agent_interactively hands the report over for a persisted tenant too when PAIR_OUTPUT is json" {
+    export PAIR_OUTPUT=json
+    export PERSISTED_TENANT=00000000-0000-4000-0000-000000000000
+    export PRIVATE_KEY="$AGENT_KEY"
+    stub_bin shellhub-agent 'echo "shellhub-agent $*" >> "$CALLS"; echo "{\"status\":\"accepted\",\"tenant_id\":\"t\"}"'
+
+    call_install enroll_agent_interactively shellhub-agent "$AGENT_KEY"
+
+    [ "$status" -eq 0 ]
+    assert_called "shellhub-agent pair -o json"
+    [ "${lines[${#lines[@]}-1]}" = '{"status":"accepted","tenant_id":"t"}' ]
+}
+
+@test "enroll_agent_interactively fails the hand-over when the agent prints no report" {
+    export PAIR_OUTPUT=json
+    stub_bin shellhub-agent 'echo "shellhub-agent $*" >> "$CALLS"'
+
+    call_install enroll_agent_interactively shellhub-agent "$AGENT_KEY"
+
+    [ "$status" -eq 1 ]
+    assert_output_contains "no pairing report"
+}
+
+@test "enroll_agent_interactively fails the hand-over when the agent fails" {
+    export PAIR_OUTPUT=json
+    stub_bin shellhub-agent 'exit 3'
+
+    call_install enroll_agent_interactively shellhub-agent "$AGENT_KEY"
+
+    [ "$status" -eq 1 ]
 }
 
 @test "observe_enrollment reports a device the server accepted" {
@@ -1593,7 +1637,7 @@ esac"
     assert_called "sudo docker info"
     assert_called "sudo docker pull -q docker.io/shellhubio/agent:$AGENT_VERSION"
     assert_called "sudo docker run -d"
-    assert_called "sudo $INSTALL_DIR/shellhub-agent login"
+    assert_called "sudo $INSTALL_DIR/shellhub-agent pair"
 }
 
 @test "detection retries podman with sudo when it is only reachable as root" {
@@ -1608,7 +1652,7 @@ esac"
     assert_called "sudo podman info"
     assert_called "sudo podman pull -q docker.io/shellhubio/agent:$AGENT_VERSION"
     assert_called "sudo podman run -d"
-    assert_called "sudo $INSTALL_DIR/shellhub-agent login"
+    assert_called "sudo $INSTALL_DIR/shellhub-agent pair"
 }
 
 @test "detection falls back to snap when no container runtime is available" {
@@ -1890,13 +1934,13 @@ LOG
     assert_output_contains "The device is pending"
 }
 
-@test "the installer fails when the login flow fails" {
+@test "the installer fails when the pair flow fails" {
     stub_runtime docker '[ "$1" = exec ] && exit 2'
 
     run_install
 
     [ "$status" -eq 1 ]
-    assert_called "docker exec shellhub agent login"
+    assert_called "docker exec shellhub agent pair"
 }
 
 @test "the installer fails when docker cannot start the agent container" {

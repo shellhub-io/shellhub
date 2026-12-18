@@ -4,7 +4,7 @@ post:
   description: |
     Create a short-lived code that deep-links this device into the console's
     accept page. The agent prints the resulting URL when running
-    `shellhub-agent login`.
+    `shellhub-agent pair`.
 
     The code carries no authority by itself: accepting the device still
     requires an authenticated user with the device status permission in the

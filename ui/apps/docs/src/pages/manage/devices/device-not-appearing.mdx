@@ -74,7 +74,7 @@ address by accident.
 **`SHELLHUB_TENANT_ID`** is deprecated. A device that enrolls with it lands in **Pending** and
 stays out of the device list until somebody accepts it, so look there first. Snap needs it.
 Docker, Podman and standalone fall back to pairing mode when it is absent, so an install with no
-tenant is not misconfigured: it is waiting to be paired. Run `shellhub-agent login` on the host. See
+tenant is not misconfigured: it is waiting to be paired. Run `shellhub-agent pair` on the host. See
 [How a device enrols](/manage/devices#how-a-device-enrols).
 
 A typo'd variable name is ignored silently, which is a particularly quiet way to fail. Check the

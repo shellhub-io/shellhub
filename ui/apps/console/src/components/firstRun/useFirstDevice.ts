@@ -16,7 +16,7 @@ import { getAcceptErrorMessage } from "@/utils/acceptErrors";
 const LINK_POLL_MS = 3000;
 
 const UNKNOWN_CODE =
-  "That code is invalid or has expired. Run shellhub-agent login on the device to get a new one.";
+  "That code is invalid or has expired. Run shellhub-agent pair on the device to get a new one.";
 
 const LOOKUP_FAILED =
   "Couldn't look that code up. Check your connection and try again.";

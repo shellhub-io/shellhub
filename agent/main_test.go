@@ -2,10 +2,12 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,4 +34,26 @@ func TestPrintPairingInstructionsKeepsTheCodeOffTheBrowserCommandLine(t *testing
 
 	assert.Contains(t, out.String(), "Y9BD-55MV")
 	assert.Contains(t, out.String(), "https://shellhub.example.com/accept-device?code=Y9BD55MV")
+}
+
+func TestPairReportGoesToStdoutForTheInstallerToRead(t *testing.T) {
+	read, write, err := os.Pipe()
+	require.NoError(t, err)
+
+	previous := os.Stdout
+	os.Stdout = write
+	t.Cleanup(func() { os.Stdout = previous })
+
+	stderr := new(bytes.Buffer)
+	cmd := &cobra.Command{Use: "pair"}
+	cmd.SetErr(stderr)
+
+	printPairReport(cmd, models.DevicePairReport{Status: "pending", Code: "Y9BD55MV", ExpiresIn: 600}) //nolint:exhaustruct // a pending device has no tenant
+
+	require.NoError(t, write.Close())
+
+	out, err := io.ReadAll(read)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"status":"pending","code":"Y9BD55MV","expires_in_seconds":600}`, string(out))
+	assert.Empty(t, stderr.String(), "the installer captures stdout alone")
 }

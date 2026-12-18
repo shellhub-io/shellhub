@@ -173,3 +173,68 @@ func TestPairingWaitNote(t *testing.T) {
 		})
 	}
 }
+
+func TestAwaitAcceptanceAfterExpiry(t *testing.T) {
+	pending := &models.DevicePairing{Status: models.DeviceStatusPending, Code: "Y9BD55MV"}      //nolint:exhaustruct // a pending pairing has a code and no tenant
+	accepted := &models.DevicePairing{Status: models.DeviceStatusAccepted, TenantID: "tenant1"} //nolint:exhaustruct // an accepted pairing has a tenant and no code
+
+	t.Run("learns its tenant from a code someone else minted and had accepted", func(t *testing.T) {
+		answers := []*models.DevicePairing{pending, pending, accepted}
+		pairings := 0
+
+		tenant, err := AwaitAcceptanceAfterExpiry(context.Background(), time.Millisecond,
+			func() (string, error) { return "", nil },
+			func(context.Context) (*models.DevicePairing, error) {
+				answer := answers[pairings]
+				pairings++
+
+				return answer, nil
+			})
+
+		require.NoError(t, err)
+		assert.Equal(t, "tenant1", tenant)
+		assert.Equal(t, 3, pairings)
+	})
+
+	t.Run("takes the tenant a pair run persisted", func(t *testing.T) {
+		tenant, err := AwaitAcceptanceAfterExpiry(context.Background(), time.Millisecond,
+			func() (string, error) { return "tenant2", nil },
+			func(context.Context) (*models.DevicePairing, error) {
+				t.Fatal("no pairing is asked for once the tenant is on disk")
+
+				return nil, nil
+			})
+
+		require.NoError(t, err)
+		assert.Equal(t, "tenant2", tenant)
+	})
+
+	t.Run("keeps waiting through a failed pairing request", func(t *testing.T) {
+		calls := 0
+
+		tenant, err := AwaitAcceptanceAfterExpiry(context.Background(), time.Millisecond,
+			func() (string, error) { return "", nil },
+			func(context.Context) (*models.DevicePairing, error) {
+				calls++
+				if calls == 1 {
+					return nil, errors.New("server unreachable")
+				}
+
+				return accepted, nil
+			})
+
+		require.NoError(t, err)
+		assert.Equal(t, "tenant1", tenant)
+	})
+
+	t.Run("ends with its context", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+
+		_, err := AwaitAcceptanceAfterExpiry(ctx, time.Hour,
+			func() (string, error) { return "", nil },
+			func(context.Context) (*models.DevicePairing, error) { return pending, nil })
+
+		require.ErrorIs(t, err, context.Canceled)
+	})
+}

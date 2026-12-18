@@ -71,3 +71,39 @@ func PairingWaitNote(ctx context.Context, expiresIn int, status func(context.Con
 
 	return fmt.Sprintf("code expires in %d minutes", expiresIn/60)
 }
+
+// AwaitAcceptanceAfterExpiry waits for a device whose own pairing code expired, every interval,
+// until it learns its tenant, and returns it. It takes the tenant readTenant finds on disk, which
+// an interactive `pair` persists, or else asks pairing for the device's pairing again: the server
+// answers with the code another `pair` minted for the same key while it is pending, and with the
+// tenant once someone accepted it, so a code handed to a program with `pair -o json` still reaches
+// the running agent. A failed pairing request is logged and retried. It returns ctx's error when
+// ctx ends first.
+func AwaitAcceptanceAfterExpiry(ctx context.Context, interval time.Duration, readTenant func() (string, error), pairing func(context.Context) (*models.DevicePairing, error)) (string, error) {
+	for {
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(interval):
+		}
+
+		if tenant, err := readTenant(); err == nil && tenant != "" {
+			return tenant, nil
+		}
+
+		current, err := pairing(ctx)
+		if err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return "", ctxErr
+			}
+
+			log.WithError(err).Warn("Failed to ask for the pairing again")
+
+			continue
+		}
+
+		if current.Status == models.DeviceStatusAccepted && current.TenantID != "" {
+			return current.TenantID, nil
+		}
+	}
+}

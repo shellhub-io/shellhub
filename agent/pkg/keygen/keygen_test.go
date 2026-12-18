@@ -57,3 +57,23 @@ func TestEnsurePrivateKeyRestrictsAnExistingKeyWithoutChangingIt(t *testing.T) {
 		})
 	}
 }
+
+func TestGeneratePrivateKeyLeavesOnlyTheKeyBehind(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "shellhub.key")
+
+	require.NoError(t, GeneratePrivateKey(path))
+	require.NoError(t, os.Chmod(path, 0o644)) //nolint:gosec // the mode a replaced key must not keep
+	require.NoError(t, GeneratePrivateKey(path), "an existing key is replaced")
+
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Len(t, entries, 1, "the key is written beside its final name and renamed into place")
+
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+
+	_, err = ReadPrivateKey(path)
+	assert.NoError(t, err)
+}

@@ -45,7 +45,7 @@ $ curl -sSf https://cloud.shellhub.io/install.sh | INSTALL_METHOD=standalone sh
 Picked when a rootful daemon is usable. Leaves a container running the agent, plus a
 `shellhub-agent` wrapper on the host.
 
-The wrapper is there because `shellhub-agent login` opens a browser during pairing, which an
+The wrapper is there because `shellhub-agent pair` opens a browser during pairing, which an
 agent inside a container cannot do. The container itself runs privileged, with the host's
 filesystem and process namespace: the agent opens shells as real unix users and forwards ports on
 their behalf, and a confined container can do neither.

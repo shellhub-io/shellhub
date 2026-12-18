@@ -107,6 +107,39 @@ run_wrapper() {
     assert_output_contains "(opened in your browser)"
 }
 
+@test "pair opens the accept-device page in the host browser as login does" {
+    stub_runtime shellhub "https://cloud.example.test/accept-device?code=ABC123"
+    stub_bin xdg-open
+
+    run_wrapper pair
+
+    [ "$status" -eq 0 ]
+    assert_called "xdg-open https://cloud.example.test/accept-device"
+    assert_output_contains "(opened in your browser)"
+}
+
+@test "pair --output json passes the report through without touching the browser too" {
+    stub_runtime shellhub '{"status":"pending","code":"ABC123"}'
+    stub_bin xdg-open
+
+    run_wrapper pair --output json
+
+    [ "$status" -eq 0 ]
+    refute_called "xdg-open"
+}
+
+@test "pair -o json passes the report through without touching the browser" {
+    stub_runtime shellhub '{"status":"pending","code":"ABC123"}'
+    stub_bin xdg-open
+
+    run_wrapper pair -o json
+
+    [ "$status" -eq 0 ]
+    refute_called "xdg-open"
+    assert_called "docker exec shellhub agent pair -o json"
+    [ "$output" = '{"status":"pending","code":"ABC123"}' ]
+}
+
 @test "login says nothing about a browser it could not open" {
     stub_runtime shellhub "https://cloud.example.test/accept-device?code=ABC123"
     stub_bin xdg-open 'echo "xdg-open $*" >> "$CALLS"; exit 1'

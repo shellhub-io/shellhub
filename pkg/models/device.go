@@ -279,6 +279,16 @@ type DevicePairingStatus struct {
 	ExpiresIn int          `json:"expires_in_seconds,omitempty"`
 }
 
+// DevicePairReport is what `shellhub-agent pair -o json` prints for a program to read, as the
+// installer and `shellhub device add` do: the code and the seconds it has left while the device is
+// pending, the tenant once it is accepted, and the status alone when it was removed or rejected.
+type DevicePairReport struct {
+	Status    DeviceStatus `json:"status"`
+	Code      string       `json:"code,omitempty"`
+	ExpiresIn int          `json:"expires_in_seconds,omitempty"`
+	TenantID  string       `json:"tenant_id,omitempty"`
+}
+
 // DevicePairingAccepted is the response to a pairing accept request.
 type DevicePairingAccepted struct {
 	UID       string `json:"uid"`
