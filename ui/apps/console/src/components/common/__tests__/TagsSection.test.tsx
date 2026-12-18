@@ -77,6 +77,29 @@ describe("TagsSection", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("shows a label the device reports as read-only", () => {
+      renderTagsSection({
+        tags: ["web", "device.shellhub.io/serial"],
+        values: { "device.shellhub.io/serial": "ABC123" },
+        setValue: vi.fn<SetValue>(),
+      });
+
+      expect(screen.getByText("ABC123")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", {
+          name: "Edit the value of device.shellhub.io/serial",
+        }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", {
+          name: "Remove tag device.shellhub.io/serial",
+        }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Remove tag web" }),
+      ).toBeInTheDocument();
+    });
+
     it("shows a value as text when the entity cannot hold values", () => {
       renderTagsSection({ tags: ["serial"], values: { serial: "ABC123" } });
 
