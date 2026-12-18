@@ -4,6 +4,7 @@ import (
 	"context"
 	"strconv"
 
+	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/models"
 )
 
@@ -72,6 +73,85 @@ func (c *Client) CreateSSHIdentity(ctx context.Context, publicKey, name string) 
 		Post("/api/ssh-identities")
 
 	return send(response, err, identity)
+}
+
+// ResolveDeviceCode reads the device behind code, a pairing or login code an agent printed, as
+// the console's accept page does. It returns [client.ErrNotFound] for a code that is unknown,
+// expired, or for a device in a namespace the caller is not a member of or the client does not
+// act in, which the server does not tell apart, and [client.ErrUnauthorized] or
+// [client.ErrForbidden] when the client acts in a namespace the sign-in no longer reaches.
+func (c *Client) ResolveDeviceCode(ctx context.Context, code string) (*models.DeviceLoginCodePreview, error) {
+	preview := new(models.DeviceLoginCodePreview)
+	response, err := c.http.R().
+		SetContext(ctx).
+		SetPathParam("code", code).
+		SetResult(preview).
+		Get("/api/devices/login-code/{code}")
+
+	return send(response, err, preview)
+}
+
+// AcceptPairing accepts the tenant-less agent behind code into the namespace tenant, which the
+// client must act in. It returns [client.ErrNotFound] for a code that is unknown, expired or no
+// longer pending, [client.ErrForbidden] when the caller may not accept devices there, when the
+// namespace is legacy, when the client acts in another namespace, or when the accept would
+// replace an offline device and the caller may not remove devices, [client.ErrConflict] carrying
+// the offline device's name on the "replace" field when replace is false and the accept would
+// replace it, and [client.ErrUnknown] when the namespace reached its device limit, which the
+// server answers with 402.
+func (c *Client) AcceptPairing(ctx context.Context, code, tenant string, replace bool) (*models.DevicePairingAccepted, error) {
+	accepted := new(models.DevicePairingAccepted)
+	response, err := c.http.R().
+		SetContext(ctx).
+		SetPathParam("code", code).
+		SetBody(requests.DevicePairingAccept{TenantID: tenant, Replace: replace}). //nolint:exhaustruct // the code travels in the path
+		SetResult(accepted).
+		Post("/api/devices/pairing/{code}/accept")
+
+	return send(response, err, accepted)
+}
+
+// AcceptDevice accepts the pending device uid in the namespace the client acts in. It returns
+// [client.ErrNotFound] when there is no such device there, [client.ErrForbidden] when the caller
+// may not accept devices there, or when the accept would replace an offline device and the caller
+// may not remove devices, [client.ErrConflict] carrying the offline device's name on the
+// "replace" field when replace is false and the accept would replace it, and [client.ErrUnknown]
+// when the namespace reached its device limit, which the server answers with 402.
+func (c *Client) AcceptDevice(ctx context.Context, uid string, replace bool) error {
+	response, err := c.http.R().
+		SetContext(ctx).
+		SetPathParam("uid", uid).
+		SetBody(requests.DeviceUpdateStatus{Replace: replace}). //nolint:exhaustruct // the uid and the status travel in the path
+		Patch("/api/devices/{uid}/accept")
+
+	_, err = send(response, err, new(struct{}))
+
+	return err
+}
+
+// GetDevice reads the device uid in the namespace the client acts in. It returns
+// [client.ErrNotFound] when there is none, and [client.ErrUnauthorized] or [client.ErrForbidden]
+// when the client acts in a namespace the sign-in no longer reaches.
+func (c *Client) GetDevice(ctx context.Context, uid string) (*models.Device, error) {
+	device := new(models.Device)
+	response, err := c.http.R().
+		SetContext(ctx).
+		SetPathParam("uid", uid).
+		SetResult(device).
+		Get("/api/devices/{uid}")
+
+	return send(response, err, device)
+}
+
+// InstallScript fetches the agent installer the server serves, with the server's address written
+// into it. It returns the error [client.ErrorFromResponse] maps when the server refuses.
+func (c *Client) InstallScript(ctx context.Context) ([]byte, error) {
+	response, err := c.http.R().SetContext(ctx).Get("/install.sh")
+	if _, err := send(response, err, new(struct{})); err != nil {
+		return nil, err
+	}
+
+	return response.Body(), nil
 }
 
 // GetNamespace reads the namespace tenant, which the caller must be a member of.

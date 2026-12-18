@@ -49,6 +49,7 @@ func NewRootCommand(version string) *cobra.Command {
 		newExecCommand(),
 		newCpCommand(),
 		newPortForwardCommand(),
+		newDeviceCommand(),
 	)
 
 	return root
