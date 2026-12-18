@@ -248,7 +248,8 @@ type DeviceAuthStatus struct {
 // DevicePairingRequest is the identity payload a tenant-less agent submits to
 // start a pairing. It mirrors the fields of a device auth request minus the
 // tenant, which the user chooses at accept time. Challenge and Signature are
-// the agent's proof that it owns the private half of PublicKey.
+// the agent's proof that it owns the private half of PublicKey, and Code is
+// the pairing code the agent was given before and asks to resume.
 type DevicePairingRequest struct {
 	Hostname  string          `json:"hostname,omitempty"`
 	Identity  *DeviceIdentity `json:"identity,omitempty"`
@@ -256,6 +257,7 @@ type DevicePairingRequest struct {
 	PublicKey string          `json:"public_key"`
 	Challenge string          `json:"challenge,omitempty"`
 	Signature string          `json:"signature,omitempty"`
+	Code      string          `json:"code,omitempty"`
 }
 
 // DevicePairing is the response to a pairing creation request. When the device

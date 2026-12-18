@@ -12,11 +12,12 @@ post:
     created.
 
     Anyone can repeat a public key, so the key by itself does not identify
-    the device. The server answers for the device that holds the key only
-    when the request carries a `challenge` and its `signature`: it then
-    returns the code the device is already waiting on, or the tenant the
-    device was already accepted into. A request without them is always given
-    a new code of its own.
+    the device, and the server never looks a code up by it. A request that
+    carries a `challenge` and its `signature` gets the tenant of an accepted
+    device that verified the same key, or, when it names the `code` it was
+    given before by a request that also proved the key, that code again
+    while it is pending, or the tenant it was accepted into. Any other
+    request is given a new code of its own.
   tags:
     - community
     - devices
@@ -50,6 +51,14 @@ post:
                 "shellhub-device-pairing-v1", the challenge, two empty strings and the public key.
               type: string
               maxLength: 4096
+            code:
+              description: |
+                The pairing code this device was given by an earlier request. A request that
+                proves its key gets this code back while it is pending, or the tenant it was
+                accepted into, provided the code was issued for the same public key to a
+                request that also proved it.
+              type: string
+              maxLength: 32
           required:
             - info
             - public_key
