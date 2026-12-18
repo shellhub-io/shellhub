@@ -8,9 +8,12 @@ post:
     Community verifies the account password; with MFA enabled the code (TOTP) is
     used instead.
 
-    On success the identity's re-auth window is refreshed and, when
-    `approval_code` is given, the login waiting on it is released — the same call
-    proves the factor and lets the login through, so the two cannot drift apart.
+    On success, when `approval_code` is given, the login waiting on it is
+    released: the same call proves the factor and lets the login through, so the
+    two cannot drift apart. The identity's re-auth window is then refreshed only
+    once the confirmation code in the response is typed at the terminal that
+    login waits at, so a step-up whose code never arrives leaves the key as stale
+    as it was. Without `approval_code` the window is refreshed at once.
     That release is void once your tokens are revoked before the confirmation
     code is typed at the terminal, which changing your password does.
 
@@ -64,10 +67,10 @@ post:
   responses:
     '200':
       description: |
-        Step-up accepted; the window is refreshed and any held login released. The response carries the confirmation code to
+        Step-up accepted; any held login is released. The response carries the confirmation code to
         show the approver: they type it at the terminal their login is waiting at,
         which is what proves they reached this screen rather than merely followed
-        a link.
+        a link, and what refreshes the window.
       content:
         application/json:
           schema:

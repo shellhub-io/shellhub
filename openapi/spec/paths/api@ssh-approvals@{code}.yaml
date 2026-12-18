@@ -9,14 +9,16 @@ get:
 
     An approval is one of three kinds. An `identity` approval binds the presented
     key as a new identity. A `reauth` approval creates nothing: an access policy
-    demands a fresh re-authentication, and confirming refreshes the window of an
-    identity that already exists. An `api-key` approval is an API key asking to
+    demands a fresh re-authentication, and typing its confirmation code at the
+    terminal refreshes the window of an identity that already exists. An
+    `api-key` approval is an API key asking to
     enroll an SSH key on itself; no login waits on it.
 
     Only a member of the approval's namespace can read the request. An
     `api-key` approval whose API key was deleted returns 404. Unknown,
-    expired or already-decided codes return 404, as does a non-member,
-    so a code alone never discloses the request.
+    expired or already-decided codes return 404, as do a non-member and an
+    `identity` or `reauth` approval whose confirmation code was typed, so a code
+    alone never discloses the request.
   tags:
     - community
     - ssh-identities
@@ -47,8 +49,9 @@ get:
               kind:
                 description: |
                   What confirming does. `identity` binds the presented key as a
-                  new identity; `reauth` refreshes the re-auth window of an
-                  identity that already exists, creating nothing; `api-key`
+                  new identity; `reauth` lets the login through, and its
+                  confirmation code typed at the terminal refreshes the re-auth
+                  window of an identity that already exists, creating nothing; `api-key`
                   binds the key to the API key that asked.
                 type: string
                 enum:

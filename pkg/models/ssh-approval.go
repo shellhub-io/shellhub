@@ -31,8 +31,8 @@ const (
 	// no longer pending — it is unknown.
 	SSHApprovalPending SSHApprovalState = "pending"
 	// SSHApprovalConfirmed is an approval a member granted. On a login, the parked login proceeds
-	// once the confirmation code is typed at its terminal, and an identity approval is consumed
-	// then; an API key approval has already bound its key.
+	// once the confirmation code is typed at its terminal, and the approval is consumed then; an API
+	// key approval has already bound its key.
 	SSHApprovalConfirmed SSHApprovalState = "confirmed"
 	// SSHApprovalRejected is an approval a member denied: a parked login is refused, and an API key
 	// approval binds nothing.

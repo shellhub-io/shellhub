@@ -122,6 +122,22 @@ type SSHApprovalService interface {
 	// bound.
 	RedeemSSHApproval(ctx context.Context, req *requests.SSHApprovalRedeem) error
 
+	// RedeemSSHReauth refreshes the re-auth window of the key a confirmed reauth
+	// approval was raised for. The gateway calls it once the confirmation code
+	// was typed on the connection that asked; the step-up that released the login
+	// refreshes nothing by itself, so a client that cannot produce the code finds
+	// the key as stale as before. It consumes the approval, so a code refreshes
+	// the window once.
+	//
+	// It returns ErrSSHApprovalCodeNotFound when no confirmed, unexpired reauth
+	// approval matches the code and confirmation code, or when the approver's
+	// tokens were revoked after they stepped up; ErrUserNotFound when the
+	// approver's account cannot be read; ErrSSHIdentityNotFound when the key is
+	// no longer an identity of the person who stepped up; and the store's error
+	// otherwise. On any error the approval stays unconsumed and
+	// nothing is refreshed.
+	RedeemSSHReauth(ctx context.Context, req *requests.SSHApprovalRedeem) error
+
 	// RejectSSHApproval rejects a pending approval. Same authorization as
 	// confirm.
 	RejectSSHApproval(ctx context.Context, userID string, req *requests.SSHApprovalReject) error
@@ -323,19 +339,28 @@ func (s *service) RedeemSSHApproval(ctx context.Context, req *requests.SSHApprov
 	return err
 }
 
+func (s *service) redeemApprovalOfKind(ctx context.Context, code, confirmationCode string, kind models.SSHApprovalKind) (*models.SSHApproval, error) {
+	approval, err := s.store.SSHApprovalRedeem(ctx, code, confirmationCode, s.clock.Now())
+	if errors.Is(err, store.ErrNoDocuments) {
+		return nil, NewErrSSHApprovalCodeNotFound(code, err)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	if approval.Kind != kind {
+		return nil, NewErrSSHApprovalCodeNotFound(code, nil)
+	}
+
+	return approval, nil
+}
+
 func (s *service) redeemSSHApproval(ctx context.Context, code, confirmationCode string) error {
 	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
-		approval, err := s.store.SSHApprovalRedeem(ctx, code, confirmationCode, s.clock.Now())
-		if errors.Is(err, store.ErrNoDocuments) {
-			return NewErrSSHApprovalCodeNotFound(code, err)
-		}
-
+		approval, err := s.redeemApprovalOfKind(ctx, code, confirmationCode, models.SSHApprovalIdentity)
 		if err != nil {
 			return err
-		}
-
-		if approval.Kind != models.SSHApprovalIdentity {
-			return NewErrSSHApprovalCodeNotFound(code, nil)
 		}
 
 		if err := s.requireSSHApprovalBinder(ctx, approval); err != nil {
@@ -344,6 +369,51 @@ func (s *service) redeemSSHApproval(ctx context.Context, code, confirmationCode 
 
 		return s.bindSSHApprovalKey(ctx, approval)
 	})
+}
+
+func (s *service) RedeemSSHReauth(ctx context.Context, req *requests.SSHApprovalRedeem) error {
+	code := pairingcode.Normalize(req.Code)
+	confirmationCode := pairingcode.Normalize(req.ConfirmationCode)
+
+	return s.store.WithTransaction(ctx, func(ctx context.Context) error {
+		approval, err := s.redeemApprovalOfKind(ctx, code, confirmationCode, models.SSHApprovalReauth)
+		if err != nil {
+			return err
+		}
+
+		if err := s.requireApproverTokenVersion(ctx, approval); err != nil {
+			return err
+		}
+
+		identity, err := requireOwnSSHIdentity(ctx, s.store, approval.TenantID, approval.DecidedBy, approval.Fingerprint)
+		if err != nil {
+			return err
+		}
+
+		tokenVersion, err := s.reauthTokenVersion(ctx, approval)
+		if err != nil {
+			return err
+		}
+
+		if err := s.store.SSHIdentityTouchReauth(ctx, approval.TenantID, identity.ID, tokenVersion); err != nil {
+			return sshIdentityStoreError(approval.Fingerprint, err)
+		}
+
+		return nil
+	})
+}
+
+func (s *service) reauthTokenVersion(ctx context.Context, approval *models.SSHApproval) (int, error) {
+	if approval.DecidedTokenVersion != nil {
+		return *approval.DecidedTokenVersion, nil
+	}
+
+	user, err := s.store.UserResolve(ctx, store.UserIDResolver, approval.DecidedBy)
+	if err != nil {
+		return 0, NewErrUserNotFound(approval.DecidedBy, err)
+	}
+
+	return user.TokenVersion, nil
 }
 
 func (s *service) decideSSHApproval(ctx context.Context, code string, decision models.SSHApprovalDecision) (string, error) {

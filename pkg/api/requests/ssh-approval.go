@@ -33,7 +33,8 @@ type SSHApprovalStatus struct {
 }
 
 // SSHApprovalRedeem is what the SSH gateway sends once the client typed the
-// confirmation code of an identity approval, to bind the presented key.
+// confirmation code of an approval: of an identity approval, to bind the
+// presented key, and of a reauth approval, to refresh its re-auth window.
 type SSHApprovalRedeem struct {
 	Code             string `json:"-"`
 	ConfirmationCode string `json:"-"`
