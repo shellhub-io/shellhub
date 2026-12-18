@@ -27,8 +27,19 @@ import {
   type ColumnSource,
   type ColumnView,
 } from "@/stores/deviceColumnsStore";
-import { isSystemTag, SYSTEM_TAGS, tagDisplayName } from "@/utils/systemTags";
-import { operatorFilter, propertyFilter, toBase64Json } from "@/utils/encoding";
+import {
+  DEVICE_LABEL_PREFIX,
+  isSystemTag,
+  SYSTEM_TAGS,
+  tagDisplayName,
+} from "@/utils/systemTags";
+import {
+  groupFilter,
+  operatorFilter,
+  orJoined,
+  propertyFilter,
+  toBase64Json,
+} from "@/utils/encoding";
 import { CountBadge, TOOLBAR_CONTROL } from "./toolbar";
 
 const SEARCH_PAGE = 100;
@@ -124,17 +135,17 @@ function ColumnViewFooter({ view }: { view: ColumnView }) {
 }
 
 /**
- * The Devices page's Columns button: a search over the whole menu, then three groups of the
- * columns whose name contains it. Built-in lists the built-in columns a user may hide. Device facts
- * lists the system tags, by their readable names, in the order the server lists them. Tags lists
- * the shown user tag columns, then the namespace's user tags, read from the API so a namespace past
- * one page of tags is searchable too. A group with no match is left out, except Tags, which says
- * so. The groups scroll under the search, so the menu keeps the Filters menu's size. Each entry is
- * a checkbox that shows or hides its column. A user tag not yet shown is disabled once
- * MAX_TAG_COLUMNS user tags are; device facts do not count against it. The groups fade at an edge
- * with more past it. The footer says where the shown columns come from, goes back from a shared
- * view or the user's own columns, copies a link carrying them, and links a member with
- * NamespaceUpdate to the namespace default in the general settings.
+ * The Devices page's Columns button: a search over the whole menu, then three groups of the columns
+ * whose name contains it. Built-in lists the built-in columns a user may hide. Device facts lists
+ * the system tags, by their readable names, in the order the server lists them. Tags lists the
+ * shown user tag columns, then the namespace's user tags and the labels its devices report, read
+ * from the API so a namespace past one page of tags is searchable too. A group with no match is
+ * left out, except Tags, which says so. The groups scroll under the search, so the menu keeps the
+ * Filters menu's size. Each entry is a checkbox that shows or hides its column. A user tag not yet
+ * shown is disabled once MAX_TAG_COLUMNS user tags are; device facts do not count against it. The
+ * groups fade at an edge with more past it. The footer says where the shown columns come from, goes
+ * back from a shared view or the user's own columns, copies a link carrying them, and links a
+ * member with NamespaceUpdate to the namespace default in the general settings.
  */
 export default function DeviceColumns({
   shown,
@@ -164,7 +175,12 @@ export default function DeviceColumns({
         per_page: SEARCH_PAGE,
         filter: toBase64Json([
           operatorFilter("and"),
-          propertyFilter("system", "bool", false),
+          groupFilter(
+            ...orJoined([
+              propertyFilter("system", "bool", false),
+              propertyFilter("name", "contains", DEVICE_LABEL_PREFIX),
+            ]),
+          ),
           ...(query ? [propertyFilter("name", "contains", query)] : []),
         ]),
       },

@@ -601,10 +601,17 @@ describe("Devices tag columns", () => {
           (node) =>
             node.params.name === "system" && node.params.value === false,
         );
-        const isSystem = (name: string) => name.startsWith("shellhub.io/");
+        const userTagsAndLabels = nodes.some((node) => node.type === "group");
+        const isLabel = (name: string) =>
+          name.startsWith("device.shellhub.io/");
+        const isSystem = (name: string) =>
+          name.startsWith("shellhub.io/") || isLabel(name);
         const matching = names
           .filter((name) => !lookup || name === lookup.params.value)
-          .filter((name) => !userTagsOnly || !isSystem(name));
+          .filter((name) => !userTagsOnly || !isSystem(name))
+          .filter(
+            (name) => !userTagsAndLabels || !isSystem(name) || isLabel(name),
+          );
         return jsonWithTotal(
           matching.map((name) => mockTag({ name, system: isSystem(name) })),
         );
@@ -1197,8 +1204,22 @@ describe("Devices tag columns", () => {
     expect(tagsFilter).toEqual([
       { type: "operator", params: { name: "and" } },
       {
-        type: "property",
-        params: { name: "system", operator: "bool", value: false },
+        type: "group",
+        params: [
+          {
+            type: "property",
+            params: { name: "system", operator: "bool", value: false },
+          },
+          { type: "operator", params: { name: "or" } },
+          {
+            type: "property",
+            params: {
+              name: "name",
+              operator: "contains",
+              value: "device.shellhub.io/",
+            },
+          },
+        ],
       },
       {
         type: "property",
@@ -1208,7 +1229,7 @@ describe("Devices tag columns", () => {
   });
 
   it("lists device facts apart from the user's tags in the Columns menu", async () => {
-    serveVocabulary(["serial", "shellhub.io/arch"]);
+    serveVocabulary(["serial", "shellhub.io/arch", "device.shellhub.io/rack"]);
     setDevices(serialDevices());
     renderPage();
     await screen.findByText("valued");
@@ -1226,7 +1247,10 @@ describe("Devices tag columns", () => {
     expect(
       await within(tags).findByRole("checkbox", { name: "serial" }),
     ).toBeInTheDocument();
-    expect(within(tags).queryByText(/shellhub\.io/)).not.toBeInTheDocument();
+    expect(
+      within(tags).getByRole("checkbox", { name: "device.shellhub.io/rack" }),
+    ).toBeInTheDocument();
+    expect(within(tags).queryByText(/^shellhub\.io/)).not.toBeInTheDocument();
   });
 
   describe("views", () => {

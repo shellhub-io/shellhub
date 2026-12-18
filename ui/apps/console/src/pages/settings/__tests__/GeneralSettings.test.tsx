@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { server, jsonWithTotal, setTags } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-import { mockNamespace } from "@/tests/factories";
+import { mockNamespace, mockTag } from "@/tests/factories";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 
 vi.mock("@/components/common/CopyButton", async () => ({
@@ -286,6 +286,55 @@ describe("GeneralSettings device list columns", () => {
           "last_seen",
           "tag:serial",
           "tag:shellhub.io/arch",
+        ],
+      },
+    });
+  });
+
+  it("offers the labels devices report as default tag columns", async () => {
+    server.use(
+      http.get("*/api/tags", ({ request }) => {
+        const nodes = JSON.parse(
+          atob(new URL(request.url).searchParams.get("filter") ?? ""),
+        ) as { type: string; params: { name?: string; value?: unknown } }[];
+        const readsLabels = nodes.some(
+          (node) => node.params.value === "device.shellhub.io/",
+        );
+        const joinsWithAnd =
+          nodes[0]?.type === "operator" && nodes[0].params.name === "and";
+        if (readsLabels && !joinsWithAnd)
+          return HttpResponse.json(
+            { message: "stub: a label read must open with an and operator" },
+            { status: 400 },
+          );
+        const names = readsLabels ? ["device.shellhub.io/rack"] : ["serial"];
+        return jsonWithTotal(names.map((name) => mockTag({ name })));
+      }),
+    );
+    const captured = captureEdit();
+    const user = userEvent.setup();
+    renderGeneral();
+    const card = await screen.findByRole("group", {
+      name: "Device list columns",
+    });
+
+    await user.click(within(card).getByPlaceholderText("Search tags..."));
+    await user.click(
+      await screen.findByRole("option", { name: "device.shellhub.io/rack" }),
+    );
+    await user.click(
+      within(card).getByRole("button", { name: "Save columns" }),
+    );
+
+    expect(await within(card).findByText("Saved")).toBeInTheDocument();
+    expect(captured.body).toEqual({
+      settings: {
+        device_list_columns: [
+          "sshid",
+          "os",
+          "tags",
+          "last_seen",
+          "tag:device.shellhub.io/rack",
         ],
       },
     });

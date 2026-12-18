@@ -24,6 +24,21 @@ export type SystemTag = keyof typeof systemTagValues;
 /** Every system tag, in the order the server lists them. */
 export const SYSTEM_TAGS = Object.keys(systemTagValues) as SystemTag[];
 
+/** The prefix of every tag holding a label a device reports about itself, such as device.shellhub.io/serial. */
+export const DEVICE_LABEL_PREFIX = "device.shellhub.io/";
+
+/** The tooltip that explains why a label a device reports has no remove button or value editing. */
+export const DEVICE_LABEL_HINT =
+  "Reported by the device. Only its agent can change it.";
+
+/** Whether name is a label a device reports, which only the device's agent can set or clear. */
+export function isDeviceLabelTag(name: string): boolean {
+  return (
+    name.startsWith(DEVICE_LABEL_PREFIX) &&
+    name.length > DEVICE_LABEL_PREFIX.length
+  );
+}
+
 /** Whether name is one of SYSTEM_TAGS. */
 export function isSystemTag(name: string): name is SystemTag {
   return Object.hasOwn(systemTagValues, name);

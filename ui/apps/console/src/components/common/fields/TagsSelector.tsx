@@ -13,7 +13,8 @@ import { MAX_SELECTOR_TAGS, parseTagSelector } from "@/utils/tagSelector";
  * Picks up to max tags from the namespace's existing ones. With withValues, each picked tag also
  * takes an optional value through TagValueInputs, worded for a value set on a device when
  * withValues is "set", and selected holds entries as the API takes them:
- * the name alone, or `name=value`.
+ * the name alone, or `name=value`. withDeviceLabels also offers the labels devices report, as
+ * useTags describes; never set it where the picked tags select devices.
  */
 export default function TagsSelector({
   id,
@@ -24,6 +25,7 @@ export default function TagsSelector({
   hint,
   max = MAX_SELECTOR_TAGS,
   withValues = false,
+  withDeviceLabels = false,
 }: {
   id: string;
   label: string;
@@ -33,8 +35,9 @@ export default function TagsSelector({
   hint?: string;
   max?: number;
   withValues?: boolean | "set";
+  withDeviceLabels?: boolean;
 }) {
-  const { tags: allTags, isLoading: loading } = useTags();
+  const { tags: allTags, isLoading: loading } = useTags({ withDeviceLabels });
   const tags = allTags.map((t) => t.name);
   const [search, setSearch] = useState("");
 

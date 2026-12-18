@@ -175,6 +175,7 @@ export default function DeviceListColumnsCard({ ns }: { ns: Namespace }) {
                       setDraft({ ...view, tags: [...tags, ...facts] })
                     }
                     max={MAX_TAG_COLUMNS}
+                    withDeviceLabels
                     hint={`Up to ${MAX_TAG_COLUMNS} tag columns, shown in the order picked.`}
                   />
                 </div>

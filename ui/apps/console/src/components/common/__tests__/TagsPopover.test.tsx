@@ -275,6 +275,21 @@ describe("TagsPopover", () => {
     });
   });
 
+  it("offers no remove button for a label the device reports", async () => {
+    renderPopover({ tags: ["alpha", "device.shellhub.io/serial"] });
+
+    const dialog = await openPopover();
+
+    expect(
+      within(dialog).getByRole("button", { name: /remove tag alpha/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", {
+        name: /remove tag device\.shellhub\.io\/serial/i,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   describe("error states", () => {
     it.each([
       ["a network error", new Error("network error"), null],

@@ -15,6 +15,7 @@ import {
   tagLimitMessage,
   tagNameProblem,
 } from "@/utils/tagName";
+import { DEVICE_LABEL_HINT, isDeviceLabelTag } from "@/utils/systemTags";
 import {
   ContextualDialogHeader,
   KeyHint,
@@ -101,10 +102,11 @@ function AllTagsList({
 }
 
 /**
- * Adds and removes an entity's tags in place, from a row, without opening its detail page. The
- * row shows up to three tags without a value as chips, and a +N button lists every tag, with the
- * value each holds in values. onFilterValue, when set, makes a tag with a value in that list
- * filter the list by it.
+ * Adds and removes an entity's tags in place, from a row, without opening its detail page. A label
+ * the device reports, named under DEVICE_LABEL_PREFIX, has no remove button, since only its agent
+ * can change it. The row shows up to three tags without a value as chips, and a +N button lists
+ * every tag, with the value each holds in values. onFilterValue, when set, makes a tag with a value
+ * in that list filter the list by it.
  */
 export default function TagsPopover({
   uid,
@@ -322,27 +324,35 @@ export default function TagsPopover({
 
                   {tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
-                      {tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary text-2xs rounded-md font-medium"
-                        >
-                          <TagIcon className="w-2.5 h-2.5" strokeWidth={2} />
-                          {tag}
-                          <button
-                            type="button"
-                            onClick={() => void handleRemove(tag)}
-                            disabled={loading}
-                            aria-label={`Remove tag ${tag}`}
-                            className="hover:text-white transition-colors disabled:opacity-dim ml-0.5"
+                      {tags.map((tag) => {
+                        const reportedByDevice = isDeviceLabelTag(tag);
+                        return (
+                          <span
+                            key={tag}
+                            title={
+                              reportedByDevice ? DEVICE_LABEL_HINT : undefined
+                            }
+                            className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary text-2xs rounded-md font-medium"
                           >
-                            <XMarkIcon
-                              className="w-2.5 h-2.5"
-                              strokeWidth={2}
-                            />
-                          </button>
-                        </span>
-                      ))}
+                            <TagIcon className="w-2.5 h-2.5" strokeWidth={2} />
+                            {tag}
+                            {!reportedByDevice && (
+                              <button
+                                type="button"
+                                onClick={() => void handleRemove(tag)}
+                                disabled={loading}
+                                aria-label={`Remove tag ${tag}`}
+                                className="hover:text-white transition-colors disabled:opacity-dim ml-0.5"
+                              >
+                                <XMarkIcon
+                                  className="w-2.5 h-2.5"
+                                  strokeWidth={2}
+                                />
+                              </button>
+                            )}
+                          </span>
+                        );
+                      })}
                     </div>
                   )}
 

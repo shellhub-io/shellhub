@@ -5,6 +5,7 @@ import { isSdkError } from "@/api/errors";
 import { useTags } from "@/hooks/useTagRequests";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { LABEL_BASE } from "@/utils/styles";
+import { DEVICE_LABEL_HINT, isDeviceLabelTag } from "@/utils/systemTags";
 import {
   attachableTagProblem,
   tagLimitMessage,
@@ -37,7 +38,8 @@ interface TagsSectionProps {
  * only goes through when a value is typed, and replaces that tag's value. With setValue, picking
  * a suggestion or the Create option fills the name in and moves to the value input, where Enter or
  * the add button adds the tag, with the value or without one. A pick adds the tag at once without
- * setValue, or when a value is already typed.
+ * setValue, or when a value is already typed. A label the device reports, under
+ * device.shellhub.io/, is read-only: its value cannot be edited and its chip has no remove button.
  */
 export default function TagsSection({
   uid,
@@ -158,42 +160,46 @@ export default function TagsSection({
     <div>
       <h3 className={LABEL_BASE + " mb-2"}>Tags</h3>
       <div className="flex flex-wrap items-center gap-2">
-        {tags.map((tag) => (
-          <span
-            key={tag}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 text-primary text-xs rounded-md font-medium max-w-full"
-          >
-            <TagIcon className="w-3 h-3 shrink-0" strokeWidth={2} />
-            {Object.hasOwn(values, tag) ? (
-              <>
-                <span className="shrink-0">{tag}:</span>
-                <TagValue
-                  tag={tag}
-                  value={values[tag]}
-                  editable={canEditTags && !!setValue}
-                  editing={editing === tag}
-                  draft={draft}
-                  onDraftChange={setDraft}
-                  onEdit={() => startEditing(tag)}
-                  onSave={() => void handleSaveValue(tag)}
-                  onCancel={() => setEditing(null)}
-                />
-              </>
-            ) : (
-              tag
-            )}
-            {canEditTags && (
-              <button
-                type="button"
-                onClick={() => void handleRemove(tag)}
-                aria-label={`Remove tag ${tag}`}
-                className="shrink-0 hover:text-white transition-colors"
-              >
-                <XMarkIcon className="w-3 h-3" strokeWidth={2} />
-              </button>
-            )}
-          </span>
-        ))}
+        {tags.map((tag) => {
+          const reportedByDevice = isDeviceLabelTag(tag);
+          return (
+            <span
+              key={tag}
+              title={reportedByDevice ? DEVICE_LABEL_HINT : undefined}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 text-primary text-xs rounded-md font-medium max-w-full"
+            >
+              <TagIcon className="w-3 h-3 shrink-0" strokeWidth={2} />
+              {Object.hasOwn(values, tag) ? (
+                <>
+                  <span className="shrink-0">{tag}:</span>
+                  <TagValue
+                    tag={tag}
+                    value={values[tag]}
+                    editable={canEditTags && !!setValue && !reportedByDevice}
+                    editing={editing === tag}
+                    draft={draft}
+                    onDraftChange={setDraft}
+                    onEdit={() => startEditing(tag)}
+                    onSave={() => void handleSaveValue(tag)}
+                    onCancel={() => setEditing(null)}
+                  />
+                </>
+              ) : (
+                tag
+              )}
+              {canEditTags && !reportedByDevice && (
+                <button
+                  type="button"
+                  onClick={() => void handleRemove(tag)}
+                  aria-label={`Remove tag ${tag}`}
+                  className="shrink-0 hover:text-white transition-colors"
+                >
+                  <XMarkIcon className="w-3 h-3" strokeWidth={2} />
+                </button>
+              )}
+            </span>
+          );
+        })}
         {canEditTags && (
           <div className="flex items-center gap-1.5">
             <Dropdown
