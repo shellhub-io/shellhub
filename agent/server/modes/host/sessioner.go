@@ -14,6 +14,7 @@ import (
 
 	gliderssh "github.com/gliderlabs/ssh"
 	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
+	"github.com/shellhub-io/shellhub/agent/pkg/sandbox"
 	"github.com/shellhub-io/shellhub/agent/server/modes"
 	"github.com/shellhub-io/shellhub/agent/server/modes/host/command"
 	"github.com/shellhub-io/shellhub/agent/server/utmp"
@@ -399,6 +400,7 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 	}
 
 	cmd := command.NewCmd(user, shell, term, *s.deviceName, sessionEnv(session.Environ()), shell, "-c", session.RawCommand())
+	confine(cmd, session)
 
 	var pipes []io.Closer
 
@@ -541,6 +543,7 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 	}
 
 	cmd := command.NewCmd(looked, shell, "", *s.deviceName, sessionEnv(session.Environ()), shell, "-c", subsystem)
+	confine(cmd, session)
 	cmd.ExtraFiles = files
 
 	input, output, erro, err := commandPipesFn(cmd)
@@ -665,4 +668,10 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 	}).Info("SFTP session closed")
 
 	return nil
+}
+
+func confine(cmd *exec.Cmd, session gliderssh.Session) {
+	if profile := sandbox.From(session.Context()); profile != nil {
+		command.Confine(cmd, profile)
+	}
 }

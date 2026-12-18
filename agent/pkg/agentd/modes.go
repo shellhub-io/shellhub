@@ -2,8 +2,10 @@ package agentd
 
 import (
 	"context"
+	"path/filepath"
 
 	dockerclient "github.com/docker/docker/client"
+	"github.com/shellhub-io/shellhub/agent/pkg/sandbox"
 	"github.com/shellhub-io/shellhub/agent/pkg/sysinfo"
 	"github.com/shellhub-io/shellhub/agent/server"
 	"github.com/shellhub-io/shellhub/agent/server/modes/connector"
@@ -34,6 +36,13 @@ var _ Mode = new(HostMode)
 
 // Serve attaches an SSH server that authenticates against the host's own user database.
 func (m *HostMode) Serve(agent *Agent) {
+	key, err := filepath.Abs(agent.config.PrivateKey)
+	if err != nil {
+		log.WithError(err).Warn("cannot resolve the agent's private key; sandboxes will not hide it")
+	} else {
+		sandbox.SetAgentKey(key)
+	}
+
 	agent.server = server.NewServer(
 		&host.Mode{
 			Authenticator: *host.NewAuthenticator(agent.cli, agent.authData, agent.config.SingleUserPassword, &agent.authData.Name),
