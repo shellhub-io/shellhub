@@ -61,12 +61,18 @@ func PublicKeyOffer(ctx gliderssh.Context, publicKey gliderssh.PublicKey) bool {
 //
 // x/crypto calls it only after the signature checks out and only when the offer
 // was accepted, so this is where the session registration and the connection to
-// the agent belong. Failing here is an ordinary authentication failure and
-// counts against MaxAuthTries.
+// the agent belong. The offer is decided again here, against the key, its rule
+// and the device as they stand when the signature arrives, before anything else
+// happens. Failing here is an ordinary authentication failure and counts against
+// MaxAuthTries.
 //
 // It returns [session.ErrApprovalRequired] when the key is good but a person has
 // to decide, and the caller then asks the client over keyboard-interactive
-// rather than holding the connection open. signatureAlgorithm is the algorithm
+// rather than holding the connection open. A key the offer refuses returns
+// what the offer does: [session.ErrEvaluatePublicKey] when the key's rule no
+// longer admits the login, [session.ErrInvalidVersion] or
+// [session.ErrUnsuportedPublicKeyAuth] for an agent that cannot take a key, and
+// the error from reading the key. signatureAlgorithm is the algorithm
 // of the client's signature, which the log lines carry.
 func PublicKeyVerified(ctx gliderssh.Context, publicKey gliderssh.PublicKey, signatureAlgorithm string) error {
 	logger := log.WithFields(
@@ -85,6 +91,12 @@ func PublicKeyVerified(ctx gliderssh.Context, publicKey gliderssh.PublicKey, sig
 	auth, err := resolveKeyAuth(ctx, sess, publicKey)
 	if err != nil {
 		logger.WithError(err).Warn("failed to resolve the identity for the public key")
+
+		return err
+	}
+
+	if err := auth.Offer(ctx, sess); err != nil {
+		logger.WithError(err).Warn("refused the verified public key")
 
 		return err
 	}

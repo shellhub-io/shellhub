@@ -43,47 +43,70 @@ func TestEvaluateKeyFilter(t *testing.T) {
 	cases := []struct {
 		description   string
 		key           *models.PublicKey
-		device        models.Device
+		uid           models.UID
 		requiredMocks func()
 		expected      Expected
 	}{
 		{
 			description: "fail to evaluate when filter hostname no match",
 			key: &models.PublicKey{
+				TenantID: keyTenant,
 				Filter: models.PublicKeyFilter{
 					Hostname: "roo.*",
 				},
 			},
-			device: models.Device{
-				Name: "device",
-			},
+			uid: "uid",
 			requiredMocks: func() {
+				storeMock.
+					On("DeviceResolve", ctx, scope.MustBounded(keyTenant), store.DeviceUIDResolver, "uid").
+					Return(&models.Device{UID: "uid", Name: "device"}, nil).
+					Once()
 			},
 			expected: Expected{false, nil},
 		},
 		{
 			description: "success to evaluate filter hostname",
 			key: &models.PublicKey{
+				TenantID: keyTenant,
 				Filter: models.PublicKeyFilter{
 					Hostname: ".*",
 				},
 			},
-			device: models.Device{
-				Name: "device",
-			},
+			uid: "uid",
 			requiredMocks: func() {
+				storeMock.
+					On("DeviceResolve", ctx, scope.MustBounded(keyTenant), store.DeviceUIDResolver, "uid").
+					Return(&models.Device{UID: "uid", Name: "device"}, nil).
+					Once()
 			},
 			expected: Expected{true, nil},
 		},
 		{
-			description: "fail to evaluate filter tags when DeviceResolve fails",
+			description: "fail to evaluate filter hostname when the device was renamed out of it",
 			key: &models.PublicKey{
 				TenantID: keyTenant,
 				Filter: models.PublicKeyFilter{
-					Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
+					Hostname: "press-1",
 				},
 			},
-			device: models.Device{UID: "uid"},
+			uid: "uid",
+			requiredMocks: func() {
+				storeMock.
+					On("DeviceResolve", ctx, scope.MustBounded(keyTenant), store.DeviceUIDResolver, "uid").
+					Return(&models.Device{UID: "uid", Name: "vault"}, nil).
+					Once()
+			},
+			expected: Expected{false, nil},
+		},
+		{
+			description: "fails when the device cannot be resolved",
+			key: &models.PublicKey{
+				TenantID: keyTenant,
+				Filter: models.PublicKeyFilter{
+					Hostname: ".*",
+				},
+			},
+			uid: "uid",
 			requiredMocks: func() {
 				storeMock.
 					On("DeviceResolve", ctx, scope.MustBounded(keyTenant), store.DeviceUIDResolver, "uid").
@@ -100,7 +123,7 @@ func TestEvaluateKeyFilter(t *testing.T) {
 					Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
 				},
 			},
-			device: models.Device{UID: "uid"},
+			uid: "uid",
 			requiredMocks: func() {
 				storeMock.
 					On("DeviceResolve", ctx, scope.MustBounded(keyTenant), store.DeviceUIDResolver, "uid").
@@ -117,7 +140,7 @@ func TestEvaluateKeyFilter(t *testing.T) {
 					Taggable: models.Taggable{TagIDs: []string{"tag1_id", "tag2_id"}},
 				},
 			},
-			device: models.Device{UID: "uid"},
+			uid: "uid",
 			requiredMocks: func() {
 				storeMock.
 					On("DeviceResolve", ctx, scope.MustBounded(keyTenant), store.DeviceUIDResolver, "uid").
@@ -127,23 +150,28 @@ func TestEvaluateKeyFilter(t *testing.T) {
 			expected: Expected{true, nil},
 		},
 		{
-			description: "refuses a tag filter on a key carrying no namespace",
+			description: "refuses a key carrying no namespace",
 			key: &models.PublicKey{
 				Filter: models.PublicKeyFilter{
 					Taggable: models.Taggable{TagIDs: []string{"tag1_id"}},
 				},
 			},
-			device:        models.Device{UID: "uid"},
+			uid:           "uid",
 			requiredMocks: func() {},
 			expected:      Expected{false, NewErrForbidden(ErrForbidden, scope.ErrEmptyTenantID)},
 		},
 		{
 			description: "success to evaluate when key has no filter",
 			key: &models.PublicKey{
-				Filter: models.PublicKeyFilter{},
+				TenantID: keyTenant,
+				Filter:   models.PublicKeyFilter{},
 			},
-			device: models.Device{},
+			uid: "uid",
 			requiredMocks: func() {
+				storeMock.
+					On("DeviceResolve", ctx, scope.MustBounded(keyTenant), store.DeviceUIDResolver, "uid").
+					Return(&models.Device{UID: "uid"}, nil).
+					Once()
 			},
 			expected: Expected{true, nil},
 		},
@@ -154,7 +182,7 @@ func TestEvaluateKeyFilter(t *testing.T) {
 			tc.requiredMocks()
 
 			service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
-			ok, err := service.EvaluateKeyFilter(ctx, tc.key, tc.device)
+			ok, err := service.EvaluateKeyFilter(ctx, tc.key, tc.uid)
 			assert.Equal(t, tc.expected, Expected{ok, err})
 		})
 	}

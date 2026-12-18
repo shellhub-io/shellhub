@@ -3511,8 +3511,8 @@ func (_c *MockService_EvaluateFirewall_Call) RunAndReturn(run func(ctx context.C
 }
 
 // EvaluateKeyFilter provides a mock function for the type MockService
-func (_mock *MockService) EvaluateKeyFilter(ctx context.Context, key *models.PublicKey, dev models.Device) (bool, error) {
-	ret := _mock.Called(ctx, key, dev)
+func (_mock *MockService) EvaluateKeyFilter(ctx context.Context, key *models.PublicKey, uid models.UID) (bool, error) {
+	ret := _mock.Called(ctx, key, uid)
 
 	if len(ret) == 0 {
 		panic("no return value specified for EvaluateKeyFilter")
@@ -3520,16 +3520,16 @@ func (_mock *MockService) EvaluateKeyFilter(ctx context.Context, key *models.Pub
 
 	var r0 bool
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.PublicKey, models.Device) (bool, error)); ok {
-		return returnFunc(ctx, key, dev)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.PublicKey, models.UID) (bool, error)); ok {
+		return returnFunc(ctx, key, uid)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.PublicKey, models.Device) bool); ok {
-		r0 = returnFunc(ctx, key, dev)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.PublicKey, models.UID) bool); ok {
+		r0 = returnFunc(ctx, key, uid)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *models.PublicKey, models.Device) error); ok {
-		r1 = returnFunc(ctx, key, dev)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *models.PublicKey, models.UID) error); ok {
+		r1 = returnFunc(ctx, key, uid)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -3544,12 +3544,12 @@ type MockService_EvaluateKeyFilter_Call struct {
 // EvaluateKeyFilter is a helper method to define mock.On call
 //   - ctx context.Context
 //   - key *models.PublicKey
-//   - dev models.Device
-func (_e *MockService_Expecter) EvaluateKeyFilter(ctx any, key any, dev any) *MockService_EvaluateKeyFilter_Call {
-	return &MockService_EvaluateKeyFilter_Call{Call: _e.mock.On("EvaluateKeyFilter", ctx, key, dev)}
+//   - uid models.UID
+func (_e *MockService_Expecter) EvaluateKeyFilter(ctx any, key any, uid any) *MockService_EvaluateKeyFilter_Call {
+	return &MockService_EvaluateKeyFilter_Call{Call: _e.mock.On("EvaluateKeyFilter", ctx, key, uid)}
 }
 
-func (_c *MockService_EvaluateKeyFilter_Call) Run(run func(ctx context.Context, key *models.PublicKey, dev models.Device)) *MockService_EvaluateKeyFilter_Call {
+func (_c *MockService_EvaluateKeyFilter_Call) Run(run func(ctx context.Context, key *models.PublicKey, uid models.UID)) *MockService_EvaluateKeyFilter_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -3559,9 +3559,9 @@ func (_c *MockService_EvaluateKeyFilter_Call) Run(run func(ctx context.Context, 
 		if args[1] != nil {
 			arg1 = args[1].(*models.PublicKey)
 		}
-		var arg2 models.Device
+		var arg2 models.UID
 		if args[2] != nil {
-			arg2 = args[2].(models.Device)
+			arg2 = args[2].(models.UID)
 		}
 		run(
 			arg0,
@@ -3577,7 +3577,7 @@ func (_c *MockService_EvaluateKeyFilter_Call) Return(b bool, err error) *MockSer
 	return _c
 }
 
-func (_c *MockService_EvaluateKeyFilter_Call) RunAndReturn(run func(ctx context.Context, key *models.PublicKey, dev models.Device) (bool, error)) *MockService_EvaluateKeyFilter_Call {
+func (_c *MockService_EvaluateKeyFilter_Call) RunAndReturn(run func(ctx context.Context, key *models.PublicKey, uid models.UID) (bool, error)) *MockService_EvaluateKeyFilter_Call {
 	_c.Call.Return(run)
 	return _c
 }
