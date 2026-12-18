@@ -66,6 +66,14 @@ func TestAuthorize(t *testing.T) {
 			requireMocks: func(storeMock *storemock.MockStore, _ *storemock.MockQueryOptions) {
 				storeMock.On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, deviceID).
 					Return(device, nil).Once()
+				storeMock.On("AccessPolicyList", ctx, mock.Anything).
+					Return([]models.AccessPolicy{
+						{
+							Subject: models.PolicySubject{Type: models.PolicySubjectAllMembers},
+							Filter:  models.AccessPolicyFilter{All: true},
+							Logins:  []string{"*"},
+						},
+					}, int64(1), nil).Once()
 				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
 					Return(&models.Namespace{TenantID: tenantID}, nil).Once()
 			},
@@ -74,11 +82,19 @@ func TestAuthorize(t *testing.T) {
 			expectedErr:     false,
 		},
 		{
-			description: "denies a role without the connect permission before reading any policy",
+			description: "denies a role without the connect permission whatever the policies grant",
 			login:       "root",
 			requireMocks: func(storeMock *storemock.MockStore, _ *storemock.MockQueryOptions) {
 				storeMock.On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, deviceID).
 					Return(device, nil).Once()
+				storeMock.On("AccessPolicyList", ctx, mock.Anything).
+					Return([]models.AccessPolicy{
+						{
+							Subject: models.PolicySubject{Type: models.PolicySubjectAllMembers},
+							Filter:  models.AccessPolicyFilter{All: true},
+							Logins:  []string{"*"},
+						},
+					}, int64(1), nil).Once()
 				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
 					Return(namespaceWith(authorizer.RoleObserver), nil).Once()
 			},
@@ -92,8 +108,6 @@ func TestAuthorize(t *testing.T) {
 			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
 				storeMock.On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, deviceID).
 					Return(device, nil).Once()
-				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
-					Return(namespaceWith(authorizer.RoleOwner), nil).Once()
 				storeMock.On("AccessPolicyList", ctx, mock.Anything).
 					Return(nil, int64(0), errors.New("boom", "store", 0)).Once()
 			},
@@ -845,6 +859,65 @@ func TestAuthorize(t *testing.T) {
 	}
 }
 
+func TestAuthorizeRefusesAMemberLeavingWhileTheLoginIsDecided(t *testing.T) {
+	const (
+		tenantID = "00000000-0000-4000-0000-000000000000"
+		userID   = "user1"
+		deviceID = "device1"
+	)
+
+	ctx := context.TODO()
+
+	allowEveryone := models.AccessPolicy{
+		Name:    "everyone",
+		Subject: models.PolicySubject{Type: models.PolicySubjectAllMembers},
+		Filter:  models.AccessPolicyFilter{All: true},
+		Logins:  []string{"*"},
+		Action:  models.PolicyActionAllow,
+	}
+	keepOut := models.AccessPolicy{
+		Name:    "keep out",
+		Subject: models.PolicySubject{Type: models.PolicySubjectUser, Value: userID},
+		Filter:  models.AccessPolicyFilter{All: true},
+		Logins:  []string{"*"},
+		Action:  models.PolicyActionDeny,
+	}
+
+	left := false
+	readsBeforeLeaving := func() bool {
+		before := !left
+		left = true
+
+		return before
+	}
+
+	storeMock := storemock.NewMockStore(t)
+	storeMock.EXPECT().DeviceResolve(ctx, mock.Anything, store.DeviceUIDResolver, deviceID).
+		Return(&models.Device{UID: deviceID, TenantID: tenantID}, nil).Once()
+	storeMock.EXPECT().AccessPolicyList(ctx, mock.Anything).
+		RunAndReturn(func(context.Context, scope.Scope, ...store.QueryOption) ([]models.AccessPolicy, int64, error) {
+			if readsBeforeLeaving() {
+				return []models.AccessPolicy{allowEveryone, keepOut}, 2, nil
+			}
+
+			return []models.AccessPolicy{allowEveryone}, 1, nil
+		}).Once()
+	storeMock.EXPECT().NamespaceResolve(ctx, store.NamespaceTenantIDResolver, tenantID).
+		RunAndReturn(func(context.Context, store.NamespaceResolver, string) (*models.Namespace, error) {
+			if readsBeforeLeaving() {
+				return &models.Namespace{TenantID: tenantID, Members: []models.Member{{ID: userID, Role: authorizer.RoleOperator}}}, nil
+			}
+
+			return &models.Namespace{TenantID: tenantID}, nil
+		}).Once()
+
+	service := NewService(storeMock, privateKey, publicKey, nil)
+
+	decision, err := service.Authorize(ctx, tenantID, models.Principal{Kind: models.PrincipalUser, ID: userID}, deviceID, "root", "10.0.0.1")
+	require.NoError(t, err)
+	assert.False(t, decision.Allowed, "the member is kept out before leaving and is no member after, so no read of the leave may let them in")
+}
+
 func TestNormalizeSourceIPs(t *testing.T) {
 	cases := []struct {
 		description string
@@ -1574,14 +1647,11 @@ func TestAuthorizeAnAPIKeyPrincipal(t *testing.T) {
 		storeMock.On("Options").Return(queryOptionsMock).Maybe()
 		storeMock.On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, deviceID).
 			Return(device, nil).Once()
+		storeMock.On("AccessPolicyList", ctx, mock.Anything).Return(policies, int64(len(policies)), nil).Once()
 		storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
 			Return(namespace, nil).Once()
 		storeMock.On("APIKeyResolve", ctx, mock.Anything, store.APIKeyUUIDResolver, keyID).
 			Return(apiKey, apiKeyErr).Once()
-
-		if apiKeyErr == nil && apiKey.IsValid(now) {
-			storeMock.On("AccessPolicyList", ctx, mock.Anything).Return(policies, int64(len(policies)), nil).Once()
-		}
 
 		return NewService(storeMock, privateKey, publicKey, nil, WithClock(clock.NewFixed(now)))
 	}

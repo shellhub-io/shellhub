@@ -28,8 +28,12 @@ type AccessPolicyService interface {
 	// a new namespace; the gateway calls it at the
 	// ephemeral-key mint point.
 	//
+	// A login decided while its member leaves the namespace is judged either by the policies
+	// that named the member or as a non-member, never as a member under only the policies
+	// the leave left behind.
+	//
 	// A member whose role lacks [authorizer.DeviceConnect] is refused with
-	// [models.ReasonRoleCannotConnect] before any policy is read, since no policy could
+	// [models.ReasonRoleCannotConnect] before any policy is evaluated, since no policy could
 	// grant what the role withholds.
 	//
 	// An API key principal holds no membership, so there is no namespace role to read
@@ -37,6 +41,10 @@ type AccessPolicyService interface {
 	// routes, not SSH. It is refused with [models.ReasonKeyExpired] when the key itself
 	// is no longer valid, and never has re-authentication demanded of it: there is no
 	// browser to run one in.
+	//
+	// It returns [ErrForbidden] for an empty tenant, [ErrDeviceNotFound] when the device
+	// cannot be resolved, [ErrNamespaceNotFound] when the namespace cannot, and the store's
+	// error when the policies or the API key cannot be read.
 	Authorize(ctx context.Context, tenantID string, principal models.Principal, deviceUID, login, sourceIP string) (*models.Decision, error)
 
 	// ListAccessPolicies returns every access policy in the namespace.
@@ -86,6 +94,11 @@ func (s *service) Authorize(ctx context.Context, tenantID string, principal mode
 		return nil, NewErrDeviceNotFound(models.UID(deviceUID), err)
 	}
 
+	policies, _, err := s.store.AccessPolicyList(ctx, sc)
+	if err != nil {
+		return nil, err
+	}
+
 	namespace, err := s.store.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, tenantID)
 	if err != nil {
 		return nil, NewErrNamespaceNotFound(tenantID, err)
@@ -116,11 +129,6 @@ func (s *service) Authorize(ctx context.Context, tenantID string, principal mode
 		role = member.Role
 	default:
 		return &models.Decision{Allowed: false, Reason: models.ReasonNotAMember}, nil
-	}
-
-	policies, _, err := s.store.AccessPolicyList(ctx, sc)
-	if err != nil {
-		return nil, err
 	}
 
 	for _, policy := range policies {
