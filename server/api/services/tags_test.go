@@ -3,10 +3,12 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
+	"github.com/shellhub-io/shellhub/pkg/api/identity"
 	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
@@ -1045,7 +1047,7 @@ func TestService_DeleteTag(t *testing.T) {
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
 	queryOptionsMock.On("ForUpdate").Return(nil).Maybe()
 
-	ctx := context.TODO()
+	ctx := asRole(authorizer.RoleAdministrator)
 
 	cases := []struct {
 		description   string
@@ -1461,7 +1463,7 @@ func TestListTags(t *testing.T) {
 }
 
 func TestService_DeleteTag_TagHolder(t *testing.T) {
-	ctx := context.TODO()
+	ctx := asRole(authorizer.RoleAdministrator)
 	tag := &models.Tag{ID: "tag_00000000-0000-4000-0000-000000000000", Name: "production"}
 	listErr := errors.New("error")
 
@@ -1575,5 +1577,161 @@ func TestService_DeleteTag_TagHolder(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, bounded, askedScope)
 		})
+	}
+}
+
+func TestService_DeleteTag_NamesOnlyHoldersTheCallerMayRead(t *testing.T) {
+	tag := &models.Tag{ID: selectorTagID, Name: "production"}
+	held := models.Taggable{TagIDs: []string{tag.ID}}
+
+	publicKeys := []models.PublicKey{{Name: "deploy", Filter: models.PublicKeyFilter{Taggable: held}}}
+	policies := []models.AccessPolicy{
+		{Name: "offboarding", Filter: models.AccessPolicyFilter{Taggable: held}},
+		{Name: "audit", Filter: models.AccessPolicyFilter{Taggable: held}},
+	}
+	provisioningKeys := []models.ProvisioningKey{{Name: "fleet", TagIDs: held.TagIDs}}
+	firewallRule := DeviceSelector{Name: `firewall rule "rule1"`, TagIDs: held.TagIDs}
+
+	apiKeyOf := func(role authorizer.Role) context.Context {
+		return identity.NewContext(context.Background(), identity.Identity{TenantID: "tenant1", Role: role, APIKey: "key", APIKeyID: "key-id"})
+	}
+
+	cases := []struct {
+		description    string
+		ctx            context.Context
+		hiddenFirewall bool
+		expected       []string
+	}{
+		{
+			description: "names every holder to an owner",
+			ctx:         asRole(authorizer.RoleOwner),
+			expected:    []string{`public key "deploy"`, `access policy "offboarding"`, `access policy "audit"`, `provisioning key "fleet"`, `firewall rule "rule1"`},
+		},
+		{
+			description: "names every holder to an administrator",
+			ctx:         asRole(authorizer.RoleAdministrator),
+			expected:    []string{`public key "deploy"`, `access policy "offboarding"`, `access policy "audit"`, `provisioning key "fleet"`, `firewall rule "rule1"`},
+		},
+		{
+			description: "names no provisioning key to an administrator's API key",
+			ctx:         apiKeyOf(authorizer.RoleAdministrator),
+			expected:    []string{`public key "deploy"`, `access policy "offboarding"`, `access policy "audit"`, `firewall rule "rule1"`, tagHolderUnreadable},
+		},
+		{
+			description: "names to an operator what it reads elsewhere, and no access policy nor how many",
+			ctx:         asRole(authorizer.RoleOperator),
+			expected:    []string{`public key "deploy"`, `provisioning key "fleet"`, `firewall rule "rule1"`, tagHolderUnreadable},
+		},
+		{
+			description: "names to an operator's API key neither an access policy nor a provisioning key",
+			ctx:         apiKeyOf(authorizer.RoleOperator),
+			expected:    []string{`public key "deploy"`, `firewall rule "rule1"`, tagHolderUnreadable},
+		},
+		{
+			description:    "folds the rules of a source the caller cannot read",
+			ctx:            asRole(authorizer.RoleOwner),
+			hiddenFirewall: true,
+			expected:       []string{`public key "deploy"`, `access policy "offboarding"`, `access policy "audit"`, `provisioning key "fleet"`, tagHolderUnreadable},
+		},
+		{
+			description: "names no holder to a caller without an identity",
+			ctx:         context.Background(),
+			expected:    []string{tagHolderUnreadable},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			ctx := tc.ctx
+
+			storeMock := storemock.NewMockStore(t)
+			queryOptionsMock := storemock.NewMockQueryOptions(t)
+			storeMock.On("Options").Return(queryOptionsMock).Maybe()
+			queryOptionsMock.On("ForUpdate").Return(nil).Maybe()
+
+			storeMock.
+				On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
+				Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
+				Once()
+			storeMock.
+				On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").
+				Return(&models.Namespace{}, nil).
+				Once()
+			storeMock.
+				On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).
+				Return(tag, nil).
+				Once()
+			storeMock.
+				On("PublicKeyList", ctx, mock.Anything).
+				Return(publicKeys, int64(len(publicKeys)), nil).
+				Once()
+			storeMock.
+				On("AccessPolicyList", ctx, mock.Anything).
+				Return(policies, int64(len(policies)), nil).
+				Once()
+			storeMock.
+				On("ProvisioningKeyList", ctx, mock.Anything).
+				Return(provisioningKeys, int64(len(provisioningKeys)), nil).
+				Once()
+
+			firewall := firewallSelectors(firewallRule)
+			firewall.hidden = tc.hiddenFirewall
+
+			service := NewService(storeMock, privateKey, publicKey, nil, WithDeviceSelectorSource(firewall))
+
+			err := service.DeleteTag(ctx, &requests.DeleteTag{Name: "production", TenantID: "tenant1"})
+			require.Equal(t, NewErrTagInUse(tc.expected), err)
+		})
+	}
+}
+
+func TestTagHolderSourcesAreReadableAsTheirListRoutes(t *testing.T) {
+	type listRoute struct {
+		permission *authorizer.Permission
+		noAPIKey   bool
+	}
+
+	admits := func(route listRoute, caller identity.Identity) bool {
+		if route.noAPIKey && caller.APIKey != "" {
+			return false
+		}
+
+		return route.permission == nil || caller.Role.HasPermission(*route.permission)
+	}
+
+	accessPolicyManage, provisioningKeyList := authorizer.AccessPolicyManage, authorizer.ProvisioningKeyList
+
+	sources := []struct {
+		description string
+		route       listRoute
+		readableBy  func(identity.Identity) bool
+	}{
+		{
+			description: "access policies, listed under AccessPolicyManage",
+			route:       listRoute{permission: &accessPolicyManage},
+			readableBy:  accessPolicySelectors{}.ReadableBy,
+		},
+		{
+			description: "public keys, listed to every member",
+			route:       listRoute{},
+			readableBy:  publicKeySelectors{}.ReadableBy,
+		},
+		{
+			description: "provisioning keys, listed under ProvisioningKeyList and never to an API key",
+			route:       listRoute{permission: &provisioningKeyList, noAPIKey: true},
+			readableBy:  provisioningKeysReadableBy,
+		},
+	}
+
+	for _, source := range sources {
+		for _, role := range authorizer.AssignableRoles() {
+			for _, apiKey := range []string{"", "key"} {
+				caller := identity.Identity{TenantID: "tenant1", Role: role, APIKey: apiKey}
+
+				t.Run(fmt.Sprintf("%s/%s/api key %t", source.description, role, apiKey != ""), func(t *testing.T) {
+					assert.Equal(t, admits(source.route, caller), source.readableBy(caller))
+				})
+			}
+		}
 	}
 }
