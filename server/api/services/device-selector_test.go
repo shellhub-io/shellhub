@@ -142,6 +142,85 @@ func TestDeviceTagLinkFollowsTheRulesSelectingByTheTag(t *testing.T) {
 	}
 }
 
+func TestTagRenameFollowsTheRulesSelectingByTheTag(t *testing.T) {
+	byTag := models.Taggable{TagIDs: []string{selectorTagID}}
+
+	cases := []struct {
+		description string
+		role        authorizer.Role
+		policies    []models.AccessPolicy
+		publicKeys  []models.PublicKey
+		extra       []DeviceSelector
+		renamed     bool
+	}{
+		{
+			description: "an operator renames a tag no rule selects by",
+			role:        authorizer.RoleOperator,
+			renamed:     true,
+		},
+		{
+			description: "an operator does not rename a tag an access policy selects by",
+			role:        authorizer.RoleOperator,
+			policies:    []models.AccessPolicy{{Name: "operators", Filter: models.AccessPolicyFilter{Taggable: byTag}}},
+		},
+		{
+			description: "an operator does not rename a tag a public key selects by",
+			role:        authorizer.RoleOperator,
+			publicKeys:  []models.PublicKey{{Name: "deploy", Filter: models.PublicKeyFilter{Taggable: byTag}}},
+		},
+		{
+			description: "an operator does not rename a tag a registered rule selects by",
+			role:        authorizer.RoleOperator,
+			extra:       []DeviceSelector{{Name: `firewall rule "rule1"`, TagIDs: []string{selectorTagID}}},
+		},
+		{
+			description: "an administrator renames a tag every rule it may edit selects by",
+			role:        authorizer.RoleAdministrator,
+			policies:    []models.AccessPolicy{{Name: "operators", Filter: models.AccessPolicyFilter{Taggable: byTag}}},
+			publicKeys:  []models.PublicKey{{Name: "deploy", Filter: models.PublicKeyFilter{Taggable: byTag}}},
+			extra:       []DeviceSelector{{Name: `firewall rule "rule1"`, TagIDs: []string{selectorTagID}}},
+			renamed:     true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			ctx := asRole(tc.role)
+			tag := &models.Tag{ID: selectorTagID, Name: "staging", TenantID: "tenant1"}
+
+			storeMock := storemock.NewMockStore(t)
+			storeMock.On("WithTransaction", ctx, mock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+			storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant1").Return(&models.Namespace{}, nil).Once()
+			storeMock.On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "staging").Return(tag, nil).Once()
+			storeMock.On("AccessPolicyList", ctx, mock.Anything).Return(tc.policies, int64(len(tc.policies)), nil).Maybe()
+			storeMock.On("PublicKeyList", ctx, mock.Anything).Return(tc.publicKeys, int64(len(tc.publicKeys)), nil).Maybe()
+
+			if tc.renamed {
+				storeMock.On("TagConflicts", ctx, mock.Anything, &models.TagConflicts{Name: "production"}).Return([]string{}, false, nil).Once()
+				storeMock.On("TagUpdate", ctx, mock.MatchedBy(func(written *models.Tag) bool {
+					return written.ID == selectorTagID && written.Name == "production"
+				})).Return(nil).Once()
+				storeMock.On("TagResolve", ctx, mock.Anything, store.TagIDResolver, selectorTagID).
+					Return(&models.Tag{ID: selectorTagID, Name: "production", TenantID: "tenant1"}, nil).Once()
+			}
+
+			service := NewService(storeMock, privateKey, publicKey, nil, WithDeviceSelectorSource(firewallSelectors(tc.extra...)))
+
+			renamed, err := service.UpdateTag(ctx, &requests.UpdateTag{TenantID: "tenant1", Name: "staging", NewName: "production"})
+
+			if tc.renamed {
+				require.NoError(t, err)
+				assert.Equal(t, "production", renamed.Name)
+
+				return
+			}
+
+			require.ErrorIs(t, err, ErrDeviceSelectorOutOfReach)
+			storeMock.AssertNotCalled(t, "TagUpdate", mock.Anything, mock.Anything)
+		})
+	}
+}
+
 func TestDeviceRenameFollowsTheRulesSelectingByName(t *testing.T) {
 	webKey := models.PublicKey{Name: "web", Filter: models.PublicKeyFilter{Hostname: "web-.*"}}
 
@@ -225,6 +304,7 @@ func TestDeviceSelectorSourceNamesAPermissionThatSetsItApart(t *testing.T) {
 	}{
 		{"a permission only administrators hold", authorizer.FirewallEdit, true},
 		{"the permission that moves tags", authorizer.TagCreate, false},
+		{"the permission that renames tags", authorizer.TagUpdate, false},
 		{"the permission that renames devices", authorizer.DeviceUpdate, false},
 		{"a permission every role that moves tags holds", authorizer.DeviceStatusUpdate, false},
 		{"a permission no role holds", authorizer.Permission(-1), false},

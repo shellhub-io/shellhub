@@ -1,7 +1,11 @@
 patch:
   operationId: updateTag
   summary: Update a tag
-  description: Update a tag.
+  description: >-
+    Update a tag. Renaming a tag that an access policy, a public key or, in the
+    enterprise edition, a firewall rule holds needs the permission to edit those
+    rules; without it the endpoint answers 403, before the new name is checked for
+    a duplicate.
   tags:
     - community
     - tags

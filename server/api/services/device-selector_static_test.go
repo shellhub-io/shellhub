@@ -33,6 +33,7 @@ var deviceSelectorInputWriters = []string{
 	"detachTag",
 	"detachUnheldTag",
 	"renameDevice",
+	"updateTag",
 	"mergeDevice",
 	"reloadName",
 }
@@ -89,7 +90,7 @@ func typeCheckedServices(t *testing.T) ([]*ast.File, *types.Info) {
 	return files, info
 }
 
-var storeSelectorInputWrites = []string{"TagPushToTarget", "TagPullFromTarget", "DeviceRename"}
+var storeSelectorInputWrites = []string{"TagPushToTarget", "TagPullFromTarget", "TagUpdate", "DeviceRename"}
 
 func isStoreSelectorInputWrite(info *types.Info, call *ast.CallExpr) bool {
 	selector, ok := call.Fun.(*ast.SelectorExpr)
@@ -165,6 +166,7 @@ func TestDeviceSelectorInputsAreWrittenOnlyThroughTheGuard(t *testing.T) {
 	sort.Strings(expected)
 
 	assert.Equal(t, expected, found,
-		"a device's tags and name are what access policies, public keys and firewall rules select by; "+
+		"a device's tags and name are what access policies, public keys and firewall rules select by, "+
+			"and a tag's name is how the next device or rule comes to get that tag; "+
 			"write them through the device selector guard, which checks the caller may edit those rules")
 }
