@@ -31,8 +31,10 @@ type ProvisioningKeyStore interface {
 	// ProvisioningKeyResolve fetches a provisioning key and its tags using a specific resolver within
 	// the given namespace scope. The digest is unique across namespaces, so resolving by ID unbounded
 	// finds the namespace that owns the key. A name is unique only within a namespace, and an
-	// unbounded resolve by name that matches keys in several namespaces returns [ErrAmbiguous]. It
-	// returns [ErrResolverNotFound] for a resolver it does not know, [ErrInvalidScope] for a scope
+	// unbounded resolve by name that matches keys in several namespaces returns [ErrAmbiguous].
+	// Outside a transaction the key and its tags come from one snapshot. It returns
+	// [ErrLockOutsideTransaction] for a ForUpdate option when ctx carries no transaction,
+	// [ErrResolverNotFound] for a resolver it does not know, [ErrInvalidScope] for a scope
 	// never constructed, [ErrNoDocuments] when no key matches, an option's own error, ctx's error
 	// when it is cancelled or its deadline passes and [ErrInternal] for any other failure.
 	ProvisioningKeyResolve(ctx context.Context, sc scope.Scope, resolver ProvisioningKeyResolver, value string, opts ...QueryOption) (*models.ProvisioningKey, error)

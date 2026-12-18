@@ -46,20 +46,24 @@ func (pg *Pg) PublicKeyCreate(ctx context.Context, publicKey *models.PublicKey) 
 
 // PublicKeyList implements [store.PublicKeyStore].
 func (pg *Pg) PublicKeyList(ctx context.Context, sc scope.Scope, opts ...store.QueryOption) ([]models.PublicKey, int64, error) {
-	db := pg.GetConnection(ctx)
-
 	entities := make([]entity.PublicKey, 0)
 
-	query := db.NewSelect().Model(&entities).Relation("Tags")
-	var err error
-	query, err = applyScopedOptions(ctx, query, sc, opts...)
+	var count int64
+
+	err := pg.WithSnapshot(ctx, func(ctx context.Context) error {
+		query := pg.GetConnection(ctx).NewSelect().Model(&entities).Relation("Tags")
+
+		query, err := applyScopedOptions(ctx, query, sc, opts...)
+		if err != nil {
+			return err
+		}
+
+		count, err = ScanThenCount(ctx, query)
+
+		return fromSQLError(err)
+	})
 	if err != nil {
 		return nil, 0, err
-	}
-
-	count, err := ScanThenCount(ctx, query)
-	if err != nil {
-		return nil, 0, fromSQLError(err)
 	}
 
 	publicKeys := make([]models.PublicKey, len(entities))
@@ -139,24 +143,27 @@ func (pg *Pg) PublicKeyUpdate(ctx context.Context, publicKey *models.PublicKey) 
 
 // PublicKeyResolve implements [store.PublicKeyStore].
 func (pg *Pg) PublicKeyResolve(ctx context.Context, sc scope.Scope, resolver store.PublicKeyResolver, value string, opts ...store.QueryOption) (*models.PublicKey, error) {
-	db := pg.GetConnection(ctx)
-
 	column, err := PublicKeyResolverToString(resolver)
 	if err != nil {
 		return nil, err
 	}
 
 	a := new(entity.PublicKey)
-	query := db.NewSelect().Model(a).
-		Relation("Tags").
-		Where("? = ?", bun.Ident(column), value)
-	query, err = applyScopedOptions(ctx, query, sc, opts...)
+
+	err = pg.WithSnapshot(ctx, func(ctx context.Context) error {
+		query := pg.GetConnection(ctx).NewSelect().Model(a).
+			Relation("Tags").
+			Where("? = ?", bun.Ident(column), value)
+
+		query, err := applyScopedOptions(ctx, query, sc, opts...)
+		if err != nil {
+			return err
+		}
+
+		return fromSQLError(query.Scan(ctx))
+	})
 	if err != nil {
 		return nil, err
-	}
-
-	if err = query.Scan(ctx); err != nil {
-		return nil, fromSQLError(err)
 	}
 
 	return entity.PublicKeyToModel(a), nil
