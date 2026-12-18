@@ -280,17 +280,7 @@ func TestJumpHandsTheChannelToTheGatewayBoundToTheDevice(t *testing.T) {
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = conn.Close() })
 
-			var shown string
-			_, _, _, err = gossh.NewClientConn(conn, destination, &gossh.ClientConfig{ //nolint:exhaustruct // the inner client sets only what the session reads
-				User:            "root",
-				Auth:            []gossh.AuthMethod{gossh.PublicKeys(signer)},
-				HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the routing, not the host
-				BannerCallback: func(message string) error {
-					shown = message
-
-					return nil
-				},
-			})
+			shown, err := handshakeThroughJump(conn, destination, signer)
 			require.Error(t, err, "the bound device is offline, so the inner session must stop at the banner")
 
 			assert.Equal(t, banner.KindConnectionFailed, banner.Classify(shown),
@@ -314,7 +304,28 @@ func TestJumpGoesThroughWhenTheKeysLastUsedStampFails(t *testing.T) {
 
 	conn, err := client.Dial("tcp", "acme.web01.shellhub:22")
 	require.NoError(t, err)
-	_ = conn.Close()
+	t.Cleanup(func() { _ = conn.Close() })
+
+	shown, err := handshakeThroughJump(conn, "acme.web01", signer)
+	require.Error(t, err, "the bound device is offline, so the inner session must stop at the banner")
+	assert.Equal(t, banner.KindConnectionFailed, banner.Classify(shown), "the jump handed the inner session to the gateway")
+}
+
+func handshakeThroughJump(conn net.Conn, destination string, signer gossh.Signer) (string, error) {
+	var shown string
+
+	_, _, _, err := gossh.NewClientConn(conn, destination, &gossh.ClientConfig{ //nolint:exhaustruct // the inner client sets only what the session reads
+		User:            "root",
+		Auth:            []gossh.AuthMethod{gossh.PublicKeys(signer)},
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the jump, not the host
+		BannerCallback: func(message string) error {
+			shown = message
+
+			return nil
+		},
+	})
+
+	return shown, err
 }
 
 type closingChannel struct {
