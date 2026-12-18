@@ -60,7 +60,10 @@ func (h *Handler) GetDeviceAuthStatus(c *gateway.Context) error {
 
 // ResolveDeviceLoginCode resolves a login code into a device preview for the
 // accept page. It requires a user token; membership in the device's namespace
-// is enforced by the service.
+// is enforced by the service. An OAuth token sees a device only in the
+// namespace its request acts in, the one its grant was checked on, and gets
+// 404 for a device anywhere else, as a non-member does; a pairing, which names
+// no namespace yet, it sees from any.
 func (h *Handler) ResolveDeviceLoginCode(c *gateway.Context) error {
 	var req requests.DeviceLoginCodeResolve
 	if err := c.Bind(&req); err != nil {
@@ -79,6 +82,10 @@ func (h *Handler) ResolveDeviceLoginCode(c *gateway.Context) error {
 	preview, err := h.service.ResolveDeviceLoginCode(c.Ctx(), userID, req.Code)
 	if err != nil {
 		return err
+	}
+
+	if acting, _ := c.TenantID(); c.OAuthGrantID() != "" && preview.Kind == models.DeviceLoginCodeKindDevice && acting != preview.TenantID {
+		return errs.NewErrNotFound(nil)
 	}
 
 	return c.JSON(http.StatusOK, preview)

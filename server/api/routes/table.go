@@ -60,15 +60,15 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodGet, Path: ResolveDeviceURL, Endpoint: gateway.Legacy(h.ResolveDevice), Access: routetable.NamespaceMember},
 		{Method: http.MethodPut, Path: UpdateDevice, Endpoint: gateway.Legacy(h.UpdateDevice), Access: routetable.Requires(authorizer.DeviceUpdate)},
 		{Method: http.MethodGet, Path: TenantRegistrationsURL, Endpoint: gateway.Legacy(h.TenantRegistrations), Access: routetable.Requires(authorizer.DeviceStatusUpdate)},
-		{Method: http.MethodPatch, Path: UpdateDeviceStatusURL, Endpoint: gateway.Legacy(h.UpdateDeviceStatus), Access: routetable.Requires(authorizer.DeviceStatusUpdate)},
+		{Method: http.MethodPatch, Path: UpdateDeviceStatusURL, Endpoint: gateway.Legacy(h.UpdateDeviceStatus), Access: routetable.Requires(authorizer.DeviceStatusUpdate), OAuth: true},
 
 		{Method: http.MethodPost, Path: CreateDeviceLoginCodeURL, Endpoint: gateway.Legacy(h.CreateDeviceLoginCode), Access: routetable.DeviceToken},
 		{Method: http.MethodGet, Path: GetDeviceAuthStatusURL, Endpoint: gateway.Legacy(h.GetDeviceAuthStatus), Access: routetable.DeviceToken},
-		{Method: http.MethodGet, Path: ResolveDeviceLoginCodeURL, Endpoint: gateway.Legacy(h.ResolveDeviceLoginCode), Access: routetable.PathCode},
+		{Method: http.MethodGet, Path: ResolveDeviceLoginCodeURL, Endpoint: gateway.Legacy(h.ResolveDeviceLoginCode), Access: routetable.PathCode, OAuth: true},
 
 		{Method: http.MethodPost, Path: CreateDevicePairingURL, Endpoint: gateway.Legacy(h.CreateDevicePairing), Access: routetable.Anonymous},
 		{Method: http.MethodGet, Path: GetDevicePairingStatusURL, Endpoint: gateway.Legacy(h.GetDevicePairingStatus), Access: routetable.Anonymous},
-		{Method: http.MethodPost, Path: AcceptDevicePairingURL, Endpoint: gateway.Legacy(h.AcceptDevicePairing), Access: routetable.PathCode},
+		{Method: http.MethodPost, Path: AcceptDevicePairingURL, Endpoint: gateway.Legacy(h.AcceptDevicePairing), Access: routetable.PathCode, OAuth: true},
 
 		{Method: http.MethodGet, Path: GetCallingAPIKeyURL, Endpoint: gateway.Legacy(h.GetCallingAPIKey), Access: routetable.NamespaceAPIKey},
 		{Method: http.MethodPost, Path: RequestSSHApprovalURL, Endpoint: gateway.Legacy(h.RequestAPIKeySSHIdentity), Access: routetable.NamespaceAPIKey},
