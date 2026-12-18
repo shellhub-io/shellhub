@@ -39,11 +39,12 @@ func (d DeviceSelector) tellsApart(from, to string) bool {
 // DeviceSelectorSource lists one kind of rule that picks devices, such as access policies or the
 // enterprise firewall rules. Those rules read the tags and the name of a device, so changing either
 // changes what the rule covers. A caller moves a tag a rule holds on or off a device, or renames a
-// device into or out of a rule's pattern, only when its role holds the source's EditPermission.
+// device into or out of a rule's pattern, only when its role holds the source's EditPermission, and
+// renames a tag a rule holds only under the same permission.
 type DeviceSelectorSource interface {
 	// EditPermission is the permission under which the source's rules are edited. [NewService] panics
-	// when no owner holds it, or when every role that moves tags or renames devices holds it: such a
-	// role could change what the rule covers without editing it.
+	// when no owner holds it, or when every role that moves or renames tags or renames devices holds
+	// it: such a role could change what the rule covers without editing it.
 	EditPermission() authorizer.Permission
 	// DeviceSelectors returns every rule of the source in sc, or an error when they cannot be
 	// listed. A store read through ctx joins the caller's transaction when there is one, and an
@@ -53,14 +54,14 @@ type DeviceSelectorSource interface {
 
 // WithDeviceSelectorSource adds a kind of rule that picks devices to those the core store holds.
 // [NewService] panics when no owner holds the source's EditPermission, or when every role that
-// moves tags or renames devices holds it.
+// moves or renames tags or renames devices holds it.
 func WithDeviceSelectorSource(source DeviceSelectorSource) Option {
 	return func(service *APIService) {
 		service.selectorSources = append(service.selectorSources, source)
 	}
 }
 
-var deviceSelectorInputs = []authorizer.Permission{authorizer.TagCreate, authorizer.TagDelete, authorizer.DeviceUpdate}
+var deviceSelectorInputs = []authorizer.Permission{authorizer.TagCreate, authorizer.TagUpdate, authorizer.TagDelete, authorizer.DeviceUpdate}
 
 func mustSetApart(source DeviceSelectorSource) {
 	edit := source.EditPermission()
@@ -75,7 +76,7 @@ func mustSetApart(source DeviceSelectorSource) {
 		return changesInputs && !role.HasPermission(edit)
 	})
 	if !setsApart {
-		panic(fmt.Sprintf("device selector source %T is edited under a permission every role that moves tags or renames devices holds", source))
+		panic(fmt.Sprintf("device selector source %T is edited under a permission every role that moves or renames tags or renames devices holds", source))
 	}
 }
 
@@ -153,6 +154,10 @@ func (s *service) guardDeviceTag(ctx context.Context, sc scope.Scope, target sto
 		return nil
 	}
 
+	return s.guardHeldTag(ctx, sc, tagID)
+}
+
+func (s *service) guardHeldTag(ctx context.Context, sc scope.Scope, tagID string) error {
 	outOfReach, err := s.selectorsOutOfReach(ctx, sc)
 	if err != nil {
 		return err

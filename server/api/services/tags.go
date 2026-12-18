@@ -77,7 +77,10 @@ type TagsService interface {
 	// does an update that finds the tag deleted by a parallel request since it was resolved.
 	// [ErrDuplicateTagName], carrying the conflicting field name(s), is returned whenever the conflict
 	// check reports the new name taken, even alongside a store failure, and when the update finds it
-	// taken by a rename or create that ran between the check and the update. Any other failure in the
+	// taken by a rename or create that ran between the check and the update. Changing the name returns
+	// [ErrDeviceSelectorOutOfReach] when the tag is held by a [DeviceSelector] of a source whose
+	// EditPermission the role of the caller identity on ctx does not have, and a ctx without an
+	// identity has no permission at all. Any other failure in listing those rules, the
 	// conflict check, the update, the read back or the transaction itself is returned unchanged. The
 	// rename and the read back run in one transaction, so a failed read back undoes the rename. The tag
 	// is nil whenever the error is not.
@@ -250,6 +253,10 @@ func (s *service) updateTag(ctx context.Context, req *requests.UpdateTag) (*mode
 
 	conflictsAttrs := &models.TagConflicts{}
 	if renamed {
+		if err := s.guardHeldTag(ctx, sc, tag.ID); err != nil {
+			return nil, err
+		}
+
 		conflictsAttrs.Name = req.NewName
 	}
 
