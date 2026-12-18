@@ -145,7 +145,7 @@ func (p *publicKeyAuth) Offer(ctx context.Context, session *Session) error {
 		return ErrEvaluatePublicKey
 	}
 
-	filterOK, err := session.service.EvaluateKeyFilter(ctx, key, *session.Device)
+	filterOK, err := session.service.EvaluateKeyFilter(ctx, key, models.UID(session.Device.UID))
 	if err != nil {
 		return ErrEvaluatePublicKey
 	}

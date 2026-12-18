@@ -23,7 +23,12 @@ var PublicKeyFilterFields = query.NewFieldConstraints(map[string][]string{
 // SSHKeysService owns a namespace's public keys and the rules restricting which devices and
 // usernames each may reach.
 type SSHKeysService interface {
-	EvaluateKeyFilter(ctx context.Context, key *models.PublicKey, dev models.Device) (bool, error)
+	// EvaluateKeyFilter reports whether the filter of key selects the device uid, matched against
+	// the name and tags stored for it in the namespace that owns key at that moment. It reads the
+	// device with ctx. It returns ErrForbidden when key carries no namespace, ErrDeviceNotFound when
+	// the device cannot be resolved in that namespace, a cancelled ctx included, and the regexp error
+	// when the filter's hostname pattern does not compile.
+	EvaluateKeyFilter(ctx context.Context, key *models.PublicKey, uid models.UID) (bool, error)
 	EvaluateKeyUsername(ctx context.Context, key *models.PublicKey, username string) (bool, error)
 	ListPublicKeys(ctx context.Context, req *requests.ListPublicKeys) ([]models.PublicKey, int64, error)
 	GetPublicKey(ctx context.Context, fingerprint, tenant string) (*models.PublicKey, error)
@@ -57,21 +62,18 @@ type SSHKeysService interface {
 	MintDeviceSigner(ctx context.Context, device models.UID) (*rsa.PrivateKey, error)
 }
 
-func (s *service) EvaluateKeyFilter(ctx context.Context, key *models.PublicKey, dev models.Device) (bool, error) {
-	if len(key.Filter.TagIDs) > 0 {
-		sc, err := BoundTo(key.TenantID)
-		if err != nil {
-			return false, err
-		}
-		d, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, dev.UID)
-		if err != nil {
-			return false, NewErrDeviceNotFound(models.UID(dev.UID), err)
-		}
-
-		dev.TagIDs = d.TagIDs
+func (s *service) EvaluateKeyFilter(ctx context.Context, key *models.PublicKey, uid models.UID) (bool, error) {
+	sc, err := BoundTo(key.TenantID)
+	if err != nil {
+		return false, err
 	}
 
-	return key.Filter.Matches(&dev)
+	d, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, string(uid))
+	if err != nil {
+		return false, NewErrDeviceNotFound(uid, err)
+	}
+
+	return key.Filter.Matches(d)
 }
 
 func (s *service) EvaluateKeyUsername(_ context.Context, key *models.PublicKey, username string) (bool, error) {
