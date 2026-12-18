@@ -57,6 +57,8 @@ type Session struct {
 	RefreshToken string      `json:"refresh_token"`
 	Namespaces   []Namespace `json:"namespaces"`
 	Transport    Transport   `json:"transport,omitempty"`
+	// DefaultNamespace is the namespace `shellhub namespace use` chose for a bare device name.
+	DefaultNamespace string `json:"default_namespace,omitempty"`
 }
 
 // Relogin signs the person in again through the browser when the server refused the session's
@@ -66,6 +68,16 @@ type Session struct {
 // sign-in its own time. It is nil until the command layer sets it, and then a refused refresh
 // token ends the session with [oauth.ErrGrantEnded].
 var Relogin func(ctx context.Context, previous *Session) (*Session, error)
+
+type noReloginKey struct{}
+
+// WithoutRelogin returns ctx under which [Session.Renew] never signs in again through the browser:
+// a refused refresh token ends the session with [oauth.ErrGrantEnded], for a process that must end
+// with the grant instead of opening a browser, such as every port forward, so that revoking a
+// machine closes its tunnels.
+func WithoutRelogin(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noReloginKey{}, true)
+}
 
 // Dir is the CLI's config directory, honouring XDG_CONFIG_HOME, and AppData on Windows. It returns
 // [os.UserConfigDir]'s error when the system names no config directory.
@@ -109,6 +121,13 @@ func WriteFile(name string, data []byte) error {
 		return err
 	}
 
+	return WriteFileIn(dir, name, data)
+}
+
+// WriteFileIn replaces name inside dir with data, readable only by its owner, as [WriteFile] does
+// inside [Dir]. It returns the file system's error when the temporary file cannot be created,
+// written or renamed.
+func WriteFileIn(dir, name string, data []byte) error {
 	temp, err := os.CreateTemp(dir, name+".*.tmp")
 	if err != nil {
 		return err
@@ -201,8 +220,19 @@ func (s *Session) Names() []string {
 	return names
 }
 
-// Namespace returns the session's namespace called name. It returns an error naming the session's
-// namespaces when there is none.
+// UnknownNamespaceError is a namespace the session was not let into.
+type UnknownNamespaceError struct {
+	Name  string
+	Known []string
+}
+
+func (e *UnknownNamespaceError) Error() string {
+	return fmt.Sprintf("you did not let the CLI into a namespace called %q; it reaches %s, and `shellhub login` asks again",
+		e.Name, strings.Join(e.Known, ", "))
+}
+
+// Namespace returns the session's namespace called name. It returns an [UnknownNamespaceError]
+// naming the session's namespaces when there is none.
 func (s *Session) Namespace(name string) (*Namespace, error) {
 	for i := range s.Namespaces {
 		if s.Namespaces[i].Name == name {
@@ -210,8 +240,7 @@ func (s *Session) Namespace(name string) (*Namespace, error) {
 		}
 	}
 
-	return nil, fmt.Errorf("you did not let the CLI into a namespace called %q; it reaches %s, and `shellhub login` asks again",
-		name, strings.Join(s.Names(), ", "))
+	return nil, &UnknownNamespaceError{Name: name, Known: s.Names()}
 }
 
 // Only returns the session's one namespace, and false when it has several or none.
@@ -236,10 +265,12 @@ func (s *Session) Token() string {
 }
 
 // Renew gets the session an access token the server takes, after it refused stale. It holds the
-// session's lock while it does, so concurrent commands refresh once between them: one that finds
-// the stored session already moved past stale adopts it instead of refreshing again, which would
-// spend a refresh token the server already rotated. When the server refuses the refresh token, it
-// signs in again through [Relogin], or returns [oauth.ErrGrantEnded] when there is none. It returns
+// session's lock while it does and first replaces *s with the stored session when it reads one, so
+// a change to s that was never saved is lost and a long-lived holder does not save its old copy
+// over a newer one. When the stored token already moved past stale it stops there, since
+// refreshing again would spend a refresh token the server already rotated. When the server refuses the refresh token, it
+// signs in again through [Relogin], or returns [oauth.ErrGrantEnded] when there is none or ctx came
+// from [WithoutRelogin]. It returns
 // [ErrNoSession] when the stored session is gone, as after `shellhub logout` in another process,
 // which a refused token must not undo by signing in again, and when it belongs to another server,
 // as after `shellhub login` to one elsewhere, whose tokens must never reach this one. It returns
@@ -256,14 +287,16 @@ func (s *Session) Renew(ctx context.Context, stale string) error {
 			return ErrNoSession
 		}
 
-		if err == nil && stored.AccessToken != stale {
+		if err == nil {
 			*s = *stored
 
-			return nil
+			if stored.AccessToken != stale {
+				return nil
+			}
 		}
 
 		tokens, err := s.OAuth.Refresh(ctx, s.RefreshToken)
-		if errors.Is(err, oauth.ErrGrantEnded) && Relogin != nil {
+		if errors.Is(err, oauth.ErrGrantEnded) && Relogin != nil && ctx.Value(noReloginKey{}) == nil {
 			fresh, err := Relogin(context.WithoutCancel(ctx), s)
 			if err != nil {
 				return err

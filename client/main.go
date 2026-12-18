@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
@@ -20,6 +21,12 @@ func run() int {
 	if err := cmd.NewRootCommand(ClientVersion).ExecuteContext(ctx); err != nil {
 		if code, ok := errors.AsType[cmd.ExitStatusError](err); ok {
 			return int(code)
+		}
+
+		_, _ = fmt.Fprintln(os.Stderr, "Error:", cmd.Printable(err.Error()))
+
+		if _, ok := errors.AsType[*cmd.EndedError](err); ok {
+			return cmd.ExitForwardEnded
 		}
 
 		return 1

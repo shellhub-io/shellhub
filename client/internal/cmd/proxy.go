@@ -28,22 +28,26 @@ const jumpUser = "shellhub"
 
 var errNoMachineKey = errors.New("this machine has no key; run `shellhub login`")
 
-func dialOverSSH(ctx context.Context, s *session.Session, target string) (net.Conn, func(), error) {
+func machineSigner() (gossh.Signer, error) {
 	key, err := machinekey.Load()
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil, errNoMachineKey
+		return nil, errNoMachineKey
 	}
 
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	private, err := os.ReadFile(key.Path)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	signer, err := gossh.ParsePrivateKey(private)
+	return gossh.ParsePrivateKey(private)
+}
+
+func dialOverSSH(ctx context.Context, s *session.Session, target string) (net.Conn, func(), error) {
+	signer, err := machineSigner()
 	if err != nil {
 		return nil, nil, err
 	}
@@ -86,6 +90,12 @@ func dialOverSSH(ctx context.Context, s *session.Session, target string) (net.Co
 	client := gossh.NewClient(conn, channels, requests)
 
 	channel, err := client.DialContext(ctx, "tcp", net.JoinHostPort(target, "22"))
+	if refused, ok := errors.AsType[*gossh.OpenChannelError](err); ok && refused.Reason == gossh.Prohibited {
+		_ = client.Close()
+
+		return nil, nil, errors.Join(errJumpChannelRefused, err)
+	}
+
 	if err != nil {
 		_ = client.Close()
 
@@ -114,6 +124,8 @@ func websocketURL(server string) (string, error) {
 }
 
 var errJumpRefused = errors.New("the server refused the jump; run `shellhub login`")
+
+var errJumpChannelRefused = errors.New("the gateway refused the jump to the device")
 
 func dialJump(ctx context.Context, address, token, tenant string) (*websocket.Conn, int, error) {
 	header := http.Header{}
@@ -214,12 +226,12 @@ func newProxyCommand() *cobra.Command {
 				return err
 			}
 
-			ns, target, err := destination(s, args[0])
+			resolved, err := resolveTarget(cmd.Context(), s, args[0], "")
 			if err != nil {
 				return err
 			}
 
-			conn, closer, err := dialDevice(cmd.Context(), s, ns, target)
+			conn, closer, err := dialDevice(cmd.Context(), s, resolved.Namespace, resolved.Name())
 			if err != nil {
 				return err
 			}

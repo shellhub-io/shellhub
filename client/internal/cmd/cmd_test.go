@@ -26,6 +26,7 @@ import (
 	"github.com/shellhub-io/shellhub/client/internal/session"
 	"github.com/shellhub-io/shellhub/pkg/api/client"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/pkg/wsconnadapter"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -70,6 +71,8 @@ type fakeServer struct {
 	queries    []url.Values
 	sshAddress string
 	jumps      []http.Header
+	device     *fakeDevice
+	jumpDown   bool
 }
 
 func writeJSON(w http.ResponseWriter, value any) {
@@ -173,6 +176,10 @@ func (f *fakeServer) handler(t *testing.T) http.Handler {
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 		if f.authorized(w, r) {
 			keys := f.hostKeys
+			if keys == nil && f.device != nil {
+				keys = []string{f.device.hostKey()}
+			}
+
 			if keys == nil {
 				keys = []string{hostKey}
 			}
@@ -266,10 +273,26 @@ func (f *fakeServer) handler(t *testing.T) http.Handler {
 			return
 		}
 
+		f.mu.Lock()
+		down := f.jumpDown
+		f.mu.Unlock()
+
+		if down {
+			w.WriteHeader(http.StatusServiceUnavailable)
+
+			return
+		}
+
 		upgrader := websocket.Upgrader{Subprotocols: []string{"binary"}} //nolint:exhaustruct // the remaining fields keep their defaults
 
 		ws, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
+			return
+		}
+
+		if f.device != nil {
+			f.device.serve(t, wsconnadapter.New(ws))
+
 			return
 		}
 
@@ -876,7 +899,7 @@ func TestSSHRunsTheSystemSSHThroughTheProxy(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Contains(t, args, key.Path)
-	assert.Equal(t, []string{"root@acme.web01.shellhub", "uptime"}, args[len(args)-2:], "with one namespace a bare name is enough")
+	assert.Equal(t, []string{"root@acme.web01.shellhub", "--", "uptime"}, args[len(args)-3:], "with one namespace a bare name is enough")
 
 	var proxy string
 	for _, arg := range args {

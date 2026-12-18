@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"context"
-	"fmt"
 	"net"
 	"strings"
 	"time"
@@ -33,26 +32,6 @@ func knownHostsPatterns(endpoint string) []string {
 	}
 
 	return []string{host, "[" + host + "]:" + port}
-}
-
-func destination(s *session.Session, device string) (*session.Namespace, string, error) {
-	device = strings.TrimSuffix(strings.ToLower(device), hostSuffix)
-
-	if name, rest, found := strings.Cut(device, "."); found {
-		ns, err := s.Namespace(name)
-		if err != nil {
-			return nil, "", err
-		}
-
-		return ns, ns.Name + "." + rest, nil
-	}
-
-	ns, ok := s.Only()
-	if !ok {
-		return nil, "", fmt.Errorf("name the device's namespace, as in <namespace>.%s; the CLI reaches %s", device, strings.Join(s.Names(), ", "))
-	}
-
-	return ns, ns.Name + "." + device, nil
 }
 
 func sshAnswers(ctx context.Context, endpoint string) bool {

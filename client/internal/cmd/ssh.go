@@ -2,9 +2,12 @@ package cmd
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	osuser "os/user"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -31,77 +34,258 @@ func localUsername() string {
 	return name
 }
 
-func sshArguments(keyPath, knownHosts, login, target string, extra []string) []string {
+const (
+	sshValueFlags = "BbcDEeFIiJLlmOoPpQRSWw"
+	scpValueFlags = "cDFiJloPSX"
+)
+
+func splitFlags(args []string, valueFlags string) ([]string, []string) {
+	flags := make([]string, 0, len(args))
+
+	i := 0
+	for i < len(args) {
+		arg := args[i]
+		if arg == "--" {
+			i++
+
+			break
+		}
+
+		if !strings.HasPrefix(arg, "-") || arg == "-" {
+			break
+		}
+
+		flags = append(flags, arg)
+
+		for j, letter := range arg[1:] {
+			if !strings.ContainsRune(valueFlags, letter) {
+				continue
+			}
+
+			if j == len(arg)-2 && i+1 < len(args) {
+				i++
+				flags = append(flags, args[i])
+			}
+
+			break
+		}
+
+		i++
+	}
+
+	return flags, args[i:]
+}
+
+func loginFlag(flags []string) string {
+	for i, flag := range flags {
+		switch {
+		case flag == "-l" && i+1 < len(flags):
+			return flags[i+1]
+		case strings.HasPrefix(flag, "-l") && len(flag) > 2:
+			return flag[2:]
+		}
+	}
+
+	return ""
+}
+
+func gatewayOptions(knownHosts, keyPath string, only bool) []string {
 	args := []string{
 		"-o", "ProxyCommand=" + executable() + " proxy %h",
 		"-o", "UserKnownHostsFile=" + quoteConfigPath(knownHosts),
 	}
 
-	if keyPath != "" {
-		args = append(args, "-o", "IdentitiesOnly=yes", "-i", keyPath)
+	if keyPath == "" {
+		return args
 	}
 
-	args = append(args, login+"@"+target+hostSuffix)
+	if only {
+		args = append(args, "-o", "IdentitiesOnly=yes")
+	}
 
-	return append(args, extra...)
+	return append(args, "-i", keyPath)
 }
 
-var sshProgram = "ssh"
+func gatewayArguments(keyed, legacy bool) ([]string, error) {
+	knownHosts, err := session.File(knownHostsName)
+	if err != nil {
+		return nil, err
+	}
 
-// ExitStatusError is the status ssh exited with, for main to exit with in turn.
+	keyPath := ""
+	if keyed {
+		if keyPath, err = machineKeyPath(); err != nil {
+			return nil, err
+		}
+	}
+
+	return gatewayOptions(knownHosts, keyPath, !legacy), nil
+}
+
+func machineKeyPath() (string, error) {
+	key, err := machinekey.Load()
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
+
+	if err != nil {
+		return "", err
+	}
+
+	return key.Path, nil
+}
+
+func lookOpenSSH(program, verb string) error {
+	if _, err := exec.LookPath(program); err != nil {
+		return fmt.Errorf("%s is not installed; use `shellhub %s`, which needs no OpenSSH, or install OpenSSH", filepath.Base(program), verb)
+	}
+
+	return nil
+}
+
+func runOpenSSH(cmd *cobra.Command, program string, args []string) error {
+	child := exec.CommandContext(cmd.Context(), program, args...) //nolint:gosec // the user's own ssh or scp, with arguments the user typed
+	child.Stdin, child.Stdout, child.Stderr = os.Stdin, cmd.OutOrStdout(), cmd.ErrOrStderr()
+
+	if err := child.Run(); err != nil {
+		if exit, ok := errors.AsType[*exec.ExitError](err); ok {
+			return ExitStatusError(exit.ExitCode())
+		}
+
+		return err
+	}
+
+	return nil
+}
+
+var (
+	sshProgram = "ssh"
+	scpProgram = "scp"
+)
+
+// ExitStatusError is the status for main to exit with: a device command's own status, or 128 plus
+// the signal's number when a signal killed it (128 for a signal without a number); 130 when Ctrl-C
+// or SIGTERM ended a terminal or exec here before the device's command did; or the system ssh's or
+// scp's status, -1 when a signal killed it.
 type ExitStatusError int
 
-func (e ExitStatusError) Error() string { return "ssh exited with status " + strconv.Itoa(int(e)) }
+func (e ExitStatusError) Error() string { return "exited with status " + strconv.Itoa(int(e)) }
+
+func wantsHelp(args []string) bool {
+	return len(args) == 0 || args[0] == "--help" || args[0] == "-h"
+}
 
 func newSSHCommand() *cobra.Command {
 	return &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
-		Use:   "ssh [login@]device [-- command...]",
-		Short: "Open an SSH session on a device",
-		Long:  "Runs the system ssh through the gateway. The device is namespace.device, or a bare name when the CLI reaches one namespace; the login defaults to your local username.",
-		Args:  cobra.MinimumNArgs(1),
+		Use:   "ssh [ssh flags] [login@]device [-- command...]",
+		Short: "Run the system ssh on a device, with every ssh flag passed through",
+		Long: "Runs the system ssh through the gateway. Every flag before the device goes to ssh unchanged, so -L, -D, " +
+			"-N and the rest work. The device is namespace.device, or a bare name that " + namespaceEnv +
+			", `shellhub namespace use` or the login's only namespace completes; the login defaults to -l, then your local username.",
+		DisableFlagParsing: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if wantsHelp(args) {
+				return cmd.Help()
+			}
+
+			flags, rest := splitFlags(args, sshValueFlags)
+			if len(rest) == 0 {
+				return errors.New("name the device, as in `shellhub ssh root@web01`")
+			}
+
+			trailing, command := splitFlags(rest[1:], sshValueFlags)
+
+			verb := "terminal"
+			if len(command) > 0 {
+				verb = "exec"
+			}
+
+			if err := lookOpenSSH(sshProgram, verb); err != nil {
+				return err
+			}
+
 			s, err := session.Load()
 			if err != nil {
 				return err
 			}
 
-			login, device := localUsername(), args[0]
-			if before, after, found := strings.Cut(args[0], "@"); found {
-				login, device = before, after
+			login, device := splitLogin(rest[0])
+			if named := loginFlag(slices.Concat(flags, trailing)); !strings.Contains(rest[0], "@") && named != "" {
+				login = named
 			}
 
-			knownHosts, err := session.File(knownHostsName)
+			resolved, err := resolveTarget(cmd.Context(), s, device, "")
 			if err != nil {
 				return err
 			}
 
-			ns, target, err := destination(s, device)
+			gateway, err := gatewayArguments(!resolved.Namespace.Legacy, resolved.Namespace.Legacy)
 			if err != nil {
 				return err
 			}
 
-			keyPath := ""
-			key, err := machinekey.Load()
-			switch {
-			case err == nil && !ns.Legacy:
-				keyPath = key.Path
-			case err != nil && !errors.Is(err, os.ErrNotExist):
+			gateway = append(gateway, flags...)
+			gateway = append(gateway, login+"@"+resolved.Name()+hostSuffix)
+
+			return runOpenSSH(cmd, sshProgram, append(gateway, rest[1:]...))
+		},
+	}
+}
+
+func newSCPCommand() *cobra.Command {
+	return &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+		Use:   "scp [scp flags] source... destination",
+		Short: "Run the system scp on a device, with every scp flag passed through",
+		Long: "Runs the system scp through the gateway. A device side is written [login@][namespace.]device:path; " +
+			"every flag before the files goes to scp unchanged.",
+		DisableFlagParsing: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if wantsHelp(args) {
+				return cmd.Help()
+			}
+
+			flags, operands := splitFlags(args, scpValueFlags)
+			if len(operands) < 2 { //nolint:mnd // a source and a destination
+				return errors.New("name a source and a destination, one of them a device, as in `shellhub scp app.tar root@web01:/tmp/`")
+			}
+
+			if err := lookOpenSSH(scpProgram, "cp"); err != nil {
 				return err
 			}
 
-			arguments := sshArguments(keyPath, knownHosts, login, target, args[1:])
-			ssh := exec.CommandContext(cmd.Context(), sshProgram, arguments...) //nolint:gosec // the user's own ssh, with arguments the user typed
-			ssh.Stdin, ssh.Stdout, ssh.Stderr = os.Stdin, cmd.OutOrStdout(), cmd.ErrOrStderr()
+			s, err := session.Load()
+			if err != nil {
+				return err
+			}
 
-			if err := ssh.Run(); err != nil {
-				if exit, ok := errors.AsType[*exec.ExitError](err); ok {
-					return ExitStatusError(exit.ExitCode())
+			keyed, legacy := false, false
+			rewritten := make([]string, 0, len(operands))
+
+			for _, operand := range operands {
+				remote, ok := parseRemote(operand)
+				if !ok {
+					rewritten = append(rewritten, operand)
+
+					continue
 				}
 
+				resolved, err := resolveTarget(cmd.Context(), s, remote.device, "")
+				if err != nil {
+					return err
+				}
+
+				keyed, legacy = keyed || !resolved.Namespace.Legacy, legacy || resolved.Namespace.Legacy
+				rewritten = append(rewritten, remote.login+"@"+resolved.Name()+hostSuffix+":"+remote.path)
+			}
+
+			gateway, err := gatewayArguments(keyed, legacy)
+			if err != nil {
 				return err
 			}
 
-			return nil
+			gateway = append(append(gateway, flags...), "--")
+
+			return runOpenSSH(cmd, scpProgram, append(gateway, rewritten...))
 		},
 	}
 }

@@ -30,6 +30,10 @@ func newLogoutCommand() *cobra.Command {
 					return err
 				}
 
+				if err := stopAllForwards(cmd.Context()); err != nil {
+					return err
+				}
+
 				if err := s.OAuth.Revoke(cmd.Context(), s.RefreshToken); err != nil {
 					return err
 				}
