@@ -3,6 +3,7 @@ package pg
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/pkg/sortkey"
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	"github.com/shellhub-io/shellhub/server/api/store/pg/entity"
@@ -1030,7 +1032,98 @@ func (pg *Pg) DeviceRefresh(ctx context.Context, sc scope.Scope, uid string, ref
 		return err
 	}
 
-	return execTargetedDeviceWrite(ctx, query)
+	if refresh.Labels == nil {
+		return execTargetedDeviceWrite(ctx, query)
+	}
+
+	return pg.WithTransaction(ctx, func(ctx context.Context) error {
+		if err := execTargetedDeviceWrite(ctx, query.Conn(pg.GetConnection(ctx))); err != nil {
+			return err
+		}
+
+		return pg.deviceLabelsReplace(ctx, sc.TenantID(), uid, *refresh.Labels)
+	})
+}
+
+func nullableSortKey(value string) string {
+	if value == "" {
+		return ""
+	}
+
+	return sortkey.Of(value)
+}
+
+func (pg *Pg) deviceLabelsReplace(ctx context.Context, namespaceID, uid string, labels map[string]string) error {
+	db := pg.GetConnection(ctx)
+
+	if _, err := db.NewDelete().Model((*entity.DeviceTag)(nil)).
+		Where("device_id = ?", uid).
+		Where("source = 'device'").
+		Exec(ctx); err != nil {
+		return fromSQLError(err)
+	}
+
+	if err := pg.transactionLock(ctx, "device-labels:"+canonicalTenant(namespaceID)); err != nil {
+		return err
+	}
+
+	names := make([]string, 0, len(labels))
+	for _, key := range slices.Sorted(maps.Keys(labels)) {
+		names = append(names, models.DeviceLabelTag(key))
+	}
+
+	if _, err := db.NewRaw(`
+		DELETE FROM tags AS tag
+		WHERE tag.namespace_id = ? AND tag.system AND starts_with(tag.name, ?)
+		AND tag.name <> ALL(?::text[])
+		AND NOT EXISTS (SELECT 1 FROM device_tags WHERE device_tags.tag_id = tag.id)
+	`, namespaceID, models.DeviceLabelPrefix, pgdialect.Array(names)).Exec(ctx); err != nil {
+		return fromSQLError(err)
+	}
+
+	if len(labels) == 0 {
+		return nil
+	}
+
+	return pg.deviceLabelsInsert(ctx, namespaceID, uid, labels)
+}
+
+func (pg *Pg) deviceLabelsInsert(ctx context.Context, namespaceID, uid string, labels map[string]string) error {
+	db := pg.GetConnection(ctx)
+	now := pg.clock.Now()
+
+	names := make([]string, 0, len(labels))
+	values := make([]string, 0, len(labels))
+	sortKeys := make([]string, 0, len(labels))
+	for _, key := range slices.Sorted(maps.Keys(labels)) {
+		names = append(names, models.DeviceLabelTag(key))
+		values = append(values, labels[key])
+		sortKeys = append(sortKeys, nullableSortKey(labels[key]))
+	}
+
+	if _, err := db.NewRaw(`
+		INSERT INTO tags (id, namespace_id, name, system, created_at, updated_at)
+		SELECT gen_random_uuid(), ?, label.name, true, ?, ?
+		FROM unnest(?::text[]) AS label(name)
+		WHERE NOT EXISTS (SELECT 1 FROM tags WHERE namespace_id = ? AND name = label.name)
+		ORDER BY label.name
+		LIMIT GREATEST(0, ? - (SELECT count(*) FROM tags WHERE namespace_id = ? AND system AND starts_with(name, ?)))
+		ON CONFLICT (namespace_id, name) DO NOTHING
+	`, namespaceID, now, now, pgdialect.Array(names), namespaceID,
+		store.MaxDeviceLabelTagsPerNamespace, namespaceID, models.DeviceLabelPrefix).Exec(ctx); err != nil {
+		return fromSQLError(err)
+	}
+
+	if _, err := db.NewRaw(`
+		INSERT INTO device_tags (device_id, tag_id, created_at, value, sort_key, source)
+		SELECT ?, tag.id, ?, NULLIF(label.value, ''), NULLIF(label.sort_key, ''), 'device'
+		FROM unnest(?::text[], ?::text[], ?::text[]) AS label(name, value, sort_key)
+		JOIN tags AS tag ON tag.namespace_id = ? AND tag.name = label.name AND tag.system
+	`, uid, now, pgdialect.Array(names), pgdialect.Array(values), pgdialect.Array(sortKeys), namespaceID).Exec(ctx); err != nil {
+		return fromSQLError(err)
+	}
+
+	return nil
 }
 
 // DeviceRevive implements [store.DeviceStore].

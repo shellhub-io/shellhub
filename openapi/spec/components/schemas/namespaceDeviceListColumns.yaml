@@ -1,8 +1,8 @@
 description: |
   The device list columns every member of the namespace sees until they pick their own, in the
   order shown. A key is a built-in column ID (`sshid`, `os`, `tags`, `last_seen`) or `tag:`
-  followed by a tag name, such as `tag:serial` or `tag:shellhub.io/os`. A built-in column left
-  out is hidden. An empty list means no namespace default, so members see the console's own
+  followed by a tag name, such as `tag:serial`, `tag:shellhub.io/os` or
+  `tag:device.shellhub.io/rack`. A built-in column left out is hidden. An empty list means no namespace default, so members see the console's own
   default. Renaming a tag renames its column here, and deleting a tag removes its column. A
   column may still name a tag that does not exist, since an edit does not check it, so a client
   skips a column whose tag it cannot find.
@@ -12,7 +12,7 @@ uniqueItems: true
 items:
   type: string
   maxLength: 128
-  pattern: ^(sshid|os|tags|last_seen|tag:(shellhub\.io/)?[a-zA-Z0-9._-]*[a-zA-Z0-9_-][a-zA-Z0-9._-]*)$
+  pattern: ^(sshid|os|tags|last_seen|tag:(shellhub\.io/|device\.shellhub\.io/)?[a-zA-Z0-9._-]*[a-zA-Z0-9_-][a-zA-Z0-9._-]*)$
 example:
   - sshid
   - tag:serial

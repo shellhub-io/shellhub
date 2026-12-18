@@ -76,11 +76,13 @@ get:
         without the tag come last, in both orders. `tag:shellhub.io/<fact>`
         sorts by a system tag: `agent-version` by semantic version precedence,
         and `os-version` the way a tag value sorts. Devices without the fact
-        come last in both orders. Any other value is rejected with 400.
+        come last in both orders. `tag:device.shellhub.io/<key>` sorts by a
+        label the device reports, the way a tag value sorts. Any other value is
+        rejected with 400.
       schema:
         type: string
         maxLength: 259
-        pattern: '^(name|status|last_seen|created_at|tag:[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*|tag:shellhub\.io/(os|os-version|arch|platform|agent-version|status|ephemeral|provisioning-key|owner))$'
+        pattern: '^(name|status|last_seen|created_at|tag:[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*|tag:device\.shellhub\.io/[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*|tag:shellhub\.io/(os|os-version|arch|platform|agent-version|status|ephemeral|provisioning-key|owner))$'
         example: tag:serial
         default: last_seen
       required: false

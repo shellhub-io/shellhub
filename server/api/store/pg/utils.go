@@ -42,8 +42,9 @@ const constraintSystemTagReadOnly = "system_tag_read_only"
 
 const pgCheckViolation = "23514"
 
-// IsSystemTagViolation reports whether err carries the refusal the system tag triggers of
-// migration 082 raise, so a store built on their tables maps it to [store.ErrSystemTag] too.
+// IsSystemTagViolation reports whether err carries the system_tag_read_only refusal the tag
+// triggers of migrations 082 and 088 raise, so a store built on their tables maps it to
+// [store.ErrSystemTag] too.
 func IsSystemTagViolation(err error) bool {
 	pgErr, ok := errors.AsType[*pgconn.PgError](err)
 

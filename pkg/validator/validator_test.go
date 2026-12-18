@@ -838,6 +838,9 @@ func TestDeviceListColumn(t *testing.T) {
 		{description: "a tag column with a value is refused", value: "tag:site=lisbon", want: false},
 		{description: "a reserved prefix alone is refused", value: "tag:shellhub.io/", want: false},
 		{description: "a name of only dots is refused", value: "tag:..", want: false},
+		{description: "a device label column is accepted", value: "tag:device.shellhub.io/serial", want: true},
+		{description: "a device label prefix alone is refused", value: "tag:device.shellhub.io/", want: false},
+		{description: "a device label whose key breaks the tag name rule is refused", value: "tag:device.shellhub.io/a/b", want: false},
 	}
 
 	for _, tt := range tests {
@@ -845,6 +848,30 @@ func TestDeviceListColumn(t *testing.T) {
 			data := struct {
 				Column string `validate:"device_list_column"`
 			}{Column: tt.value}
+
+			assert.Equal(t, tt.want, New().Struct(data) == nil)
+		})
+	}
+}
+
+func TestStorableText(t *testing.T) {
+	tests := []struct {
+		description string
+		value       string
+		want        bool
+	}{
+		{description: "plain text is accepted", value: "ABC123", want: true},
+		{description: "an empty string is accepted", value: "", want: true},
+		{description: "non-ASCII UTF-8 is accepted", value: "São Paulo", want: true},
+		{description: "a NUL character is refused", value: "a\x00b", want: false},
+		{description: "invalid UTF-8 is refused", value: "\xff", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.description, func(t *testing.T) {
+			data := struct {
+				Text string `validate:"storable_text"`
+			}{Text: tt.value}
 
 			assert.Equal(t, tt.want, New().Struct(data) == nil)
 		})

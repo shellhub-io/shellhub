@@ -141,13 +141,15 @@ func (d *Device) EnrollWith(key *ProvisioningKey) {
 }
 
 // DeviceRefresh is what a device's reconnect writes: a nil field is left alone, which is why every
-// field is a pointer.
+// field is a pointer. A non-nil Labels replaces every label the device reported before, each key
+// stored under [DeviceLabelTag], and an empty map clears them.
 type DeviceRefresh struct {
 	RemoteAddr              *string
 	Position                *DevicePosition
 	Info                    *DeviceInfo
 	LastEnrollmentAttemptAt *time.Time
 	KeyVerifiedAt           *time.Time
+	Labels                  *map[string]string
 }
 
 // DeviceRevival is what bringing a removed device back as pending writes besides its status: when
@@ -162,12 +164,14 @@ type DeviceRevival struct {
 }
 
 // DeviceAuthRequest is what an agent sends to enroll or to re-authenticate. It repeats on every
-// agent restart, so handling it must be idempotent.
+// agent restart, so handling it must be idempotent. Its Labels replace the labels the server holds
+// for the device on every authentication, so an absent map clears them.
 type DeviceAuthRequest struct {
-	Info      *DeviceInfo `json:"info"`
-	Sessions  []string    `json:"sessions,omitempty"`
-	Challenge string      `json:"challenge,omitempty"`
-	Signature string      `json:"signature,omitempty"`
+	Info      *DeviceInfo       `json:"info"`
+	Sessions  []string          `json:"sessions,omitempty"`
+	Challenge string            `json:"challenge,omitempty"`
+	Signature string            `json:"signature,omitempty"`
+	Labels    map[string]string `json:"labels,omitempty"`
 	*DeviceAuth
 }
 

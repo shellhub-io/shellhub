@@ -707,6 +707,7 @@ func TestAuthDevice(t *testing.T) {
 					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				storeMock.On("WithTransaction", ctx, testifymock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
 				storeMock.
 					On(
 						"DeviceCreate",
@@ -742,6 +743,46 @@ func TestAuthDevice(t *testing.T) {
 			},
 		},
 		{
+			description: "[device creation] fails when the device vanishes before its labels are stored",
+			req: requests.DeviceAuth{
+				TenantID:  "00000000-0000-4000-0000-000000000000",
+				Hostname:  "new-device",
+				Identity:  &requests.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:ff"},
+				Info:      &requests.DeviceInfo{ID: "device-id", PrettyName: "My Device", Version: "1.0.0", Arch: "x86_64", Platform: "linux"},
+				PublicKey: "public-key",
+				Labels:    map[string]string{"serial": "ABC123"},
+			},
+			requiredMocks: func(ctx context.Context) {
+				uid := toUID("00000000-0000-4000-0000-000000000000", "new-device", "aa:bb:cc:dd:ee:ff", "public-key")
+
+				storeMock.
+					On("NamespaceGetWithoutMembers", ctx, "00000000-0000-4000-0000-000000000000").
+					Return(&models.Namespace{TenantID: "00000000-0000-4000-0000-000000000000", Name: "test", Settings: &models.NamespaceSettings{Legacy: true}}, nil).
+					Once()
+				cacheMock.
+					On("Get", ctx, "auth_device/"+uid, testifymock.Anything).
+					Return(nil).
+					Once()
+				storeMock.
+					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
+					Return(nil, store.ErrNoDocuments).
+					Once()
+				storeMock.On("WithTransaction", ctx, testifymock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+				storeMock.
+					On("DeviceCreate", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), testifymock.Anything).
+					Return(uid, nil).
+					Once()
+				storeMock.
+					On("DeviceRefresh", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), uid, &models.DeviceRefresh{Labels: &map[string]string{"serial": "ABC123"}}).
+					Return(store.ErrNoDocuments).
+					Once()
+			},
+			expected: Expected{
+				res: nil,
+				err: NewErrDeviceNotFound(models.UID(toUID("00000000-0000-4000-0000-000000000000", "new-device", "aa:bb:cc:dd:ee:ff", "public-key")), store.ErrNoDocuments),
+			},
+		},
+		{
 			description: "[device creation] succeeds to create and authenticate new device",
 			req: requests.DeviceAuth{
 				TenantID: "00000000-0000-4000-0000-000000000000",
@@ -772,6 +813,7 @@ func TestAuthDevice(t *testing.T) {
 					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				storeMock.On("WithTransaction", ctx, testifymock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
 				storeMock.
 					On(
 						"DeviceCreate",
@@ -852,6 +894,7 @@ func TestAuthDevice(t *testing.T) {
 					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				storeMock.On("WithTransaction", ctx, testifymock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
 				storeMock.
 					On(
 						"DeviceCreate",
@@ -928,6 +971,7 @@ func TestAuthDevice(t *testing.T) {
 					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				storeMock.On("WithTransaction", ctx, testifymock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
 				storeMock.
 					On(
 						"DeviceCreate",
@@ -998,6 +1042,7 @@ func TestAuthDevice(t *testing.T) {
 					On("DeviceResolve", ctx, testifymock.Anything, store.DeviceUIDResolver, uid).
 					Return(nil, store.ErrNoDocuments).
 					Once()
+				storeMock.On("WithTransaction", ctx, testifymock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
 				storeMock.
 					On(
 						"DeviceCreate",
@@ -3467,6 +3512,7 @@ func TestAuthDevice_RemoteAddr(t *testing.T) {
 			On("ProvisioningKeyResolveSystem", ctx, scope.MustBounded(tenantID)).
 			Return(nil, store.ErrNoDocuments).
 			Once()
+		storeMock.On("WithTransaction", ctx, testifymock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
 		storeMock.
 			On(
 				"DeviceCreate",

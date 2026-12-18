@@ -55,10 +55,10 @@ type TagsService interface {
 	// device is not in the namespace or the device or the tag is deleted while it is being set,
 	// ErrDeviceSelectorOutOfReach when a [DeviceSelector] holds the tag and the role of the caller
 	// identity on ctx lacks its source's EditPermission, and [ErrMaxTagReached] when the device does
-	// not carry the tag and already holds [maxTagsPerDevice]. A tag the device carries takes a new
-	// value whatever the count. The write holds the device's row lock, so calls on one device take
-	// turns. Any other failure, ctx's cancellation while it waits on that lock included, is returned
-	// unchanged and writes nothing.
+	// not carry the tag and already holds [maxTagsPerDevice] user tags, not counting the labels the
+	// device reports. A tag the device carries takes a new value whatever the count. The write holds
+	// the device's row lock, so calls on one device take turns. Any other failure, ctx's cancellation
+	// while it waits on that lock included, is returned unchanged and writes nothing.
 	SetDeviceTag(ctx context.Context, req *requests.SetDeviceTag) error
 
 	// PushTagTo adds an existing tag in a namespace to a target document (e.g. Device, PublicKey, FirewallRule).
@@ -71,10 +71,11 @@ type TagsService interface {
 	// ctx lacks. A ctx carrying no identity holds no permission. Any failure listing those rules, or
 	// other errors if the operation fails, is returned unchanged.
 	//
-	// A device holds at most [maxTagsPerDevice] tags through this call: one more is refused with
-	// [ErrMaxTagReached], while a tag the device already carries is accepted again whatever the
-	// count. The device is counted and the tag attached in one transaction under the device's row
-	// lock, so concurrent calls on one device take turns and cannot pass the limit together.
+	// A device holds at most [maxTagsPerDevice] user tags through this call, not counting the
+	// labels the device reports: one more is refused with [ErrMaxTagReached], while a tag the
+	// device already carries is accepted again whatever the count. The device is counted and the
+	// tag attached in one transaction under the device's row lock, so concurrent calls on one
+	// device take turns and cannot pass the limit together.
 	PushTagTo(ctx context.Context, target store.TagTarget, req *requests.PushTag) (err error)
 
 	// PullTagFrom removes a tag from a target document in a namespace. The tag itself is not deleted.

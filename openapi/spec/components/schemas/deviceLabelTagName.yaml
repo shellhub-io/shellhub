@@ -1,0 +1,8 @@
+description: |
+  The name of a tag holding a label a device reports about itself, the
+  `device.shellhub.io/` prefix followed by the label's key. Only the device's
+  agent sets its value.
+type: string
+maxLength: 83
+pattern: '^device\.shellhub\.io/[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*$'
+example: device.shellhub.io/serial

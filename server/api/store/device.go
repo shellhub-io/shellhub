@@ -23,6 +23,10 @@ const (
 	DeviceAcceptableAsFalse
 )
 
+// MaxDeviceLabelTagsPerNamespace is how many label tags, those named [models.DeviceLabelTag], a
+// namespace can hold at once.
+const MaxDeviceLabelTagsPerNamespace = 1000
+
 // DeviceResolver names the field a device is looked up by.
 type DeviceResolver uint
 
@@ -117,9 +121,16 @@ type DeviceStore interface {
 	// DeviceRefresh writes the non-nil fields of refresh to the device uid in the namespace sc is
 	// bounded to while it is not removed, and writes no other column but updated_at, so a reconnect
 	// cannot undo a concurrent accept, reject, rename or removal. It writes KeyVerifiedAt only while
-	// the stored one is unset. It returns ErrInvalidScope when sc is not bounded, [ErrNoDocuments]
-	// when sc holds no such device or the device is removed, and the store's error when the update
-	// fails.
+	// the stored one is unset. A non-nil Labels replaces the device's source=device tags in the same
+	// transaction: each key becomes the system tag [models.DeviceLabelTag], created on first report.
+	// A namespace holds at most [MaxDeviceLabelTagsPerNamespace] such tags, counted under a lock so
+	// concurrent writes cannot pass it; keys past it, in sorted order, are not stored. Before
+	// counting, the same write deletes the namespace's label tags no device holds any more, so a
+	// removed device's tags stay until another label write. An empty value stores a label without
+	// a value. The caller must pass values that are valid UTF-8 without NUL, since the driver can
+	// change other bytes on the way to Postgres. It returns ErrInvalidScope when sc is not bounded,
+	// [ErrNoDocuments] when sc holds no such device or the device is removed, and the store's error
+	// when the update fails.
 	DeviceRefresh(ctx context.Context, sc scope.Scope, uid string, refresh *models.DeviceRefresh) error
 	// DeviceRevive brings the removed device uid in the namespace sc is bounded to back as pending: it
 	// clears removed_at and writes the status and the fields of revival, and no other column but

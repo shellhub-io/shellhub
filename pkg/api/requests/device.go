@@ -164,13 +164,14 @@ type DeviceInfo struct {
 
 // DeviceAuth is the structure to represent the request data for device auth endpoint.
 type DeviceAuth struct {
-	Info            *DeviceInfo     `json:"info" validate:"required"`
-	Sessions        []string        `json:"sessions,omitempty"`
-	Hostname        string          `json:"hostname,omitempty" validate:"required_without=Identity,omitempty,device_name" hash:"-"`
-	Identity        *DeviceIdentity `json:"identity,omitempty" validate:"required_without=Hostname,omitempty"`
-	PublicKey       string          `json:"public_key" validate:"required,max=4096"`
-	TenantID        string          `json:"tenant_id" validate:"required_without=ProvisioningKey"`
-	ProvisioningKey string          `json:"provisioning_key,omitempty"`
-	Challenge       string          `json:"challenge,omitempty" validate:"omitempty,max=128"`
-	Signature       string          `json:"signature,omitempty" validate:"omitempty,max=4096"`
+	Info            *DeviceInfo       `json:"info" validate:"required"`
+	Sessions        []string          `json:"sessions,omitempty"`
+	Hostname        string            `json:"hostname,omitempty" validate:"required_without=Identity,omitempty,device_name" hash:"-"`
+	Identity        *DeviceIdentity   `json:"identity,omitempty" validate:"required_without=Hostname,omitempty"`
+	PublicKey       string            `json:"public_key" validate:"required,max=4096"`
+	TenantID        string            `json:"tenant_id" validate:"required_without=ProvisioningKey"`
+	ProvisioningKey string            `json:"provisioning_key,omitempty"`
+	Challenge       string            `json:"challenge,omitempty" validate:"omitempty,max=128"`
+	Signature       string            `json:"signature,omitempty" validate:"omitempty,max=4096"`
+	Labels          map[string]string `json:"labels,omitempty" validate:"omitempty,max=32,dive,keys,tag_name,endkeys,max=256,storable_text"`
 }

@@ -10,6 +10,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"maps"
 	"net"
 	"reflect"
 	"regexp"
@@ -310,7 +311,7 @@ func (s *service) AuthDevice(ctx context.Context, req requests.DeviceAuth, clien
 		return nil, err
 	}
 
-	auth := deviceAuth{DeviceAuth: req, clientIP: clientIP}
+	auth := deviceAuth{DeviceAuth: req, clientIP: clientIP, reportsLabels: true}
 
 	verification, err := s.verifyDeviceKey(auth)
 	if err != nil {
@@ -322,7 +323,8 @@ func (s *service) AuthDevice(ctx context.Context, req requests.DeviceAuth, clien
 
 type deviceAuth struct {
 	requests.DeviceAuth
-	clientIP string
+	clientIP      string
+	reportsLabels bool
 }
 
 func (s *service) AuthDeviceToken(ctx context.Context, claims *authorizer.DeviceClaims, host string) error {
@@ -373,6 +375,8 @@ const (
 	deviceAuthChallengeNonceSize = 16
 	deviceAuthChallengePayload   = deviceAuthChallengeStampSize + deviceAuthChallengeNonceSize
 	deviceAuthCacheKeyVerified   = "key_verified"
+	deviceAuthCacheKeyLabels     = "labels"
+	deviceAuthCacheLabelsUnread  = "unread"
 )
 
 func (s *service) CreateDeviceAuthChallenge(_ context.Context) (*models.DeviceAuthChallenge, error) {
@@ -587,8 +591,11 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 		return nil, NewErrTokenSigned(err)
 	}
 
+	labels := reportedLabels(req.Labels)
+
 	cachedData := make(map[string]string)
 	cached := s.cache.Get(ctx, deviceAuthCacheKey(uid), &cachedData) == nil && cachedData["device_name"] != ""
+	cached = cached && (!req.reportsLabels || cachedData[deviceAuthCacheKeyLabels] == labelsDigest(labels))
 	cachedVerified := cachedData[deviceAuthCacheKeyVerified] != ""
 	if cached && enrollment.verification.refusedFor(cachedVerified) {
 		return nil, NewErrDeviceKeyVerificationRefused()
@@ -646,8 +653,23 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 
 		device.Info = deviceInfoFromRequest(req.Info)
 
-		if _, err := s.store.DeviceCreate(ctx, sc, device); err != nil {
-			return nil, NewErrDeviceCreate(models.Device{}, err)
+		if err := s.store.WithTransaction(ctx, func(ctx context.Context) error {
+			if _, err := s.store.DeviceCreate(ctx, sc, device); err != nil {
+				return NewErrDeviceCreate(models.Device{}, err)
+			}
+
+			if !req.reportsLabels || len(labels) == 0 {
+				return nil
+			}
+
+			err := s.store.DeviceRefresh(ctx, sc, uid, &models.DeviceRefresh{Labels: &labels})
+			if errors.Is(err, store.ErrNoDocuments) {
+				return NewErrDeviceNotFound(models.UID(uid), err)
+			}
+
+			return err
+		}); err != nil {
+			return nil, err
 		}
 
 		if provisioningKey != nil && len(provisioningKey.TagIDs) > 0 {
@@ -738,6 +760,11 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 			refresh.Info = info
 		}
 
+		if req.reportsLabels && !maps.Equal(deviceLabels(device), labels) {
+			unchanged = false
+			refresh.Labels = &labels
+		}
+
 		if unchanged {
 			err = s.store.DeviceAssertNotRemoved(ctx, sc, device)
 		} else {
@@ -770,6 +797,14 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 	cachedData["namespace_name"] = namespace.Name
 	if device.KeyVerifiedAt != nil {
 		cachedData[deviceAuthCacheKeyVerified] = "true"
+	}
+	switch digest := labelsDigest(labels); {
+	case !req.reportsLabels:
+		cachedData[deviceAuthCacheKeyLabels] = deviceAuthCacheLabelsUnread
+	case digest != "":
+		cachedData[deviceAuthCacheKeyLabels] = digest
+	default:
+		delete(cachedData, deviceAuthCacheKeyLabels)
 	}
 	if err := s.cache.Set(ctx, deviceAuthCacheKey(uid), cachedData, time.Second*30); err != nil {
 		log.WithError(err).Warn("cannot store device authentication metadata in cache")
