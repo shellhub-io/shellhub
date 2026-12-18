@@ -2523,63 +2523,6 @@ func (_c *MockService_DeleteDevice_Call) RunAndReturn(run func(ctx context.Conte
 	return _c
 }
 
-// DeleteDeviceCustomField provides a mock function for the type MockService
-func (_mock *MockService) DeleteDeviceCustomField(ctx context.Context, req *requests.DeviceDeleteCustomField) error {
-	ret := _mock.Called(ctx, req)
-
-	if len(ret) == 0 {
-		panic("no return value specified for DeleteDeviceCustomField")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *requests.DeviceDeleteCustomField) error); ok {
-		r0 = returnFunc(ctx, req)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockService_DeleteDeviceCustomField_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteDeviceCustomField'
-type MockService_DeleteDeviceCustomField_Call struct {
-	*mock.Call
-}
-
-// DeleteDeviceCustomField is a helper method to define mock.On call
-//   - ctx context.Context
-//   - req *requests.DeviceDeleteCustomField
-func (_e *MockService_Expecter) DeleteDeviceCustomField(ctx any, req any) *MockService_DeleteDeviceCustomField_Call {
-	return &MockService_DeleteDeviceCustomField_Call{Call: _e.mock.On("DeleteDeviceCustomField", ctx, req)}
-}
-
-func (_c *MockService_DeleteDeviceCustomField_Call) Run(run func(ctx context.Context, req *requests.DeviceDeleteCustomField)) *MockService_DeleteDeviceCustomField_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *requests.DeviceDeleteCustomField
-		if args[1] != nil {
-			arg1 = args[1].(*requests.DeviceDeleteCustomField)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockService_DeleteDeviceCustomField_Call) Return(err error) *MockService_DeleteDeviceCustomField_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockService_DeleteDeviceCustomField_Call) RunAndReturn(run func(ctx context.Context, req *requests.DeviceDeleteCustomField) error) *MockService_DeleteDeviceCustomField_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // DeleteEndedUserSessions provides a mock function for the type MockService
 func (_mock *MockService) DeleteEndedUserSessions(ctx context.Context) (int64, error) {
 	ret := _mock.Called(ctx)
@@ -8190,63 +8133,6 @@ func (_c *MockService_RevokeUserTokens_Call) Return(err error) *MockService_Revo
 }
 
 func (_c *MockService_RevokeUserTokens_Call) RunAndReturn(run func(ctx context.Context, userID string) error) *MockService_RevokeUserTokens_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// SetDeviceCustomField provides a mock function for the type MockService
-func (_mock *MockService) SetDeviceCustomField(ctx context.Context, req *requests.DeviceSetCustomField) error {
-	ret := _mock.Called(ctx, req)
-
-	if len(ret) == 0 {
-		panic("no return value specified for SetDeviceCustomField")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *requests.DeviceSetCustomField) error); ok {
-		r0 = returnFunc(ctx, req)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockService_SetDeviceCustomField_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetDeviceCustomField'
-type MockService_SetDeviceCustomField_Call struct {
-	*mock.Call
-}
-
-// SetDeviceCustomField is a helper method to define mock.On call
-//   - ctx context.Context
-//   - req *requests.DeviceSetCustomField
-func (_e *MockService_Expecter) SetDeviceCustomField(ctx any, req any) *MockService_SetDeviceCustomField_Call {
-	return &MockService_SetDeviceCustomField_Call{Call: _e.mock.On("SetDeviceCustomField", ctx, req)}
-}
-
-func (_c *MockService_SetDeviceCustomField_Call) Run(run func(ctx context.Context, req *requests.DeviceSetCustomField)) *MockService_SetDeviceCustomField_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *requests.DeviceSetCustomField
-		if args[1] != nil {
-			arg1 = args[1].(*requests.DeviceSetCustomField)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockService_SetDeviceCustomField_Call) Return(err error) *MockService_SetDeviceCustomField_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockService_SetDeviceCustomField_Call) RunAndReturn(run func(ctx context.Context, req *requests.DeviceSetCustomField) error) *MockService_SetDeviceCustomField_Call {
 	_c.Call.Return(run)
 	return _c
 }

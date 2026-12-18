@@ -35,23 +35,6 @@ type DeviceUpdate struct {
 	Name     string `json:"name" validate:"omitempty,device_name"`
 }
 
-// DeviceSetCustomField is the deprecated request to set one custom key/value on a device. The key
-// names a tag, created when missing, and the value is the one the tag holds on the device.
-type DeviceSetCustomField struct {
-	TenantID string `identity:"tenant" json:"-"`
-	DeviceParam
-	Key   string `param:"key" json:"-" validate:"required,min=1,max=64"`
-	Value string `json:"value" validate:"max=256"`
-}
-
-// DeviceDeleteCustomField is the deprecated request to remove one custom key from a device, which
-// detaches the tag of that name when it holds a value there.
-type DeviceDeleteCustomField struct {
-	TenantID string `identity:"tenant" json:"-"`
-	DeviceParam
-	Key string `param:"key" json:"-" validate:"required,min=1,max=64"`
-}
-
 // SetDeviceTag is the request to attach a tag of the namespace's vocabulary to a device, when the
 // device does not carry it yet, and to set the value it holds there. A nil Value leaves a plain
 // label.

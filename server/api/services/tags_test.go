@@ -233,50 +233,6 @@ func TestService_SetDeviceTag(t *testing.T) {
 	storeMock.AssertExpectations(t)
 }
 
-func TestService_SetDeviceCustomField(t *testing.T) {
-	storeMock := storemock.NewMockStore(t)
-	queryOptionsMock := storemock.NewMockQueryOptions(t)
-	storeMock.On("Options").Return(queryOptionsMock).Maybe()
-	queryOptionsMock.On("ForUpdate").Return(nil).Maybe()
-	storeMock.On("PublicKeyList", mock.Anything, mock.Anything).Return([]models.PublicKey{}, int64(0), nil).Maybe()
-	storeMock.On("AccessPolicyList", mock.Anything, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe()
-
-	const (
-		tenantID  = "00000000-0000-4000-0000-000000000000"
-		deviceUID = "device_00000000-0000-4000-0000-000000000000"
-		tagID     = "tag_00000000-0000-4000-0000-000000000000"
-	)
-
-	ctx := context.TODO()
-	value := "ABC123"
-
-	storeMock.
-		On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).
-		Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).
-		Twice()
-	storeMock.
-		On("DeviceResolve", ctx, scope.MustBounded(tenantID), store.DeviceUIDResolver, deviceUID).
-		Return(&models.Device{UID: deviceUID}, nil).
-		Once()
-	storeMock.On("TagLockNamespace", ctx, scope.MustBounded(tenantID)).Return(nil).Once()
-	storeMock.On("TagResolve", ctx, scope.MustBounded(tenantID), store.TagNameResolver, "serial").Return(&models.Tag{ID: tagID, Name: "serial"}, nil).Once()
-	storeMock.
-		On("DeviceResolve", ctx, scope.MustBounded(tenantID), store.DeviceUIDResolver, deviceUID, mock.Anything).
-		Return(&models.Device{UID: deviceUID}, nil).
-		Once()
-	storeMock.On("TagSetOnDevice", ctx, scope.MustBounded(tenantID), tagID, deviceUID, &value).Return(store.ErrNoDocuments).Once()
-
-	err := NewService(storeMock, privateKey, publicKey, nil).SetDeviceCustomField(ctx, &requests.DeviceSetCustomField{
-		TenantID: tenantID,
-		UID:      deviceUID,
-		Key:      "serial",
-		Value:    value,
-	})
-
-	require.ErrorIs(t, err, ErrDeviceNotFound, "a device deleted between the resolve and the write is not found")
-	storeMock.AssertExpectations(t)
-}
-
 func tagIDs(n int) []string {
 	ids := make([]string, n)
 	for i := range ids {
