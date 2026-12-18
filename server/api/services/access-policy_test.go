@@ -728,6 +728,132 @@ func TestAuthorize(t *testing.T) {
 			expectedErr:     false,
 		},
 		{
+			description: "deny fires when the deny source CIDR is an IPv4 range stored in IPv6 form",
+			login:       "root",
+			sourceIP:    "203.0.113.9",
+			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
+				storeMock.On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, deviceID).
+					Return(device, nil).Once()
+				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
+					Return(namespaceWith(authorizer.RoleOwner), nil).Once()
+				storeMock.On("AccessPolicyList", ctx, mock.Anything).
+					Return([]models.AccessPolicy{
+						{
+							Subject: models.PolicySubject{Type: models.PolicySubjectAllMembers},
+							Filter:  models.AccessPolicyFilter{All: true},
+							Logins:  []string{"*"},
+							Action:  models.PolicyActionAllow,
+						},
+						{
+							Name:     "block office range",
+							Subject:  models.PolicySubject{Type: models.PolicySubjectAllMembers},
+							Filter:   models.AccessPolicyFilter{All: true},
+							Logins:   []string{"*"},
+							SourceIP: []string{"::ffff:203.0.113.0/120"},
+							Action:   models.PolicyActionDeny,
+						},
+					}, int64(2), nil).Once()
+			},
+			expectedAllowed: false,
+			expectedReason:  models.ReasonDeniedByPolicy,
+			expectedPolicy:  "block office range",
+			expectedErr:     false,
+		},
+		{
+			description: "deny fires when the deny source CIDR is an IPv4 host stored in IPv6 form",
+			login:       "root",
+			sourceIP:    "203.0.113.9",
+			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
+				storeMock.On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, deviceID).
+					Return(device, nil).Once()
+				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
+					Return(namespaceWith(authorizer.RoleOwner), nil).Once()
+				storeMock.On("AccessPolicyList", ctx, mock.Anything).
+					Return([]models.AccessPolicy{
+						{
+							Subject: models.PolicySubject{Type: models.PolicySubjectAllMembers},
+							Filter:  models.AccessPolicyFilter{All: true},
+							Logins:  []string{"*"},
+							Action:  models.PolicyActionAllow,
+						},
+						{
+							Name:     "block office host",
+							Subject:  models.PolicySubject{Type: models.PolicySubjectAllMembers},
+							Filter:   models.AccessPolicyFilter{All: true},
+							Logins:   []string{"*"},
+							SourceIP: []string{"::ffff:203.0.113.9/128"},
+							Action:   models.PolicyActionDeny,
+						},
+					}, int64(2), nil).Once()
+			},
+			expectedAllowed: false,
+			expectedReason:  models.ReasonDeniedByPolicy,
+			expectedPolicy:  "block office host",
+			expectedErr:     false,
+		},
+		{
+			description: "deny fires for an IPv4-mapped client IP inside a deny source CIDR stored in IPv6 form",
+			login:       "root",
+			sourceIP:    "::ffff:203.0.113.9",
+			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
+				storeMock.On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, deviceID).
+					Return(device, nil).Once()
+				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
+					Return(namespaceWith(authorizer.RoleOwner), nil).Once()
+				storeMock.On("AccessPolicyList", ctx, mock.Anything).
+					Return([]models.AccessPolicy{
+						{
+							Subject: models.PolicySubject{Type: models.PolicySubjectAllMembers},
+							Filter:  models.AccessPolicyFilter{All: true},
+							Logins:  []string{"*"},
+							Action:  models.PolicyActionAllow,
+						},
+						{
+							Name:     "block office range",
+							Subject:  models.PolicySubject{Type: models.PolicySubjectAllMembers},
+							Filter:   models.AccessPolicyFilter{All: true},
+							Logins:   []string{"*"},
+							SourceIP: []string{"::ffff:cb00:7100/120"},
+							Action:   models.PolicyActionDeny,
+						},
+					}, int64(2), nil).Once()
+			},
+			expectedAllowed: false,
+			expectedReason:  models.ReasonDeniedByPolicy,
+			expectedPolicy:  "block office range",
+			expectedErr:     false,
+		},
+		{
+			description: "deny does not fire when the client IP is outside a deny source CIDR stored in IPv6 form",
+			login:       "root",
+			sourceIP:    "10.0.0.5",
+			requireMocks: func(storeMock *storemock.MockStore, queryOptionsMock *storemock.MockQueryOptions) {
+				storeMock.On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, deviceID).
+					Return(device, nil).Once()
+				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
+					Return(namespaceWith(authorizer.RoleOwner), nil).Once()
+				storeMock.On("AccessPolicyList", ctx, mock.Anything).
+					Return([]models.AccessPolicy{
+						{
+							Subject: models.PolicySubject{Type: models.PolicySubjectAllMembers},
+							Filter:  models.AccessPolicyFilter{All: true},
+							Logins:  []string{"*"},
+							Action:  models.PolicyActionAllow,
+						},
+						{
+							Name:     "block office range",
+							Subject:  models.PolicySubject{Type: models.PolicySubjectAllMembers},
+							Filter:   models.AccessPolicyFilter{All: true},
+							Logins:   []string{"*"},
+							SourceIP: []string{"::ffff:203.0.113.0/120"},
+							Action:   models.PolicyActionDeny,
+						},
+					}, int64(2), nil).Once()
+			},
+			expectedAllowed: true,
+			expectedErr:     false,
+		},
+		{
 			description: "allow grants for a specific host /32",
 			login:       "root",
 			sourceIP:    "203.0.113.9",
@@ -943,6 +1069,31 @@ func TestNormalizeSourceIPs(t *testing.T) {
 			description: "an existing CIDR passes through unchanged",
 			in:          []string{"10.0.0.0/8"},
 			expected:    []string{"10.0.0.0/8"},
+		},
+		{
+			description: "a bare IPv4 in IPv6 form becomes a /32 host route",
+			in:          []string{"::ffff:203.0.113.5"},
+			expected:    []string{"203.0.113.5/32"},
+		},
+		{
+			description: "an IPv4 host CIDR in IPv6 form becomes a /32 host route",
+			in:          []string{"::ffff:203.0.113.5/128"},
+			expected:    []string{"203.0.113.5/32"},
+		},
+		{
+			description: "an IPv4 CIDR in IPv6 form becomes the IPv4 CIDR",
+			in:          []string{"::ffff:10.0.0.0/104", "::ffff:a00:0/104"},
+			expected:    []string{"10.0.0.0/8", "10.0.0.0/8"},
+		},
+		{
+			description: "a mapped prefix shorter than /96 is stored as typed",
+			in:          []string{"::ffff:0:0/80"},
+			expected:    []string{"::ffff:0:0/80"},
+		},
+		{
+			description: "an IPv6 CIDR passes through unchanged",
+			in:          []string{"2001:DB8::/32", "::/0"},
+			expected:    []string{"2001:DB8::/32", "::/0"},
 		},
 		{
 			description: "a mix of bare IP and CIDR normalizes only the bare IP",
@@ -1710,4 +1861,123 @@ func TestAuthorizeAnAPIKeyPrincipal(t *testing.T) {
 		assert.False(t, decision.Allowed)
 		assert.Equal(t, models.ReasonKeyExpired, decision.Reason)
 	})
+}
+
+func TestAccessPolicyWritesStoreAMappedSourceIPInIPv4Form(t *testing.T) {
+	ctx := context.TODO()
+
+	const (
+		tenantID = "00000000-0000-4000-0000-000000000000"
+		policyID = "policy-1"
+	)
+
+	storesIPv4 := mock.MatchedBy(func(policy *models.AccessPolicy) bool {
+		return assert.ObjectsAreEqual([]string{"10.0.0.0/8"}, policy.SourceIP)
+	})
+
+	t.Run("create", func(t *testing.T) {
+		storeMock := storemock.NewMockStore(t)
+		storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
+			Return(&models.Namespace{TenantID: tenantID}, nil).Once()
+		storeMock.On("APIKeyList", ctx, mock.Anything).Return([]models.APIKey{}, int64(0), nil).Once()
+		storeMock.On("WithTransaction", ctx, mock.Anything).Return(func(ctx context.Context, cb store.TransactionCb) error { return cb(ctx) }).Once()
+		storeMock.On("AccessPolicyLockNamespace", ctx, scope.MustBounded(tenantID)).Return(int64(0), nil).Once()
+		storeMock.On("AccessPolicyCreate", ctx, storesIPv4).Return(policyID, nil).Once()
+		storeMock.On("AccessPolicyResolve", ctx, mock.Anything, store.AccessPolicyIDResolver, policyID).
+			Return(&models.AccessPolicy{ID: policyID}, nil).Once()
+
+		service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
+
+		_, err := service.CreateAccessPolicy(ctx, &requests.AccessPolicyCreate{
+			TenantID: tenantID,
+			Name:     "rule",
+			Subject:  requests.AccessPolicySubject{Type: "all-members"},
+			Filter:   requests.AccessPolicyFilter{All: true},
+			Logins:   []string{"root"},
+			SourceIP: []string{"::ffff:10.0.0.0/104"},
+		})
+		require.NoError(t, err)
+	})
+
+	t.Run("update", func(t *testing.T) {
+		storeMock := storemock.NewMockStore(t)
+		storeMock.On("AccessPolicyResolve", ctx, mock.Anything, store.AccessPolicyIDResolver, policyID).
+			Return(&models.AccessPolicy{ID: policyID}, nil).Twice()
+		storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
+			Return(&models.Namespace{TenantID: tenantID}, nil).Once()
+		storeMock.On("APIKeyList", ctx, mock.Anything).Return([]models.APIKey{}, int64(0), nil).Maybe()
+		storeMock.On("AccessPolicyUpdate", ctx, storesIPv4).Return(nil).Once()
+
+		service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
+
+		_, err := service.UpdateAccessPolicy(ctx, &requests.AccessPolicyUpdate{
+			ID:       policyID,
+			TenantID: tenantID,
+			Name:     "rule",
+			Subject:  requests.AccessPolicySubject{Type: "all-members"},
+			Filter:   requests.AccessPolicyFilter{All: true},
+			Logins:   []string{"root"},
+			SourceIP: []string{"::ffff:10.0.0.0/104"},
+		})
+		require.NoError(t, err)
+	})
+}
+
+func TestAuthorizeMatchesAMappedSourceIPOnlyFromSlash96(t *testing.T) {
+	ctx := context.TODO()
+
+	const (
+		tenantID = "00000000-0000-4000-0000-000000000000"
+		deviceID = "device1"
+	)
+
+	cases := []struct {
+		description string
+		denyFrom    string
+		allowed     bool
+	}{
+		{
+			description: "a mapped /96 covers every IPv4 client",
+			denyFrom:    "::ffff:0:0/96",
+			allowed:     false,
+		},
+		{
+			description: "a mapped prefix shorter than /96 covers no IPv4 client",
+			denyFrom:    "::ffff:0:0/80",
+			allowed:     true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			storeMock := storemock.NewMockStore(t)
+			storeMock.On("DeviceResolve", ctx, mock.Anything, store.DeviceUIDResolver, deviceID).
+				Return(&models.Device{UID: deviceID, TenantID: tenantID}, nil).Once()
+			storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
+				Return(&models.Namespace{TenantID: tenantID, Members: []models.Member{{ID: "owner1", Role: authorizer.RoleOwner}}}, nil).Once()
+			storeMock.On("AccessPolicyList", ctx, mock.Anything).
+				Return([]models.AccessPolicy{
+					{
+						Subject: models.PolicySubject{Type: models.PolicySubjectAllMembers},
+						Filter:  models.AccessPolicyFilter{All: true},
+						Logins:  []string{"*"},
+						Action:  models.PolicyActionAllow,
+					},
+					{
+						Name:     "mapped range",
+						Subject:  models.PolicySubject{Type: models.PolicySubjectAllMembers},
+						Filter:   models.AccessPolicyFilter{All: true},
+						Logins:   []string{"*"},
+						SourceIP: []string{tc.denyFrom},
+						Action:   models.PolicyActionDeny,
+					},
+				}, int64(2), nil).Once()
+
+			service := NewService(storeMock, privateKey, publicKey, nil)
+
+			decision, err := service.Authorize(ctx, tenantID, models.Principal{Kind: models.PrincipalUser, ID: "owner1"}, deviceID, "root", "203.0.113.9")
+			require.NoError(t, err)
+			assert.Equal(t, tc.allowed, decision.Allowed)
+		})
+	}
 }

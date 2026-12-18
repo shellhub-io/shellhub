@@ -56,9 +56,9 @@ func ParseTrust(list string) (*Trust, error) {
 }
 
 // ParsePrefixes parses list, CIDR prefixes separated by white space, into the prefixes [ParseTrust]
-// trusts besides loopback: masked, and an IPv4 prefix mapped into IPv6 written as IPv4. An empty
-// list returns none. It returns an error wrapping [ErrInvalidTrust] for an entry that is not a
-// CIDR prefix, a bare address included.
+// trusts besides loopback: masked, and an IPv4-mapped prefix read as [UnmapPrefix] reads it. An
+// empty list returns none. It returns an error wrapping [ErrInvalidTrust] for an entry that is not
+// a CIDR prefix, a bare address included.
 func ParsePrefixes(list string) ([]netip.Prefix, error) {
 	var prefixes []netip.Prefix
 
@@ -68,11 +68,7 @@ func ParsePrefixes(list string) ([]netip.Prefix, error) {
 			return nil, fmt.Errorf("%w: %q", ErrInvalidTrust, entry)
 		}
 
-		if prefix.Addr().Is4In6() && prefix.Bits() >= 96 {
-			prefix = netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()-96)
-		}
-
-		prefixes = append(prefixes, prefix.Masked())
+		prefixes = append(prefixes, UnmapPrefix(prefix).Masked())
 	}
 
 	return prefixes, nil
@@ -220,4 +216,16 @@ func validPort(port string) bool {
 	n, err := strconv.Atoi(port)
 
 	return err == nil && n >= 1 && n <= 65535
+}
+
+// UnmapPrefix returns the IPv4 range an IPv4-mapped IPv6 prefix of /96 or longer describes, such as
+// 10.0.0.0/8 for ::ffff:10.0.0.0/104, and any other prefix unchanged. A mapped prefix shorter than
+// /96 also spans addresses that are not IPv4, so it stays IPv6 and contains no unmapped IPv4
+// address. The result is not masked: ::ffff:10.0.0.5/104 returns 10.0.0.5/8.
+func UnmapPrefix(prefix netip.Prefix) netip.Prefix {
+	if prefix.Addr().Is4In6() && prefix.Bits() >= 96 {
+		return netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()-96)
+	}
+
+	return prefix
 }
