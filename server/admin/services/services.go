@@ -46,7 +46,6 @@ type Services interface {
 	// the password unchanged. Every store call runs under ctx, so a cancelled ctx surfaces as
 	// ErrUserNotFound or ErrFailedUpdateUser, depending on the call it interrupts.
 	UserUpdate(ctx context.Context, input *inputs.UserUpdate) error
-	// UserList lists all users in the system
 	UserList(ctx context.Context) ([]models.User, error)
 	// UserResolve retrieves a user by their ID. It returns ErrUserNotFound
 	// if no matching user exists.
@@ -69,15 +68,10 @@ type Services interface {
 	// Both store calls run under ctx, so a cancelled ctx surfaces as ErrNamespaceNotFound or
 	// ErrFailedLimitNamespace, depending on the call it interrupts.
 	NamespaceLimit(ctx context.Context, input *inputs.NamespaceLimit) (*models.Namespace, error)
-	// NamespaceList retrieves all namespaces available to the user
 	NamespaceList(ctx context.Context) ([]models.Namespace, error)
-	// NamespaceResolve retrieves a namespace using the specified resolver
 	NamespaceResolve(ctx context.Context, resolver NamespaceResolver, value string) (*models.Namespace, error)
-	// NamespaceAddMember adds a new member with a specified role to a namespace.
 	NamespaceAddMember(ctx context.Context, input *inputs.MemberAdd) (*models.Namespace, error)
-	// NamespaceRemoveMember removes a member from a namespace.
 	NamespaceRemoveMember(ctx context.Context, input *inputs.MemberRemove) (*models.Namespace, error)
-	// NamespaceDeviceCounts returns the actual device counts for a namespace.
 	NamespaceDeviceCounts(ctx context.Context, tenantID string) (*models.Stats, error)
 }
 
