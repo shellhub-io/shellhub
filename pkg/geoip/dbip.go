@@ -22,12 +22,10 @@ import (
 // ErrLayer names the geoip layer in the errors it returns.
 const ErrLayer = "geoip"
 
+// Each code identifies a failure within [ErrLayer].
 const (
-	// ErrCodeNoDatabase is the code of ErrNoDatabase.
 	ErrCodeNoDatabase = iota + 1
-	// ErrCodeDownload is the code of ErrDownload.
 	ErrCodeDownload
-	// ErrCodeInvalidAddress is the code of ErrInvalidAddress.
 	ErrCodeInvalidAddress
 )
 
