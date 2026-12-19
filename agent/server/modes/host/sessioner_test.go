@@ -47,8 +47,6 @@ type fakeSession struct {
 	exitCode   int32 // atomic: last code passed to Exit()
 }
 
-// --- gossh.Channel methods ---
-
 func (f *fakeSession) Read(data []byte) (int, error) {
 	if f.stdin != nil {
 		return f.stdin.Read(data)
@@ -74,8 +72,6 @@ func (f *fakeSession) Stderr() io.ReadWriter {
 
 	return devNull{}
 }
-
-// --- gliderssh.Session methods ---
 
 func (f *fakeSession) User() string { return f.user }
 

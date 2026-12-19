@@ -24,7 +24,6 @@ type stubSession struct {
 	ctx  gliderssh.Context
 }
 
-// gossh.Channel methods — not exercised by generateShellCmd.
 func (s *stubSession) Read(_ []byte) (int, error) { return 0, io.EOF }
 
 func (s *stubSession) Write(_ []byte) (int, error) { return 0, nil }
@@ -37,7 +36,6 @@ func (s *stubSession) SendRequest(_ string, _ bool, _ []byte) (bool, error) { re
 
 func (s *stubSession) Stderr() io.ReadWriter { return nil }
 
-// gliderssh.Session methods.
 func (s *stubSession) User() string { return s.user }
 
 func (s *stubSession) RemoteAddr() net.Addr { return &net.TCPAddr{} }
