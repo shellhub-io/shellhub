@@ -466,10 +466,6 @@ func deviceStoreError(uid models.UID, err error) error {
 	return err
 }
 
-// LookupDevice looks for a device in a namespace.
-//
-// It receives a context, used to "control" the request flow and, the namespace name from a models.Namespace and a
-// device name from models.Device.
 func (s *service) LookupDevice(ctx context.Context, namespace, name string) (*models.Device, error) {
 	tenantID, err := s.store.NamespaceGetTenantID(ctx, strings.ToLower(namespace))
 	if err != nil {

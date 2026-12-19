@@ -87,7 +87,6 @@ type InvitationService interface {
 	// error otherwise.
 	GenerateInvitationLink(ctx context.Context, sc scope.Scope, req *requests.GenerateInvitationLink) (string, error)
 
-	// UserMembershipInvitationList lists membership invitations for a user.
 	UserMembershipInvitationList(ctx context.Context, req *requests.UserMembershipInvitationList) ([]responses.MembershipInvitation, int64, error)
 
 	// NamespaceMembershipInvitationList lists membership invitations for a namespace. It returns

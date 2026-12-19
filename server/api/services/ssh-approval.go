@@ -138,8 +138,7 @@ type SSHApprovalService interface {
 	// nothing is refreshed.
 	RedeemSSHReauth(ctx context.Context, req *requests.SSHApprovalRedeem) error
 
-	// RejectSSHApproval rejects a pending approval. Same authorization as
-	// confirm.
+	// RejectSSHApproval requires the same permissions as [SSHApprovalService.ConfirmSSHApproval].
 	RejectSSHApproval(ctx context.Context, userID string, req *requests.SSHApprovalReject) error
 }
 

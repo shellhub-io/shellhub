@@ -58,7 +58,6 @@ func (h *Hooks) emailChangeRequested(ctx context.Context, user *models.User, fie
 
 // EmailsChange is a change to a user's email or recovery email, as the request that made it saw it.
 type EmailsChange struct {
-	// Before is the account before the request.
 	Before *models.User
 	// After is the account as the request leaves it, except that After.Email and
 	// After.RecoveryEmail are the requested addresses when EmailHeld and RecoveryEmailHeld.
