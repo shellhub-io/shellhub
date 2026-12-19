@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-// oxlint-disable-next-line no-restricted-imports -- index.html is outside src, where @/ does not reach
+// eslint-disable-next-line no-restricted-imports -- index.html is outside src, where @/ does not reach
 import indexHtml from "../../index.html?raw";
 
 describe("index.html", () => {
