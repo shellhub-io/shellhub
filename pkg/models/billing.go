@@ -14,65 +14,45 @@ func (s BillingStatus) IsActive() bool {
 	return s == BillingStatusActive || s == BillingStatusPastDue || s == BillingStatusTrialing || s == BillingStatusToCancelAtEndOfPeriod
 }
 
-// Represents the possible statuses of a subscription.
-//
 // There is no "no subscription" status: a namespace that never completed checkout carries a
 // Billing with a nil Subscription instead.
 const (
-	// BillingStatusActive represents active status without any issues.
-	BillingStatusActive BillingStatus = "active"
-	// BillingStatusTrialing represents active status without any issues, but the subscription is in trial period.
+	BillingStatusActive   BillingStatus = "active"
 	BillingStatusTrialing BillingStatus = "trialing"
-	// BillingStatusIncomplete represents incomplete status.
 	// If the initial payment attempt fails, the status of the subscription becomes incomplete.
 	// If payment fails because of a card error, such as a decline, the status of the PaymentIntent is
 	// requires_card and the subscription is incomplete.
 	BillingStatusIncomplete BillingStatus = "incomplete"
-	// BillingStatusIncompleteExpired represents incomplete_expired status.
 	// If the first invoice is not paid within 23 hours, the status of the subscription becomes incomplete_expired.
 	BillingStatusIncompleteExpired BillingStatus = "incomplete_expired"
-	// BillingStatusPastDue represents past_due status.
 	// The subscription’s status remains active as long as automatic payments succeed. If automatic payment fails, the
 	// subscription updates to past_due and Stripe attempts to recover payment based on your retry rules. If payment
 	// recovery fails, you can set the subscription status to canceled, unpaid, or leave it past_due.
-	BillingStatusPastDue BillingStatus = "past_due"
-	// BillingStatusCanceled represents canceled status.
+	BillingStatusPastDue  BillingStatus = "past_due"
 	BillingStatusCanceled BillingStatus = "canceled"
-	// BillingStatusUnpaid represents unpaid status.
 	// If the retry attempts are exhausted, the status of the subscription becomes unpaid, depending on your subscriptions settings.
 	BillingStatusUnpaid BillingStatus = "unpaid"
-	// BillingStatusPaused represents paused status.
 	BillingStatusPaused BillingStatus = "paused"
-	// BillingStatusToCancelAtEndOfPeriod represents to_cancel_at_end_of_period status.
 	// BillingStatusToCancelAtEndOfPeriod is not a Stripe status, but a custom status used by this package to indicate that the subscription is set to cancel at the end of the period.
 	BillingStatusToCancelAtEndOfPeriod BillingStatus = "to_cancel_at_end_of_period"
 )
 
 // BillingSubscription is the namespace's subscription on the payment gateway.
 type BillingSubscription struct {
-	// ID is the ID of the subscription on the payment gateway.
-	ID string `json:"id"`
-	// Status is the current status of the subscription.
-	Status BillingStatus `json:"status"`
-	// CurrentPeriodEnd is the end of the current period.
-	CurrentPeriodEnd int64 `json:"current_period_end"`
+	ID               string        `json:"id"`
+	Status           BillingStatus `json:"status"`
+	CurrentPeriodEnd int64         `json:"current_period_end"`
 }
 
-// Billing contains information about the ShellHub's subscription.
+// Billing links a namespace to its customer and subscription on the payment gateway.
 type Billing struct {
-	// CustomerID is the ID of the customer on the payment gateway.
 	CustomerID string `json:"customer_id"`
 	// Subscription is the namespace's subscription, or nil when the namespace has a customer but
 	// never completed checkout. A nil Subscription is not a failed subscription: the namespace
 	// keeps the free tier, exactly as a namespace with no Billing at all does.
 	Subscription *BillingSubscription `json:"subscription,omitempty"`
-	// CreatedAt is the time at which this billing was created.
-	// It follows the RFC 3339 format, and it is empty on records written before the store began
-	// to maintain it.
+	// CreatedAt and UpdatedAt use RFC 3339. Older records can have empty timestamps.
 	CreatedAt string `json:"created_at,omitempty"`
-	// UpdatedAt is the time at which this billing was last updated.
-	// It follows the RFC 3339 format, and it is empty on records written before the store began
-	// to maintain it.
 	UpdatedAt string `json:"updated_at,omitempty"`
 }
 
@@ -155,13 +135,10 @@ func (b *Billing) ClearSubscription() {
 	b.Subscription = nil
 }
 
-// BillingEvaluation contains information about the billing evaluation of acceptance and connection.
-// It is used to evaluate if a device can be accepted or a connection SSH can be created. Its idea is simplify the
-// check the state of the namespace when related to billing.
+// BillingEvaluation separates permission to accept a new device from permission to open an SSH
+// connection to an accepted device. A namespace at its device limit can still allow connections.
 type BillingEvaluation struct {
-	// CanAccept indicates if the namespace can accept a new device.
-	CanAccept bool `json:"can_accept"`
-	// CanConnect indicates if the namespace can create a new connection SSH.
+	CanAccept  bool `json:"can_accept"`
 	CanConnect bool `json:"can_connect"`
 	// Blocked names what denies the operation, and is empty when nothing does. The two reasons
 	// need different answers from the user, so a caller must report them as different errors.
