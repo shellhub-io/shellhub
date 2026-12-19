@@ -651,7 +651,7 @@
             "paths": [
               {
                 "name": "axios",
-                "message": "Call the generated SDK in @/client. The console has one HTTP client."
+                "message": "This app has no HTTP client. Use a plain fetch call."
               },
               {
                 "name": "react",
@@ -690,7 +690,7 @@
             "paths": [
               {
                 "name": "axios",
-                "message": "Call the generated SDK in @/client. The console has one HTTP client."
+                "message": "This app has no HTTP client. Use a plain fetch call."
               },
               {
                 "name": "@tanstack/react-query",
