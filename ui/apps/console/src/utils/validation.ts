@@ -7,10 +7,6 @@ export const NAME_MAX_LENGTH = 64;
  * Longest accepted username.
  */
 export const USERNAME_MAX_LENGTH = 32;
-/**
- * The accepted username shape. Lowercase only: usernames are compared case-sensitively by the
- * server, so allowing capitals would let two accounts differ by case alone.
- */
 const USERNAME_REGEX = /^[a-z0-9._@-]{3,32}$/;
 /**
  * The username rule in words, shown as the field hint and reused as its error — one sentence, so
@@ -19,9 +15,6 @@ const USERNAME_REGEX = /^[a-z0-9._@-]{3,32}$/;
 export const USERNAME_HINT =
   "3-32 characters: lowercase letters, numbers, hyphens, dots, underscores, @";
 
-/**
- * Shortest accepted password.
- */
 const PASSWORD_MIN_LENGTH = 5;
 /**
  * Longest accepted password.
@@ -98,10 +91,6 @@ export const NAMESPACE_NAME_MIN_LENGTH = 3;
  * Longest accepted namespace name.
  */
 export const NAMESPACE_NAME_MAX_LENGTH = 30;
-/**
- * The accepted namespace-name shape. A namespace name appears in an SSHID and in a hostname, so
- * it is restricted to what is legal there — and cannot begin or end with a hyphen.
- */
 const NAMESPACE_NAME_REGEX = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 /**
  * The namespace-name rule as one sentence, for a field hint.

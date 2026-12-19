@@ -28,8 +28,6 @@ export type GlowOrbsProps =
 
 type Layer = { className: string; style?: CSSProperties };
 
-// Tailwind only emits classes it finds spelled out in source, so each tone's color utilities are
-// listed as complete literals here; the geometry shared across tones lives in the layer builders.
 const HERO: Record<GlowOrbsTone, { wash: string; lg: string; sm: string }> = {
   primary: { wash: "from-primary/10", lg: "bg-primary/8", sm: "bg-primary/5" },
   cyan: {
@@ -99,7 +97,6 @@ const CORNER: Record<GlowOrbsTone, { from: string; via: string; orb: string }> =
     },
   };
 
-// Ambient recolors all three orbs together; opacity descends with orb size.
 const AMBIENT: Record<GlowOrbsAmbientTone, [string, string, string]> = {
   brand: ["bg-primary/10", "bg-accent-cyan/8", "bg-accent-blue/5"],
   error: ["bg-accent-red/[0.06]", "bg-primary/[0.04]", "bg-accent-red/[0.03]"],
@@ -110,7 +107,6 @@ const WASH =
   "absolute inset-0 bg-gradient-radial via-transparent to-transparent";
 const ORB = "absolute rounded-full blur-3xl";
 
-// Ambient orbs use pixel blurs and stagger their pulse so the set doesn't breathe in lockstep.
 const AMBIENT_ORBS = [
   {
     geometry: "-top-32 -left-32 w-[500px] h-[500px] blur-[120px]",

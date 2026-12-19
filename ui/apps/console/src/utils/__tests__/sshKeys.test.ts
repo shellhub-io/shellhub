@@ -16,8 +16,7 @@ import {
 } from "@/tests/sshKeyFixtures";
 import { verifies as verifySignature } from "@/tests/sshSignatures";
 
-// Real keys generated with ssh-keygen for test purposes.
-// These keys are not used anywhere — they are test fixtures only.
+const ENCRYPTED_KEY_PASSPHRASE = "secret123";
 
 const ED25519_PRIVATE_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
 b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
@@ -27,7 +26,6 @@ AAAECFbTseFm8LyJakOYHfUn0yPPfBJulXelhjfPv1iW0JRsQDaFVt7z1pa0S7mV+LX/qP
 CwtxBH7FLDTmaXqVDU0nAAAAEGx1aXpoZjQyQGFzcGlyZTUBAgMEBQ==
 -----END OPENSSH PRIVATE KEY-----`;
 
-// Passphrase: "secret123"
 const RSA_ENCRYPTED_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
 b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABD5T/wMMB
 ZOOYSdNWIsoS6dAAAAGAAAAAEAAAEXAAAAB3NzaC1yc2EAAAADAQABAAABAQCy8KnBju/I
@@ -57,7 +55,6 @@ TgHt+qll0hxVvcoRaYR4GFdAoQpPytZMECRSeSFrZR8pD/IyjDwDzC72xta21ZUYOL3FtU
 Gnnatxi+SZxAeDVWnSUiKKGfT5PRc=
 -----END OPENSSH PRIVATE KEY-----`;
 
-// Passphrase: "secret123"
 const ED25519_ENCRYPTED_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
 b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABCbK93oo1
 vNPXO72fUi8VWlAAAAGAAAAAEAAAAzAAAAC3NzaC1lZDI1NTE5AAAAILHBFe9KWaIvJIaB
@@ -248,12 +245,18 @@ describe("getFingerprint", () => {
   });
 
   it("decrypts an encrypted RSA key with the correct passphrase and returns a fingerprint", () => {
-    const fingerprint = getFingerprint(RSA_ENCRYPTED_KEY, "secret123");
+    const fingerprint = getFingerprint(
+      RSA_ENCRYPTED_KEY,
+      ENCRYPTED_KEY_PASSPHRASE,
+    );
     expect(fingerprint).toMatch(/^[0-9a-f]{2}(:[0-9a-f]{2}){15}$/);
   });
 
   it("decrypts an encrypted ED25519 key with the correct passphrase and returns a fingerprint", () => {
-    const fingerprint = getFingerprint(ED25519_ENCRYPTED_KEY, "secret123");
+    const fingerprint = getFingerprint(
+      ED25519_ENCRYPTED_KEY,
+      ENCRYPTED_KEY_PASSPHRASE,
+    );
     expect(fingerprint).toMatch(/^[0-9a-f]{2}(:[0-9a-f]{2}){15}$/);
   });
 
@@ -268,9 +271,9 @@ describe("getFingerprint", () => {
   });
 
   it("refuses an encrypted DSA key once its passphrase reveals the type", () => {
-    expect(() => getFingerprint(DSA_ENCRYPTED_KEY, "secret123")).toThrow(
-      UnsupportedKeyTypeError,
-    );
+    expect(() =>
+      getFingerprint(DSA_ENCRYPTED_KEY, ENCRYPTED_KEY_PASSPHRASE),
+    ).toThrow(UnsupportedKeyTypeError);
   });
 });
 
@@ -370,13 +373,17 @@ describe("generateSignature", () => {
     });
 
     it("signs with an encrypted RSA key given the correct passphrase", async () => {
-      const sig = generateSignature(RSA_ENCRYPTED_KEY, CHALLENGE, "secret123");
+      const sig = generateSignature(
+        RSA_ENCRYPTED_KEY,
+        CHALLENGE,
+        ENCRYPTED_KEY_PASSPHRASE,
+      );
       expect(
         await verifies(
           RSA_ENCRYPTED_KEY,
           RSA_PKCS1_SHA1,
           Buffer.from(sig, "base64"),
-          "secret123",
+          ENCRYPTED_KEY_PASSPHRASE,
         ),
       ).toBe(true);
     });
@@ -398,14 +405,14 @@ describe("generateSignature", () => {
       const sig = generateSignature(
         ED25519_ENCRYPTED_KEY,
         CHALLENGE,
-        "secret123",
+        ENCRYPTED_KEY_PASSPHRASE,
       );
       expect(
         await verifies(
           ED25519_ENCRYPTED_KEY,
           ED25519,
           Buffer.from(sig, "base64"),
-          "secret123",
+          ENCRYPTED_KEY_PASSPHRASE,
         ),
       ).toBe(true);
     });
@@ -451,7 +458,7 @@ describe("generateSignature", () => {
       expect(blob[0]).not.toBe(0x30);
       const rLen = blob.readUInt32BE(0);
       expect(rLen).toBeGreaterThan(0);
-      expect(rLen).toBeLessThanOrEqual(33); // P-256: 32 bytes + possible leading sign byte
+      expect(rLen).toBeLessThanOrEqual(33);
       const sLen = blob.readUInt32BE(4 + rLen);
       expect(sLen).toBeGreaterThan(0);
       expect(sLen).toBeLessThanOrEqual(33);

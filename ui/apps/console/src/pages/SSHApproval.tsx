@@ -37,11 +37,6 @@ import {
 import { getInitials } from "@/utils/string";
 import { formatDateFull } from "@/utils/date";
 
-/**
- * The two approvals a native login can wait on. Both act on the identity — one
- * creates it, the other refreshes its re-auth window — so both open over the
- * identity list, and the terminal banner links straight to the right one.
- */
 const LIST = "/ssh-identities";
 
 const FLOWS = {

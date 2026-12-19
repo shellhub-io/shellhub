@@ -92,7 +92,7 @@ describe("MfaRecoveryTimeoutModal", () => {
     it("shows expired state when countdown reaches zero", () => {
       const now = Math.floor(Date.now() / 1000) * 1000;
       vi.setSystemTime(now);
-      const expiresAt = now / 1000 + 2; // 2 seconds
+      const expiresAt = now / 1000 + 2;
 
       render(
         <MfaRecoveryTimeoutModal
@@ -116,7 +116,7 @@ describe("MfaRecoveryTimeoutModal", () => {
       vi.useFakeTimers();
       const now = Math.floor(Date.now() / 1000) * 1000;
       vi.setSystemTime(now);
-      const expiresAt = now / 1000 + 1; // 1 second
+      const expiresAt = now / 1000 + 1;
 
       render(
         <MfaRecoveryTimeoutModal
@@ -238,7 +238,7 @@ describe("MfaRecoveryTimeoutModal", () => {
       vi.useFakeTimers();
       const now = Math.floor(Date.now() / 1000) * 1000;
       vi.setSystemTime(now);
-      const expiresAt = now / 1000 + 1; // 1 second
+      const expiresAt = now / 1000 + 1;
 
       let resolveDisable!: () => void;
       onDisable.mockReturnValue(

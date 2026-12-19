@@ -188,7 +188,7 @@ describe("SignUp", () => {
 
       const nameInput = screen.getByLabelText(/^name$/i);
       await user.click(nameInput);
-      await user.tab(); // blur
+      await user.tab();
 
       expect(await screen.findByText(/name is required/i)).toBeInTheDocument();
     });

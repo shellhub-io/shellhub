@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, waitFor } from "@testing-library/react";

@@ -16,8 +16,6 @@ interface RecentDevicesState {
   clear: () => void;
 }
 
-/* Keep a few more than the palette shows (`RECENT_LIMIT` in useCommandPalette),
- * so hiding currently-open devices still leaves a full Recent section. */
 const STORE_CAP = 10;
 
 /**

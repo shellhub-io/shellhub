@@ -1,23 +1,8 @@
 import { attempt } from "@/utils/failure";
-/**
- * Module-level lifecycle for the Chatwoot SDK. Lives outside the React tree
- * so `authStore.logout()` can tear it down without going through a hook, and
- * so a single SPA session shares one widget across mounts/unmounts.
- *
- * The script-injection latch (`scriptInjected`) prevents StrictMode and
- * dependency churn from stacking multiple <script> tags. The bootstrap
- * watchdog flips `bootstrapFailed` when `chatwoot:ready` never fires after a
- * successful `script.onload` (invalid token, content blocker, SDK throws),
- * so the UI can surface "unavailable" instead of spinning forever.
- */
 
 const SCRIPT_ID = "shellhub-chatwoot-sdk";
 const BOOTSTRAP_TIMEOUT_MS = 15_000;
 
-// CSS selectors for Chatwoot's own injected DOM (the floating launcher,
-// chat bubble, iframe). Removed on tear-down so the widget doesn't visually
-// linger after logout — the SDK attaches these directly to <body>, outside
-// the React tree, so unmounting AppLayout doesn't reach them.
 const SDK_DOM_SELECTORS =
   '.woot-widget-holder, .woot--bubble-holder, #cw-bubble-holder, iframe[src*="chatwoot"]';
 

@@ -31,11 +31,7 @@ import {
   type Feedback,
 } from "@/components/commandPalette/items";
 
-/* Stable empty reference for tenants with no recents — keeps the selector from
- * returning a fresh array each render. */
 const EMPTY_RECENTS: RecentDevice[] = [];
-/* How many recent devices the palette shows. The store keeps more (see
- * `STORE_CAP` in recentDevicesStore) so hiding open-session ones still fills it. */
 const RECENT_LIMIT = 5;
 
 /** The view-model the palette shell and its presentational parts consume. */

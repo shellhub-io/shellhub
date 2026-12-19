@@ -10,9 +10,11 @@ import { pluralize } from "@/utils/count";
 const RECOVERY_SESSION_ENDED_MESSAGE =
   "This recovery session has expired or was already used. Sign in with another recovery code or contact support.";
 
+type UnixSeconds = number;
+
 interface MfaRecoveryTimeoutModalProps {
   open: boolean;
-  expiresAt: number; // Unix timestamp
+  expiresAt: UnixSeconds;
   onClose: () => void;
   onDisable: () => Promise<void>;
 }

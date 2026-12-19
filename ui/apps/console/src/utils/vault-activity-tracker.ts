@@ -1,7 +1,3 @@
-/**
- * The DOM events counted as user activity. Chosen to cover pointer, keyboard, scroll and touch,
- * so an idle timer does not fire under someone who is reading and scrolling.
- */
 const ACTIVITY_EVENTS = [
   "mousemove",
   "mousedown",
@@ -10,10 +6,6 @@ const ACTIVITY_EVENTS = [
   "touchstart",
 ] as const;
 
-/**
- * How rarely the idle clock is reset. Without it every mousemove would write, and the tracker
- * would cost more than the thing it guards.
- */
 const THROTTLE_MS = 1_000;
 
 /**

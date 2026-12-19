@@ -68,7 +68,6 @@ function decisionErrorMessage(err: unknown, kind: ApprovalKind | undefined) {
   return "Something went wrong. Please try again.";
 }
 
-/** Fallback window when the server does not report one. */
 const APPROVAL_TTL_SECONDS = 90;
 
 /**

@@ -125,10 +125,10 @@ describe("throttle", () => {
     vi.advanceTimersByTime(500);
     window.dispatchEvent(new Event("mousedown"));
 
-    vi.advanceTimersByTime(60_000 - 500 - 1); // total elapsed: 59_999ms
+    vi.advanceTimersByTime(60_000 - 500 - 1);
     expect(onIdle).not.toHaveBeenCalled();
 
-    vi.advanceTimersByTime(1); // total elapsed: 60_000ms
+    vi.advanceTimersByTime(1);
     expect(onIdle).toHaveBeenCalledOnce();
   });
 
@@ -147,13 +147,13 @@ describe("throttle", () => {
     vi.advanceTimersByTime(1_500);
     window.dispatchEvent(new Event("keydown"));
 
-    vi.advanceTimersByTime(60_000 - 1_500 - 1); // total elapsed: 59_999ms
+    vi.advanceTimersByTime(60_000 - 1_500 - 1);
     expect(onIdle).not.toHaveBeenCalled();
 
-    vi.advanceTimersByTime(1_500 - 1); // total elapsed: 61_498ms (= 60_000 + 1_498)
+    vi.advanceTimersByTime(1_500 - 1);
     expect(onIdle).not.toHaveBeenCalled();
 
-    vi.advanceTimersByTime(2); // total elapsed: 61_500ms
+    vi.advanceTimersByTime(2);
     expect(onIdle).toHaveBeenCalledOnce();
   });
 });
@@ -241,7 +241,7 @@ describe("lockOnHidden", () => {
     vi.advanceTimersByTime(GRACE_MS / 2);
 
     setVisibility("visible");
-    vi.advanceTimersByTime(GRACE_MS); // advance well past original grace deadline
+    vi.advanceTimersByTime(GRACE_MS);
 
     expect(onIdle).not.toHaveBeenCalled();
   });

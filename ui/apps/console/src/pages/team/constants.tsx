@@ -16,14 +16,12 @@ import RadioGroupField from "@/components/common/fields/RadioGroupField";
 import { Badge, type BadgeColor } from "@shellhub/design-system/primitives";
 import { ROLES, ROLE_SUMMARY, type AssignableRole } from "./helpers";
 
-/** Roles that map directly to a Badge palette color. */
 const ROLE_COLOR: Record<string, BadgeColor> = {
   owner: "yellow",
   administrator: "primary",
   operator: "green",
 };
 
-/** Fallback inline styles for roles that have no palette equivalent (observer). */
 const ROLE_NEUTRAL_STYLE =
   "inline-flex items-center px-2 py-0.5 text-2xs font-mono font-semibold rounded border bg-hover-medium text-text-muted border-border";
 

@@ -60,8 +60,6 @@ const SOURCE_ICON = {
   cli: ComputerDesktopIcon,
 };
 
-// Fixed tracks, not flex: the sub-labels have to land on the same x in every
-// row, and a content-sized track puts them wherever that row's value ends.
 const TIMELINE_GRID = "grid grid-cols-[6.5rem_6.5rem_6.5rem]";
 const TIMELINE_LABEL =
   "text-2xs uppercase tracking-wider font-semibold text-text-muted/60";

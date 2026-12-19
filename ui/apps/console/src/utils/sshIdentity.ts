@@ -140,10 +140,6 @@ export function shortFingerprint(fingerprint: string): string {
  */
 export type IdentityStatusTone = "dead" | "armed" | "quiet";
 
-/**
- * How close an expiry has to be before it stops being metadata and starts being
- * a warning. Anything further out is just a fact about the key.
- */
 const EXPIRY_WARNING_DAYS = 14;
 
 /**

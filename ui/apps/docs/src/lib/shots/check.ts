@@ -7,10 +7,6 @@ export function missingShotImages(publicDir: string, ids: string[]): string[] {
   return ids.filter((id) => !existsSync(join(publicDir, shotImageFile(id))));
 }
 
-/**
- * The image directories the docs own outright. Everything in them exists to be
- * shown by a page, so anything no page asks for is a leftover.
- */
 const OWNED_DIRS = [SHOTS_DIR, "img/manual"];
 
 const TEXT = new Set([".html", ".css", ".js", ".json", ".xml", ".txt"]);
@@ -79,14 +75,6 @@ export function removeImages(publicDir: string, files: string[]): void {
   for (const file of files) rmSync(join(publicDir, file), { force: true });
 }
 
-/**
- * Same split as the registry: the integration and the component load in
- * different module graphs, and Vite inlines `process.env` reads during the SSR
- * transform, so the dev server's state has to travel on `globalThis`. The
- * integration supplies `publicDir` because only it knows which project is being
- * served: resolving it relative to the component would resolve against this app
- * even when another one is building.
- */
 const DEV: unique symbol = Symbol.for("@shellhub/docs:shots:dev");
 
 type Host = typeof globalThis & { [DEV]?: { publicDir: string } };

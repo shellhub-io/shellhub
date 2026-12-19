@@ -2,11 +2,6 @@ import { DEFAULT_FONT_SIZE } from "@/stores/terminalThemeStore";
 
 type FontSizeIntent = "increase" | "decrease" | "reset";
 
-// "=" is accepted alongside "+" because the two share a key on a US layout and
-// browsers report either depending on whether Shift was held. "_" is
-// deliberately absent: "-" needs no Shift, so accepting it would only steal
-// ctrl+_ (0x1F, readline/emacs undo) from the remote shell. Numpad add and
-// subtract already arrive as "+" and "-".
 const INTENT_BY_KEY: Record<string, FontSizeIntent> = {
   "+": "increase",
   "=": "increase",

@@ -38,14 +38,6 @@ interface AccentStyles {
   overline: string;
 }
 
-/**
- * Accent styles. Full literal class strings (never interpolated fragments) so
- * the Tailwind JIT keeps them. The hero icon inherits the badge's text color
- * via `currentColor`; feature-card icons stay primary-accented in all variants.
- * Typed as `Record<EmptyStateAccent, …>` so adding an accent without a matching
- * entry is a compile error rather than a runtime `undefined`. The decorative
- * orbs are driven by `<GlowOrbs preset="ambient">` (see below), not these tokens.
- */
 const ACCENT = {
   primary: {
     badge: "bg-primary/10 border-primary/20 shadow-primary/5",

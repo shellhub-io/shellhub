@@ -14,8 +14,6 @@ export type IconButtonVariant = "ghost" | "primary" | "danger" | "filled";
  */
 export type IconButtonSize = "sm" | "md" | "lg";
 
-// Icon-button variants intentionally rest at text-text-muted and accent on hover,
-// so `primary` and `danger` here differ from the always-filled Button variants of the same name.
 const VARIANT: Record<IconButtonVariant, string> = {
   ghost: "hover:text-text-primary hover:bg-hover-subtle",
   primary: "hover:text-primary hover:bg-primary/10",

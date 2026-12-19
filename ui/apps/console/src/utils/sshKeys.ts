@@ -140,7 +140,7 @@ export function generateSignature(
     return generateRsaKeySignature(decryptedPem, challenge, algorithm);
   }
 
-  let hashAlgo: sshpk.AlgorithmHashType = "sha512"; // ed25519 uses sha512
+  let hashAlgo: sshpk.AlgorithmHashType = "sha512";
   if (parsedKey.type === "ecdsa") {
     const curve = (parsedKey as { curve?: string }).curve;
     if (curve === "nistp256") hashAlgo = "sha256";
