@@ -1,0 +1,45 @@
+description: |
+  The sandbox a session ran under: how far it got, the sandboxes the granting
+  access policies named, their combination as sent to the agent, and what the
+  agent reported it enforced.
+type: object
+properties:
+  state:
+    description: |
+      `requested` while the gateway asks the device's agent for the sandbox,
+      and when the session never reached the agent; `enforced` when the agent
+      built it and the session ran inside it; `unsupported` when the agent
+      could not build it, the sandbox was not required, and the session ran
+      unconfined.
+    type: string
+    enum:
+      - requested
+      - enforced
+      - unsupported
+    example: enforced
+  sandboxes:
+    description: The names of the sandboxes the granting access policies named.
+    type: array
+    items:
+      type: string
+      example: Read only
+  settings:
+    description: |
+      The sandbox sent to the agent: the combination of the named sandboxes,
+      at least as strict as each of them.
+    allOf:
+      - $ref: sandboxRequest.yaml
+  enforced:
+    description: The restrictions the agent reported it built.
+    type: array
+    items:
+      type: string
+      example: filesystem
+  landlock:
+    description: Whether the agent locked the file system with Landlock as well.
+    type: boolean
+    example: true
+  limits:
+    description: Whether the agent applied the resource limits.
+    type: boolean
+    example: true

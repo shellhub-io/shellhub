@@ -100,7 +100,7 @@ func (pg *Pg) NamespaceCreate(ctx context.Context, namespace *models.Namespace) 
 			}
 		}
 
-		return nil
+		return pg.SandboxEnsureFactory(ctx, scope.MustBounded(namespace.TenantID))
 	}); err != nil {
 		return "", err
 	}

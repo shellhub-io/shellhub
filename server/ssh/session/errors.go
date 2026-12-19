@@ -21,6 +21,8 @@ var (
 	ErrTooManySeats            = errors.New("the session holds too many session channels")
 	ErrTooManyForwards         = errors.New("the session holds too many port forwards")
 	ErrClientClosing           = errors.New("the client connection is closing")
+	ErrSandboxRequired         = errors.New("the device cannot build the sandbox the access policy requires")
+	ErrSandboxReport           = errors.New("the device answered the sandbox request with something other than a report")
 	ErrWebData                 = errors.New("failed to parse the web session data")
 	ErrExecData                = errors.New("the exec session handoff carries no principal")
 	ErrLicenseBlock            = fmt.Errorf("Connection blocked: your ShellHub instance has exceeded the maximum number of devices allowed by your license. Please contact support or remove unused devices.") //nolint:all

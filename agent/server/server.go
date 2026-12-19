@@ -6,6 +6,7 @@ import (
 	"time"
 
 	gliderssh "github.com/gliderlabs/ssh"
+	"github.com/shellhub-io/shellhub/agent/pkg/sandbox"
 	"github.com/shellhub-io/shellhub/agent/server/modes"
 	"github.com/shellhub-io/shellhub/agent/server/modes/host"
 	log "github.com/sirupsen/logrus"
@@ -86,11 +87,14 @@ func NewServer(mode modes.Mode, cfg *Config) *Server {
 		Handler:                server.sessionHandler,
 		SessionRequestCallback: server.sessionRequestCallback,
 		SubsystemHandlers:      subsystemHandlers(mode),
-		LocalPortForwardingCallback: func(_ gliderssh.Context, _ string, _ uint32) bool {
-			return cfg.Features&LocalPortForwardFeature > 0
+		LocalPortForwardingCallback: func(ctx gliderssh.Context, _ string, _ uint32) bool {
+			return cfg.Features&LocalPortForwardFeature > 0 && sandboxAllowsForwarding(ctx)
 		},
-		ReversePortForwardingCallback: func(_ gliderssh.Context, _ string, _ uint32) bool {
-			return cfg.Features&ReversePortForwardFeature > 0
+		ReversePortForwardingCallback: func(ctx gliderssh.Context, _ string, _ uint32) bool {
+			return cfg.Features&ReversePortForwardFeature > 0 && sandboxAllowsForwarding(ctx)
+		},
+		RequestHandlers: map[string]gliderssh.RequestHandler{
+			sandbox.RequestType: server.sandboxRequest,
 		},
 		ChannelHandlers: map[string]gliderssh.ChannelHandler{
 			ChannelSession:     gliderssh.DefaultSessionHandler,
@@ -167,6 +171,7 @@ const (
 
 func (s *Server) sessionRequestCallback(session gliderssh.Session, requestType string) bool {
 	session.Context().SetValue("request_type", requestType)
+	markSessionStarted(session.Context())
 
 	s.startKeepAliveOnce(session.Context())
 

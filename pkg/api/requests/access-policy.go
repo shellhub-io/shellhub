@@ -29,8 +29,9 @@ type AccessPolicyGet struct {
 // AccessPolicyCreate is the structure to represent the request data for the create access policy endpoint.
 // Validation fails on a missing or invalid name, an invalid subject or filter, no logins, more than
 // 32 logins, an empty login or one over 32 characters, more than 100 source IPs, a source IP over 43
-// characters or that is not a CIDR or IP, an action other than allow or deny, and a reauth period
-// below 0 or over one year in seconds.
+// characters or that is not a CIDR or IP, an action other than allow or deny, a reauth period
+// below 0 or over one year in seconds, an origin other than any or ai, and a sandbox id that is not
+// a UUID.
 type AccessPolicyCreate struct {
 	Name          string              `json:"name" validate:"required,name"`
 	Subject       AccessPolicySubject `json:"subject" validate:"required"`
@@ -40,6 +41,8 @@ type AccessPolicyCreate struct {
 	Action        string              `json:"action" validate:"omitempty,oneof=allow deny"`
 	RequireReauth bool                `json:"require_reauth" validate:""`
 	ReauthPeriod  *int                `json:"reauth_period" validate:"omitempty,min=0,max=31536000"`
+	Origin        string              `json:"origin" validate:"omitempty,oneof=any ai"`
+	SandboxID     string              `json:"sandbox_id" validate:"omitempty,uuid"`
 	TenantID      string              `json:"-"`
 }
 
@@ -55,6 +58,8 @@ type AccessPolicyUpdate struct {
 	Action        string              `json:"action" validate:"omitempty,oneof=allow deny"`
 	RequireReauth bool                `json:"require_reauth" validate:""`
 	ReauthPeriod  *int                `json:"reauth_period" validate:"omitempty,min=0,max=31536000"`
+	Origin        string              `json:"origin" validate:"omitempty,oneof=any ai"`
+	SandboxID     string              `json:"sandbox_id" validate:"omitempty,uuid"`
 	TenantID      string              `json:"-"`
 }
 

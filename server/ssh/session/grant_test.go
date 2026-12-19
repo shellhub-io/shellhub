@@ -73,7 +73,7 @@ func (f *grantFixture) enroll(key gliderssh.PublicKey, identity *models.SSHIdent
 
 func (f *grantFixture) allow(principal models.Principal) {
 	f.service.EXPECT().
-		Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1").
+		Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 		Return(&models.Decision{Allowed: true}, nil) //nolint:exhaustruct // only Allowed is read
 }
 

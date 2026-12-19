@@ -22,6 +22,7 @@ type grant struct {
 	principal models.Principal
 	login     credential
 	redeems   string
+	sandbox   *models.SandboxGrant
 }
 
 func identityGrant(identity *models.SSHIdentity, key presentedKey) grant {

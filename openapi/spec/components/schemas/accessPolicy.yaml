@@ -57,6 +57,20 @@ properties:
     type: integer
     nullable: true
     example: 43200
+  origin:
+    description: |
+      Which sessions the policy covers: every session, or only the sessions an
+      AI client opens.
+    type: string
+    enum:
+      - any
+      - ai
+    example: any
+  sandbox_id:
+    description: |
+      The sandbox the sessions this policy grants run in, or empty for none.
+    type: string
+    example: 7c6d2f1e-9b3a-4c8d-8e2f-1a2b3c4d5e6f
   subject_matches:
     description: |
       Whether anything `subject` names could reach a device. A policy for which

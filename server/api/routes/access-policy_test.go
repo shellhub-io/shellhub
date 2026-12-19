@@ -129,6 +129,11 @@ func TestAccessPolicyFieldBounds(t *testing.T) {
 		{"accepts a reauth period of one year", map[string]any{"require_reauth": true, "reauth_period": 31536000}, true},
 		{"rejects a reauth period over one year", map[string]any{"require_reauth": true, "reauth_period": 31536001}, false},
 		{"rejects a reauth period that overflows a duration", map[string]any{"require_reauth": true, "reauth_period": 10000000000}, false},
+		{"accepts a policy covering every session", map[string]any{"origin": "any"}, true},
+		{"accepts a policy covering only AI sessions", map[string]any{"origin": "ai"}, true},
+		{"rejects an origin it does not know", map[string]any{"origin": "robots"}, false},
+		{"accepts a sandbox named by its UUID", map[string]any{"sandbox_id": "7c6d2f1e-9b3a-4c8d-8e2f-1a2b3c4d5e6f"}, true},
+		{"rejects a sandbox that is not a UUID", map[string]any{"sandbox_id": "read-only"}, false},
 	}
 
 	for _, route := range accessPolicyWriteRoutes {

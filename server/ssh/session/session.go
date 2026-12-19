@@ -166,6 +166,7 @@ type Session struct {
 
 	registered bool
 	principal  models.Principal
+	sandbox    *models.SandboxGrant
 
 	Data
 }
@@ -969,6 +970,10 @@ func (s *Session) finish(ctx gliderssh.Context, g grant) error {
 		return err
 	}
 
+	if err := s.adoptSandbox(ctx, g); err != nil {
+		return err
+	}
+
 	advance(ctx, s, StateRegistered)
 
 	return s.join(ctx, g)
@@ -1005,6 +1010,12 @@ func (s *Session) redeem(ctx context.Context, g grant) error {
 
 func (s *Session) join(ctx gliderssh.Context, g grant) error {
 	if err := s.connect(ctx, g.login); err != nil {
+		return err
+	}
+
+	if err := s.requestSandbox(ctx); err != nil {
+		s.dropAgentConn()
+
 		return err
 	}
 

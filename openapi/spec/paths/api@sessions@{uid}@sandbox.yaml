@@ -1,0 +1,33 @@
+parameters:
+  - $ref: ../components/parameters/path/sessionUIDPath.yaml
+get:
+  operationId: getSessionSandbox
+  summary: Get the sandbox a session ran under
+  description: |
+    Get the sandbox the access policies put a session under and how far the
+    device's agent got with it. A session no policy sandboxed answers `404`.
+  tags:
+    - cloud
+    - sandboxes
+  security:
+    - jwt: []
+    - api-key: []
+  responses:
+    '200':
+      description: Success to get the session's sandbox.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sessionSandbox.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '402':
+      $ref: ../components/responses/402.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

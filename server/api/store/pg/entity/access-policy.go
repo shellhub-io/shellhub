@@ -27,6 +27,8 @@ type AccessPolicy struct {
 	ReauthPeriod  *int      `bun:"reauth_period"`
 	Action        string    `bun:"action"`
 	AllDevices    bool      `bun:"all_devices"`
+	Origin        string    `bun:"origin"`
+	SandboxID     *string   `bun:"sandbox_id,nullzero"`
 
 	Tags []*Tag `bun:"m2m:access_policy_tags,join:AccessPolicy=Tag"`
 }
@@ -67,7 +69,13 @@ func AccessPolicyFromModel(model *models.AccessPolicy) *AccessPolicy {
 		ReauthPeriod:  model.ReauthPeriod,
 		Action:        string(model.Action),
 		AllDevices:    model.Filter.All,
+		Origin:        string(model.Origin),
+		SandboxID:     nullableColumn(model.SandboxID),
 		Tags:          []*Tag{},
+	}
+
+	if accessPolicy.Origin == "" {
+		accessPolicy.Origin = string(models.PolicyOriginAny)
 	}
 
 	if len(model.Filter.Tags) > 0 {
@@ -108,6 +116,11 @@ func AccessPolicyToModel(entity *AccessPolicy) *models.AccessPolicy {
 		RequireReauth: entity.RequireReauth,
 		ReauthPeriod:  entity.ReauthPeriod,
 		Action:        models.PolicyAction(entity.Action),
+		Origin:        models.PolicyOrigin(entity.Origin),
+	}
+
+	if entity.SandboxID != nil {
+		accessPolicy.SandboxID = *entity.SandboxID
 	}
 
 	if len(entity.Tags) > 0 {
@@ -128,6 +141,14 @@ func subjectColumn(subject models.PolicySubject, want models.PolicySubjectType) 
 	}
 
 	value := subject.Value
+
+	return &value
+}
+
+func nullableColumn(value string) *string {
+	if value == "" {
+		return nil
+	}
 
 	return &value
 }

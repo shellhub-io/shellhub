@@ -66,12 +66,13 @@ func TestMCPOpensASessionAsThePersonInTheNamespaceTheCallNames(t *testing.T) {
 
 	opener := mountExec(t, router, service)
 
-	service.On("Authorize", gomock.Anything, prodTenant, models.Principal{Kind: models.PrincipalUser, ID: personUserID}, "device-uid", "root", gomock.Anything).
+	service.On("Authorize", gomock.Anything, prodTenant, models.Principal{Kind: models.PrincipalUser, ID: personUserID}, "device-uid", "root", gomock.Anything, gomock.Anything).
 		Return(&models.Decision{Allowed: true}, nil).Once()
 	service.On("GetNamespace", gomock.Anything, gomock.Anything, prodTenant).
 		Return(&models.Namespace{TenantID: prodTenant, Name: "prod", Settings: &models.NamespaceSettings{}}, nil).Once()
 	service.On("GetDevice", gomock.Anything, gomock.Anything, models.UID("device-uid")).
 		Return(&models.Device{UID: "device-uid", TenantID: prodTenant}, nil).Once()
+	service.On("GetSessionSandbox", gomock.Anything, prodTenant, gomock.Anything).Return(nil, nil).Maybe()
 
 	session := execMocks.NewMockSession(t)
 	session.On("ID").Return("session-id")
@@ -116,12 +117,13 @@ func newExecToolHarness(t *testing.T) *execToolHarness {
 	router, service := personRouter(t, []authctx.GrantNamespace{{TenantID: devTenant, Name: "dev", Role: authorizer.RoleOperator}})
 	opener := mountExec(t, router, service)
 
-	service.On("Authorize", gomock.Anything, devTenant, gomock.Anything, "device-uid", "root", gomock.Anything).
+	service.On("Authorize", gomock.Anything, devTenant, gomock.Anything, "device-uid", "root", gomock.Anything, gomock.Anything).
 		Return(&models.Decision{Allowed: true}, nil).Maybe()
 	service.On("GetNamespace", gomock.Anything, gomock.Anything, devTenant).
 		Return(&models.Namespace{TenantID: devTenant, Name: "dev", Settings: &models.NamespaceSettings{}}, nil).Maybe()
 	service.On("GetDevice", gomock.Anything, gomock.Anything, models.UID("device-uid")).
 		Return(&models.Device{UID: "device-uid", TenantID: devTenant}, nil).Maybe()
+	service.On("GetSessionSandbox", gomock.Anything, devTenant, gomock.Anything).Return(nil, nil).Maybe()
 
 	return &execToolHarness{router: router, service: service, opener: opener}
 }
