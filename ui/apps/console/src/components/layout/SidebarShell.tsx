@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { cn } from "@shellhub/design-system/cn";
 import LogoMark from "./LogoMark";
 import type { NavItem } from "./navSections";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 
 const navBase =
   "flex items-center gap-3 h-[38px] px-3 rounded-md text-[13px] font-medium whitespace-nowrap [&>svg]:shrink-0 focus-visible:relative focus-visible:z-raised";
@@ -79,7 +80,6 @@ export function NavItemLink({
 interface SidebarMobileDrawerProps {
   open: boolean;
   onClose: () => void;
-  onKeyDown: (e: React.KeyboardEvent) => void;
   children: ReactNode;
 }
 
@@ -90,11 +90,12 @@ interface SidebarMobileDrawerProps {
 export function SidebarMobileDrawer({
   open,
   onClose,
-  onKeyDown,
   children,
 }: SidebarMobileDrawerProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  useEscapeKey(onClose, open, containerRef);
+
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       role="dialog"
       aria-modal={open}
@@ -103,7 +104,7 @@ export function SidebarMobileDrawer({
         "fixed inset-0 z-drawer-backdrop",
         !open && "pointer-events-none",
       )}
-      onKeyDown={onKeyDown}
+      ref={containerRef}
       {...(!open && { inert: true })}
     >
       <div

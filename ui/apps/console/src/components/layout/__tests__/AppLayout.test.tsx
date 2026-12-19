@@ -31,7 +31,6 @@ vi.mock("@/hooks/useSidebarLayout", () => ({
       onBlur: vi.fn(),
       openDrawer: vi.fn(),
       closeDrawer: vi.fn(),
-      onDrawerKeyDown: vi.fn(),
     },
   }),
 }));
