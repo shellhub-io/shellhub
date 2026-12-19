@@ -113,6 +113,26 @@ func TestEdition(t *testing.T) {
 		for _, edition := range []Edition{EditionEnterprise, EditionCloud} {
 			_, err := edition.composeFiles("/nonexistent/path")
 			require.ErrorIs(t, err, fs.ErrNotExist, edition)
+			require.NotErrorIs(t, err, errCloudSourceSkipped, edition)
+		}
+	})
+
+	t.Run("paid editions without the cloud source in a run that skips them", func(t *testing.T) {
+		t.Setenv(cloudSourceSkipEnv, "true")
+
+		for _, edition := range []Edition{EditionEnterprise, EditionCloud} {
+			_, err := edition.composeFiles("/nonexistent/path")
+			require.ErrorIs(t, err, errCloudSourceSkipped, edition)
+			require.ErrorIs(t, err, fs.ErrNotExist, edition)
+		}
+	})
+
+	t.Run("paid editions with the cloud source in a run that skips them", func(t *testing.T) {
+		t.Setenv(cloudSourceSkipEnv, "true")
+
+		for _, edition := range []Edition{EditionEnterprise, EditionCloud} {
+			_, err := edition.composeFiles(cloudDir)
+			require.NoError(t, err, edition)
 		}
 	})
 

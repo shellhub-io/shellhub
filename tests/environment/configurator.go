@@ -2,6 +2,7 @@ package environment
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/shellhub-io/shellhub/pkg/uuid"
@@ -48,7 +49,9 @@ func (dcc *DockerComposeConfigurator) WithEnv(name, value string) *DockerCompose
 
 // WithEdition brings the stack up as edition instead of the community edition. An enterprise or
 // cloud edition builds from the cloud source, so Up fails the test when CloudDir holds no go.mod,
-// and a cloud edition also when it holds no docker-compose.yml.
+// and a cloud edition also when it holds no docker-compose.yml. When
+// SHELLHUB_E2E_SKIP_WITHOUT_CLOUD_SOURCE is "true", Up skips the test instead of failing it when
+// CloudDir holds no go.mod.
 func (dcc *DockerComposeConfigurator) WithEdition(edition Edition) *DockerComposeConfigurator {
 	dcc.cfg.Edition = edition
 
@@ -136,11 +139,17 @@ func (dcc *DockerComposeConfigurator) WithTelemetryCollector(image string) *Dock
 // It returns a [DockerCompose], which is a ShellHub Docker environment, calling
 // [assert.FailNow] if an error arises, and takes the stack down with [DockerCompose.Down] when the
 // test ends. A stack that fails to come up leaves its containers' logs in .stack/<test name>.log
-// under the tests directory, as [DockerCompose.Down] does for a failed test.
+// under the tests directory, as [DockerCompose.Down] does for a failed test. It skips the test,
+// and builds nothing, for an enterprise or cloud stack without the cloud source when
+// SHELLHUB_E2E_SKIP_WITHOUT_CLOUD_SOURCE is "true", see [DockerComposeConfigurator.WithEdition].
 func (dcc *DockerComposeConfigurator) Up(ctx context.Context) *DockerCompose {
 	dcc.cfg.FailureLog = stackLogPath(dcc.t.Name())
 
 	stack, err := Up(ctx, dcc.cfg)
+	if errors.Is(err, errCloudSourceSkipped) {
+		dcc.t.Skip(err.Error())
+	}
+
 	require.NoError(dcc.t, err)
 
 	dc := &DockerCompose{

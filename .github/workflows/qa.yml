@@ -369,7 +369,7 @@ jobs:
         if: steps.changes.outputs.go == 'true'
         working-directory: shellhub/tests
         env:
-          SKIP: ${{ steps.cloud-access.outputs.granted != 'true' && '^(TestEnterprise|TestCloud)' || '^TestCloudBilling$' }}
+          SKIP: ^TestCloudBilling$
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
           FIRST_SHARD: ^TestAgentDockerSelfUpdate
@@ -393,6 +393,7 @@ jobs:
               -run "$PATTERN" -parallel 8 -timeout 60m ./...
         env:
           PATTERN: ${{ steps.shard.outputs.pattern }}
+          SHELLHUB_E2E_SKIP_WITHOUT_CLOUD_SOURCE: ${{ steps.cloud-access.outputs.granted != 'true' }}
           TESTCONTAINERS_RYUK_DISABLED: true
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
           STRIPE_PRICE_ID: ${{ secrets.STRIPE_TEST_PRICE_ID }}

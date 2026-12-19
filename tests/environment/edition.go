@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -60,6 +62,10 @@ func (e Edition) Build() string {
 	return "community"
 }
 
+const cloudSourceSkipEnv = "SHELLHUB_E2E_SKIP_WITHOUT_CLOUD_SOURCE"
+
+var errCloudSourceSkipped = errors.New(cloudSourceSkipEnv + " skips the stacks that build from the cloud source")
+
 func statCloudSource(cloudDir string) error {
 	_, err := os.Stat(filepath.Join(cloudDir, "go.mod"))
 
@@ -72,6 +78,10 @@ func (e Edition) composeFiles(cloudDir string) ([]string, error) {
 
 	if profile.paid {
 		if err := statCloudSource(cloudDir); err != nil {
+			if errors.Is(err, fs.ErrNotExist) && os.Getenv(cloudSourceSkipEnv) == "true" {
+				err = errors.Join(errCloudSourceSkipped, err)
+			}
+
 			return nil, fmt.Errorf("the %s edition builds from the cloud source: %w", e, err)
 		}
 
