@@ -40,7 +40,6 @@ type SSHIdentityCreate struct {
 // for its routes; the identity is stored against the key's id, so a later rename does not move
 // what the key owns.
 type APIKeySSHIdentityCreate struct {
-	// KeyName is the API key the identity belongs to.
 	KeyName  string `param:"name" json:"-" validate:"required,max=255"`
 	TenantID string `json:"-"`
 	Name     string `json:"name" validate:"omitempty,name"`
@@ -60,7 +59,6 @@ type APIKeySSHIdentityCreate struct {
 
 // APIKeySSHIdentityList is the request data for listing the SSH identities an API key owns.
 type APIKeySSHIdentityList struct {
-	// KeyName is the API key whose credentials are listed.
 	KeyName  string `param:"name" json:"-" validate:"required,max=255"`
 	TenantID string `json:"-"`
 	// CallerAPIKeyID is the id of the API key the request authenticated with, empty for a

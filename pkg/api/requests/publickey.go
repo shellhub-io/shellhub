@@ -38,12 +38,10 @@ type PublicKeyCreate struct {
 // PublicKeyUpdate is the structure to represent the request data for update public key endpoint.
 type PublicKeyUpdate struct {
 	FingerprintParam
-	// Name is the public key's name.
 	Name string `json:"name" validate:"required,name"`
 	// Username is the public key's username pattern, which validator.CheckRegexp must accept.
-	Username string `json:"username" validate:"required,max=255,access_pattern"`
-	// Filter is the public key's filter.
-	Filter PublicKeyFilter `json:"filter" validate:"required"`
+	Username string          `json:"username" validate:"required,max=255,access_pattern"`
+	Filter   PublicKeyFilter `json:"filter" validate:"required"`
 }
 
 // PublicKeyDelete is the structure to represent the request data for delete public key endpoint.

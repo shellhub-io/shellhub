@@ -88,10 +88,8 @@ type NamespaceRemoveMember struct {
 // being left and the one the caller is authenticated to, because leaving the namespace you are
 // currently in has to invalidate the token you are holding.
 type LeaveNamespace struct {
-	UserID string `identity:"id" json:"-" validate:"required"`
-	// TenantID represents the namespace that the user intends to leave.
-	TenantID string `param:"tenant" json:"-" validate:"required,uuid"`
-	// AuthenticatedTenantID represents the namespace to which the user is currently authenticated.
+	UserID                string `identity:"id" json:"-" validate:"required"`
+	TenantID              string `param:"tenant" json:"-" validate:"required,uuid"`
 	AuthenticatedTenantID string `identity:"tenant" json:"-" validate:"required"`
 	// TokenVersion is the version of the caller's bearer, which the token minted on leaving the
 	// authenticated namespace carries. Nil mints at the user's current version. The handler fills

@@ -4,7 +4,6 @@ import "github.com/shellhub-io/shellhub/pkg/api/query"
 
 // SessionIDParam is a structure to represent and validate a session UID as path param.
 type SessionIDParam struct {
-	// UID is the session's UID.
 	UID string `param:"uid" json:"-" validate:"required"`
 }
 
