@@ -30,6 +30,8 @@ import (
 // AuthService issues and validates the credentials every other service trusts: user tokens,
 // device tokens and the recovery flows around them.
 type AuthService interface {
+	// AuthCacheToken stores the user's token for this namespace for 72 hours.
+	// Both cache operations return the underlying cache error on failure.
 	AuthCacheToken(ctx context.Context, tenant, id, token string) error
 	AuthUncacheToken(ctx context.Context, tenant, id string) error
 
@@ -891,22 +893,10 @@ func (s *service) PublicKey() *rsa.PublicKey {
 	return s.pubKey
 }
 
-// AuthCacheToken caches the user's namespace token.
-//
-// It receives a context, used to "control" the request flow, the namespace's tenant, user's ID and the token to cache.
-//
-// Cache times is the sametime of the token expiry time, what is 72 hours.
-//
-// AuthCacheToken returns an erro when it could not cache the token.
 func (s *service) AuthCacheToken(ctx context.Context, tenant, id, token string) error {
 	return s.cache.Set(ctx, "token_"+tenant+id, token, time.Hour*72)
 }
 
-// AuthUncacheToken uncaches the user's namespace token.
-//
-// It receives a context, used to "control" the request flow, the namespace's tenant, user's ID.
-//
-// AuthUncacheToken returns an erro when it could not uncache the token.
 func (s *service) AuthUncacheToken(ctx context.Context, tenant, id string) error {
 	return s.cache.Delete(ctx, "token_"+tenant+id)
 }

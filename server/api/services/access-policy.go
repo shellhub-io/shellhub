@@ -48,7 +48,6 @@ type AccessPolicyService interface {
 	// error when the policies or the API key cannot be read.
 	Authorize(ctx context.Context, tenantID string, principal models.Principal, deviceUID, login, sourceIP string) (*models.Decision, error)
 
-	// ListAccessPolicies returns every access policy in the namespace.
 	ListAccessPolicies(ctx context.Context, tenantID string) ([]models.AccessPolicy, error)
 
 	// NamespaceHasAccessPolicies reports whether the namespace has any access
@@ -58,7 +57,6 @@ type AccessPolicyService interface {
 	// for an empty tenant and the store's error when the policies cannot be counted.
 	NamespaceHasAccessPolicies(ctx context.Context, tenantID string) (bool, error)
 
-	// GetAccessPolicy returns a single access policy by id within the namespace.
 	GetAccessPolicy(ctx context.Context, req *requests.AccessPolicyGet) (*models.AccessPolicy, error)
 
 	// CreateAccessPolicy creates an access policy in the namespace and returns it as stored.
