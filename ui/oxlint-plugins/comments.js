@@ -1,5 +1,5 @@
 const SUPPRESSION =
-  /^\s*(eslint-(disable|enable)(-next-line|-line)?|@ts-(expect-error|ignore|nocheck))\b/;
+  /^\s*(eslint-disable(-next-line|-line)?|@ts-(expect-error|ignore|nocheck))\b/;
 const SUPPRESSION_REASON = /\s--\s+\S/;
 const TOOL_DIRECTIVES = [
   /^\/\s*<reference\s/,
