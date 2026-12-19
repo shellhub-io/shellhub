@@ -370,10 +370,6 @@ export const cases: Case[] = [
   },
 ];
 
-/**
- * The use case the use-cases page opens with and the product page shows the device map of:
- * reaching a fleet of devices. Throws at load if the case is ever removed from cases.
- */
 const remoteAccess: Case = (() => {
   const found = cases.find((c) => c.slug === "remote-access");
   if (!found) throw new Error("the remote-access use case is missing");

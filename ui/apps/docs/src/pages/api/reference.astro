@@ -5,14 +5,6 @@ import { websiteUrl } from "@/data/links";
 import { sidebar } from "@/data/sidebar";
 import { pageGraph, pageTitle } from "@/lib/seo";
 
-/**
- * The API reference, rendered from the specification this site publishes.
- *
- * It stands outside the documentation layout: Redoc brings its own two-column reading surface
- * and wants the window, which the column prose is set in cannot give it. The document is read
- * in the browser, so the page stays a few kilobytes, and it is served from here rather than
- * fetched across origins.
- */
 const REDOC = "https://cdn.redoc.ly/redoc/v2.5.0/bundles/redoc.standalone.js";
 
 const editions = [

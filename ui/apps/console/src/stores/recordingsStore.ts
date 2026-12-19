@@ -7,7 +7,6 @@ import {
   type RecordingMeta,
 } from "@/utils/recordings";
 
-/** Local retention is a per-browser preference, so it lives in localStorage. */
 const RETENTION_KEY = "shellhub:recordings:retentionDays";
 
 function loadRetention(): number | null {

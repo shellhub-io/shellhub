@@ -198,6 +198,7 @@ export default function Containers() {
         render: (container) => <LastSeenCell value={container.last_seen} />,
       },
     ];
+    const [hostnameColumn, ...detailColumns] = baseColumns;
 
     if (params.status === "accepted") {
       return [
@@ -207,7 +208,7 @@ export default function Containers() {
           headerClassName: "w-12",
           render: (container) => <OnlineDot online={container.online} />,
         },
-        baseColumns[0], // hostname
+        hostnameColumn,
         {
           key: "sshid",
           header: "SSHID",
@@ -228,7 +229,7 @@ export default function Containers() {
             );
           },
         },
-        ...baseColumns.slice(1), // image, tags, last_seen
+        ...detailColumns,
         {
           key: "connect",
           header: "",

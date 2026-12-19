@@ -9,7 +9,6 @@ import { METHODS, PAIRING_METHODS, type Method } from "./methods";
 
 const DOCS_INSTALL_URL = "https://docs.shellhub.io/get-started/install";
 
-/** The methods a visitor can run without an account, in the order the installer tries them. */
 const OFFERED: Method[] = [
   "auto",
   "docker",

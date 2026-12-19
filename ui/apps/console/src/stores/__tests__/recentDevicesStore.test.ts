@@ -54,8 +54,8 @@ describe("recentDevicesStore", () => {
 
     const recents = recentsFor(TENANT);
     expect(recents).toHaveLength(10);
-    expect(recents[0].uid).toBe("dev-14"); // newest kept
-    expect(recents.at(-1)?.uid).toBe("dev-5"); // oldest kept
+    expect(recents[0].uid).toBe("dev-14");
+    expect(recents.at(-1)?.uid).toBe("dev-5");
   });
 
   it("keeps each tenant's list isolated", () => {

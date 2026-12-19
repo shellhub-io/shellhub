@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import { useEffect, useRef } from "react";
 
 interface QRCodeDisplayProps {
-  data: string; // otpauth:// URL
+  otpauthUrl: string;
   size?: number;
 }
 
@@ -10,18 +10,23 @@ interface QRCodeDisplayProps {
  * Renders an MFA secret as a QR code on a canvas. Drawn in the browser, so the secret is never
  * sent anywhere to be turned into an image.
  */
-export function QRCodeDisplay({ data, size = 200 }: QRCodeDisplayProps) {
+export function QRCodeDisplay({ otpauthUrl, size = 200 }: QRCodeDisplayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (canvasRef.current && data) {
-      QRCode.toCanvas(canvasRef.current, data, { width: size }, (error) => {
-        if (error) {
-          console.error("Error generating QR code:", error);
-        }
-      });
+    if (canvasRef.current && otpauthUrl) {
+      QRCode.toCanvas(
+        canvasRef.current,
+        otpauthUrl,
+        { width: size },
+        (error) => {
+          if (error) {
+            console.error("Error generating QR code:", error);
+          }
+        },
+      );
     }
-  }, [data, size]);
+  }, [otpauthUrl, size]);
 
   return (
     <canvas

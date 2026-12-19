@@ -1,10 +1,3 @@
-/**
- * Map Stripe client-side error codes to user-friendly messages.
- * Codes come from `StripeError.code` returned by `stripe.createPaymentMethod`
- * and other Stripe.js surfaces.
- *
- * Reference: https://stripe.com/docs/error-codes
- */
 const STRIPE_ERROR_MESSAGES: Record<string, string> = {
   card_declined:
     "Your card was declined. Please try a different payment method.",

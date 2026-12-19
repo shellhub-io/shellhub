@@ -13,7 +13,6 @@ import {
   validateModeConfig,
 } from "../helpers";
 
-// The status/blocker/expiry helpers read Date.now(); pin it so "expired" is deterministic.
 const NOW = new Date("2026-01-01T00:00:00Z");
 const daysFromNow = (days: number) =>
   new Date(NOW.getTime() + days * 24 * 60 * 60 * 1000).toISOString();

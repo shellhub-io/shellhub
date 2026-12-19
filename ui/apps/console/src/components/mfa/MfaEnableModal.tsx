@@ -466,7 +466,7 @@ export default function MfaEnableModal({
               {qrLink && secret ? (
                 <>
                   <div className="flex justify-center">
-                    <QRCodeDisplay data={qrLink} size={180} />
+                    <QRCodeDisplay otpauthUrl={qrLink} size={180} />
                   </div>
 
                   <div>

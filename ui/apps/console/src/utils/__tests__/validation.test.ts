@@ -208,9 +208,9 @@ describe("validateUsername", () => {
   });
 
   it.each([
-    "ab", // too short
-    "a".repeat(33), // too long
-    "Alice", // uppercase
+    "ab",
+    "a".repeat(33),
+    "Alice",
     "ALICE",
     "has space",
     "has#hash",

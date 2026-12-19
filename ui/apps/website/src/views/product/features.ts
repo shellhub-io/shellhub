@@ -78,9 +78,6 @@ export const product = {
   },
 };
 
-/**
- * The product page's groups of features, in page order.
- */
 const featureGroups: FeatureGroup[] = [
   {
     slug: "connect",

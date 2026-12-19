@@ -2,7 +2,6 @@ import { format } from "date-fns";
 import { generateRandomUUID } from "@/utils/random-uuid";
 import { ignoreFailure } from "./failure";
 
-/** OPFS subdirectory holding `<id>.cast` payloads and `<id>.json` sidecars. */
 const DIR = "session-recordings";
 
 /**

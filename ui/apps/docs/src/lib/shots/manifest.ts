@@ -80,9 +80,7 @@ export interface ShotManifest {
   shots: ManifestShot[];
 }
 
-/** The viewport a shot is taken at unless it asks for another. */
 const DEFAULT_VIEWPORT: ShotViewport = { width: 1440, height: 900 };
-/** The edition assumed when a shot does not name one. */
 const DEFAULT_EDITION: ShotEdition = "ce";
 
 type Capture = Omit<ManifestShot, "usedBy">;

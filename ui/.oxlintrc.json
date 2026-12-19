@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "jsx-a11y", "react"],
-  "jsPlugins": ["eslint-plugin-unused-imports"],
+  "jsPlugins": ["eslint-plugin-unused-imports", "./oxlint-plugins/comments.js"],
   "categories": {
     "correctness": "off"
   },
@@ -302,7 +302,8 @@
     "typescript/restrict-plus-operands": "error",
     "typescript/restrict-template-expressions": "error",
     "typescript/triple-slash-reference": "error",
-    "typescript/unbound-method": "error"
+    "typescript/unbound-method": "error",
+    "comments/no-comments": "error"
   },
   "overrides": [
     {
