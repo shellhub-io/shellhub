@@ -42,6 +42,9 @@ tags:
   - name: firewall
     x-displayName: Firewall Rules
     description: Manage firewall rules.
+  - name: sandboxes
+    x-displayName: Sandboxes
+    description: Manage the sandboxes access policies put sessions under.
   - name: tunnels
     x-displayName: Tunnels
     description: Create and manage device tunnels.
@@ -100,6 +103,12 @@ paths:
     $ref: paths/api@firewall@rules.yaml
   /api/firewall/rules/{id}:
     $ref: paths/api@firewall@rules@{id}.yaml
+  /api/sandboxes:
+    $ref: paths/api@sandboxes.yaml
+  /api/sandboxes/{id}:
+    $ref: paths/api@sandboxes@{id}.yaml
+  /api/sessions/{uid}/sandbox:
+    $ref: paths/api@sessions@{uid}@sandbox.yaml
   /api/vault:
     $ref: paths/api@vault.yaml
   /api/vault/meta:

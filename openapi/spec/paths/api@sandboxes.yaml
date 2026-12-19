@@ -1,0 +1,78 @@
+get:
+  operationId: listSandboxes
+  summary: List sandboxes
+  description: |
+    List the namespace's sandboxes. The `X-Total-Count` header carries how
+    many there are.
+  tags:
+    - cloud
+    - sandboxes
+  security:
+    - jwt: []
+    - api-key: []
+  responses:
+    '200':
+      description: Success to list sandboxes.
+      headers:
+        X-Total-Count:
+          description: How many sandboxes the namespace holds.
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/sandbox.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '402':
+      $ref: ../components/responses/402.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '500':
+      $ref: ../components/responses/500.yaml
+post:
+  operationId: createSandbox
+  summary: Create a sandbox
+  description: |
+    Create a sandbox in the namespace. Its name must be unique there, and the
+    `loopback` network mode needs between one and 32 ports.
+  tags:
+    - cloud
+    - sandboxes
+  security:
+    - jwt: []
+    - api-key: []
+  requestBody:
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/sandboxRequest.yaml
+  responses:
+    '201':
+      description: Success to create the sandbox.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sandbox.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '402':
+      $ref: ../components/responses/402.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '409':
+      description: The namespace already holds a sandbox with that name.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiError.yaml
+          example:
+            message: sandbox name already taken
+            fields:
+              name: duplicated
+    '500':
+      $ref: ../components/responses/500.yaml

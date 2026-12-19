@@ -1,0 +1,112 @@
+description: |
+  The settings of a sandbox, whole. Every sandbox hides the device's processes
+  from the session, which sees and signals only its own. The bounds mirror
+  what the agent on the device accepts: a sandbox beyond them could be stored
+  and never built.
+type: object
+properties:
+  writable:
+    description: |
+      The absolute paths the session may write to, beside its own scratch
+      directory. Every other file system is read-only. A path is in its
+      shortest form, with no `.`, `..` or repeated or trailing slash, at most
+      256 bytes, and never the root itself.
+    type: array
+    maxItems: 32
+    items:
+      type: string
+      maxLength: 256
+      example: /srv/app
+  masked:
+    description: |
+      The absolute paths the session cannot read, on top of the ones every
+      sandbox hides: password hashes, SSH host keys, users' SSH keys and the
+      agent's own key. A path is in its shortest form, as `writable`. A path
+      that is a symbolic link root owns is hidden only when the link has no
+      second name, and one a user other than root owns only when its target
+      belongs to that user.
+    type: array
+    maxItems: 32
+    items:
+      type: string
+      maxLength: 256
+      example: /etc/app/secrets
+  network:
+    description: What the session reaches on the network.
+    type: object
+    properties:
+      mode:
+        description: |
+          `none` gives the session no network, `loopback` the device's own
+          loopback on the listed ports, and `host` the device's whole network.
+        type: string
+        enum:
+          - none
+          - loopback
+          - host
+        example: loopback
+      ports:
+        description: |
+          The device's loopback ports the session reaches. Required with the
+          `loopback` mode, between one and 32 of them, each listed once, and
+          empty or absent with any other mode.
+        type: array
+        maxItems: 32
+        uniqueItems: true
+        items:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          example: 8080
+    required:
+      - mode
+  unix_sockets:
+    description: |
+      Whether the session may connect to Unix sockets on the device, which is
+      how `systemctl` and `journalctl` reach systemd.
+    type: boolean
+    default: false
+  port_forwarding:
+    description: |
+      Whether the session may forward ports through the device, which reaches
+      the device's network whatever `network` says.
+    type: boolean
+    default: false
+  required:
+    description: |
+      Whether a session is refused on a device whose agent cannot build the
+      sandbox. Without it such a session runs unconfined and is recorded as
+      `unsupported`.
+    type: boolean
+    default: false
+  limits:
+    description: |
+      The session's share of the device's resources. A zero leaves that
+      resource unlimited; any other value is at least the minimum below.
+    type: object
+    properties:
+      cpu_percent:
+        description: |
+          The share of one CPU, in percent, up to four CPUs. Zero or at least
+          one percent.
+        type: integer
+        minimum: 0
+        maximum: 400
+        example: 50
+      memory_bytes:
+        description: |
+          Memory in bytes, scratch directory included, up to 16 GiB. Zero or
+          at least 16 MiB (16777216).
+        type: integer
+        format: int64
+        minimum: 0
+        maximum: 17179869184
+        example: 268435456
+      tasks:
+        description: The number of processes and threads. Zero or at least eight.
+        type: integer
+        minimum: 0
+        maximum: 4096
+        example: 256
+required:
+  - network

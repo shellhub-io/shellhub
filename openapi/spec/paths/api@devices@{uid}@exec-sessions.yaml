@@ -90,6 +90,12 @@ post:
                 description: How long the session survives without a command.
                 type: integer
                 example: 300
+              sandbox:
+                description: |
+                  Enterprise and Cloud: the sandbox the session runs under, when
+                  the allowing access policies name one. Absent otherwise.
+                allOf:
+                  - $ref: ../components/schemas/sessionSandbox.yaml
             required:
               - id
               - device_uid
@@ -115,7 +121,10 @@ post:
     '404':
       $ref: ../components/responses/404.yaml
     '409':
-      description: The namespace uses the legacy SSH access mode, where commands cannot run.
+      description: |
+        The namespace uses the legacy SSH access mode, where commands cannot
+        run, or, on Enterprise and Cloud, the allowing access policy requires a
+        sandbox the device's agent cannot build.
       content:
         application/json:
           schema:

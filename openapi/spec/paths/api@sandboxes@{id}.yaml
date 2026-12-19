@@ -1,0 +1,120 @@
+parameters:
+  - name: id
+    schema:
+      description: The sandbox's ID.
+      type: string
+      format: uuid
+    in: path
+    required: true
+get:
+  operationId: getSandbox
+  summary: Get a sandbox
+  description: Get one of the namespace's sandboxes.
+  tags:
+    - cloud
+    - sandboxes
+  security:
+    - jwt: []
+    - api-key: []
+  responses:
+    '200':
+      description: Success to get the sandbox.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sandbox.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '402':
+      $ref: ../components/responses/402.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml
+put:
+  operationId: updateSandbox
+  summary: Update a sandbox
+  description: |
+    Replace every setting of a sandbox with the ones sent. Sessions already
+    running keep the sandbox they started with; the next session the access
+    policies grant gets the new settings.
+  tags:
+    - cloud
+    - sandboxes
+  security:
+    - jwt: []
+    - api-key: []
+  requestBody:
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/sandboxRequest.yaml
+  responses:
+    '200':
+      description: Success to update the sandbox.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sandbox.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '402':
+      $ref: ../components/responses/402.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '409':
+      description: Another sandbox of the namespace holds that name.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiError.yaml
+          example:
+            message: sandbox name already taken
+            fields:
+              name: duplicated
+    '500':
+      $ref: ../components/responses/500.yaml
+delete:
+  operationId: deleteSandbox
+  summary: Delete a sandbox
+  description: |
+    Delete a sandbox no access policy names. While a policy names it, the
+    request is refused with `409` and the message names those policies,
+    comma-separated after a colon.
+  tags:
+    - cloud
+    - sandboxes
+  security:
+    - jwt: []
+    - api-key: []
+  responses:
+    '204':
+      description: Success to delete the sandbox.
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '402':
+      $ref: ../components/responses/402.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '409':
+      description: An access policy names the sandbox.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/apiError.yaml
+          example:
+            message: 'an access policy names the sandbox: Agents on builders, Agents on staging'
+    '500':
+      $ref: ../components/responses/500.yaml
