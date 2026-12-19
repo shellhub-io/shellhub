@@ -577,7 +577,24 @@
         "typescript/no-unsafe-member-access": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-argument": "off",
-        "typescript/require-await": "off"
+        "typescript/require-await": "off",
+        "vitest/prefer-each": "error",
+        "vitest/no-identical-title": "error",
+        "vitest/expect-expect": [
+          "error",
+          {
+            "assertFunctionNames": [
+              "expect",
+              "expect*",
+              "**.findBy*",
+              "**.findAllBy*",
+              "waitFor",
+              "vi.waitUntil"
+            ]
+          }
+        ],
+        "vitest/no-disabled-tests": "error",
+        "vitest/no-commented-out-tests": "error"
       },
       "plugins": ["vitest"],
       "jsPlugins": [

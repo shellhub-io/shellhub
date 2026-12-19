@@ -322,24 +322,22 @@ describe("ACTIVITY_EVENTS", () => {
     "touchstart",
   ] as const;
 
-  for (const eventName of EVENTS) {
-    it(`'${eventName}' event re-arms the idle timer`, () => {
-      const onIdle = vi.fn();
-      start({
-        idleTimeoutMs: IDLE_MS,
-        lockOnHidden: false,
-        hiddenGraceMs: 0,
-        onIdle,
-      });
-
-      vi.advanceTimersByTime(IDLE_MS - 100);
-      window.dispatchEvent(new Event(eventName));
-
-      vi.advanceTimersByTime(IDLE_MS - 1);
-      expect(onIdle).not.toHaveBeenCalled();
-
-      vi.advanceTimersByTime(1);
-      expect(onIdle).toHaveBeenCalledOnce();
+  it.each(EVENTS)("'%s' event re-arms the idle timer", (eventName) => {
+    const onIdle = vi.fn();
+    start({
+      idleTimeoutMs: IDLE_MS,
+      lockOnHidden: false,
+      hiddenGraceMs: 0,
+      onIdle,
     });
-  }
+
+    vi.advanceTimersByTime(IDLE_MS - 100);
+    window.dispatchEvent(new Event(eventName));
+
+    vi.advanceTimersByTime(IDLE_MS - 1);
+    expect(onIdle).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    expect(onIdle).toHaveBeenCalledOnce();
+  });
 });
