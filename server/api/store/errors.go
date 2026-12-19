@@ -24,6 +24,7 @@ const (
 var (
 	ErrDuplicate        = errors.New("document duplicate", ErrLayer, ErrCodeDuplicated)
 	ErrNoDocuments      = errors.New("no documents", ErrLayer, ErrCodeNoDocument)
+	ErrSandboxInUse     = errors.New("an access policy names the sandbox", ErrLayer, ErrCodeInvalid)
 	ErrResolverNotFound = errors.New("resolver not found", ErrLayer, ErrCodeInvalid)
 	ErrInternal         = errors.New("internal store error", ErrLayer, ErrCodeInternal)
 	// ErrNamespaceInstanceProtected is returned when deleting the namespace bound to the

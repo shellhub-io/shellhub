@@ -141,7 +141,7 @@ func (pg *Pg) AccessPolicyUpdate(ctx context.Context, accessPolicy *models.Acces
 
 		r, err := db.NewUpdate().
 			Model(e).
-			Column("name", "subject_type", "subject_user_id", "subject_role", "subject_api_key_id", "logins", "source_ip", "action", "require_reauth", "reauth_period", "all_devices", "updated_at").
+			Column("name", "subject_type", "subject_user_id", "subject_role", "subject_api_key_id", "logins", "source_ip", "action", "require_reauth", "reauth_period", "all_devices", "origin", "sandbox_id", "updated_at").
 			Where("id = ?", accessPolicy.ID).
 			Where("namespace_id = ?", accessPolicy.TenantID).
 			Exec(ctx)

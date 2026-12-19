@@ -326,6 +326,10 @@ func (s *service) UpgradeNamespace(ctx context.Context, sc scope.Scope, tenantID
 			return err
 		}
 
-		return s.seedAccessPolicy(ctx, tenantID, n.Owner)
+		if err := s.seedAccessPolicy(ctx, tenantID, n.Owner); err != nil {
+			return err
+		}
+
+		return s.store.SandboxEnsureFactory(ctx, sc)
 	})
 }
