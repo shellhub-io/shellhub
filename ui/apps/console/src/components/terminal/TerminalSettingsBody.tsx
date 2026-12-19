@@ -281,7 +281,7 @@ export default function TerminalSettingsBody() {
   return (
     <>
       <div className="border-b border-border p-4">
-        <div className={`mb-2.5 ${heading}`}>Theme</div>
+        <div className={cn("mb-2.5", heading)}>Theme</div>
         <TerminalThemeGrid />
       </div>
 
@@ -291,12 +291,12 @@ export default function TerminalSettingsBody() {
       </div>
 
       <div className="border-b border-border p-4">
-        <div className={`mb-2.5 ${heading}`}>Font Size</div>
+        <div className={cn("mb-2.5", heading)}>Font Size</div>
         <FontSizeControl />
       </div>
 
       <div className="p-4">
-        <div id={playerControlsHeading} className={`mb-2.5 ${heading}`}>
+        <div id={playerControlsHeading} className={cn("mb-2.5", heading)}>
           Session Player Controls
         </div>
         <PlayerControlsPicker labelledBy={playerControlsHeading} />

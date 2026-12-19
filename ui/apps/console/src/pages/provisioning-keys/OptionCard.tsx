@@ -1,3 +1,4 @@
+import { cn } from "@shellhub/design-system/cn";
 import type { ReactNode } from "react";
 
 /**
@@ -12,11 +13,12 @@ export default function OptionCard({
 }) {
   return (
     <div
-      className={`rounded-xl border p-4 transition-colors ${
+      className={cn(
+        "rounded-xl border p-4 transition-colors",
         active
           ? "border-primary/40 bg-primary/[0.05]"
-          : "border-border bg-transparent"
-      }`}
+          : "border-border bg-transparent",
+      )}
     >
       {children}
     </div>

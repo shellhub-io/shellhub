@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "./cn";
 
 const DOT = "rounded-full w-2.5 h-2.5";
 
@@ -25,9 +26,9 @@ export function WindowChrome({
     <div className="rounded-xl border border-border bg-surface overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3 border-b border-border">
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className={`${DOT} bg-accent-red/60`} />
-          <span className={`${DOT} bg-accent-yellow/60`} />
-          <span className={`${DOT} bg-accent-green/60`} />
+          <span className={cn(DOT, "bg-accent-red/60")} />
+          <span className={cn(DOT, "bg-accent-yellow/60")} />
+          <span className={cn(DOT, "bg-accent-green/60")} />
         </div>
 
         <div className="flex flex-1 items-center min-w-0">

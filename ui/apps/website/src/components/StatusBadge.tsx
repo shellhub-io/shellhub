@@ -1,3 +1,4 @@
+import { cn } from "@shellhub/design-system/cn";
 import { useEffect, useState } from "react";
 import { useLocale } from "@/components/useLocale";
 import { statusPage } from "@/links";
@@ -96,7 +97,7 @@ export function StatusBadge() {
       className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-2xs font-mono text-text-secondary transition-colors hover:border-primary/50 hover:text-text-primary"
     >
       <span
-        className={`h-2 w-2 rounded-full ${DOT[health]}`}
+        className={cn("h-2 w-2 rounded-full", DOT[health])}
         aria-hidden="true"
       />
       {LABEL[health]({}, { locale })}
