@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"sync"
 	"testing"
 
@@ -195,7 +196,8 @@ func TestTelemetryPageListsEveryClientProperty(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, name := range telemetry.ClientProperties {
-		assert.Contains(t, string(page), "| `"+name+"` |", "the telemetry page does not list %s", name)
+		row := regexp.MustCompile(`(?m)^\| \x60` + regexp.QuoteMeta(name) + `\x60 +\|`)
+		assert.Regexp(t, row, string(page), "the telemetry page does not list %s", name)
 	}
 }
 
