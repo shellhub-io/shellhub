@@ -513,9 +513,9 @@ func (s *Suite) TestNamespaceCreateDuplicate(t *testing.T) {
 
 	tests := []struct {
 		description string
-		first       string // name of the namespace created first (always succeeds)
-		second      string // name of the namespace created second
-		wantErr     bool   // whether the second creation must be rejected
+		first       string
+		second      string
+		wantErr     bool
 	}{
 		{
 			description: "exact duplicate name is rejected",

@@ -80,8 +80,7 @@ func WithUserStatus(status models.UserStatus) UserOption {
 	}
 }
 
-// CreateUser creates a user with default or customized values
-// Returns the generated user ID
+// CreateUser returns the ID of a new user. The default account is confirmed.
 func (s *Suite) CreateUser(t *testing.T, opts ...UserOption) string {
 	t.Helper()
 	ctx := context.Background()
@@ -125,9 +124,7 @@ func WithOwner(ownerID string) NamespaceOption {
 	}
 }
 
-// CreateNamespace creates a namespace with default or customized values
-// Returns the generated tenant ID
-// If owner is not provided via WithOwner(), a default user will be created
+// CreateNamespace returns the tenant ID. It creates the owner if [WithOwner] supplies no user ID.
 func (s *Suite) CreateNamespace(t *testing.T, opts ...NamespaceOption) string {
 	t.Helper()
 	ctx := context.Background()
@@ -135,7 +132,7 @@ func (s *Suite) CreateNamespace(t *testing.T, opts ...NamespaceOption) string {
 
 	ns := &models.Namespace{
 		Name:       "namespace_" + uniqueHex(t, 16),
-		Owner:      "",                // Will be set below if not provided via options
+		Owner:      "",
 		Members:    []models.Member{}, // Initialize empty members array for MongoDB compatibility
 		MaxDevices: -1,
 		Settings: &models.NamespaceSettings{
@@ -285,9 +282,7 @@ func (s *Suite) advanceClock(t *testing.T, d time.Duration) {
 	s.pinClock(t, s.Clock().Now().Add(d))
 }
 
-// CreateDevice creates a device with default or customized values
-// Returns the generated device UID
-// If tenant is not provided via WithTenantID(), a default namespace will be created
+// CreateDevice returns the device UID. It creates a namespace if [WithTenantID] supplies no tenant ID.
 func (s *Suite) CreateDevice(t *testing.T, opts ...DeviceOption) models.UID {
 	t.Helper()
 	ctx := context.Background()
@@ -296,7 +291,7 @@ func (s *Suite) CreateDevice(t *testing.T, opts ...DeviceOption) models.UID {
 	device := &models.Device{
 		UID:       nextDeviceUID(),
 		Name:      "device_" + uniqueHex(t, 16),
-		TenantID:  "", // Will be set below if not provided via options
+		TenantID:  "",
 		Identity:  &models.DeviceIdentity{MAC: nextDeviceMAC()},
 		Info:      &models.DeviceInfo{},
 		PublicKey: "-",
@@ -353,16 +348,15 @@ func (s *Suite) sessionScope(t *testing.T, uid models.UID) scope.Scope {
 	return scope.MustBounded(session.TenantID)
 }
 
-// CreateSession creates a session with default or customized values
-// Returns the generated session UID
-// If device is not provided via WithSessionDevice(), a default device will be created
+// CreateSession returns the session UID. It creates a device if [WithSessionDevice] supplies no UID
+// and records an active session unless [WithSessionActive] disables it.
 func (s *Suite) CreateSession(t *testing.T, opts ...SessionOption) models.UID {
 	t.Helper()
 	ctx := context.Background()
 	st := s.provider.Store()
 
 	session := &models.Session{
-		DeviceUID:     "", // Will be set below if not provided via options
+		DeviceUID:     "",
 		Username:      "user_" + uniqueHex(t, 16),
 		IPAddress:     "127.0.0.1",
 		StartedAt:     s.Clock().Now(),
@@ -421,9 +415,7 @@ func WithTagTenant(tenantID string) TagOption {
 	}
 }
 
-// CreateTag creates a tag with default or customized values
-// Returns the generated tag ID
-// If tenant is not provided via WithTagTenant(), a default namespace will be created
+// CreateTag returns the tag ID. It creates a namespace if [WithTagTenant] supplies no tenant ID.
 func (s *Suite) CreateTag(t *testing.T, opts ...TagOption) string {
 	t.Helper()
 	ctx := context.Background()
@@ -431,7 +423,7 @@ func (s *Suite) CreateTag(t *testing.T, opts ...TagOption) string {
 
 	tag := &models.Tag{
 		Name:     "tag_" + uniqueHex(t, 16),
-		TenantID: "", // Will be set below if not provided via options
+		TenantID: "",
 	}
 
 	for _, opt := range opts {
@@ -504,9 +496,7 @@ func WithAPIKeyType(keyType models.APIKeyType) APIKeyOption {
 	}
 }
 
-// CreateAPIKey creates an API key with default or customized values
-// Returns the generated API key digest (SHA256 hash)
-// If the tenant is not provided via options, a namespace will be created
+// CreateAPIKey returns the SHA-256 digest of the key. It creates a namespace if the tenant ID is empty.
 func (s *Suite) CreateAPIKey(t *testing.T, opts ...APIKeyOption) string {
 	t.Helper()
 	ctx := context.Background()
@@ -517,9 +507,9 @@ func (s *Suite) CreateAPIKey(t *testing.T, opts ...APIKeyOption) string {
 	hashedKey := hex.EncodeToString(keySum[:])
 
 	key := &models.APIKey{
-		Digest:    hashedKey, // SHA256 hash of the plain key
+		Digest:    hashedKey,
 		Name:      "apikey_" + uniqueHex(t, 16),
-		TenantID:  "", // Will be set below if not provided via options
+		TenantID:  "",
 		Role:      authorizer.RoleAdministrator,
 		CreatedAt: s.Clock().Now(),
 		UpdatedAt: s.Clock().Now(),
@@ -589,9 +579,7 @@ func WithPublicKeyTags(tagIDs []string) PublicKeyOption {
 	}
 }
 
-// CreatePublicKey creates a public key with default or customized values
-// Returns the generated fingerprint
-// If tenant is not provided via WithPublicKeyTenant(), a default namespace will be created
+// CreatePublicKey returns the fingerprint. It creates a namespace if the tenant ID is empty.
 func (s *Suite) CreatePublicKey(t *testing.T, opts ...PublicKeyOption) string {
 	t.Helper()
 	ctx := context.Background()
@@ -602,7 +590,7 @@ func (s *Suite) CreatePublicKey(t *testing.T, opts ...PublicKeyOption) string {
 	key := &models.PublicKey{
 		Data:        []byte("ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC..."),
 		Fingerprint: fingerprint,
-		TenantID:    "", // Will be set below if not provided via options
+		TenantID:    "",
 		CreatedAt:   s.Clock().Now(),
 		Name:        "key_" + uniqueHex(t, 16),
 		Username:    "",
@@ -651,9 +639,8 @@ func WithInstanceAPIKeyExpiresAt(expiresAt time.Time) InstanceAPIKeyOption {
 	}
 }
 
-// CreateInstanceAPIKey creates an instance API key with default or customized values.
-// Returns the generated key ID (SHA256 hash of the prefixed plain key).
-// If the creating user is not provided via options, one is created.
+// CreateInstanceAPIKey returns the SHA-256 digest of the prefixed key.
+// It creates a user if the creator ID is empty.
 func (s *Suite) CreateInstanceAPIKey(t *testing.T, opts ...InstanceAPIKeyOption) string {
 	t.Helper()
 	ctx := context.Background()
