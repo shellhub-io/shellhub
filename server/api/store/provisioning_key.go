@@ -52,17 +52,12 @@ type ProvisioningKeyStore interface {
 	// [ErrInternal] for any other failure.
 	ProvisioningKeyResolveSystemPairing(ctx context.Context, sc scope.Scope) (*models.ProvisioningKey, error)
 
-	// ProvisioningKeyConflicts reports whether the target contains conflicting attributes with the database. The
-	// name matches whatever its case; the ID matches exactly. Pass zero values for attributes you do not wish to
-	// match on. It returns an array of conflicting attribute fields and an error, if any.
-	//
-	// Provisioning key attributes can be duplicated at document level when the tenant ID is different.
+	// ProvisioningKeyConflicts reports "name" for a case-insensitive match and "id"
+	// for an exact match in scope. It ignores empty fields.
 	ProvisioningKeyConflicts(ctx context.Context, sc scope.Scope, target *models.ProvisioningKeyConflicts) (conflicts []string, has bool, err error)
 
-	// ProvisioningKeyList retrieves a list of provisioning keys within the given namespace scope.
-	// Returns the list of provisioning keys, the total count of matched documents, and an error if any.
-	// The keys' AllowedIdentities are not read and stay nil;
-	// [ProvisioningKeyStore.ProvisioningKeyResolve] is the read that returns them.
+	// ProvisioningKeyList counts all matches before pagination and leaves AllowedIdentities
+	// nil. Use [ProvisioningKeyStore.ProvisioningKeyResolve] to load them.
 	ProvisioningKeyList(ctx context.Context, sc scope.Scope, opts ...QueryOption) (provisioningKeys []models.ProvisioningKey, count int64, err error)
 	// ProvisioningKeyPendingDevices counts the devices of the scope's namespace that enrolled with
 	// the key keyDigest names and still wait for a decision, the figure ProvisioningKeyList reports
@@ -116,13 +111,11 @@ type ProvisioningKeyStore interface {
 	// cancelled or its deadline passes, and [ErrInternal] for any other failure.
 	ProvisioningKeyEventList(ctx context.Context, sc scope.Scope, keyDigest string, opts ...QueryOption) (events []models.ProvisioningKeyEvent, count int64, err error)
 
-	// EnrollmentCallbackRedeem atomically claims a deferred-decision callback token by its JWT id,
-	// making it single-use. It returns true when the token was claimed for the first time and false
-	// when it had already been redeemed (a replay), plus an error, if any.
+	// EnrollmentCallbackRedeem atomically claims a deferred callback token by its JWT ID.
+	// It returns true on the first claim and false on a replay.
 	EnrollmentCallbackRedeem(ctx context.Context, jti string, at time.Time) (redeemed bool, err error)
 
-	// EnrollmentCallbackCleanup deletes callback redemption records older than the given cutoff (past
-	// the maximum token TTL, so they can no longer gate a replay). It returns the number of rows
-	// deleted and an error, if any.
+	// EnrollmentCallbackCleanup removes redemptions strictly before the cutoff.
+	// Use a cutoff older than the maximum token lifetime to prevent replays.
 	EnrollmentCallbackCleanup(ctx context.Context, before time.Time) (deleted int64, err error)
 }

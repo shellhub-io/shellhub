@@ -76,22 +76,12 @@ type DeviceStore interface {
 	// ctx ends, and an error wrapping [ErrInternal] for any other database failure.
 	DeviceListAfter(ctx context.Context, sc scope.Scope, acceptable DeviceAcceptable, after *query.Cursor, size int64, opts ...QueryOption) (devices []models.Device, next *query.Cursor, err error)
 
-	// DeviceResolve fetches a device using a specific resolver within the given namespace scope.
-	// The device carries Replaced, the newest replacement in its enrollment history, which the
-	// list methods leave nil.
-	//
-	// It returns the resolved device if found and an error, if any.
+	// DeviceResolve includes the newest replacement in the device's enrollment history.
+	// The list methods leave Replaced nil.
 	DeviceResolve(ctx context.Context, sc scope.Scope, resolver DeviceResolver, value string, opts ...QueryOption) (*models.Device, error)
 
-	// DeviceConflicts reports whether the target contains conflicting attributes with the database. Pass zero values for
-	// attributes you do not wish to match on. For example, the following call checks for conflicts based on email only:
-	//
-	//  ctx := context.Background()
-	//  conflicts, has, err := store.DeviceConflicts(ctx, &models.DeviceConflicts{Name: "mydevice"})
-	//
-	// It returns an array of conflicting attribute fields and an error, if any.
-	//
-	// Only accepted devices are considered conflicting, within the given namespace scope.
+	// DeviceConflicts reports "name" only for an exact match with an accepted device
+	// in scope. An empty name cannot conflict.
 	DeviceConflicts(ctx context.Context, sc scope.Scope, target *models.DeviceConflicts, opts ...QueryOption) (conflicts []string, has bool, err error)
 
 	// DeviceUpdate updates a device within the namespace sc is bounded to. It returns
