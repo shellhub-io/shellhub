@@ -13,7 +13,7 @@ import { useSessionRecording } from "@/hooks/useSessionRecording";
 import { useLocalRecordings } from "@/hooks/useLocalRecordings";
 import { useRecordingPermissions } from "@/hooks/useRecordingPermissions";
 import { getSessions, getSessionsQueryKey, type Session } from "@/client";
-import { paginatedQueryOptions } from "@/api/pagination";
+import { paginatedQueryFn } from "@/api/pagination";
 import PageHeader from "@/components/common/PageHeader";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import {
@@ -33,15 +33,19 @@ import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import { features } from "@/edition";
 import { PER_PAGE } from "@/utils/pagination";
 import { useNavSectionTitle } from "@/components/layout/navSections";
+import SessionFilterBar from "./SessionFilterBar";
+import {
+  buildSessionFilter,
+  hasSessionFilters,
+  NO_SESSION_FILTERS,
+  SESSION_FILTER_CHOICES,
+  type SessionListParams,
+} from "./sessionFilter";
 
 const PLAY_BTN =
   "inline-flex items-center gap-1.5 px-2.5 py-1.5 text-2xs font-semibold text-white bg-primary rounded-md hover:bg-primary-600 transition-colors disabled:opacity-dim disabled:cursor-not-allowed disabled:hover:bg-primary";
 
-type SessionsParams = {
-  page: number;
-};
-
-const DEFAULTS: SessionsParams = { page: 1 };
+const DEFAULTS: SessionListParams = { page: 1, ...NO_SESSION_FILTERS };
 
 function CloseButton({ onClose }: { onClose: () => Promise<unknown> }) {
   const [closing, setClosing] = useState(false);
@@ -146,22 +150,41 @@ function SessionActions({
 export default function Sessions() {
   const sectionTitle = useNavSectionTitle("/sessions");
   const principalName = usePrincipalName();
+  const premium = features().paid;
   const {
     rows: sessions,
     isLoading,
     isPlaceholderData,
     error,
     pagination,
+    params,
+    setSearch,
+    setFilter,
+    reset: clearFilters,
   } = usePagedList({
     defaults: DEFAULTS,
-    query: ({ page }: SessionsParams) =>
-      paginatedQueryOptions(getSessions, getSessionsQueryKey, {
-        query: { page, per_page: PER_PAGE },
-      }),
+    constraints: SESSION_FILTER_CHOICES,
+    query: ({ page, ...filters }: SessionListParams) => ({
+      queryKey: [
+        ...getSessionsQueryKey({ query: { page, per_page: PER_PAGE } }),
+        { filters, premium },
+      ] as const,
+      queryFn: () =>
+        paginatedQueryFn(getSessions, {
+          query: {
+            page,
+            per_page: PER_PAGE,
+            filter: buildSessionFilter(filters, {
+              paid: premium,
+              now: Date.now(),
+            }),
+          },
+        })(),
+    }),
   });
+  const filtering = hasSessionFilters(params, { paid: premium });
   const closeSession = useCloseSession();
   const navigate = useNavigate();
-  const premium = features().paid;
   const [playTarget, setPlayTarget] = useState<string | null>(null);
   const [upsellOpen, setUpsellOpen] = useState(false);
   const {
@@ -273,6 +296,15 @@ export default function Sessions() {
         </Callout>
       )}
 
+      <SessionFilterBar
+        params={params}
+        paid={premium}
+        filtering={filtering}
+        onSearch={setSearch}
+        onChange={setFilter}
+        onClear={clearFilters}
+      />
+
       <DataTable
         columns={columns}
         data={sessions}
@@ -291,7 +323,7 @@ export default function Sessions() {
               strokeWidth={1}
             />
             <p className="text-xs font-mono text-text-muted">
-              No sessions found
+              {filtering ? "No sessions match these filters" : "No sessions found"}
             </p>
           </div>
         }

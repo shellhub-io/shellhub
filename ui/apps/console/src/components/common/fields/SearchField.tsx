@@ -11,11 +11,13 @@ interface SearchFieldProps {
   className?: string;
   full?: boolean;
   toolbar?: boolean;
+  maxLength?: number;
 }
 
 /**
  * The search box above a list, with its clear button. It is monospaced and as tall as a form field;
  * toolbar renders it in the regular font at the 36px height of the toolbar controls beside it.
+ * maxLength caps what can be typed or pasted, not a value that arrives through the URL.
  */
 export default function SearchField({
   value,
@@ -25,6 +27,7 @@ export default function SearchField({
   className,
   full = false,
   toolbar = false,
+  maxLength,
 }: SearchFieldProps) {
   const inputId = useId();
 
@@ -42,6 +45,7 @@ export default function SearchField({
         value={value}
         onChange={onChange}
         placeholder={placeholder}
+        maxLength={maxLength}
         prependIcon={
           <MagnifyingGlassIcon
             aria-hidden="true"

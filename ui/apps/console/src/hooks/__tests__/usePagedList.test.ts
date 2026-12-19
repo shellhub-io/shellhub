@@ -94,6 +94,22 @@ describe("usePagedList — non-page setter resets page to 1", () => {
   });
 });
 
+describe("usePagedList — reset", () => {
+  it("puts every param back to its default and keeps the ones it does not manage", () => {
+    const { result } = renderHookWithRouter(
+      () => useListState({ defaults: DEFAULTS }),
+      { initialEntries: ["/?page=4&search=web&tab=all"] },
+    );
+
+    act(() => {
+      result.current.reset();
+    });
+
+    expect(result.current.params).toEqual(DEFAULTS);
+    expect(result.current.searchString).toBe("tab=all");
+  });
+});
+
 describe("usePagedList — replace-history mode omits default-valued params", () => {
   it("does not write page=1 to URL when it equals the default", () => {
     const { result } = renderHookWithRouter(() =>
@@ -516,6 +532,41 @@ describe("usePagedList — query", () => {
 
     await waitFor(() => expect(filters).toContain("alice"));
     expect(result.current.appliedSearch).toBe("alice");
+  });
+
+  it("does not send a cleared search again when typing resumes within the debounce", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const filters = servePublicKeys(0);
+    const { result } = renderHookWithRouter(usePublicKeyList);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => {
+      result.current.setSearch("ab");
+    });
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    await waitFor(() => expect(filters).toContain("ab"));
+
+    act(() => {
+      result.current.setSearch("");
+    });
+    act(() => {
+      vi.advanceTimersByTime(10);
+    });
+    const sentBefore = filters.length;
+    act(() => {
+      result.current.setSearch("c");
+    });
+
+    expect(result.current.appliedSearch).toBe("");
+
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    await waitFor(() => expect(filters).toContain("c"));
+    expect(filters.slice(sentBefore)).not.toContain("ab");
   });
 
   it("moves to the last page once the total shrinks below the current page", async () => {
