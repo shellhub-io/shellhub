@@ -17,7 +17,6 @@ type OAuthStore interface {
 	// OAuthClientSave stores client, replacing the one with its ID but never clearing the mark that a
 	// person allowed it once; a built-in client is stored as allowed.
 	OAuthClientSave(ctx context.Context, client *models.OAuthClient) error
-	// OAuthClientGet returns the client with id.
 	OAuthClientGet(ctx context.Context, id string) (*models.OAuthClient, error)
 	// OAuthClientDeleteUnused deletes the clients that registered themselves before before and that
 	// no person ever allowed, and the fetched metadata documents that expired before before, in both
@@ -57,7 +56,6 @@ type OAuthStore interface {
 	// OAuthRefreshTokenCreate stores digest as a refresh token of grantID, created at. It returns
 	// ErrNoDocuments when the grant no longer exists.
 	OAuthRefreshTokenCreate(ctx context.Context, grantID, digest string, at time.Time) error
-	// OAuthRefreshTokenGet returns the refresh token with digest.
 	OAuthRefreshTokenGet(ctx context.Context, digest string) (*models.OAuthRefreshToken, error)
 	// OAuthRefreshTokenRotate marks the refresh token with digest as replaced by successorDigest at
 	// at, and stores the successor for the same grant, in one transaction. It reports false, storing
