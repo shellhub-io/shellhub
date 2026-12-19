@@ -2,15 +2,15 @@ package services
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"strings"
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
+	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
+	"github.com/shellhub-io/shellhub/pkg/devicekey"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/pairingcode"
 	"github.com/shellhub-io/shellhub/server/api/store"
@@ -30,6 +30,7 @@ type devicePairing struct {
 	PublicKey string                 `json:"public_key"`
 
 	Status    models.DeviceStatus `json:"status"`
+	Proven    bool                `json:"proven"`
 	TenantID  string              `json:"tenant_id"`
 	UID       string              `json:"uid"`
 	CreatedAt time.Time           `json:"created_at"`
@@ -42,19 +43,36 @@ type DevicePairingService interface {
 	// returns a short-lived code that deep-links it into the console's accept
 	// page. No device exists until a user accepts the pairing into a namespace.
 	//
-	// When an accepted device already holds the public key, it returns the
-	// accepted status and that device's tenant, with no code. While the key's
-	// previous code is still pending, it returns that code again with the
-	// seconds it has left. Once that code was accepted, it looks for an accepted
-	// device again and answers as above if it finds one.
-	// Otherwise it drops the code and returns a new one; a drop that fails
-	// leaves the old code cached until it expires, where AcceptDevicePairing
-	// still refuses it.
+	// A public key is no secret, so it identifies the device only when the
+	// request proves possession of the private half: a challenge issued by
+	// CreateDeviceAuthChallenge, signed as a pairing. A request that carries
+	// neither a challenge nor a signature, which is what agents older than
+	// the proof send, is given a code of its own, and its public key is used
+	// neither to look anything up nor to remember the code. A request with
+	// only one of the two, with a challenge this server did not issue or that
+	// expired, or with a signature that does not verify fails with
+	// [ErrDeviceKeyVerificationRefused].
+	//
+	// What follows applies to a request that proved its key. When an accepted
+	// device that verified the same key exists, it returns the accepted status
+	// and that device's tenant, with no code. Otherwise, when the request names
+	// the code it was given before and that code was issued for the same public
+	// key, it returns that code again with the seconds it has left while it is
+	// pending, and once it was accepted, the accepted status and the tenant it
+	// was accepted into, provided the device the accept created is still
+	// accepted there; when that device is gone it drops the code. Only a code
+	// this server minted for a request that proved the key is resumed, so a
+	// code minted for one that did not, by this server or an older one, is
+	// never handed back, whether the request names it or not; any other code,
+	// and no code, gets a new one. No code is ever found by its public key. A
+	// drop that fails leaves the old code cached until it expires, where
+	// AcceptDevicePairing still refuses it.
 	//
 	// It returns the store's error when it cannot tell whether an accepted
-	// device holds the key, leaving any cached code untouched, and the cache's
-	// error when the new code cannot be stored. ctx bounds every store and
-	// cache call; a cancellation surfaces as one of those errors.
+	// device holds the key, or whether the device a named code was accepted as
+	// is still accepted, leaving any cached code untouched in both cases, and
+	// the cache's error when the new code cannot be stored. ctx bounds every
+	// store and cache call; a cancellation surfaces as one of those errors.
 	CreateDevicePairing(ctx context.Context, req *requests.DevicePairingCreate) (*models.DevicePairing, error)
 
 	// GetDevicePairingStatus reports the pairing outcome to the agent. The code
@@ -92,33 +110,53 @@ type DevicePairingService interface {
 }
 
 func (s *service) CreateDevicePairing(ctx context.Context, req *requests.DevicePairingCreate) (*models.DevicePairing, error) {
+	verification, err := s.verifyKeyStatement(devicekey.Statement{
+		Challenge: req.Challenge,
+		PublicKey: req.PublicKey,
+		Pairing:   true,
+	}, req.Signature)
+	if err != nil {
+		return nil, err
+	}
+
+	if verification != keyVerified {
+		return s.newDevicePairing(ctx, req, false)
+	}
+
 	if accepted, ok, err := s.acceptedDevicePairing(ctx, req.PublicKey); err != nil || ok {
 		return accepted, err
 	}
 
-	pubKeyRef := "pairing_code_pubkey/" + hashPublicKey(req.PublicKey)
-
-	var existingCode string
-	if err := s.cache.Get(ctx, pubKeyRef, &existingCode); err == nil && existingCode != "" {
-		if existing, expiresAt, err := s.liveDevicePairing(ctx, existingCode); err == nil {
-			if existing.Status == models.DeviceStatusPending {
-				return &models.DevicePairing{
-					Code:      existingCode,
-					ExpiresIn: secondsUntil(expiresAt, s.clock.Now()),
-					Status:    models.DeviceStatusPending,
-				}, nil
-			}
-
-			if accepted, ok, err := s.acceptedDevicePairing(ctx, req.PublicKey); err != nil || ok {
-				return accepted, err
-			}
-
-			if err := s.cache.Delete(ctx, "pairing_code/"+existingCode); err != nil {
-				log.WithError(err).Warn("failed to drop the accepted pairing code; it stays cached until it expires")
-			}
-		}
+	held := pairingcode.Normalize(req.Code)
+	if !pairingcode.IsValid(held, pairingcode.DeviceCodeLength) {
+		return s.newDevicePairing(ctx, req, true)
 	}
 
+	existing, expiresAt, err := s.liveDevicePairing(ctx, held)
+	if err != nil || !existing.Proven || existing.PublicKey != req.PublicKey {
+		return s.newDevicePairing(ctx, req, true)
+	}
+
+	if existing.Status == models.DeviceStatusPending {
+		return &models.DevicePairing{
+			Code:      held,
+			ExpiresIn: secondsUntil(expiresAt, s.clock.Now()),
+			Status:    models.DeviceStatusPending,
+		}, nil
+	}
+
+	if accepted, ok, err := s.pairedDevicePairing(ctx, existing); err != nil || ok {
+		return accepted, err
+	}
+
+	if err := s.cache.Delete(ctx, "pairing_code/"+held); err != nil {
+		log.WithError(err).Warn("failed to drop the accepted pairing code; it stays cached until it expires")
+	}
+
+	return s.newDevicePairing(ctx, req, true)
+}
+
+func (s *service) newDevicePairing(ctx context.Context, req *requests.DevicePairingCreate, proven bool) (*models.DevicePairing, error) {
 	code := pairingcode.New(pairingcode.DeviceCodeLength)
 
 	now := s.clock.Now()
@@ -127,6 +165,7 @@ func (s *service) CreateDevicePairing(ctx context.Context, req *requests.DeviceP
 		Hostname:  req.Hostname,
 		PublicKey: req.PublicKey,
 		Status:    models.DeviceStatusPending,
+		Proven:    proven,
 		CreatedAt: now,
 	}
 
@@ -144,10 +183,6 @@ func (s *service) CreateDevicePairing(ctx context.Context, req *requests.DeviceP
 		return nil, err
 	}
 
-	if err := s.cache.Set(ctx, pubKeyRef, code, devicePairingMaxLifetime); err != nil {
-		log.WithError(err).Warn("failed to store the pairing dedup reference; a duplicate code may be minted")
-	}
-
 	return &models.DevicePairing{
 		Code:      code,
 		ExpiresIn: int(devicePairingRenewal.Seconds()),
@@ -156,8 +191,36 @@ func (s *service) CreateDevicePairing(ctx context.Context, req *requests.DeviceP
 }
 
 func (s *service) acceptedDevicePairing(ctx context.Context, publicKey string) (*models.DevicePairing, bool, error) {
+	verifiedByKey := &query.Filters{Data: []query.Filter{
+		{Type: query.FilterTypeOperator, Params: &query.FilterOperator{Name: "and"}},
+		{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "public_key", Operator: "eq", Value: publicKey}},
+		{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "key_verified", Operator: "eq", Value: true}},
+	}}
+
 	sc := scope.NewUnbounded(reasonPairingByPublicKey)
-	device, err := s.store.DeviceResolve(ctx, sc, store.DevicePublicKeyResolver, publicKey, s.store.Options().WithDeviceStatus(models.DeviceStatusAccepted))
+	holders, _, err := s.store.DeviceList(ctx, sc, store.DeviceAcceptableAsFalse,
+		s.store.Options().WithDeviceStatus(models.DeviceStatusAccepted),
+		s.store.Options().Match(verifiedByKey),
+		s.store.Options().Paginate(&query.Paginator{Page: 1, PerPage: 1}),
+	)
+	if err != nil {
+		return nil, false, err
+	}
+
+	if len(holders) == 0 {
+		return nil, false, nil
+	}
+
+	return &models.DevicePairing{Status: models.DeviceStatusAccepted, TenantID: holders[0].TenantID}, true, nil
+}
+
+func (s *service) pairedDevicePairing(ctx context.Context, pairing *devicePairing) (*models.DevicePairing, bool, error) {
+	if pairing.TenantID == "" {
+		return nil, false, nil
+	}
+
+	sc := scope.MustBounded(pairing.TenantID)
+	device, err := s.store.DeviceResolve(ctx, sc, store.DeviceUIDResolver, pairing.UID, s.store.Options().WithDeviceStatus(models.DeviceStatusAccepted))
 	switch {
 	case err == nil && device != nil:
 		return &models.DevicePairing{Status: models.DeviceStatusAccepted, TenantID: device.TenantID}, true, nil
@@ -166,12 +229,6 @@ func (s *service) acceptedDevicePairing(ctx context.Context, publicKey string) (
 	default:
 		return nil, false, nil
 	}
-}
-
-func hashPublicKey(publicKey string) string {
-	sum := sha256.Sum256([]byte(publicKey))
-
-	return hex.EncodeToString(sum[:])
 }
 
 func (s *service) GetDevicePairingStatus(ctx context.Context, code string) (*models.DevicePairingStatus, error) {

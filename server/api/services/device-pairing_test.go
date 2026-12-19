@@ -2,15 +2,21 @@ package services
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/pem"
 	"regexp"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
+	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
+	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	cachemock "github.com/shellhub-io/shellhub/pkg/cache/mocks"
 	"github.com/shellhub-io/shellhub/pkg/clock"
+	"github.com/shellhub-io/shellhub/pkg/devicekey"
 	"github.com/shellhub-io/shellhub/pkg/errors"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/store"
@@ -36,47 +42,79 @@ func cachedPairingExpiry(t *testing.T, cacheMock *cachemock.MockCache, code stri
 }
 
 func TestCreateDevicePairing(t *testing.T) {
-	req := &requests.DevicePairingCreate{
+	deviceKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	otherKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	devicePublicKey := string(pem.EncodeToMemory(&pem.Block{Type: "RSA PUBLIC KEY", Bytes: x509.MarshalPKCS1PublicKey(&deviceKey.PublicKey)}))
+
+	unsigned := requests.DevicePairingCreate{
 		Hostname:  "device1",
 		Identity:  &requests.DeviceIdentity{MAC: "00:00:00:00:00:01"},
 		Info:      &requests.DeviceInfo{ID: "ubuntu", PrettyName: "Ubuntu 24.04 LTS"},
-		PublicKey: "public-key",
+		PublicKey: devicePublicKey,
 	}
 
-	resolvesAcceptedByPublicKey := func(storeMock *storemock.MockStore, device *models.Device, err error) {
+	issued, err := NewService(storemock.NewMockStore(t), privateKey, publicKey, cachemock.NewMockCache(t), WithClock(clock.NewFixed(pairingNow))).
+		CreateDeviceAuthChallenge(context.TODO())
+	require.NoError(t, err)
+
+	sign := func(t *testing.T, key *rsa.PrivateKey, statement devicekey.Statement) *requests.DevicePairingCreate {
+		t.Helper()
+
+		signature, err := devicekey.Sign(key, statement)
+		require.NoError(t, err)
+
+		req := unsigned
+		req.Challenge = statement.Challenge
+		req.Signature = signature
+
+		return &req
+	}
+
+	proven := sign(t, deviceKey, devicekey.Statement{Challenge: issued.Challenge, PublicKey: devicePublicKey, Pairing: true})
+
+	holding := func(code string) *requests.DevicePairingCreate {
+		req := *proven
+		req.Code = code
+
+		return &req
+	}
+
+	listsAcceptedByPublicKey := func(storeMock *storemock.MockStore, devices []models.Device, err error) {
 		queryOptionsMock := new(storemock.MockQueryOptions)
 		storeMock.On("Options").Return(queryOptionsMock).Maybe()
 		queryOptionsMock.On("WithDeviceStatus", models.DeviceStatusAccepted).Return(nil).Maybe()
+		queryOptionsMock.
+			On("Match", &query.Filters{Data: []query.Filter{
+				{Type: query.FilterTypeOperator, Params: &query.FilterOperator{Name: "and"}},
+				{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "public_key", Operator: "eq", Value: devicePublicKey}},
+				{Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "key_verified", Operator: "eq", Value: true}},
+			}}).
+			Return(nil).
+			Once()
+		queryOptionsMock.
+			On("Paginate", &query.Paginator{Page: 1, PerPage: 1}).
+			Return(nil).
+			Once()
 		storeMock.
-			On("DeviceResolve", mock.Anything, mock.Anything, store.DevicePublicKeyResolver, "public-key", mock.Anything).
-			Return(device, err).
+			On("DeviceList", mock.Anything, mock.MatchedBy(func(sc scope.Scope) bool {
+				return sc.IsValid() && !sc.IsBounded()
+			}), store.DeviceAcceptableAsFalse, mock.MatchedBy(func(opts []store.QueryOption) bool { return len(opts) == 3 })).
+			Return(devices, int64(len(devices)), err).
 			Once()
 	}
 
 	notAlreadyAccepted := func(storeMock *storemock.MockStore) {
-		resolvesAcceptedByPublicKey(storeMock, nil, store.ErrNoDocuments)
+		listsAcceptedByPublicKey(storeMock, []models.Device{}, nil)
 	}
 
-	noLiveCode := func(cacheMock *cachemock.MockCache) {
-		cacheMock.
-			On("Get", mock.Anything, mock.MatchedBy(func(key string) bool {
-				return strings.HasPrefix(key, "pairing_code_pubkey/")
-			}), mock.Anything).
-			Return(nil).
-			Once()
-	}
-
-	liveCode := func(cacheMock *cachemock.MockCache, code string) {
-		cacheMock.
-			On("Get", mock.Anything, mock.MatchedBy(func(key string) bool {
-				return strings.HasPrefix(key, "pairing_code_pubkey/")
-			}), mock.Anything).
-			Run(func(args mock.Arguments) {
-				arg, ok := args.Get(2).(*string)
-				require.True(t, ok)
-				*arg = code
-			}).
-			Return(nil).
+	resolvesPairedDevice := func(storeMock *storemock.MockStore, device *models.Device, err error) {
+		storeMock.
+			On("DeviceResolve", mock.Anything, scope.MustBounded("tenant1"), store.DeviceUIDResolver, "uid1", mock.Anything).
+			Return(device, err).
 			Once()
 	}
 
@@ -93,31 +131,24 @@ func TestCreateDevicePairing(t *testing.T) {
 	}
 
 	acceptedPairing := devicePairing{
-		PublicKey: "public-key",
+		PublicKey: devicePublicKey,
 		Status:    models.DeviceStatusAccepted,
+		Proven:    true,
 		TenantID:  "tenant1",
 		UID:       "uid1",
 	}
 
-	storesCodeReference := func(cacheMock *cachemock.MockCache) {
-		cacheMock.
-			On("Set", mock.Anything, mock.MatchedBy(func(key string) bool {
-				return regexp.MustCompile(`^pairing_code_pubkey/[0-9a-f]{64}$`).MatchString(key)
-			}), mock.AnythingOfType("string"), devicePairingMaxLifetime).
-			Return(nil).
-			Once()
-	}
-
-	storesNewPairing := func(cacheMock *cachemock.MockCache) {
+	storesNewPairing := func(cacheMock *cachemock.MockCache, proven bool) {
 		cacheMock.
 			On("Set", mock.Anything, mock.MatchedBy(func(key string) bool {
 				return regexp.MustCompile(`^pairing_code/[2-9A-HJKMNP-TV-Z]{8}$`).MatchString(key)
 			}), mock.MatchedBy(func(pairing *devicePairing) bool {
 				return pairing.Hostname == "device1" &&
-					pairing.PublicKey == "public-key" &&
+					pairing.PublicKey == devicePublicKey &&
 					pairing.Identity.MAC == "00:00:00:00:00:01" &&
 					pairing.Info.PrettyName == "Ubuntu 24.04 LTS" &&
 					pairing.Status == models.DeviceStatusPending &&
+					pairing.Proven == proven &&
 					pairing.TenantID == "" &&
 					pairing.CreatedAt.Equal(pairingNow)
 			}), devicePairingMaxLifetime).
@@ -129,7 +160,6 @@ func TestCreateDevicePairing(t *testing.T) {
 			}), pairingNow.Add(devicePairingRenewal), devicePairingRenewal).
 			Return(nil).
 			Once()
-		storesCodeReference(cacheMock)
 	}
 
 	type Expected struct {
@@ -143,54 +173,102 @@ func TestCreateDevicePairing(t *testing.T) {
 
 	cases := []struct {
 		description   string
+		req           *requests.DevicePairingCreate
 		requiredMocks func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore)
 		expected      Expected
 	}{
 		{
-			description: "succeeds to create a pairing",
+			description: "mints a new code for a proven request that names none",
+			req:         proven,
 			requiredMocks: func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore) {
 				notAlreadyAccepted(storeMock)
-				noLiveCode(cacheMock)
-				storesNewPairing(cacheMock)
+				storesNewPairing(cacheMock, true)
 			},
 			expected: Expected{resume: false, err: nil},
 		},
 		{
-			description: "resumes when the public key is already accepted",
+			description: "resumes when an accepted device already verified the public key",
+			req:         holding("WXYZ2K7Q"),
 			requiredMocks: func(_ *cachemock.MockCache, storeMock *storemock.MockStore) {
-				resolvesAcceptedByPublicKey(storeMock, &models.Device{UID: "uid1", TenantID: "tenant1", Status: models.DeviceStatusAccepted}, nil)
+				listsAcceptedByPublicKey(storeMock, []models.Device{
+					{UID: "uid1", TenantID: "tenant1", Status: models.DeviceStatusAccepted, KeyVerifiedAt: &pairingNow},
+				}, nil)
 			},
 			expected: Expected{resume: true, tenantID: "tenant1", err: nil},
 		},
 		{
-			description: "reuses the live code when one already exists for the public key",
+			description: "returns the pending code the request names again, however it is written",
+			req:         holding("wxyz-2k7q"),
 			requiredMocks: func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore) {
 				notAlreadyAccepted(storeMock)
-				liveCode(cacheMock, "WXYZ2K7Q")
-				cachedPairing(cacheMock, "WXYZ2K7Q", devicePairing{PublicKey: "public-key", Status: models.DeviceStatusPending})
+				cachedPairing(cacheMock, "WXYZ2K7Q", devicePairing{PublicKey: devicePublicKey, Status: models.DeviceStatusPending, Proven: true})
 				cachedPairingExpiry(t, cacheMock, "WXYZ2K7Q", pairingNow.Add(4*time.Minute))
 			},
 			expected: Expected{resume: false, reuseCode: "WXYZ2K7Q", expiresIn: 240, err: nil},
 		},
 		{
-			description: "mints a new code when the public key's pending code expired",
+			description: "mints a new code when the code the request names was issued for another public key",
+			req:         holding("WXYZ2K7Q"),
 			requiredMocks: func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore) {
 				notAlreadyAccepted(storeMock)
-				liveCode(cacheMock, "WXYZ2K7Q")
-				cachedPairing(cacheMock, "WXYZ2K7Q", devicePairing{PublicKey: "public-key", Status: models.DeviceStatusPending})
-				cachedPairingExpiry(t, cacheMock, "WXYZ2K7Q", time.Time{})
-				storesNewPairing(cacheMock)
+				cachedPairing(cacheMock, "WXYZ2K7Q", devicePairing{PublicKey: "another public key", Status: models.DeviceStatusPending, Proven: true})
+				cachedPairingExpiry(t, cacheMock, "WXYZ2K7Q", pairingNow.Add(4*time.Minute))
+				storesNewPairing(cacheMock, true)
 			},
 			expected: Expected{resume: false, staleCode: "WXYZ2K7Q", err: nil},
 		},
 		{
-			description: "mints a new code when the public key's code was already accepted",
+			description: "mints a new code when the code the request names was minted for a request that did not prove the key",
+			req:         holding("WXYZ2K7Q"),
 			requiredMocks: func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore) {
 				notAlreadyAccepted(storeMock)
-				liveCode(cacheMock, "WXYZ2K7Q")
-				cachedPairing(cacheMock, "WXYZ2K7Q", acceptedPairing)
+				cachedPairing(cacheMock, "WXYZ2K7Q", devicePairing{PublicKey: devicePublicKey, Status: models.DeviceStatusPending})
+				cachedPairingExpiry(t, cacheMock, "WXYZ2K7Q", pairingNow.Add(4*time.Minute))
+				storesNewPairing(cacheMock, true)
+			},
+			expected: Expected{resume: false, staleCode: "WXYZ2K7Q", err: nil},
+		},
+		{
+			description: "mints a new code when the code the request names is unknown",
+			req:         holding("WXYZ2K7Q"),
+			requiredMocks: func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore) {
 				notAlreadyAccepted(storeMock)
-				storesNewPairing(cacheMock)
+				cacheMock.
+					On("Get", mock.Anything, "pairing_code/WXYZ2K7Q", mock.Anything).
+					Return(nil).
+					Once()
+				storesNewPairing(cacheMock, true)
+			},
+			expected: Expected{resume: false, staleCode: "WXYZ2K7Q", err: nil},
+		},
+		{
+			description: "mints a new code, reading nothing from the cache, when the request names a code no pairing could have",
+			req:         holding("WXYZ2K7Q/../../x"),
+			requiredMocks: func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore) {
+				notAlreadyAccepted(storeMock)
+				storesNewPairing(cacheMock, true)
+			},
+			expected: Expected{resume: false, err: nil},
+		},
+		{
+			description: "mints a new code when the code the request names expired",
+			req:         holding("WXYZ2K7Q"),
+			requiredMocks: func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore) {
+				notAlreadyAccepted(storeMock)
+				cachedPairing(cacheMock, "WXYZ2K7Q", devicePairing{PublicKey: devicePublicKey, Status: models.DeviceStatusPending, Proven: true})
+				cachedPairingExpiry(t, cacheMock, "WXYZ2K7Q", time.Time{})
+				storesNewPairing(cacheMock, true)
+			},
+			expected: Expected{resume: false, staleCode: "WXYZ2K7Q", err: nil},
+		},
+		{
+			description: "mints a new code when the device the named code was accepted as is no longer accepted",
+			req:         holding("WXYZ2K7Q"),
+			requiredMocks: func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore) {
+				notAlreadyAccepted(storeMock)
+				cachedPairing(cacheMock, "WXYZ2K7Q", acceptedPairing)
+				resolvesPairedDevice(storeMock, nil, store.ErrNoDocuments)
+				storesNewPairing(cacheMock, true)
 				cacheMock.
 					On("Delete", mock.Anything, "pairing_code/WXYZ2K7Q").
 					Return(nil).
@@ -199,33 +277,94 @@ func TestCreateDevicePairing(t *testing.T) {
 			expected: Expected{resume: false, staleCode: "WXYZ2K7Q", err: nil},
 		},
 		{
-			description: "resumes without dropping the code when its accept lands the device after the first lookup",
+			description: "resumes into the namespace the named code was accepted into before its device verified the key",
+			req:         holding("WXYZ2K7Q"),
 			requiredMocks: func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore) {
 				notAlreadyAccepted(storeMock)
-				liveCode(cacheMock, "WXYZ2K7Q")
 				cachedPairing(cacheMock, "WXYZ2K7Q", acceptedPairing)
-				resolvesAcceptedByPublicKey(storeMock, &models.Device{UID: "uid1", TenantID: "tenant1", Status: models.DeviceStatusAccepted}, nil)
+				resolvesPairedDevice(storeMock, &models.Device{UID: "uid1", TenantID: "tenant1", Status: models.DeviceStatusAccepted}, nil)
 			},
 			expected: Expected{resume: true, tenantID: "tenant1", err: nil},
 		},
 		{
 			description: "fails without touching the cached code when the store cannot tell whether the key is accepted",
+			req:         holding("WXYZ2K7Q"),
 			requiredMocks: func(_ *cachemock.MockCache, storeMock *storemock.MockStore) {
-				resolvesAcceptedByPublicKey(storeMock, nil, errors.New("error", "", 0))
+				listsAcceptedByPublicKey(storeMock, nil, errors.New("error", "", 0))
+			},
+			expected: Expected{resume: false, err: errors.New("error", "", 0)},
+		},
+		{
+			description: "fails without dropping the code when the store cannot tell whether its device is still accepted",
+			req:         holding("WXYZ2K7Q"),
+			requiredMocks: func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore) {
+				notAlreadyAccepted(storeMock)
+				cachedPairing(cacheMock, "WXYZ2K7Q", acceptedPairing)
+				resolvesPairedDevice(storeMock, nil, errors.New("error", "", 0))
 			},
 			expected: Expected{resume: false, err: errors.New("error", "", 0)},
 		},
 		{
 			description: "fails when the cache cannot store the pairing",
+			req:         proven,
 			requiredMocks: func(cacheMock *cachemock.MockCache, storeMock *storemock.MockStore) {
 				notAlreadyAccepted(storeMock)
-				noLiveCode(cacheMock)
 				cacheMock.
 					On("Set", mock.Anything, mock.AnythingOfType("string"), mock.Anything, devicePairingMaxLifetime).
 					Return(errors.New("error", "", 0)).
 					Once()
 			},
 			expected: Expected{resume: false, err: errors.New("error", "", 0)},
+		},
+		{
+			description: "mints a code of its own for a request that names a code without proving the key",
+			req: func() *requests.DevicePairingCreate {
+				req := unsigned
+				req.Code = "WXYZ2K7Q"
+
+				return &req
+			}(),
+			requiredMocks: func(cacheMock *cachemock.MockCache, _ *storemock.MockStore) {
+				storesNewPairing(cacheMock, false)
+			},
+			expected: Expected{resume: false, staleCode: "WXYZ2K7Q", err: nil},
+		},
+		{
+			description: "mints a code of its own, looking nothing up by the public key, for a request that does not prove the key",
+			req:         &unsigned,
+			requiredMocks: func(cacheMock *cachemock.MockCache, _ *storemock.MockStore) {
+				storesNewPairing(cacheMock, false)
+			},
+			expected: Expected{resume: false, err: nil},
+		},
+		{
+			description: "refuses a challenge that comes without a signature",
+			req: func() *requests.DevicePairingCreate {
+				req := unsigned
+				req.Challenge = issued.Challenge
+
+				return &req
+			}(),
+			requiredMocks: func(*cachemock.MockCache, *storemock.MockStore) {},
+			expected:      Expected{err: NewErrDeviceKeyVerificationRefused()},
+		},
+		{
+			description:   "refuses a signature made by another key",
+			req:           sign(t, otherKey, devicekey.Statement{Challenge: issued.Challenge, PublicKey: devicePublicKey, Pairing: true}),
+			requiredMocks: func(*cachemock.MockCache, *storemock.MockStore) {},
+			expected:      Expected{err: NewErrDeviceKeyVerificationRefused()},
+		},
+		{
+			description:   "refuses a signature the device key made to authenticate",
+			req:           sign(t, deviceKey, devicekey.Statement{Challenge: issued.Challenge, PublicKey: devicePublicKey}),
+			requiredMocks: func(*cachemock.MockCache, *storemock.MockStore) {},
+			expected:      Expected{err: NewErrDeviceKeyVerificationRefused()},
+		},
+		{
+			description:   "refuses a signature over a challenge the server did not issue",
+			req:           sign(t, deviceKey, devicekey.Statement{Challenge: "challenge", PublicKey: devicePublicKey, Pairing: true}),
+			requiredMocks: func(*cachemock.MockCache, *storemock.MockStore) {},
+			expected:      Expected{err: NewErrDeviceKeyVerificationRefused()},
 		},
 	}
 
@@ -237,7 +376,7 @@ func TestCreateDevicePairing(t *testing.T) {
 
 			service := NewService(storeMock, privateKey, publicKey, cacheMock, WithClock(clock.NewFixed(pairingNow)))
 
-			pairing, err := service.CreateDevicePairing(context.TODO(), req)
+			pairing, err := service.CreateDevicePairing(context.TODO(), tc.req)
 			require.Equal(tt, tc.expected.err, err)
 
 			if tc.expected.err == nil {

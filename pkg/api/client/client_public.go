@@ -85,32 +85,7 @@ type signedDeviceAuth struct {
 }
 
 func (c *client) signDeviceAuth(ctx context.Context, signed *signedDeviceAuth) error {
-	var challenge *models.DeviceAuthChallenge
-
-	response, err := c.http.R().
-		SetContext(ctx).
-		SetResult(&challenge).
-		Post("/api/devices/auth/challenge")
-	if err != nil {
-		return err
-	}
-
-	err = ErrorFromResponse(response)
-	switch {
-	case errors.Is(err, ErrNotFound), errors.Is(err, ErrMethodNotAllowed), errors.Is(err, ErrUnauthorized):
-		signed.Challenge, signed.Signature = "", ""
-
-		return nil
-	case err != nil:
-		return err
-	}
-
-	if challenge, err = requireBody(challenge); err != nil {
-		return err
-	}
-
-	signature, err := devicekey.Sign(signed.key, devicekey.Statement{
-		Challenge:       challenge.Challenge,
+	challenge, signature, err := c.signChallenge(ctx, signed.key, devicekey.Statement{
 		TenantID:        signed.TenantID,
 		ProvisioningKey: signed.ProvisioningKey,
 		PublicKey:       signed.PublicKey,
@@ -119,9 +94,61 @@ func (c *client) signDeviceAuth(ctx context.Context, signed *signedDeviceAuth) e
 		return err
 	}
 
-	signed.Challenge, signed.Signature = challenge.Challenge, signature
+	signed.Challenge, signed.Signature = challenge, signature
 
 	return nil
+}
+
+type signedDevicePairing struct {
+	*models.DevicePairingRequest
+	key crypto.Signer
+}
+
+func (c *client) signDevicePairing(ctx context.Context, signed *signedDevicePairing) error {
+	challenge, signature, err := c.signChallenge(ctx, signed.key, devicekey.Statement{
+		PublicKey: signed.PublicKey,
+		Pairing:   true,
+	})
+	if err != nil {
+		return err
+	}
+
+	signed.Challenge, signed.Signature = challenge, signature
+
+	return nil
+}
+
+func (c *client) signChallenge(ctx context.Context, key crypto.Signer, statement devicekey.Statement) (string, string, error) {
+	var challenge *models.DeviceAuthChallenge
+
+	response, err := c.http.R().
+		SetContext(ctx).
+		SetResult(&challenge).
+		Post("/api/devices/auth/challenge")
+	if err != nil {
+		return "", "", err
+	}
+
+	err = ErrorFromResponse(response)
+	switch {
+	case errors.Is(err, ErrNotFound), errors.Is(err, ErrMethodNotAllowed), errors.Is(err, ErrUnauthorized):
+		return "", "", nil
+	case err != nil:
+		return "", "", err
+	}
+
+	if challenge, err = requireBody(challenge); err != nil {
+		return "", "", err
+	}
+
+	statement.Challenge = challenge.Challenge
+
+	signature, err := devicekey.Sign(key, statement)
+	if err != nil {
+		return "", "", err
+	}
+
+	return challenge.Challenge, signature, nil
 }
 
 func (c *client) AuthPublicKey(ctx context.Context, req *models.PublicKeyAuthRequest, token string) (*models.PublicKeyAuthResponse, error) {
@@ -148,12 +175,30 @@ func (c *client) CreateDeviceLoginCode(token string) (*models.DeviceLoginCode, e
 	return responseResult(res, response, err)
 }
 
-func (c *client) CreateDevicePairing(ctx context.Context, req *models.DevicePairingRequest) (*models.DevicePairing, error) {
+// CreateDevicePairing requests a pairing code for the device req describes. When key is set, and
+// it must then be the private half of req's public key, each attempt asks the server for a new
+// challenge and signs it, the way AuthDevice does, which lets the server tell the device that
+// owns the key from anyone repeating its public key. The request goes out without a signature
+// when key is nil, or when the server answers the challenge with 404, 405 or 401, which a server
+// too old to issue challenges does.
+//
+// It fails with the challenge request's transport error, the server's refusal of the challenge,
+// ErrEmptyResponse for a challenge or a pairing answered without a body, the error from a key
+// that cannot sign, the pairing request's transport error, and the error [ErrorFromResponse] maps
+// the server's refusal of the pairing to, ErrForbidden for a key proof the server refused among
+// them. Once ctx is done it returns ctx's error instead.
+func (c *client) CreateDevicePairing(ctx context.Context, req *models.DevicePairingRequest, key crypto.Signer) (*models.DevicePairing, error) {
 	var res *models.DevicePairing
+
+	var body any = req
+	if key != nil {
+		signed := *req
+		body = &signedDevicePairing{DevicePairingRequest: &signed, key: key}
+	}
 
 	response, err := c.http.R().
 		SetContext(ctx).
-		SetBody(req).
+		SetBody(body).
 		SetResult(&res).
 		Post("/api/devices/pairing")
 

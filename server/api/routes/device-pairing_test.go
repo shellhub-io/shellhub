@@ -47,6 +47,39 @@ func TestCreateDevicePairingBoundsFields(t *testing.T) {
 		assert.Equal(t, http.StatusOK, postDeviceJSON(t, mock, "/api/devices/pairing", req))
 	})
 
+	t.Run("hands the service the challenge, its signature and the code at their limits", func(t *testing.T) {
+		mock := mocks.NewMockService(t)
+		mock.On("CreateDevicePairing", gomock.Anything, gomock.MatchedBy(func(req *requests.DevicePairingCreate) bool {
+			return req.Challenge == strings.Repeat("c", 128) && req.Signature == strings.Repeat("s", 4096) && req.Code == strings.Repeat("W", 32)
+		})).Return(&models.DevicePairing{}, nil).Once()
+
+		req := newRequest()
+		req.Challenge = strings.Repeat("c", 128)
+		req.Signature = strings.Repeat("s", 4096)
+		req.Code = strings.Repeat("W", 32)
+
+		assert.Equal(t, http.StatusOK, postDeviceJSON(t, mock, "/api/devices/pairing", req))
+	})
+
+	t.Run("a challenge, a signature or a code over its limit is refused before the service", func(t *testing.T) {
+		mock := mocks.NewMockService(t)
+
+		req := newRequest()
+		req.Challenge = strings.Repeat("c", 129)
+
+		assert.Equal(t, http.StatusBadRequest, postDeviceJSON(t, mock, "/api/devices/pairing", req))
+
+		req = newRequest()
+		req.Signature = strings.Repeat("s", 4097)
+
+		assert.Equal(t, http.StatusBadRequest, postDeviceJSON(t, mock, "/api/devices/pairing", req))
+
+		req = newRequest()
+		req.Code = strings.Repeat("W", 33)
+
+		assert.Equal(t, http.StatusBadRequest, postDeviceJSON(t, mock, "/api/devices/pairing", req))
+	})
+
 	for _, bound := range deviceFieldBounds {
 		t.Run(bound.field+" at its limit is accepted", func(t *testing.T) {
 			mock := mocks.NewMockService(t)

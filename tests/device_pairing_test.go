@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/rsa"
 	"io"
 	"net/http"
 	"regexp"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
+	"github.com/shellhub-io/shellhub/pkg/devicekey"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/pairingcode"
 	"github.com/shellhub-io/shellhub/tests/environment"
@@ -100,6 +102,30 @@ func TestDevicePairingAgent(t *testing.T) {
 		assert.Equal(t, ShellHubNamespace, compose.AwaitDeviceOnline(t, accepted.UID).TenantID)
 	})
 
+	t.Run("an agent restarted while it waits shows the code it was given before", func(t *testing.T) {
+		agent := startAgent(t, t.Context(), compose, NewAgentContainerUnpaired(), NewAgentContainerWithHostname("pairing-restarted"))
+		code := awaitAgentPairingCode(t, agent)
+
+		require.NoError(t, agent.Stop(t.Context(), nil))
+		require.NoError(t, agent.Start(t.Context()))
+
+		var printed [][][]byte
+		require.Eventually(t, func() bool {
+			logs, err := agentLogs(t.Context(), agent)
+			printed = agentPairingLink.FindAllSubmatch(logs, -1)
+
+			return err == nil && len(printed) >= 2
+		}, time.Minute, time.Second, "the restarted agent has not printed a pairing code")
+
+		for _, link := range printed {
+			assert.Equal(t, code, string(link[1]), "the restarted agent was given a new code")
+		}
+
+		accepted := acceptPairing(t, compose.R(t.Context()), code)
+		assert.Equal(t, ShellHubNamespace, awaitAgentConnected(t, agent))
+		assert.Equal(t, ShellHubNamespace, compose.AwaitDeviceOnline(t, accepted.UID).TenantID)
+	})
+
 	t.Run("an agent whose device was removed while it was stopped pairs again", func(t *testing.T) {
 		agent := startAgent(t, t.Context(), compose, NewAgentContainerUnpaired(), NewAgentContainerWithHostname("pairing-deleted"))
 
@@ -118,27 +144,54 @@ func TestDevicePairingAgent(t *testing.T) {
 func testPairingCode(t *testing.T, compose *environment.DockerCompose) {
 	t.Helper()
 
-	t.Run("pairing again with the same public key returns the pending code", func(t *testing.T) {
+	t.Run("pairing again naming the pending code returns it, and only to its public key", func(t *testing.T) {
 		req := newPairingRequest(t, "pairing-twice", "02:00:00:00:90:01")
 
 		first := startPairing(t, compose, req)
 		require.Equal(t, models.DeviceStatusPending, first.Status)
 		require.NotEmpty(t, first.Code)
 
+		req.Code = first.Code
+
 		again := startPairing(t, compose, req)
 		assert.Equal(t, first.Code, again.Code)
 		assert.Equal(t, models.DeviceStatusPending, again.Status)
 
-		anotherKey := startPairing(t, compose, newPairingRequest(t, "pairing-twice", "02:00:00:00:90:01"))
-		assert.NotEqual(t, first.Code, anotherKey.Code, "a different public key was handed the same code")
+		anotherKey := newPairingRequest(t, "pairing-twice", "02:00:00:00:90:01")
+		anotherKey.Code = first.Code
+		assert.NotEqual(t, first.Code, startPairing(t, compose, anotherKey).Code, "a different public key was handed the code it named")
+
+		req.Code = ""
+		assert.NotEqual(t, first.Code, startPairing(t, compose, req).Code, "a request that named no code was handed one by its public key")
 	})
 
 	t.Run("a device already accepted is answered with its tenant instead of a code", func(t *testing.T) {
 		req := newPairingRequest(t, "pairing-accepted", "02:00:00:00:90:02")
 
-		acceptPairing(t, compose.R(t.Context()), startPairing(t, compose, req).Code)
+		req.Code = startPairing(t, compose, req).Code
+		acceptPairing(t, compose.R(t.Context()), req.Code)
 
 		assert.Equal(t, &models.DevicePairing{Status: models.DeviceStatusAccepted, TenantID: ShellHubNamespace}, startPairing(t, compose, req))
+	})
+
+	t.Run("a request that only repeats a device's public key is answered neither its code nor its tenant", func(t *testing.T) {
+		req := newPairingRequest(t, "pairing-repeated", "02:00:00:00:90:04")
+
+		waiting := startPairing(t, compose, req)
+		require.Equal(t, models.DeviceStatusPending, waiting.Status)
+
+		repeated := postPairing(t, compose, req)
+		assert.Equal(t, models.DeviceStatusPending, repeated.Status)
+		assert.NotEqual(t, waiting.Code, repeated.Code, "the device's code was handed to a request that did not prove its key")
+
+		acceptPairing(t, compose.R(t.Context()), repeated.Code)
+
+		again := postPairing(t, compose, req)
+		assert.Equal(t, models.DeviceStatusPending, again.Status)
+		assert.Empty(t, again.TenantID, "a request that did not prove its key was told where the device is")
+
+		req.Code = waiting.Code
+		assert.Equal(t, waiting.Code, startPairing(t, compose, req).Code, "the device was sent into a namespace by a code it never held")
 	})
 
 	t.Run("a code past its lifetime is not found", func(t *testing.T) {
@@ -243,6 +296,22 @@ func newPairingRequest(t *testing.T, hostname, mac string) requests.DevicePairin
 }
 
 func startPairing(t *testing.T, compose *environment.DockerCompose, req requests.DevicePairingCreate) *models.DevicePairing {
+	t.Helper()
+
+	key, ok := devicePrivateKeys.Load(req.PublicKey)
+	require.True(t, ok, "the request's public key was not made by newDevicePublicKey, so nothing can sign it")
+
+	challenge, err := requestDeviceAuthChallenge(t.Context(), compose)
+	require.NoError(t, err)
+
+	req.Challenge = challenge
+	req.Signature, err = devicekey.Sign(key.(*rsa.PrivateKey), devicekey.Statement{Challenge: challenge, PublicKey: req.PublicKey, Pairing: true}) //nolint:forcetypeassert // devicePrivateKeys holds nothing but device keys
+	require.NoError(t, err)
+
+	return postPairing(t, compose, req)
+}
+
+func postPairing(t *testing.T, compose *environment.DockerCompose, req requests.DevicePairingCreate) *models.DevicePairing {
 	t.Helper()
 
 	pairing := new(models.DevicePairing)
