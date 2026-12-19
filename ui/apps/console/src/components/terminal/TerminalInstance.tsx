@@ -74,13 +74,16 @@ export default function TerminalInstance({
     setError(endError(end, session.deviceUid, isNewNamespace));
   });
 
+  const sessionAtOpen = useEffectEvent(() => session);
+
   useEffect(() => {
+    const opened = sessionAtOpen();
     const container = containerRef.current;
     if (!container) return;
     let done = false;
     let recorderRequested = false;
     let outputBeforeRecorder: string[] | null = null;
-    let sessionUid = session.sessionUid;
+    let sessionUid = opened.sessionUid;
     const {
       theme: initTheme,
       fontFamilyWithFallback: initFont,
@@ -127,14 +130,14 @@ export default function TerminalInstance({
     }
 
     async function startRecording() {
-      if (!session.record || recorderRequested) return;
+      if (!opened.record || recorderRequested) return;
       recorderRequested = true;
       outputBeforeRecorder = [];
       try {
         const recorder = await OpfsCastRecorder.create(
-          session.deviceName,
-          session.deviceUid,
-          session.username,
+          opened.deviceName,
+          opened.deviceUid,
+          opened.username,
         );
         if (done) {
           await recorder.discard();
@@ -153,7 +156,7 @@ export default function TerminalInstance({
 
     const recordingDecoder = new TextDecoder("utf-8");
     const connection = openTerminalConnection(
-      session,
+      opened,
       () => ({ cols: term.cols, rows: term.rows }),
       {
         output: (bytes) => {
@@ -164,18 +167,18 @@ export default function TerminalInstance({
         },
         text: (text) => term.write(text),
         status: (status) => {
-          useTerminalStore.getState().setConnectionStatus(session.id, status);
+          useTerminalStore.getState().setConnectionStatus(opened.id, status);
           if (status === "connected") void startRecording();
         },
         reconnecting: setReconnecting,
         session: (uid) => {
           sessionUid = uid;
-          useTerminalStore.getState().setSessionUid(session.id, uid);
+          useTerminalStore.getState().setSessionUid(opened.id, uid);
           recorderRef.current?.setSessionUid(uid);
         },
         approval: setApprovalCode,
         credentialsUsed: () =>
-          useTerminalStore.getState().clearSensitiveData(session.id),
+          useTerminalStore.getState().clearSensitiveData(opened.id),
         end: (end) => {
           done = true;
           showEnd(end);
@@ -200,7 +203,7 @@ export default function TerminalInstance({
       done = true;
       const stillOpen = useTerminalStore
         .getState()
-        .sessions.some((s) => s.id === session.id);
+        .sessions.some((s) => s.id === opened.id);
       if (stillOpen) {
         const recorder = recorderRef.current;
         recorderRef.current = null;
@@ -208,7 +211,7 @@ export default function TerminalInstance({
       } else {
         void finalizeRecording();
       }
-      useTerminalStore.getState().clearSensitiveData(session.id);
+      useTerminalStore.getState().clearSensitiveData(opened.id);
       observer.disconnect();
       clearTimeout(fitTimerRef.current);
       connection.close(!stillOpen);
@@ -217,7 +220,6 @@ export default function TerminalInstance({
       termRef.current = null;
       fitRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one connection per session; re-running on every prop change would replace the terminal and drop its recording
   }, [session.id]);
 
   useEffect(() => {
