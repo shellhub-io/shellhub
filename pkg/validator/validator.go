@@ -13,56 +13,44 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/pairingcode"
 )
 
-// The errors validation returns, distinguishing a whole struct that failed from a single value.
-// Both wrap the underlying library's error, so the failing field is still reachable.
+// Use [Validator.StructWithFields] to identify the fields that failed validation.
 var (
 	ErrStructureInvalid = errors.New("invalid structure")
 	ErrVarInvalid       = errors.New("invalid var")
 )
 
-// Rule is a struct that contains a validation rule.
+// Rule associates a tag with a handler that returns true for valid values.
 type Rule struct {
 	Tag     string
 	Handler func(field validator.FieldLevel) bool
 	Error   error
 }
 
-// Tag is the rule used to validate a variable or a structure's field.
+// Tag can combine multiple rules in a comma-separated list.
 type Tag string
 
+// Use these names in a field's "validate" tag or with [Validator.Var].
 const (
-	// RegexpTag indicates that the regexp must be valide.
 	RegexpTag = "regexp"
-	// AccessPatternTag indicates that the value must be a pattern an access rule may hold, that
-	// is, pass [CheckRegexp].
-	AccessPatternTag = "access_pattern"
-	// NameTag contains the rule to validate the user's name.
-	NameTag = "name"
-	// UserNameTag contains the rule to validate the user's username.
-	UserNameTag = "username"
-	// UserPasswordTag contains the rule to validate the user's password.
-	UserPasswordTag = "password"
-	// DeviceNameTag contains the rule to validate the device's name.
-	DeviceNameTag = "device_name"
-	// DeviceIdentityTag contains the rule to validate the device's identity.
+	// AccessPatternTag also enforces the limits in [CheckRegexp].
+	AccessPatternTag  = "access_pattern"
+	NameTag           = "name"
+	UserNameTag       = "username"
+	UserPasswordTag   = "password"
+	DeviceNameTag     = "device_name"
 	DeviceIdentityTag = "device_identity"
-	// PrivateKeyPEMTag contains the rule to validate a private key.
+	// PrivateKeyPEMTag requires a PKCS #8 private key.
 	PrivateKeyPEMTag = "privateKeyPEM"
-	// CertPEMTag contains the rule to validate a certificate.
-	CertPEMTag = "certPEM"
-	// APIKeyNameTag contains the rule to validate an API key's name.
-	APIKeyNameTag = "api-key_name"
-	// APIKeyExpiresAtTag contains the rule to validate an API key's expiration value.
+	// CertPEMTag requires an X.509 certificate.
+	CertPEMTag         = "certPEM"
+	APIKeyNameTag      = "api-key_name"
 	APIKeyExpiresAtTag = "api-key_expires-at" //nolint:gosec // G101: not a credential, this is a validator tag name
-	// InstanceAPIKeyExpiresAtTag contains the rule to validate an instance API key's expiration
-	// value. It is the API key rule without -1: an instance key must always expire.
+	// InstanceAPIKeyExpiresAtTag excludes -1 because instance keys must expire.
 	InstanceAPIKeyExpiresAtTag = "instance-api-key_expires-at"
-	// MemberRoleTag contains the rule to validate a namespace member's role.
-	MemberRoleTag = "member_role"
-	// DevicePairingCodeTag contains the rule to validate a device pairing code, as a user may type it.
+	MemberRoleTag              = "member_role"
+	// DevicePairingCodeTag ignores case, spaces and hyphens.
 	DevicePairingCodeTag = "device_pairing_code"
-	// WebEndpointTTLTag contains the rule to validate a web endpoint's time to live in seconds:
-	// -1 for one that never expires, or 1 through [MaxWebEndpointTTL].
+	// WebEndpointTTLTag accepts 1 through [MaxWebEndpointTTL] seconds or -1 for no expiry.
 	WebEndpointTTLTag = "web-endpoint_ttl"
 )
 
@@ -70,7 +58,7 @@ const (
 // stores.
 const MaxWebEndpointTTL = math.MaxInt32
 
-// Rules is a slice that contains all validation rules.
+// Rules maps each custom tag to its handler and error message.
 var Rules = []Rule{
 	{
 		Tag: RegexpTag,
@@ -213,15 +201,12 @@ var Rules = []Rule{
 	},
 }
 
-// Validator is the ShellHub validator.
-// It uses the go-playground/validator package internally and add custom validation rules for ShellHub types.
+// Validator extends go-playground/validator with ShellHub's validation rules.
 type Validator struct {
 	Validate *validator.Validate
 }
 
-// New creates a new ShellHub validator.
-//
-// The ShellHub validator contains custom validation rules for ShellHub types.
+// New registers [Rules] on a fresh validator.
 func New() *Validator {
 	validate := validator.New()
 
