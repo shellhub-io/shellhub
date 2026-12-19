@@ -55,24 +55,17 @@ import (
 // carries its variable name and default in its tag; those are the contract with deployment,
 // not the field names.
 type Env struct {
-	// PostgresHost specifies the host for PostgreSQL.
-	PostgresHost string `env:"POSTGRES_HOST,default=postgres"`
-	// PostgresPort specifies the port for PostgreSQL.
-	PostgresPort string `env:"POSTGRES_PORT,default=5432"`
-	// PostgresUsername specifies the username for authenticate PostgreSQL.
+	PostgresHost     string `env:"POSTGRES_HOST,default=postgres"`
+	PostgresPort     string `env:"POSTGRES_PORT,default=5432"`
 	PostgresUsername string `env:"POSTGRES_USERNAME,default=admin"`
-	// PostgresPassword specifies the password for authenticate PostgreSQL.
 	PostgresPassword string `env:"POSTGRES_PASSWORD,default=admin"`
-	// PostgresDatabase specifies the name of the PostgreSQL database to use.
 	PostgresDatabase string `env:"POSTGRES_DATABASE,default=main"`
 
-	// RedisURI specifies the connection string for Redis.
 	RedisURI string `env:"REDIS_URI,default=redis://redis:6379"`
 	// RedisCachePoolSize defines the maximum number of concurrent connections to Redis cache.
 	// Set to 0 for unlimited connections.
 	RedisCachePoolSize int `env:"REDIS_CACHE_POOL_SIZE,default=0"`
 
-	// SentryDSN specifies the Data Source Name for Sentry error tracking.
 	// Leave empty to disable Sentry integration.
 	SentryDSN string `env:"SENTRY_DSN,default="`
 
