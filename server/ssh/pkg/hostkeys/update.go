@@ -16,16 +16,15 @@ const (
 	ProveRequest = "hostkeys-prove-00@openssh.com"
 )
 
+// [Prove] returns no signatures if any key in the request fails validation.
 var (
 	// ErrProveSHA1 is returned by [Prove] on a connection that negotiated ssh-rsa, which the draft
 	// requires the server to refuse.
 	ErrProveSHA1 = errors.New("hostkeys-prove refused on a connection that negotiated ssh-rsa")
 	// ErrProveMalformed is returned by [Prove] for a payload that names no key or does not parse
 	// as a list of key blobs.
-	ErrProveMalformed = errors.New("malformed hostkeys-prove request")
-	// ErrProveUnknownKey is returned by [Prove] for a key the server does not hold.
-	ErrProveUnknownKey = errors.New("hostkeys-prove asks for a key the server does not hold")
-	// ErrProveDuplicateKey is returned by [Prove] for a key asked for twice.
+	ErrProveMalformed    = errors.New("malformed hostkeys-prove request")
+	ErrProveUnknownKey   = errors.New("hostkeys-prove asks for a key the server does not hold")
 	ErrProveDuplicateKey = errors.New("hostkeys-prove asks for a key twice")
 	// ErrProveRSASigner is returned by [Prove] for an RSA host key whose signer cannot choose its
 	// signature algorithm.
