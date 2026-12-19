@@ -26,6 +26,7 @@ function Player({
   if (autoplay) query.set("autoplay", "1");
   return (
     <div className="aspect-video overflow-hidden rounded-xl border border-border bg-card shadow-showcase">
+      {/* eslint-disable-next-line react/iframe-missing-sandbox -- the YouTube player needs allow-scripts with allow-same-origin, a pair the rule rejects even for a cross-origin frame */}
       <iframe
         key={chapter.video}
         src={`https://www.youtube-nocookie.com/embed/${chapter.video}?${query.toString()}`}

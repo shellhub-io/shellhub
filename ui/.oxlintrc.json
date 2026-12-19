@@ -348,7 +348,18 @@
       }
     ],
     "conventions/use-cn": "error",
-    "conventions/no-hex-color": "error"
+    "conventions/no-hex-color": "error",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {
+        "considerDefaultExhaustiveForUnions": true
+      }
+    ],
+    "typescript/no-deprecated": "error",
+    "eslint/preserve-caught-error": "error",
+    "typescript/no-misused-spread": "error",
+    "react/iframe-missing-sandbox": "error",
+    "typescript/no-meaningless-void-operator": "error"
   },
   "overrides": [
     {

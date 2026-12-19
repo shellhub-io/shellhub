@@ -114,7 +114,7 @@ export default function ConfirmDialog({
           variant={style.button}
           disabled={confirmDisabled}
           loading={confirming}
-          onClick={() => void handleConfirm()}
+          onClick={handleConfirm}
         >
           {confirmLabel}
         </Button>

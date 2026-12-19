@@ -58,6 +58,7 @@ async function readSessionUser(token: string) {
 const endpointOf = (url: URL) => `${url.origin}${url.pathname}`;
 
 async function readSignOnTarget() {
+  // eslint-disable-next-line typescript/no-deprecated -- SAML stays supported for the configurations that already use it
   const { data } = await getSamlAuthUrl(buildRequestContext());
   return endpointOf(new URL(data.url));
 }

@@ -14,6 +14,7 @@ export function simulateBrowserTranslation(root: HTMLElement): void {
 
   for (const text of texts) {
     if (!text.textContent?.trim()) continue;
+    // eslint-disable-next-line typescript/no-deprecated -- Chrome's translation inserts <font>, which is what this reproduces
     const font = document.createElement("font");
     text.parentNode?.insertBefore(font, text);
     font.appendChild(text);
