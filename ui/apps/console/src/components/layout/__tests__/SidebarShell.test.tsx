@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
-import SidebarShell from "../SidebarShell";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import SidebarShell, { SidebarMobileDrawer } from "../SidebarShell";
 import type { ComponentProps } from "react";
 
 type SidebarShellProps = ComponentProps<typeof SidebarShell>;
@@ -39,5 +40,34 @@ describe("SidebarShell", () => {
       screen.getByRole("navigation", { name: "Test navigation" }),
     ).toHaveAttribute("inert");
     expect(screen.getByText("Account").closest("[inert]")).not.toBeNull();
+  });
+});
+
+describe("SidebarMobileDrawer", () => {
+  it("closes on Escape from inside the drawer while open", async () => {
+    const onClose = vi.fn();
+    render(
+      <SidebarMobileDrawer open onClose={onClose}>
+        <button type="button">Devices</button>
+      </SidebarMobileDrawer>,
+    );
+
+    screen.getByRole("button", { name: "Devices" }).focus();
+    await userEvent.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores Escape while closed", async () => {
+    const onClose = vi.fn();
+    render(
+      <SidebarMobileDrawer open={false} onClose={onClose}>
+        <button type="button">Devices</button>
+      </SidebarMobileDrawer>,
+    );
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

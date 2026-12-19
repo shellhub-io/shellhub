@@ -129,7 +129,6 @@ export default function AppLayout() {
             <SidebarMobileDrawer
               open={drawerOpen}
               onClose={handlers.closeDrawer}
-              onKeyDown={handlers.onDrawerKeyDown}
             >
               <Sidebar
                 expanded

@@ -50,10 +50,6 @@ export function useSidebarLayout() {
     hoverTimer.current = setTimeout(() => setExpanded(false), 150);
   };
 
-  const handleDrawerKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") closeDrawer();
-  };
-
   return {
     expanded,
     pinned,
@@ -69,7 +65,6 @@ export function useSidebarLayout() {
       openDrawer,
       closeDrawer,
       toggleDrawer,
-      onDrawerKeyDown: handleDrawerKeyDown,
     },
   };
 }
