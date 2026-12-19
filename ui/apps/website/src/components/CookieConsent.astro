@@ -71,7 +71,8 @@ const config = JSON.stringify({
   import "vanilla-cookieconsent/dist/cookieconsent.css";
   import { startCookieBanner } from "../lib/cookieBanner";
 
-  const config = document.getElementById("cookie-banner-config")?.dataset.config;
+  const config = document.getElementById("cookie-banner-config")?.dataset
+    .config;
   if (config) void startCookieBanner(JSON.parse(config));
 </script>
 

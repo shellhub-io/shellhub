@@ -13,12 +13,12 @@ How the decision is made depends on which model your namespace uses.
 
 ## Two models
 
-| | Identity | Legacy |
-|---|---|---|
-| What proves who you are | An [SSH identity](/manage/access-control/ssh-identities) bound to a person or an [API key](/api#creating-a-key) | A public key registered in the namespace |
-| What decides what you reach | [Access policies](/manage/access-control/access-policies) | The key's device ACL, plus firewall rules |
-| An unlisted device is | Denied | Allowed, unless a rule blocks it |
-| The audit trail names | The principal | The key |
+|                             | Identity                                                                                                        | Legacy                                    |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| What proves who you are     | An [SSH identity](/manage/access-control/ssh-identities) bound to a person or an [API key](/api#creating-a-key) | A public key registered in the namespace  |
+| What decides what you reach | [Access policies](/manage/access-control/access-policies)                                                       | The key's device ACL, plus firewall rules |
+| An unlisted device is       | Denied                                                                                                          | Allowed, unless a rule blocks it          |
+| The audit trail names       | The principal                                                                                                   | The key                                   |
 
 **Namespaces created today are new and stay that way.** Namespaces that predate identities
 are legacy, and can be upgraded once, when you are ready; there is no way back.
@@ -34,7 +34,7 @@ An SSH identity binds a public key to a **principal**: a person on your team, or
 [API key an automation connects as](/api/ssh-access). The key is the credential; the identity is
 who that credential belongs to.
 
-This inversion is what makes everything downstream work. In a legacy namespace a key *is* the
+This inversion is what makes everything downstream work. In a legacy namespace a key _is_ the
 access: whoever holds it gets in, and the record can only name the key. With identities, a
 connection whose key fingerprint resolves to an identity is recognized as that principal, and
 policy evaluation, the session record and revocation are all about the person.
@@ -71,7 +71,7 @@ immediately rather than proceeding toward a login that could never be authorized
 
 **Deny wins.** Deny is a subtractive blocklist carved out of broad grants, not a base layer.
 Default deny already blocks everything a policy does not grant, so deny exists to carve exceptions
-*out of* your allows.
+_out of_ your allows.
 
 **Deny fails closed.** If a deny's filter or source IP cannot be evaluated, ShellHub assumes it
 applies. An allow that cannot be evaluated is treated as a non-match instead — the asymmetry is

@@ -5,7 +5,7 @@ description: Publish an HTTP service running on a device at a public URL.
 ---
 
 import EditionBanner from "../../components/EditionBanner.astro";
-import Shot from '../../components/Shot.astro';
+import Shot from "../../components/Shot.astro";
 
 # Web Endpoints
 
@@ -13,15 +13,15 @@ A web endpoint takes an HTTP service running on a device and gives it a URL. Som
 URL in a browser and reaches the service, with nothing installed and no SSH involved.
 
 <EditionBanner>
-Web endpoints are available on **Cloud** and **Enterprise**. On an Enterprise
-Enterprise deployment they are switched on with `SHELLHUB_WEB_ENDPOINTS` and need DNS
-configuration — see below.
+  Web endpoints are available on **Cloud** and **Enterprise**. On an Enterprise Enterprise
+  deployment they are switched on with `SHELLHUB_WEB_ENDPOINTS` and need DNS configuration — see
+  below.
 </EditionBanner>
 
 ## What it is for
 
 A device is running a web interface — a dashboard, an admin panel, a camera's UI — on a network
-you cannot reach. A [port forward](/connect/port-forwarding) solves that for *you*, on your
+you cannot reach. A [port forward](/connect/port-forwarding) solves that for _you_, on your
 machine, for as long as the forward is open.
 
 A web endpoint solves it for anyone you give the URL to, with no client at all. That is the
@@ -32,7 +32,13 @@ difference, and it is the reason to choose one over the other.
 From the console's **Web Endpoints** page, pick the device and the port the service is listening
 on. You get back a URL.
 
-<Shot id="web-endpoints" route="/web-endpoints" of={{ role: "main" }} edition="enterprise" alt="The Web Endpoints page listing active endpoints with their public URLs, targets, and time remaining" />
+<Shot
+  id="web-endpoints"
+  route="/web-endpoints"
+  of={{ role: "main" }}
+  edition="enterprise"
+  alt="The Web Endpoints page listing active endpoints with their public URLs, targets, and time remaining"
+/>
 
 The endpoint carries an expiry, shown in the list as time remaining.
 
@@ -63,12 +69,12 @@ file transfer, or access to anything else on the device. The device itself stays
 On Enterprise, web endpoints need a DNS provider so certificates can be issued for the generated
 hostnames:
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `SHELLHUB_WEB_ENDPOINTS` | `false` | Switches the feature on |
-| `SHELLHUB_WEB_ENDPOINTS_DOMAIN` | falls back to `SHELLHUB_DOMAIN` | The domain endpoints are published under |
-| `SHELLHUB_WEB_ENDPOINTS_DNS_PROVIDER` | `digitalocean` | DigitalOcean and Cloudflare are supported; `acme-dns` is also handled |
-| `SHELLHUB_WEB_ENDPOINTS_DNS_PROVIDER_TOKEN` | — | Required when auto-SSL is on |
+| Variable                                    | Default                         | Meaning                                                               |
+| ------------------------------------------- | ------------------------------- | --------------------------------------------------------------------- |
+| `SHELLHUB_WEB_ENDPOINTS`                    | `false`                         | Switches the feature on                                               |
+| `SHELLHUB_WEB_ENDPOINTS_DOMAIN`             | falls back to `SHELLHUB_DOMAIN` | The domain endpoints are published under                              |
+| `SHELLHUB_WEB_ENDPOINTS_DNS_PROVIDER`       | `digitalocean`                  | DigitalOcean and Cloudflare are supported; `acme-dns` is also handled |
+| `SHELLHUB_WEB_ENDPOINTS_DNS_PROVIDER_TOKEN` | —                               | Required when auto-SSL is on                                          |
 
 Endpoints get their own hostnames under the endpoints domain, so that domain needs a wildcard DNS
 record pointing at the server.

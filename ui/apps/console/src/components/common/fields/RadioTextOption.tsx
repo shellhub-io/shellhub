@@ -5,7 +5,8 @@ import { useRadioGroupContext } from "@/components/common/fields/radioGroupConte
 const variantClasses = {
   pill: {
     base: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border cursor-pointer transition-all focus-within:ring-2 focus-within:ring-primary/40",
-    selected: "bg-primary/[0.08] border-primary/30 text-primary ring-1 ring-primary/10",
+    selected:
+      "bg-primary/[0.08] border-primary/30 text-primary ring-1 ring-primary/10",
     idle: "bg-card border-border text-text-secondary hover:border-border-light",
   },
   segment: {

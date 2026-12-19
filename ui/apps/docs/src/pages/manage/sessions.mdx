@@ -4,25 +4,30 @@ title: Sessions
 description: See who connected to what, when, and from where.
 ---
 
-import Replay from '../../components/Replay.astro';
-import Shot from '../../components/Shot.astro';
+import Replay from "../../components/Replay.astro";
+import Shot from "../../components/Shot.astro";
 
 # Sessions
 
 Every connection through ShellHub is a session, and every session is recorded in the list —
-whether or not the *contents* were recorded.
+whether or not the _contents_ were recorded.
 
-<Shot id="session-list" route="/sessions" of={{ role: "main" }} alt="The Sessions page listing active and historical SSH sessions" />
+<Shot
+  id="session-list"
+  route="/sessions"
+  of={{ role: "main" }}
+  alt="The Sessions page listing active and historical SSH sessions"
+/>
 
 ## What a session tells you
 
-| | |
-|---|---|
-| Who | The authenticated principal — a person or an automation |
-| Which device | The device they reached |
-| Which unix login | The user they connected as |
-| When | Start, and end for a closed session |
-| From where | The client address, resolved through `SHELLHUB_SSH_PROXY_TRUSTED_IPS` for SSH clients and `SHELLHUB_PROXY_TRUSTED_IPS` for the web terminal |
+|                  |                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who              | The authenticated principal — a person or an automation                                                                                     |
+| Which device     | The device they reached                                                                                                                     |
+| Which unix login | The user they connected as                                                                                                                  |
+| When             | Start, and end for a closed session                                                                                                         |
+| From where       | The client address, resolved through `SHELLHUB_SSH_PROXY_TRUSTED_IPS` for SSH clients and `SHELLHUB_PROXY_TRUSTED_IPS` for the web terminal |
 
 That "who" is the payoff of the identity model. In a legacy namespace the record could only name the
 key that was used; here it names the principal the key belongs to. See
@@ -40,7 +45,11 @@ from one address, is the thing this list exists to show you.
 
 ## Session details
 
-<Shot id="session-detail" route="/sessions/:session" alt="A session detail page showing the session flow timeline, details, device, and play recording button" />
+<Shot
+  id="session-detail"
+  route="/sessions/:session"
+  alt="A session detail page showing the session flow timeline, details, device, and play recording button"
+/>
 
 A session's own page adds the flow of the connection, the device it reached, and — when there is a
 recording — the button that replays it. Active sessions can be inspected while they are still
@@ -69,14 +78,14 @@ actually gone.
 ShellHub can capture what happened in a terminal and play it back. It does this **two** ways, and
 they answer different questions.
 
-| | Browser-local | Server-side |
-|---|---|---|
-| Answers | What did I do | What did anyone do |
-| Edition | **Community**, Cloud, Enterprise | Cloud and Enterprise |
-| Where the recording lives | In the browser that opened the session | On the server |
-| Covers | Web terminal sessions from that browser | Every session, including native SSH clients |
-| Survives clearing site data | No | Yes |
-| Available to other members | No | Yes |
+|                             | Browser-local                           | Server-side                                 |
+| --------------------------- | --------------------------------------- | ------------------------------------------- |
+| Answers                     | What did I do                           | What did anyone do                          |
+| Edition                     | **Community**, Cloud, Enterprise        | Cloud and Enterprise                        |
+| Where the recording lives   | In the browser that opened the session  | On the server                               |
+| Covers                      | Web terminal sessions from that browser | Every session, including native SSH clients |
+| Survives clearing site data | No                                      | Yes                                         |
+| Available to other members  | No                                      | Yes                                         |
 
 **Browser-local recording is in Community, and it is yours.** The web terminal records the session
 in the browser and keeps it there: no server storage and nobody else's eyes. Replay the work you

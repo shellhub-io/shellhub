@@ -121,9 +121,7 @@ function CreateProvisioningKeyModal({
       description="Devices installed with this key register in this namespace on their own."
       footer={
         generatedKey ? (
-          <Button onClick={onClose}>
-            Done
-          </Button>
+          <Button onClick={onClose}>Done</Button>
         ) : (
           <>
             <Button variant="ghost" onClick={onClose}>

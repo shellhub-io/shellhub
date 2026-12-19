@@ -50,35 +50,35 @@ SHELLHUB_SERVER_ADDRESS = "https://cloud.shellhub.io"
 SHELLHUB_PROVISIONING_KEY = "<your-provisioning-key>"
 ```
 
-| Variable | Default |
-|---|---|
-| `SHELLHUB_SERVER_ADDRESS` | `https://cloud.shellhub.io` |
-| `SHELLHUB_PRIVATE_KEY` | `/etc/shellhub-agent.key` |
-| `SHELLHUB_PROVISIONING_KEY` | *(none)* |
-| `SHELLHUB_TENANT_ID` | *(none, deprecated)* |
+| Variable                    | Default                     |
+| --------------------------- | --------------------------- |
+| `SHELLHUB_SERVER_ADDRESS`   | `https://cloud.shellhub.io` |
+| `SHELLHUB_PRIVATE_KEY`      | `/etc/shellhub-agent.key`   |
+| `SHELLHUB_PROVISIONING_KEY` | _(none)_                    |
+| `SHELLHUB_TENANT_ID`        | _(none, deprecated)_        |
 
 These are written into `/etc/default/shellhub-agent`, which the service reads at start.
 One of the two registration variables is required — the configuration recipe stops the
 build rather than producing an image that registers nowhere.
 
 <Callout variant="warning">
-The two are mutually exclusive, and setting both fails the build. There is
-no precedence rule on purpose: an image that registers through a source you did not
-choose is the thing worth failing over.
+  The two are mutually exclusive, and setting both fails the build. There is no precedence rule on
+  purpose: an image that registers through a source you did not choose is the thing worth failing
+  over.
 </Callout>
 
 `SHELLHUB_TENANT_ID` is deprecated. It remains for integrations that already ship with it; use the
 provisioning key for anything new.
 
 <Callout variant="warning">
-A [legacy namespace](/manage/access-control/migrating-from-legacy) refuses a provisioning key.
-There, set `SHELLHUB_TENANT_ID` instead and accept each device from Pending devices.
+  A [legacy namespace](/manage/access-control/migrating-from-legacy) refuses a provisioning key.
+  There, set `SHELLHUB_TENANT_ID` instead and accept each device from Pending devices.
 </Callout>
 
 <Callout variant="info">
-The layer puts the device key at `/etc/shellhub-agent.key`. The installation
-script uses `/etc/shellhub.key` instead, so the two paths are not interchangeable if you
-are comparing an image build against a machine you installed by hand.
+  The layer puts the device key at `/etc/shellhub-agent.key`. The installation script uses
+  `/etc/shellhub.key` instead, so the two paths are not interchangeable if you are comparing an
+  image build against a machine you installed by hand.
 </Callout>
 
 **Why the tenant is the wrong one.** A device registering with the tenant alone goes

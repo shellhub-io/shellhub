@@ -6,8 +6,8 @@ description: Concepts, architecture, and the path an SSH connection takes from y
 
 import Callout from "../../components/Callout.astro";
 
-import DiagramReverseConnectivity from '../../components/DiagramReverseConnectivity.astro';
-import DiagramConnectionFlow from '../../components/DiagramConnectionFlow.astro';
+import DiagramReverseConnectivity from "../../components/DiagramReverseConnectivity.astro";
+import DiagramConnectionFlow from "../../components/DiagramConnectionFlow.astro";
 
 # How ShellHub Works
 
@@ -75,8 +75,8 @@ devices enroll. Namespaces created today are new; a legacy one predates identity
 can be upgraded once. See [How Authorization Works](/manage/access-control).
 
 <Callout variant="info">
-Community is single-namespace. The one namespace is created at setup, and the server
-refuses to create another. Cloud and Enterprise allow as many as you need.
+  Community is single-namespace. The one namespace is created at setup, and the server refuses to
+  create another. Cloud and Enterprise allow as many as you need.
 </Callout>
 
 ## SSHID
@@ -95,12 +95,12 @@ For example:
 $ ssh root@mycompany.raspberrypi@cloud.shellhub.io
 ```
 
-| Part | Value | Meaning |
-|---|---|---|
-| `root` | SSH username | The unix user on the device |
-| `mycompany` | Namespace | Which workspace |
-| `raspberrypi` | Device hostname | Which device in that namespace |
-| `cloud.shellhub.io` | Server | The ShellHub server address |
+| Part                | Value           | Meaning                        |
+| ------------------- | --------------- | ------------------------------ |
+| `root`              | SSH username    | The unix user on the device    |
+| `mycompany`         | Namespace       | Which workspace                |
+| `raspberrypi`       | Device hostname | Which device in that namespace |
+| `cloud.shellhub.io` | Server          | The ShellHub server address    |
 
 The server splits the string on the **first** `@` to get the username, then splits what remains on
 the **first** `.` to get the namespace and hostname. Because the whole thing is just an SSH

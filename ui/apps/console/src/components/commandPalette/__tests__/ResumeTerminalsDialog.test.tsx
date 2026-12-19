@@ -92,7 +92,9 @@ describe("ResumeTerminalsDialog", () => {
     expect(within(here).getByText(/root/)).toBeInTheDocument();
     const elsewhere = within(dialog).getByRole("group", { name: "beta" });
     expect(within(elsewhere).getByText("db-01")).toBeInTheDocument();
-    expect(within(elsewhere).getByText(/attached elsewhere/i)).toBeInTheDocument();
+    expect(
+      within(elsewhere).getByText(/attached elsewhere/i),
+    ).toBeInTheDocument();
   });
 
   it("says when the server keeps no terminal", async () => {

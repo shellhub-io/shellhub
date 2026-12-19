@@ -186,19 +186,25 @@ describe("WebEndpoints — while a new search loads after an empty one", () => {
     await user.clear(searchField());
 
     await waitFor(() => expect(requests()).toBeGreaterThan(0));
-    expect(screen.queryByText("Create your first endpoint")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Create your first endpoint"),
+    ).not.toBeInTheDocument();
   });
 });
 
 describe("WebEndpoints — list error", () => {
   it("does not show the first-endpoint splash when the list fails to load", async () => {
     server.use(
-      http.get("*/api/web-endpoints", () => HttpResponse.json({}, { status: 500 })),
+      http.get("*/api/web-endpoints", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
     );
     renderPage();
 
     await screen.findByRole("alert");
-    expect(screen.queryByText("Create your first endpoint")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Create your first endpoint"),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -273,7 +279,9 @@ describe("WebEndpoints — device search", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(
-      await screen.findByRole("button", { name: /create your first endpoint/i }),
+      await screen.findByRole("button", {
+        name: /create your first endpoint/i,
+      }),
     );
     await user.type(screen.getByPlaceholderText("Search devices..."), text);
   }

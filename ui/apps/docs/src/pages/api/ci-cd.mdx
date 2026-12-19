@@ -25,9 +25,9 @@ browser approval. In a pipeline that is a hang, then a timeout, on a job nobody 
 **3. Write a policy for it.** An `all-members` allow does **not** cover an automation, which is
 not a member:
 
-| Name | Effect | Subject | Devices | Logins |
-|---|---|---|---|---|
-| Deploy to production | allow | API key `ci-deploy` | tag `production` | `deploy` |
+| Name                 | Effect | Subject             | Devices          | Logins   |
+| -------------------- | ------ | ------------------- | ---------------- | -------- |
+| Deploy to production | allow  | API key `ci-deploy` | tag `production` | `deploy` |
 
 Grant the unix login it actually needs. If the deploy runs as `deploy`, do not grant `root`.
 
@@ -55,8 +55,8 @@ deploy:
   script:
     - install -m 600 /dev/stdin ~/.ssh/id_ed25519 <<< "$SHELLHUB_DEPLOY_KEY"
     - ssh -o StrictHostKeyChecking=accept-new
-        deploy@mycompany.gateway-01@cloud.shellhub.io
-        'systemctl restart myservice'
+      deploy@mycompany.gateway-01@cloud.shellhub.io
+      'systemctl restart myservice'
 ```
 
 `StrictHostKeyChecking=accept-new` accepts the ShellHub server's host key on first use. Pinning it

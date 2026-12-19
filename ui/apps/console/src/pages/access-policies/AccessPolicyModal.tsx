@@ -19,7 +19,10 @@ import {
 } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
-import { useCurrentNamespace, type NamespaceMember } from "@/hooks/useNamespaceRequests";
+import {
+  useCurrentNamespace,
+  type NamespaceMember,
+} from "@/hooks/useNamespaceRequests";
 import { useApiKeys } from "@/hooks/useApiKeyRequests";
 import { useTags } from "@/hooks/useTagRequests";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";

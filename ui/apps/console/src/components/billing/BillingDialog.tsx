@@ -12,7 +12,11 @@ import BillingPayment from "./BillingPayment";
 import BillingCheckout from "./BillingCheckout";
 import BillingSuccessful from "./BillingSuccessful";
 import { cn } from "@shellhub/design-system/cn";
-import { Button, Callout, IconButton } from "@shellhub/design-system/primitives";
+import {
+  Button,
+  Callout,
+  IconButton,
+} from "@shellhub/design-system/primitives";
 
 const STEPS = ["Overview", "Payment method", "Review", "Success"] as const;
 const TOTAL_STEPS = STEPS.length;

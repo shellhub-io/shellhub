@@ -400,9 +400,7 @@ describe("TerminalInstance", () => {
 
       renderTerminal(restored);
 
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Shell ended",
-      );
+      expect(await screen.findByRole("alert")).toHaveTextContent("Shell ended");
     });
   });
 });

@@ -32,7 +32,10 @@ function LoginNotice() {
 function renderVerify(state?: { token?: string; identifier?: string }) {
   return render(
     <MemoryRouter
-      initialEntries={["/mfa-recover", { pathname: "/mfa-reset-verify", state }]}
+      initialEntries={[
+        "/mfa-recover",
+        { pathname: "/mfa-reset-verify", state },
+      ]}
     >
       <Routes>
         <Route path="/mfa-reset-verify" element={<MfaResetVerify />} />

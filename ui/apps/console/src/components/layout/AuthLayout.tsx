@@ -3,7 +3,10 @@ import { cn } from "@shellhub/design-system/cn";
 import { ShellHubLogo } from "@shellhub/design-system/primitives";
 import { features } from "@/edition";
 import AuthFooterLinks from "@/components/common/AuthFooterLinks";
-import { columnWidths, type ColumnWidth } from "@/components/layout/columnWidths";
+import {
+  columnWidths,
+  type ColumnWidth,
+} from "@/components/layout/columnWidths";
 
 interface AuthLayoutProps {
   width?: ColumnWidth;

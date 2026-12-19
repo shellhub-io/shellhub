@@ -94,14 +94,17 @@ describe("DataTable", () => {
   });
 
   describe("placeholder data", () => {
-    it.each(["Enter", " "])("ignores %s pressed on a placeholder row", (key) => {
-      const onRowClick = vi.fn();
-      renderTable({ isPlaceholderData: true, onRowClick });
+    it.each(["Enter", " "])(
+      "ignores %s pressed on a placeholder row",
+      (key) => {
+        const onRowClick = vi.fn();
+        renderTable({ isPlaceholderData: true, onRowClick });
 
-      fireEvent.keyDown(dataRows()[0], { key });
+        fireEvent.keyDown(dataRows()[0], { key });
 
-      expect(onRowClick).not.toHaveBeenCalled();
-    });
+        expect(onRowClick).not.toHaveBeenCalled();
+      },
+    );
 
     it("marks the table busy", () => {
       renderTable({ isPlaceholderData: true });

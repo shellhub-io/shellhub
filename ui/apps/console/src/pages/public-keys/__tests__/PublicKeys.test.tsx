@@ -26,10 +26,7 @@ vi.mock("@/hooks/useDebouncedValue", () => ({
   useDebouncedValue: <T,>(value: T) => value,
 }));
 
-function setKeys(
-  keys: ReturnType<typeof mockPublicKey>[],
-  total?: number,
-) {
+function setKeys(keys: ReturnType<typeof mockPublicKey>[], total?: number) {
   server.use(
     http.get("*/api/sshkeys/public-keys", () =>
       jsonWithTotal(keys, total ?? keys.length),
@@ -74,20 +71,21 @@ describe("PublicKeys — delete error handling", () => {
   it("shows the mutation error message inside the dialog when deletion fails", async () => {
     server.use(
       http.delete("*/api/sshkeys/public-keys/:fingerprint", () =>
-        HttpResponse.json(
-          { message: "Fingerprint in use" },
-          { status: 403 },
-        ),
+        HttpResponse.json({ message: "Fingerprint in use" }, { status: 403 }),
       ),
     );
     const user = await openDeleteDialog();
     const dialog = await getDialog();
 
-    await user.click(within(dialog).getByRole("button", { name: /^delete key$/i }));
+    await user.click(
+      within(dialog).getByRole("button", { name: /^delete key$/i }),
+    );
 
     await waitFor(() =>
       expect(
-        within(dialog).getByText("Failed to delete public key. You do not have permission to do this."),
+        within(dialog).getByText(
+          "Failed to delete public key. You do not have permission to do this.",
+        ),
       ).toBeInTheDocument(),
     );
     expect(dialog).toBeInTheDocument();
@@ -102,11 +100,15 @@ describe("PublicKeys — delete error handling", () => {
     const user = await openDeleteDialog();
     const dialog = await getDialog();
 
-    await user.click(within(dialog).getByRole("button", { name: /^delete key$/i }));
+    await user.click(
+      within(dialog).getByRole("button", { name: /^delete key$/i }),
+    );
 
     await waitFor(() =>
       expect(
-        within(dialog).getByText("Failed to delete public key. Something went wrong on our side. Try again."),
+        within(dialog).getByText(
+          "Failed to delete public key. Something went wrong on our side. Try again.",
+        ),
       ).toBeInTheDocument(),
     );
   });
@@ -115,7 +117,9 @@ describe("PublicKeys — delete error handling", () => {
     const user = await openDeleteDialog();
     const dialog = await getDialog();
 
-    await user.click(within(dialog).getByRole("button", { name: /^delete key$/i }));
+    await user.click(
+      within(dialog).getByRole("button", { name: /^delete key$/i }),
+    );
 
     await waitFor(() =>
       expect(
@@ -139,7 +143,10 @@ describe("PublicKeys — search", () => {
     await waitFor(() => expect(filter).not.toBeNull());
     expect(decodeB64url(filter!)).toEqual([
       { type: "operator", params: { name: "or" } },
-      { type: "property", params: { name: "name", operator: "contains", value: "ab12" } },
+      {
+        type: "property",
+        params: { name: "name", operator: "contains", value: "ab12" },
+      },
       { type: "operator", params: { name: "or" } },
       {
         type: "property",
@@ -152,7 +159,9 @@ describe("PublicKeys — search", () => {
 describe("PublicKeys — list error", () => {
   it("does not show the first-key splash when the list fails to load", async () => {
     server.use(
-      http.get("*/api/sshkeys/public-keys", () => HttpResponse.json({}, { status: 500 })),
+      http.get("*/api/sshkeys/public-keys", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
     );
     renderPage();
 

@@ -11,12 +11,12 @@ import Callout from "../../../components/Callout.astro";
 Every member of a namespace holds one role. The role decides what they can do to the namespace
 itself.
 
-| Role | Can |
-|---|---|
-| **Observer** | View devices, and sessions with their metadata, but not the commands they ran or their recordings. Nothing else. An observer cannot connect to a device, except by native SSH in a legacy namespace |
-| **Operator** | Connects to devices, views their details and manages them, but cannot remove one, including replacing one when accepting a device that reports the same identity. Sees sessions and their metadata, but not the commands they ran or their recordings. Sees provisioning keys and their registrations and accepts or rejects the devices waiting under them, but cannot reveal a key |
-| **Administrator** | Nearly everything the owner can, but cannot delete the namespace, and has no billing actions |
-| **Owner** | Everything |
+| Role              | Can                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Observer**      | View devices, and sessions with their metadata, but not the commands they ran or their recordings. Nothing else. An observer cannot connect to a device, except by native SSH in a legacy namespace                                                                                                                                                                                  |
+| **Operator**      | Connects to devices, views their details and manages them, but cannot remove one, including replacing one when accepting a device that reports the same identity. Sees sessions and their metadata, but not the commands they ran or their recordings. Sees provisioning keys and their registrations and accepts or rejects the devices waiting under them, but cannot reveal a key |
+| **Administrator** | Nearly everything the owner can, but cannot delete the namespace, and has no billing actions                                                                                                                                                                                                                                                                                         |
+| **Owner**         | Everything                                                                                                                                                                                                                                                                                                                                                                           |
 
 These are the roles a person holds. An automation holds none: it is an API key, and where it may
 reach over SSH comes from the policies naming it. See
@@ -45,17 +45,17 @@ to nothing. Make them an operator and the policy decides.
 The two systems meet here, and it is the most useful pattern in the whole model. A policy can name
 a **role** as its subject:
 
-| Name | Effect | Subject | Devices | Logins |
-|---|---|---|---|---|
-| Operators to fleet | allow | Role: operator | tag `production` | `deploy` |
+| Name               | Effect | Subject        | Devices          | Logins   |
+| ------------------ | ------ | -------------- | ---------------- | -------- |
+| Operators to fleet | allow  | Role: operator | tag `production` | `deploy` |
 
 Now the role is doing both jobs: it says what somebody can do in the console, and — through the
 policy — what they can reach. Adding a member as an operator grants both at once.
 
 <Callout variant="warning">
-A role subject matches a member by role, so it never reaches an automation, which holds no
-membership at all. Grant those deliberately, by naming the API key. See
-[SSH Access](/api/ssh-access).
+  A role subject matches a member by role, so it never reaches an automation, which holds no
+  membership at all. Grant those deliberately, by naming the API key. See [SSH
+  Access](/api/ssh-access).
 </Callout>
 
 ## Choosing

@@ -82,14 +82,16 @@ describe("ruleSchema — priority", () => {
 describe("ruleSchema — sourceIp", () => {
   it("requires a non-empty sourceIp in restrict mode", () => {
     expect(
-      errorsFor(makeValues({ sourceIpOption: "restrict", sourceIp: "" })).sourceIp,
+      errorsFor(makeValues({ sourceIpOption: "restrict", sourceIp: "" }))
+        .sourceIp,
     ).toBeDefined();
   });
 
   it("rejects an invalid regex as sourceIp in restrict mode", () => {
     expect(
-      errorsFor(makeValues({ sourceIpOption: "restrict", sourceIp: "[invalid" }))
-        .sourceIp,
+      errorsFor(
+        makeValues({ sourceIpOption: "restrict", sourceIp: "[invalid" }),
+      ).sourceIp,
     ).toBeDefined();
   });
 
@@ -111,28 +113,32 @@ describe("ruleSchema — sourceIp", () => {
 describe("ruleSchema — username", () => {
   it("requires a non-empty username in restrict mode", () => {
     expect(
-      errorsFor(makeValues({ usernameOption: "restrict", username: "" })).username,
+      errorsFor(makeValues({ usernameOption: "restrict", username: "" }))
+        .username,
     ).toBeDefined();
   });
 
   it("rejects an invalid regex as username in restrict mode", () => {
     expect(
-      errorsFor(makeValues({ usernameOption: "restrict", username: "(unclosed" }))
-        .username,
+      errorsFor(
+        makeValues({ usernameOption: "restrict", username: "(unclosed" }),
+      ).username,
     ).toBeDefined();
   });
 
   it("accepts a valid regex as username in restrict mode", () => {
     expect(
-      errorsFor(makeValues({ usernameOption: "restrict", username: "root|admin" }))
-        .username,
+      errorsFor(
+        makeValues({ usernameOption: "restrict", username: "root|admin" }),
+      ).username,
     ).toBeUndefined();
   });
 
   it("accepts a Go flag group as username", () => {
     expect(
-      errorsFor(makeValues({ usernameOption: "restrict", username: "(?i)root" }))
-        .username,
+      errorsFor(
+        makeValues({ usernameOption: "restrict", username: "(?i)root" }),
+      ).username,
     ).toBeUndefined();
   });
 
@@ -146,7 +152,8 @@ describe("ruleSchema — username", () => {
 describe("ruleSchema — hostname", () => {
   it("requires a non-empty hostname when filterOption is 'hostname'", () => {
     expect(
-      errorsFor(makeValues({ filterOption: "hostname", hostname: "" })).hostname,
+      errorsFor(makeValues({ filterOption: "hostname", hostname: "" }))
+        .hostname,
     ).toBeDefined();
   });
 
@@ -173,13 +180,16 @@ describe("ruleSchema — hostname", () => {
 
 describe("ruleSchema — tags", () => {
   it("rejects 0 tags in tags mode", () => {
-    expect(errorsFor(makeValues({ filterOption: "tags", tags: [] })).tags).toBeDefined();
+    expect(
+      errorsFor(makeValues({ filterOption: "tags", tags: [] })).tags,
+    ).toBeDefined();
   });
 
   it("rejects more than 3 tags in tags mode", () => {
     expect(
-      errorsFor(makeValues({ filterOption: "tags", tags: ["t1", "t2", "t3", "t4"] }))
-        .tags,
+      errorsFor(
+        makeValues({ filterOption: "tags", tags: ["t1", "t2", "t3", "t4"] }),
+      ).tags,
     ).toBeDefined();
   });
 
@@ -188,11 +198,15 @@ describe("ruleSchema — tags", () => {
     { count: 2, tags: ["t1", "t2"] },
     { count: 3, tags: ["t1", "t2", "t3"] },
   ])("accepts $count tag(s) in tags mode", ({ tags }) => {
-    expect(errorsFor(makeValues({ filterOption: "tags", tags })).tags).toBeUndefined();
+    expect(
+      errorsFor(makeValues({ filterOption: "tags", tags })).tags,
+    ).toBeUndefined();
   });
 
   it("ignores tag count validation when filterOption is not 'tags'", () => {
-    expect(errorsFor(makeValues({ filterOption: "all", tags: [] })).tags).toBeUndefined();
+    expect(
+      errorsFor(makeValues({ filterOption: "all", tags: [] })).tags,
+    ).toBeUndefined();
   });
 });
 
@@ -284,8 +298,18 @@ describe("buildRuleDefaults", () => {
         filter: {
           hostname: undefined,
           tags: [
-            { name: "prod", tenant_id: "t", created_at: "2024-01-01", updated_at: "2024-01-01" },
-            { name: "db", tenant_id: "t", created_at: "2024-01-01", updated_at: "2024-01-01" },
+            {
+              name: "prod",
+              tenant_id: "t",
+              created_at: "2024-01-01",
+              updated_at: "2024-01-01",
+            },
+            {
+              name: "db",
+              tenant_id: "t",
+              created_at: "2024-01-01",
+              updated_at: "2024-01-01",
+            },
           ],
         },
       }),
@@ -300,7 +324,14 @@ describe("buildRuleDefaults", () => {
       makeResponse({
         filter: {
           hostname: undefined,
-          tags: [{ name: "edge", tenant_id: "t", created_at: "2024-01-01", updated_at: "2024-01-01" }],
+          tags: [
+            {
+              name: "edge",
+              tenant_id: "t",
+              created_at: "2024-01-01",
+              updated_at: "2024-01-01",
+            },
+          ],
         },
       }),
     );

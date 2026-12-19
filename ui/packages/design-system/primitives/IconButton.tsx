@@ -61,8 +61,11 @@ export function IconButton<T extends ElementType = "button">({
   children,
   ...rest
 }: IconButtonProps<T>) {
-  const { Component, props, loadingClass } =
-    buttonInteraction(as, loading, rest);
+  const { Component, props, loadingClass } = buttonInteraction(
+    as,
+    loading,
+    rest,
+  );
 
   const buttonClass = cn(
     BASE,

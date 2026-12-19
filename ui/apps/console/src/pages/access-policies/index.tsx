@@ -466,9 +466,9 @@ export default function AccessPolicies() {
         title="Delete access policy"
         description={
           <>
-            <ObjectName>{deletePolicy.target?.name}</ObjectName> stops granting access.
-            Anyone who reached a device only through it loses that access. This
-            can't be undone.
+            <ObjectName>{deletePolicy.target?.name}</ObjectName> stops granting
+            access. Anyone who reached a device only through it loses that
+            access. This can't be undone.
           </>
         }
         confirmLabel="Delete policy"

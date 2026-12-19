@@ -51,13 +51,7 @@ export function TierCards() {
             ))}
           </ul>
           <div className="relative">
-            <Button
-              as="a"
-              href={signupUrl}
-              size="lg"
-              glow
-              fullWidth
-            >
+            <Button as="a" href={signupUrl} size="lg" glow fullWidth>
               {m.pricing_cloud_cta({}, { locale })}
             </Button>
           </div>

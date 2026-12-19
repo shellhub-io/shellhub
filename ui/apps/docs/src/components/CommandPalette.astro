@@ -5,13 +5,13 @@ import { normalizePath } from "@shellhub/agents/paths";
 
 const currentPath = normalizePath(Astro.url.pathname);
 
-const allItems = sidebar.flatMap(section =>
-  flattenItems(section.items).map(item => ({
+const allItems = sidebar.flatMap((section) =>
+  flattenItems(section.items).map((item) => ({
     label: item.label,
     href: item.href,
     section: section.label,
     current: normalizePath(item.href) === currentPath,
-  }))
+  })),
 );
 ---
 
@@ -20,7 +20,14 @@ const allItems = sidebar.flatMap(section =>
   <div class="cmd-dialog">
     <div class="cmd-input-row">
       <MagnifyingGlassIcon className="cmd-search-icon" aria-hidden="true" />
-      <input type="text" class="cmd-input" id="cmd-input" placeholder="Search documentation..." autocomplete="off" spellcheck="false" />
+      <input
+        type="text"
+        class="cmd-input"
+        id="cmd-input"
+        placeholder="Search documentation..."
+        autocomplete="off"
+        spellcheck="false"
+      />
       <kbd class="cmd-esc">esc</kbd>
     </div>
     <div class="cmd-results" id="cmd-results"></div>
@@ -44,7 +51,9 @@ const allItems = sidebar.flatMap(section =>
     requestAnimationFrame(() => input.focus());
   }
 
-  function close() { palette.classList.remove("cmd-open"); }
+  function close() {
+    palette.classList.remove("cmd-open");
+  }
 
   function select(idx) {
     results.querySelector(".cmd-item--sel")?.classList.remove("cmd-item--sel");
@@ -71,18 +80,23 @@ const allItems = sidebar.flatMap(section =>
       </a>`;
     });
     results.innerHTML = html || '<div class="cmd-empty">No results</div>';
-    results.querySelector(".cmd-item--sel")?.scrollIntoView({ block: "nearest" });
+    results
+      .querySelector(".cmd-item--sel")
+      ?.scrollIntoView({ block: "nearest" });
   }
 
   function filter(q) {
     q = q.toLowerCase().trim();
     if (!q) return render(allItems);
     selectedIdx = 0;
-    render(allItems.filter(it =>
-      it.label.toLowerCase().includes(q) ||
-      it.section.toLowerCase().includes(q) ||
-      it.href.toLowerCase().includes(q)
-    ));
+    render(
+      allItems.filter(
+        (it) =>
+          it.label.toLowerCase().includes(q) ||
+          it.section.toLowerCase().includes(q) ||
+          it.href.toLowerCase().includes(q),
+      ),
+    );
   }
 
   document.getElementById("cmd-trigger")?.addEventListener("click", open);
@@ -96,10 +110,22 @@ const allItems = sidebar.flatMap(section =>
       else open();
     }
     if (!palette.classList.contains("cmd-open")) return;
-    if (e.key === "Escape") { close(); return; }
-    if (e.key === "ArrowDown") { e.preventDefault(); select(Math.min(selectedIdx + 1, filtered.length - 1)); }
-    if (e.key === "ArrowUp") { e.preventDefault(); select(Math.max(selectedIdx - 1, 0)); }
-    if (e.key === "Enter" && filtered[selectedIdx]) { e.preventDefault(); window.location.href = filtered[selectedIdx].href; }
+    if (e.key === "Escape") {
+      close();
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      select(Math.min(selectedIdx + 1, filtered.length - 1));
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      select(Math.max(selectedIdx - 1, 0));
+    }
+    if (e.key === "Enter" && filtered[selectedIdx]) {
+      e.preventDefault();
+      window.location.href = filtered[selectedIdx].href;
+    }
   });
 
   input?.addEventListener("input", (e) => filter(e.target.value));

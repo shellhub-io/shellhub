@@ -55,7 +55,9 @@ describe("McpConfigPanel", () => {
       expect(
         screen.queryByRole("link", { name: `Add to ${label}` }),
       ).not.toBeInTheDocument();
-      expect(screen.queryByText(/claude plugin install/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/claude plugin install/),
+      ).not.toBeInTheDocument();
     },
   );
 });

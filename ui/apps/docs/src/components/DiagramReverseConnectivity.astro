@@ -11,7 +11,9 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
   <div class="diagram-row">
     <div class="diagram-label">
       <span class="diagram-tag diagram-tag--red">Traditional SSH</span>
-      <span class="diagram-hint">Requires public IP — breaks behind NAT, CGNAT, firewalls</span>
+      <span class="diagram-hint">
+        Requires public IP — breaks behind NAT, CGNAT, firewalls
+      </span>
     </div>
     <div class="diagram-flow">
       <div class="diagram-node">
@@ -22,14 +24,22 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
       <div class="diagram-arrow diagram-arrow--red">
         <div class="diagram-arrow-line diagram-arrow-line--red"></div>
         <span class="diagram-arrow-label">SSH (port 22)</span>
-        <svg class="diagram-arrow-head diagram-arrow-head--red" viewBox="0 0 12 10" fill="currentColor"><path d="M0 0L12 5L0 10z"/></svg>
+        <svg
+          class="diagram-arrow-head diagram-arrow-head--red"
+          viewBox="0 0 12 10"
+          fill="currentColor"
+        >
+          <path d="M0 0L12 5L0 10z" />
+        </svg>
       </div>
 
       <div class="diagram-node diagram-node--red">
         <ServerIcon className="diagram-icon" />
         <span class="diagram-node-label">Device</span>
         <div class="diagram-node-badge diagram-node-badge--red">
-          <svg viewBox="0 0 16 16" fill="currentColor" width="10" height="10"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.75.75 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.75.75 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor" width="10" height="10">
+            <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.75.75 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.75.75 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z" />
+          </svg>
         </div>
       </div>
     </div>
@@ -40,21 +50,31 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
   <div class="diagram-row">
     <div class="diagram-label">
       <span class="diagram-tag diagram-tag--primary">ShellHub</span>
-      <span class="diagram-hint">Device connects outbound — works through any network</span>
+      <span class="diagram-hint">
+        Device connects outbound — works through any network
+      </span>
     </div>
     <div class="diagram-flow diagram-flow--shellhub">
       <div class="diagram-node">
         <ServerIcon className="diagram-icon" />
         <span class="diagram-node-label">Device</span>
         <div class="diagram-node-badge diagram-node-badge--green">
-          <svg viewBox="0 0 16 16" fill="currentColor" width="10" height="10"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor" width="10" height="10">
+            <path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z" />
+          </svg>
         </div>
       </div>
 
       <div class="diagram-arrow diagram-arrow--primary">
         <div class="diagram-arrow-line diagram-arrow-line--primary"></div>
         <span class="diagram-arrow-label">WebSocket (443)</span>
-        <svg class="diagram-arrow-head diagram-arrow-head--primary" viewBox="0 0 12 10" fill="currentColor"><path d="M0 0L12 5L0 10z"/></svg>
+        <svg
+          class="diagram-arrow-head diagram-arrow-head--primary"
+          viewBox="0 0 12 10"
+          fill="currentColor"
+        >
+          <path d="M0 0L12 5L0 10z" />
+        </svg>
       </div>
 
       <div class="diagram-node diagram-node--primary diagram-node--server">
@@ -63,7 +83,13 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
       </div>
 
       <div class="diagram-arrow diagram-arrow--primary diagram-arrow--reverse">
-        <svg class="diagram-arrow-head diagram-arrow-head--primary diagram-arrow-head--left" viewBox="0 0 12 10" fill="currentColor"><path d="M12 0L0 5L12 10z"/></svg>
+        <svg
+          class="diagram-arrow-head diagram-arrow-head--primary diagram-arrow-head--left"
+          viewBox="0 0 12 10"
+          fill="currentColor"
+        >
+          <path d="M12 0L0 5L12 10z" />
+        </svg>
         <div class="diagram-arrow-line diagram-arrow-line--primary"></div>
         <span class="diagram-arrow-label">SSH</span>
       </div>
@@ -78,8 +104,8 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
 
 <style lang="postcss">
   .diagram-container {
-    background: theme('colors.surface');
-    border: 1px solid theme('colors.border');
+    background: theme("colors.surface");
+    border: 1px solid theme("colors.border");
     border-radius: 12px;
     padding: 28px 32px;
     margin: 12px 0 24px;
@@ -98,7 +124,7 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
   }
 
   .diagram-tag {
-    font-family: 'IBM Plex Mono', monospace;
+    font-family: "IBM Plex Mono", monospace;
     font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;
@@ -108,20 +134,20 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
   }
 
   .diagram-tag--red {
-    color: theme('colors.accent.red');
+    color: theme("colors.accent.red");
     background: rgba(216, 115, 123, 0.1);
     border: 1px solid rgba(216, 115, 123, 0.2);
   }
 
   .diagram-tag--primary {
-    color: theme('colors.primary.DEFAULT');
+    color: theme("colors.primary.DEFAULT");
     background: rgba(102, 122, 204, 0.1);
     border: 1px solid rgba(102, 122, 204, 0.2);
   }
 
   .diagram-hint {
     font-size: 12px;
-    color: theme('colors.text-muted');
+    color: theme("colors.text-muted");
   }
 
   .diagram-flow {
@@ -145,10 +171,10 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
   .diagram-icon {
     width: 36px;
     height: 36px;
-    color: theme('colors.text-secondary');
+    color: theme("colors.text-secondary");
     padding: 7px;
-    background: theme('colors.card');
-    border: 1px solid theme('colors.border');
+    background: theme("colors.card");
+    border: 1px solid theme("colors.border");
     border-radius: 10px;
   }
 
@@ -158,7 +184,7 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
 
   .diagram-node--primary .diagram-icon {
     border-color: rgba(102, 122, 204, 0.4);
-    color: theme('colors.primary.DEFAULT');
+    color: theme("colors.primary.DEFAULT");
   }
 
   .diagram-node--server .diagram-icon {
@@ -170,7 +196,7 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
   .diagram-node-label {
     font-size: 11px;
     font-weight: 500;
-    color: theme('colors.text-secondary');
+    color: theme("colors.text-secondary");
     white-space: nowrap;
   }
 
@@ -188,12 +214,12 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
 
   .diagram-node-badge--red {
     background: rgba(216, 115, 123, 0.2);
-    color: theme('colors.accent.red');
+    color: theme("colors.accent.red");
   }
 
   .diagram-node-badge--green {
     background: rgba(130, 165, 104, 0.2);
-    color: theme('colors.accent.green');
+    color: theme("colors.accent.green");
   }
 
   .diagram-arrow {
@@ -241,22 +267,30 @@ import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
     top: -16px;
     left: 50%;
     transform: translateX(-50%);
-    font-family: 'IBM Plex Mono', monospace;
+    font-family: "IBM Plex Mono", monospace;
     font-size: 10px;
-    color: theme('colors.text-muted');
+    color: theme("colors.text-muted");
     white-space: nowrap;
   }
 
   .diagram-divider {
     height: 1px;
-    background: theme('colors.border');
+    background: theme("colors.border");
     margin: 20px 0;
   }
 
   @media (max-width: 640px) {
-    .diagram-container { padding: 20px 16px; }
-    .diagram-flow { padding: 12px; }
-    .diagram-arrow-label { font-size: 9px; }
-    .diagram-hint { display: none; }
+    .diagram-container {
+      padding: 20px 16px;
+    }
+    .diagram-flow {
+      padding: 12px;
+    }
+    .diagram-arrow-label {
+      font-size: 9px;
+    }
+    .diagram-hint {
+      display: none;
+    }
   }
 </style>

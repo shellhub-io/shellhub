@@ -7,7 +7,9 @@ import { useState, useEffect } from "react";
  * the count for it starts, so an end never shows a count from before it was set.
  */
 export function useCountdown(endEpoch: number | null): number | null {
-  const [latest, setLatest] = useState<{ epoch: number; left: number } | null>(null);
+  const [latest, setLatest] = useState<{ epoch: number; left: number } | null>(
+    null,
+  );
 
   useEffect(() => {
     if (endEpoch === null || !Number.isFinite(endEpoch)) return;

@@ -62,8 +62,8 @@ EOF
 Set the provisioning key.
 
 <Callout variant="warning">
-A [legacy namespace](/manage/access-control/migrating-from-legacy) refuses a provisioning key.
-There, set `TENANT_ID` instead and accept each device from Pending devices.
+  A [legacy namespace](/manage/access-control/migrating-from-legacy) refuses a provisioning key.
+  There, set `TENANT_ID` instead and accept each device from Pending devices.
 </Callout>
 
 **Why the tenant is the wrong one.** A device registering with the tenant alone goes
@@ -101,10 +101,10 @@ its own identity.
 
 ## Troubleshooting
 
-| Problem | Solution |
-|---|---|
-| A new device appears at every boot | `PRIVATE_KEY` is not writable, or does not survive a reboot |
-| One device that keeps changing machine | A key was baked into the overlay. Remove it |
+| Problem                                    | Solution                                                                                 |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| A new device appears at every boot         | `PRIVATE_KEY` is not writable, or does not survive a reboot                              |
+| One device that keeps changing machine     | A key was baked into the overlay. Remove it                                              |
 | Devices arrive pending instead of accepted | The overlay sets `TENANT_ID` rather than `PROVISIONING_KEY`, or the key's mode is manual |
 
 ## Where to go next

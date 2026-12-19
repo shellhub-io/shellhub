@@ -29,18 +29,17 @@ That means all of the following are fine, with no configuration:
 If a browser on that device could load a web page from your server, the agent can connect.
 
 <Callout variant="info">
-ShellHub does not require the device to be reachable, but the **server** does have to
-be. That is the asymmetry the whole design rests on: one reachable server, any number of
-unreachable devices.
+  ShellHub does not require the device to be reachable, but the **server** does have to be. That is
+  the asymmetry the whole design rests on: one reachable server, any number of unreachable devices.
 </Callout>
 
 ## On the server
 
-| Port | Variable | Default | What for |
-|---|---|---|---|
-| HTTP | `SHELLHUB_HTTP_PORT` | `80` | Web console, API, and the agents' connections |
-| HTTPS | `SHELLHUB_HTTPS_PORT` | `443` | The same, with TLS. **Only bound when `SHELLHUB_AUTO_SSL=true`** |
-| SSH | `SHELLHUB_SSH_PORT` | `22` | Native SSH clients |
+| Port  | Variable              | Default | What for                                                         |
+| ----- | --------------------- | ------- | ---------------------------------------------------------------- |
+| HTTP  | `SHELLHUB_HTTP_PORT`  | `80`    | Web console, API, and the agents' connections                    |
+| HTTPS | `SHELLHUB_HTTPS_PORT` | `443`   | The same, with TLS. **Only bound when `SHELLHUB_AUTO_SSL=true`** |
+| SSH   | `SHELLHUB_SSH_PORT`   | `22`    | Native SSH clients                                               |
 
 Two details that surprise people:
 

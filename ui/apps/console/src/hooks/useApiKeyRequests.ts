@@ -15,7 +15,12 @@ import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 export function useApiKeys() {
   const { data } = useQuery(
     paginatedQueryOptions(apiKeyList, apiKeyListQueryKey, {
-      query: { page: 1, per_page: 100, sort_by: "created_at", order_by: "desc" },
+      query: {
+        page: 1,
+        per_page: 100,
+        sort_by: "created_at",
+        order_by: "desc",
+      },
     }),
   );
 

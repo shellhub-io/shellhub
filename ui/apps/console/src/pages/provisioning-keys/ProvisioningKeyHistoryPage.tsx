@@ -152,7 +152,9 @@ function KeyDetails({
           ))}
         </span>
       ) : identitiesFailed ? (
-        <span className="text-accent-red">Couldn't load this key's allowed identities.</span>
+        <span className="text-accent-red">
+          Couldn't load this key's allowed identities.
+        </span>
       ) : (
         <span className="text-text-muted">Loading…</span>
       ),

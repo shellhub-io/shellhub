@@ -46,17 +46,31 @@ function EditProvisioningKeyModal({
   useResetOnOpen(open, () => {
     form.reset({
       name: provisioningKey?.name ?? DEFAULT_PROVISIONING_KEY_FORM_VALUES.name,
-      mode: (provisioningKey?.mode as ProvisioningKeyMode) ?? DEFAULT_PROVISIONING_KEY_FORM_VALUES.mode,
-      webhookUrl: provisioningKey?.webhook_url ?? DEFAULT_PROVISIONING_KEY_FORM_VALUES.webhookUrl,
+      mode:
+        (provisioningKey?.mode as ProvisioningKeyMode) ??
+        DEFAULT_PROVISIONING_KEY_FORM_VALUES.mode,
+      webhookUrl:
+        provisioningKey?.webhook_url ??
+        DEFAULT_PROVISIONING_KEY_FORM_VALUES.webhookUrl,
       webhookSecret: DEFAULT_PROVISIONING_KEY_FORM_VALUES.webhookSecret,
       allowedIdentities: DEFAULT_PROVISIONING_KEY_FORM_VALUES.allowedIdentities,
-      webhookTimeout: provisioningKey?.webhook_timeout || DEFAULT_PROVISIONING_KEY_FORM_VALUES.webhookTimeout,
-      webhookCallbackTtl: provisioningKey?.webhook_callback_ttl ||
+      webhookTimeout:
+        provisioningKey?.webhook_timeout ||
+        DEFAULT_PROVISIONING_KEY_FORM_VALUES.webhookTimeout,
+      webhookCallbackTtl:
+        provisioningKey?.webhook_callback_ttl ||
         DEFAULT_PROVISIONING_KEY_FORM_VALUES.webhookCallbackTtl,
-      usageLimit: provisioningKey?.usage_limit ?? DEFAULT_PROVISIONING_KEY_FORM_VALUES.usageLimit,
-      ephemeral: provisioningKey?.ephemeral ?? DEFAULT_PROVISIONING_KEY_FORM_VALUES.ephemeral,
-      ephemeralTimeout: provisioningKey?.ephemeral_timeout || DEFAULT_PROVISIONING_KEY_FORM_VALUES.ephemeralTimeout,
-      replaceOfflineDevices: provisioningKey?.replace_offline_devices ??
+      usageLimit:
+        provisioningKey?.usage_limit ??
+        DEFAULT_PROVISIONING_KEY_FORM_VALUES.usageLimit,
+      ephemeral:
+        provisioningKey?.ephemeral ??
+        DEFAULT_PROVISIONING_KEY_FORM_VALUES.ephemeral,
+      ephemeralTimeout:
+        provisioningKey?.ephemeral_timeout ||
+        DEFAULT_PROVISIONING_KEY_FORM_VALUES.ephemeralTimeout,
+      replaceOfflineDevices:
+        provisioningKey?.replace_offline_devices ??
         DEFAULT_PROVISIONING_KEY_FORM_VALUES.replaceOfflineDevices,
       tags: provisioningKey?.tags ?? DEFAULT_PROVISIONING_KEY_FORM_VALUES.tags,
     });
@@ -124,9 +138,7 @@ function EditProvisioningKeyModal({
         ...(expiryTouched ? keyExpiryUpdatePayload(expiresIn) : {}),
         tags: form.tags,
         ephemeral: form.ephemeral,
-        ...(form.ephemeral
-          ? { ephemeral_timeout: form.ephemeralTimeout }
-          : {}),
+        ...(form.ephemeral ? { ephemeral_timeout: form.ephemeralTimeout } : {}),
         replace_offline_devices: form.replaceOfflineDevices,
       };
 

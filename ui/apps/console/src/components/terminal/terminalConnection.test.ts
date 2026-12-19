@@ -236,7 +236,11 @@ describe("openTerminalConnection", () => {
       const { connection, ws } = await opened({ browserKey: pair.privateKey });
 
       connection.resize(100, 30);
-      receive(ws, WS_KIND.SIGNATURE, Buffer.from("challenge").toString("base64"));
+      receive(
+        ws,
+        WS_KIND.SIGNATURE,
+        Buffer.from("challenge").toString("base64"),
+      );
       await vi.waitFor(() => expect(ws.wire).toHaveLength(1));
       connection.resize(120, 40);
 

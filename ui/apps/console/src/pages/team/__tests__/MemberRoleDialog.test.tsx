@@ -169,7 +169,9 @@ describe("MemberRoleDialog", () => {
 
       await user.click(screen.getByRole("radio", { name: /observer/i }));
 
-      expect(await screen.findByText(/loading the devices/i)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/loading the devices/i),
+      ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Save role" })).toBeDisabled();
     });
 

@@ -84,9 +84,7 @@ export default function FormModal<T extends FieldValues>({
         footerStart={footerStart}
         footer={
           successContent ? (
-            <Button onClick={onClose}>
-              Done
-            </Button>
+            <Button onClick={onClose}>Done</Button>
           ) : (
             <>
               <Button variant="ghost" onClick={requestClose}>

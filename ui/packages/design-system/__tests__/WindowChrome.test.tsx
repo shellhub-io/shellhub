@@ -11,9 +11,7 @@ describe("WindowChrome — title", () => {
 
 describe("WindowChrome — titleBarSlot", () => {
   it("renders titleBarSlot content", () => {
-    render(
-      <WindowChrome titleBarSlot={<button type="button">Copy</button>} />,
-    );
+    render(<WindowChrome titleBarSlot={<button type="button">Copy</button>} />);
     expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
   });
 });

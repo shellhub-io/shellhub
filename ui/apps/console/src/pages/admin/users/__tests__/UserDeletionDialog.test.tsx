@@ -52,7 +52,9 @@ describe("UserDeletionDialog", () => {
   it("deletes the user, closes, then reports the deletion", async () => {
     const { onClose, onDeleted } = renderDialog("user-abc");
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Remove" }));
 
     await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
     expect(deleteSpy).toHaveBeenCalledWith("user-abc");
@@ -66,7 +68,9 @@ describe("UserDeletionDialog", () => {
     setDeleteStatus(500);
     const { onClose, onDeleted } = renderDialog("user-1");
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Remove" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not remove them.",
@@ -78,7 +82,9 @@ describe("UserDeletionDialog", () => {
   it("does nothing without a user", async () => {
     const { onClose } = renderDialog(undefined);
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Remove" }));
 
     expect(deleteSpy).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();

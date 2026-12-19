@@ -27,16 +27,8 @@ export function UpcomingDeviceSteps() {
         title={DEVICE_STEP_TITLES.install}
         state="upcoming"
       />
-      <TrailStep
-        number={3}
-        title={DEVICE_STEP_TITLES.pair}
-        state="upcoming"
-      />
-      <TrailStep
-        number={4}
-        title={DEVICE_STEP_TITLES.shell}
-        state="upcoming"
-      />
+      <TrailStep number={3} title={DEVICE_STEP_TITLES.pair} state="upcoming" />
+      <TrailStep number={4} title={DEVICE_STEP_TITLES.shell} state="upcoming" />
     </>
   );
 }

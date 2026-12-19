@@ -42,11 +42,11 @@ leaves.
 
 From the console, under **Team → API Keys**. A key has:
 
-| Field | Meaning |
-|---|---|
-| **Name** | Unique within the namespace. How you identify it later |
-| **Role** | `administrator`, `operator`, or `observer` |
-| **Expiry** | 30, 60 or 90 days, a year, or never |
+| Field      | Meaning                                                |
+| ---------- | ------------------------------------------------------ |
+| **Name**   | Unique within the namespace. How you identify it later |
+| **Role**   | `administrator`, `operator`, or `observer`             |
+| **Expiry** | 30, 60 or 90 days, a year, or never                    |
 
 Name keys for what they do: `ci-deploy`, `inventory-sync`, not `key1`. The key's own routes
 address it by name. An access policy and an SSH identity refer to it by the id creation returns,
@@ -57,9 +57,9 @@ and it is not accepted on the instance administration surface under `/admin/api`
 credential of its own.
 
 <Callout variant="warning">
-A key's role must be **equal to or less than the role of whoever created it**. An operator cannot
-mint an administrator key. That constraint is what stops key creation from being a privilege
-escalation path.
+  A key's role must be **equal to or less than the role of whoever created it**. An operator cannot
+  mint an administrator key. That constraint is what stops key creation from being a privilege
+  escalation path.
 </Callout>
 
 Give a key the least role that does the job, and set an expiry where you can. Most integrations
@@ -111,10 +111,10 @@ $ curl -H "X-API-Key: $KEY" \
 [API Reference](/api/reference) renders it in the browser. The files are the same thing, to diff
 or to hand to a generator:
 
-| Edition | Specification |
-|---|---|
-| **Community** | [community-openapi.yaml](/openapi/community-openapi.yaml) |
-| **Cloud** | [cloud-openapi.yaml](/openapi/cloud-openapi.yaml) |
+| Edition        | Specification                                               |
+| -------------- | ----------------------------------------------------------- |
+| **Community**  | [community-openapi.yaml](/openapi/community-openapi.yaml)   |
+| **Cloud**      | [cloud-openapi.yaml](/openapi/cloud-openapi.yaml)           |
 | **Enterprise** | [enterprise-openapi.yaml](/openapi/enterprise-openapi.yaml) |
 
 **Take the one matching your edition.** Editions expose different routes: a Community server has

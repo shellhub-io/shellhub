@@ -3,11 +3,7 @@ import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import RadioCard from "@/components/common/fields/RadioCard";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
-import {
-  METHODS,
-  type Method,
-  type MethodInfo,
-} from "@/pages/install/methods";
+import { METHODS, type Method, type MethodInfo } from "@/pages/install/methods";
 
 const INITIAL_VISIBLE = 3;
 

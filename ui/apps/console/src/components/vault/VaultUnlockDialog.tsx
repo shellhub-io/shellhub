@@ -48,28 +48,27 @@ function UnlockForm({ open, onClose, instanceId }: FormProps) {
         onClose={onClose}
       />
       <div className="px-6 pb-6">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <PasswordField
+            id={`${instanceId}-password`}
+            label="Master Password"
+            value={password}
+            onChange={setPassword}
+            placeholder="Enter your master password"
+            suppressPasswordManager
+            error={error ?? undefined}
+            errorRole="alert"
+          />
 
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        <PasswordField
-          id={`${instanceId}-password`}
-          label="Master Password"
-          value={password}
-          onChange={setPassword}
-          placeholder="Enter your master password"
-          suppressPasswordManager
-          error={error ?? undefined}
-          errorRole="alert"
-        />
-
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={!canSubmit} loading={loading}>
-            Unlock
-          </Button>
-        </div>
-      </form>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={!canSubmit} loading={loading}>
+              Unlock
+            </Button>
+          </div>
+        </form>
       </div>
     </div>
   );

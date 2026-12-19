@@ -8,27 +8,57 @@ interface Props {
 
 const { src, title } = Astro.props;
 ---
+
 <figure class="replay">
   <div class="replay-frame">
-    <div class="replay-term" role="img" aria-label={title} data-replay data-src={src}></div>
+    <div
+      class="replay-term"
+      role="img"
+      aria-label={title}
+      data-replay
+      data-src={src}
+    ></div>
 
     <div class="replay-bar">
       <button type="button" class="replay-play" aria-label="Play">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="replay-icon-play">
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+          class="replay-icon-play"
+        >
           <path d="M8 5v14l11-7z" />
         </svg>
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="replay-icon-pause" hidden>
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+          class="replay-icon-pause"
+          hidden
+        >
           <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
         </svg>
       </button>
 
-      <span class="replay-time"><span data-elapsed>00:00</span> / <span data-total>00:00</span></span>
+      <span class="replay-time">
+        <span data-elapsed>00:00</span> / <span data-total>00:00</span>
+      </span>
 
-      <input class="replay-seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Seek" />
+      <input
+        class="replay-seek"
+        type="range"
+        min="0"
+        max="1"
+        step="0.1"
+        value="0"
+        aria-label="Seek"
+      />
 
       <select class="replay-speed" aria-label="Playback speed">
         <option value="0.5">0.5x</option>
-        <option value="1" selected>1x</option>
+        <option value="1" selected>
+          1x
+        </option>
         <option value="1.5">1.5x</option>
         <option value="2">2x</option>
       </select>

@@ -117,9 +117,7 @@ function RegisterMcpModal({
       description="An MCP connection is an API key an AI client authenticates with."
       footer={
         generatedKey ? (
-          <Button onClick={onClose}>
-            Done
-          </Button>
+          <Button onClick={onClose}>Done</Button>
         ) : (
           <>
             <Button variant="ghost" onClick={onClose}>

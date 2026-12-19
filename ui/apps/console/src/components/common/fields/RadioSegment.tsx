@@ -15,6 +15,11 @@ export default function RadioSegment<T extends string>({
   icon?: ReactNode;
 }) {
   return (
-    <RadioTextOption variant="segment" value={value} label={label} icon={icon} />
+    <RadioTextOption
+      variant="segment"
+      value={value}
+      label={label}
+      icon={icon}
+    />
   );
 }

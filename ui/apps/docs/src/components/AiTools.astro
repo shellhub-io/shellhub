@@ -23,13 +23,28 @@ const itemClass =
     AI tools
   </p>
   <div class="flex flex-col gap-2 pl-3">
-    <button type="button" class={itemClass} data-copy-markdown={markdownPath(pathname)}>
-      <ClipboardDocumentIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+    <button
+      type="button"
+      class={itemClass}
+      data-copy-markdown={markdownPath(pathname)}
+    >
+      <ClipboardDocumentIcon
+        className="w-3.5 h-3.5 shrink-0"
+        aria-hidden="true"
+      />
       <span data-copy-label>Copy as Markdown</span>
     </button>
     {assistants.map(({ label, href }) => (
-      <a href={href} target="_blank" rel="noopener noreferrer" class={itemClass}>
-        <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        class={itemClass}
+      >
+        <ArrowTopRightOnSquareIcon
+          className="w-3.5 h-3.5 shrink-0"
+          aria-hidden="true"
+        />
         {label}
       </a>
     ))}
@@ -40,7 +55,9 @@ const itemClass =
 <script>
   import { canCopyMarkdown, copyMarkdown } from "@shellhub/agents/clipboard";
 
-  const button = document.querySelector<HTMLButtonElement>("[data-copy-markdown]");
+  const button = document.querySelector<HTMLButtonElement>(
+    "[data-copy-markdown]",
+  );
   const label = button?.querySelector("[data-copy-label]");
   const status = document.querySelector("[data-copy-status]");
   const idleLabel = label?.textContent ?? "";

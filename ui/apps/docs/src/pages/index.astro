@@ -13,11 +13,11 @@ import UnreleasedBanner from "../components/UnreleasedBanner.astro";
 import SeoHead from "../components/SeoHead.astro";
 import { homeGraph } from "../lib/seo";
 
-const sections = sidebar.map(section => ({
+const sections = sidebar.map((section) => ({
   label: section.label,
   description: section.description,
   icon: section.icon,
-  items: flattenItems(section.items).filter(item => item.featured),
+  items: flattenItems(section.items).filter((item) => item.featured),
 }));
 ---
 
@@ -41,7 +41,10 @@ const sections = sidebar.map(section => ({
           <a href={websiteUrl} class="flex items-center shrink-0">
             <ShellHubLogo className="h-9" />
           </a>
-          <a href="/" class="font-mono text-[10px] font-semibold uppercase tracking-widest text-primary bg-primary-50 border border-primary-100 rounded px-2 py-0.5 no-underline hover:bg-primary-100 transition-colors">
+          <a
+            href="/"
+            class="font-mono text-[10px] font-semibold uppercase tracking-widest text-primary bg-primary-50 border border-primary-100 rounded px-2 py-0.5 no-underline hover:bg-primary-100 transition-colors"
+          >
             Docs
           </a>
         </div>
@@ -53,9 +56,17 @@ const sections = sidebar.map(section => ({
           >
             <MagnifyingGlassIcon className="w-4 h-4" aria-hidden="true" />
             <span class="text-[13px]">Search</span>
-            <kbd class="font-mono text-[10px] text-text-muted bg-white/[0.04] border border-border rounded px-1.5 py-px">&#8984;K</kbd>
+            <kbd class="font-mono text-[10px] text-text-muted bg-white/[0.04] border border-border rounded px-1.5 py-px">
+              &#8984;K
+            </kbd>
           </button>
-          <a href="https://github.com/shellhub-io/shellhub" target="_blank" rel="noopener noreferrer" aria-label="View ShellHub on GitHub" class="text-text-muted hover:text-text-secondary transition-colors flex items-center">
+          <a
+            href="https://github.com/shellhub-io/shellhub"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="View ShellHub on GitHub"
+            class="text-text-muted hover:text-text-secondary transition-colors flex items-center"
+          >
             <GithubIcon className="w-4 h-4 fill-current" />
           </a>
         </div>
@@ -63,34 +74,65 @@ const sections = sidebar.map(section => ({
     </header>
 
     <section class="relative py-16 px-6 overflow-hidden grid-bg">
-
       <div class="absolute inset-0 pointer-events-none overflow-hidden">
-        <div class="connection-dot" style="top: 20%; left: 15%; animation-delay: 0s;"></div>
-        <div class="connection-dot" style="top: 35%; right: 20%; animation-delay: 1.2s;"></div>
-        <div class="connection-dot" style="bottom: 30%; left: 25%; animation-delay: 0.6s;"></div>
-        <div class="connection-dot" style="top: 50%; right: 12%; animation-delay: 1.8s;"></div>
-        <div class="connection-line" style="top: 30%; left: 5%; width: 200px; animation-delay: 0.3s;"></div>
-        <div class="connection-line" style="top: 60%; right: 5%; width: 160px; animation-delay: 1.5s;"></div>
-        <div class="connection-line-v" style="top: 10%; left: 40%; height: 120px; animation-delay: 0.8s;"></div>
-        <div class="connection-line-v" style="top: 20%; right: 30%; height: 100px; animation-delay: 2s;"></div>
+        <div
+          class="connection-dot"
+          style="top: 20%; left: 15%; animation-delay: 0s"
+        ></div>
+        <div
+          class="connection-dot"
+          style="top: 35%; right: 20%; animation-delay: 1.2s"
+        ></div>
+        <div
+          class="connection-dot"
+          style="bottom: 30%; left: 25%; animation-delay: 0.6s"
+        ></div>
+        <div
+          class="connection-dot"
+          style="top: 50%; right: 12%; animation-delay: 1.8s"
+        ></div>
+        <div
+          class="connection-line"
+          style="top: 30%; left: 5%; width: 200px; animation-delay: 0.3s"
+        ></div>
+        <div
+          class="connection-line"
+          style="top: 60%; right: 5%; width: 160px; animation-delay: 1.5s"
+        ></div>
+        <div
+          class="connection-line-v"
+          style="top: 10%; left: 40%; height: 120px; animation-delay: 0.8s"
+        ></div>
+        <div
+          class="connection-line-v"
+          style="top: 20%; right: 30%; height: 100px; animation-delay: 2s"
+        ></div>
       </div>
 
       <div class="relative max-w-7xl mx-auto px-8 text-center animate-slide-up">
-          <h1 class="text-[2.5rem] font-bold tracking-tight text-text-primary mb-4 leading-[1.15]">
-            ShellHub Documentation
-          </h1>
-          <p class="text-[17px] leading-relaxed text-text-secondary mb-8 mx-auto max-w-lg">
-            Everything you need to set up, manage, and connect to your remote Linux devices.
-          </p>
+        <h1 class="text-[2.5rem] font-bold tracking-tight text-text-primary mb-4 leading-[1.15]">
+          ShellHub Documentation
+        </h1>
+        <p class="text-[17px] leading-relaxed text-text-secondary mb-8 mx-auto max-w-lg">
+          Everything you need to set up, manage, and connect to your remote
+          Linux devices.
+        </p>
 
-          <button
-            id="hero-search"
-            class="hero-search-btn flex items-center gap-3 w-full max-w-xl mx-auto px-6 py-4 bg-surface/80 border border-border rounded-2xl cursor-pointer transition-all backdrop-blur-sm"
-          >
-            <MagnifyingGlassIcon className="w-5 h-5 text-text-muted shrink-0" aria-hidden="true" />
-            <span class="flex-1 text-left text-[15px] text-text-muted font-sans">Search the documentation...</span>
-            <kbd class="font-mono text-[11px] text-text-muted bg-white/[0.04] border border-border rounded-md px-2 py-0.5 shrink-0">&#8984;K</kbd>
-          </button>
+        <button
+          id="hero-search"
+          class="hero-search-btn flex items-center gap-3 w-full max-w-xl mx-auto px-6 py-4 bg-surface/80 border border-border rounded-2xl cursor-pointer transition-all backdrop-blur-sm"
+        >
+          <MagnifyingGlassIcon
+            className="w-5 h-5 text-text-muted shrink-0"
+            aria-hidden="true"
+          />
+          <span class="flex-1 text-left text-[15px] text-text-muted font-sans">
+            Search the documentation...
+          </span>
+          <kbd class="font-mono text-[11px] text-text-muted bg-white/[0.04] border border-border rounded-md px-2 py-0.5 shrink-0">
+            &#8984;K
+          </kbd>
+        </button>
       </div>
     </section>
 
@@ -100,23 +142,33 @@ const sections = sidebar.map(section => ({
           {sections.map((section) => {
             const Icon = section.icon;
             return (
-            <div class="group flex flex-col p-6 bg-surface/50 border border-border rounded-[14px] transition-all hover:border-border-light hover:bg-surface/80">
-              <div class="w-10 h-10 flex items-center justify-center bg-primary-50 border border-primary-100 rounded-[10px] mb-4">
-                <Icon className="w-5 h-5 text-primary" aria-hidden="true" />
+              <div class="group flex flex-col p-6 bg-surface/50 border border-border rounded-[14px] transition-all hover:border-border-light hover:bg-surface/80">
+                <div class="w-10 h-10 flex items-center justify-center bg-primary-50 border border-primary-100 rounded-[10px] mb-4">
+                  <Icon className="w-5 h-5 text-primary" aria-hidden="true" />
+                </div>
+                <h3 class="text-base font-semibold text-text-primary mb-1.5">
+                  {section.label}
+                </h3>
+                <p class="text-[13.5px] leading-relaxed text-text-muted mb-0 line-clamp-2 min-h-[2lh]">
+                  {section.description}
+                </p>
+                <ul class="list-none p-0 m-0 flex flex-col gap-0.5 border-t border-border/50 pt-3 mt-4">
+                  {section.items.map((item) => (
+                    <li>
+                      <a
+                        href={item.href}
+                        class="flex items-center gap-1.5 text-[13px] text-text-secondary no-underline py-1 -mx-1.5 px-1.5 rounded-md transition-colors hover:text-primary hover:bg-white/[0.03]"
+                      >
+                        <DocumentTextIcon
+                          className="w-3.5 h-3.5 text-text-muted shrink-0"
+                          aria-hidden="true"
+                        />
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <h3 class="text-base font-semibold text-text-primary mb-1.5">{section.label}</h3>
-              <p class="text-[13.5px] leading-relaxed text-text-muted mb-0 line-clamp-2 min-h-[2lh]">{section.description}</p>
-              <ul class="list-none p-0 m-0 flex flex-col gap-0.5 border-t border-border/50 pt-3 mt-4">
-                {section.items.map((item) => (
-                  <li>
-                    <a href={item.href} class="flex items-center gap-1.5 text-[13px] text-text-secondary no-underline py-1 -mx-1.5 px-1.5 rounded-md transition-colors hover:text-primary hover:bg-white/[0.03]">
-                      <DocumentTextIcon className="w-3.5 h-3.5 text-text-muted shrink-0" aria-hidden="true" />
-                      {item.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
             );
           })}
         </div>

@@ -15,7 +15,9 @@ function renderTagsSection({
   uid: string;
   tags: string[];
   addTag: (opts: { path: { uid: string; name: string } }) => Promise<unknown>;
-  removeTag: (opts: { path: { uid: string; name: string } }) => Promise<unknown>;
+  removeTag: (opts: {
+    path: { uid: string; name: string };
+  }) => Promise<unknown>;
 }> = {}) {
   const finalProps = { uid, tags, addTag, removeTag };
   return {

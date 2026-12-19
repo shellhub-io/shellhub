@@ -1,7 +1,11 @@
 import { cn } from "@shellhub/design-system/cn";
 
 type HighlightCardColor =
-  "primary" | "accent-cyan" | "accent-green" | "accent-blue" | "accent-yellow";
+  | "primary"
+  | "accent-cyan"
+  | "accent-green"
+  | "accent-blue"
+  | "accent-yellow";
 
 interface HighlightCardProps extends React.ComponentPropsWithoutRef<"div"> {
   color: HighlightCardColor;

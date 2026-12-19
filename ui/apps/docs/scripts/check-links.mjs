@@ -37,7 +37,9 @@ function targetFor(root, pathname) {
   const candidates = pathname.endsWith("/")
     ? [resolve(direct, "index.html")]
     : [direct, `${direct}.html`, resolve(direct, "index.html")];
-  return candidates.find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
+  return candidates.find(
+    (candidate) => existsSync(candidate) && statSync(candidate).isFile(),
+  );
 }
 
 export function checkLinks(rootDirectory) {
@@ -49,7 +51,10 @@ export function checkLinks(rootDirectory) {
 
   const documentFor = (file) => {
     if (!documents.has(file)) {
-      documents.set(file, new JSDOM(readFileSync(file, "utf8")).window.document);
+      documents.set(
+        file,
+        new JSDOM(readFileSync(file, "utf8")).window.document,
+      );
     }
     return documents.get(file);
   };
@@ -75,16 +80,27 @@ export function checkLinks(rootDirectory) {
 
       if (url.hash && target.endsWith(".html")) {
         const id = decodeURIComponent(url.hash.slice(1));
-        const ids = new Set([...documentFor(target).querySelectorAll("[id]")].map((node) => node.id));
-        if (id && !ids.has(id)) errors.push(`${route}: ${value} has no matching fragment`);
+        const ids = new Set(
+          [...documentFor(target).querySelectorAll("[id]")].map(
+            (node) => node.id,
+          ),
+        );
+        if (id && !ids.has(id))
+          errors.push(`${route}: ${value} has no matching fragment`);
       }
     }
   }
 
-  if (htmlFiles.length === 0) errors.push(`${rootDirectory}: no HTML pages found`);
-  else if (links === 0) errors.push(`${rootDirectory}: no internal links found`);
+  if (htmlFiles.length === 0)
+    errors.push(`${rootDirectory}: no HTML pages found`);
+  else if (links === 0)
+    errors.push(`${rootDirectory}: no internal links found`);
 
-  return { pages: htmlFiles.length, links, errors: [...new Set(errors)].sort() };
+  return {
+    pages: htmlFiles.length,
+    links,
+    errors: [...new Set(errors)].sort(),
+  };
 }
 
 export function externalLinks(rootDirectory) {
@@ -100,13 +116,20 @@ export function externalLinks(rootDirectory) {
         })
         .filter(Boolean)
         .map((value) => new URL(value, localOrigin))
-        .filter((url) => url.origin !== localOrigin && ["http:", "https:"].includes(url.protocol))
+        .filter(
+          (url) =>
+            url.origin !== localOrigin &&
+            ["http:", "https:"].includes(url.protocol),
+        )
         .map(String);
     });
   return [...new Set(links)].sort();
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   if (process.argv[2] === "--external") {
     const root = process.argv[3] ?? "dist";
     const links = externalLinks(root);

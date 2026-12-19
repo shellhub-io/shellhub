@@ -4,7 +4,10 @@ import { useMutation } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/msw";
 import { renderHookWithClient } from "@/tests/wrapper";
-import { deleteFirewallRuleMutation, type FirewallRulesResponse } from "@/client";
+import {
+  deleteFirewallRuleMutation,
+  type FirewallRulesResponse,
+} from "@/client";
 import { mockFirewallRule } from "@/tests/factories";
 import { useRowAction } from "../useRowAction";
 
@@ -26,30 +29,48 @@ function renderRowAction(verb?: string) {
     return useRowAction({
       item: "firewall rule",
       verb,
-      run: (rule: FirewallRulesResponse) => deleteRule.mutateAsync({ path: { id: rule.id } }),
+      run: (rule: FirewallRulesResponse) =>
+        deleteRule.mutateAsync({ path: { id: rule.id } }),
     });
   });
 }
 
-async function openAndConfirm(result: ReturnType<typeof renderRowAction>["result"]) {
+async function openAndConfirm(
+  result: ReturnType<typeof renderRowAction>["result"],
+) {
   act(() => result.current.open(RULE));
   await act(() => result.current.confirm());
 }
 
 describe("useRowAction", () => {
   it.each([
-    [undefined, 403, "Failed to delete firewall rule. You do not have permission to do this."],
-    ["revoke", 404, "Failed to revoke firewall rule. We could not find what you asked for."],
-    [undefined, 418, "Failed to delete firewall rule. Something went wrong. Please try again."],
-  ])("names the verb %s and the %i status in the error", async (verb, status, message) => {
-    respondWith(status);
-    const { result } = renderRowAction(verb);
+    [
+      undefined,
+      403,
+      "Failed to delete firewall rule. You do not have permission to do this.",
+    ],
+    [
+      "revoke",
+      404,
+      "Failed to revoke firewall rule. We could not find what you asked for.",
+    ],
+    [
+      undefined,
+      418,
+      "Failed to delete firewall rule. Something went wrong. Please try again.",
+    ],
+  ])(
+    "names the verb %s and the %i status in the error",
+    async (verb, status, message) => {
+      respondWith(status);
+      const { result } = renderRowAction(verb);
 
-    await openAndConfirm(result);
+      await openAndConfirm(result);
 
-    expect(result.current.error).toBe(message);
-    expect(result.current.target).toBe(RULE);
-  });
+      expect(result.current.error).toBe(message);
+      expect(result.current.target).toBe(RULE);
+    },
+  );
 
   it("clears the error on close", async () => {
     respondWith(500);

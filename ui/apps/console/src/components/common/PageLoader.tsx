@@ -26,7 +26,10 @@ export default function PageLoader({
   showLabel = false,
   padding = "md",
 }: PageLoaderProps) {
-  const wrapper = cn("flex h-full items-center justify-center", PADDING[padding]);
+  const wrapper = cn(
+    "flex h-full items-center justify-center",
+    PADDING[padding],
+  );
 
   if (showLabel) {
     return (

@@ -185,7 +185,9 @@ export default function ContainerDetails() {
           )}
           <StatusDecisionActions
             status={container.status}
-            onRequest={(operation) => containerActions.requestAction(container, operation)}
+            onRequest={(operation) =>
+              containerActions.requestAction(container, operation)
+            }
           />
         </div>
       </div>

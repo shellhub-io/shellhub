@@ -95,9 +95,7 @@ export default function LicensePanel() {
       {capacity && <DeviceUsage capacity={capacity} />}
       {installedLicense && (
         <>
-          <Row label="Expires">
-            {formatExpiry(installedLicense.expires_at)}
-          </Row>
+          <Row label="Expires">{formatExpiry(installedLicense.expires_at)}</Row>
           {issuedTo && <Row label="Issued to">{issuedTo}</Row>}
         </>
       )}

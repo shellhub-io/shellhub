@@ -15,7 +15,9 @@ function TextareaForm({
   defaultValue?: string;
   message?: string;
 }) {
-  const { control, setError } = useForm<TextareaFormValues>({ defaultValues: { notes: defaultValue } });
+  const { control, setError } = useForm<TextareaFormValues>({
+    defaultValues: { notes: defaultValue },
+  });
 
   useEffect(() => {
     if (message) setError("notes", { message });

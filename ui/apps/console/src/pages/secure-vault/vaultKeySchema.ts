@@ -15,12 +15,20 @@ export const vaultKeySchema = z
   })
   .superRefine((values, ctx) => {
     if (!values.name.trim()) {
-      ctx.addIssue({ code: "custom", path: ["name"], message: "Name is required" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["name"],
+        message: "Name is required",
+      });
     }
 
     const data = values.data.trim();
     if (!data) {
-      ctx.addIssue({ code: "custom", path: ["data"], message: "Private key is required" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["data"],
+        message: "Private key is required",
+      });
     } else {
       const result = validatePrivateKey(data);
       if (!result.valid) {
@@ -33,7 +41,11 @@ export const vaultKeySchema = z
     }
 
     if (values.encrypted && !values.passphrase.trim()) {
-      ctx.addIssue({ code: "custom", path: ["passphrase"], message: "Passphrase is required" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["passphrase"],
+        message: "Passphrase is required",
+      });
     }
   });
 

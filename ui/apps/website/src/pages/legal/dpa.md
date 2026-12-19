@@ -119,14 +119,14 @@ Personal Data.
 
 ## Annex 1. Details of the processing
 
-| Item | Details |
-|---|---|
-| Subject matter | Providing the Service under the Agreement |
-| Duration | For the term of the Agreement and until deletion under section 11 |
-| Nature and purpose | Hosting, storing, transmitting and displaying the data needed to connect to the Customer's devices over SSH and the web, control access to them, and record and replay sessions when the Customer enables recording |
-| Data subjects | The Customer's members and invited users; people who connect through the Service or whose activity appears in a recorded session; people whose personal data the Customer stores in device names, tags or other fields |
+| Item                        | Details                                                                                                                                                                                                                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Subject matter              | Providing the Service under the Agreement                                                                                                                                                                                                                                                                                             |
+| Duration                    | For the term of the Agreement and until deletion under section 11                                                                                                                                                                                                                                                                     |
+| Nature and purpose          | Hosting, storing, transmitting and displaying the data needed to connect to the Customer's devices over SSH and the web, control access to them, and record and replay sessions when the Customer enables recording                                                                                                                   |
+| Data subjects               | The Customer's members and invited users; people who connect through the Service or whose activity appears in a recorded session; people whose personal data the Customer stores in device names, tags or other fields                                                                                                                |
 | Categories of personal data | Names, usernames and email addresses of members and invited users; SSH usernames; IP addresses and approximate locations of devices and of connecting clients; session start and end times; device names, MAC addresses and operating system details; public keys; session recordings, which contain whatever appears in the terminal |
-| Sensitive data | Not required by the Service. A session recording may contain sensitive data if it appears in the terminal; the Customer decides whether to record |
+| Sensitive data              | Not required by the Service. A session recording may contain sensitive data if it appears in the terminal; the Customer decides whether to record                                                                                                                                                                                     |
 
 ## Annex 2. Security measures
 
@@ -144,8 +144,8 @@ Personal Data.
 
 ## Annex 3. Subprocessors
 
-| Subprocessor | Processing | Location |
-|---|---|---|
-| Hetzner Online GmbH | Servers that run the Service and its database | United States (Ashburn, Virginia) |
-| Cloudflare, Inc. | Storage of session recordings and backups; DNS for web endpoints | United States and global network |
-| Twilio Inc. (SendGrid) | Sending service email, such as invitations to members | United States |
+| Subprocessor           | Processing                                                       | Location                          |
+| ---------------------- | ---------------------------------------------------------------- | --------------------------------- |
+| Hetzner Online GmbH    | Servers that run the Service and its database                    | United States (Ashburn, Virginia) |
+| Cloudflare, Inc.       | Storage of session recordings and backups; DNS for web endpoints | United States and global network  |
+| Twilio Inc. (SendGrid) | Sending service email, such as invitations to members            | United States                     |

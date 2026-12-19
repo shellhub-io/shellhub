@@ -53,10 +53,10 @@ export default function VaultSyncPromoDialog({ open, onClose, onSync }: Props) {
 
   return (
     <BaseDialog
-open={open}
-onClose={close}
-size="sm"
-aria-labelledby={titleId}
+      open={open}
+      onClose={close}
+      size="sm"
+      aria-labelledby={titleId}
       aria-describedby={`${titleId}-description`}
     >
       <div>
@@ -70,39 +70,41 @@ aria-labelledby={titleId}
           onClose={close}
         />
         <div className="px-8 pb-6">
+          <ul className="space-y-2.5 mb-5">
+            {BENEFITS.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-3">
+                <Icon
+                  className="w-4 h-4 text-primary shrink-0"
+                  strokeWidth={2}
+                />
+                <span className="text-xs text-text-secondary">{text}</span>
+              </li>
+            ))}
+          </ul>
 
-        <ul className="space-y-2.5 mb-5">
-          {BENEFITS.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-center gap-3">
-              <Icon className="w-4 h-4 text-primary shrink-0" strokeWidth={2} />
-              <span className="text-xs text-text-secondary">{text}</span>
-            </li>
-          ))}
-        </ul>
+          <div className="flex flex-col gap-3">
+            <Button
+              fullWidth
+              onClick={() => {
+                onClose();
+                onSync();
+              }}
+            >
+              Sync vault
+            </Button>
+            <Button variant="ghost" fullWidth onClick={close}>
+              Keep it on this device
+            </Button>
+          </div>
 
-        <div className="flex flex-col gap-3">
-          <Button
-            fullWidth
-            onClick={() => {
-              onClose();
-              onSync();
-            }}
-          >
-            Sync vault
-          </Button>
-          <Button variant="ghost" fullWidth onClick={close}>
-            Keep it on this device
-          </Button>
-        </div>
-
-        <div className="flex justify-center mt-4">
-          <CheckboxField
-            id={`${instanceId}-dont-show`}
-            label="Don't show this again"
-            checked={dontShowAgain}
-            onChange={setDontShowAgain}
-          />
-        </div>
+          <div className="flex justify-center mt-4">
+            <CheckboxField
+              id={`${instanceId}-dont-show`}
+              label="Don't show this again"
+              checked={dontShowAgain}
+              onChange={setDontShowAgain}
+            />
+          </div>
         </div>
       </div>
     </BaseDialog>

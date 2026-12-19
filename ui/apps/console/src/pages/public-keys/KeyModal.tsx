@@ -99,7 +99,9 @@ export default function KeyModal({
       if (!isEdit && isSdkError(err) && err.status === 409) {
         setError("data", { message: "This public key already exists." });
       } else {
-        const invalidMessage = isEdit ? INVALID_PATTERN_MESSAGE : INVALID_KEY_OR_PATTERN_MESSAGE;
+        const invalidMessage = isEdit
+          ? INVALID_PATTERN_MESSAGE
+          : INVALID_KEY_OR_PATTERN_MESSAGE;
         setError("root", {
           message:
             isSdkError(err) && err.status === 400

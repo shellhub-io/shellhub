@@ -56,7 +56,9 @@ export function shots(): AstroIntegration {
           if (process.env.CI) throw new Error(left);
 
           removeImages(publicDir, orphans);
-          logger.info(`removed ${orphans.length} unused: ${orphans.join(", ")}`);
+          logger.info(
+            `removed ${orphans.length} unused: ${orphans.join(", ")}`,
+          );
         }
 
         const missing = missingShotImages(

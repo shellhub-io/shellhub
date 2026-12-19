@@ -5,7 +5,10 @@ import { EnvelopeIcon } from "@heroicons/react/24/outline";
 import { Button, Callout } from "@shellhub/design-system/primitives";
 import { recoverPassword } from "../client";
 import FormInputField from "@/components/common/fields/rhf/FormInputField";
-import { forgotPasswordSchema, type ForgotPasswordFormValues } from "./setup/schemas";
+import {
+  forgotPasswordSchema,
+  type ForgotPasswordFormValues,
+} from "./setup/schemas";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import { ignoreFailure } from "@/utils/failure";

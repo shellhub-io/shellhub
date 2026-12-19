@@ -5,14 +5,14 @@ description: Create an account, connect your first device and open a shell on it
 ---
 
 import Callout from "../components/Callout.astro";
-import Shot from '../components/Shot.astro';
+import Shot from "../components/Shot.astro";
 
 # Quickstart
 
 <Callout variant="info">
-This covers **ShellHub Cloud**, the hosted version. To run it on your own infrastructure, stand a
-server up with the [Self-Hosting Quickstart](/selfhosted/quickstart) first and then come back.
-From the account onwards everything here is the same, at your own address.
+  This covers **ShellHub Cloud**, the hosted version. To run it on your own infrastructure, stand a
+  server up with the [Self-Hosting Quickstart](/selfhosted/quickstart) first and then come back.
+  From the account onwards everything here is the same, at your own address.
 </Callout>
 
 By the end of this page you will have a device you can open a shell on from anywhere, in the
@@ -56,6 +56,7 @@ required` before any code appears. Choose another method there:
 ```bash
 $ curl -sSf https://cloud.shellhub.io/install.sh | INSTALL_METHOD=standalone sh
 ```
+
 </Callout>
 
 ### Pair it
@@ -85,13 +86,21 @@ Where `xdg-open` is available, it also opens that page in the browser for you, r
 Opening the link instead shows a page of its own with the code, hostname, operating system and MAC
 address. Pick the namespace there and click **Accept device**:
 
-<Shot id="accept-device" route="/accept-device?code=:paircode" of={{ testId: "auth-card" }} frame="band" edition="enterprise" viewport={{ width: 1440, height: 1200 }} alt="The accept page for a paired device, showing what it reported about itself and the namespace it will join" />
+<Shot
+  id="accept-device"
+  route="/accept-device?code=:paircode"
+  of={{ testId: "auth-card" }}
+  frame="band"
+  edition="enterprise"
+  viewport={{ width: 1440, height: 1200 }}
+  alt="The accept page for a paired device, showing what it reported about itself and the namespace it will join"
+/>
 
 The agent stops waiting, joins the namespace and connects. There is no second command to run.
 
 <Callout variant="info">
-The code stays valid while `shellhub-agent pair` waits, up to an hour. If it expires, run
-`shellhub-agent pair` on the device, with `sudo` on a native install, for a new one.
+  The code stays valid while `shellhub-agent pair` waits, up to an hour. If it expires, run
+  `shellhub-agent pair` on the device, with `sudo` on a native install, for a new one.
 </Callout>
 
 ## Open a shell in the browser
@@ -101,13 +110,19 @@ The code stays valid while `shellhub-agent pair` waits, up to an hour. If it exp
 2. Check the login. It starts as `root`, and you can type any other.
 3. Click **Open in browser**.
 
-<Shot id="device-connect" route="/devices" of={{ role: "dialog" }} before={[{ click: { role: "button", name: "Connect" } }]} alt="The Connect panel for a device, with the login, the identity it connects as, the link to an external terminal and the button that opens the shell in the browser" />
+<Shot
+  id="device-connect"
+  route="/devices"
+  of={{ role: "dialog" }}
+  before={[{ click: { role: "button", name: "Connect" } }]}
+  alt="The Connect panel for a device, with the login, the identity it connects as, the link to an external terminal and the button that opens the shell in the browser"
+/>
 
 The first time, the console asks to register the browser. It generates an SSH key that never
 leaves the browser and adds it to your **SSH Identities** under the name you give it. After that,
 the browser connects without asking, and you can revoke the key there whenever you like.
 
-Nothing else had to be set up. Your namespace starts with one **access policy**, *Owner access*,
+Nothing else had to be set up. Your namespace starts with one **access policy**, _Owner access_,
 which lets you in as any login on every device.
 
 ## Open it in your own terminal
@@ -145,15 +160,20 @@ Confirmation code:
    matches the security code in your terminal, and click **Add key**.
 2. Type the confirmation code the console shows at the `Confirmation code:` prompt.
 
-<Shot id="login-approval" route="/ssh-identities/new/:approval" of={{ role: "dialog" }} alt="The approval screen for a key the namespace has not seen, showing the key, the account it would be added to and the namespace" />
+<Shot
+  id="login-approval"
+  route="/ssh-identities/new/:approval"
+  of={{ role: "dialog" }}
+  alt="The approval screen for a key the namespace has not seen, showing the key, the account it would be added to and the namespace"
+/>
 
 The shell opens, and the key is now one of your SSH identities. Every later connection with it
 goes straight through with stock OpenSSH. The link lasts 90 seconds. If it runs out, connect again
 for a new one.
 
 <Callout variant="info">
-For anything unattended, add the key before its first run rather than after. Nobody is watching a
-console to approve a pipeline at 3am. See [SSH Identities](/manage/access-control/ssh-identities).
+  For anything unattended, add the key before its first run rather than after. Nobody is watching a
+  console to approve a pipeline at 3am. See [SSH Identities](/manage/access-control/ssh-identities).
 </Callout>
 
 ## Where to go next

@@ -1,4 +1,9 @@
-import { useController, type Control, type FieldValues, type Path } from "react-hook-form";
+import {
+  useController,
+  type Control,
+  type FieldValues,
+  type Path,
+} from "react-hook-form";
 import CheckboxField from "@/components/common/fields/CheckboxField";
 import type { ComponentProps } from "react";
 

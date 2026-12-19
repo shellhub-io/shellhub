@@ -27,7 +27,7 @@ endpoint, all of them bound to `127.0.0.1` on a device you cannot otherwise reac
 
 ## Reaching something else on the device's network
 
-The forward target is resolved *by the device*, so it does not have to be the device itself:
+The forward target is resolved _by the device_, so it does not have to be the device itself:
 
 ```bash
 $ ssh -L 8080:192.168.1.50:80 root@mycompany.raspberrypi@cloud.shellhub.io
@@ -41,9 +41,8 @@ becomes a way in to everything that device can see. A device on a factory networ
 reach the factory network.
 
 <Callout variant="warning">
-Access policies grant access to a **device**, and a device that can reach other things
-passes that reach along. If a device sits somewhere sensitive, be deliberate about who gets a
-policy for it.
+  Access policies grant access to a **device**, and a device that can reach other things passes that
+  reach along. If a device sits somewhere sensitive, be deliberate about who gets a policy for it.
 </Callout>
 
 ## Keeping the forward without a shell

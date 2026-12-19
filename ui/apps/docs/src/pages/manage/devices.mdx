@@ -4,24 +4,30 @@ title: Managing Devices
 description: How devices enrol, what the statuses mean, and what identifies one.
 ---
 
-import Shot from '../../components/Shot.astro';
+import Shot from "../../components/Shot.astro";
 
 # Managing Devices
 
 Every machine running an agent appears under **Devices**.
 
-<Shot id="device-list" route="/devices" of={{ role: "main" }} before={[{ click: { role: "button", name: "Sort by Hostname" } }]} alt="ShellHub Devices page listing accepted devices" />
+<Shot
+  id="device-list"
+  route="/devices"
+  of={{ role: "main" }}
+  before={[{ click: { role: "button", name: "Sort by Hostname" } }]}
+  alt="ShellHub Devices page listing accepted devices"
+/>
 
 ## How a device enrols
 
 Installing the agent is half of it. The other half is the device joining a namespace, and what
 the agent was given at install decides both how it joins and whether anybody has to act on it.
 
-| Given | Lands | Good for |
-|---|---|---|
-| Nothing | Accepted, once somebody opens the link it prints | A device in front of you |
-| A [provisioning key](/manage/devices/provisioning-keys) | Whatever the key's mode says | Fleets, images, production |
-| A tenant ID | Pending, for review | Deprecated; what a [legacy namespace](/manage/access-control/migrating-from-legacy) accepts |
+| Given                                                   | Lands                                            | Good for                                                                                    |
+| ------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Nothing                                                 | Accepted, once somebody opens the link it prints | A device in front of you                                                                    |
+| A [provisioning key](/manage/devices/provisioning-keys) | Whatever the key's mode says                     | Fleets, images, production                                                                  |
+| A tenant ID                                             | Pending, for review                              | Deprecated; what a [legacy namespace](/manage/access-control/migrating-from-legacy) accepts |
 
 Given nothing, the agent pairs: it asks the server for a code, prints it with a link, and waits
 for somebody to accept it in the browser. That is the path the
@@ -36,13 +42,13 @@ still accepts it the same way, but it is deprecated, so nothing new should use i
 
 ## Statuses
 
-| Status | Meaning |
-|---|---|
-| `accepted` | In the namespace and reachable |
-| `pending` | Enrolled, waiting to be accepted. Cannot be connected to |
-| `rejected` | Explicitly refused |
-| `removed` | Deleted from the namespace |
-| `unused` | Registered but never used |
+| Status     | Meaning                                                  |
+| ---------- | -------------------------------------------------------- |
+| `accepted` | In the namespace and reachable                           |
+| `pending`  | Enrolled, waiting to be accepted. Cannot be connected to |
+| `rejected` | Explicitly refused                                       |
+| `removed`  | Deleted from the namespace                               |
+| `unused`   | Registered but never used                                |
 
 Only accepted devices can be connected to. A device sitting in pending is not broken — it is
 waiting for somebody, on the activity of the key it enrolled with — see
@@ -129,7 +135,11 @@ policies select by tag instead — see [Tags](/manage/devices/tags).
 Opening a device shows its SSHID with a copy button, plus what the agent reports about it — OS,
 architecture, agent version, when it was last seen.
 
-<Shot id="device-details" route="/devices/:device" alt="Device details page showing the SSHID with a copy button" />
+<Shot
+  id="device-details"
+  route="/devices/:device"
+  alt="Device details page showing the SSHID with a copy button"
+/>
 
 The agent version is the first thing to check when something behaves oddly on one device and not
 another.
@@ -142,7 +152,7 @@ another.
 Neither stops the agent. If it is still running with the same key and configuration, it
 re-enrolls — and depending on how it enrolls, may come straight back.
 
-To retire a device properly: stop the agent on it, *then* remove it here.
+To retire a device properly: stop the agent on it, _then_ remove it here.
 
 ## Where to go next
 

@@ -96,8 +96,11 @@ export function Button<T extends ElementType = "button">({
   children,
   ...rest
 }: ButtonProps<T>) {
-  const { Component, props, loadingClass } =
-    buttonInteraction(as, loading, rest);
+  const { Component, props, loadingClass } = buttonInteraction(
+    as,
+    loading,
+    rest,
+  );
 
   const glowClasses = glow
     ? "shadow-lg shadow-primary/30 scale-[1.02] hover:shadow-xl hover:shadow-primary/40"

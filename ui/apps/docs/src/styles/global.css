@@ -14,7 +14,11 @@ html {
 
 @layer components {
   .grid-bg-fade {
-    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.5) 0%, transparent 60%);
+    mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.5) 0%,
+      transparent 60%
+    );
     -webkit-mask-image: linear-gradient(
       to bottom,
       rgba(0, 0, 0, 0.5) 0%,
@@ -26,21 +30,23 @@ html {
 .hero-search-btn:hover {
   border-color: rgba(102, 122, 204, 0.35);
   background: rgba(30, 33, 39, 0.95);
-  box-shadow: 0 0 0 3px rgba(102, 122, 204, 0.08), 0 8px 32px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    0 0 0 3px rgba(102, 122, 204, 0.08),
+    0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
 .toc-link {
   display: block;
   font-size: 12.5px;
-  color: theme('colors.text-muted');
+  color: theme("colors.text-muted");
   text-decoration: none;
   padding: 3px 0 3px 12px;
-  border-left: 1px solid theme('colors.border');
+  border-left: 1px solid theme("colors.border");
   transition: all 0.15s;
 }
 
 .toc-link:hover {
-  color: theme('colors.text-secondary');
+  color: theme("colors.text-secondary");
 }
 
 .toc-link--sub {
@@ -49,8 +55,8 @@ html {
 }
 
 .toc-link--active {
-  color: theme('colors.primary.DEFAULT');
-  border-left-color: theme('colors.primary.DEFAULT');
+  color: theme("colors.primary.DEFAULT");
+  border-left-color: theme("colors.primary.DEFAULT");
 }
 
 .cmd-palette {
@@ -83,8 +89,8 @@ html {
   width: 520px;
   max-width: calc(100vw - 32px);
   max-height: 440px;
-  background: theme('colors.surface');
-  border: 1px solid theme('colors.border');
+  background: theme("colors.surface");
+  border: 1px solid theme("colors.border");
   border-radius: 12px;
   overflow: hidden;
   box-shadow:
@@ -103,13 +109,13 @@ html {
   align-items: center;
   padding: 0 16px;
   gap: 10px;
-  border-bottom: 1px solid theme('colors.border');
+  border-bottom: 1px solid theme("colors.border");
 }
 
 .cmd-search-icon {
   width: 16px;
   height: 16px;
-  color: theme('colors.text-muted');
+  color: theme("colors.text-muted");
   flex-shrink: 0;
 }
 
@@ -121,19 +127,19 @@ html {
   outline: none;
   font-family: "IBM Plex Sans", sans-serif;
   font-size: 15px;
-  color: theme('colors.text-primary');
+  color: theme("colors.text-primary");
 }
 
 .cmd-input::placeholder {
-  color: theme('colors.text-muted');
+  color: theme("colors.text-muted");
 }
 
 .cmd-esc {
   font-family: "IBM Plex Mono", monospace;
   font-size: 10px;
-  color: theme('colors.text-muted');
+  color: theme("colors.text-muted");
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid theme('colors.border');
+  border: 1px solid theme("colors.border");
   border-radius: 4px;
   padding: 2px 6px;
   flex-shrink: 0;
@@ -152,7 +158,7 @@ html {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: theme('colors.text-muted');
+  color: theme("colors.text-muted");
 }
 
 .cmd-item {
@@ -162,7 +168,7 @@ html {
   padding: 8px 10px;
   border-radius: 6px;
   text-decoration: none;
-  color: theme('colors.text-secondary');
+  color: theme("colors.text-secondary");
   font-size: 13.5px;
   cursor: pointer;
   transition: all 0.08s;
@@ -171,17 +177,17 @@ html {
 .cmd-item:hover,
 .cmd-item--sel {
   background: rgba(102, 122, 204, 0.1);
-  color: theme('colors.text-primary');
+  color: theme("colors.text-primary");
 }
 
 .cmd-item--cur span:first-child {
-  color: theme('colors.primary.DEFAULT');
+  color: theme("colors.primary.DEFAULT");
 }
 
 .cmd-badge {
   font-family: "IBM Plex Mono", monospace;
   font-size: 9px;
-  color: theme('colors.primary.DEFAULT');
+  color: theme("colors.primary.DEFAULT");
   background: rgba(102, 122, 204, 0.1);
   padding: 2px 7px;
   border-radius: 4px;
@@ -190,7 +196,7 @@ html {
 .cmd-empty {
   padding: 24px;
   text-align: center;
-  color: theme('colors.text-muted');
+  color: theme("colors.text-muted");
   font-size: 13px;
 }
 
@@ -216,7 +222,7 @@ html {
 }
 
 .prose {
-  color: theme('colors.text-primary');
+  color: theme("colors.text-primary");
   line-height: 1.6;
 }
 
@@ -228,7 +234,7 @@ html {
   font-size: 2rem;
   font-weight: 700;
   letter-spacing: -0.025em;
-  color: theme('colors.text-primary');
+  color: theme("colors.text-primary");
   margin: 0 0 12px 0;
 }
 
@@ -236,56 +242,56 @@ html {
   font-size: 1.3rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: theme('colors.text-primary');
+  color: theme("colors.text-primary");
   margin: 44px 0 16px 0;
   padding-bottom: 8px;
-  border-bottom: 1px solid theme('colors.border');
+  border-bottom: 1px solid theme("colors.border");
 }
 
 .prose h3 {
   font-size: 1.05rem;
   font-weight: 600;
-  color: theme('colors.text-primary');
+  color: theme("colors.text-primary");
   margin: 32px 0 12px 0;
 }
 
 .prose h4 {
   font-size: 0.85rem;
   font-weight: 600;
-  color: theme('colors.text-secondary');
+  color: theme("colors.text-secondary");
   margin: 24px 0 8px 0;
 }
 
 .prose p {
   font-size: 15px;
   line-height: 1.75;
-  color: theme('colors.text-secondary');
+  color: theme("colors.text-secondary");
   margin-bottom: 16px;
 }
 
 .prose strong {
-  color: theme('colors.text-primary');
+  color: theme("colors.text-primary");
   font-weight: 500;
 }
 
 .prose h1 + p {
   font-size: 16px;
-  color: theme('colors.text-secondary');
+  color: theme("colors.text-secondary");
   margin-top: 4px;
   margin-bottom: 36px;
   line-height: 1.7;
 }
 
 .prose a {
-  color: theme('colors.primary.DEFAULT');
+  color: theme("colors.primary.DEFAULT");
   text-decoration: none;
   border-bottom: 1px solid rgba(102, 122, 204, 0.25);
   transition: all 0.15s;
 }
 
 .prose a:hover {
-  color: #8B9EDD;
-  border-bottom-color: theme('colors.primary.DEFAULT');
+  color: #8b9edd;
+  border-bottom-color: theme("colors.primary.DEFAULT");
 }
 
 .prose code {
@@ -295,7 +301,7 @@ html {
   border: 1px solid rgba(78, 154, 163, 0.12);
   border-radius: 4px;
   padding: 1.5px 6px;
-  color: theme('colors.accent.cyan');
+  color: theme("colors.accent.cyan");
 }
 
 .code-block {
@@ -316,14 +322,17 @@ html {
   justify-content: center;
   width: 28px;
   height: 28px;
-  background: theme('colors.hover-strong');
-  border: 1px solid theme('colors.border');
+  background: theme("colors.hover-strong");
+  border: 1px solid theme("colors.border");
   border-radius: 6px;
-  color: theme('colors.text-muted');
+  color: theme("colors.text-muted");
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.15s, color 0.15s, background 0.15s;
+  transition:
+    opacity 0.15s,
+    color 0.15s,
+    background 0.15s;
 }
 
 .code-block:hover .code-copy-btn {
@@ -341,18 +350,18 @@ html {
 .code-copy-btn:focus-visible {
   opacity: 1;
   pointer-events: auto;
-  outline: 2px solid theme('colors.primary.DEFAULT');
+  outline: 2px solid theme("colors.primary.DEFAULT");
   outline-offset: 2px;
 }
 
 .code-copy-btn:hover {
-  background: theme('colors.hover-strong');
-  color: theme('colors.text-secondary');
+  background: theme("colors.hover-strong");
+  color: theme("colors.text-secondary");
 }
 
 .code-copy-btn.copied {
-  color: theme('colors.accent.green');
-  border-color: theme('colors.accent.green / 30%');
+  color: theme("colors.accent.green");
+  border-color: theme("colors.accent.green / 30%");
 }
 
 .code-copy-btn svg {
@@ -380,7 +389,7 @@ html {
 .prose pre {
   position: relative;
   background: #141517;
-  border: 1px solid theme('colors.border');
+  border: 1px solid theme("colors.border");
   border-radius: 10px;
   padding: 18px 22px;
   margin-bottom: 20px;
@@ -391,7 +400,7 @@ html {
   background: transparent;
   border: none;
   padding: 0;
-  color: theme('colors.text-primary');
+  color: theme("colors.text-primary");
   font-size: 13px;
   line-height: 1.65;
 }
@@ -403,14 +412,14 @@ html {
 
 .prose ul li {
   font-size: 15px;
-  color: theme('colors.text-secondary');
+  color: theme("colors.text-secondary");
   line-height: 1.75;
   list-style-type: disc;
   margin-bottom: 4px;
 }
 
 .prose ul li::marker {
-  color: theme('colors.primary.DEFAULT');
+  color: theme("colors.primary.DEFAULT");
 }
 
 .prose ol {
@@ -420,14 +429,14 @@ html {
 
 .prose ol li {
   font-size: 15px;
-  color: theme('colors.text-secondary');
+  color: theme("colors.text-secondary");
   line-height: 1.75;
   list-style-type: decimal;
   margin-bottom: 4px;
 }
 
 .prose ol li::marker {
-  color: theme('colors.primary.DEFAULT');
+  color: theme("colors.primary.DEFAULT");
   font-family: "IBM Plex Mono", monospace;
   font-size: 12.5px;
 }
@@ -436,14 +445,14 @@ html {
   border-left: 2px solid rgba(102, 122, 204, 0.35);
   padding: 4px 16px;
   margin: 0 0 16px 0;
-  color: theme('colors.text-secondary');
+  color: theme("colors.text-secondary");
   font-style: italic;
 }
 
 .prose hr {
   border: none;
   height: 1px;
-  background: theme('colors.border');
+  background: theme("colors.border");
   margin: 36px 0;
 }
 
@@ -452,7 +461,7 @@ html {
   font-size: 13.5px;
   margin-bottom: 20px;
   border-collapse: collapse;
-  border: 1px solid theme('colors.border');
+  border: 1px solid theme("colors.border");
   border-radius: 10px;
   overflow: hidden;
 }
@@ -464,15 +473,15 @@ html {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: theme('colors.text-muted');
+  color: theme("colors.text-muted");
   padding: 10px 14px;
-  border-bottom: 1px solid theme('colors.border');
+  border-bottom: 1px solid theme("colors.border");
   background: rgba(255, 255, 255, 0.02);
 }
 
 .prose td {
   padding: 10px 14px;
-  color: theme('colors.text-secondary');
+  color: theme("colors.text-secondary");
   border-bottom: 1px solid rgba(44, 47, 54, 0.5);
 }
 
@@ -490,7 +499,7 @@ html {
 }
 
 .prose .callout {
-  --callout: theme('colors.accent.cyan');
+  --callout: theme("colors.accent.cyan");
   margin: 22px 0;
   border-left: 2px solid var(--callout);
   border-radius: 0 6px 6px 0;
@@ -498,11 +507,17 @@ html {
   padding: 12px 16px;
 }
 
-.prose .callout[data-tone='yellow']  { --callout: theme('colors.accent.yellow'); }
-.prose .callout[data-tone='red']     { --callout: theme('colors.accent.red'); }
-.prose .callout[data-tone='primary'] { --callout: theme('colors.primary.DEFAULT'); }
+.prose .callout[data-tone="yellow"] {
+  --callout: theme("colors.accent.yellow");
+}
+.prose .callout[data-tone="red"] {
+  --callout: theme("colors.accent.red");
+}
+.prose .callout[data-tone="primary"] {
+  --callout: theme("colors.primary.DEFAULT");
+}
 
-.prose .callout[data-tone='red'] {
+.prose .callout[data-tone="red"] {
   border-left-width: 3px;
   background: color-mix(in srgb, var(--callout) 7%, transparent);
 }
@@ -517,17 +532,35 @@ html {
   color: var(--callout);
 }
 
-.prose .callout-icon { width: 14px; height: 14px; flex-shrink: 0; }
+.prose .callout-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
 
-.prose .callout[data-bare] .callout-body > :first-child { margin-top: 0; }
+.prose .callout[data-bare] .callout-body > :first-child {
+  margin-top: 0;
+}
 
-.prose .callout-body > :first-child { margin-top: 0; }
-.prose .callout-body > :last-child  { margin-bottom: 0; }
+.prose .callout-body > :first-child {
+  margin-top: 0;
+}
+.prose .callout-body > :last-child {
+  margin-bottom: 0;
+}
 
-.prose .callout-body p { font-size: 14.5px; margin-bottom: 10px; }
-.prose .callout-body ul { margin: 6px 0 10px 0; }
+.prose .callout-body p {
+  font-size: 14.5px;
+  margin-bottom: 10px;
+}
+.prose .callout-body ul {
+  margin: 6px 0 10px 0;
+}
 
-.prose .callout-action { margin: 10px 0 0 0; font-size: 13px; }
+.prose .callout-action {
+  margin: 10px 0 0 0;
+  font-size: 13px;
+}
 
 .prose .callout-action a {
   color: var(--callout);
@@ -546,11 +579,16 @@ html {
   vertical-align: middle;
   margin-left: 8px;
   padding: 1px 7px;
-  border: 1px solid color-mix(in srgb, theme('colors.accent.yellow') 35%, transparent);
+  border: 1px solid
+    color-mix(in srgb, theme("colors.accent.yellow") 35%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, theme('colors.accent.yellow') 12%, transparent);
-  color: theme('colors.accent.yellow');
-  font-family: theme('fontFamily.mono');
+  background: color-mix(
+    in srgb,
+    theme("colors.accent.yellow") 12%,
+    transparent
+  );
+  color: theme("colors.accent.yellow");
+  font-family: theme("fontFamily.mono");
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -558,7 +596,9 @@ html {
   white-space: nowrap;
 }
 
-.prose td .badge-deprecated { margin-left: 0; }
+.prose td .badge-deprecated {
+  margin-left: 0;
+}
 
 dialog.shot-zoom:not([open]) {
   display: none;
@@ -588,7 +628,6 @@ dialog.shot-zoom img {
 dialog.shot-zoom::backdrop {
   background: color-mix(in srgb, rgb(var(--c-background)) 88%, transparent);
 }
-
 
 .shot-zoom-close {
   position: absolute;

@@ -1,4 +1,9 @@
-import { useController, type Control, type FieldValues, type Path } from "react-hook-form";
+import {
+  useController,
+  type Control,
+  type FieldValues,
+  type Path,
+} from "react-hook-form";
 import PasswordField from "@/components/common/fields/PasswordField";
 import type { ComponentProps } from "react";
 

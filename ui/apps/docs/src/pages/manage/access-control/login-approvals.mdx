@@ -55,7 +55,12 @@ a client with nobody in front of it (a CI job, a script, anything using an SSH l
 refused straight away instead of hanging: it has no way to answer, and the server does not wait
 for an answer that is not coming.
 
-<Shot id="login-approval" route="/ssh-identities/new/:approval" of={{ role: "dialog" }} alt="The approval screen for a key the namespace has not seen, showing the key, the account it would be added to and the namespace, with the login details folded" />
+<Shot
+  id="login-approval"
+  route="/ssh-identities/new/:approval"
+  of={{ role: "dialog" }}
+  alt="The approval screen for a key the namespace has not seen, showing the key, the account it would be added to and the namespace, with the login details folded"
+/>
 
 **The identity is created for whoever approves, not for whoever was connecting.** Approve a
 stranger's key and you have handed them a key that connects as you, with session records in
@@ -104,7 +109,12 @@ An identity that has never re-authenticated is always challenged. The same goes 
 whose owner has changed their password since the last confirmation: changing the password ends the
 account's sessions, and the confirmation goes with them, no matter how much of the window is left.
 
-<Shot id="login-reauth" route="/ssh-identities/confirm/:reauth" of={{ role: "dialog" }} alt="The re-authentication screen for a key already known, confirming a login rather than creating an identity" />
+<Shot
+  id="login-reauth"
+  route="/ssh-identities/confirm/:reauth"
+  of={{ role: "dialog" }}
+  alt="The re-authentication screen for a key already known, confirming a login rather than creating an identity"
+/>
 
 The window is measured against the identity's **last re-authenticated** timestamp, which moves
 only on a successful re-authentication — not on ordinary use.
@@ -118,19 +128,18 @@ This is deliberate. Without it, a broad "all members, all devices" grant with no
 silently shadow the narrow policy you wrote specifically to protect production.
 
 <Callout variant="warning">
-An automation never re-authenticates. There is no human to complete the step, so
-demanding one would hang the connection. See
-[SSH Access](/api/ssh-access).
+  An automation never re-authenticates. There is no human to complete the step, so demanding one
+  would hang the connection. See [SSH Access](/api/ssh-access).
 </Callout>
 
 ## The two side by side
 
-| | First use of a key | Re-authentication |
-|---|---|---|
-| Why it appeared | The key is not an identity yet | A policy requires fresh confirmation |
+|                      | First use of a key                                   | Re-authentication                                                |
+| -------------------- | ---------------------------------------------------- | ---------------------------------------------------------------- |
+| Why it appeared      | The key is not an identity yet                       | A policy requires fresh confirmation                             |
 | What confirming does | Binds the key to the approver once the code is typed | Refreshes the identity's freshness window once the code is typed |
-| Creates anything | Yes, a new identity | No |
-| Happens again | No — the key is now an identity | When the window lapses |
+| Creates anything     | Yes, a new identity                                  | No                                                               |
+| Happens again        | No — the key is now an identity                      | When the window lapses                                           |
 
 An approval is `pending`, then `confirmed` or `rejected`. There is no stored expired state — a
 pending approval past its deadline simply reads as unknown, and is pruned later. A confirmed

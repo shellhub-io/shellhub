@@ -18,7 +18,10 @@ import {
  * webhook, or only for devices on an allowlist.
  */
 export type ProvisioningKeyMode =
-  "automatic" | "manual" | "webhook" | "allowlist";
+  | "automatic"
+  | "manual"
+  | "webhook"
+  | "allowlist";
 
 const OPTIONS = (
   ["automatic", "manual", "webhook", "allowlist"] as ProvisioningKeyMode[]

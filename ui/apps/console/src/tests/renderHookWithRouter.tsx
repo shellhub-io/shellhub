@@ -1,8 +1,10 @@
 import { renderHook, type RenderHookOptions } from "@testing-library/react";
 import { createTestWrapper } from "./wrapper";
 
-interface RenderHookWithRouterOptions
-  extends Omit<RenderHookOptions<unknown>, "wrapper"> {
+interface RenderHookWithRouterOptions extends Omit<
+  RenderHookOptions<unknown>,
+  "wrapper"
+> {
   initialEntries?: string[];
 }
 

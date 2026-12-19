@@ -52,11 +52,7 @@ export function CommunityCard() {
       </dl>
       <div className="flex shrink-0 gap-3">
         <GithubStarsButton />
-        <Button
-          as="a"
-          href={selfHostCommunity.href}
-          variant="surface"
-        >
+        <Button as="a" href={selfHostCommunity.href} variant="surface">
           {m.pricing_community_install({}, { locale })}
         </Button>
       </div>

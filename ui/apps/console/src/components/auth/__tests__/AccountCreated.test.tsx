@@ -34,7 +34,10 @@ describe("AccountCreated", () => {
   });
 
   describe("on cloud with Tag Manager configured", () => {
-    const invited = mockUserAuth({ token: "signup-token", tenant: "tenant-abc" });
+    const invited = mockUserAuth({
+      token: "signup-token",
+      tenant: "tenant-abc",
+    });
 
     withTagManager();
 
@@ -42,7 +45,10 @@ describe("AccountCreated", () => {
       render(
         <MemoryRouter initialEntries={["/sign-up?sig=x"]}>
           <Routes>
-            <Route path="/sign-up" element={<AccountCreated auth={invited} />} />
+            <Route
+              path="/sign-up"
+              element={<AccountCreated auth={invited} />}
+            />
             <Route path="/accept-invite" element={<div>Accept invite</div>} />
           </Routes>
         </MemoryRouter>,
@@ -56,7 +62,9 @@ describe("AccountCreated", () => {
       expect(signUpsPushed()).toEqual([
         expect.objectContaining({ event: "sign_up", method: "email" }),
       ]);
-      await userEvent.setup().click(screen.getByRole("button", { name: "Redirect" }));
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "Redirect" }));
 
       expect(screen.getByText("Accept invite")).toBeInTheDocument();
     });

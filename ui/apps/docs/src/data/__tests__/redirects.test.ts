@@ -34,13 +34,21 @@ describe("_redirects", () => {
   const rules = readRules();
 
   it("carries a rule for every address the old site published", () => {
-    const inventory = JSON.parse(readFileSync(
-      join(import.meta.dirname, "../../../test/fixtures/legacy-redirects.json"), "utf-8",
-    )) as { redirects: Record<string, string> };
+    const inventory = JSON.parse(
+      readFileSync(
+        join(
+          import.meta.dirname,
+          "../../../test/fixtures/legacy-redirects.json",
+        ),
+        "utf-8",
+      ),
+    ) as { redirects: Record<string, string> };
 
     for (const [path, destination] of Object.entries(inventory.redirects)) {
       expect(firstRuleThatMatches(rules, path)?.to, path).toBe(destination);
-      expect(firstRuleThatMatches(rules, path + "/")?.to, path + "/").toBe(destination);
+      expect(firstRuleThatMatches(rules, path + "/")?.to, path + "/").toBe(
+        destination,
+      );
     }
   });
 
@@ -59,9 +67,9 @@ describe("_redirects", () => {
   it("sends an address and its trailing-slash form to the same page", () => {
     for (const rule of rules) {
       const bare = addressOf(rule);
-      const forms = rule.from.endsWith("*") ? [bare, bare + "/"] : [
-        bare.endsWith("/") ? bare.slice(0, -1) : bare + "/",
-      ];
+      const forms = rule.from.endsWith("*")
+        ? [bare, bare + "/"]
+        : [bare.endsWith("/") ? bare.slice(0, -1) : bare + "/"];
 
       for (const form of forms) {
         expect(

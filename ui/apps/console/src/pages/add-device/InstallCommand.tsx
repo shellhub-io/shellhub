@@ -104,9 +104,7 @@ export default function InstallCommand({
 
   return (
     <div className="space-y-3">
-      <WindowChrome
-        titleBarSlot={<CopyButton text={command} showLabel />}
-      >
+      <WindowChrome titleBarSlot={<CopyButton text={command} showLabel />}>
         <pre className="text-accent-cyan whitespace-pre-wrap break-all">
           <span className="text-text-muted select-none">$ </span>
           {command}

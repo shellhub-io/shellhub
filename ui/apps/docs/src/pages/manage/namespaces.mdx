@@ -5,7 +5,7 @@ description: The workspace that holds your devices, members, policies and settin
 ---
 
 import EditionBanner from "../../components/EditionBanner.astro";
-import Shot from '../../components/Shot.astro';
+import Shot from "../../components/Shot.astro";
 
 # Namespaces
 
@@ -29,7 +29,12 @@ $ ssh root@mycompany.raspberrypi@cloud.shellhub.io
 The **Tenant ID** is an immutable UUID generated when the namespace is created. It is what devices,
 API keys and sessions actually reference.
 
-<Shot id="tenant-id" route="/settings/general" of={{ role: "group", name: "Tenant ID" }} alt="The Tenant ID setting, with the control that copies it" />
+<Shot
+  id="tenant-id"
+  route="/settings/general"
+  of={{ role: "group", name: "Tenant ID" }}
+  alt="The Tenant ID setting, with the control that copies it"
+/>
 
 Renaming a namespace changes every SSHID for it. Anything with a stored SSHID — an SSH config
 alias, an Ansible inventory, a script — breaks. The tenant ID does not change, so agent
@@ -37,12 +42,19 @@ configuration is unaffected.
 
 ## Creating one
 
-<Shot id="namespace-create" route="/devices" of={{ role: "dialog" }} edition="enterprise" before={[{ click: { role: "button", name: "New tab" } }, { click: { text: "Create namespace" } }]} alt="The Create a Namespace dialog, asking for a name" />
+<Shot
+  id="namespace-create"
+  route="/devices"
+  of={{ role: "dialog" }}
+  edition="enterprise"
+  before={[{ click: { role: "button", name: "New tab" } }, { click: { text: "Create namespace" } }]}
+  alt="The Create a Namespace dialog, asking for a name"
+/>
 
 <EditionBanner>
-Creating a namespace is on **Cloud** and **Enterprise**. Community is single-namespace: the one
-namespace is created at setup and the server refuses to create another. The route is not
-registered, so an attempt returns 404 rather than an error explaining itself.
+  Creating a namespace is on **Cloud** and **Enterprise**. Community is single-namespace: the one
+  namespace is created at setup and the server refuses to create another. The route is not
+  registered, so an attempt returns 404 rather than an error explaining itself.
 </EditionBanner>
 
 Reasons to have more than one: separating customers, separating environments where the separation
@@ -57,7 +69,13 @@ Each namespace you open is a tab at the top of the console. To open another, cli
 the tabs and pick it from the list. The namespace you're in comes first, then the ones already open
 as tabs, then the rest in alphabetical order.
 
-<Shot id="namespace-switch" route="/devices" edition="enterprise" before={[{ click: { role: "button", name: "New tab" } }]} alt="The new-tab picker open under the + button, listing the namespaces this account belongs to" />
+<Shot
+  id="namespace-switch"
+  route="/devices"
+  edition="enterprise"
+  before={[{ click: { role: "button", name: "New tab" } }]}
+  alt="The new-tab picker open under the + button, listing the namespaces this account belongs to"
+/>
 
 Membership is per namespace, and so is your role — you can be an administrator in one and an
 observer in another.
@@ -73,7 +91,13 @@ A new namespace never becomes legacy. See [How Authorization Works](/manage/acce
 
 ## Deleting
 
-<Shot id="namespace-delete" route="/settings/general" of={{ role: "dialog" }} before={[{ click: { role: "button", name: "Delete namespace" } }]} alt="The Delete Namespace dialog, which asks for the namespace name before it will proceed" />
+<Shot
+  id="namespace-delete"
+  route="/settings/general"
+  of={{ role: "dialog" }}
+  before={[{ click: { role: "button", name: "Delete namespace" } }]}
+  alt="The Delete Namespace dialog, which asks for the namespace name before it will proceed"
+/>
 
 Deleting takes the devices, identities, policies and history with it. Only the owner can do it —
 an administrator cannot.

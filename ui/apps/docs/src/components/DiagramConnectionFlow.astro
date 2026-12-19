@@ -23,7 +23,16 @@ import {
     <div class="flow-connector">
       <div class="flow-line"></div>
       <span class="flow-conn-label">SSH</span>
-      <svg class="flow-chevron" viewBox="0 0 8 12" fill="currentColor"><path d="M1 1l5 5-5 5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="flow-chevron" viewBox="0 0 8 12" fill="currentColor">
+        <path
+          d="M1 1l5 5-5 5"
+          stroke="currentColor"
+          stroke-width="1.5"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </div>
 
     <div class="flow-step">
@@ -36,7 +45,16 @@ import {
     <div class="flow-connector">
       <div class="flow-line"></div>
       <span class="flow-conn-label">route</span>
-      <svg class="flow-chevron" viewBox="0 0 8 12" fill="currentColor"><path d="M1 1l5 5-5 5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="flow-chevron" viewBox="0 0 8 12" fill="currentColor">
+        <path
+          d="M1 1l5 5-5 5"
+          stroke="currentColor"
+          stroke-width="1.5"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </div>
 
     <div class="flow-step">
@@ -49,7 +67,16 @@ import {
     <div class="flow-connector">
       <div class="flow-line flow-line--dashed"></div>
       <span class="flow-conn-label">reverse tunnel</span>
-      <svg class="flow-chevron" viewBox="0 0 8 12" fill="currentColor"><path d="M1 1l5 5-5 5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="flow-chevron" viewBox="0 0 8 12" fill="currentColor">
+        <path
+          d="M1 1l5 5-5 5"
+          stroke="currentColor"
+          stroke-width="1.5"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </div>
 
     <div class="flow-step">
@@ -62,7 +89,20 @@ import {
     <div class="flow-connector">
       <div class="flow-line flow-line--green"></div>
       <span class="flow-conn-label">exec</span>
-      <svg class="flow-chevron flow-chevron--green" viewBox="0 0 8 12" fill="currentColor"><path d="M1 1l5 5-5 5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg
+        class="flow-chevron flow-chevron--green"
+        viewBox="0 0 8 12"
+        fill="currentColor"
+      >
+        <path
+          d="M1 1l5 5-5 5"
+          stroke="currentColor"
+          stroke-width="1.5"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </div>
 
     <div class="flow-step">
@@ -76,8 +116,8 @@ import {
 
 <style lang="postcss">
   .flow-container {
-    background: theme('colors.surface');
-    border: 1px solid theme('colors.border');
+    background: theme("colors.surface");
+    border: 1px solid theme("colors.border");
     border-radius: 12px;
     padding: 28px 24px;
     margin: 12px 0 24px;
@@ -103,8 +143,8 @@ import {
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    background: theme('colors.card');
-    border: 1px solid theme('colors.border');
+    background: theme("colors.card");
+    border: 1px solid theme("colors.border");
     display: flex;
     align-items: center;
     justify-content: center;
@@ -123,26 +163,26 @@ import {
   .flow-icon {
     width: 22px;
     height: 22px;
-    color: theme('colors.text-secondary');
+    color: theme("colors.text-secondary");
   }
 
   .flow-node--accent .flow-icon {
-    color: theme('colors.primary.DEFAULT');
+    color: theme("colors.primary.DEFAULT");
   }
 
   .flow-node--green .flow-icon {
-    color: theme('colors.accent.green');
+    color: theme("colors.accent.green");
   }
 
   .flow-label {
     font-size: 11px;
     font-weight: 500;
-    color: theme('colors.text-secondary');
+    color: theme("colors.text-secondary");
     white-space: nowrap;
   }
 
   .flow-label--green {
-    color: theme('colors.accent.green');
+    color: theme("colors.accent.green");
   }
 
   .flow-connector {
@@ -186,13 +226,15 @@ import {
     top: -6px;
     left: 50%;
     transform: translateX(-50%);
-    font-family: 'IBM Plex Mono', monospace;
+    font-family: "IBM Plex Mono", monospace;
     font-size: 10px;
-    color: theme('colors.text-muted');
+    color: theme("colors.text-muted");
     white-space: nowrap;
   }
 
   @media (max-width: 640px) {
-    .flow-container { padding: 20px 16px; }
+    .flow-container {
+      padding: 20px 16px;
+    }
   }
 </style>

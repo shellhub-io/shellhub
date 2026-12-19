@@ -73,7 +73,9 @@ describe("useOtpInput", () => {
     expect(result.current.code).toEqual(["1", "2", "", "", "", ""]);
 
     act(() => {
-      result.current.handleKeyDown(2, { key: "Backspace" } as React.KeyboardEvent<HTMLInputElement>);
+      result.current.handleKeyDown(2, {
+        key: "Backspace",
+      } as React.KeyboardEvent<HTMLInputElement>);
     });
 
     expect(result.current.code[1]).toBe("");
@@ -89,7 +91,9 @@ describe("useOtpInput", () => {
     expect(result.current.code[0]).toBe("1");
 
     act(() => {
-      result.current.handleKeyDown(0, { key: "Backspace" } as React.KeyboardEvent<HTMLInputElement>);
+      result.current.handleKeyDown(0, {
+        key: "Backspace",
+      } as React.KeyboardEvent<HTMLInputElement>);
     });
 
     expect(result.current.code[0]).toBe("");

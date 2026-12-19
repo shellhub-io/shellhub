@@ -69,7 +69,10 @@ describe("buildConnectorConfig", () => {
 
     expect(config.startTLS).toBe(true);
     expect(config.userSearch).toEqual(
-      expect.objectContaining({ scope: "one", baseDN: "ou=people,dc=example,dc=com" }),
+      expect.objectContaining({
+        scope: "one",
+        baseDN: "ou=people,dc=example,dc=com",
+      }),
     );
   });
 

@@ -143,18 +143,18 @@ qualquer servidor ShellHub que você rode, definir `SHELLHUB_TELEMETRY=false` de
 
 ## 4. Para que usamos e com qual base legal
 
-| Finalidade | Base legal (LGPD art. 7º; GDPR art. 6) |
-|---|---|
-| Operar o ShellHub Cloud, sua conta e sua assinatura | Execução de contrato |
-| Responder pedidos de demonstração, contato comercial e suporte | Procedimentos preliminares a pedido do titular |
-| Pesquisar sua empresa antes de uma demonstração | Legítimo interesse: preparar uma demonstração adequada ao seu caso |
-| Analytics do site e medição de anúncios | Consentimento |
-| Chat de suporte em shellhub.io | Consentimento |
-| Guardar o registro da sua escolha de cookies | Exercício regular de direitos: comprovar o consentimento com base no qual agimos |
-| Novidades do produto por e-mail | Consentimento |
-| Proteger o Serviço contra abuso e ataques | Legítimo interesse: manter o Serviço e seus usuários seguros |
-| Melhorar o produto com estatísticas agregadas de uso | Legítimo interesse: decidir o que construir e manter |
-| Guardar registros de acesso, notas fiscais e registros fiscais | Cumprimento de obrigação legal |
+| Finalidade                                                     | Base legal (LGPD art. 7º; GDPR art. 6)                                           |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Operar o ShellHub Cloud, sua conta e sua assinatura            | Execução de contrato                                                             |
+| Responder pedidos de demonstração, contato comercial e suporte | Procedimentos preliminares a pedido do titular                                   |
+| Pesquisar sua empresa antes de uma demonstração                | Legítimo interesse: preparar uma demonstração adequada ao seu caso               |
+| Analytics do site e medição de anúncios                        | Consentimento                                                                    |
+| Chat de suporte em shellhub.io                                 | Consentimento                                                                    |
+| Guardar o registro da sua escolha de cookies                   | Exercício regular de direitos: comprovar o consentimento com base no qual agimos |
+| Novidades do produto por e-mail                                | Consentimento                                                                    |
+| Proteger o Serviço contra abuso e ataques                      | Legítimo interesse: manter o Serviço e seus usuários seguros                     |
+| Melhorar o produto com estatísticas agregadas de uso           | Legítimo interesse: decidir o que construir e manter                             |
+| Guardar registros de acesso, notas fiscais e registros fiscais | Cumprimento de obrigação legal                                                   |
 
 Você pode se opor a qualquer momento ao tratamento baseado em legítimo interesse (seção 9). Não
 vendemos dados pessoais e não os usamos para decisões automatizadas com efeitos jurídicos sobre você.
@@ -166,27 +166,27 @@ formulários (Formbricks), a automação (n8n) e as estatísticas de uso.
 
 Estes fornecedores tratam dados pessoais seguindo nossas instruções:
 
-| Fornecedor | Para quê | Onde |
-|---|---|---|
-| Hetzner Online | Servidores que rodam o ShellHub Cloud e nossas ferramentas hospedadas | Estados Unidos (Ashburn) |
-| Cloudflare | Hospedagem dos sites, DNS, armazenamento de gravações de sessão e backups | Rede global |
-| Stripe | Pagamentos e assinaturas | Estados Unidos |
-| Twilio SendGrid | Envio de e-mails | Estados Unidos |
-| Anthropic | Resumir informações públicas sobre empresas que pedem demonstração | Estados Unidos |
+| Fornecedor      | Para quê                                                                  | Onde                     |
+| --------------- | ------------------------------------------------------------------------- | ------------------------ |
+| Hetzner Online  | Servidores que rodam o ShellHub Cloud e nossas ferramentas hospedadas     | Estados Unidos (Ashburn) |
+| Cloudflare      | Hospedagem dos sites, DNS, armazenamento de gravações de sessão e backups | Rede global              |
+| Stripe          | Pagamentos e assinaturas                                                  | Estados Unidos           |
+| Twilio SendGrid | Envio de e-mails                                                          | Estados Unidos           |
+| Anthropic       | Resumir informações públicas sobre empresas que pedem demonstração        | Estados Unidos           |
 
 Estes serviços recebem dados quando você usa um recurso que depende deles, segundo as próprias
 políticas de privacidade:
 
-| Serviço | Quando | Onde |
-|---|---|---|
-| Google (Analytics, Ads) | Depois que você aceita os cookies nos nossos sites | Estados Unidos |
-| LinkedIn | Depois que você aceita os cookies nos nossos sites | Estados Unidos e Irlanda |
-| Reddit | Depois que você aceita os cookies nos nossos sites | Estados Unidos |
-| Google (YouTube) | Quando você abre a página com os vídeos de demonstração | Estados Unidos |
-| Google Fonts | Quando o console ou nossos e-mails carregam fontes | Estados Unidos |
-| OpenFreeMap | Quando você abre o mapa de dispositivos no console | Rede de distribuição de conteúdo |
-| Login com Google | Quando você entra no ShellHub Cloud com o Google | Estados Unidos |
-| GitHub | Quando você entra no ShellHub Cloud com o GitHub | Estados Unidos |
+| Serviço                 | Quando                                                  | Onde                             |
+| ----------------------- | ------------------------------------------------------- | -------------------------------- |
+| Google (Analytics, Ads) | Depois que você aceita os cookies nos nossos sites      | Estados Unidos                   |
+| LinkedIn                | Depois que você aceita os cookies nos nossos sites      | Estados Unidos e Irlanda         |
+| Reddit                  | Depois que você aceita os cookies nos nossos sites      | Estados Unidos                   |
+| Google (YouTube)        | Quando você abre a página com os vídeos de demonstração | Estados Unidos                   |
+| Google Fonts            | Quando o console ou nossos e-mails carregam fontes      | Estados Unidos                   |
+| OpenFreeMap             | Quando você abre o mapa de dispositivos no console      | Rede de distribuição de conteúdo |
+| Login com Google        | Quando você entra no ShellHub Cloud com o Google        | Estados Unidos                   |
+| GitHub                  | Quando você entra no ShellHub Cloud com o GitHub        | Estados Unidos                   |
 
 Também divulgamos dados pessoais quando a lei ou uma ordem judicial exige, e a um sucessor em caso de
 venda ou fusão do nosso negócio.
@@ -212,32 +212,32 @@ Europeia para nós não precisam de outra salvaguarda.
 
 ## 7. Por quanto tempo guardamos
 
-| Dados | Prazo |
-|---|---|
-| Dados da conta | Enquanto a conta existir; depois são apagados, exceto os registros abaixo que a lei nos obriga a guardar |
-| Dados de um namespace | Enquanto o namespace existir |
-| Gravações de sessão | Até o namespace ser apagado e, no máximo, 365 dias depois da sessão |
-| Registros de acesso | No mínimo 6 meses, como exige o Marco Civil da Internet; depois são apagados |
-| Registros de cobrança e fiscais | 5 anos, como exige a legislação tributária brasileira |
-| Pedidos de demonstração e conversas comerciais | Pelo tempo necessário para responder e dar continuidade à conversa, ou até você pedir a exclusão |
-| Registros de escolhas de cookies | 5 anos a partir da escolha, como prova do consentimento; depois são apagados |
-| Estatísticas de uso | 365 dias por evento; depois, só totais mensais sem o identificador da instância |
-| Backups | 30 dias; depois cada backup é apagado |
+| Dados                                          | Prazo                                                                                                    |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Dados da conta                                 | Enquanto a conta existir; depois são apagados, exceto os registros abaixo que a lei nos obriga a guardar |
+| Dados de um namespace                          | Enquanto o namespace existir                                                                             |
+| Gravações de sessão                            | Até o namespace ser apagado e, no máximo, 365 dias depois da sessão                                      |
+| Registros de acesso                            | No mínimo 6 meses, como exige o Marco Civil da Internet; depois são apagados                             |
+| Registros de cobrança e fiscais                | 5 anos, como exige a legislação tributária brasileira                                                    |
+| Pedidos de demonstração e conversas comerciais | Pelo tempo necessário para responder e dar continuidade à conversa, ou até você pedir a exclusão         |
+| Registros de escolhas de cookies               | 5 anos a partir da escolha, como prova do consentimento; depois são apagados                             |
+| Estatísticas de uso                            | 365 dias por evento; depois, só totais mensais sem o identificador da instância                          |
+| Backups                                        | 30 dias; depois cada backup é apagado                                                                    |
 
 ## 8. Cookies e armazenamento local
 
-| Nome | Definido por | Finalidade | Quando |
-|---|---|---|---|
-| `shellhub-consent` (armazenamento local) | shellhub.io | Lembra sua escolha no aviso de cookies, por até um ano | Sempre |
-| `shellhub-locale` (armazenamento local) | shellhub.io | Lembra o idioma que você escolheu | Quando você troca de idioma |
-| `cookie-consent` (armazenamento local) | cloud.shellhub.io | Lembra sua escolha no aviso de cookies | Sempre |
-| `_ga`, `_ga_*` | Google Analytics | Analytics do site | Só com Analytics ligado |
-| `_gcl_au` | Google Ads | Medição de anúncios | Só com Medição de anúncios ligada |
-| `li_fat_id`, `lidc`, `bcookie` | LinkedIn | Medição de anúncios | Só com Medição de anúncios ligada |
-| `_rdt_uuid` | Reddit | Medição de anúncios | Só com Medição de anúncios ligada |
-| `cw_conversation`, `cw_user_*` | Chatwoot (hospedado por nós) | Mantém sua conversa no chat | Só com Chat de suporte ligado |
-| Sessão do console (armazenamento local) | cloud.shellhub.io | Mantém você logado | Quando você faz login |
-| `__Host-shellhub_sso_browser` | cloud.shellhub.io | Liga um login com Google ou GitHub ao navegador que o começou, por até 20 minutos | Quando você entra com Google ou GitHub |
+| Nome                                     | Definido por                 | Finalidade                                                                        | Quando                                 |
+| ---------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------- | -------------------------------------- |
+| `shellhub-consent` (armazenamento local) | shellhub.io                  | Lembra sua escolha no aviso de cookies, por até um ano                            | Sempre                                 |
+| `shellhub-locale` (armazenamento local)  | shellhub.io                  | Lembra o idioma que você escolheu                                                 | Quando você troca de idioma            |
+| `cookie-consent` (armazenamento local)   | cloud.shellhub.io            | Lembra sua escolha no aviso de cookies                                            | Sempre                                 |
+| `_ga`, `_ga_*`                           | Google Analytics             | Analytics do site                                                                 | Só com Analytics ligado                |
+| `_gcl_au`                                | Google Ads                   | Medição de anúncios                                                               | Só com Medição de anúncios ligada      |
+| `li_fat_id`, `lidc`, `bcookie`           | LinkedIn                     | Medição de anúncios                                                               | Só com Medição de anúncios ligada      |
+| `_rdt_uuid`                              | Reddit                       | Medição de anúncios                                                               | Só com Medição de anúncios ligada      |
+| `cw_conversation`, `cw_user_*`           | Chatwoot (hospedado por nós) | Mantém sua conversa no chat                                                       | Só com Chat de suporte ligado          |
+| Sessão do console (armazenamento local)  | cloud.shellhub.io            | Mantém você logado                                                                | Quando você faz login                  |
+| `__Host-shellhub_sso_browser`            | cloud.shellhub.io            | Liga um login com Google ou GitHub ao navegador que o começou, por até 20 minutos | Quando você entra com Google ou GitHub |
 
 As páginas de cadastro do ShellHub Cloud em cloud.shellhub.io, e a página de login quando entrar
 com um provedor de identidade cria a sua conta, gravam os mesmos cookies de analytics

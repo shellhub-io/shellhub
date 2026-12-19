@@ -20,10 +20,15 @@ const { route } = Astro.props;
 <script>
   import { prefersReducedMotion } from "../lib/motion";
 
-  const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-  const target = location.hash && document.getElementById(location.hash.slice(1));
+  const nav = performance.getEntriesByType("navigation")[0] as
+    | PerformanceNavigationTiming
+    | undefined;
+  const target =
+    location.hash && document.getElementById(location.hash.slice(1));
   if (target && nav?.type === "navigate" && !prefersReducedMotion()) {
     scrollTo({ top: 0, behavior: "instant" });
-    requestAnimationFrame(() => target.scrollIntoView({ behavior: "smooth", block: "start" }));
+    requestAnimationFrame(() =>
+      target.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
   }
 </script>

@@ -62,8 +62,16 @@ describe("useSyncWorkspaceTab", () => {
   });
 
   it.each([
-    { who: "a member who is not an instance admin", edition: "enterprise", isAdmin: false },
-    { who: "an admin on an edition with no admin console", edition: "community", isAdmin: true },
+    {
+      who: "a member who is not an instance admin",
+      edition: "enterprise",
+      isAdmin: false,
+    },
+    {
+      who: "an admin on an edition with no admin console",
+      edition: "community",
+      isAdmin: true,
+    },
   ] as const)(
     "opens no tab on an admin page for $who",
     ({ edition, isAdmin }) => {

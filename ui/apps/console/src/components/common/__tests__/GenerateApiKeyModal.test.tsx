@@ -53,7 +53,9 @@ describe("GenerateApiKeyModal", () => {
     const generate = vi.fn().mockResolvedValue("secret-value");
     const onClose = vi.fn();
 
-    render(<Harness generate={generate} onClose={onClose} />, { wrapper: createTestWrapper() });
+    render(<Harness generate={generate} onClose={onClose} />, {
+      wrapper: createTestWrapper(),
+    });
 
     await user.type(screen.getByLabelText("Name"), "ci");
     await user.click(screen.getByRole("button", { name: "Create" }));
@@ -100,7 +102,9 @@ describe("GenerateApiKeyModal", () => {
     const user = userEvent.setup();
     const generate = vi.fn().mockResolvedValue("secret-value");
 
-    const { rerender } = render(<Harness generate={generate} />, { wrapper: createTestWrapper() });
+    const { rerender } = render(<Harness generate={generate} />, {
+      wrapper: createTestWrapper(),
+    });
 
     await user.type(screen.getByLabelText("Name"), "ci");
     await user.click(screen.getByRole("button", { name: "Create" }));

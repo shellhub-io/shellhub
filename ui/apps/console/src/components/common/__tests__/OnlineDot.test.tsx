@@ -10,6 +10,8 @@ describe("OnlineDot", () => {
     rerender(<OnlineDot online={false} />);
 
     expect(screen.getByRole("img", { name: "Offline" })).toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: "Online" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: "Online" }),
+    ).not.toBeInTheDocument();
   });
 });

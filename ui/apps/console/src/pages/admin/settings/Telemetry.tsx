@@ -19,7 +19,11 @@ const description =
  * the page then shows it locked off.
  */
 export default function AdminTelemetry() {
-  const { data: status, isLoading, isError } = useQuery({
+  const {
+    data: status,
+    isLoading,
+    isError,
+  } = useQuery({
     ...getTelemetryOptions(),
     ...adminQueryDefaults,
   });
