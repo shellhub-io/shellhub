@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes } from "react";
+// oxlint-disable-next-line no-restricted-imports -- drawn at w-3 h-3, the micro set is drawn for that size
 import { CheckIcon } from "@heroicons/react/16/solid";
 import { cn } from "./cn";
 

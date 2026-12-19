@@ -1,8 +1,8 @@
 ---
-import Base from "../../layouts/Base.astro";
-import App from "../../App";
-import { hasPage } from "../../lib/locale";
-import { routes } from "../../routes";
+import Base from "@/layouts/Base.astro";
+import App from "@/App";
+import { hasPage } from "@/lib/locale";
+import { routes } from "@/routes";
 
 export function getStaticPaths() {
   return routes
@@ -21,7 +21,7 @@ const { route } = Astro.props;
 </Base>
 
 <script>
-  import { prefersReducedMotion } from "../../lib/motion";
+  import { prefersReducedMotion } from "@/lib/motion";
 
   const nav = performance.getEntriesByType("navigation")[0] as
     | PerformanceNavigationTiming

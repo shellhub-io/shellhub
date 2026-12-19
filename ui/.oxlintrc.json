@@ -303,7 +303,46 @@
     "typescript/restrict-template-expressions": "error",
     "typescript/triple-slash-reference": "error",
     "typescript/unbound-method": "error",
-    "comments/no-comments": "error"
+    "comments/no-comments": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "axios",
+            "message": "Call the generated SDK in @/client. The console has one HTTP client."
+          },
+          {
+            "name": "react",
+            "importNames": ["useMemo", "useCallback"],
+            "message": "The React Compiler memoizes values and handlers. Pin a reference only for a consumer outside React, and give the suppression that reason."
+          }
+        ],
+        "patterns": [
+          {
+            "regex": "^\\.\\./\\.\\./",
+            "message": "Import through the @/ alias, not through two or more parent directories."
+          },
+          {
+            "group": ["@heroicons/react/16/*", "@heroicons/react/20/*"],
+            "message": "Use @heroicons/react/24/outline, or 24/solid when the glyph must be solid."
+          }
+        ]
+      }
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "React",
+        "property": "useMemo",
+        "message": "The React Compiler memoizes values. Pin a reference only for a consumer outside React, and give the suppression that reason."
+      },
+      {
+        "object": "React",
+        "property": "useCallback",
+        "message": "The React Compiler memoizes handlers. Pin a reference only for a consumer outside React, and give the suppression that reason."
+      }
+    ]
   },
   "overrides": [
     {
@@ -344,6 +383,15 @@
           {
             "paths": [
               {
+                "name": "axios",
+                "message": "Call the generated SDK in @/client. The console has one HTTP client."
+              },
+              {
+                "name": "react",
+                "importNames": ["useMemo", "useCallback"],
+                "message": "The React Compiler memoizes values and handlers. Pin a reference only for a consumer outside React, and give the suppression that reason."
+              },
+              {
                 "name": "@playwright/test",
                 "importNames": ["test", "default"],
                 "message": "Import test from ./test: its fixture records each executed test for ui/scripts/e2e.sh."
@@ -352,6 +400,16 @@
                 "name": "playwright/test",
                 "importNames": ["test", "default"],
                 "message": "Import test from ./test: its fixture records each executed test for ui/scripts/e2e.sh."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "^\\.\\./\\.\\./",
+                "message": "Import through the @/ alias, not through two or more parent directories."
+              },
+              {
+                "group": ["@heroicons/react/16/*", "@heroicons/react/20/*"],
+                "message": "Use @heroicons/react/24/outline, or 24/solid when the glyph must be solid."
               }
             ]
           }
@@ -479,7 +537,32 @@
       "files": ["apps/console/e2e/test.ts"],
       "jsPlugins": ["./oxlint-plugins/e2e.js"],
       "rules": {
-        "no-restricted-imports": "off",
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "axios",
+                "message": "Call the generated SDK in @/client. The console has one HTTP client."
+              },
+              {
+                "name": "react",
+                "importNames": ["useMemo", "useCallback"],
+                "message": "The React Compiler memoizes values and handlers. Pin a reference only for a consumer outside React, and give the suppression that reason."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "^\\.\\./\\.\\./",
+                "message": "Import through the @/ alias, not through two or more parent directories."
+              },
+              {
+                "group": ["@heroicons/react/16/*", "@heroicons/react/20/*"],
+                "message": "Use @heroicons/react/24/outline, or 24/solid when the glyph must be solid."
+              }
+            ]
+          }
+        ],
         "e2e/no-dynamic-playwright-test-import": "off"
       }
     },
@@ -510,6 +593,79 @@
         "unused-imports/no-unused-imports": "off",
         "unused-imports/no-unused-vars": "off",
         "no-unused-vars": "off"
+      }
+    },
+    {
+      "files": ["apps/website/**/*.{ts,tsx,astro}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "axios",
+                "message": "Call the generated SDK in @/client. The console has one HTTP client."
+              },
+              {
+                "name": "react",
+                "importNames": ["useMemo", "useCallback"],
+                "message": "The React Compiler memoizes values and handlers. Pin a reference only for a consumer outside React, and give the suppression that reason."
+              },
+              {
+                "name": "@tanstack/react-query",
+                "message": "This app has no client data layer. Use a plain fetch call."
+              },
+              {
+                "name": "zustand",
+                "message": "This app has no client data layer. Use a plain fetch call."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "^\\.\\./\\.\\./",
+                "message": "Import through the @/ alias, not through two or more parent directories."
+              },
+              {
+                "group": ["@heroicons/react/16/*", "@heroicons/react/20/*"],
+                "message": "Use @heroicons/react/24/outline, or 24/solid when the glyph must be solid."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/docs/**/*.{ts,tsx,astro}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "axios",
+                "message": "Call the generated SDK in @/client. The console has one HTTP client."
+              },
+              {
+                "name": "@tanstack/react-query",
+                "message": "This app has no client data layer. Use a plain fetch call."
+              },
+              {
+                "name": "zustand",
+                "message": "This app has no client data layer. Use a plain fetch call."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "^\\.\\./\\.\\./",
+                "message": "Import through the @/ alias, not through two or more parent directories."
+              },
+              {
+                "group": ["@heroicons/react/16/*", "@heroicons/react/20/*"],
+                "message": "Use @heroicons/react/24/outline, or 24/solid when the glyph must be solid."
+              }
+            ]
+          }
+        ]
       }
     }
   ],
