@@ -92,7 +92,8 @@ const allItems = sidebar.flatMap(section =>
   document.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "k") {
       e.preventDefault();
-      palette.classList.contains("cmd-open") ? close() : open();
+      if (palette.classList.contains("cmd-open")) close();
+      else open();
     }
     if (!palette.classList.contains("cmd-open")) return;
     if (e.key === "Escape") { close(); return; }
