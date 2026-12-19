@@ -1,6 +1,6 @@
 import { PlusIcon, MinusIcon } from "@heroicons/react/24/outline";
 import { Reveal } from "@shellhub/design-system/components";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 import { Section } from "./Section";
 import { SectionHeader } from "./SectionHeader";

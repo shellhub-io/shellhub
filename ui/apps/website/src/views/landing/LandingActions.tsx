@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { cn } from "@shellhub/design-system/cn";
 import { ActionButton } from "@/components";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { requestDemo, startOnCloud, type ContactAction } from "@/links";
 
 /**

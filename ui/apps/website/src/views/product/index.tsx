@@ -5,7 +5,7 @@ import { CardSection, Closing, PageHero } from "@/views/solutions/CasePage";
 import { remoteAccessIn } from "@/views/solutions/cases";
 import { VisualView } from "@/views/solutions/visuals";
 import { requestDemo, startOnCloud } from "@/links";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 import { FeatureDiagram } from "./diagrams";
 import { FeatureBand } from "./FeatureBand";

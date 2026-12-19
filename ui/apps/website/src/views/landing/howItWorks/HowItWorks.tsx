@@ -3,7 +3,7 @@ import { C } from "@shellhub/design-system/constants";
 import { cn } from "@shellhub/design-system/cn";
 import { withAlpha } from "@/lib/color";
 import { PageSection } from "@/components/PageBlocks";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 

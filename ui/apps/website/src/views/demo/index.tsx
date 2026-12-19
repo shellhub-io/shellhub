@@ -7,7 +7,7 @@ import { TextLink } from "@/components/TextLink";
 import { demoOrigin, watchDemo } from "@/links";
 import { useLocationSearch } from "@/lib/hydration";
 import type { Intent } from "@/lib/salesLead";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { localeHref, type Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { DemoForm } from "./DemoForm";

@@ -16,7 +16,7 @@ import { DeviceSlider } from "@/components/DeviceSlider";
 import { useHydrated } from "@/lib/hydration";
 import { reportLead, track } from "@/lib/analytics";
 import { TextLink } from "@/components/TextLink";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 

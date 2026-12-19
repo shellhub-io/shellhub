@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, GithubIcon } from "@shellhub/design-system/primitives";
 import { githubUrl } from "@/links";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 
 const REPO = "shellhub-io/shellhub";

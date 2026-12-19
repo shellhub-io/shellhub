@@ -1,5 +1,5 @@
 import type { AnchorHTMLAttributes, ReactNode } from "react";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { localeHref } from "@/lib/locale";
 import { isExternal } from "@/links";
 

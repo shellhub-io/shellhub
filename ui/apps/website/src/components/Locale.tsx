@@ -1,7 +1,6 @@
-import { createContext, useContext, type ReactNode } from "react";
-import { baseLocale, type Locale } from "@/lib/locale";
-
-const CurrentLocale = createContext<Locale>(baseLocale);
+import type { ReactNode } from "react";
+import type { Locale } from "@/lib/locale";
+import { CurrentLocale } from "@/components/useLocale";
 
 /**
  * LocaleProvider provides the language of the page being rendered. Every page is built ahead of
@@ -18,12 +17,4 @@ export function LocaleProvider({
   return (
     <CurrentLocale.Provider value={value}>{children}</CurrentLocale.Provider>
   );
-}
-
-/**
- * useLocale returns the language of the page being rendered, English when no provider is above.
- */
-// eslint-disable-next-line react-refresh/only-export-components -- the hook reads the context this file owns, so it lives beside its provider
-export function useLocale(): Locale {
-  return useContext(CurrentLocale);
 }

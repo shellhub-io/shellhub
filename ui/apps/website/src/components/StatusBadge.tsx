@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { statusPage } from "@/links";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 
 type Health = "unknown" | "operational" | "degraded" | "offline";

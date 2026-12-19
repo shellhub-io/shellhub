@@ -5,7 +5,7 @@ import { LanguageSuggestion } from "@/components/LanguageSuggestion";
 import { docsUrl, websiteUrl } from "@/links";
 import { footerColumns, footerTagline } from "@/components/navData";
 import { StatusBadge } from "@/components/StatusBadge";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { localeFacts } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 

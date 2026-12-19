@@ -12,7 +12,7 @@ import { C } from "@shellhub/design-system/constants";
 import { Section, InfoCard } from "@/components";
 import { SectionIntro } from "@/components/SectionIntro";
 import { NavAnchor } from "@/components/NavAnchor";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 
 const FEATURES = [

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Button, type ButtonSize } from "@shellhub/design-system/primitives";
 import { ArrowRight } from "@/components";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { localeHref } from "@/lib/locale";
 
 /**

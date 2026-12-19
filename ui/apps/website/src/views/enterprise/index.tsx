@@ -3,7 +3,7 @@ import { PageSection, RuledGrid } from "@/components/PageBlocks";
 import { talkToSales } from "@/links";
 import { CTA } from "@/views/landing/CTA";
 import { PageHero } from "@/views/solutions/CasePage";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 
 /**

@@ -5,10 +5,10 @@ import {
   ArrowTopRightOnSquareIcon,
   ChevronDownIcon,
 } from "@heroicons/react/24/outline";
-import { useCurrentPath } from "@/components/CurrentPath";
+import { useCurrentPath } from "@/components/useCurrentPath";
 import { NavAnchor } from "@/components/NavAnchor";
 import { isExternal } from "@/links";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { navEntries, type DropdownItem } from "./navData";
 
 interface DropdownGroupProps {

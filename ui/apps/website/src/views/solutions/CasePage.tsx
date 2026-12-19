@@ -5,7 +5,7 @@ import { ActionButton, type CTAAction } from "@/components";
 import { IconTile } from "@/components/IconTile";
 import { PageSection } from "@/components/PageBlocks";
 import { docsUrl, startOnCloud } from "@/links";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 import { platformIn, type Grid, type Section } from "./cases";
 import { CardArt } from "./visuals";

@@ -2,7 +2,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import { Reveal } from "@shellhub/design-system/components";
 import { Button } from "@shellhub/design-system/primitives";
 import { selfHostCommunity } from "@/links";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 
 const STEPS = [
