@@ -1,7 +1,6 @@
 import {
   useState,
   useRef,
-  useCallback,
   useEffect,
   type DragEvent,
   type ChangeEvent,
@@ -59,72 +58,62 @@ export function useKeyFileInput({
     onFileNameRef.current = onFileName;
   }, [onChange, validate, onFileName]);
 
-  const processFile = useCallback(
-    (file: File) => {
-      if (file.size > maxBytes) {
-        setFileSizeError(true);
-        setFileReadError(false);
-        return;
-      }
-      setFileSizeError(false);
+  const processFile = (file: File) => {
+    if (file.size > maxBytes) {
+      setFileSizeError(true);
       setFileReadError(false);
-      const reader = new FileReader();
-      reader.onload = () => {
-        const text = reader.result as string;
-        if (!validateRef.current(text.trim())) return;
-        onChangeRef.current(text);
-        if (onFileNameRef.current) {
-          const base = file.name.replace(/\.[^.]+$/, "");
-          onFileNameRef.current(base);
-        }
-      };
-      reader.onerror = () => {
-        setFileReadError(true);
-      };
-      reader.readAsText(file);
-    },
-    [maxBytes],
-  );
-
-  const handleDrop = useCallback(
-    (e: DragEvent) => {
-      e.preventDefault();
-      setDragging(false);
-      const file = e.dataTransfer?.files?.[0];
-      if (file) processFile(file);
-    },
-    [processFile],
-  );
-
-  const handleFileInputChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) processFile(file);
-      e.target.value = "";
-    },
-    [processFile],
-  );
-
-  const handlePaste = useCallback((e: ClipboardEvent) => {
-    const active = document.activeElement;
-    if (
-      active instanceof HTMLInputElement ||
-      active instanceof HTMLTextAreaElement
-    )
       return;
-
-    const text = e.clipboardData?.getData("text");
-    if (text && validateRef.current(text.trim())) {
-      e.preventDefault();
-      onChangeRef.current(text);
     }
-  }, []);
+    setFileSizeError(false);
+    setFileReadError(false);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = reader.result as string;
+      if (!validateRef.current(text.trim())) return;
+      onChangeRef.current(text);
+      if (onFileNameRef.current) {
+        const base = file.name.replace(/\.[^.]+$/, "");
+        onFileNameRef.current(base);
+      }
+    };
+    reader.onerror = () => {
+      setFileReadError(true);
+    };
+    reader.readAsText(file);
+  };
+
+  const handleDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) processFile(file);
+  };
+
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) processFile(file);
+    e.target.value = "";
+  };
 
   useEffect(() => {
     if (disabled) return;
+    const handlePaste = (e: ClipboardEvent) => {
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement
+      )
+        return;
+
+      const text = e.clipboardData?.getData("text");
+      if (text && validateRef.current(text.trim())) {
+        e.preventDefault();
+        onChangeRef.current(text);
+      }
+    };
     document.addEventListener("paste", handlePaste);
     return () => document.removeEventListener("paste", handlePaste);
-  }, [disabled, handlePaste]);
+  }, [disabled]);
 
   return {
     fileInputRef,

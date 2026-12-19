@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 
 /**
  * The least a thing needs for a confirmation dialog to name it: something to act on and
@@ -47,25 +47,22 @@ export function useActionDialog(
 ): UseActionDialogResult {
   const [action, setAction] = useState<Action | undefined>(undefined);
 
-  const requestAction = useCallback(
-    (entity: EntityBase, operation: EntityOperation) => {
-      setAction({ entity, operation });
-    },
-    [],
-  );
+  const requestAction = (entity: EntityBase, operation: EntityOperation) => {
+    setAction({ entity, operation });
+  };
 
-  const close = useCallback(() => {
+  const close = () => {
     setAction(undefined);
-  }, []);
+  };
 
   const onSuccessRef = useRef(options?.onSuccess);
   useEffect(() => {
     onSuccessRef.current = options?.onSuccess;
   });
 
-  const handleSuccess = useCallback((operation: EntityOperation) => {
+  const handleSuccess = (operation: EntityOperation) => {
     onSuccessRef.current?.(operation);
-  }, []);
+  };
 
   return {
     action,

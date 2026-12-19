@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 /**
  * Whether a scrolling element has content hidden past its top and its bottom edge, for drawing a
@@ -9,7 +9,7 @@ import { useCallback, useState } from "react";
 export function useScrollEdges<T extends HTMLElement>() {
   const [edges, setEdges] = useState({ moreAbove: false, moreBelow: false });
 
-  const ref = useCallback((el: T | null) => {
+  const ref = (el: T | null) => {
     if (!el) return undefined;
     const update = () => {
       const moreAbove = el.scrollTop > 0;
@@ -36,7 +36,7 @@ export function useScrollEdges<T extends HTMLElement>() {
       children.disconnect();
       sizes.disconnect();
     };
-  }, []);
+  };
 
   return { ref, ...edges };
 }
