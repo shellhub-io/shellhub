@@ -21,9 +21,7 @@ type Socket interface {
 // Conn is the browser's end of a web terminal session. Writes are serialised, because the
 // terminal, the ping loop and the signing exchange all write to the same socket.
 type Conn struct {
-	// Socket is the internal websocket connection the messages come from.
 	Socket Socket
-	// Pinger is reponsable to inform the server that a SSH session is open.
 	Pinger *time.Ticker
 
 	writes    sync.Mutex
