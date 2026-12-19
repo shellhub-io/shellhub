@@ -9,8 +9,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/api/store"
 )
 
-// ErrLayer is an error level. Each error defined at this level, is container to it.
-// ErrLayer is the errors' level for service's error.
+// ErrLayer marks service errors whose codes the HTTP handler maps to response statuses.
 const ErrLayer = "service"
 
 // The service layer's error codes, the kinds [errors.HTTPStatus] maps.
@@ -31,22 +30,18 @@ const (
 	ErrCodeUnavailable     = errors.CodeUnavailable
 )
 
-// ErrDataNotFound structure should be used to add errors.Data to an error when the resource is not found.
+// ErrDataNotFound carries the lookup key, which can be a name or an ID.
 type ErrDataNotFound struct {
-	// ID is the identifier of the resource.
 	ID string
 }
 
-// ErrDataLimit structure should be used to add errors.Data to an error when the resource is reached the limit.
+// ErrDataLimit carries the maximum number of resources allowed.
 type ErrDataLimit struct {
-	// Limit is the max number of resources.
 	Limit int
 }
 
-// ErrDataInvalid structure should be used to add errors.Data to an error when the resource is invalid.
+// ErrDataInvalid maps each invalid field name to the value the caller supplied.
 type ErrDataInvalid struct {
-	// Data is a key-value map of the invalid fields. key must be the field name what is invalid and value must be the
-	// value of the field.
 	Data map[string]any
 }
 
@@ -160,18 +155,17 @@ func NewErrAuthMethodNotAllowed(method string) error {
 	return errors.Wrap(ErrAuthMethodNotAllowed, stderrors.New("method"+method+"not allowed"))
 }
 
-// NewErrNotFound returns an error with the ErrDataNotFound and wrap an error.
+// NewErrNotFound attaches the lookup key as [ErrDataNotFound] and preserves next as a cause.
 func NewErrNotFound(err error, id string, next error) error {
 	return errors.Wrap(errors.WithData(err, ErrDataNotFound{ID: id}), next)
 }
 
-// NewErrInvalid returns an error with the ErrDataInvalid and wrap an error.
+// NewErrInvalid keeps the rejected values in [ErrDataInvalid] and preserves next as a cause.
 func NewErrInvalid(err error, data map[string]any, next error) error {
 	return errors.Wrap(errors.WithData(err, ErrDataInvalid{Data: data}), next)
 }
 
-// NewErrDuplicated returns an error naming the already-taken request field(s), e.g. ["email"], and
-// wrap an error.
+// NewErrDuplicated maps each conflicting field name to "duplicated" in [errors.InvalidFields].
 func NewErrDuplicated(err error, conflicts []string, next error) error {
 	fields := make(map[string]string, len(conflicts))
 	for _, field := range conflicts {
@@ -181,20 +175,17 @@ func NewErrDuplicated(err error, conflicts []string, next error) error {
 	return errors.Wrap(errors.WithData(err, errors.InvalidFields{Fields: fields}), next)
 }
 
-// NewErrLimit returns an error with the ErrDataLimit and wrap an error.
+// NewErrLimit attaches the configured maximum as [ErrDataLimit] and preserves next as a cause.
 func NewErrLimit(err error, limit int, next error) error {
 	return errors.Wrap(errors.WithData(err, ErrDataLimit{Limit: limit}), next)
 }
 
-// NewErrStore return an error to be used when the main store function fails.
-//
-// A service can make n calls to store's function, but each service has your main action; what it was made to do. For
-// this case, to use when the main store's function fails, this error was intended to be used.
+// NewErrStore preserves the cause of a failure in the service's primary store operation.
 func NewErrStore(err error, data any, next error) error {
 	return errors.Wrap(errors.WithData(err, data), next)
 }
 
-// NewErrUnathorized returns a error to be used when the access to a resource is not authorized.
+// NewErrUnathorized keeps the authentication failure and its cause available to [errors.Is].
 func NewErrUnathorized(err error, next error) error {
 	return errors.Wrap(err, next)
 }
@@ -204,7 +195,7 @@ func NewErrRequest(err error, next error) error {
 	return errors.Wrap(err, next)
 }
 
-// NewErrForbidden return a error to be used when the access to a resource is forbidden.
+// NewErrForbidden keeps the access denial and its cause available to [errors.Is].
 func NewErrForbidden(err error, next error) error {
 	return errors.Wrap(err, next)
 }

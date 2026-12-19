@@ -6,8 +6,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/errors"
 )
 
-// ErrLayer is an error level. Each error defined at this level, is container to it.
-// ErrLayer is the errors' level for service's error.
+// ErrLayer marks route errors whose codes the HTTP handler maps to response statuses.
 const ErrLayer = "route"
 
 // The route layer's error codes, the kinds [errors.HTTPStatus] maps.
@@ -52,7 +51,7 @@ func NewErrUnreadableBody(err error) error {
 	return errors.Wrap(ErrInvalidEntity, fmt.Errorf("read request body: %w", err))
 }
 
-// NewErrUnauthorized returns an error with the access is not authorized.
+// NewErrUnauthorized lets [errors.Is] match both [ErrUnauthorized] and its cause.
 func NewErrUnauthorized(err error) error {
 	return errors.Wrap(ErrUnauthorized, err)
 }
