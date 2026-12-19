@@ -1,6 +1,5 @@
-import { createContext, useContext, type ReactNode } from "react";
-
-const CurrentPath = createContext("/");
+import type { ReactNode } from "react";
+import { CurrentPath } from "@/components/useCurrentPath";
 
 /**
  * Provides the path of the page being rendered. Every page is built ahead of time, one HTML file
@@ -15,12 +14,4 @@ export function CurrentPathProvider({
   children: ReactNode;
 }) {
   return <CurrentPath.Provider value={value}>{children}</CurrentPath.Provider>;
-}
-
-/**
- * Returns the path of the page being rendered, "/" when no provider is above.
- */
-// eslint-disable-next-line react-refresh/only-export-components -- the hook reads the context this file owns, so it lives beside its provider
-export function useCurrentPath(): string {
-  return useContext(CurrentPath);
 }

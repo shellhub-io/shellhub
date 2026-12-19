@@ -18,7 +18,7 @@ import {
 import { FeatureListItem, HighlightCard } from "@/components";
 import { signupUrl, talkToSales } from "@/links";
 import { localeHref } from "@/lib/locale";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 
 interface StepPathProps {

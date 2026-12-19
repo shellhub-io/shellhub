@@ -1,5 +1,5 @@
 import { FAQ } from "@/components/FAQ";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 
 const faqs = [

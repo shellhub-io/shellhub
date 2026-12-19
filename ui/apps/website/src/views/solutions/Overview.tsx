@@ -7,7 +7,7 @@ import { FAQ } from "@/components/FAQ";
 import { TextLink } from "@/components/TextLink";
 import { requestDemo, selfHostCommunity, startOnCloud } from "@/links";
 import { NavAnchor } from "@/components/NavAnchor";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 import {
   casesIn,

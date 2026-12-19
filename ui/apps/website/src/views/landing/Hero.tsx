@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { GlowOrbs } from "@shellhub/design-system/components";
 import { TextLink } from "@/components/TextLink";
 import { selfHostCommunity } from "@/links";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 import { Globe, type GlobeLogin } from "./globe/Globe";
 import { LandingActions } from "./LandingActions";

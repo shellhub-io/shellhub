@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { Reveal } from "@shellhub/design-system/components";
 import { Section, SectionHeader } from "@/components";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 

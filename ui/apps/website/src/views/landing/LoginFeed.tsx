@@ -4,7 +4,7 @@ import IconClaudeCode from "~icons/simple-icons/claudecode";
 import IconGemini from "~icons/simple-icons/googlegemini";
 import IconOpenAi from "~icons/simple-icons/openai";
 import { cn } from "@shellhub/design-system/cn";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import type { GlobeLogin } from "./globe/Globe";

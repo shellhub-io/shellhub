@@ -1,4 +1,4 @@
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { startOnCloud, talkToSales } from "@/links";
 import { m } from "@/paraglide/messages";
 import { PageHero } from "@/views/solutions/CasePage";

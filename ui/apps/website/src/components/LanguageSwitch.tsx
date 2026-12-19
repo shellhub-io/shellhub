@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
-import { useCurrentPath } from "@/components/CurrentPath";
-import { useLocale } from "@/components/Locale";
+import { useCurrentPath } from "@/components/useCurrentPath";
+import { useLocale } from "@/components/useLocale";
 import { useLocationSearch } from "@/lib/hydration";
 import { alternatesOf, localeLinkProps, type Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";

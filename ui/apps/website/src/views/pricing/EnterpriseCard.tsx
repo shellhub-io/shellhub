@@ -3,7 +3,7 @@ import { Button } from "@shellhub/design-system/primitives";
 import { FeatureListItem, Segmented } from "@/components";
 import { talkToSales } from "@/links";
 import { localeHref } from "@/lib/locale";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 
 const DEPLOYMENTS = [

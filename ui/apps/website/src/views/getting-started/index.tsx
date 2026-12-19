@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { cn } from "@shellhub/design-system/cn";
 import { ConnectionGrid, GlowOrbs } from "@shellhub/design-system/components";
 import { SiteLayout } from "@/components";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 import { StepPath } from "./StepPath";
 import { StepSetup } from "./StepSetup";

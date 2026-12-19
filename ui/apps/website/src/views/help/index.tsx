@@ -13,7 +13,7 @@ import { SiteLayout } from "@/components";
 import { PageGlow } from "@/components/Glow";
 import { PageTitle } from "@/components/PageTitle";
 import { IconTile } from "@/components/IconTile";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { NavAnchor } from "@/components/NavAnchor";
 import { TextLink } from "@/components/TextLink";
 import {

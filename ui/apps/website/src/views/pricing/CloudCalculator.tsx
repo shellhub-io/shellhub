@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { DeviceSlider } from "@/components/DeviceSlider";
 import { Segmented } from "@/components";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 import { localeFacts, type Locale } from "@/lib/locale";
 

@@ -3,7 +3,7 @@ import { Section } from "@/components";
 import { SectionIntro } from "@/components/SectionIntro";
 import { casesIn } from "@/views/solutions/cases";
 import { NavAnchor } from "@/components/NavAnchor";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 
 /**

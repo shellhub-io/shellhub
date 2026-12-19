@@ -3,7 +3,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ActionButton } from "@/components";
 import { watchDemo } from "@/links";
 import { track } from "@/lib/analytics";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 import { chapters, totalMinutes } from "./watch/chapters";
 

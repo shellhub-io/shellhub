@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { localeHref } from "@/lib/locale";
 
 /**

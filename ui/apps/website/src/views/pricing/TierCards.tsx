@@ -2,7 +2,7 @@ import { Button } from "@shellhub/design-system/primitives";
 import { GlowOrbs } from "@shellhub/design-system/components";
 import { FeatureListItem, HighlightCard, Section } from "@/components";
 import { signupUrl } from "@/links";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 import { CloudCalculator } from "./CloudCalculator";
 import { CommunityCard } from "./CommunityCard";

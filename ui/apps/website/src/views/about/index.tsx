@@ -2,7 +2,7 @@ import { SiteLayout } from "@/components";
 import { PageSection, RuledGrid } from "@/components/PageBlocks";
 import { TextLink } from "@/components/TextLink";
 import { githubUrl, talkToSales } from "@/links";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { CTA } from "@/views/landing/CTA";
 import { PageHero } from "@/views/solutions/CasePage";
 import { aboutCopy } from "./copy";

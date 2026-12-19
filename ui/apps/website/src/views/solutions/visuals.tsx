@@ -3,7 +3,7 @@ import { cn } from "@shellhub/design-system/cn";
 import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
 import { C } from "@shellhub/design-system/constants";
 import { withAlpha } from "@/lib/color";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 
 interface Node {

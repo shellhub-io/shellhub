@@ -7,7 +7,7 @@ import { PageTitle } from "@/components/PageTitle";
 import { DIRECT_VISIT, demoOrigin, startOnCloud, talkToSales } from "@/links";
 import { useHydrated, useLocationSearch } from "@/lib/hydration";
 import { track } from "@/lib/analytics";
-import { useLocale } from "@/components/Locale";
+import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 import { chapters, partsIn, totalMinutes, type Chapter } from "./chapters";
 
