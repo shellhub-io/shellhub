@@ -9,6 +9,7 @@ import { CurrentUrl, SignOutHandedOver } from "@/tests/CurrentUrl";
 import { mockNamespace } from "@/tests/factories";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { stubLocation } from "@/tests/stubLocation";
 import { createTestWrapper } from "@/tests/wrapper";
 import AuthorizeClient from "../AuthorizeClient";
 
@@ -55,20 +56,14 @@ function pending(reauth = false, clientName = "Claude") {
 }
 
 describe("AuthorizeClient", () => {
-  const originalLocation = window.location;
+  let restoreLocation = () => {};
 
   beforeEach(() => {
-    Object.defineProperty(window, "location", {
-      writable: true,
-      value: { ...originalLocation, assign: vi.fn() },
-    });
+    restoreLocation = stubLocation({ assign: vi.fn() });
   });
 
   afterEach(() => {
-    Object.defineProperty(window, "location", {
-      writable: true,
-      value: originalLocation,
-    });
+    restoreLocation();
     useAuthStore.setState({ token: null });
   });
 

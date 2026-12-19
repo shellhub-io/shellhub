@@ -125,7 +125,7 @@ async function fillResetCodes(
     ["Main", codes.main],
     ["Recovery", codes.recovery],
   ]) {
-    for (const [i, char] of [...code].entries()) {
+    for (const [i, char] of code.split("").entries()) {
       await page
         .getByLabel(`${field} email code character ${i + 1} of 5`)
         .fill(char);

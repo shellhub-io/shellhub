@@ -10,6 +10,7 @@ import { useSignOutStore } from "@/stores/signOutStore";
 import { CurrentUrl, SignOutHandedOver } from "@/tests/CurrentUrl";
 import { server } from "@/tests/msw";
 import { jwtExpiringAt, seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { stubLocation } from "@/tests/stubLocation";
 import { createTestWrapper } from "@/tests/wrapper";
 import { SIGN_IN_RETURN_KEY } from "@/utils/navigation";
 import { useSignOut } from "../useSignOut";
@@ -60,11 +61,7 @@ describe("useSignOut with a page to return to", () => {
   });
 
   it("offers a provider session the provider's sign-out, keeping the page for after it", async () => {
-    const originalLocation = window.location;
-    Object.defineProperty(window, "location", {
-      writable: true,
-      value: { ...originalLocation, assign: vi.fn() },
-    });
+    const restoreLocation = stubLocation({ assign: vi.fn() });
 
     try {
       const user = userEvent.setup();
@@ -92,10 +89,7 @@ describe("useSignOut with a page to return to", () => {
       );
       expect(sessionStorage.getItem(SIGN_IN_RETURN_KEY)).toBe(RETURN_TO);
     } finally {
-      Object.defineProperty(window, "location", {
-        writable: true,
-        value: originalLocation,
-      });
+      restoreLocation();
     }
   });
 });
@@ -205,12 +199,8 @@ describe("useSignOut ends the session on the server", () => {
   });
 
   it("ends the session before leaving for the provider's sign-out, even when the server fails", async () => {
-    const originalLocation = window.location;
     const assign = vi.fn();
-    Object.defineProperty(window, "location", {
-      writable: true,
-      value: { ...originalLocation, assign },
-    });
+    const restoreLocation = stubLocation({ assign });
 
     try {
       const user = userEvent.setup();
@@ -249,10 +239,7 @@ describe("useSignOut ends the session on the server", () => {
         ]),
       );
     } finally {
-      Object.defineProperty(window, "location", {
-        writable: true,
-        value: originalLocation,
-      });
+      restoreLocation();
     }
   });
 
