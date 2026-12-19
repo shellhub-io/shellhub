@@ -1,3 +1,4 @@
+import { cn } from "@shellhub/design-system/cn";
 import { Reveal, ShimmerCard } from "@shellhub/design-system/components";
 import { Card } from "@shellhub/design-system/primitives";
 import type { ComponentType, ReactNode, SVGProps } from "react";
@@ -36,7 +37,10 @@ export function InfoCard({
       />
     ) : (
       <div
-        className={`w-10 h-10 rounded-lg flex items-center justify-center border ${layout === "horizontal" ? "shrink-0" : "mb-4"}`}
+        className={cn(
+          "w-10 h-10 rounded-lg flex items-center justify-center border",
+          layout === "horizontal" ? "shrink-0" : "mb-4",
+        )}
         style={{
           background: `${color}15`,
           borderColor: `${color}25`,

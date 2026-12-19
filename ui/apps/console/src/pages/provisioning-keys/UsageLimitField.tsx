@@ -1,3 +1,4 @@
+import { cn } from "@shellhub/design-system/cn";
 import { useState } from "react";
 import StepperField from "@/components/common/fields/StepperField";
 import { LABEL } from "@/utils/styles";
@@ -58,15 +59,20 @@ export default function UsageLimitField({
         <button
           type="button"
           onClick={() => onChange(1)}
-          className={`${capBase} h-11 justify-center ${mode === "single" ? capOn : capOff}`}
+          className={cn(
+            capBase,
+            "h-11 justify-center",
+            mode === "single" ? capOn : capOff,
+          )}
         >
           <span className="text-xs leading-none">1&times;</span> Single-use
         </button>
 
         <div
-          className={`flex items-center @sm/modal:flex-1 min-w-0 h-11 @sm/modal:border-x border-y @sm/modal:border-y-0 border-border transition-colors ${
-            mode === "limited" ? "bg-primary/[0.07]" : ""
-          }`}
+          className={cn(
+            "flex items-center @sm/modal:flex-1 min-w-0 h-11 @sm/modal:border-x border-y @sm/modal:border-y-0 border-border transition-colors",
+            mode === "limited" && "bg-primary/[0.07]",
+          )}
         >
           {mode === "limited" ? (
             <StepperField
@@ -92,7 +98,11 @@ export default function UsageLimitField({
         <button
           type="button"
           onClick={() => onChange(0)}
-          className={`${capBase} h-11 justify-center ${mode === "unlimited" ? capOn : capOff}`}
+          className={cn(
+            capBase,
+            "h-11 justify-center",
+            mode === "unlimited" ? capOn : capOff,
+          )}
         >
           <span className="text-[15px] leading-none">&#8734;</span> Unlimited
         </button>
