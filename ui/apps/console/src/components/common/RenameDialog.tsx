@@ -59,7 +59,7 @@ export default function RenameDialog({
         try {
           await rename({ path: { uid }, body: { name: next } });
         } catch (err) {
-          throw new Error(renameErrorMessage(err, entityLabel));
+          throw new Error(renameErrorMessage(err, entityLabel), { cause: err });
         }
       }}
     >

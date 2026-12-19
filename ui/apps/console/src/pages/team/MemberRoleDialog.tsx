@@ -86,7 +86,7 @@ export default function MemberRoleDialog({
                 : { role: next },
           });
         } catch (err) {
-          throw new Error(apiErrorMessage(err));
+          throw new Error(apiErrorMessage(err), { cause: err });
         }
       }}
     >

@@ -70,7 +70,7 @@ function DeleteDialog({
           await deleteNs.mutateAsync(tenantId);
         } catch (err) {
           setFailure(deleteFailure(err));
-          throw new Error();
+          throw new Error("The namespace was not deleted.", { cause: err });
         }
       }}
       icon={<TrashIcon />}
