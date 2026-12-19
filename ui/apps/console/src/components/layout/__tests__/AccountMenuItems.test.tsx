@@ -10,6 +10,7 @@ import { useWorkspaceTabsStore } from "@/stores/workspaceTabsStore";
 import { SignOutHandedOver } from "@/tests/CurrentUrl";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { stubLocation } from "@/tests/stubLocation";
 import { createTestWrapper } from "@/tests/wrapper";
 import AccountMenuItems from "../AccountMenuItems";
 import SignOutHost from "../SignOutHost";
@@ -163,11 +164,7 @@ describe("AccountMenuItems logout", () => {
   });
 
   it("signs out of the provider too when the box is ticked", async () => {
-    const originalLocation = window.location;
-    Object.defineProperty(window, "location", {
-      writable: true,
-      value: { ...originalLocation, assign: vi.fn() },
-    });
+    const restoreLocation = stubLocation({ assign: vi.fn() });
 
     try {
       const user = userEvent.setup();
@@ -187,10 +184,7 @@ describe("AccountMenuItems logout", () => {
       );
       expect(useAuthStore.getState().token).toBeNull();
     } finally {
-      Object.defineProperty(window, "location", {
-        writable: true,
-        value: originalLocation,
-      });
+      restoreLocation();
     }
   });
 

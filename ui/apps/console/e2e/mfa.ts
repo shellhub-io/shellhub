@@ -15,7 +15,8 @@ import { buildRandomEmail, password } from "./seed";
 const base32Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 export function totp(secret: string, stepOffset = 0) {
-  const bits = [...secret]
+  const bits = secret
+    .split("")
     .map((c) => base32Alphabet.indexOf(c).toString(2).padStart(5, "0"))
     .join("");
   const key = Buffer.from(
@@ -36,7 +37,7 @@ export async function fillDigits(
   code: string,
   group = "Verification Code",
 ) {
-  for (const [i, digit] of [...code].entries()) {
+  for (const [i, digit] of code.split("").entries()) {
     await page
       .getByRole("group", { name: group })
       .getByRole("textbox")

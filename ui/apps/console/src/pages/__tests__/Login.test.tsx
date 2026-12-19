@@ -9,6 +9,7 @@ import { mockInfo, mockUserAuth } from "@/tests/factories";
 import { server } from "@/tests/msw";
 import { EXPIRED_JWT, VALID_JWT, jwtExpiringAt } from "@/tests/seedAuthStore";
 import { simulateBrowserTranslation } from "@/tests/simulateBrowserTranslation";
+import { stubLocation } from "@/tests/stubLocation";
 import { signUpsPushed, withTagManager } from "@/tests/tagManager";
 import { createTestWrapper } from "@/tests/wrapper";
 import {
@@ -429,11 +430,7 @@ describe("Login", () => {
     });
 
     it("starts the sign-in at the provider when its button is clicked", async () => {
-      const originalLocation = window.location;
-      Object.defineProperty(window, "location", {
-        writable: true,
-        value: { ...originalLocation, assign: vi.fn() },
-      });
+      const restoreLocation = stubLocation({ assign: vi.fn() });
 
       try {
         setEdition("enterprise");
@@ -451,19 +448,12 @@ describe("Login", () => {
           "/api/auth/sso/acme%20okta",
         );
       } finally {
-        Object.defineProperty(window, "location", {
-          writable: true,
-          value: originalLocation,
-        });
+        restoreLocation();
       }
     });
 
     it("keeps the page to return to for the sign-in the provider brings back", async () => {
-      const originalLocation = window.location;
-      Object.defineProperty(window, "location", {
-        writable: true,
-        value: { ...originalLocation, assign: vi.fn() },
-      });
+      const restoreLocation = stubLocation({ assign: vi.fn() });
 
       try {
         setEdition("enterprise");
@@ -487,10 +477,7 @@ describe("Login", () => {
           "/api/auth/sso/acme",
         );
       } finally {
-        Object.defineProperty(window, "location", {
-          writable: true,
-          value: originalLocation,
-        });
+        restoreLocation();
       }
     });
 
@@ -510,11 +497,7 @@ describe("Login", () => {
     });
 
     it("offers whoever a provider link does not belong to another account", async () => {
-      const originalLocation = window.location;
-      Object.defineProperty(window, "location", {
-        writable: true,
-        value: { ...originalLocation, assign: vi.fn() },
-      });
+      const restoreLocation = stubLocation({ assign: vi.fn() });
 
       try {
         setEdition("enterprise");
@@ -533,10 +516,7 @@ describe("Login", () => {
           ),
         );
       } finally {
-        Object.defineProperty(window, "location", {
-          writable: true,
-          value: originalLocation,
-        });
+        restoreLocation();
       }
     });
 
@@ -715,11 +695,7 @@ describe("Login", () => {
     });
 
     it("redirects to SSO URL when SSO button is clicked", async () => {
-      const originalLocation = window.location;
-      Object.defineProperty(window, "location", {
-        writable: true,
-        value: { ...originalLocation, replace: vi.fn() },
-      });
+      const restoreLocation = stubLocation({ replace: vi.fn() });
 
       try {
         setEdition("enterprise");
@@ -736,19 +712,12 @@ describe("Login", () => {
           ),
         );
       } finally {
-        Object.defineProperty(window, "location", {
-          writable: true,
-          value: originalLocation,
-        });
+        restoreLocation();
       }
     });
 
     it("keeps the page the sign-in was asked from across the round trip to the IdP", async () => {
-      const originalLocation = window.location;
-      Object.defineProperty(window, "location", {
-        writable: true,
-        value: { ...originalLocation, replace: vi.fn() },
-      });
+      const restoreLocation = stubLocation({ replace: vi.fn() });
 
       try {
         setEdition("enterprise");
@@ -766,10 +735,7 @@ describe("Login", () => {
           "/authorize/req-1",
         );
       } finally {
-        Object.defineProperty(window, "location", {
-          writable: true,
-          value: originalLocation,
-        });
+        restoreLocation();
       }
     });
 
@@ -973,11 +939,7 @@ describe("Login", () => {
       });
 
       it("lets whoever a provider sign-in is not for use another account", async () => {
-        const originalLocation = window.location;
-        Object.defineProperty(window, "location", {
-          writable: true,
-          value: { ...originalLocation, assign: vi.fn() },
-        });
+        const restoreLocation = stubLocation({ assign: vi.fn() });
 
         try {
           const redeemed = vi.fn();
@@ -1009,10 +971,7 @@ describe("Login", () => {
           );
           expect(redeemed).not.toHaveBeenCalled();
         } finally {
-          Object.defineProperty(window, "location", {
-            writable: true,
-            value: originalLocation,
-          });
+          restoreLocation();
         }
       });
 
@@ -1044,11 +1003,7 @@ describe("Login", () => {
       });
 
       it("lets a later IdP-initiated sign-in in the tab restart", async () => {
-        const originalLocation = window.location;
-        Object.defineProperty(window, "location", {
-          writable: true,
-          value: { ...originalLocation, replace: vi.fn() },
-        });
+        const restoreLocation = stubLocation({ replace: vi.fn() });
         server.use(
           http.post("*/api/user/saml/token", () =>
             HttpResponse.json(mockUserAuth({ token: VALID_JWT })),
@@ -1071,10 +1026,7 @@ describe("Login", () => {
             expect(window.location.replace).toHaveBeenCalledTimes(2),
           );
         } finally {
-          Object.defineProperty(window, "location", {
-            writable: true,
-            value: originalLocation,
-          });
+          restoreLocation();
         }
       });
 
@@ -1173,23 +1125,17 @@ describe("Login", () => {
     });
 
     describe("when the server sends back a sign-in the IdP started", () => {
-      const originalLocation = window.location;
+      let restoreLocation = () => {};
 
       beforeEach(() => {
-        Object.defineProperty(window, "location", {
-          writable: true,
-          value: { ...originalLocation, replace: vi.fn() },
-        });
+        restoreLocation = stubLocation({ replace: vi.fn() });
         setEdition("enterprise");
         setInfo({ local: true, saml: true });
       });
 
       afterEach(() => {
         sessionStorage.clear();
-        Object.defineProperty(window, "location", {
-          writable: true,
-          value: originalLocation,
-        });
+        restoreLocation();
       });
 
       it("starts an SSO sign-in of its own", async () => {

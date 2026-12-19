@@ -52,7 +52,7 @@ async function fillCode(
   field: string,
   code: string,
 ) {
-  for (const [i, char] of [...code].entries()) {
+  for (const [i, char] of code.split("").entries()) {
     await user.type(
       screen.getByLabelText(`${field} character ${i + 1} of ${code.length}`),
       char,
