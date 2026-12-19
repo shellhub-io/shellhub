@@ -437,9 +437,36 @@
           {
             "allowObjectPatternsAsParameters": true
           }
-        ]
+        ],
+        "playwright/missing-playwright-await": "error",
+        "playwright/valid-expect": "error",
+        "playwright/no-useless-await": "error",
+        "playwright/no-useless-not": "error",
+        "playwright/prefer-web-first-assertions": "error",
+        "playwright/no-element-handle": "error",
+        "playwright/no-eval": "error",
+        "playwright/no-raw-locators": "error",
+        "playwright/prefer-native-locators": "error",
+        "playwright/no-force-option": "error",
+        "playwright/no-wait-for-timeout": "error",
+        "playwright/no-networkidle": "error",
+        "playwright/no-page-pause": "error",
+        "playwright/no-focused-test": "error",
+        "playwright/no-skipped-test": [
+          "error",
+          {
+            "allowConditional": true
+          }
+        ],
+        "playwright/no-conditional-in-test": "error"
       },
-      "jsPlugins": ["./oxlint-plugins/e2e.js"]
+      "jsPlugins": [
+        "./oxlint-plugins/e2e.js",
+        {
+          "name": "playwright",
+          "specifier": "eslint-plugin-playwright"
+        }
+      ]
     },
     {
       "files": ["**/*.js", "**/*.mjs", "**/*.cjs"],

@@ -237,6 +237,7 @@ const terminal = (page: Page, device: string) =>
   page.getByRole("region", { name: `Terminal for ${device}` });
 
 const terminalOutput = (page: Page, device: string) =>
+  // eslint-disable-next-line playwright/no-raw-locators -- xterm renders its output rows with no role or name to reach them by
   terminal(page, device).locator(".xterm-rows");
 
 async function typeInTerminal(page: Page, device: string, line: string) {

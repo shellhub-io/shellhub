@@ -353,6 +353,7 @@ test.describe("SAML", instanceWide, () => {
 
       expect((await readSessionUser(await token)).email).toBe(user.email);
       expect(requests).toHaveLength(1);
+      // eslint-disable-next-line playwright/prefer-web-first-assertions -- document is the parsed SAML request, an XML element and not a locator
       expect(
         requests[0].document.getAttribute("AssertionConsumerServiceURL"),
       ).toBe(assertionURL);
@@ -591,6 +592,7 @@ test.describe("SAML", instanceWide, () => {
 
       expect(requests).toHaveLength(1);
       expect(endpointOf(requests[0].url)).toBe(endpoint);
+      // eslint-disable-next-line playwright/prefer-web-first-assertions -- document is the parsed SAML request, an XML element and not a locator
       expect(requests[0].document.getAttribute("Destination")).toBe(endpoint);
       expect((await readSessionUser(token)).email).toBe(user.email);
     }
