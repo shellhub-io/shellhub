@@ -14,7 +14,7 @@
     "test:watch": "vitest",
     "sync": "astro sync",
     "lint": "npm run lint:code && npm run lint:mdx && npm run lint:spelling && npm run lint:prose",
-    "lint:code": "eslint \"src/**/*.ts\"",
+    "lint:code": "oxlint src",
     "lint:mdx": "remark \"src/**/*.mdx\" --frail --quiet",
     "lint:prose": "vale src",
     "lint:spelling": "cspell \"src/**/*.mdx\" --no-progress"

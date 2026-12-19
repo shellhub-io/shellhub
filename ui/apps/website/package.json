@@ -8,7 +8,7 @@
     "dev": "npm run i18n && (npm run i18n -- --watch & astro dev)",
     "build": "npm run i18n && node ../../node_modules/@typescript/native/bin/tsc -b && astro build",
     "preview": "astro preview",
-    "lint": "npm run i18n && eslint src",
+    "lint": "npm run i18n && oxlint src",
     "test": "npm run i18n && vitest run",
     "test:watch": "vitest"
   },

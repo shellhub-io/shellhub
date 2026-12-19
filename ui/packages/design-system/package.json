@@ -12,7 +12,7 @@
     "./cn": "./primitives/cn.ts"
   },
   "scripts": {
-    "lint": "eslint .",
+    "lint": "oxlint .",
     "test": "node ../../node_modules/@typescript/native/bin/tsc --noEmit && vitest run",
     "test:watch": "vitest"
   },

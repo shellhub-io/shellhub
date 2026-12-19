@@ -51,7 +51,8 @@ jobs:
               - 'ui/packages/**'
               - 'ui/package.json'
               - 'ui/package-lock.json'
-              - 'ui/eslint.config.js'
+              - 'ui/.oxlintrc.json'
+              - 'ui/oxlint-plugins/**'
               - 'openapi/spec/**'
               - 'ui/scripts/generate-client.sh'
               - *ui-ci
@@ -60,7 +61,8 @@ jobs:
               - 'ui/packages/**'
               - 'ui/package.json'
               - 'ui/package-lock.json'
-              - 'ui/eslint.config.js'
+              - 'ui/.oxlintrc.json'
+              - 'ui/oxlint-plugins/**'
               - 'ui/scripts/install-vale.sh'
               - 'openapi/spec/**'
               - 'openapi/redocly.yaml'
@@ -71,16 +73,22 @@ jobs:
               - 'ui/packages/**'
               - 'ui/package.json'
               - 'ui/package-lock.json'
-              - 'ui/eslint.config.js'
+              - 'ui/.oxlintrc.json'
+              - 'ui/oxlint-plugins/**'
               - *ui-ci
             design-system:
               - 'ui/packages/design-system/**'
+              - 'ui/package.json'
+              - 'ui/package-lock.json'
+              - 'ui/.oxlintrc.json'
+              - 'ui/oxlint-plugins/**'
               - *ui-ci
             agents:
               - 'ui/packages/agents/**'
               - 'ui/package.json'
               - 'ui/package-lock.json'
-              - 'ui/eslint.config.js'
+              - 'ui/.oxlintrc.json'
+              - 'ui/oxlint-plugins/**'
               - *ui-ci
             ui:
               - 'ui/**'
@@ -288,9 +296,29 @@ jobs:
         working-directory: ui
         run: npm run lint -w @shellhub/agents
 
+  format:
+    name: format
+    needs: [changes]
+    if: needs.changes.outputs.ui == 'true'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up the UI workspace
+        uses: ./.github/actions/ui-setup
+
+      - name: Check the UI formatting
+        working-directory: ui
+        run: npm run format:check
+
   ui:
     name: ui
-    needs: [changes, console-test, console-lint, console-build, docs, website, design-system, agents]
+    needs: [changes, console-test, console-lint, console-build, docs, website, design-system, agents, format]
     if: ${{ !cancelled() && github.event.pull_request.draft == false }}
 
     runs-on: ubuntu-latest

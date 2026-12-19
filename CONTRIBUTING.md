@@ -66,8 +66,8 @@ on your machine. [devscripts](devscripts) has helpers for adding more devices an
 The UI uses TypeScript 7 for builds. The `@typescript/native` dependency is an
 npm alias for TypeScript 7 and supplies the `tsc` command. The `typescript`
 dependency is an alias for `@typescript/typescript6`, which supplies the compiler
-API required by typescript-eslint and other tools. Keep both aliases when updating
-dependencies, as described in the [TypeScript migration guidance](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/).
+API required by @typescript-eslint/eslint-plugin and other tools. Keep both
+aliases when updating dependencies, as described in the [TypeScript migration guidance](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/).
 
 Build scripts call the TypeScript 7 entry point directly because npm can also
 link `tsc` from the TypeScript 6 compatibility package. Use `npm ci` after this
@@ -75,9 +75,11 @@ upgrade to replace existing compiler links.
 
 Node type declarations follow the Node 24 runtime used by Docker and CI.
 
-ESLint stays on version 9 until eslint-plugin-react and eslint-plugin-jsx-a11y
-support version 10. Tailwind CSS stays on version 3 to support the shared
-design-system preset.
+Oxlint loads eslint-plugin-unused-imports and eslint-plugin-jsdoc through its JS
+plugin API, which is alpha. Keep oxlint, oxlint-tsgolint and oxfmt at exact
+versions, and run `npm run lint` in every workspace after a bump.
+
+Tailwind CSS stays on version 3 to support the shared design-system preset.
 
 Docs bundle their OpenAPI files with the `@redocly/cli` version in
 `ui/apps/docs/package.json`. Updating it can change the generated docs bundles.
