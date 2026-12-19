@@ -14,19 +14,19 @@ type snapshot struct {
 	state   State
 }
 
-// State type defines the current State of an associated session. It is used as "savepoints" for snapshots.
+// State records how far authentication has progressed in a session snapshot.
 type State int
 
-// The states a session passes through, in order. The zero value is not a state, so that an
-// uninitialised session is distinguishable from one that has only just been created.
+// [State.Evaluated] and [State.Established] depend on this order.
+// A new snapshot starts at StateNil. Zero is not a valid state.
 const (
-	StateNil        State = iota + 1 // StateNil represents a non initialized session.
-	StateCreated                     // StateCreated represents a session that has been created but not yet registered with the API.
-	StateDialed                      // StateDialed represents a session that has been connected to a device.
-	StateEvaluated                   // StateEvaluated represents a evaluated session.
-	StateChallenged                  // StateChallenged represents a session parked on a person's decision, waiting for the answer to its challenge.
-	StateRegistered                  // StateRegistered represents a session that has been registered with the API but not yet connected to an agent.
-	StateFinished                    // StateFinished represents a session that has been completed.
+	StateNil State = iota + 1
+	StateCreated
+	StateDialed // Connected to the device.
+	StateEvaluated
+	StateChallenged // Waiting for a person to approve the login.
+	StateRegistered // Registered with the API, awaiting the agent connection.
+	StateFinished   // Authentication succeeded. The session can carry channels.
 )
 
 func (s State) String() string {

@@ -32,10 +32,8 @@ import (
 type Data struct {
 	Target *target.Target
 	// SSHID is the combination of device's name and namespace name.
-	SSHID string
-	// Device is the device connected.
-	Device *models.Device
-	// Namespace is the namespace where device is located.
+	SSHID     string
+	Device    *models.Device
 	Namespace *models.Namespace
 	IPAddress string
 	// Web reports whether the session originated from the web terminal. It comes from
@@ -59,9 +57,7 @@ type Data struct {
 
 // ClientChannel represents a channel open between client and server.
 type ClientChannel struct {
-	// Channel is an open channel for communication between the client and the server.
-	Channel gossh.Channel
-	// Requests is the channel to handle SSH requests.
+	Channel  gossh.Channel
 	Requests <-chan *gossh.Request
 
 	release func()
@@ -81,7 +77,7 @@ func (c *ClientChannel) Close() error {
 	return err
 }
 
-// Client represents a connection to a client.
+// Client tracks the open channels on the client side of a multiplexed SSH session.
 type Client struct {
 	mu       sync.Mutex
 	channels map[int]*ClientChannel
@@ -134,7 +130,6 @@ func (c *Client) awaitChannels(timeout time.Duration) bool {
 //
 // TODO: implement [io.Read] and [io.Write] on session to simplify the data piping.
 type Session struct {
-	// UID is the session's UID.
 	UID string
 
 	agent  *Agent
@@ -147,8 +142,7 @@ type Session struct {
 	sessions *Registry
 	edition  envs.Edition
 	clock    clock.Clock
-	// Events is a connection to the endpoint to save session's events.
-	Events *Events
+	Events   *Events
 
 	once *sync.Once
 
@@ -181,9 +175,8 @@ type challenge struct {
 	kind models.SSHApprovalKind
 }
 
-// Seat represent a passenger in a session.
+// Seat holds the state of one session channel on a multiplexed SSH connection.
 type Seat struct {
-	// HasPty is the status of pty on the seat.
 	HasPty bool
 	// Type is the connection type requested on this seat ("exec", "subsystem",
 	// …). It is per-seat and not per-session: one seat may run a shell while
@@ -211,7 +204,6 @@ func newSeats() seats {
 	}
 }
 
-// NewSeat creates a new seat inside seats.
 func (s *seats) NewSeat() (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -270,7 +262,6 @@ func (s *seats) load(seat int) (*Seat, bool) {
 	return item, true
 }
 
-// SetPty sets a pty status to a seat from their id.
 func (s *seats) SetPty(seat int, status bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -287,7 +278,6 @@ func (s *seats) SetPty(seat int, status bool) {
 	s.items.Store(seat, item)
 }
 
-// SetType sets the connection type on a seat from their id.
 func (s *seats) SetType(seat int, kind string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -1039,12 +1029,12 @@ func (s *Session) FirstForwardTo(dest string) bool {
 	return !forwarded
 }
 
-// Seat returns a copy of the seat with the given id.
+// Seat returns a snapshot and reports whether the seat still exists.
 func (s *Session) Seat(seat int) (Seat, bool) {
 	return s.seats.Get(seat)
 }
 
-// SetSeatPty records whether the seat has a pty.
+// SetSeatPty ignores updates for a seat that has already closed.
 func (s *Session) SetSeatPty(seat int, status bool) {
 	s.seats.SetPty(seat, status)
 }
@@ -1104,7 +1094,7 @@ func (s *Session) LogFields() log.Fields {
 	return fields
 }
 
-// Event registers an event to the session.
+// Event timestamps the payload before it enters the recording queue.
 func (s *Session) Event(t string, data any, seat int) {
 	s.Events.Write(models.SessionEvent{
 		Session:   s.UID,

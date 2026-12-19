@@ -23,9 +23,7 @@ import (
 
 // AgentChannel represents a channel open between agent and server.
 type AgentChannel struct {
-	// Channel is an open channel for communication between the agent and the server.
-	Channel gossh.Channel
-	// Requests is the channel to handle SSH requests.
+	Channel  gossh.Channel
 	Requests <-chan *gossh.Request
 
 	closedByGateway atomic.Bool
@@ -46,7 +44,7 @@ func (a *AgentChannel) ClosedByGateway() bool {
 	return a.closedByGateway.Load()
 }
 
-// Agent represents a connection to an agent.
+// Agent holds the tunnel stream during the handshake and the SSH client after it succeeds.
 type Agent struct {
 	conn     net.Conn
 	connMu   sync.Mutex

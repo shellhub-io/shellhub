@@ -26,7 +26,7 @@ func NewRecorder(session session.EventWriter, seat int) (io.Writer, error) {
 	}, nil
 }
 
-// PtyOutputEventType is the event's type for an output.
+// PtyOutputEventType identifies [models.SSHPtyOutput] in a session recording.
 const PtyOutputEventType = "pty-output"
 
 const maxConsecutiveEmptyReads = 100
@@ -56,7 +56,7 @@ func (c *Recorder) Write(output []byte) (int, error) {
 		Output: string(output),
 	}, c.seat)
 
-	return len(output), nil // len output
+	return len(output), nil
 }
 
 func pipe(sess Session, client gossh.Channel, agent gossh.Channel, seat int, done chan bool) {

@@ -11,16 +11,14 @@ import (
 // Credentials is what the browser supplies to log in to a device. Exactly one of the password
 // and the key is used, depending on the method the device accepts.
 type Credentials struct {
-	// Device is the device what the session is open.
 	Device string `json:"device"`
 	// DeviceName is the device's name when the terminal opened, taken from the device the
 	// request resolved, never from the request body. A kept terminal is listed with it.
 	DeviceName string `json:"-"`
-	// Username is the username in the device's OS.
+	// Username and Password are the login credentials on the device.
 	Username string `json:"username"`
-	// Password is the password in the device's OS.
 	Password string `json:"password"`
-	// Fingerprint is the identifier of the public key used in the device's OS.
+	// Fingerprint selects a public key in the device's namespace for a legacy login.
 	Fingerprint string `json:"fingerprint"`
 	// PublicKey is the browser's own enrolled SSH public key (an "ssh-ed25519 …"
 	// line) in a new namespace. When set, the web terminal authenticates by
