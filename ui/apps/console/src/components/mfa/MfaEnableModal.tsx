@@ -140,7 +140,7 @@ export default function MfaEnableModal({
       setRecoveryCodes(data.recovery_codes);
     } catch (error) {
       setError("Failed to generate MFA codes");
-      throw error; // Re-throw so callers know it failed
+      throw error;
     }
   };
 
