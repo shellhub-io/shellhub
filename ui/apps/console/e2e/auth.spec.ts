@@ -79,17 +79,20 @@ test.describe("account lockout", () => {
     );
 
     await page.goto("/login");
-    for (let i = 0; i < 3; i++) {
-      const resp = page.waitForResponse((r) => r.url().includes("/api/login"));
+    const failLogin = async () => {
+      const response = page.waitForResponse((r) =>
+        r.url().includes("/api/login"),
+      );
       await fillLoginForm(page, user.username, "wrong-password");
-      const response = await resp;
-      if (i === 2) {
-        expect(response.status()).toBe(429);
-        expect(Number(response.headers()["x-account-lockout"])).toBeGreaterThan(
-          Date.now() / 1000,
-        );
-      }
-    }
+      return response;
+    };
+    await failLogin();
+    await failLogin();
+    const lockout = await failLogin();
+    expect(lockout.status()).toBe(429);
+    expect(Number(lockout.headers()["x-account-lockout"])).toBeGreaterThan(
+      Date.now() / 1000,
+    );
 
     await expect(
       page.getByText("Too many failed login attempts"),

@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { authDevice, getDevices, provisioningKeyCreate } from "@/client";
 import { buildRequestContext } from "./api";
 import { buildDeviceAuthRequest, signDeviceAuth } from "./devices";
-import { createTeam, signInAndOpen } from "./helpers";
+import { createTeam, required, signInAndOpen } from "./helpers";
 import { buildShortId } from "./seed";
 import { test } from "./test";
 
@@ -16,12 +16,9 @@ test.describe("Provisioning key plaintext", () => {
       ...buildRequestContext({ token: owner.token }),
       body: { name, mode: "manual" },
     });
-    const { id, key, key_hint: hint } = issued;
-    if (!id || !key || !hint) {
-      throw new Error(
-        `expected ${name} to be issued with an id, a key and a hint`,
-      );
-    }
+    const id = required(issued.id, `${name} to be issued with an id`);
+    const key = required(issued.key, `${name} to be issued with a key`);
+    const hint = required(issued.key_hint, `${name} to be issued with a hint`);
     const masked = page.getByText(`${hint}••••••••••••••••`, { exact: true });
     const revealed = page.getByText(key, { exact: true });
 
