@@ -77,7 +77,6 @@ async function readTenants(owner: Owner) {
 }
 
 const test = base.extend<{ owner: Owner }>({
-  // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this destructuring, and owner has none
   owner: async ({}, provide, testInfo) => {
     const user = await signUpUser("billing");
     const tenant = randomUUID();

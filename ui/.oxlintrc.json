@@ -355,7 +355,13 @@
             ]
           }
         ],
-        "e2e/no-dynamic-playwright-test-import": "error"
+        "e2e/no-dynamic-playwright-test-import": "error",
+        "no-empty-pattern": [
+          "error",
+          {
+            "allowObjectPatternsAsParameters": true
+          }
+        ]
       },
       "jsPlugins": ["./oxlint-plugins/e2e.js"]
     },
