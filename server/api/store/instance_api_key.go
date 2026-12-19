@@ -22,19 +22,16 @@ const (
 // namespace, so there is nothing to bound a query to. That also keeps instance keys unreachable
 // from [APIKeyStore], which is what stops a namespace key from ever resolving to an administrator.
 type InstanceAPIKeyStore interface {
-	// InstanceAPIKeyCreate creates an instance API key with the provided data. It returns the
-	// inserted ID, and ErrDuplicate when the name or the digest is already taken.
+	// InstanceAPIKeyCreate returns [ErrDuplicate] if the name or digest is already in use.
 	InstanceAPIKeyCreate(ctx context.Context, apiKey *models.InstanceAPIKey) (insertedID string, err error)
 
-	// InstanceAPIKeyResolve fetches an instance API key using a specific resolver. It returns
-	// ErrNoDocuments when no key matches, and ErrResolverNotFound for an unknown resolver.
+	// InstanceAPIKeyResolve returns [ErrNoDocuments] if no key matches and
+	// [ErrResolverNotFound] for an unknown resolver.
 	InstanceAPIKeyResolve(ctx context.Context, resolver InstanceAPIKeyResolver, value string, opts ...QueryOption) (*models.InstanceAPIKey, error)
 
-	// InstanceAPIKeyList retrieves every instance API key, together with the total count before
-	// pagination.
+	// InstanceAPIKeyList counts all matching keys before pagination.
 	InstanceAPIKeyList(ctx context.Context, opts ...QueryOption) (apiKeys []models.InstanceAPIKey, count int64, err error)
 
-	// InstanceAPIKeyDelete deletes the instance API key with the given name. It returns
-	// ErrNoDocuments when no key matches.
+	// InstanceAPIKeyDelete returns [ErrNoDocuments] if no key has that name.
 	InstanceAPIKeyDelete(ctx context.Context, name string) error
 }
