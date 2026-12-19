@@ -12,9 +12,8 @@ import (
 	gossh "golang.org/x/crypto/ssh"
 )
 
-// List of SSH subsystems names supported by the agent.
+// Only modes that implement [modes.Subsystemer] can serve SFTP.
 const (
-	// SFTPSubsystemName is the name of the SFTP subsystem.
 	SFTPSubsystemName = "sftp"
 )
 
@@ -55,16 +54,14 @@ const (
 // Feature is a bit set of the optional capabilities a server is willing to serve.
 type Feature uint
 
+// The flags can be combined. A zero value disables forwarding in both directions.
 const (
-	// NoFeature no features enable.
-	NoFeature Feature = 0
-	// LocalPortForwardFeature enable local port forward feature.
+	NoFeature               Feature = 0
 	LocalPortForwardFeature Feature = iota << 1
-	// ReversePortForwardFeature enable reverse port forward feature.
 	ReversePortForwardFeature
 )
 
-// Config stores configuration needs for the SSH server.
+// Config selects the host key, keepalive interval and forwarding permissions.
 type Config struct {
 	// PrivateKey is the path for the SSH server private key.
 	PrivateKey string
@@ -72,11 +69,10 @@ type Config struct {
 	// connection. One keepalive loop runs per connection, however many channels it carries. A
 	// value of 0 is raised to 1.
 	KeepAliveInterval uint32
-	// Features list of featues on SSH server.
-	Features Feature
+	Features          Feature
 }
 
-// NewServer creates a new server SSH agent server.
+// NewServer uses mode to authenticate users and handle their sessions.
 func NewServer(mode modes.Mode, cfg *Config) *Server {
 	server := &Server{
 		mode:              mode,
@@ -164,11 +160,8 @@ loop:
 //
 // Check www.ietf.org/rfc/rfc4254.txt at section 6.5 for more information.
 const (
-	// RequestTypeShell is the request type for shell.
-	RequestTypeShell = "shell"
-	// RequestTypeExec is the request type for exec.
-	RequestTypeExec = "exec"
-	// RequestTypeSubsystem is the request type for any subsystem.
+	RequestTypeShell     = "shell"
+	RequestTypeExec      = "exec"
 	RequestTypeSubsystem = "subsystem"
 )
 
