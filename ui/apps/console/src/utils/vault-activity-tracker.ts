@@ -1,4 +1,4 @@
-const ACTIVITY_EVENTS = [
+const PRESENCE_EVENTS = [
   "mousemove",
   "mousedown",
   "keydown",
@@ -6,7 +6,7 @@ const ACTIVITY_EVENTS = [
   "touchstart",
 ] as const;
 
-const THROTTLE_MS = 1_000;
+const MIN_IDLE_RESET_INTERVAL_MS = 1_000;
 
 /**
  * How the tracker locks. lockOnHidden also locks when the tab is hidden, after hiddenGraceMs —
@@ -53,7 +53,7 @@ function armIdleTimer(): void {
 
 function onActivity(): void {
   const now = Date.now();
-  if (now - lastResetStamp < THROTTLE_MS) return;
+  if (now - lastResetStamp < MIN_IDLE_RESET_INTERVAL_MS) return;
   lastResetStamp = now;
   reset();
 }
@@ -91,7 +91,7 @@ export function stop(): void {
   clearIdleTimer();
   clearHiddenTimer();
 
-  for (const event of ACTIVITY_EVENTS) {
+  for (const event of PRESENCE_EVENTS) {
     window.removeEventListener(event, onActivity);
   }
 
@@ -110,7 +110,7 @@ export function start(opts: TrackerOptions): void {
 
   currentOptions = opts;
 
-  for (const event of ACTIVITY_EVENTS) {
+  for (const event of PRESENCE_EVENTS) {
     window.addEventListener(event, onActivity);
   }
 

@@ -9,7 +9,7 @@ import { METHODS, PAIRING_METHODS, type Method } from "./methods";
 
 const DOCS_INSTALL_URL = "https://docs.shellhub.io/get-started/install";
 
-const OFFERED: Method[] = [
+const SCRIPTED_METHODS: Method[] = [
   "auto",
   "docker",
   "podman",
@@ -28,7 +28,7 @@ const OFFERED: Method[] = [
 export default function Install() {
   const [method, setMethod] = useState<Method>("auto");
 
-  const methods = OFFERED.map(
+  const methods = SCRIPTED_METHODS.map(
     (id) => METHODS.find((m) => m.id === id) as (typeof METHODS)[number],
   );
   const selected = methods.find((m) => m.id === method) ?? methods[0];
