@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { http, HttpResponse } from "msw";
 import { Buffer } from "buffer";
-import { server } from "@/tests/msw";
+import { http, HttpResponse } from "msw";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import type { TerminalSession } from "@/stores/terminalStore";
 import {
   attach,
   FakeWebSocket,
@@ -12,7 +12,7 @@ import {
   resumeAnswers,
   startSession,
 } from "@/tests/fakeWebSocket";
-import type { TerminalSession } from "@/stores/terminalStore";
+import { server } from "@/tests/msw";
 import { RSA_PRIVATE_KEY } from "@/tests/sshKeyFixtures";
 import { verifies } from "@/tests/sshSignatures";
 import {

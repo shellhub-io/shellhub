@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Player } from "asciinema-player";
-import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useSessionPlayerStore } from "@/stores/sessionPlayerStore";
+import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
 import SessionPlayer from "../SessionPlayer";
 
 vi.mock("asciinema-player", () => ({ create: vi.fn() }));

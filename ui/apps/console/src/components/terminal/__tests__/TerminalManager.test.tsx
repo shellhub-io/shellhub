@@ -1,15 +1,15 @@
-import { beforeEach, describe, expect, it } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Link, Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
-import { mockNamespace } from "@/tests/factories";
-import { connectDialogHandlers } from "@/tests/handlers";
+import { Link, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useTerminalStore } from "@/stores/terminalStore";
 import { useWorkspaceTabsStore } from "@/stores/workspaceTabsStore";
+import { mockNamespace } from "@/tests/factories";
+import { connectDialogHandlers } from "@/tests/handlers";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 import TerminalManager from "../TerminalManager";
 
 function renderManager(queryClient = createTestQueryClient()) {

@@ -1,12 +1,12 @@
-import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockNamespace, mockUserSession } from "@/tests/factories";
-import { seedAuthStore } from "@/tests/seedAuthStore";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { McpOAuthGrant } from "@/client";
+import { mockNamespace, mockUserSession } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import AccountConnectedApps from "../AccountConnectedApps";
 
 function grant(overrides: Partial<McpOAuthGrant> = {}): McpOAuthGrant {

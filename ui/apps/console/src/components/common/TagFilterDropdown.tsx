@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   TagIcon,
   ChevronDownIcon,
@@ -7,6 +6,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Dropdown } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import { useTags } from "@/hooks/useTagRequests";
 
 /**

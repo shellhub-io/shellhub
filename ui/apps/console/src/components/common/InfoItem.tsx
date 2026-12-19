@@ -1,5 +1,5 @@
-import { type ReactNode, useId } from "react";
 import { cn } from "@shellhub/design-system/cn";
+import { type ReactNode, useId } from "react";
 import CopyButton from "@/components/common/CopyButton";
 import { LABEL_BASE } from "@/utils/styles";
 

@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Callout } from "@shellhub/design-system/primitives";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { getConfig } from "@/env";
 import { useSubmitOnboardingSurvey } from "@/hooks/useOnboardingSurvey";
 import {

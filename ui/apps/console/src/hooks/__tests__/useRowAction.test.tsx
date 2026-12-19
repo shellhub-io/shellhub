@@ -1,14 +1,14 @@
-import { describe, it, expect } from "vitest";
-import { act } from "@testing-library/react";
 import { useMutation } from "@tanstack/react-query";
+import { act } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { renderHookWithClient } from "@/tests/wrapper";
+import { describe, it, expect } from "vitest";
 import {
   deleteFirewallRuleMutation,
   type FirewallRulesResponse,
 } from "@/client";
 import { mockFirewallRule } from "@/tests/factories";
+import { server } from "@/tests/msw";
+import { renderHookWithClient } from "@/tests/wrapper";
 import { useRowAction } from "../useRowAction";
 
 const RULE = mockFirewallRule();

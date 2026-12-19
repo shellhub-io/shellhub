@@ -14,8 +14,8 @@ import {
   FingerPrintIcon,
 } from "@heroicons/react/24/outline";
 import { getConfig } from "@/env";
-import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 
 /**
  * A navigation icon as a component, so the sidebar and the command palette can each draw it at

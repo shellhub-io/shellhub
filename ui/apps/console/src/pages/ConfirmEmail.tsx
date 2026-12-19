@@ -1,8 +1,8 @@
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { Button, Callout } from "@shellhub/design-system/primitives";
-import { confirmEmailChangeMutation } from "@/client";
 import { isSdkError } from "@/api/errors";
+import { confirmEmailChangeMutation } from "@/client";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 

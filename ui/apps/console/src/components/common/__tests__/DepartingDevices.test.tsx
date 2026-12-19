@@ -1,9 +1,9 @@
-import { describe, it, expect } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { http } from "msw";
+import { describe, it, expect } from "vitest";
+import { mockDevice } from "@/tests/factories";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-import { mockDevice } from "@/tests/factories";
 import DepartingDevices from "../DepartingDevices";
 
 function serveDevices(count: number) {

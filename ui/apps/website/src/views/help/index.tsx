@@ -1,8 +1,8 @@
-import type { ComponentType, SVGProps } from "react";
 import {
   ArrowTopRightOnSquareIcon,
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
+import type { ComponentType, SVGProps } from "react";
 import IconBookOpenText from "~icons/ph/book-open-text-duotone";
 import IconChatCircleText from "~icons/ph/chat-circle-text-duotone";
 import IconGithubLogo from "~icons/ph/github-logo-duotone";
@@ -11,11 +11,12 @@ import IconRocket from "~icons/ph/rocket-launch-duotone";
 import IconShieldCheck from "~icons/ph/shield-check-duotone";
 import { SiteLayout } from "@/components";
 import { PageGlow } from "@/components/Glow";
-import { PageTitle } from "@/components/PageTitle";
 import { IconTile } from "@/components/IconTile";
-import { useLocale } from "@/components/useLocale";
 import { NavAnchor } from "@/components/NavAnchor";
+import { PageTitle } from "@/components/PageTitle";
 import { TextLink } from "@/components/TextLink";
+import { useLocale } from "@/components/useLocale";
+import { localeHref, type Locale } from "@/lib/locale";
 import {
   consoleUrl,
   docsUrl,
@@ -24,7 +25,6 @@ import {
   statusPage,
   talkToSales,
 } from "@/links";
-import { localeHref, type Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 
 const CONTACT_EMAIL = "contact@shellhub.io";

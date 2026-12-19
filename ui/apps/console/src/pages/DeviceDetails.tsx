@@ -1,46 +1,46 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
-import Breadcrumb from "@/components/common/Breadcrumb";
 import {
   TrashIcon,
   ComputerDesktopIcon,
   CpuChipIcon,
   ChevronDoubleRightIcon,
 } from "@heroicons/react/24/outline";
-import { useActionDialog } from "../hooks/useActionDialog";
+import { cn } from "@shellhub/design-system/cn";
+import { Button, Card, IconButton } from "@shellhub/design-system/primitives";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import ActionDialog from "@/components/common/ActionDialog";
+import Breadcrumb from "@/components/common/Breadcrumb";
+import IdentityCard from "@/components/common/IdentityCard";
+import InfoItem from "@/components/common/InfoItem";
+import PageLoader from "@/components/common/PageLoader";
+import RenameSection from "@/components/common/RenameSection";
+import ResourceNotFound from "@/components/common/ResourceNotFound";
+import SshidCard from "@/components/common/SshidCard";
+import StatusDecisionActions from "@/components/common/StatusDecisionActions";
+import TagsSection from "@/components/common/TagsSection";
+import TimelineCard from "@/components/common/TimelineCard";
+import { useConnectFromLink } from "@/hooks/useConnectFromLink";
+import { useDeviceActionRunner } from "@/hooks/useDeviceActionRunner";
 import {
   useDevice,
   useRenameDevice,
   useAddDeviceTag,
   useRemoveDeviceTag,
 } from "@/hooks/useDeviceRequests";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import { useProvisioningKeys } from "@/hooks/useProvisioningKeyRequests";
+import PairedBy from "@/pages/devices/PairedBy";
 import {
   enrollmentSourceName,
   provisioningKeyActivityPath,
   resolveEnrollmentSource,
 } from "@/pages/provisioning-keys/helpers";
-import StatusDecisionActions from "@/components/common/StatusDecisionActions";
+import { normalizeDeviceTags } from "@/utils/deviceTags";
+import PlatformBadge from "../components/common/PlatformBadge";
+import RestrictedAction from "../components/common/RestrictedAction";
+import { useActionDialog } from "../hooks/useActionDialog";
 import { useAuthStore } from "../stores/authStore";
 import { useTerminalStore } from "../stores/terminalStore";
-import ActionDialog from "@/components/common/ActionDialog";
-import { useDeviceActionRunner } from "@/hooks/useDeviceActionRunner";
-import PlatformBadge from "../components/common/PlatformBadge";
-import SshidCard from "@/components/common/SshidCard";
-import { normalizeDeviceTags } from "@/utils/deviceTags";
-import RestrictedAction from "../components/common/RestrictedAction";
-import PageLoader from "@/components/common/PageLoader";
-import IdentityCard from "@/components/common/IdentityCard";
-import InfoItem from "@/components/common/InfoItem";
-import PairedBy from "@/pages/devices/PairedBy";
-import TimelineCard from "@/components/common/TimelineCard";
-import TagsSection from "@/components/common/TagsSection";
-import RenameSection from "@/components/common/RenameSection";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useConnectFromLink } from "@/hooks/useConnectFromLink";
 import CustomFieldsSection from "./devices/CustomFieldsSection";
-import { Button, Card, IconButton } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
-import ResourceNotFound from "@/components/common/ResourceNotFound";
 
 /**
  * Everything about one device: identity, tags, sessions and the actions on it.

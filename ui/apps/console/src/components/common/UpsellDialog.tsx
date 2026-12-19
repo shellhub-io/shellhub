@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
 import {
   ArrowTopRightOnSquareIcon,
   CheckIcon,
 } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
+import type { ReactNode } from "react";
 import Modal from "@/components/common/Modal";
 import { PRICING_URL } from "@/edition";
 

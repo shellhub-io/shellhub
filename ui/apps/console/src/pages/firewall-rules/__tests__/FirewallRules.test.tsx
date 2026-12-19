@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import FirewallRules from "../index";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockFirewallRule } from "@/tests/factories";
+import { MemoryRouter } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
+import { mockFirewallRule } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
+import FirewallRules from "../index";
 
 vi.mock("../RuleModal", () => ({
   default: () => null,

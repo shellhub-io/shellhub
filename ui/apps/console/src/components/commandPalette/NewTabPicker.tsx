@@ -1,17 +1,18 @@
+import { PlusIcon } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
+import { Dropdown } from "@shellhub/design-system/primitives";
 import { useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { PlusIcon } from "@heroicons/react/24/outline";
-import { Dropdown } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
-import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
-import { useCreateNamespaceStore } from "@/stores/createNamespaceStore";
-import { useAuthStore } from "@/stores/authStore";
+import { useCanEnterAdminConsole } from "@/hooks/useCanEnterAdminConsole";
 import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { useUserInfo } from "@/hooks/useUserRequests";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
-import { useCanEnterAdminConsole } from "@/hooks/useCanEnterAdminConsole";
-import { canCreateNamespace } from "@/utils/namespaceCreation";
+import { useAuthStore } from "@/stores/authStore";
+import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
+import { useCreateNamespaceStore } from "@/stores/createNamespaceStore";
 import { isAdminPath } from "@/utils/adminRoute";
+import { canCreateNamespace } from "@/utils/namespaceCreation";
+import CommandRow from "./CommandRow";
 import {
   LISTBOX_ID,
   buildNewTabItems,
@@ -21,7 +22,6 @@ import {
   useListboxHighlight,
   optionId,
 } from "./items";
-import CommandRow from "./CommandRow";
 
 function NewTabList() {
   const show = useCommandPaletteStore((s) => s.show);

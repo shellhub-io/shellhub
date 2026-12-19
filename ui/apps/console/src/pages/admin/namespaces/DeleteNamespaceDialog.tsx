@@ -1,11 +1,11 @@
+import { TrashIcon } from "@heroicons/react/24/outline";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { TrashIcon } from "@heroicons/react/24/outline";
 import { isSdkError } from "@/api/errors";
-import { features } from "@/edition";
+import { deleteNamespaceAdminMutation } from "@/client";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ObjectName from "@/components/common/ObjectName";
-import { deleteNamespaceAdminMutation } from "@/client";
+import { features } from "@/edition";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 
 interface DeleteNamespaceDialogProps {

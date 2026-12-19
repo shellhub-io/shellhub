@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { mockRecordingMeta, mockSession } from "@/tests/factories";
 import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-import { mockRecordingMeta, mockSession } from "@/tests/factories";
 
 vi.mock("@/utils/recordings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/recordings")>()),

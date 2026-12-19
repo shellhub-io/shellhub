@@ -1,13 +1,13 @@
-import { useState } from "react";
 import { FingerPrintIcon } from "@heroicons/react/24/outline";
-import { useResetOnOpen } from "@/hooks/useResetOnOpen";
+import { useState } from "react";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import InputField from "@/components/common/fields/InputField";
-import { NAME_MAX_LENGTH } from "@/utils/validation";
+import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import {
   isIdentityLimitReached,
   SSH_IDENTITY_LIMIT_MESSAGE,
 } from "@/utils/sshIdentity";
+import { NAME_MAX_LENGTH } from "@/utils/validation";
 
 /**
  * Enrols this browser as an SSH identity. The key is generated here and its private half never

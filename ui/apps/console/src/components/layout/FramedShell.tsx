@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
+import type { ReactNode } from "react";
+import { columnWidths, type ColumnWidth } from "./columnWidths";
 import LogoMark from "./LogoMark";
 import WindowControls from "./WindowControls";
-import { columnWidths, type ColumnWidth } from "./columnWidths";
 
 interface FramedShellProps {
   trailing?: ReactNode;

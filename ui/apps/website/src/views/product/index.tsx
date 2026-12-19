@@ -1,12 +1,12 @@
 import { SiteLayout } from "@/components";
+import { useLocale } from "@/components/useLocale";
+import { requestDemo, startOnCloud } from "@/links";
+import { m } from "@/paraglide/messages";
 import { CaseBar } from "@/views/solutions/CaseBar";
-import { HeroTiles } from "@/views/solutions/HeroTiles";
 import { CardSection, Closing, PageHero } from "@/views/solutions/CasePage";
 import { remoteAccessIn } from "@/views/solutions/cases";
+import { HeroTiles } from "@/views/solutions/HeroTiles";
 import { VisualView } from "@/views/solutions/visuals";
-import { requestDemo, startOnCloud } from "@/links";
-import { useLocale } from "@/components/useLocale";
-import { m } from "@/paraglide/messages";
 import { FeatureDiagram } from "./diagrams";
 import { FeatureBand } from "./FeatureBand";
 import { featureGroupsIn, productIn } from "./features";

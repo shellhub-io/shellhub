@@ -1,8 +1,8 @@
+import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
+import { Dropdown } from "@shellhub/design-system/primitives";
 import { Fragment, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
-import { Dropdown } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
 import { useAdminNav } from "./adminNav";
 import { sectionLinks, type NavSection } from "./navSections";
 import { navDisabled } from "./SidebarShell";

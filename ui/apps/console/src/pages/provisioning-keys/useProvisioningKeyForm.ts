@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { validateKeyName } from "@/utils/validation";
-import { type ProvisioningKeyMode } from "./ModeField";
 import { parseAllowedIdentities, validateModeConfig } from "./helpers";
+import { type ProvisioningKeyMode } from "./ModeField";
 
 interface ProvisioningKeyFormValues {
   name: string;

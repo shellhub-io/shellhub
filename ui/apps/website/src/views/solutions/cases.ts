@@ -7,9 +7,6 @@ import {
 } from "@heroicons/react/24/outline";
 import { UserIcon as IconUser } from "@heroicons/react/24/outline";
 import type { ComponentType, SVGProps } from "react";
-import IconClaudeCode from "~icons/simple-icons/claudecode";
-import IconGemini from "~icons/simple-icons/googlegemini";
-import IconOpenAi from "~icons/simple-icons/openai";
 import IconArrowRight from "~icons/ph/arrow-right-duotone";
 import IconArrowsClockwise from "~icons/ph/arrows-clockwise-duotone";
 import IconBrowser from "~icons/ph/browser-duotone";
@@ -26,16 +23,19 @@ import IconHouse from "~icons/ph/house-duotone";
 import IconLaptop from "~icons/ph/laptop-duotone";
 import IconMagnifyingGlass from "~icons/ph/magnifying-glass-duotone";
 import IconNetwork from "~icons/ph/network-duotone";
-import IconWifi from "~icons/ph/wifi-high-duotone";
 import IconStorefront from "~icons/ph/storefront-duotone";
 import IconTerminalWindow from "~icons/ph/terminal-window-duotone";
 import IconTreeStructure from "~icons/ph/tree-structure-duotone";
 import IconVideoCamera from "~icons/ph/video-camera-duotone";
 import IconWarehouse from "~icons/ph/warehouse-duotone";
+import IconWifi from "~icons/ph/wifi-high-duotone";
+import IconClaudeCode from "~icons/simple-icons/claudecode";
+import IconGemini from "~icons/simple-icons/googlegemini";
+import IconOpenAi from "~icons/simple-icons/openai";
 import type { Locale } from "@/lib/locale";
 import { overlay } from "@/lib/overlay";
-import type { Art, HeroArtSpec, Visual } from "./visuals";
 import { casesText } from "./cases.pt-BR";
+import type { Art, HeroArtSpec, Visual } from "./visuals";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 

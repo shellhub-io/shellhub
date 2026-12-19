@@ -1,31 +1,31 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { features } from "@/edition";
+import AppLayout from "./components/layout/AppLayout";
 import { getConfig } from "./env";
 import Login from "./pages/Login";
 import Setup from "./pages/Setup";
-import AppLayout from "./components/layout/AppLayout";
 
 const MfaLogin = lazy(() => import("./pages/MfaLogin"));
 const MfaRecover = lazy(() => import("./pages/MfaRecover"));
 const MfaResetRequest = lazy(() => import("./pages/MfaResetRequest"));
 const MfaResetVerify = lazy(() => import("./pages/MfaResetVerify"));
 const MfaResetComplete = lazy(() => import("./pages/MfaResetComplete"));
-import AuthLayout from "./components/layout/AuthLayout";
+import AdminRoute from "./components/common/AdminRoute";
 import ConnectivityGuard from "./components/common/ConnectivityGuard";
-import ProtectedRoute from "./components/common/ProtectedRoute";
-import SignOutHost from "./components/layout/SignOutHost";
-import NamespaceGuard from "./components/common/NamespaceGuard";
-import FirstRunGate from "./components/firstRun/FirstRunGate";
-import OnboardingSurveyGate from "./components/firstRun/OnboardingSurveyGate";
-import LegacyAccessGuard from "./components/common/LegacyAccessGuard";
+import EnterpriseAdminRouteGuard from "./components/common/EnterpriseAdminRouteGuard";
+import FeatureGate from "./components/common/FeatureGate";
 import IdentityAccessGuard from "./components/common/IdentityAccessGuard";
+import LegacyAccessGuard from "./components/common/LegacyAccessGuard";
+import LicenseGuard from "./components/common/LicenseGuard";
+import NamespaceGuard from "./components/common/NamespaceGuard";
+import ProtectedRoute from "./components/common/ProtectedRoute";
 import SetupGuard from "./components/common/SetupGuard";
 import SignUpGuard from "./components/common/SignUpGuard";
-import AdminRoute from "./components/common/AdminRoute";
-import EnterpriseAdminRouteGuard from "./components/common/EnterpriseAdminRouteGuard";
-import LicenseGuard from "./components/common/LicenseGuard";
-import FeatureGate from "./components/common/FeatureGate";
+import FirstRunGate from "./components/firstRun/FirstRunGate";
+import OnboardingSurveyGate from "./components/firstRun/OnboardingSurveyGate";
+import AuthLayout from "./components/layout/AuthLayout";
+import SignOutHost from "./components/layout/SignOutHost";
 import {
   ADMIN_AUTHENTICATION_PATH,
   ADMIN_TELEMETRY_PATH,

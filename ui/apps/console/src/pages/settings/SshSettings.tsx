@@ -1,7 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
-import { useController } from "react-hook-form";
-import { Link } from "react-router-dom";
 import {
   CheckIcon,
   CommandLineIcon,
@@ -12,41 +8,45 @@ import {
   ShieldCheckIcon,
   VideoCameraIcon,
 } from "@heroicons/react/24/outline";
-import { Button, Callout } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import {
-  useEditNamespace,
-  useCurrentNamespace,
-} from "@/hooks/useNamespaceRequests";
-import { isLegacyNamespace } from "@/hooks/useNamespaceLegacy";
-import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
-import { useUnverifiedDeviceCount } from "@/hooks/useDevices";
-import { formatCount } from "@/utils/count";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useSettingSave } from "@/hooks/useSettingSave";
-import { useDrawerForm } from "@/hooks/useDrawerForm";
-import {
-  ansiColor,
-  useTerminalThemeStore,
-  type AnsiColorName,
-} from "@/stores/terminalThemeStore";
-import { features } from "@/edition";
-import { readableOn } from "@/utils/color";
+import { Button, Callout } from "@shellhub/design-system/primitives";
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { useController } from "react-hook-form";
+import { Link } from "react-router-dom";
+import { type Namespace, upgradeNamespaceMutation } from "@/client";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import InputField from "@/components/common/fields/InputField";
 import FormModal from "@/components/common/FormModal";
 import Modal from "@/components/common/Modal";
 import PageLoader from "@/components/common/PageLoader";
-import RecBadge from "@/components/sessions/RecBadge";
 import StatePill from "@/components/common/StatePill";
-import SettingsSection from "@/components/settings/SettingsSection";
+import RecBadge from "@/components/sessions/RecBadge";
 import SavedMark from "@/components/settings/SavedMark";
+import SettingsSection from "@/components/settings/SettingsSection";
 import SettingsSwitchCard from "@/components/settings/SettingsSwitchCard";
-import { type Namespace, upgradeNamespaceMutation } from "@/client";
+import { features } from "@/edition";
+import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
+import { useUnverifiedDeviceCount } from "@/hooks/useDevices";
+import { useDrawerForm } from "@/hooks/useDrawerForm";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   useInvalidateByIds,
   NAMESPACE_QUERIES,
 } from "@/hooks/useInvalidateQueries";
+import { isLegacyNamespace } from "@/hooks/useNamespaceLegacy";
+import {
+  useEditNamespace,
+  useCurrentNamespace,
+} from "@/hooks/useNamespaceRequests";
+import { useSettingSave } from "@/hooks/useSettingSave";
+import {
+  ansiColor,
+  useTerminalThemeStore,
+  type AnsiColorName,
+} from "@/stores/terminalThemeStore";
+import { readableOn } from "@/utils/color";
+import { formatCount } from "@/utils/count";
 import {
   BANNER_MAX_LENGTH,
   bannerSchema,

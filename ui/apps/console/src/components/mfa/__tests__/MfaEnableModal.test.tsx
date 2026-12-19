@@ -1,19 +1,19 @@
-import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import {
   render as rtlRender,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
-import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
-import type { MfaGenerate } from "@/client";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import type { ReactElement } from "react";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
+import type { MfaGenerate } from "@/client";
 import { mockUserAuth } from "@/tests/factories";
-import MfaEnableModal from "../MfaEnableModal";
-import { createTestWrapper } from "@/tests/wrapper";
+import { server } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
+import MfaEnableModal from "../MfaEnableModal";
 
 const render = (ui: ReactElement) =>
   rtlRender(ui, { wrapper: createTestWrapper() });

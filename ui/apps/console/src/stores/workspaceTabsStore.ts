@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { ADMIN_INSTANCE_PATH } from "@/utils/adminRoute";
 import { moveById } from "@/utils/moveById";
 import { PREFERENCES_PATH } from "@/utils/preferencesRoute";
-import { ADMIN_INSTANCE_PATH } from "@/utils/adminRoute";
 
 /**
  * An open context in the tab strip: a namespace, the admin console, the user's own account, or

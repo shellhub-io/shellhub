@@ -6,8 +6,8 @@ import {
 import { SiteLayout } from "@/components";
 import { CurrentPathProvider } from "@/components/CurrentPath";
 import { LocaleProvider } from "@/components/Locale";
-import { localeOfPath, withoutLocale } from "@/lib/locale";
 import { PageTitle } from "@/components/PageTitle";
+import { localeOfPath, withoutLocale } from "@/lib/locale";
 import { isExternal } from "@/links";
 
 /** One document or page a legal section points to, with a line on what it holds. */

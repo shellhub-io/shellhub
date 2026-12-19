@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import type { FeatureCollection, Polygon } from "geojson";
 import {
   AttributionControl,
   Map as MapLibre,
@@ -9,11 +9,17 @@ import {
   type MapMouseEvent,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { FeatureCollection, Polygon } from "geojson";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { useEffect, useRef, useState } from "react";
 import "./mapControls.css";
-import MapTooltip, { type MapHover } from "./MapTooltip";
-import { OUTLINE_FONT, outlineStyle } from "./outlineStyle";
+import {
+  areaOf,
+  color,
+  label,
+  metricFilter,
+  radius,
+  toFeatureCollection,
+} from "./deviceLayers";
 import {
   CLUSTER_MAX_ZOOM,
   CLUSTER_RADIUS,
@@ -33,14 +39,8 @@ import {
   type MapPalette,
   type Padding,
 } from "./mapModel";
-import {
-  areaOf,
-  color,
-  label,
-  metricFilter,
-  radius,
-  toFeatureCollection,
-} from "./deviceLayers";
+import MapTooltip, { type MapHover } from "./MapTooltip";
+import { OUTLINE_FONT, outlineStyle } from "./outlineStyle";
 
 setWorkerUrl(workerUrl);
 

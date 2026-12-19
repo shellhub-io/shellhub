@@ -1,10 +1,10 @@
-import { useState, useEffect, useId, FormEvent } from "react";
 import { LockClosedIcon } from "@heroicons/react/24/outline";
-import { useVaultStore } from "@/stores/vaultStore";
-import BaseDialog from "@/components/common/BaseDialog";
-import PasswordField from "@/components/common/fields/PasswordField";
 import { Button } from "@shellhub/design-system/primitives";
+import { useState, useEffect, useId, FormEvent } from "react";
+import BaseDialog from "@/components/common/BaseDialog";
 import DialogHeader from "@/components/common/DialogHeader";
+import PasswordField from "@/components/common/fields/PasswordField";
+import { useVaultStore } from "@/stores/vaultStore";
 
 interface Props {
   open: boolean;

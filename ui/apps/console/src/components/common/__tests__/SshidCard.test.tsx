@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore } from "@/tests/seedAuthStore";
+import { beforeEach, describe, expect, it } from "vitest";
 import { mockNamespace } from "@/tests/factories";
+import { server } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import SshidCard from "../SshidCard";
 
 function renderCard() {

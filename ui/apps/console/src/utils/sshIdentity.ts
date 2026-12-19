@@ -1,11 +1,11 @@
 import { differenceInDays } from "date-fns";
+import { isSdkError } from "@/api/errors";
+import type { SshIdentity } from "@/client";
 import {
   formatDateFull,
   formatDateShort,
   keyExpiryPayload,
 } from "@/utils/date";
-import { isSdkError } from "@/api/errors";
-import type { SshIdentity } from "@/client";
 
 /**
  * Whether an enroll failure means the key is already an identity. The endpoint

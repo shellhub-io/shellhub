@@ -1,8 +1,8 @@
-import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { useForm, type FieldValues } from "react-hook-form";
+import { describe, it, expect } from "vitest";
 import FormNumericInput from "@/components/common/fields/rhf/FormNumericInput";
 
 interface NumericFormValues extends FieldValues {

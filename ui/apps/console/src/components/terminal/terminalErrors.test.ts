@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { endError, resolveError } from "./terminalErrors";
 import { defaultConfig, getConfig } from "@/env";
+import { endError, resolveError } from "./terminalErrors";
 
 const mockGetConfig = vi.mocked(getConfig);
 

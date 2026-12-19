@@ -3,11 +3,11 @@ import {
   deleteContainerMutation,
   updateContainerStatusMutation,
 } from "@/client";
+import type { EntityBase, EntityOperation } from "@/hooks/useActionDialog";
 import {
   useInvalidateByIds,
   DEVICE_STATUS_QUERIES,
 } from "@/hooks/useInvalidateQueries";
-import type { EntityBase, EntityOperation } from "@/hooks/useActionDialog";
 
 /**
  * Runs the confirmation dialog's chosen operation against a container, so the dialog does not

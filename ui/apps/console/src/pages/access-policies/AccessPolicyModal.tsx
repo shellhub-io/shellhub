@@ -1,5 +1,3 @@
-import { useState, useRef, KeyboardEvent, FormEvent, ReactNode } from "react";
-import { useMutation } from "@tanstack/react-query";
 import {
   UsersIcon,
   UserIcon,
@@ -11,33 +9,35 @@ import {
   ChevronDownIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
 import {
   DevicesIcon,
   Dropdown,
   IconButton,
   Button,
 } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
-import { useResetOnOpen } from "@/hooks/useResetOnOpen";
-import {
-  useCurrentNamespace,
-  type NamespaceMember,
-} from "@/hooks/useNamespaceRequests";
-import { useApiKeys } from "@/hooks/useApiKeyRequests";
-import { useTags } from "@/hooks/useTagRequests";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { useCreateAccessPolicy } from "@/hooks/useAccessPolicyRequests";
+import { useMutation } from "@tanstack/react-query";
+import { useState, useRef, KeyboardEvent, FormEvent, ReactNode } from "react";
 import {
   updateAccessPolicyMutation,
   type AccessPolicy,
   type AccessPolicyRequest,
 } from "@/client";
-import SourceIpInput from "@/components/common/fields/SourceIpInput";
-import InputField from "@/components/common/fields/InputField";
-import { NAME_MAX_LENGTH } from "@/utils/validation";
 import FormRootError from "@/components/common/fields/FormRootError";
+import InputField from "@/components/common/fields/InputField";
+import SourceIpInput from "@/components/common/fields/SourceIpInput";
 import Modal from "@/components/common/Modal";
+import { useCreateAccessPolicy } from "@/hooks/useAccessPolicyRequests";
+import { useApiKeys } from "@/hooks/useApiKeyRequests";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import {
+  useCurrentNamespace,
+  type NamespaceMember,
+} from "@/hooks/useNamespaceRequests";
+import { useResetOnOpen } from "@/hooks/useResetOnOpen";
+import { useTags } from "@/hooks/useTagRequests";
 import { LABEL, LABEL_BASE } from "@/utils/styles";
+import { NAME_MAX_LENGTH } from "@/utils/validation";
 import {
   POLICY_SUBJECT_ROLES,
   roleSubjectCount as countRoleSubject,

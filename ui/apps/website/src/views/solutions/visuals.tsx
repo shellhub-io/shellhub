@@ -1,9 +1,9 @@
-import type { ComponentType, ReactNode, SVGProps } from "react";
 import { cn } from "@shellhub/design-system/cn";
-import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
 import { C } from "@shellhub/design-system/constants";
-import { withAlpha } from "@/lib/color";
+import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import { useLocale } from "@/components/useLocale";
+import { withAlpha } from "@/lib/color";
 import { m } from "@/paraglide/messages";
 
 interface Node {

@@ -1,4 +1,3 @@
-import type { ComponentType, SVGProps, ReactNode } from "react";
 import {
   ExclamationCircleIcon,
   CheckCircleIcon,
@@ -6,8 +5,9 @@ import {
   InformationCircleIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { IconButton } from "./IconButton";
+import type { ComponentType, SVGProps, ReactNode } from "react";
 import { cn } from "./cn";
+import { IconButton } from "./IconButton";
 
 /**
  * What the callout is for. Each variant fixes its own icon, role and aria-live, so an error

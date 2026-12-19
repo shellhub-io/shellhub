@@ -1,4 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
 import {
   ExclamationTriangleIcon,
   CheckCircleIcon,
@@ -10,30 +9,31 @@ import {
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import { Badge, Button, IconButton } from "@shellhub/design-system/primitives";
+import { useMutation } from "@tanstack/react-query";
+import { paginatedQueryOptions } from "@/api/pagination";
 import {
   deleteFirewallRuleMutation,
   getFirewallRules,
   getFirewallRulesQueryKey,
   type FirewallRulesResponse as FirewallRule,
 } from "@/client";
-import { paginatedQueryOptions } from "@/api/pagination";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { useEditModal } from "@/hooks/useEditModal";
-import { useRowAction } from "@/hooks/useRowAction";
 import ActiveBadge from "@/components/common/ActiveBadge";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import EmptyState from "@/components/common/EmptyState";
+import SearchField from "@/components/common/fields/SearchField";
 import FilterBadge from "@/components/common/FilterBadge";
+import ObjectName from "@/components/common/ObjectName";
 import PageHeader from "@/components/common/PageHeader";
 import RestrictedAction from "@/components/common/RestrictedAction";
-import SearchField from "@/components/common/fields/SearchField";
-import { usePagedList } from "@/hooks/usePagedList";
 import { useNavSectionTitle } from "@/components/layout/navSections";
-import ApiErrorCallout from "@/components/common/ApiErrorCallout";
-import RuleModal from "./RuleModal";
+import { useEditModal } from "@/hooks/useEditModal";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { usePagedList } from "@/hooks/usePagedList";
+import { useRowAction } from "@/hooks/useRowAction";
 import { PER_PAGE } from "@/utils/pagination";
-import ObjectName from "@/components/common/ObjectName";
+import RuleModal from "./RuleModal";
 
 type FirewallRulesParams = {
   page: number;

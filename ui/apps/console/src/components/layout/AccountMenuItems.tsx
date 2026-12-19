@@ -1,4 +1,3 @@
-import { useContext } from "react";
 import {
   ArrowRightStartOnRectangleIcon,
   LifebuoyIcon,
@@ -7,6 +6,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Spinner } from "@shellhub/design-system/primitives";
+import { useContext } from "react";
 import { ChatwootContext, type ChatwootHandle } from "@/hooks/useChatwoot";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";

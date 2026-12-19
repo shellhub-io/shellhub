@@ -1,21 +1,22 @@
-import { useState, FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { PencilSquareIcon, FingerPrintIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
-import { useResetOnOpen } from "@/hooks/useResetOnOpen";
-import { useCreateSSHIdentity } from "@/hooks/useSSHIdentityRequests";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useMutation } from "@tanstack/react-query";
+import { useState, FormEvent } from "react";
 import {
   createApiKeySshIdentityMutation,
   renameSshIdentityMutation,
   type SshIdentity,
 } from "@/client";
-import { isPublicKeyValid } from "@/utils/sshKeys";
-import Modal from "@/components/common/Modal";
+import FormRootError from "@/components/common/fields/FormRootError";
 import InputField from "@/components/common/fields/InputField";
-import { NAME_MAX_LENGTH } from "@/utils/validation";
 import KeyFileInput from "@/components/common/fields/KeyFileInput";
 import IdentityLifecycleFields from "@/components/common/IdentityLifecycleFields";
+import KeyExpiryField from "@/components/common/KeyExpiryField";
+import Modal from "@/components/common/Modal";
+import { useBrowserKeyFingerprint } from "@/hooks/useBrowserKey";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useResetOnOpen } from "@/hooks/useResetOnOpen";
+import { useCreateSSHIdentity } from "@/hooks/useSSHIdentityRequests";
 import { keyExpiryPayload } from "@/utils/date";
 import {
   identityLifecyclePayload,
@@ -24,9 +25,8 @@ import {
   isIdentityLimitReached,
   SSH_IDENTITY_LIMIT_MESSAGE,
 } from "@/utils/sshIdentity";
-import KeyExpiryField from "@/components/common/KeyExpiryField";
-import { useBrowserKeyFingerprint } from "@/hooks/useBrowserKey";
-import FormRootError from "@/components/common/fields/FormRootError";
+import { isPublicKeyValid } from "@/utils/sshKeys";
+import { NAME_MAX_LENGTH } from "@/utils/validation";
 
 /**
  * Enrols or renames an SSH identity. On edit only the name changes — the key is what the

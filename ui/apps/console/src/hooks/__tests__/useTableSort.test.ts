@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
 import { useTableSort } from "@/hooks/useTableSort";
 
 function renderTableSort(onSortChange?: () => void) {

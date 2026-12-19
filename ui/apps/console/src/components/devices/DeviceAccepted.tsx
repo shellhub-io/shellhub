@@ -1,9 +1,9 @@
-import type { ComponentProps, ReactNode } from "react";
-import { Button } from "@shellhub/design-system/primitives";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
+import { Button } from "@shellhub/design-system/primitives";
+import type { ComponentProps, ReactNode } from "react";
+import AuthActions from "@/components/auth/AuthActions";
 import DeviceCard from "@/components/firstRun/DeviceCard";
 import ScreenIntro from "@/components/layout/ScreenIntro";
-import AuthActions from "@/components/auth/AuthActions";
 
 interface DeviceAcceptedProps {
   device: ComponentProps<typeof DeviceCard>["device"];

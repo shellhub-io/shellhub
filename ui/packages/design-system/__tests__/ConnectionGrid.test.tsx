@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
 import { ConnectionGrid } from "../components/ConnectionGrid";
 
 describe("ConnectionGrid", () => {

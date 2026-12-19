@@ -1,11 +1,11 @@
-import { describe, it, expect } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http } from "msw";
-import { buildFilter, useDevices } from "../useDevices";
+import { describe, it, expect } from "vitest";
 import { decodeB64url as decodeFilter } from "@/tests/decodeB64url";
-import { server, jsonWithTotal } from "@/tests/msw";
 import { mockDevice } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
+import { buildFilter, useDevices } from "../useDevices";
 
 describe("buildFilter", () => {
   describe("search only", () => {

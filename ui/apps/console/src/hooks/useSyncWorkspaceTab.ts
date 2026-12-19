@@ -1,12 +1,10 @@
 import { useEffect } from "react";
 import { useCanEnterAdminConsole } from "@/hooks/useCanEnterAdminConsole";
-import { useAuthStore } from "@/stores/authStore";
 import {
   useCurrentNamespace,
   useNamespaces,
 } from "@/hooks/useNamespaceRequests";
-import { isAccountPath } from "@/utils/accountRoute";
-import { isPreferencesPath } from "@/utils/preferencesRoute";
+import { useAuthStore } from "@/stores/authStore";
 import {
   ACCOUNT_TAB_ID,
   ADMIN_TAB_ID,
@@ -18,7 +16,9 @@ import {
   namespaceTabId,
   useWorkspaceTabsStore,
 } from "@/stores/workspaceTabsStore";
+import { isAccountPath } from "@/utils/accountRoute";
 import { ADMIN_UNAUTHORIZED_PATH } from "@/utils/adminRoute";
+import { isPreferencesPath } from "@/utils/preferencesRoute";
 
 /**
  * Keeps the context tabs in step with where the user is: the current context always has a tab,

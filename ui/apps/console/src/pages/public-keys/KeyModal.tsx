@@ -1,10 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
-import { useWatch } from "react-hook-form";
-import {
-  INVALID_KEY_OR_PATTERN_MESSAGE,
-  INVALID_PATTERN_MESSAGE,
-  isSdkError,
-} from "@/api/errors";
 import {
   UserGroupIcon,
   UserIcon,
@@ -13,20 +6,27 @@ import {
   KeyIcon,
 } from "@heroicons/react/24/outline";
 import { DevicesIcon } from "@shellhub/design-system/primitives";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useMutation } from "@tanstack/react-query";
+import { useWatch } from "react-hook-form";
+import {
+  INVALID_KEY_OR_PATTERN_MESSAGE,
+  INVALID_PATTERN_MESSAGE,
+  isSdkError,
+} from "@/api/errors";
 import {
   createPublicKeyMutation,
   updatePublicKeyMutation,
   type PublicKeyResponse,
 } from "@/client";
 import RadioCard from "@/components/common/fields/RadioCard";
-import FormModal from "@/components/common/FormModal";
 import {
   FormInputField,
   FormRadioGroupField,
   FormTagsSelector,
 } from "@/components/common/fields/rhf";
+import FormModal from "@/components/common/FormModal";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import KeyDataInput from "./KeyDataInput";
 import {
   DEFAULT_VALUES,

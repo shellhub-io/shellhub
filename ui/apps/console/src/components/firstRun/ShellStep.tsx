@@ -1,12 +1,12 @@
+import { Button } from "@shellhub/design-system/primitives";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button } from "@shellhub/design-system/primitives";
 import CopyButton from "@/components/common/CopyButton";
-import ConnectModal from "@/components/ConnectModal";
 import RestrictedAction from "@/components/common/RestrictedAction";
-import { useTerminalStore } from "@/stores/terminalStore";
+import ConnectModal from "@/components/ConnectModal";
 import { useDevice } from "@/hooks/useDeviceRequests";
 import { useSshEndpoint } from "@/hooks/useSshEndpoint";
+import { useTerminalStore } from "@/stores/terminalStore";
 import {
   DEFAULT_LOGIN,
   buildSshid,

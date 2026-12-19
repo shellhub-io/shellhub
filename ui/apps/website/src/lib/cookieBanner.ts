@@ -1,6 +1,4 @@
 import * as CookieConsent from "vanilla-cookieconsent";
-import { cookieSettingsHash } from "@/links";
-import type { Locale } from "@/lib/locale";
 import {
   consentCategories,
   consentModeOf,
@@ -11,6 +9,8 @@ import {
   type ConsentCategory,
 } from "@/lib/consent";
 import { consentRecordEndpoint, type ConsentRecord } from "@/lib/consentRecord";
+import type { Locale } from "@/lib/locale";
+import { cookieSettingsHash } from "@/links";
 
 /** BannerOptions configures the cookie banner for one page. */
 export interface BannerOptions {

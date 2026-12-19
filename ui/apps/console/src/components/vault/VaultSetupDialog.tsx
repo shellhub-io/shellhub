@@ -1,4 +1,3 @@
-import { useState, FormEvent, useEffect, useId } from "react";
 import {
   ShieldCheckIcon,
   ExclamationTriangleIcon,
@@ -7,14 +6,15 @@ import {
   CheckCircleIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
-import { useVaultStore } from "@/stores/vaultStore";
-import { features } from "@/edition";
-import { loadLegacyKeysFromStorage } from "@/utils/vault-backend-local";
-import { type VaultStorageMode } from "@/utils/vault-backend-factory";
-import BaseDialog from "@/components/common/BaseDialog";
-import PasswordField from "@/components/common/fields/PasswordField";
 import { Button } from "@shellhub/design-system/primitives";
+import { useState, FormEvent, useEffect, useId } from "react";
+import BaseDialog from "@/components/common/BaseDialog";
 import DialogHeader from "@/components/common/DialogHeader";
+import PasswordField from "@/components/common/fields/PasswordField";
+import { features } from "@/edition";
+import { useVaultStore } from "@/stores/vaultStore";
+import { type VaultStorageMode } from "@/utils/vault-backend-factory";
+import { loadLegacyKeysFromStorage } from "@/utils/vault-backend-local";
 
 interface Props {
   open: boolean;

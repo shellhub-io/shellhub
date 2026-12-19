@@ -1,10 +1,9 @@
-import { describe, it, expect, vi } from "vitest";
+import { UserIcon } from "@heroicons/react/24/outline";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { UserIcon } from "@heroicons/react/24/outline";
-
-import RadioGroupField from "@/components/common/fields/RadioGroupField";
+import { describe, it, expect, vi } from "vitest";
 import RadioCard from "@/components/common/fields/RadioCard";
+import RadioGroupField from "@/components/common/fields/RadioGroupField";
 
 describe("RadioCard", () => {
   it("exposes each option under its own title, not the title plus description", () => {

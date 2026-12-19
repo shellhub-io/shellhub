@@ -1,5 +1,5 @@
-import { ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
+import { ReactNode } from "react";
 
 interface SettingsSectionProps {
   title: string;

@@ -1,9 +1,9 @@
+import { Spinner } from "@shellhub/design-system/primitives";
 import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
-import { Spinner } from "@shellhub/design-system/primitives";
-import { useConnectivityStore } from "@/stores/connectivityStore";
 import FramedShell from "@/components/layout/FramedShell";
 import ScreenIntro from "@/components/layout/ScreenIntro";
+import { useConnectivityStore } from "@/stores/connectivityStore";
 import ScreenLoader from "./ScreenLoader";
 
 function ApiUnavailablePage() {

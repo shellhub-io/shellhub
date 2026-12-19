@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import MapLibreMap from "../MapLibreMap";
 
 type Listener = (event: { point: { x: number; y: number } }) => void;

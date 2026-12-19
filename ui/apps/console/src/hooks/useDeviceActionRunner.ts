@@ -1,11 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { deleteDeviceMutation, updateDeviceStatusMutation } from "@/client";
+import type { EntityBase, EntityOperation } from "@/hooks/useActionDialog";
 import { useAcceptDevice } from "@/hooks/useDeviceRequests";
 import {
   useInvalidateByIds,
   DEVICE_STATUS_QUERIES,
 } from "@/hooks/useInvalidateQueries";
-import type { EntityBase, EntityOperation } from "@/hooks/useActionDialog";
 
 /**
  * Runs the confirmation dialog's chosen operation against a device, so the dialog does not have

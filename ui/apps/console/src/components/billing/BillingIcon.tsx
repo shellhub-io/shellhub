@@ -1,4 +1,4 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faCcAmex,
   faCcDinersClub,
@@ -7,7 +7,7 @@ import {
   faCcMastercard,
   faCcVisa,
 } from "@fortawesome/free-brands-svg-icons";
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CreditCardIcon } from "@heroicons/react/24/outline";
 
 const BRAND_ICONS: Record<string, IconDefinition> = {

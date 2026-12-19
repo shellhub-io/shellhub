@@ -1,6 +1,3 @@
-import { useState } from "react";
-import { useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import {
   ClockIcon,
   ShieldExclamationIcon,
@@ -22,42 +19,45 @@ import {
   ArrowDownTrayIcon,
 } from "@heroicons/react/24/outline";
 import { PlayIcon } from "@heroicons/react/24/solid";
+import { cn } from "@shellhub/design-system/cn";
 import {
   Badge,
   Button,
   Card,
   IconButton,
 } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useParams } from "react-router-dom";
+import { getSessionOptions } from "@/client";
 import Breadcrumb from "@/components/common/Breadcrumb";
-import SessionPrincipal from "@/components/sessions/SessionPrincipal";
-import { usePrincipalName } from "@/hooks/usePrincipalName";
-import { useLocalRecordings } from "@/hooks/useLocalRecordings";
-import { useRecordingPermissions } from "@/hooks/useRecordingPermissions";
-import DeleteRecordingDialog from "@/components/sessions/DeleteRecordingDialog";
-import PageLoader from "@/components/common/PageLoader";
 import InfoItem from "@/components/common/InfoItem";
+import ObjectName from "@/components/common/ObjectName";
+import PageLoader from "@/components/common/PageLoader";
 import ResourceNotFound from "@/components/common/ResourceNotFound";
-import SessionTypeBadge from "@/components/sessions/SessionTypeBadge";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
-import { AVAILABLE_WHEN_SESSION_ENDS, recordingId } from "@/utils/recordings";
+import DeleteRecordingDialog from "@/components/sessions/DeleteRecordingDialog";
+import SessionPrincipal from "@/components/sessions/SessionPrincipal";
+import SessionTypeBadge from "@/components/sessions/SessionTypeBadge";
+import { useLocalRecordings } from "@/hooks/useLocalRecordings";
+import { usePrincipalName } from "@/hooks/usePrincipalName";
+import { useRecordingPermissions } from "@/hooks/useRecordingPermissions";
+import { useCloseSession } from "@/hooks/useSessionRequests";
 import { isolate } from "@/utils/bidi";
+import { AVAILABLE_WHEN_SESSION_ENDS, recordingId } from "@/utils/recordings";
 import {
   sessionDeviceName,
   sessionTerminal,
   terminalSeats,
 } from "@/utils/session";
-import ObjectName from "@/components/common/ObjectName";
-import { getSessionOptions } from "@/client";
-import { useCloseSession } from "@/hooks/useSessionRequests";
-import { useSessionRecording } from "../hooks/useSessionRecording";
+import type { Session } from "../client";
+import ConfirmDialog from "../components/common/ConfirmDialog";
 import CopyButton from "../components/common/CopyButton";
 import DeviceChip from "../components/common/DeviceChip";
 import DistroIcon from "../components/common/DistroIcon";
-import { formatDateFull, formatRelative, formatDuration } from "../utils/date";
-import type { Session } from "../client";
 import RestrictedAction from "../components/common/RestrictedAction";
-import ConfirmDialog from "../components/common/ConfirmDialog";
+import { useSessionRecording } from "../hooks/useSessionRecording";
+import { formatDateFull, formatRelative, formatDuration } from "../utils/date";
 
 type EventStatus = "success" | "error" | "info" | "active" | "muted";
 

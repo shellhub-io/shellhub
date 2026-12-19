@@ -1,7 +1,7 @@
 import { Reveal } from "@shellhub/design-system/components";
 import { Section } from "@/components";
-import type { ContactAction } from "@/links";
 import { useLocale } from "@/components/useLocale";
+import type { ContactAction } from "@/links";
 import { m } from "@/paraglide/messages";
 import { LandingActions } from "./LandingActions";
 

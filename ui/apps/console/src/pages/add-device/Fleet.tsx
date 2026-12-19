@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { PlusIcon } from "@heroicons/react/24/outline";
 import {
   Button,
@@ -6,31 +5,32 @@ import {
   Spinner,
   WindowChrome,
 } from "@shellhub/design-system/primitives";
-import CopyButton from "@/components/common/CopyButton";
+import { useState } from "react";
+import { paginatedQueryOptions } from "@/api/pagination";
 import {
   provisioningKeyList,
   provisioningKeyListQueryKey,
   type ProvisioningKey,
 } from "@/client";
-import { paginatedQueryOptions } from "@/api/pagination";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
+import CopyButton from "@/components/common/CopyButton";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
 import RadioPill from "@/components/common/fields/RadioPill";
 import RestrictedAction from "@/components/common/RestrictedAction";
-import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useRevealProvisioningKey } from "@/hooks/useProvisioningKeyRequests";
 import { methodsForNewNamespace, type Method } from "@/pages/install/methods";
 import CreateProvisioningKeyModal from "@/pages/provisioning-keys/CreateProvisioningKeyModal";
 import EditProvisioningKeyModal from "@/pages/provisioning-keys/EditProvisioningKeyModal";
-import ProvisioningKeysTable from "@/pages/provisioning-keys/ProvisioningKeysTable";
-import RevokeProvisioningKeyDialog from "@/pages/provisioning-keys/RevokeProvisioningKeyDialog";
 import {
   isInstallable,
   isLegacyKey,
   isSystemKey,
   keyModeInfo,
 } from "@/pages/provisioning-keys/helpers";
+import ProvisioningKeysTable from "@/pages/provisioning-keys/ProvisioningKeysTable";
+import RevokeProvisioningKeyDialog from "@/pages/provisioning-keys/RevokeProvisioningKeyDialog";
 import { useToggleProvisioningKey } from "@/pages/provisioning-keys/useToggleProvisioningKey";
 import { buildConnectorCommand } from "@/utils/installCommand";
 import { PER_PAGE } from "@/utils/pagination";

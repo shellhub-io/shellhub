@@ -1,13 +1,13 @@
-import { Fragment, type ReactNode } from "react";
 import {
   ChevronUpIcon,
   ChevronDownIcon,
   ChevronUpDownIcon,
 } from "@heroicons/react/24/outline";
-import { Card } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import Pagination from "./Pagination";
+import { Card } from "@shellhub/design-system/primitives";
+import { Fragment, type ReactNode } from "react";
 import PageLoader from "@/components/common/PageLoader";
+import Pagination from "./Pagination";
 
 const TH_CLASS =
   "px-4 py-3 text-left text-2xs font-mono font-semibold uppercase tracking-compact text-text-muted whitespace-nowrap";

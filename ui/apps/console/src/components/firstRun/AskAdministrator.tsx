@@ -1,6 +1,6 @@
 import { Button, Spinner } from "@shellhub/design-system/primitives";
-import { useAuthStore } from "@/stores/authStore";
 import { useNamespaceArrival } from "@/hooks/useNamespaceArrival";
+import { useAuthStore } from "@/stores/authStore";
 
 /**
  * For a user whose account may not create namespaces: who to ask and what to give them. Once

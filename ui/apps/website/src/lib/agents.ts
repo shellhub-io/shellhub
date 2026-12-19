@@ -1,7 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AstroIntegration } from "astro";
 import {
   markdownMiddleware,
   writeMarkdownCopies,
@@ -9,6 +8,7 @@ import {
 } from "@shellhub/agents/build";
 import { renderPage, type RenderedPage } from "@shellhub/agents/markdown";
 import { markdownPath } from "@shellhub/agents/paths";
+import type { AstroIntegration } from "astro";
 import { SITE } from "./site";
 
 const CONTENT = "main";

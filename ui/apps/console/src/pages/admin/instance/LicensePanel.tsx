@@ -1,6 +1,6 @@
-import { Link } from "react-router-dom";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
+import { Link } from "react-router-dom";
 import { useDeviceCapacity } from "@/hooks/useDeviceCapacity";
 import { formatCount } from "@/utils/count";
 import { formatExpiry } from "@/utils/date";

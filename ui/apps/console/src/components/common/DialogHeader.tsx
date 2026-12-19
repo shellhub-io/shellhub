@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
 import {
   IconBadge,
   IconButton,
   type Palette,
 } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
+import type { ReactNode } from "react";
 
 /**
  * How a dialog lays out its parts: default puts the icon beside the text, center stacks a larger

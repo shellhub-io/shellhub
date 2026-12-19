@@ -1,5 +1,3 @@
-import { useState, type MouseEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   UsersIcon,
   PlusIcon,
@@ -8,10 +6,20 @@ import {
   CheckIcon,
   ArrowRightStartOnRectangleIcon,
 } from "@heroicons/react/24/outline";
+import { Badge, Button, IconButton } from "@shellhub/design-system/primitives";
+import { useState, type MouseEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import type { UserAdminResponse } from "@/client";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
+import DataTable, { type Column } from "@/components/common/DataTable";
+import SearchField from "@/components/common/fields/SearchField";
+import PageHeader from "@/components/common/PageHeader";
 import SegmentedTabs, {
   type SegmentedTab,
 } from "@/components/common/SegmentedTabs";
+import { adminNavSectionTitle } from "@/components/layout/adminNav";
 import { features } from "@/edition";
+import type { ListParamConstraints } from "@/hooks/paginatedListParams";
 import {
   adminUsersQueryOptions,
   USERS_SEARCH_SCOPE,
@@ -20,22 +28,14 @@ import {
 import { useLoginAsUser } from "@/hooks/useLoginAsUser";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useAuthStore } from "@/stores/authStore";
-import type { ListParamConstraints } from "@/hooks/paginatedListParams";
-import type { UserAdminResponse } from "@/client";
-import PageHeader from "@/components/common/PageHeader";
-import { adminNavSectionTitle } from "@/components/layout/adminNav";
-import DataTable, { type Column } from "@/components/common/DataTable";
-import SearchField from "@/components/common/fields/SearchField";
-import ApiErrorCallout from "@/components/common/ApiErrorCallout";
-import UserStatusChip from "./UserStatusChip";
-import { userStatus } from "./userStatus";
-import CreateUserModal from "./CreateUserModal";
-import EditUserModal from "./EditUserModal";
-import DeleteUserDialog from "./DeleteUserDialog";
-import ApproveAccountDialog from "./ApproveAccountDialog";
-import RejectAccountDialog from "./RejectAccountDialog";
-import { Badge, Button, IconButton } from "@shellhub/design-system/primitives";
 import { PER_PAGE } from "@/utils/pagination";
+import ApproveAccountDialog from "./ApproveAccountDialog";
+import CreateUserModal from "./CreateUserModal";
+import DeleteUserDialog from "./DeleteUserDialog";
+import EditUserModal from "./EditUserModal";
+import RejectAccountDialog from "./RejectAccountDialog";
+import { userStatus } from "./userStatus";
+import UserStatusChip from "./UserStatusChip";
 
 const subsetTabs: SegmentedTab<AdminUserSubset>[] = [
   { label: "All", value: "" },

@@ -1,10 +1,6 @@
 import { createContext, useEffect, useRef, useSyncExternalStore } from "react";
-import { getConfig } from "@/env";
 import { features } from "@/edition";
-import { useAuthStore } from "@/stores/authStore";
-import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
-import { useSupportIdentifier } from "@/hooks/useSupportIdentifier";
-import { hasActiveSubscription } from "@/utils/billing";
+import { getConfig } from "@/env";
 import {
   falseSnapshot,
   getBootstrapFailedSnapshot,
@@ -12,6 +8,10 @@ import {
   injectChatwootScript,
   subscribeChatwootState,
 } from "@/hooks/chatwootRuntime";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
+import { useSupportIdentifier } from "@/hooks/useSupportIdentifier";
+import { useAuthStore } from "@/stores/authStore";
+import { hasActiveSubscription } from "@/utils/billing";
 import { attempt } from "@/utils/failure";
 
 /**

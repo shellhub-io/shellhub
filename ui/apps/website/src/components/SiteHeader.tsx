@@ -1,16 +1,16 @@
-import { useEffect, useState } from "react";
+import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { ShellHubLogo } from "@shellhub/design-system/primitives";
-import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
+import { useEffect, useState } from "react";
 import { ActionButton } from "@/components";
-import { NavAnchor } from "@/components/NavAnchor";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { NavAnchor } from "@/components/NavAnchor";
 import { useLocale } from "@/components/useLocale";
 import { localeHref } from "@/lib/locale";
 import { loginUrl, startOnCloud } from "@/links";
 import { m } from "@/paraglide/messages";
-import { navEntries } from "./navData";
 import { Navbar, MobileDropdown } from "./Navbar";
+import { navEntries } from "./navData";
 
 function HeaderActions({ fullWidth = false }) {
   const locale = useLocale();

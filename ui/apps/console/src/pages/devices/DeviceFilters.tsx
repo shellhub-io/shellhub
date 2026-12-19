@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { ChevronDownIcon, FunnelIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Dropdown } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import { TagFilterList } from "@/components/common/TagFilterDropdown";
 import { CountBadge, TOOLBAR_CONTROL } from "./toolbar";
 

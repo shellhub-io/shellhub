@@ -1,16 +1,16 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
-import { useAuthStore } from "@/stores/authStore";
+import { http, HttpResponse } from "msw";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { SdkHttpError } from "@/api/errors";
-import { createTestWrapper } from "@/tests/wrapper";
+import type { Action } from "@/hooks/useActionDialog";
+import { useAuthStore } from "@/stores/authStore";
 import { setEdition } from "@/tests/edition";
 import { mockDevice } from "@/tests/factories";
 import { jsonWithTotal, server } from "@/tests/msw";
-import ActionDialog from "../ActionDialog";
-import type { Action } from "@/hooks/useActionDialog";
 import { clickOnceEnabled, noReplacedDevice } from "@/tests/replacement";
+import { createTestWrapper } from "@/tests/wrapper";
+import ActionDialog from "../ActionDialog";
 
 function makeSdkError(status: number): Error & SdkHttpError {
   return Object.assign(new Error("Request failed"), {

@@ -1,12 +1,12 @@
-import { Link } from "react-router-dom";
 import {
   ChevronDoubleRightIcon,
   CpuChipIcon,
 } from "@heroicons/react/24/outline";
 import { Button, StatusDot } from "@shellhub/design-system/primitives";
+import { Link } from "react-router-dom";
 import type { Device } from "@/client";
-import Modal from "@/components/common/Modal";
 import InfoItem from "@/components/common/InfoItem";
+import Modal from "@/components/common/Modal";
 import PlatformBadge from "@/components/common/PlatformBadge";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import SshidCard from "@/components/common/SshidCard";

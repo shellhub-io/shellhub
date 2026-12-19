@@ -1,12 +1,12 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockRecordingMeta } from "@/tests/factories";
-import { seedAuthStore } from "@/tests/seedAuthStore";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useRecordingsStore } from "@/stores/recordingsStore";
+import { mockRecordingMeta } from "@/tests/factories";
+import { server } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import RecordingActionsMenu from "../RecordingActionsMenu";
 
 async function openMenu({

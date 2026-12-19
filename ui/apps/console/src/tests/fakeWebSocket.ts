@@ -1,10 +1,10 @@
-import { vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { vi } from "vitest";
 import {
   CREDENTIALS_NOT_FOUND,
   WS_KIND,
 } from "@/components/terminal/terminalConnection";
+import { server } from "@/tests/msw";
 
 /**
  * Stands in for the browser's WebSocket, stubbed in with vi.stubGlobal. Every socket opened is in

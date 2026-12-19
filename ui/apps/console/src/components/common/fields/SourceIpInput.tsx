@@ -1,12 +1,12 @@
-import { useState, KeyboardEvent } from "react";
 import {
   XMarkIcon,
   ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
-import { IconButton } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import { LABEL_BASE } from "@/utils/styles";
+import { IconButton } from "@shellhub/design-system/primitives";
+import { useState, KeyboardEvent } from "react";
 import { parseSourceIp, sourceIpKind } from "@/utils/sourceIp";
+import { LABEL_BASE } from "@/utils/styles";
 
 const KIND_LABEL: Record<string, string> = {
   host: "host",

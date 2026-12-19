@@ -1,18 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { MemoryRouter } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useRecordingsStore } from "@/stores/recordingsStore";
+import { useTerminalStore } from "@/stores/terminalStore";
 import {
   mockNamespace,
   mockRecordingMeta,
   mockSession,
 } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
-import { useTerminalStore } from "@/stores/terminalStore";
-import { useRecordingsStore } from "@/stores/recordingsStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import Sessions from "../index";
 
 const mockNavigate = vi.hoisted(() => vi.fn());

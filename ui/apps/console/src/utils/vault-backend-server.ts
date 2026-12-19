@@ -13,6 +13,7 @@ import type {
   VaultSettings,
 } from "@/types/vault";
 import type { IVaultBackend } from "@/utils/vault-backend";
+import type { VaultScope } from "@/utils/vault-backend-factory";
 import {
   loadLegacyKeysFromStorage,
   clearLegacyKeysFromStorage,
@@ -22,7 +23,6 @@ import {
   parseVaultData,
   parseVaultSettings,
 } from "@/utils/vault-parse";
-import type { VaultScope } from "@/utils/vault-backend-factory";
 
 const versionRegistry = new Map<string, number>();
 

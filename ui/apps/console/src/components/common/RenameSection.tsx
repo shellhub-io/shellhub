@@ -1,10 +1,10 @@
-import { useState } from "react";
 import {
   PencilSquareIcon,
   CheckIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { IconButton } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import { renameErrorMessage, renameFieldLabel } from "@/utils/rename";
 
 /**

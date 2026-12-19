@@ -16,9 +16,9 @@ import {
   ShellHubCloudIcon,
 } from "@shellhub/design-system/primitives";
 import { FeatureListItem, HighlightCard } from "@/components";
-import { signupUrl, talkToSales } from "@/links";
-import { localeHref } from "@/lib/locale";
 import { useLocale } from "@/components/useLocale";
+import { localeHref } from "@/lib/locale";
+import { signupUrl, talkToSales } from "@/links";
 import { m } from "@/paraglide/messages";
 
 interface StepPathProps {

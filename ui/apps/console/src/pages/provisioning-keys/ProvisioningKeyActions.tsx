@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { type ProvisioningKey } from "@/client";
-import ProvisioningKeyActionsMenu from "./ProvisioningKeyActionsMenu";
 import EditProvisioningKeyModal from "./EditProvisioningKeyModal";
+import ProvisioningKeyActionsMenu from "./ProvisioningKeyActionsMenu";
 import RevokeProvisioningKeyDialog from "./RevokeProvisioningKeyDialog";
 import { useToggleProvisioningKey } from "./useToggleProvisioningKey";
 

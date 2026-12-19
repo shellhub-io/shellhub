@@ -1,4 +1,5 @@
 import { cn } from "@shellhub/design-system/cn";
+import type { Session } from "@/client";
 import type { Column } from "@/components/common/DataTable";
 import DeviceChip from "@/components/common/DeviceChip";
 import EmptyCell from "@/components/common/EmptyCell";
@@ -6,7 +7,6 @@ import LastSeenCell from "@/components/common/LastSeenCell";
 import SessionLogin from "@/components/sessions/SessionLogin";
 import SessionTypeBadge from "@/components/sessions/SessionTypeBadge";
 import { sessionDeviceName } from "@/utils/session";
-import type { Session } from "@/client";
 
 /**
  * The columns every session table shows, picked by name so a table can place its own columns

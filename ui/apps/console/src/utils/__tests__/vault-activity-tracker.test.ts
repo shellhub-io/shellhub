@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { start, stop, reset } from "../vault-activity-tracker";
 import { attempt } from "@/utils/failure";
+import { start, stop, reset } from "../vault-activity-tracker";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });

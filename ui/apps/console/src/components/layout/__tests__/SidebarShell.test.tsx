@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import SidebarShell, { SidebarMobileDrawer } from "../SidebarShell";
-import type { ComponentProps } from "react";
 
 type SidebarShellProps = ComponentProps<typeof SidebarShell>;
 

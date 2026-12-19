@@ -1,5 +1,5 @@
-import { formatExpiry } from "./date";
 import type { GetLicenseResponse } from "../client";
+import { formatExpiry } from "./date";
 
 /**
  * Formats a license issue or start timestamp. Any value at or below zero is a date the license

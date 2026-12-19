@@ -1,6 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import {
+  getPendingProviderSignInOptions,
+  redeemProviderSignIn,
+  redeemSamlSignIn,
+} from "@/client";
+import { SSO_RESTART_KEY } from "@/hooks/useSamlSignIn";
 import { useAuthStore } from "@/stores/authStore";
 import {
   clearPendingSsoLink,
@@ -9,12 +15,6 @@ import {
   resolvePostLoginRedirect,
   type SsoVia,
 } from "@/utils/navigation";
-import {
-  getPendingProviderSignInOptions,
-  redeemProviderSignIn,
-  redeemSamlSignIn,
-} from "@/client";
-import { SSO_RESTART_KEY } from "@/hooks/useSamlSignIn";
 import { reportSignUp } from "@/utils/tagManager";
 
 type Collected = { token: string; signedUp: boolean } | { mfaToken: string };

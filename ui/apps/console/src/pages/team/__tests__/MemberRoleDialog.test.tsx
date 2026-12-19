@@ -1,11 +1,11 @@
-import { describe, it, expect } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { describe, it, expect } from "vitest";
 import { mockDevice } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import MemberRoleDialog from "../MemberRoleDialog";
 
 function servePairedDevices(names: string[]) {

@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { SparklesIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import PageHeader from "@/components/common/PageHeader";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import McpConnectionsList from "./McpConnectionsList";

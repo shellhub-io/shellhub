@@ -1,17 +1,18 @@
-import { useState } from "react";
-import { isSdkError } from "@/api/errors";
-import { useResetOnOpen } from "@/hooks/useResetOnOpen";
-import { useWatch } from "react-hook-form";
-import { Card, Button } from "@shellhub/design-system/primitives";
 import { CheckCircleIcon, UserPlusIcon } from "@heroicons/react/24/outline";
-import { useGenerateInvitationLink } from "@/hooks/useInvitationRequests";
-import Modal from "@/components/common/Modal";
+import { Card, Button } from "@shellhub/design-system/primitives";
+import { useState } from "react";
+import { useWatch } from "react-hook-form";
+import { isSdkError } from "@/api/errors";
 import CopyableValue from "@/components/common/CopyableValue";
-import { FormInputField } from "@/components/common/fields/rhf";
 import FormRootError from "@/components/common/fields/FormRootError";
+import { FormInputField } from "@/components/common/fields/rhf";
+import Modal from "@/components/common/Modal";
+import ObjectName from "@/components/common/ObjectName";
+import { features } from "@/edition";
 import { useDiscardGuard } from "@/hooks/useDiscardGuard";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
-import { features } from "@/edition";
+import { useGenerateInvitationLink } from "@/hooks/useInvitationRequests";
+import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { FormRoleSelector } from "./constants";
 import {
   addMemberSchema,
@@ -19,7 +20,6 @@ import {
   buildAddMemberBody,
   type AddMemberFormValues,
 } from "./schemas";
-import ObjectName from "@/components/common/ObjectName";
 
 interface AddMemberModalProps {
   open: boolean;

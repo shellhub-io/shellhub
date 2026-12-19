@@ -1,17 +1,17 @@
+import { EnvelopeIcon } from "@heroicons/react/24/outline";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { EnvelopeIcon } from "@heroicons/react/24/outline";
-import { Button, Callout } from "@shellhub/design-system/primitives";
-import { recoverPassword } from "../client";
+import AuthActions from "@/components/auth/AuthActions";
 import FormInputField from "@/components/common/fields/rhf/FormInputField";
+import ScreenIntro from "@/components/layout/ScreenIntro";
+import { ignoreFailure } from "@/utils/failure";
+import { recoverPassword } from "../client";
 import {
   forgotPasswordSchema,
   type ForgotPasswordFormValues,
 } from "./setup/schemas";
-import AuthActions from "@/components/auth/AuthActions";
-import ScreenIntro from "@/components/layout/ScreenIntro";
-import { ignoreFailure } from "@/utils/failure";
 
 const silenceToPreventAccountEnumeration = ignoreFailure;
 

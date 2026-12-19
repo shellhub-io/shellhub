@@ -1,24 +1,24 @@
+import { PencilSquareIcon } from "@heroicons/react/24/outline";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import { useState, useEffect, FormEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
-import { PencilSquareIcon } from "@heroicons/react/24/outline";
-import { Button, Callout } from "@shellhub/design-system/primitives";
 import { isSdkError } from "@/api/errors";
 import { setup } from "@/client";
-import { useAuthStore } from "@/stores/authStore";
 import {
   FormInputField,
   FormPasswordField,
 } from "@/components/common/fields/rhf";
+import { firstRunEntryState } from "@/components/firstRun/entry";
 import FirstRunLayout from "@/components/firstRun/FirstRunLayout";
+import { SETUP_STEP_TITLES } from "@/components/firstRun/stepTitles";
 import {
   Trail,
   TrailStep,
   UpcomingDeviceSteps,
 } from "@/components/firstRun/Trail";
-import { SETUP_STEP_TITLES } from "@/components/firstRun/stepTitles";
-import { firstRunEntryState } from "@/components/firstRun/entry";
+import { useAuthStore } from "@/stores/authStore";
 import { suggestNamespaceName } from "@/utils/validation";
 import { setupSchema, type SetupFormValues } from "./setup/schemas";
 

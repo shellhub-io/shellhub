@@ -1,10 +1,10 @@
-import { NavLink, Outlet } from "react-router-dom";
 import {
   ComputerDesktopIcon,
   PlusIcon,
   ServerStackIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
+import { NavLink, Outlet } from "react-router-dom";
 import PageHeader from "@/components/common/PageHeader";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";

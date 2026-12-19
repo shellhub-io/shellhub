@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { describe, it, expect, beforeEach } from "vitest";
 import { mockNamespace } from "@/tests/factories";
+import { server } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import { useNavSectionTitle } from "../navSections";
 
 function serveNamespace(legacy: boolean) {

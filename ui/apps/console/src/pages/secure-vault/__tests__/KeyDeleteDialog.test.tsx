@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useVaultStore } from "@/stores/vaultStore";
-import KeyDeleteDialog from "../KeyDeleteDialog";
 import type { VaultKeyEntry } from "@/types/vault";
+import KeyDeleteDialog from "../KeyDeleteDialog";
 
 vi.mock("@/stores/vaultStore", () => ({
   useVaultStore: vi.fn(),

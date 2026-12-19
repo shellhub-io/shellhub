@@ -1,14 +1,14 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useConnectivityStore } from "@/stores/connectivityStore";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockNamespace, mockUserAuth } from "@/tests/factories";
-import { seedAuthStore } from "@/tests/seedAuthStore";
 import { setEdition } from "@/tests/edition";
+import { mockNamespace, mockUserAuth } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import NamespaceGuard from "../NamespaceGuard";
 
 vi.mock("@/components/common/CopyButton", async () => ({

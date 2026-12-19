@@ -1,8 +1,8 @@
-import { defineConfig } from "vitest/config";
-import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import babel from "@rolldown/plugin-babel";
-import Icons from "unplugin-icons/vite";
 import * as path from "node:path";
+import babel from "@rolldown/plugin-babel";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import Icons from "unplugin-icons/vite";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [

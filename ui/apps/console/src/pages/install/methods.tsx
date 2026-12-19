@@ -1,4 +1,3 @@
-import type { JSX } from "react";
 import {
   ArchiveBoxIcon,
   CommandLineIcon,
@@ -10,6 +9,7 @@ import {
   WrenchIcon,
 } from "@heroicons/react/24/outline";
 import { DockerIcon } from "@shellhub/design-system/primitives";
+import type { JSX } from "react";
 
 /** An installation method the installer knows how to run, or a platform that needs its own. */
 export type Method =

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import type { VaultMeta, VaultData } from "@/types/vault";
 import {
   deriveKey,
   encrypt,
@@ -9,7 +10,6 @@ import {
   getSessionKey,
   clearSessionKey,
 } from "../vault-crypto";
-import type { VaultMeta, VaultData } from "@/types/vault";
 
 function randomSalt(): Uint8Array {
   return crypto.getRandomValues(new Uint8Array(16));

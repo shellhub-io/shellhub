@@ -1,6 +1,6 @@
-import { Component, type ReactNode } from "react";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
+import { Component, type ReactNode } from "react";
 
 interface Props {
   children: ReactNode;

@@ -1,9 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-
-import RenameSection, { type RenameSectionProps } from "../RenameSection";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { SdkHttpError } from "@/api/errors";
+import RenameSection, { type RenameSectionProps } from "../RenameSection";
 
 function makeSdkError(status: number): Error & SdkHttpError {
   return Object.assign(new Error("Request failed"), {

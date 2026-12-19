@@ -1,5 +1,8 @@
-import { InputHTMLAttributes, ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
+import { InputHTMLAttributes, ReactNode } from "react";
+import FieldError from "@/components/common/fields/FieldError";
+import FieldHint from "@/components/common/fields/FieldHint";
+import FieldLabel from "@/components/common/fields/FieldLabel";
 import {
   INPUT,
   INPUT_ERROR,
@@ -7,9 +10,6 @@ import {
   INPUT_MONO_ERROR,
   INPUT_READONLY,
 } from "@/utils/styles";
-import FieldLabel from "@/components/common/fields/FieldLabel";
-import FieldError from "@/components/common/fields/FieldError";
-import FieldHint from "@/components/common/fields/FieldHint";
 
 type InputProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,

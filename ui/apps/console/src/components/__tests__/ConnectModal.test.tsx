@@ -3,13 +3,13 @@ vi.unmock("@/hooks/useFocusTrap");
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore } from "@/tests/seedAuthStore";
+import ConnectModal from "@/components/ConnectModal";
 import { setEdition } from "@/tests/edition";
 import { mockDevice, mockNamespace } from "@/tests/factories";
+import { server } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
 import { DSA_ENCRYPTED_KEY, DSA_PRIVATE_KEY } from "@/tests/sshKeyFixtures";
-import ConnectModal from "@/components/ConnectModal";
+import { createTestWrapper } from "@/tests/wrapper";
 
 vi.mock("@/utils/recordings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/recordings")>()),

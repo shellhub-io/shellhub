@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import type { PublicKeyResponse } from "@/client";
 import {
   keySchema,
   buildKeyBody,
@@ -6,7 +7,6 @@ import {
   type KeyFormValues,
   type KeyMode,
 } from "../keySchema";
-import type { PublicKeyResponse } from "@/client";
 
 function makeValues(overrides: Partial<KeyFormValues> = {}): KeyFormValues {
   return {

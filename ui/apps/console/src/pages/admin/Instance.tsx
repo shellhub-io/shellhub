@@ -1,17 +1,17 @@
-import { useState } from "react";
 import { ServerIcon, UserPlusIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
-import { features } from "@/edition";
-import { useAdminStats } from "@/hooks/useAdminRequests";
-import { useAdminNamespaces } from "@/hooks/useAdminNamespaces";
+import { useState } from "react";
 import PageHeader from "@/components/common/PageHeader";
-import CreateUserModal from "./users/CreateUserModal";
-import NeedsAttention from "./instance/NeedsAttention";
-import LicensePanel from "./instance/LicensePanel";
+import { features } from "@/edition";
+import { useAdminNamespaces } from "@/hooks/useAdminNamespaces";
+import { useAdminStats } from "@/hooks/useAdminRequests";
 import AccessPanel from "./instance/AccessPanel";
-import ServerPanel from "./instance/ServerPanel";
 import InstanceNumbers from "./instance/InstanceNumbers";
+import LicensePanel from "./instance/LicensePanel";
+import NeedsAttention from "./instance/NeedsAttention";
 import { Count, Row } from "./instance/Panel";
+import ServerPanel from "./instance/ServerPanel";
+import CreateUserModal from "./users/CreateUserModal";
 
 function EnterpriseInstance() {
   const {

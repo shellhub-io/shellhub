@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { Palette } from "./IconBadge";
 import { cn } from "./cn";
+import type { Palette } from "./IconBadge";
 
 /**
  * The palette a Badge may take. Neutral is excluded because a badge on a neutral fill has no

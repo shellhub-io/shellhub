@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useRef } from "react";
+import { describe, it, expect, vi } from "vitest";
 import { useBackdropClose } from "../useBackdropClose";
 function makeDialog(): HTMLDialogElement {
   return document.createElement("dialog");

@@ -1,8 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
 import { render, cleanup, screen } from "@testing-library/react";
-import { routes } from "@/routes";
+import { describe, it, expect, afterEach } from "vitest";
 import App from "@/App";
 import { hasPage, locales, translatedPaths } from "@/lib/locale";
+import { routes } from "@/routes";
 
 afterEach(cleanup);
 

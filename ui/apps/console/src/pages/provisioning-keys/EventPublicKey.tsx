@@ -1,11 +1,11 @@
-import { useId, useState } from "react";
 import { KeyIcon } from "@heroicons/react/24/outline";
 import { Button, Card } from "@shellhub/design-system/primitives";
+import { useId, useState } from "react";
 import { type ProvisioningKeyEvent } from "@/client";
-import CopyButton from "@/components/common/CopyButton";
 import BaseDialog from "@/components/common/BaseDialog";
-import { LABEL } from "@/utils/styles";
+import CopyButton from "@/components/common/CopyButton";
 import DialogHeader from "@/components/common/DialogHeader";
+import { LABEL } from "@/utils/styles";
 
 /**
  * The registered device's key fingerprint, shown inline in the row; clicking it opens the full device

@@ -1,17 +1,17 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes, useLocation } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { jwtExpiringAt, seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
-import { useSignOutStore } from "@/stores/signOutStore";
-import { SIGN_IN_RETURN_KEY } from "@/utils/navigation";
-import SignOutHost from "@/components/layout/SignOutHost";
+import { Route, Routes, useLocation } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import ProtectedRoute from "@/components/common/ProtectedRoute";
-import { CurrentUrl, SignOutHandedOver } from "@/tests/CurrentUrl";
+import SignOutHost from "@/components/layout/SignOutHost";
 import { useAuthStore } from "@/stores/authStore";
+import { useSignOutStore } from "@/stores/signOutStore";
+import { CurrentUrl, SignOutHandedOver } from "@/tests/CurrentUrl";
+import { server } from "@/tests/msw";
+import { jwtExpiringAt, seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
+import { SIGN_IN_RETURN_KEY } from "@/utils/navigation";
 import { useSignOut } from "../useSignOut";
 
 const RETURN_TO = "/accept-invite?invite=abc&tenant-id=t1";

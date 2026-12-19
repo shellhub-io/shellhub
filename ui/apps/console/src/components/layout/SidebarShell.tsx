@@ -1,9 +1,9 @@
+import { cn } from "@shellhub/design-system/cn";
 import { useRef, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import { cn } from "@shellhub/design-system/cn";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import LogoMark from "./LogoMark";
 import type { NavItem } from "./navSections";
-import { useEscapeKey } from "@/hooks/useEscapeKey";
 
 const navBase =
   "flex items-center gap-3 h-[38px] px-3 rounded-md text-[13px] font-medium whitespace-nowrap [&>svg]:shrink-0 focus-visible:relative focus-visible:z-raised";

@@ -1,5 +1,5 @@
-import type { ComponentPropsWithoutRef, ElementType } from "react";
 import { cn } from "@shellhub/design-system/cn";
+import type { ComponentPropsWithoutRef, ElementType } from "react";
 
 type Padding = "lg" | "md" | "none";
 type Background = "surface" | "none";

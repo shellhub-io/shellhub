@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
 import {
   UsersIcon,
   PencilSquareIcon,
@@ -10,24 +8,26 @@ import {
   KeyIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
-import { useAdminUser } from "@/hooks/useAdminUsers";
-import Breadcrumb from "@/components/common/Breadcrumb";
-import { useLoginAsUser } from "@/hooks/useLoginAsUser";
-import UserStatusChip from "./UserStatusChip";
-import { userStatus } from "./userStatus";
-import EditUserModal from "./EditUserModal";
-import ResetPasswordDialog from "./ResetPasswordDialog";
-import DeleteUserDialog from "./DeleteUserDialog";
-import { formatDateFull, isUnsetTime } from "@/utils/date";
-import InfoItem from "@/components/common/InfoItem";
-import PageLoader from "@/components/common/PageLoader";
-import ResourceNotFound from "@/components/common/ResourceNotFound";
 import {
   Badge,
   Button,
   Card,
   IconButton,
 } from "@shellhub/design-system/primitives";
+import { useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import Breadcrumb from "@/components/common/Breadcrumb";
+import InfoItem from "@/components/common/InfoItem";
+import PageLoader from "@/components/common/PageLoader";
+import ResourceNotFound from "@/components/common/ResourceNotFound";
+import { useAdminUser } from "@/hooks/useAdminUsers";
+import { useLoginAsUser } from "@/hooks/useLoginAsUser";
+import { formatDateFull, isUnsetTime } from "@/utils/date";
+import DeleteUserDialog from "./DeleteUserDialog";
+import EditUserModal from "./EditUserModal";
+import ResetPasswordDialog from "./ResetPasswordDialog";
+import { userStatus } from "./userStatus";
+import UserStatusChip from "./UserStatusChip";
 
 function formatMaxNamespaces(value: number): string {
   if (value < 0) return "Unlimited";

@@ -1,13 +1,13 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { useLocation } from "react-router-dom";
-import { server, jsonWithTotal } from "@/tests/msw";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { paginatedQueryOptions } from "@/api/pagination";
 import { getPublicKeys, getPublicKeysQueryKey } from "@/client";
-import { PER_PAGE } from "@/utils/pagination";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { renderHookWithRouter } from "@/tests/renderHookWithRouter";
 import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
+import { PER_PAGE } from "@/utils/pagination";
 import { usePagedList, type ListStateConfig } from "../usePagedList";
 
 function pendingQuery() {

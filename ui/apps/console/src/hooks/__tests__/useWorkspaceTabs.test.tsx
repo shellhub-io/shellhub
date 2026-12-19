@@ -1,11 +1,8 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { act, renderHook } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
-import { useLocation } from "react-router-dom";
+import { act, renderHook } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { useLocation } from "react-router-dom";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
 import { restoringTerminal, useTerminalStore } from "@/stores/terminalStore";
 import { useVaultStore } from "@/stores/vaultStore";
@@ -15,6 +12,9 @@ import {
   useWorkspaceTabsStore,
 } from "@/stores/workspaceTabsStore";
 import { mockNamespace } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import { ADMIN_UNAUTHORIZED_PATH } from "@/utils/adminRoute";
 import { useNamespaces } from "../useNamespaceRequests";
 import { useWorkspaceTabs } from "../useWorkspaceTabs";

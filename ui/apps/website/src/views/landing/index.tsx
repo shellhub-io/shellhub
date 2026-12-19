@@ -1,11 +1,11 @@
 import { SiteLayout } from "@/components";
+import { CTA } from "./CTA";
+import { FeatureGrid } from "./FeatureGrid";
+import { Fleet } from "./Fleet";
 import { Hero } from "./Hero";
 import { HowItWorks } from "./howItWorks/HowItWorks";
 import { TryIt } from "./TryIt";
-import { Fleet } from "./Fleet";
 import { UseCases } from "./UseCases";
-import { FeatureGrid } from "./FeatureGrid";
-import { CTA } from "./CTA";
 
 /**
  * The landing page. Section order is deliberate: the pitch, then how it works, then a first

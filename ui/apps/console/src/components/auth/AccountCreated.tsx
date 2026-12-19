@@ -1,12 +1,12 @@
+import { ArrowRightIcon } from "@heroicons/react/24/outline";
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowRightIcon } from "@heroicons/react/24/outline";
-import { useAuthStore } from "@/stores/authStore";
-import { signedInSession } from "@/stores/authSession";
-import { Button, Callout } from "@shellhub/design-system/primitives";
+import type { UserAuth } from "@/client";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";
-import type { UserAuth } from "@/client";
+import { signedInSession } from "@/stores/authSession";
+import { useAuthStore } from "@/stores/authStore";
 import { reportSignUp } from "@/utils/tagManager";
 
 /**

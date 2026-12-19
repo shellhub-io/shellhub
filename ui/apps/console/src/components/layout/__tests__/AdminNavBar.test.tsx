@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useLocation } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockLicense } from "@/tests/factories";
+import { useLocation } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
 import { setEdition } from "@/tests/edition";
+import { mockLicense } from "@/tests/factories";
+import { server } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
 import AdminNavBar from "../AdminNavBar";
 
 function Pathname() {

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { decodeB64url } from "@/tests/decodeB64url";
 import {
   invitationStatusFilter,
   isInvitationExpired,
   type InvitationStatus,
 } from "../invitations";
-import { decodeB64url } from "@/tests/decodeB64url";
 
 afterEach(() => {
   vi.restoreAllMocks();

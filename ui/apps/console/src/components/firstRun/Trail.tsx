@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
 import { CheckIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
+import type { ReactNode } from "react";
 import { DEVICE_STEP_TITLES } from "./stepTitles";
 
 /**

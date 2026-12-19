@@ -1,9 +1,9 @@
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { adminDeleteUserMutation } from "@/client";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 
 interface UserDeletionDialogProps {
   open: boolean;

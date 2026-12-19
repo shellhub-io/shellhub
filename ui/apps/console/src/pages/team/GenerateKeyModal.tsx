@@ -1,21 +1,21 @@
 import { isSdkError } from "@/api/errors";
-import { useCreateApiKey } from "@/hooks/useApiKeyRequests";
-import GenerateApiKeyModal from "@/components/common/GenerateApiKeyModal";
+import RadioPill from "@/components/common/fields/RadioPill";
 import {
   FormInputField,
   FormRadioGroupField,
 } from "@/components/common/fields/rhf";
-import RadioPill from "@/components/common/fields/RadioPill";
+import GenerateApiKeyModal from "@/components/common/GenerateApiKeyModal";
+import { useCreateApiKey } from "@/hooks/useApiKeyRequests";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { KEY_NAME_HINT, KEY_NAME_MAX_LENGTH } from "@/utils/validation";
 import { FormRoleSelector } from "./constants";
+import { EXPIRY_OPTIONS } from "./helpers";
 import {
   generateKeySchema,
   GENERATE_KEY_DEFAULTS,
   buildGenerateKeyBody,
   type GenerateKeyFormValues,
 } from "./schemas";
-import { EXPIRY_OPTIONS } from "./helpers";
 
 /**
  * Creates an API key and shows it. This is the only time the secret is readable, so the modal

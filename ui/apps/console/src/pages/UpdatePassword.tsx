@@ -1,16 +1,16 @@
-import { useState, FormEvent } from "react";
-import { Link, useSearchParams, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Callout } from "@shellhub/design-system/primitives";
+import { useState, FormEvent } from "react";
+import { useForm } from "react-hook-form";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { updateRecoverPassword } from "@/client";
+import AuthActions from "@/components/auth/AuthActions";
+import { FormPasswordField } from "@/components/common/fields/rhf";
+import ScreenIntro from "@/components/layout/ScreenIntro";
 import {
   updatePasswordSchema,
   type UpdatePasswordFormValues,
 } from "./setup/schemas";
-import { FormPasswordField } from "@/components/common/fields/rhf";
-import AuthActions from "@/components/auth/AuthActions";
-import ScreenIntro from "@/components/layout/ScreenIntro";
 
 /**
  * Sets a new password from a reset link. The token is in the query string and works once.

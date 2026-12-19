@@ -1,10 +1,10 @@
-import { useEffect } from "react";
 import {
   useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   createNamespace as createNamespaceSdk,
@@ -18,13 +18,13 @@ import {
   listNamespaceMembersOptions,
   type NamespaceMemberRole,
 } from "@/client";
-import { useAuthStore } from "@/stores/authStore";
-import { useVaultStore } from "@/stores/vaultStore";
 import {
   queryOperationId,
   useInvalidateByIds,
   NAMESPACE_QUERIES,
 } from "@/hooks/useInvalidateQueries";
+import { useAuthStore } from "@/stores/authStore";
+import { useVaultStore } from "@/stores/vaultStore";
 
 /**
  * A member of a namespace. status tells an accepted member from an invitation not yet taken up;

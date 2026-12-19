@@ -1,17 +1,17 @@
 import React from "react";
-import { m } from "@/paraglide/messages";
 import type { Locale } from "@/lib/locale";
-import Landing from "./views/landing";
-import GettingStarted from "./views/getting-started";
-import Enterprise from "./views/enterprise";
-import Pricing from "./views/pricing";
-import Product from "./views/product";
+import { m } from "@/paraglide/messages";
+import About from "./views/about";
 import Demo from "./views/demo";
 import Watch from "./views/demo/watch";
 import { chapters } from "./views/demo/watch/chapters";
-import SolutionsOverview from "./views/solutions/Overview";
-import About from "./views/about";
+import Enterprise from "./views/enterprise";
+import GettingStarted from "./views/getting-started";
 import Help from "./views/help";
+import Landing from "./views/landing";
+import Pricing from "./views/pricing";
+import Product from "./views/product";
+import SolutionsOverview from "./views/solutions/Overview";
 
 /**
  * Every page of the marketing site, as data: the build writes one HTML file per path and language

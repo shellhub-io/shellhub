@@ -1,13 +1,5 @@
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
-import {
-  getDevices as getDevicesSdk,
-  getDevicesQueryKey,
-  type GetDevicesData,
-  type DeviceStatus,
-  type Device as GeneratedDevice,
-} from "../client";
-import { paginatedQueryFn, type PaginatedResult } from "../api/pagination";
-import { PER_PAGE } from "@/utils/pagination";
+import { normalizeDeviceTags } from "@/utils/deviceTags";
 import {
   groupFilter,
   operatorFilter,
@@ -15,7 +7,15 @@ import {
   propertyFilter,
   toBase64Json,
 } from "@/utils/encoding";
-import { normalizeDeviceTags } from "@/utils/deviceTags";
+import { PER_PAGE } from "@/utils/pagination";
+import { paginatedQueryFn, type PaginatedResult } from "../api/pagination";
+import {
+  getDevices as getDevicesSdk,
+  getDevicesQueryKey,
+  type GetDevicesData,
+  type DeviceStatus,
+  type Device as GeneratedDevice,
+} from "../client";
 
 export type { TaggedDevice as NormalizedDevice } from "@/utils/deviceTags";
 

@@ -1,13 +1,13 @@
-import { useState } from "react";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
+import { useState } from "react";
 import { ActionButton, SiteLayout } from "@/components";
 import { PageGlow } from "@/components/Glow";
 import { PageTitle } from "@/components/PageTitle";
-import { DIRECT_VISIT, demoOrigin, startOnCloud, talkToSales } from "@/links";
-import { useHydrated, useLocationSearch } from "@/lib/hydration";
-import { track } from "@/lib/analytics";
 import { useLocale } from "@/components/useLocale";
+import { track } from "@/lib/analytics";
+import { useHydrated, useLocationSearch } from "@/lib/hydration";
+import { DIRECT_VISIT, demoOrigin, startOnCloud, talkToSales } from "@/links";
 import { m } from "@/paraglide/messages";
 import { chapters, partsIn, totalMinutes, type Chapter } from "./chapters";
 

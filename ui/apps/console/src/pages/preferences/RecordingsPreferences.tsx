@@ -1,15 +1,15 @@
-import { useId, useState } from "react";
 import { TrashIcon, VideoCameraIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
-import SettingsSection from "@/components/settings/SettingsSection";
-import SettingsField from "@/components/settings/SettingsField";
+import { useId, useState } from "react";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
 import RadioSegment from "@/components/common/fields/RadioSegment";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
-import { useRecordingsStore } from "@/stores/recordingsStore";
+import SettingsField from "@/components/settings/SettingsField";
+import SettingsSection from "@/components/settings/SettingsSection";
 import { useLocalRecordings } from "@/hooks/useLocalRecordings";
-import { isRecordingSupported } from "@/utils/recordings";
+import { useRecordingsStore } from "@/stores/recordingsStore";
 import { formatBytes } from "@/utils/bytes";
+import { isRecordingSupported } from "@/utils/recordings";
 
 const RETENTIONS = [
   { value: "forever", label: "Forever", days: null },

@@ -1,13 +1,12 @@
-import { useEffect } from "react";
-import { useAuthStore } from "@/stores/authStore";
-import SectionedLayout from "@/components/settings/SectionedLayout";
-
 import {
   UserIcon,
   ExclamationTriangleIcon,
   ShieldCheckIcon,
   SparklesIcon,
 } from "@heroicons/react/24/outline";
+import { useEffect } from "react";
+import SectionedLayout from "@/components/settings/SectionedLayout";
+import { useAuthStore } from "@/stores/authStore";
 
 function accountSections() {
   return [

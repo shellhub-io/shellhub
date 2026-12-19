@@ -1,12 +1,12 @@
+import { Button } from "@shellhub/design-system/primitives";
 import type { ReactNode } from "react";
 import type {
   FieldValues,
   SubmitHandler,
   UseFormReturn,
 } from "react-hook-form";
-import { Button } from "@shellhub/design-system/primitives";
-import Modal, { type ModalProps } from "@/components/common/Modal";
 import FormRootError from "@/components/common/fields/FormRootError";
+import Modal, { type ModalProps } from "@/components/common/Modal";
 import { useDiscardGuard } from "@/hooks/useDiscardGuard";
 
 interface FormModalProps<T extends FieldValues> {

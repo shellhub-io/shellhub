@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
 import { Button } from "@shellhub/design-system/primitives";
+import { useEffect, useRef, useState } from "react";
 import {
   cookieChoice,
   loadTagManager,

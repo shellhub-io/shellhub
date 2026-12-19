@@ -1,10 +1,21 @@
+import {
+  PencilSquareIcon,
+  CheckIcon,
+  UserCircleIcon,
+} from "@heroicons/react/24/outline";
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
-import { useDrawerForm } from "@/hooks/useDrawerForm";
-import { useAuthStore } from "@/stores/authStore";
-import FormModal from "@/components/common/FormModal";
 import { apiErrorFields, isSdkError, lockoutMessage } from "@/api/errors";
-import { emailRefusalMessage } from "@/utils/emailRefusal";
+import {
+  FormInputField,
+  FormPasswordField,
+} from "@/components/common/fields/rhf";
+import FormModal from "@/components/common/FormModal";
+import PageLoader from "@/components/common/PageLoader";
+import SettingsField from "@/components/settings/SettingsField";
+import SettingsSection from "@/components/settings/SettingsSection";
+import { useDrawerForm } from "@/hooks/useDrawerForm";
 import {
   changesAnAddress,
   editProfileSchema,
@@ -12,27 +23,15 @@ import {
   type EditProfileFormValues,
   type CurrentProfileValues,
 } from "@/pages/account/editProfileSchema";
-import { mfaCodeRefusal } from "@/pages/account/mfaCode";
-import MfaCodeField from "@/pages/account/MfaCodeField";
 import {
   profileManagedBy,
   type ProfileManagedBy,
 } from "@/pages/account/managedBy";
+import { mfaCodeRefusal } from "@/pages/account/mfaCode";
+import MfaCodeField from "@/pages/account/MfaCodeField";
 import { recoveryEmailIsSignInEmail } from "@/pages/account/recoveryEmail";
-
-import {
-  FormInputField,
-  FormPasswordField,
-} from "@/components/common/fields/rhf";
-import {
-  PencilSquareIcon,
-  CheckIcon,
-  UserCircleIcon,
-} from "@heroicons/react/24/outline";
-import { Button, Callout } from "@shellhub/design-system/primitives";
-import PageLoader from "@/components/common/PageLoader";
-import SettingsSection from "@/components/settings/SettingsSection";
-import SettingsField from "@/components/settings/SettingsField";
+import { useAuthStore } from "@/stores/authStore";
+import { emailRefusalMessage } from "@/utils/emailRefusal";
 
 const STALE_SIGN_IN =
   "Sign in again through your identity provider, then change the recovery email within ten minutes.";

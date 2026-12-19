@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
-import { Glow, PageGlow } from "@/components/Glow";
+import type { ReactNode } from "react";
 import { ActionButton, type CTAAction } from "@/components";
+import { Glow, PageGlow } from "@/components/Glow";
 import { IconTile } from "@/components/IconTile";
 import { PageSection } from "@/components/PageBlocks";
-import { docsUrl, startOnCloud } from "@/links";
 import { useLocale } from "@/components/useLocale";
+import { docsUrl, startOnCloud } from "@/links";
 import { m } from "@/paraglide/messages";
 import { platformIn, type Grid, type Section } from "./cases";
 import { CardArt } from "./visuals";

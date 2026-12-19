@@ -1,9 +1,9 @@
-import { defineConfig } from "vitest/config";
-import type { Plugin } from "vite";
-import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import babel from "@rolldown/plugin-babel";
-import { nodePolyfills } from "vite-plugin-node-polyfills";
 import * as path from "node:path";
+import babel from "@rolldown/plugin-babel";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
+import { nodePolyfills } from "vite-plugin-node-polyfills";
+import { defineConfig } from "vitest/config";
 
 function healthcheck(): Plugin {
   return {

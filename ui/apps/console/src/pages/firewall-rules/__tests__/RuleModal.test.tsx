@@ -1,4 +1,3 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   fireEvent,
   render,
@@ -8,11 +7,12 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, setTags } from "@/tests/msw";
-import RuleModal from "../RuleModal";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { FirewallRulesResponse } from "@/client";
-import { createTestWrapper } from "@/tests/wrapper";
 import { mockFirewallRule } from "@/tests/factories";
+import { server, setTags } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
+import RuleModal from "../RuleModal";
 
 vi.mock("@/components/common/Modal", async () => ({
   default: (await import("@/tests/mocks")).MockModal,

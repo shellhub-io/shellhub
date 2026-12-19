@@ -1,14 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import ApiKeysTab from "../ApiKeysTab";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ApiKey } from "@/client";
-import { createTestWrapper } from "@/tests/wrapper";
+import { useAuthStore } from "@/stores/authStore";
 import { mockApiKey } from "@/tests/factories";
 import { LocationProbe } from "@/tests/LocationProbe";
-import { useAuthStore } from "@/stores/authStore";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
+import ApiKeysTab from "../ApiKeysTab";
 
 vi.mock("../GenerateKeyModal", () => ({
   default: () => null,

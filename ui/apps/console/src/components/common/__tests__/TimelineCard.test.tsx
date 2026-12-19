@@ -1,5 +1,5 @@
-import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import TimelineCard from "../TimelineCard";
 
 afterEach(() => vi.useRealTimers());

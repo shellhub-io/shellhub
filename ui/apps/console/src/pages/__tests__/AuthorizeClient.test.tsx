@@ -1,15 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { Route, Routes } from "react-router-dom";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import ProtectedRoute from "@/components/common/ProtectedRoute";
+import { useAuthStore } from "@/stores/authStore";
 import { CurrentUrl, SignOutHandedOver } from "@/tests/CurrentUrl";
 import { mockNamespace } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
-import { useAuthStore } from "@/stores/authStore";
-import ProtectedRoute from "@/components/common/ProtectedRoute";
+import { createTestWrapper } from "@/tests/wrapper";
 import AuthorizeClient from "../AuthorizeClient";
 
 const REQUEST = "*/api/oauth/requests/req-1";

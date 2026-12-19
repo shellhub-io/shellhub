@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { nextFontSize } from "../fontSizeShortcut";
 import { DEFAULT_FONT_SIZE } from "@/stores/terminalThemeStore";
+import { nextFontSize } from "../fontSizeShortcut";
 
 const event = (init: Partial<KeyboardEventInit> & { key: string }) =>
   new KeyboardEvent("keydown", {

@@ -1,6 +1,6 @@
 import { Outlet, Navigate } from "react-router-dom";
-import { useAuthStore } from "@/stores/authStore";
 import { features } from "@/edition";
+import { useAuthStore } from "@/stores/authStore";
 import { ADMIN_UNAUTHORIZED_PATH } from "@/utils/adminRoute";
 import ErrorBoundary from "./ErrorBoundary";
 

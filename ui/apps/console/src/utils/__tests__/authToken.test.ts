@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { EXPIRED_JWT, jwtExpiringAt, VALID_JWT } from "@/tests/seedAuthStore";
 import {
   isSignInLanding,
   isTokenExpired,
   tokenSessionId,
 } from "@/utils/authToken";
-import { EXPIRED_JWT, jwtExpiringAt, VALID_JWT } from "@/tests/seedAuthStore";
 
 function base64urlJwt(claims: Record<string, unknown>) {
   const payload = btoa(JSON.stringify(claims))

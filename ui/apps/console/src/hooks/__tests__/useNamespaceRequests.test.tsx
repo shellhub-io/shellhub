@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { describe, it, expect, beforeEach } from "vitest";
 import { useVaultStore } from "@/stores/vaultStore";
+import { server } from "@/tests/msw";
+import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import { useSwitchNamespace } from "../useNamespaceRequests";
 
 beforeEach(() => {

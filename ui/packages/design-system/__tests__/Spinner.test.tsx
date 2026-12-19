@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { Spinner } from "../primitives/Spinner";
+import { describe, it, expect } from "vitest";
 import type { SpinnerSize, SpinnerTone } from "../primitives";
+import { Spinner } from "../primitives/Spinner";
 
 describe("Spinner", () => {
   it("renders with default md size and onSurface tone", () => {

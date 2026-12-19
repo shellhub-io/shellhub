@@ -1,12 +1,12 @@
-import { ReactNode, useId } from "react";
-import type { Palette } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import type { Palette } from "@shellhub/design-system/primitives";
+import { ReactNode, useId } from "react";
 import BaseDialog, { type DialogSize } from "@/components/common/BaseDialog";
-import ScrollFades from "@/components/common/ScrollFades";
-import { useScrollEdges } from "@/hooks/useScrollEdges";
 import DialogHeader, {
   type DialogLayout,
 } from "@/components/common/DialogHeader";
+import ScrollFades from "@/components/common/ScrollFades";
+import { useScrollEdges } from "@/hooks/useScrollEdges";
 
 /**
  * Props of Modal. icon and description are required: a dialog opens by saying what it does.

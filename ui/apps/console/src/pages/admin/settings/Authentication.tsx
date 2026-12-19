@@ -1,20 +1,20 @@
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { KeyIcon } from "@heroicons/react/24/outline";
+import { Callout, Toggle } from "@shellhub/design-system/primitives";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   configureLocalAuthenticationMutation,
   getAuthenticationSettingsOptions,
 } from "@/client";
+import PageHeader from "@/components/common/PageHeader";
+import PageLoader from "@/components/common/PageLoader";
+import { adminNavSectionTitle } from "@/components/layout/adminNav";
+import SettingsSwitchCard from "@/components/settings/SettingsSwitchCard";
 import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import SettingsSwitchCard from "@/components/settings/SettingsSwitchCard";
-import PageHeader from "@/components/common/PageHeader";
-import { adminNavSectionTitle } from "@/components/layout/adminNav";
 import { ADMIN_AUTHENTICATION_PATH } from "@/utils/adminRoute";
-import SingleSignOn from "./SingleSignOn";
 import { signInChangeError } from "./signInChangeError";
-import PageLoader from "@/components/common/PageLoader";
-import { Callout, Toggle } from "@shellhub/design-system/primitives";
+import SingleSignOn from "./SingleSignOn";
 
 /**
  * The instance authentication settings: local sign-in, then single sign-on through SAML and the

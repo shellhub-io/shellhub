@@ -1,5 +1,3 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import {
   CpuChipIcon,
   CheckCircleIcon,
@@ -11,46 +9,48 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Button, Dropdown, Spinner } from "@shellhub/design-system/primitives";
-import StatusMessage from "@/components/common/StatusMessage";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import type { Namespace, ResolveDeviceLoginCodeResponse } from "@/client";
-import { useAuthStore } from "@/stores/authStore";
-import { useSignOut } from "@/hooks/useSignOut";
-import {
-  clearPendingDeviceCode,
-  setPendingDeviceCode,
-} from "@/utils/navigation";
-import { features } from "@/edition";
+import AuthActions, { type AuthLink } from "@/components/auth/AuthActions";
+import SignInForm from "@/components/auth/SignInForm";
 import { CommunityInstructions } from "@/components/common/CreateNamespace";
 import NamespaceNameField from "@/components/common/fields/NamespaceNameField";
-import { useAcceptDevice } from "@/hooks/useDeviceRequests";
-import { useReplacedDevice } from "@/hooks/useReplacedDevice";
+import PairingCodeForm from "@/components/common/PairingCodeForm";
+import StatusMessage from "@/components/common/StatusMessage";
+import DeviceAccepted from "@/components/devices/DeviceAccepted";
+import ScreenIntro from "@/components/layout/ScreenIntro";
+import { features } from "@/edition";
 import {
   useResolveDeviceCode,
   useAcceptDevicePairing,
 } from "@/hooks/useDeviceCode";
+import { useAcceptDevice } from "@/hooks/useDeviceRequests";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { useNamespaceCreateForm } from "@/hooks/useNamespaceCreateForm";
+import { isLegacyNamespace } from "@/hooks/useNamespaceLegacy";
 import {
   useCreateNamespace,
   useNamespace,
   useNamespaces,
   useSwitchNamespace,
 } from "@/hooks/useNamespaceRequests";
-import { useNamespaceCreateForm } from "@/hooks/useNamespaceCreateForm";
-import { isLegacyNamespace } from "@/hooks/useNamespaceLegacy";
-import ScreenIntro from "@/components/layout/ScreenIntro";
-import SignInForm from "@/components/auth/SignInForm";
-import AuthActions, { type AuthLink } from "@/components/auth/AuthActions";
-import DeviceAccepted from "@/components/devices/DeviceAccepted";
-import { getInitials } from "@/utils/string";
-import { formatPairingCode, normalizePairingCode } from "@/utils/pairingCode";
-import PairingCodeForm from "@/components/common/PairingCodeForm";
-import { LABEL } from "@/utils/styles";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { isSubscriptionBlocked } from "@/utils/billing";
+import { useReplacedDevice } from "@/hooks/useReplacedDevice";
+import { useSignOut } from "@/hooks/useSignOut";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getAcceptErrorMessage,
   isReplaceForbidden,
   replacementToConfirm,
 } from "@/utils/acceptErrors";
+import { isSubscriptionBlocked } from "@/utils/billing";
+import {
+  clearPendingDeviceCode,
+  setPendingDeviceCode,
+} from "@/utils/navigation";
+import { formatPairingCode, normalizePairingCode } from "@/utils/pairingCode";
+import { getInitials } from "@/utils/string";
+import { LABEL } from "@/utils/styles";
 import {
   NAMESPACE_NAME_MIN_LENGTH,
   suggestNamespaceName,

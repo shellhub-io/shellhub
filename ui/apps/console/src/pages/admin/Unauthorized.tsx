@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import {
   ShieldExclamationIcon,
   ArrowLeftIcon,
@@ -7,11 +6,12 @@ import {
   UserGroupIcon,
   CpuChipIcon,
 } from "@heroicons/react/24/outline";
-import { useSignOut } from "@/hooks/useSignOut";
+import { Button } from "@shellhub/design-system/primitives";
+import { useNavigate } from "react-router-dom";
 import EmptyState, {
   type EmptyStateFeature,
 } from "@/components/common/EmptyState";
-import { Button } from "@shellhub/design-system/primitives";
+import { useSignOut } from "@/hooks/useSignOut";
 
 const highlights: EmptyStateFeature[] = [
   {

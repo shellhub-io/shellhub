@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { features } from "@/edition";
 import { useTerminalStore } from "@/stores/terminalStore";
-import SidebarShell from "./SidebarShell";
 import NavSectionList from "./NavSectionList";
 import { useNavSections, type NavItem } from "./navSections";
 import SessionMenu from "./SessionMenu";
+import SidebarShell from "./SidebarShell";
 
 function ProBadge() {
   return (

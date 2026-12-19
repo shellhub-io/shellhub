@@ -1,8 +1,8 @@
 import { type KeyboardEvent, useRef, useState } from "react";
 import InputField from "@/components/common/fields/InputField";
-import PasswordField from "@/components/common/fields/PasswordField";
-import NumericInput from "@/components/common/fields/NumericInput";
 import KeyFileInput from "@/components/common/fields/KeyFileInput";
+import NumericInput from "@/components/common/fields/NumericInput";
+import PasswordField from "@/components/common/fields/PasswordField";
 import { LABEL } from "@/utils/styles";
 import { MODE_INFO } from "./constants";
 import {

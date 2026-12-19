@@ -1,6 +1,10 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  PlusIcon,
+  StarIcon as StarOutlineIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
+import { StarIcon as StarSolidIcon } from "@heroicons/react/24/solid";
 import { Button, Card, IconButton } from "@shellhub/design-system/primitives";
-import { isSdkError } from "@/api/errors";
 import {
   Elements,
   CardElement,
@@ -13,14 +17,12 @@ import {
   type StripeCardElementOptions,
   type StripeElementsOptions,
 } from "@stripe/stripe-js";
-import {
-  PlusIcon,
-  StarIcon as StarOutlineIcon,
-  TrashIcon,
-} from "@heroicons/react/24/outline";
-import { StarIcon as StarSolidIcon } from "@heroicons/react/24/solid";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { isSdkError } from "@/api/errors";
+import FieldLabel from "@/components/common/fields/FieldLabel";
+import InputField from "@/components/common/fields/InputField";
+import PageLoader from "@/components/common/PageLoader";
 import { getConfig } from "@/env";
-import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import {
   useAttachPaymentMethod,
   useCreateCustomer,
@@ -28,11 +30,9 @@ import {
   useDetachPaymentMethod,
   useSetDefaultPaymentMethod,
 } from "@/hooks/useBilling";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { stripeErrorMessage } from "@/utils/stripeErrors";
-import FieldLabel from "@/components/common/fields/FieldLabel";
-import InputField from "@/components/common/fields/InputField";
 import BillingIcon from "./BillingIcon";
-import PageLoader from "@/components/common/PageLoader";
 
 const ELEMENTS_OPTIONS: StripeElementsOptions = {
   appearance: { theme: "night" },

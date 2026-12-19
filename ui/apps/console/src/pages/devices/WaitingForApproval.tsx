@@ -1,19 +1,19 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
 import { ArrowRightIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Dropdown } from "@shellhub/design-system/primitives";
-import { useProvisioningKeys } from "@/hooks/useProvisioningKeyRequests";
-import { useTenantRegistrationQueue } from "@/hooks/useProvisioningKeyEvents";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import type { ProvisioningKey } from "@/client";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
-import { capitalize } from "@/utils/string";
+import { useTenantRegistrationQueue } from "@/hooks/useProvisioningKeyEvents";
+import { useProvisioningKeys } from "@/hooks/useProvisioningKeyRequests";
 import {
   expiryPhrase,
   keyModeInfo,
   provisioningKeyDisplayName,
   provisioningKeyLink,
 } from "@/pages/provisioning-keys/helpers";
-import type { ProvisioningKey } from "@/client";
+import { capitalize } from "@/utils/string";
 import { CountBadge, TOOLBAR_CONTROL } from "./toolbar";
 
 /**

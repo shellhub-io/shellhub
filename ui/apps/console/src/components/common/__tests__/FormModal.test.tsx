@@ -1,12 +1,12 @@
-import { describe, it, expect, vi } from "vitest";
-import { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { z } from "zod";
-import FormModal from "@/components/common/FormModal";
-import FormInputField from "@/components/common/fields/rhf/FormInputField";
-import { useDrawerForm } from "@/hooks/useDrawerForm";
+import { useState } from "react";
 import { UseFormReturn } from "react-hook-form";
+import { describe, it, expect, vi } from "vitest";
+import { z } from "zod";
+import FormInputField from "@/components/common/fields/rhf/FormInputField";
+import FormModal from "@/components/common/FormModal";
+import { useDrawerForm } from "@/hooks/useDrawerForm";
 
 const schema = z.object({
   name: z.string().min(1, "Name is required"),

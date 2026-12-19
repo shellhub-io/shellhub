@@ -3,13 +3,13 @@ import { isSdkError } from "@/api/errors";
 import { getSessionRecord, type Session } from "@/client";
 import { heldByBrowser, useRecordingsStore } from "@/stores/recordingsStore";
 import { useTerminalStore } from "@/stores/terminalStore";
-import { sessionDeviceName } from "@/utils/session";
 import {
   castFilename,
   readRecording,
   recordingId,
   saveRecording,
 } from "@/utils/recordings";
+import { sessionDeviceName } from "@/utils/session";
 
 async function fetchRecording(uid: string, seat: number): Promise<string> {
   const { data } = await getSessionRecord({

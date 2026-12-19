@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { GetLicenseResponse } from "@/client";
 import { useAuthStore } from "@/stores/authStore";
 import { setEdition } from "@/tests/edition";
+import { server } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
 import LicenseBanner from "../LicenseBanner";
 
 const DAY = 86400;

@@ -1,15 +1,15 @@
-import { useController, type Control, type Path } from "react-hook-form";
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, setTags } from "@/tests/msw";
-import KeyModal from "../KeyModal";
+import { useController, type Control, type Path } from "react-hook-form";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { PublicKeyResponse } from "@/client";
-import type { KeyFormValues } from "../keySchema";
-import { createTestWrapper } from "@/tests/wrapper";
 import { mockPublicKey, mockTag } from "@/tests/factories";
+import { server, setTags } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
+import KeyModal from "../KeyModal";
+import type { KeyFormValues } from "../keySchema";
 
 vi.mock("@/components/common/Modal", async () => ({
   default: (await import("@/tests/mocks")).MockModal,

@@ -1,13 +1,13 @@
-import { useId, useState } from "react";
 import { UserGroupIcon } from "@heroicons/react/24/outline";
-import { useAuthStore } from "@/stores/authStore";
+import { useId, useState } from "react";
 import PageHeader from "@/components/common/PageHeader";
 import SegmentedTabs, {
   type SegmentedTab,
 } from "@/components/common/SegmentedTabs";
 import { useNavSectionTitle } from "@/components/layout/navSections";
-import MembersTab from "./MembersTab";
+import { useAuthStore } from "@/stores/authStore";
 import ApiKeysTab from "./ApiKeysTab";
+import MembersTab from "./MembersTab";
 
 type TeamTab = "members" | "api-keys";
 

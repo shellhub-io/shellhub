@@ -1,11 +1,11 @@
 import { useId } from "react";
 import { useWatch, type Control } from "react-hook-form";
+import RadioPill from "@/components/common/fields/RadioPill";
 import {
   FormCheckboxField,
   FormInputField,
   FormRadioGroupField,
 } from "@/components/common/fields/rhf";
-import RadioPill from "@/components/common/fields/RadioPill";
 import {
   isOtherChoice,
   type SurveyAnswers,

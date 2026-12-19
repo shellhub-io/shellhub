@@ -1,7 +1,13 @@
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CheckCircleIcon, CheckIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Button, Checkbox } from "@shellhub/design-system/primitives";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { DeviceSlider } from "@/components/DeviceSlider";
+import { TextLink } from "@/components/TextLink";
+import { useLocale } from "@/components/useLocale";
+import { reportLead, track } from "@/lib/analytics";
+import { useHydrated } from "@/lib/hydration";
+import type { Locale } from "@/lib/locale";
 import {
   FEATURES,
   FLEET_SIZES,
@@ -12,12 +18,6 @@ import {
   submitSalesLead,
   type SalesLead,
 } from "@/lib/salesLead";
-import { DeviceSlider } from "@/components/DeviceSlider";
-import { useHydrated } from "@/lib/hydration";
-import { reportLead, track } from "@/lib/analytics";
-import { TextLink } from "@/components/TextLink";
-import { useLocale } from "@/components/useLocale";
-import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 
 type Status = "idle" | "sending" | "sent" | "failed";

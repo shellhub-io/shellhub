@@ -1,15 +1,3 @@
-import { useState, useId } from "react";
-import { useAuthStore } from "@/stores/authStore";
-import { profileManagedBy } from "@/pages/account/managedBy";
-import { useNamespaces } from "@/hooks/useNamespaceRequests";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
-import BaseDialog from "@/components/common/BaseDialog";
-import CopyButton from "@/components/common/CopyButton";
-import InputField from "@/components/common/fields/InputField";
-import PasswordField from "@/components/common/fields/PasswordField";
-import { isSdkError, lockoutMessage } from "@/api/errors";
-
-import { features } from "@/edition";
 import {
   TrashIcon,
   CommandLineIcon,
@@ -17,9 +5,20 @@ import {
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import SettingsSection from "@/components/settings/SettingsSection";
-import SettingsDangerCard from "@/components/settings/SettingsDangerCard";
+import { useState, useId } from "react";
+import { isSdkError, lockoutMessage } from "@/api/errors";
+import BaseDialog from "@/components/common/BaseDialog";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import CopyButton from "@/components/common/CopyButton";
 import DialogHeader from "@/components/common/DialogHeader";
+import InputField from "@/components/common/fields/InputField";
+import PasswordField from "@/components/common/fields/PasswordField";
+import SettingsDangerCard from "@/components/settings/SettingsDangerCard";
+import SettingsSection from "@/components/settings/SettingsSection";
+import { features } from "@/edition";
+import { useNamespaces } from "@/hooks/useNamespaceRequests";
+import { profileManagedBy } from "@/pages/account/managedBy";
+import { useAuthStore } from "@/stores/authStore";
 
 const OWNS_NAMESPACE_MESSAGE = "user still has a owned namespace";
 

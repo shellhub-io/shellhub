@@ -1,13 +1,13 @@
+import { cn } from "@shellhub/design-system/cn";
+import { Toggle } from "@shellhub/design-system/primitives";
 import {
   useController,
   type Control,
   type FieldValues,
   type Path,
 } from "react-hook-form";
-import { Toggle } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
-import { LABEL } from "@/utils/styles";
 import FieldError from "@/components/common/fields/FieldError";
+import { LABEL } from "@/utils/styles";
 
 type Props<T extends FieldValues> = {
   name: Path<T>;

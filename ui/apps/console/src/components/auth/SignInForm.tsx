@@ -1,21 +1,21 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@shellhub/design-system/primitives";
+import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@shellhub/design-system/primitives";
 import { isSdkError } from "@/api/errors";
-import { useAuthStore } from "@/stores/authStore";
-import { useLockout } from "@/hooks/useLockout";
-import { landingAfterSignIn, mfaLoginPath } from "@/utils/navigation";
+import AuthActions, { type AuthLink } from "@/components/auth/AuthActions";
+import LockoutCallouts from "@/components/auth/LockoutCallouts";
 import {
   FormInputField,
   FormPasswordField,
 } from "@/components/common/fields/rhf";
-import { loginSchema, type LoginFormValues } from "@/pages/setup/schemas";
 import MfaCodeForm from "@/components/mfa/MfaCodeForm";
-import AuthActions, { type AuthLink } from "@/components/auth/AuthActions";
-import LockoutCallouts from "@/components/auth/LockoutCallouts";
+import { useLockout } from "@/hooks/useLockout";
+import { loginSchema, type LoginFormValues } from "@/pages/setup/schemas";
+import { useAuthStore } from "@/stores/authStore";
+import { landingAfterSignIn, mfaLoginPath } from "@/utils/navigation";
 
 interface SignInFormProps {
   redirect: string;

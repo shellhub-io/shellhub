@@ -1,4 +1,3 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   render,
   screen,
@@ -7,13 +6,14 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import AdminNamespaces from "../index";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockNamespace } from "@/tests/factories";
+import { MemoryRouter } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
+import { mockNamespace } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
+import AdminNamespaces from "../index";
 
 vi.mock("../EditNamespaceModal", () => ({
   default: ({

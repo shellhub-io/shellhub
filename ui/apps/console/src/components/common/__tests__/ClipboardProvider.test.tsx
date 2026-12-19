@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ClipboardProvider } from "../ClipboardProvider";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCopy } from "@/hooks/useCopy";
+import { ClipboardProvider } from "../ClipboardProvider";
 
 const clipboardWriteText = vi.fn<() => Promise<void>>();
 

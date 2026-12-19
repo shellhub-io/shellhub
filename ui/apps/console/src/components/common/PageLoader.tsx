@@ -1,5 +1,5 @@
-import { Spinner } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import { Spinner } from "@shellhub/design-system/primitives";
 
 type Padding = "none" | "sm" | "md" | "lg" | "fill";
 

@@ -1,16 +1,16 @@
 ---
 import "../styles/global.css";
-import { Footer } from "@shellhub/design-system/components";
-import { GithubIcon, ShellHubLogo } from "@shellhub/design-system/primitives";
 import {
   DocumentTextIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
-import { sidebar, flattenItems } from "../data/sidebar";
-import { websiteUrl, docsUrl } from "../data/links";
+import { Footer } from "@shellhub/design-system/components";
+import { GithubIcon, ShellHubLogo } from "@shellhub/design-system/primitives";
 import CommandPalette from "../components/CommandPalette.astro";
-import UnreleasedBanner from "../components/UnreleasedBanner.astro";
 import SeoHead from "../components/SeoHead.astro";
+import UnreleasedBanner from "../components/UnreleasedBanner.astro";
+import { websiteUrl, docsUrl } from "../data/links";
+import { sidebar, flattenItems } from "../data/sidebar";
 import { homeGraph } from "../lib/seo";
 
 const sections = sidebar.map((section) => ({

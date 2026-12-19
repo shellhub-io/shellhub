@@ -1,13 +1,13 @@
-import { useState } from "react";
 import {
   CalendarDaysIcon,
   CheckIcon,
   ChevronDownIcon,
 } from "@heroicons/react/24/outline";
-import { addDays, differenceInCalendarDays, startOfMonth } from "date-fns";
-import { DayPicker } from "react-day-picker";
-import { Dropdown } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import { Dropdown } from "@shellhub/design-system/primitives";
+import { addDays, differenceInCalendarDays, startOfMonth } from "date-fns";
+import { useState } from "react";
+import { DayPicker } from "react-day-picker";
 import { formatDateShort } from "@/utils/date";
 import { LABEL } from "@/utils/styles";
 

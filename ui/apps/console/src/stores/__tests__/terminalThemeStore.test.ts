@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { TerminalThemeColors } from "@/stores/terminalThemeStore";
+import { server } from "@/tests/msw";
 
 const THEMES_DIR = join(__dirname, "../../../public/xterm-themes");
 const readJson = <T>(file: string) =>

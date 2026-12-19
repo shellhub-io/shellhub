@@ -1,18 +1,16 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { NamespaceModeProbe } from "@/tests/NamespaceModeProbe";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
+import { useRecordingsStore } from "@/stores/recordingsStore";
+import { useTerminalStore, type TerminalSession } from "@/stores/terminalStore";
+import { setEdition } from "@/tests/edition";
 import {
   mockLegacyNamespace,
   mockNamespace,
   mockRecordingMeta,
 } from "@/tests/factories";
-import { seedAuthStore } from "@/tests/seedAuthStore";
-import { setEdition } from "@/tests/edition";
-import { server } from "@/tests/msw";
-import { defaultHandlers } from "@/tests/handlers";
 import {
   attach,
   FakeWebSocket,
@@ -23,9 +21,11 @@ import {
   resumeAnswers,
   startSession,
 } from "@/tests/fakeWebSocket";
-import { useTerminalStore, type TerminalSession } from "@/stores/terminalStore";
-import { useRecordingsStore } from "@/stores/recordingsStore";
-import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
+import { defaultHandlers } from "@/tests/handlers";
+import { server } from "@/tests/msw";
+import { NamespaceModeProbe } from "@/tests/NamespaceModeProbe";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import { WS_KIND } from "../terminalConnection";
 
 const SESSION_UID = "session-uid";

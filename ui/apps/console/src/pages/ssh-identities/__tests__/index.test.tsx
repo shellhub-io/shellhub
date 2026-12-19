@@ -1,15 +1,15 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { jsonWithTotal, server } from "@/tests/msw";
-import SSHIdentities from "../index";
-import SSHApproval from "@/pages/SSHApproval";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { SshIdentity } from "@/client";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockSshApproval } from "@/tests/factories";
+import SSHApproval from "@/pages/SSHApproval";
 import { useAuthStore } from "@/stores/authStore";
+import { mockSshApproval } from "@/tests/factories";
+import { jsonWithTotal, server } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
+import SSHIdentities from "../index";
 
 vi.mock("../IdentityModal", () => ({ default: () => null }));
 

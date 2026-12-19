@@ -1,6 +1,6 @@
 import { cn } from "@shellhub/design-system/cn";
-import { LABEL } from "@/utils/styles";
 import type { useOtpInput } from "@/hooks/useOtpInput";
+import { LABEL } from "@/utils/styles";
 
 interface OtpCellsProps {
   otp: ReturnType<typeof useOtpInput>;

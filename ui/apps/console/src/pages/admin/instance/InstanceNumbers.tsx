@@ -1,11 +1,11 @@
+import { Card } from "@shellhub/design-system/primitives";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Card } from "@shellhub/design-system/primitives";
-import { useAdminStats } from "@/hooks/useAdminRequests";
 import { useAdminNamespaces } from "@/hooks/useAdminNamespaces";
+import { useAdminStats } from "@/hooks/useAdminRequests";
 import { useAdminUsers } from "@/hooks/useAdminUsers";
-import { LABEL_BASE } from "@/utils/styles";
 import { formatCount } from "@/utils/count";
+import { LABEL_BASE } from "@/utils/styles";
 import { Count } from "./Panel";
 
 function Metric({

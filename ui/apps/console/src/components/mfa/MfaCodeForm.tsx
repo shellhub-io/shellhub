@@ -1,14 +1,14 @@
-import type { FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Button } from "@shellhub/design-system/primitives";
+import { useMutation } from "@tanstack/react-query";
+import type { FormEvent } from "react";
 import { isSdkError } from "@/api/errors";
-import { useAuthStore } from "@/stores/authStore";
-import { mfaCodeErrorMessage } from "@/stores/authErrors";
-import { useLockout } from "@/hooks/useLockout";
-import { useOtpInput } from "@/hooks/useOtpInput";
-import OtpCells from "@/components/mfa/OtpCells";
 import AuthActions, { type AuthLink } from "@/components/auth/AuthActions";
 import LockoutCallouts from "@/components/auth/LockoutCallouts";
+import OtpCells from "@/components/mfa/OtpCells";
+import { useLockout } from "@/hooks/useLockout";
+import { useOtpInput } from "@/hooks/useOtpInput";
+import { mfaCodeErrorMessage } from "@/stores/authErrors";
+import { useAuthStore } from "@/stores/authStore";
 
 interface MfaCodeFormProps {
   onVerified: () => void;

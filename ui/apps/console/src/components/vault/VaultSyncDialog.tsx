@@ -1,19 +1,19 @@
-import { useState, useEffect, useId } from "react";
 import {
   ServerStackIcon,
   ComputerDesktopIcon,
 } from "@heroicons/react/24/outline";
-import { useVaultStore } from "@/stores/vaultStore";
+import { Button, Callout, Spinner } from "@shellhub/design-system/primitives";
+import { useState, useEffect, useId } from "react";
+import BaseDialog from "@/components/common/BaseDialog";
+import DialogHeader from "@/components/common/DialogHeader";
 import { useAuthStore } from "@/stores/authStore";
+import { useVaultStore } from "@/stores/vaultStore";
 import {
   serverVaultExists,
   migrateLocalToServer,
   adoptServerVault,
   migrateServerToLocal,
 } from "@/utils/vault-migrate";
-import BaseDialog from "@/components/common/BaseDialog";
-import { Button, Callout, Spinner } from "@shellhub/design-system/primitives";
-import DialogHeader from "@/components/common/DialogHeader";
 
 type Direction = "to-server" | "to-local";
 

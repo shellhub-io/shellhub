@@ -1,4 +1,3 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   act,
   render,
@@ -7,16 +6,17 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
+import { server } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
 import {
   PENDING_DEVICE_CODE_KEY,
   hasPendingDeviceCode,
   setPendingDeviceCode,
 } from "@/utils/navigation";
-import { createTestWrapper } from "@/tests/wrapper";
 import MfaLogin from "../MfaLogin";
 import MfaRecover from "../MfaRecover";
 

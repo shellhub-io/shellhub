@@ -1,12 +1,12 @@
 import { z } from "zod";
 import type { PublicKeyRequest, PublicKeyResponse } from "@/client";
-import { isPublicKeyValid } from "@/utils/sshKeys";
-import { validateName, validatePattern } from "@/utils/validation";
 import {
   addDeviceFilterIssues,
   buildDeviceFilter,
   deviceFilterFields,
 } from "@/utils/deviceFilter";
+import { isPublicKeyValid } from "@/utils/sshKeys";
+import { validateName, validatePattern } from "@/utils/validation";
 
 /**
  * Whether the key form is creating or editing, which decides if the key material is editable.

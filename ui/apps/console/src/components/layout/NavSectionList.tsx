@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
-import { NavItemLink } from "./SidebarShell";
+import type { ReactNode } from "react";
 import type { NavItem, NavSection } from "./navSections";
+import { NavItemLink } from "./SidebarShell";
 
 /**
  * The sidebar's link groups, each under its title when it has one and named by it for assistive

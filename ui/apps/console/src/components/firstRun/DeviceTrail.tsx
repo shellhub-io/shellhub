@@ -1,14 +1,14 @@
 import { useLocation } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
+import { readFirstRunEntry } from "./entry";
 import FirstRunLayout from "./FirstRunLayout";
-import { Trail, TrailStep, type TrailStepState } from "./Trail";
-import { DEVICE_STEP_TITLES, SETUP_STEP_TITLES } from "./stepTitles";
 import InstallStep from "./InstallStep";
 import PairingCodeField from "./PairingCodeField";
 import PairStep from "./PairStep";
 import ShellStep from "./ShellStep";
+import { DEVICE_STEP_TITLES, SETUP_STEP_TITLES } from "./stepTitles";
+import { Trail, TrailStep, type TrailStepState } from "./Trail";
 import { useFirstDevice, type FirstDeviceStage } from "./useFirstDevice";
-import { readFirstRunEntry } from "./entry";
 
 const DEVICE_STAGES: FirstDeviceStage[] = ["install", "pair", "shell"];
 

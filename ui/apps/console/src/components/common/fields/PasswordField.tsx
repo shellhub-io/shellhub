@@ -1,5 +1,5 @@
-import { ComponentProps, useState } from "react";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
+import { ComponentProps, useState } from "react";
 import InputField from "@/components/common/fields/InputField";
 
 type PasswordFieldProps = Omit<

@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ConsentCategory } from "@/lib/consent";
 import {
   githubUrl,
   selfHostCommunity,
@@ -9,7 +10,6 @@ import {
   requestDemo,
   watchDemo,
 } from "@/links";
-import type { ConsentCategory } from "@/lib/consent";
 import { acceptAll, storeConsent } from "@/test/consent";
 import {
   linkEvent,

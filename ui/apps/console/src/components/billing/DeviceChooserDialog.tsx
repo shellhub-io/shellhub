@@ -1,38 +1,38 @@
-import { startTransition, useEffect, useId, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
 import {
   CheckIcon,
   XMarkIcon,
   ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
-import BaseDialog from "../common/BaseDialog";
-import DataTable, { type Column } from "../common/DataTable";
-import DistroIcon from "../common/DistroIcon";
-import OnlineDot from "../common/OnlineDot";
-import LastSeenCell from "../common/LastSeenCell";
-import SearchField from "@/components/common/fields/SearchField";
-import SegmentedTabs from "@/components/common/SegmentedTabs";
-import CheckboxField from "@/components/common/fields/CheckboxField";
-import { useDevices, type NormalizedDevice } from "@/hooks/useDevices";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { useTableSort } from "@/hooks/useTableSort";
-import {
-  useInvalidateByIds,
-  DEVICE_STATUS_QUERIES,
-} from "@/hooks/useInvalidateQueries";
-import { choiceDevicesMutation, getDevicesMostUsedOptions } from "@/client";
-import { normalizeDeviceTags } from "@/utils/deviceTags";
-import { isSdkError } from "@/api/errors";
-import { FREE_TIER_DEVICE_LIMIT } from "./DeviceChooserTrigger";
 import { cn } from "@shellhub/design-system/cn";
 import {
   Button,
   Callout,
   IconButton,
 } from "@shellhub/design-system/primitives";
-import { pageCount } from "@/utils/pagination";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { startTransition, useEffect, useId, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { isSdkError } from "@/api/errors";
+import { choiceDevicesMutation, getDevicesMostUsedOptions } from "@/client";
 import DialogHeader from "@/components/common/DialogHeader";
+import CheckboxField from "@/components/common/fields/CheckboxField";
+import SearchField from "@/components/common/fields/SearchField";
+import SegmentedTabs from "@/components/common/SegmentedTabs";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useDevices, type NormalizedDevice } from "@/hooks/useDevices";
+import {
+  useInvalidateByIds,
+  DEVICE_STATUS_QUERIES,
+} from "@/hooks/useInvalidateQueries";
+import { useTableSort } from "@/hooks/useTableSort";
+import { normalizeDeviceTags } from "@/utils/deviceTags";
+import { pageCount } from "@/utils/pagination";
+import BaseDialog from "../common/BaseDialog";
+import DataTable, { type Column } from "../common/DataTable";
+import DistroIcon from "../common/DistroIcon";
+import LastSeenCell from "../common/LastSeenCell";
+import OnlineDot from "../common/OnlineDot";
+import { FREE_TIER_DEVICE_LIMIT } from "./DeviceChooserTrigger";
 
 const DEVICES_PER_PAGE = 5;
 

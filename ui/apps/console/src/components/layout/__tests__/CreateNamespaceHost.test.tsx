@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { createTestWrapper } from "@/tests/wrapper";
-import { setEdition } from "@/tests/edition";
+import { describe, it, expect, beforeEach } from "vitest";
 import { useCreateNamespaceStore } from "@/stores/createNamespaceStore";
+import { setEdition } from "@/tests/edition";
+import { createTestWrapper } from "@/tests/wrapper";
 import CreateNamespaceHost from "../CreateNamespaceHost";
 
 function renderHost() {

@@ -1,20 +1,20 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect, beforeEach } from "vitest";
 import { http, HttpResponse } from "msw";
+import { describe, it, expect, beforeEach } from "vitest";
 import { getUserInfoOptions } from "@/client";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
-import { mockNamespace, mockUserAuth } from "@/tests/factories";
-import { setEdition } from "@/tests/edition";
-import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import NewTabPicker from "@/components/commandPalette/NewTabPicker";
 import { useAuthStore } from "@/stores/authStore";
 import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
 import {
   namespaceTab,
   useWorkspaceTabsStore,
 } from "@/stores/workspaceTabsStore";
-import NewTabPicker from "@/components/commandPalette/NewTabPicker";
+import { setEdition } from "@/tests/edition";
+import { mockNamespace, mockUserAuth } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 
 const namespaces = [
   mockNamespace({ tenant_id: "t-alpha", name: "alpha" }),

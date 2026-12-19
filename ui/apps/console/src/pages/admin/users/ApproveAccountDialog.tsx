@@ -1,9 +1,9 @@
+import { CheckBadgeIcon } from "@heroicons/react/24/outline";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { CheckBadgeIcon } from "@heroicons/react/24/outline";
+import { approveUserMutation } from "@/client";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ObjectName from "@/components/common/ObjectName";
-import { approveUserMutation } from "@/client";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 
 interface ApproveAccountDialogProps {

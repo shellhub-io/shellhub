@@ -1,10 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Namespace } from "@/client";
 import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-import type { Namespace } from "@/client";
 import EditNamespaceModal from "../EditNamespaceModal";
 
 vi.mock("@/components/common/Modal", async () => ({

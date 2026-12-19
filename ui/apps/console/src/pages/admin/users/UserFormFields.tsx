@@ -4,7 +4,6 @@ import {
   FormPasswordField,
   FormCheckboxField,
 } from "@/components/common/fields/rhf";
-import NamespaceLimitFields from "./NamespaceLimitFields";
 import {
   NAME_MAX_LENGTH,
   PASSWORD_HINT,
@@ -12,6 +11,7 @@ import {
   USERNAME_HINT,
   USERNAME_MAX_LENGTH,
 } from "@/utils/validation";
+import NamespaceLimitFields from "./NamespaceLimitFields";
 import type { UserFormMode, UserFormValues } from "./userSchema";
 
 interface UserFormFieldsProps {

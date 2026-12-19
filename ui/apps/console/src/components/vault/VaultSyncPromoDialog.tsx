@@ -1,16 +1,16 @@
-import { useState, useId } from "react";
-import { Button } from "@shellhub/design-system/primitives";
 import {
   ServerStackIcon,
   GlobeAltIcon,
   ShieldCheckIcon,
   ArrowPathIcon,
 } from "@heroicons/react/24/outline";
+import { Button } from "@shellhub/design-system/primitives";
+import { useState, useId } from "react";
+import BaseDialog from "@/components/common/BaseDialog";
+import DialogHeader from "@/components/common/DialogHeader";
+import CheckboxField from "@/components/common/fields/CheckboxField";
 import { useAuthStore } from "@/stores/authStore";
 import { dismissVaultSyncPromo } from "@/utils/vault-backend-factory";
-import BaseDialog from "@/components/common/BaseDialog";
-import CheckboxField from "@/components/common/fields/CheckboxField";
-import DialogHeader from "@/components/common/DialogHeader";
 
 interface Props {
   open: boolean;

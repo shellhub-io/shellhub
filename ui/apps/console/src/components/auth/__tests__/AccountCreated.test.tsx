@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, it, expect, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
 import { mockUserAuth } from "@/tests/factories";
 import { signUpsPushed, withTagManager } from "@/tests/tagManager";

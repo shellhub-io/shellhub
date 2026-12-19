@@ -1,14 +1,14 @@
-import { useEffect, useId, useState } from "react";
 import { PlayIcon } from "@heroicons/react/24/solid";
+import { useEffect, useId, useState } from "react";
 import { SiteLayout } from "@/components";
 import { PageGlow } from "@/components/Glow";
 import { PageTitle } from "@/components/PageTitle";
 import { TextLink } from "@/components/TextLink";
-import { demoOrigin, watchDemo } from "@/links";
-import { useLocationSearch } from "@/lib/hydration";
-import type { Intent } from "@/lib/salesLead";
 import { useLocale } from "@/components/useLocale";
+import { useLocationSearch } from "@/lib/hydration";
 import { localeHref, type Locale } from "@/lib/locale";
+import type { Intent } from "@/lib/salesLead";
+import { demoOrigin, watchDemo } from "@/links";
 import { m } from "@/paraglide/messages";
 import { DemoForm } from "./DemoForm";
 import { ExitOffer } from "./ExitOffer";

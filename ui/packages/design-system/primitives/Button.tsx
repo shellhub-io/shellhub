@@ -1,7 +1,7 @@
 import type { ElementType, ComponentPropsWithoutRef, ReactNode } from "react";
 import { buttonInteraction } from "./buttonInteraction";
-import { Spinner } from "./Spinner";
 import { cn } from "./cn";
+import { Spinner } from "./Spinner";
 
 /**
  * Intent a Button carries. The soft variants are tinted rather than filled, for a destructive

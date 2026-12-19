@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   ServerStackIcon,
   PencilSquareIcon,
@@ -8,22 +6,24 @@ import {
   Cog6ToothIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
-import { useAdminNamespace } from "@/hooks/useAdminNamespaces";
-import Breadcrumb from "@/components/common/Breadcrumb";
-import DataTable, { type Column } from "@/components/common/DataTable";
-import EditNamespaceModal from "./EditNamespaceModal";
-import DeleteNamespaceDialog from "./DeleteNamespaceDialog";
-import { formatDateFull, isUnsetTime } from "@/utils/date";
-import { formatMaxDevices } from "./utils";
-import InfoItem from "@/components/common/InfoItem";
-import PageLoader from "@/components/common/PageLoader";
-import ResourceNotFound from "@/components/common/ResourceNotFound";
 import {
   Badge,
   Button,
   Card,
   IconButton,
 } from "@shellhub/design-system/primitives";
+import { useState } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import Breadcrumb from "@/components/common/Breadcrumb";
+import DataTable, { type Column } from "@/components/common/DataTable";
+import InfoItem from "@/components/common/InfoItem";
+import PageLoader from "@/components/common/PageLoader";
+import ResourceNotFound from "@/components/common/ResourceNotFound";
+import { useAdminNamespace } from "@/hooks/useAdminNamespaces";
+import { formatDateFull, isUnsetTime } from "@/utils/date";
+import DeleteNamespaceDialog from "./DeleteNamespaceDialog";
+import EditNamespaceModal from "./EditNamespaceModal";
+import { formatMaxDevices } from "./utils";
 
 type Member = NonNullable<
   NonNullable<ReturnType<typeof useAdminNamespace>["data"]>["members"]

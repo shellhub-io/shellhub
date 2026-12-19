@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { toBase64Json } from "@/utils/encoding";
 import { decodeB64url } from "@/tests/decodeB64url";
+import { toBase64Json } from "@/utils/encoding";
 
 describe("toBase64Json", () => {
   it("emits unpadded base64url (no +, /, or = characters)", () => {

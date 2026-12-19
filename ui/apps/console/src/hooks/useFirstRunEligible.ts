@@ -1,6 +1,6 @@
 import { useHasPermission } from "@/hooks/useHasPermission";
-import { useNamespaces, useStats } from "@/hooks/useNamespaceRequests";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
+import { useNamespaces, useStats } from "@/hooks/useNamespaceRequests";
 
 /**
  * Whether the current user is on their account's first run: a member who can accept devices,

@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { isSdkError } from "@/api/errors";
+import { useCreateNamespace } from "@/hooks/useNamespaceRequests";
 import { consumePendingDeviceCode } from "@/utils/navigation";
 import { validateNamespaceName } from "@/utils/validation";
-import { useCreateNamespace } from "@/hooks/useNamespaceRequests";
 
 const GENERIC_ERROR = "An unexpected error occurred. Please try again.";
 

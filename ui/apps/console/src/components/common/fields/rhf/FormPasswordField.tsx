@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import {
   useController,
   type Control,
@@ -5,7 +6,6 @@ import {
   type Path,
 } from "react-hook-form";
 import PasswordField from "@/components/common/fields/PasswordField";
-import type { ComponentProps } from "react";
 
 type PasswordFieldProps = Omit<
   ComponentProps<typeof PasswordField>,

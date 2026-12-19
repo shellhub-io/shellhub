@@ -1,8 +1,8 @@
-import { useRef, useState } from "react";
 import { GlowOrbs } from "@shellhub/design-system/components";
+import { useRef, useState } from "react";
 import { TextLink } from "@/components/TextLink";
-import { selfHostCommunity } from "@/links";
 import { useLocale } from "@/components/useLocale";
+import { selfHostCommunity } from "@/links";
 import { m } from "@/paraglide/messages";
 import { Globe, type GlobeLogin } from "./globe/Globe";
 import { LandingActions } from "./LandingActions";

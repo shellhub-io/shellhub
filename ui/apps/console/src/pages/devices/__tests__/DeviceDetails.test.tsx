@@ -1,18 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { QueryClient } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
-import type { QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Device } from "@/client";
-import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 import {
   mockDevice as mockDeviceFactory,
   mockProvisioningKey,
   mockNamespace,
 } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 
 vi.mock("@/components/common/CopyButton", async () => ({
   default: (await import("@/tests/mocks")).MockCopyButton,
@@ -62,8 +62,8 @@ vi.mock("react-router-dom", async (importOriginal) => {
   };
 });
 
-import DeviceDetails from "@/pages/DeviceDetails";
 import TerminalManager from "@/components/terminal/TerminalManager";
+import DeviceDetails from "@/pages/DeviceDetails";
 import { useTerminalStore } from "@/stores/terminalStore";
 
 function makeDevice(overrides: Partial<Device> = {}): Device {

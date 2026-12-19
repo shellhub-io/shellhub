@@ -1,11 +1,11 @@
 import { BookOpenIcon } from "@heroicons/react/24/outline";
-import { describe, expect, it } from "vitest";
-import type { SidebarSection } from "@/data/sidebar";
 import {
   markdownPath,
   normalizePath,
   pageOfMarkdown,
 } from "@shellhub/agents/paths";
+import { describe, expect, it } from "vitest";
+import type { SidebarSection } from "@/data/sidebar";
 import {
   absoluteUrl,
   askAssistant,

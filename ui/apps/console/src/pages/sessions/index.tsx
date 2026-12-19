@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { CommandLineIcon, XCircleIcon } from "@heroicons/react/24/outline";
 import { PlayIcon } from "@heroicons/react/24/solid";
 import {
@@ -7,32 +5,34 @@ import {
   IconButton,
   Spinner,
 } from "@shellhub/design-system/primitives";
-import { usePagedList } from "@/hooks/usePagedList";
-import { useCloseSession } from "@/hooks/useSessionRequests";
-import { useSessionRecording } from "@/hooks/useSessionRecording";
-import { useLocalRecordings } from "@/hooks/useLocalRecordings";
-import { useRecordingPermissions } from "@/hooks/useRecordingPermissions";
-import { getSessions, getSessionsQueryKey, type Session } from "@/client";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { paginatedQueryOptions } from "@/api/pagination";
-import PageHeader from "@/components/common/PageHeader";
+import { getSessions, getSessionsQueryKey, type Session } from "@/client";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import DataTable, { type Column } from "@/components/common/DataTable";
+import EmptyCell from "@/components/common/EmptyCell";
+import PageHeader from "@/components/common/PageHeader";
+import RestrictedAction from "@/components/common/RestrictedAction";
+import { useNavSectionTitle } from "@/components/layout/navSections";
+import RecordingActionsMenu from "@/components/sessions/RecordingActionsMenu";
+import RecordingPaywallDialog from "@/components/sessions/RecordingPaywallDialog";
 import {
   sessionColumns,
   sessionRowClassName,
 } from "@/components/sessions/sessionColumns";
-import RecordingPaywallDialog from "@/components/sessions/RecordingPaywallDialog";
-import RestrictedAction from "@/components/common/RestrictedAction";
-import RecordingActionsMenu from "@/components/sessions/RecordingActionsMenu";
+import SessionPrincipal from "@/components/sessions/SessionPrincipal";
+import { features } from "@/edition";
+import { useLocalRecordings } from "@/hooks/useLocalRecordings";
+import { usePagedList } from "@/hooks/usePagedList";
+import { usePrincipalName } from "@/hooks/usePrincipalName";
+import { useRecordingPermissions } from "@/hooks/useRecordingPermissions";
+import { useSessionRecording } from "@/hooks/useSessionRecording";
+import { useCloseSession } from "@/hooks/useSessionRequests";
 import { formatDuration } from "@/utils/date";
+import { PER_PAGE } from "@/utils/pagination";
 import { AVAILABLE_WHEN_SESSION_ENDS } from "@/utils/recordings";
 import { sessionHasTerminal } from "@/utils/session";
-import { usePrincipalName } from "@/hooks/usePrincipalName";
-import SessionPrincipal from "@/components/sessions/SessionPrincipal";
-import EmptyCell from "@/components/common/EmptyCell";
-import ApiErrorCallout from "@/components/common/ApiErrorCallout";
-import { features } from "@/edition";
-import { PER_PAGE } from "@/utils/pagination";
-import { useNavSectionTitle } from "@/components/layout/navSections";
 
 const PLAY_BTN =
   "inline-flex items-center gap-1.5 px-2.5 py-1.5 text-2xs font-semibold text-white bg-primary rounded-md hover:bg-primary-600 transition-colors disabled:opacity-dim disabled:cursor-not-allowed disabled:hover:bg-primary";

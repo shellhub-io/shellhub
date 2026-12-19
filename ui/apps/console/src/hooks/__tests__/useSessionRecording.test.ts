@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mockDevice, mockRecordingMeta, mockSession } from "@/tests/factories";
+import { server } from "@/tests/msw";
 
 const readRecording = vi.hoisted(() => vi.fn<() => Promise<string>>());
 

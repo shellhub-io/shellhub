@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { http, HttpResponse } from "msw";
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 
 vi.mock("../BillingPayment", () => ({
   default: ({

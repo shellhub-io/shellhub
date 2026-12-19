@@ -1,28 +1,28 @@
-import type { ComponentType, SVGProps } from "react";
 import {
   BoltIcon,
   CommandLineIcon,
   FilmIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
+import type { ComponentType, SVGProps } from "react";
 import IconBrowser from "~icons/ph/browser-duotone";
 import IconBuildings from "~icons/ph/buildings-duotone";
 import IconCode from "~icons/ph/code-duotone";
 import IconCpu from "~icons/ph/cpu-duotone";
 import IconFilmReel from "~icons/ph/film-reel-duotone";
 import IconFingerprint from "~icons/ph/fingerprint-duotone";
+import IconFlowArrow from "~icons/ph/flow-arrow-duotone";
 import IconIdentificationBadge from "~icons/ph/identification-badge-duotone";
 import IconLink from "~icons/ph/link-duotone";
-import IconFlowArrow from "~icons/ph/flow-arrow-duotone";
 import IconListChecks from "~icons/ph/list-checks-duotone";
 import IconPlugsConnected from "~icons/ph/plugs-connected-duotone";
 import IconRobot from "~icons/ph/robot-duotone";
 import IconShieldCheck from "~icons/ph/shield-check-duotone";
 import IconTerminalWindow from "~icons/ph/terminal-window-duotone";
 import IconTreeStructure from "~icons/ph/tree-structure-duotone";
-import type { Card, Section } from "@/views/solutions/cases";
 import type { Locale } from "@/lib/locale";
 import { overlay } from "@/lib/overlay";
+import type { Card, Section } from "@/views/solutions/cases";
 import { productText } from "./features.pt-BR";
 
 /**

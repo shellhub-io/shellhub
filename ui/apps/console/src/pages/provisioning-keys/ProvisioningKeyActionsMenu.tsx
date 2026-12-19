@@ -1,4 +1,3 @@
-import { type ReactNode } from "react";
 import {
   ClockIcon,
   EllipsisVerticalIcon,
@@ -8,6 +7,7 @@ import {
   PlayIcon,
 } from "@heroicons/react/24/outline";
 import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
+import { type ReactNode } from "react";
 import { type ProvisioningKey } from "@/client";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import { type Permission } from "@/utils/permission";

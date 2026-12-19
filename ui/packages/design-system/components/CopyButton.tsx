@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
 import { ClipboardIcon, CheckIcon } from "@heroicons/react/24/outline";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../primitives/Button";
-import { IconButton } from "../primitives/IconButton";
 import { cn } from "../primitives/cn";
+import { IconButton } from "../primitives/IconButton";
 
 const SIZE_CLASS: Record<"sm" | "md", string> = {
   sm: "w-3.5 h-3.5",

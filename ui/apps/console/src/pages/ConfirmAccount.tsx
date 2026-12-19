@@ -1,3 +1,4 @@
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Navigate,
@@ -5,18 +6,16 @@ import {
   useNavigate,
   useSearchParams,
 } from "react-router-dom";
-import { Button, Callout } from "@shellhub/design-system/primitives";
 import { isSdkError } from "@/api/errors";
-import { useAuthStore } from "@/stores/authStore";
-import { useResendEmail } from "@/hooks/useResendEmail";
-import { useLockout } from "@/hooks/useLockout";
-import { useOtpInput } from "@/hooks/useOtpInput";
-import OtpCells from "@/components/mfa/OtpCells";
 import AuthActions from "@/components/auth/AuthActions";
+import CookieConsentBanner from "@/components/auth/CookieConsentBanner";
 import LockoutCallouts from "@/components/auth/LockoutCallouts";
 import ScreenIntro from "@/components/layout/ScreenIntro";
-import CookieConsentBanner from "@/components/auth/CookieConsentBanner";
-import { reportSignUp } from "@/utils/tagManager";
+import OtpCells from "@/components/mfa/OtpCells";
+import { useLockout } from "@/hooks/useLockout";
+import { useOtpInput } from "@/hooks/useOtpInput";
+import { useResendEmail } from "@/hooks/useResendEmail";
+import { useAuthStore } from "@/stores/authStore";
 import {
   clearPendingDeviceCode,
   getPendingDeviceCode,
@@ -25,6 +24,7 @@ import {
   setPendingDeviceCode,
 } from "@/utils/navigation";
 import { parsePairingCode } from "@/utils/pairingCode";
+import { reportSignUp } from "@/utils/tagManager";
 
 const wrongCodeMessage =
   "This code is wrong, expired or already used. If you already confirmed your email, sign in; otherwise check the latest email or resend it.";

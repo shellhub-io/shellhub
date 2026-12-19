@@ -1,34 +1,3 @@
-import { useState, FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { isSdkError } from "@/api/errors";
-import { useResetOnOpen } from "@/hooks/useResetOnOpen";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { usePagedList } from "@/hooks/usePagedList";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { useRowAction } from "@/hooks/useRowAction";
-import {
-  createWebEndpointMutation,
-  deleteWebEndpointMutation,
-  listWebEndpoints,
-  listWebEndpointsQueryKey,
-  type Webendpoint,
-} from "@/client";
-import { paginatedQueryOptions } from "@/api/pagination";
-import { propertyFilter, toBase64Json } from "@/utils/encoding";
-import { useDevices, type NormalizedDevice } from "@/hooks/useDevices";
-import PageHeader from "@/components/common/PageHeader";
-import EmptyState from "@/components/common/EmptyState";
-import SearchField from "@/components/common/fields/SearchField";
-import Modal from "@/components/common/Modal";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
-import NumericInput from "@/components/common/fields/NumericInput";
-import InputField from "@/components/common/fields/InputField";
-import CheckboxField from "@/components/common/fields/CheckboxField";
-import RadioGroupField from "@/components/common/fields/RadioGroupField";
-import RadioPill from "@/components/common/fields/RadioPill";
-import FormRootError from "@/components/common/fields/FormRootError";
-import { formatRelative, formatDateShort, isUnsetTime } from "@/utils/date";
-import { LABEL, LABEL_BASE } from "@/utils/styles";
 import {
   XMarkIcon,
   ServerStackIcon,
@@ -41,11 +10,7 @@ import {
   ClockIcon,
   PlusIcon,
 } from "@heroicons/react/24/outline";
-import RestrictedAction from "@/components/common/RestrictedAction";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import PageLoader from "@/components/common/PageLoader";
-import Pagination from "@/components/common/Pagination";
-import { SKELETON_HIDDEN_CLASS } from "@/components/common/DataTable";
+import { cn } from "@shellhub/design-system/cn";
 import {
   Badge,
   Button,
@@ -53,11 +18,46 @@ import {
   IconButton,
   Toggle,
 } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
-import { PER_PAGE } from "@/utils/pagination";
-import { useNavSectionTitle } from "@/components/layout/navSections";
-import ObjectName from "@/components/common/ObjectName";
+import { useMutation } from "@tanstack/react-query";
+import { useState, FormEvent } from "react";
+import { isSdkError } from "@/api/errors";
+import { paginatedQueryOptions } from "@/api/pagination";
+import {
+  createWebEndpointMutation,
+  deleteWebEndpointMutation,
+  listWebEndpoints,
+  listWebEndpointsQueryKey,
+  type Webendpoint,
+} from "@/client";
 import ApiErrorCallout from "@/components/common/ApiErrorCallout";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { SKELETON_HIDDEN_CLASS } from "@/components/common/DataTable";
+import EmptyState from "@/components/common/EmptyState";
+import CheckboxField from "@/components/common/fields/CheckboxField";
+import FormRootError from "@/components/common/fields/FormRootError";
+import InputField from "@/components/common/fields/InputField";
+import NumericInput from "@/components/common/fields/NumericInput";
+import RadioGroupField from "@/components/common/fields/RadioGroupField";
+import RadioPill from "@/components/common/fields/RadioPill";
+import SearchField from "@/components/common/fields/SearchField";
+import Modal from "@/components/common/Modal";
+import ObjectName from "@/components/common/ObjectName";
+import PageHeader from "@/components/common/PageHeader";
+import PageLoader from "@/components/common/PageLoader";
+import Pagination from "@/components/common/Pagination";
+import RestrictedAction from "@/components/common/RestrictedAction";
+import { useNavSectionTitle } from "@/components/layout/navSections";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useDevices, type NormalizedDevice } from "@/hooks/useDevices";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { usePagedList } from "@/hooks/usePagedList";
+import { useResetOnOpen } from "@/hooks/useResetOnOpen";
+import { useRowAction } from "@/hooks/useRowAction";
+import { formatRelative, formatDateShort, isUnsetTime } from "@/utils/date";
+import { propertyFilter, toBase64Json } from "@/utils/encoding";
+import { PER_PAGE } from "@/utils/pagination";
+import { LABEL, LABEL_BASE } from "@/utils/styles";
 
 function neverExpires(expiresIn: string): boolean {
   return isUnsetTime(expiresIn);

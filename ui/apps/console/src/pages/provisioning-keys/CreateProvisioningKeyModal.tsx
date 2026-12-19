@@ -1,21 +1,21 @@
-import { useMutation } from "@tanstack/react-query";
-import { useState, FormEvent } from "react";
 import { TicketIcon } from "@heroicons/react/24/outline";
 import { Button, WindowChrome } from "@shellhub/design-system/primitives";
+import { useMutation } from "@tanstack/react-query";
+import { useState, FormEvent } from "react";
 import { isSdkError } from "@/api/errors";
-import { useResetOnOpen } from "@/hooks/useResetOnOpen";
-import { buildInstallCommand } from "@/utils/installCommand";
-import CopyButton from "@/components/common/CopyButton";
-import SecretReveal from "@/components/common/SecretReveal";
-import Modal from "@/components/common/Modal";
 import { provisioningKeyCreateMutation } from "@/client";
+import CopyButton from "@/components/common/CopyButton";
+import Modal from "@/components/common/Modal";
+import SecretReveal from "@/components/common/SecretReveal";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useResetOnOpen } from "@/hooks/useResetOnOpen";
+import { keyExpiryPayload } from "@/utils/date";
+import { buildInstallCommand } from "@/utils/installCommand";
 import { LABEL } from "@/utils/styles";
 import { KEY_NAME_HINT, validateKeyName } from "@/utils/validation";
-import { keyExpiryPayload } from "@/utils/date";
 import ExpirationField from "./ExpirationField";
-import UsageLimitField from "./UsageLimitField";
 import ProvisioningKeyFields from "./ProvisioningKeyFields";
+import UsageLimitField from "./UsageLimitField";
 import {
   DEFAULT_PROVISIONING_KEY_FORM_VALUES,
   useProvisioningKeyForm,

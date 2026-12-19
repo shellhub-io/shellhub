@@ -1,5 +1,7 @@
 import { expect } from "@playwright/test";
 import { createDeviceLoginCode, getDevice, updateDeviceStatus } from "@/client";
+import { buildRequestContext } from "./api";
+import { enrollDevice } from "./devices";
 import { isCloud, isCommunity } from "./env";
 import {
   activeViewTab,
@@ -8,8 +10,6 @@ import {
   signInAndOpen,
   singleNamespaceReason,
 } from "./helpers";
-import { enrollDevice } from "./devices";
-import { buildRequestContext } from "./api";
 import { limitNamespaceDevices } from "./seed";
 import { test } from "./test";
 

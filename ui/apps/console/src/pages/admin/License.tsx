@@ -1,5 +1,3 @@
-import { useState, useRef } from "react";
-import { useMutation } from "@tanstack/react-query";
 import {
   ExclamationCircleIcon,
   CheckCircleIcon,
@@ -12,9 +10,19 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
-import PageHeader from "@/components/common/PageHeader";
-import { adminNavSectionTitle } from "@/components/layout/adminNav";
+import {
+  Button,
+  Callout,
+  Card,
+  IconButton,
+} from "@shellhub/design-system/primitives";
+import { useMutation } from "@tanstack/react-query";
+import { useState, useRef } from "react";
+import { sendLicenseMutation, type GetLicenseResponse } from "@/client";
 import CopyButton from "@/components/common/CopyButton";
+import PageHeader from "@/components/common/PageHeader";
+import PageLoader from "@/components/common/PageLoader";
+import { adminNavSectionTitle } from "@/components/layout/adminNav";
 import { useAdminLicense } from "@/hooks/useAdminLicense";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { formatExpiry } from "@/utils/date";
@@ -26,14 +34,6 @@ import {
   validateLicenseFile,
   getLicenseAlertConfig,
 } from "@/utils/license";
-import { sendLicenseMutation, type GetLicenseResponse } from "@/client";
-import PageLoader from "@/components/common/PageLoader";
-import {
-  Button,
-  Callout,
-  Card,
-  IconButton,
-} from "@shellhub/design-system/primitives";
 
 function DetailRow({
   label,

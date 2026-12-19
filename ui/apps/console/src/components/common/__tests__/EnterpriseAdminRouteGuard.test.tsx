@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
+import { describe, it, expect } from "vitest";
 import { setEdition } from "@/tests/edition";
 import { ADMIN_INSTANCE_PATH } from "@/utils/adminRoute";
 import EnterpriseAdminRouteGuard from "../EnterpriseAdminRouteGuard";

@@ -1,28 +1,28 @@
-import { useState, useEffect, FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import { registerUserMutation, type UserAuth } from "@/client";
+import { useMutation } from "@tanstack/react-query";
+import { useState, useEffect, FormEvent } from "react";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
 import { apiErrorFields, apiErrorMessage, isSdkError } from "@/api/errors";
-import PendingDeviceCallout from "@/components/auth/PendingDeviceCallout";
-import { getPendingDeviceCode, hasPendingDeviceCode } from "@/utils/navigation";
-import { parsePairingCode } from "@/utils/pairingCode";
+import { registerUserMutation, type UserAuth } from "@/client";
+import AccountCreated from "@/components/auth/AccountCreated";
 import AuthActions from "@/components/auth/AuthActions";
+import AuthConnectorButtons from "@/components/auth/AuthConnectorButtons";
+import CookieConsentBanner from "@/components/auth/CookieConsentBanner";
+import OrDivider from "@/components/auth/OrDivider";
+import PendingDeviceCallout from "@/components/auth/PendingDeviceCallout";
+import CheckboxField from "@/components/common/fields/CheckboxField";
 import {
   FormInputField,
   FormPasswordField,
   FormCheckboxField,
 } from "@/components/common/fields/rhf";
-import CheckboxField from "@/components/common/fields/CheckboxField";
 import ScreenIntro from "@/components/layout/ScreenIntro";
-import { emailRefusalMessage } from "@/utils/emailRefusal";
-import AccountCreated from "@/components/auth/AccountCreated";
-import CookieConsentBanner from "@/components/auth/CookieConsentBanner";
-import AuthConnectorButtons from "@/components/auth/AuthConnectorButtons";
-import OrDivider from "@/components/auth/OrDivider";
 import { useAuthConnectors } from "@/hooks/useAuthRequests";
+import { emailRefusalMessage } from "@/utils/emailRefusal";
+import { getPendingDeviceCode, hasPendingDeviceCode } from "@/utils/navigation";
+import { parsePairingCode } from "@/utils/pairingCode";
 import { signUpSchema, type SignUpFormValues } from "./setup/schemas";
 
 const SERVER_FIELD_MAP: Record<string, keyof SignUpFormValues> = {

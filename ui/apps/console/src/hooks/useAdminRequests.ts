@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getStatsOptions } from "@/client";
-import { useAuthStore } from "@/stores/authStore";
 import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
+import { useAuthStore } from "@/stores/authStore";
 
 /**
  * Instance-wide counts for the admin dashboard and the device limit banner. Idle unless the

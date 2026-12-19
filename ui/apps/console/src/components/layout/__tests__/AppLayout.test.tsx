@@ -1,17 +1,17 @@
-import { useState } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { Route, Routes } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { useState } from "react";
+import { Route, Routes } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useAuthStore } from "@/stores/authStore";
+import { useTerminalStore } from "@/stores/terminalStore";
+import { setEdition } from "@/tests/edition";
 import { mockNamespace } from "@/tests/factories";
 import { defaultHandlers } from "@/tests/handlers";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
-import { useTerminalStore } from "@/stores/terminalStore";
-import { useAuthStore } from "@/stores/authStore";
-import { setEdition } from "@/tests/edition";
+import { createTestWrapper } from "@/tests/wrapper";
 import AppLayout from "../AppLayout";
 
 const viewport = vi.hoisted(() => ({ desktop: true, drawerOpen: false }));

@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import GenerateKeyModal from "../GenerateKeyModal";
-import { server } from "@/tests/msw";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { defaultHandlers } from "@/tests/handlers";
+import { server } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
+import GenerateKeyModal from "../GenerateKeyModal";
 
 vi.mock("@/components/common/Modal", async () => ({
   default: (await import("@/tests/mocks")).MockModal,

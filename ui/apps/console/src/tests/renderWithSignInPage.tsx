@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
 import { render } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Login from "@/pages/Login";
 import { createTestWrapper } from "./wrapper";

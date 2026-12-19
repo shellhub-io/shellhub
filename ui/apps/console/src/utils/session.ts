@@ -1,5 +1,4 @@
 import type { BadgeColor } from "@shellhub/design-system/primitives";
-
 import type { Session } from "../client";
 
 type SessionEvents = NonNullable<Session["events"]>;

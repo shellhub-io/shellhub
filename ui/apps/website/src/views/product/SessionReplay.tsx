@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
 import { PauseIcon, PlayIcon } from "@heroicons/react/24/solid";
 import { cn } from "@shellhub/design-system/cn";
-import { useReducedMotion } from "@/lib/motion";
+import { useEffect, useRef, useState } from "react";
 import { useLocale } from "@/components/useLocale";
+import { useReducedMotion } from "@/lib/motion";
 import { m } from "@/paraglide/messages";
 import { sessionCast } from "./session-cast";
 

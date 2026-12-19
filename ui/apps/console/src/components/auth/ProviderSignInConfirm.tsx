@@ -1,6 +1,6 @@
 import { Button } from "@shellhub/design-system/primitives";
-import ScreenIntro from "@/components/layout/ScreenIntro";
 import AuthActions from "@/components/auth/AuthActions";
+import ScreenIntro from "@/components/layout/ScreenIntro";
 
 /**
  * Shows who a sign-in through an identity provider signs in as before the console collects it,

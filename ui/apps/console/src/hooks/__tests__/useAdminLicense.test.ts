@@ -1,11 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useAuthStore } from "@/stores/authStore";
+import { setEdition } from "@/tests/edition";
 import { server } from "@/tests/msw";
 import { renderHookWithClient } from "@/tests/wrapper";
-import { useAuthStore } from "@/stores/authStore";
-
-import { setEdition } from "@/tests/edition";
 import { useAdminLicense } from "../useAdminLicense";
 
 function makeLicense(overrides: Record<string, unknown> = {}) {

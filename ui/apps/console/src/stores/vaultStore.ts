@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useAuthStore } from "@/stores/authStore";
 import type {
   VaultStatus,
   VaultKeyEntry,
@@ -7,6 +8,16 @@ import type {
   VaultSettings,
 } from "@/types/vault";
 import { DEFAULT_VAULT_SETTINGS, HIDDEN_GRACE_MS } from "@/types/vault";
+import { nullOnFailure } from "@/utils/failure";
+import { generateRandomUUID } from "@/utils/random-uuid";
+import * as activityTracker from "@/utils/vault-activity-tracker";
+import type { IVaultBackend } from "@/utils/vault-backend";
+import {
+  getVaultBackend,
+  getVaultStorageMode,
+  setVaultStorageMode,
+  type VaultStorageMode,
+} from "@/utils/vault-backend-factory";
 import {
   createVaultMeta,
   verifyPassword,
@@ -16,17 +27,6 @@ import {
   getSessionKey,
   clearSessionKey,
 } from "@/utils/vault-crypto";
-import {
-  getVaultBackend,
-  getVaultStorageMode,
-  setVaultStorageMode,
-  type VaultStorageMode,
-} from "@/utils/vault-backend-factory";
-import type { IVaultBackend } from "@/utils/vault-backend";
-import * as activityTracker from "@/utils/vault-activity-tracker";
-import { useAuthStore } from "@/stores/authStore";
-import { generateRandomUUID } from "@/utils/random-uuid";
-import { nullOnFailure } from "@/utils/failure";
 
 function getScope() {
   const { user, tenant } = useAuthStore.getState();

@@ -1,18 +1,18 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, it, expect, beforeEach } from "vitest";
+import { useRecordingsStore } from "@/stores/recordingsStore";
+import { useTerminalStore } from "@/stores/terminalStore";
 import {
   mockNamespace,
   mockRecordingMeta,
   mockSession,
 } from "@/tests/factories";
+import { server } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
-import { useTerminalStore } from "@/stores/terminalStore";
-import { useRecordingsStore } from "@/stores/recordingsStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import SessionDetails from "../SessionDetails";
 
 function ptyRequest(seat: number) {

@@ -1,5 +1,5 @@
-import { useRef, type KeyboardEvent } from "react";
 import { cn } from "@shellhub/design-system/cn";
+import { useRef, type KeyboardEvent } from "react";
 
 /**
  * Props of Segmented. label names the group for assistive technology, since the options alone

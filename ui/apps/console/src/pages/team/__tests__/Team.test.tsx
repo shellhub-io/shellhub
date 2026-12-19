@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
+import { describe, it, expect, beforeEach } from "vitest";
 import { mockNamespace } from "@/tests/factories";
-import { createTestWrapper } from "@/tests/wrapper";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import Team from "..";
 
 beforeEach(() => {

@@ -1,10 +1,10 @@
+import type { ComponentProps } from "react";
 import {
   useController,
   type Control,
   type FieldValues,
   type Path,
 } from "react-hook-form";
-import type { ComponentProps } from "react";
 import TagsSelector from "@/components/common/fields/TagsSelector";
 
 type TagsSelectorProps = Omit<

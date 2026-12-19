@@ -1,4 +1,5 @@
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
+import { C } from "@shellhub/design-system/constants";
 import IconBrowser from "~icons/ph/browser-duotone";
 import IconCube from "~icons/ph/cube-duotone";
 import IconFileArrowUp from "~icons/ph/file-arrow-up-duotone";
@@ -8,10 +9,9 @@ import IconIdentificationBadge from "~icons/ph/identification-badge-duotone";
 import IconLink from "~icons/ph/link-duotone";
 import IconShieldCheck from "~icons/ph/shield-check-duotone";
 import IconTerminalWindow from "~icons/ph/terminal-window-duotone";
-import { C } from "@shellhub/design-system/constants";
 import { Section, InfoCard } from "@/components";
-import { SectionIntro } from "@/components/SectionIntro";
 import { NavAnchor } from "@/components/NavAnchor";
+import { SectionIntro } from "@/components/SectionIntro";
 import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
 

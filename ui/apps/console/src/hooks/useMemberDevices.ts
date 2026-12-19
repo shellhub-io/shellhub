@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import { propertyFilter, toBase64Json } from "@/utils/encoding";
+import { paginatedQueryFn, type PaginatedResult } from "../api/pagination";
 import {
   getDevices as getDevicesSdk,
   getDevicesQueryKey,
   type Device,
 } from "../client";
-import { paginatedQueryFn, type PaginatedResult } from "../api/pagination";
-import { propertyFilter, toBase64Json } from "@/utils/encoding";
 
 /**
  * How many of a member's devices a departure dialog can list, and so keep. It matches the

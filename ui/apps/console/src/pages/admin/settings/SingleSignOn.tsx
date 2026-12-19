@@ -1,5 +1,3 @@
-import { useState, type ReactNode } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   ChevronDownIcon,
   FingerPrintIcon,
@@ -16,6 +14,8 @@ import {
   IconButton,
   Spinner,
 } from "@shellhub/design-system/primitives";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import {
   configureSamlAuthenticationMutation,
   deleteSsoConnectorMutation,
@@ -23,19 +23,19 @@ import {
   listSsoConnectorsOptions,
   type AuthConnectorConfig,
 } from "@/client";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import SettingsSection from "@/components/settings/SettingsSection";
 import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import SettingsSection from "@/components/settings/SettingsSection";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ConnectorModal from "./ConnectorModal";
-import SamlConfigModal from "./SamlConfigModal";
-import type { SamlSettings } from "./samlSchema";
-import { signInChangeError } from "./signInChangeError";
 import {
   CONNECTOR_TYPES,
   connectorTypeLabel,
   type ConnectorType,
 } from "./connectorSchema";
+import SamlConfigModal from "./SamlConfigModal";
+import type { SamlSettings } from "./samlSchema";
+import { signInChangeError } from "./signInChangeError";
 
 function hostOf(entityId: string): string {
   try {

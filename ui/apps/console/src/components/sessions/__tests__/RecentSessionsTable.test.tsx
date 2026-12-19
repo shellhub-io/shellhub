@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Device, Session } from "@/client";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import RecentSessionsTable from "../RecentSessionsTable";
-import type { Device, Session } from "@/client";
 
 const mockNavigate = vi.hoisted(() => vi.fn());
 

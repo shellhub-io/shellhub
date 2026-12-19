@@ -1,6 +1,6 @@
-import { InputHTMLAttributes, ReactNode } from "react";
-import { Checkbox } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import { Checkbox } from "@shellhub/design-system/primitives";
+import { InputHTMLAttributes, ReactNode } from "react";
 import FieldError from "@/components/common/fields/FieldError";
 
 type CheckboxProps = Omit<

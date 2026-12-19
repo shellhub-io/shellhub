@@ -1,20 +1,20 @@
-import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 import { PencilSquareIcon, UserCircleIcon } from "@heroicons/react/24/outline";
 import { IconButton } from "@shellhub/design-system/primitives";
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { apiErrorMessage } from "@/api/errors";
-import ContextualDialog from "@/components/common/ContextualDialog";
-import ObjectName from "@/components/common/ObjectName";
-import DepartingDevices from "@/components/common/DepartingDevices";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useMemberDevices } from "@/hooks/useMemberDevices";
-import { hasPermission } from "@/utils/permission";
 import { updateNamespaceMemberMutation } from "@/client";
+import ContextualDialog from "@/components/common/ContextualDialog";
+import DepartingDevices from "@/components/common/DepartingDevices";
+import ObjectName from "@/components/common/ObjectName";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   useInvalidateByIds,
   NAMESPACE_QUERIES,
   DEVICE_ROW_QUERIES,
 } from "@/hooks/useInvalidateQueries";
+import { useMemberDevices } from "@/hooks/useMemberDevices";
+import { hasPermission } from "@/utils/permission";
 import { RoleSelector } from "./constants";
 import { assignableRoleOr, type AssignableRole } from "./helpers";
 

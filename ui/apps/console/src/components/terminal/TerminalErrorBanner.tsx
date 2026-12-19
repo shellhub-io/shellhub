@@ -1,8 +1,8 @@
-import { Link } from "react-router-dom";
 import { ExclamationCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { Button, IconButton } from "@shellhub/design-system/primitives";
-import { useTerminalStore } from "@/stores/terminalStore";
+import { Link } from "react-router-dom";
 import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
+import { useTerminalStore } from "@/stores/terminalStore";
 import type { TerminalError } from "./terminalErrors";
 
 interface TerminalErrorBannerProps {

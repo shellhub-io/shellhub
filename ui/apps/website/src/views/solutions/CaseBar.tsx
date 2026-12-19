@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
 import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
+import { useEffect, useState } from "react";
 
 interface Entry {
   slug: string;

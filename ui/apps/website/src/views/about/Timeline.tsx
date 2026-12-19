@@ -1,6 +1,6 @@
-import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
 import { Reveal } from "@shellhub/design-system/components";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useReducedMotion } from "@/lib/motion";
 
 type Emphasis = "strong" | "light";

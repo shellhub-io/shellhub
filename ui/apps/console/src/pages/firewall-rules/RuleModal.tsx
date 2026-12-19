@@ -1,13 +1,3 @@
-import { useWatch } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
-import { INVALID_PATTERN_MESSAGE, isSdkError } from "@/api/errors";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import {
-  createFirewallRuleMutation,
-  updateFirewallRuleMutation,
-  type FirewallRulesResponse,
-} from "@/client";
-import RadioCard from "@/components/common/fields/RadioCard";
 import {
   UserGroupIcon,
   UserIcon as UserIconHero,
@@ -20,7 +10,15 @@ import {
   ShieldExclamationIcon,
 } from "@heroicons/react/24/outline";
 import { DevicesIcon as DevicesIconComponent } from "@shellhub/design-system/primitives";
-import FormModal from "@/components/common/FormModal";
+import { useMutation } from "@tanstack/react-query";
+import { useWatch } from "react-hook-form";
+import { INVALID_PATTERN_MESSAGE, isSdkError } from "@/api/errors";
+import {
+  createFirewallRuleMutation,
+  updateFirewallRuleMutation,
+  type FirewallRulesResponse,
+} from "@/client";
+import RadioCard from "@/components/common/fields/RadioCard";
 import {
   FormInputField,
   FormNumericInput,
@@ -28,7 +26,9 @@ import {
   FormTagsSelector,
   FormToggleField,
 } from "@/components/common/fields/rhf";
+import FormModal from "@/components/common/FormModal";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import {
   ruleSchema,
   DEFAULT_VALUES,

@@ -1,17 +1,17 @@
-import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { connectDialogHandlers } from "@/tests/handlers";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockDevice, mockLegacyNamespace } from "@/tests/factories";
-import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
-import { useVaultStore } from "@/stores/vaultStore";
-import SecureVault from "../index";
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import ConnectModal from "@/components/ConnectModal";
+import { useVaultStore } from "@/stores/vaultStore";
+import { mockDevice, mockLegacyNamespace } from "@/tests/factories";
+import { connectDialogHandlers } from "@/tests/handlers";
+import { server } from "@/tests/msw";
+import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import type { VaultKeyEntry } from "@/types/vault";
+import SecureVault from "../index";
 
 vi.mock("@/components/common/PageHeader", () => ({
   default: ({

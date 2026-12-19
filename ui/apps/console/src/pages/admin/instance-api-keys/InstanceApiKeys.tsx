@@ -1,27 +1,27 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { KeyIcon, TrashIcon, NoSymbolIcon } from "@heroicons/react/24/outline";
-import { Button, IconButton } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { useRowAction } from "@/hooks/useRowAction";
+import { Button, IconButton } from "@shellhub/design-system/primitives";
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { paginatedQueryOptions } from "@/api/pagination";
-import { usePagedList } from "@/hooks/usePagedList";
 import {
   deleteInstanceApiKeyMutation,
   listInstanceApiKeys,
   listInstanceApiKeysQueryKey,
   type InstanceApiKey,
 } from "@/client";
-import PageHeader from "@/components/common/PageHeader";
-import { adminNavSectionTitle } from "@/components/layout/adminNav";
+import ApiKeyList from "@/components/common/ApiKeyList";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { type Column } from "@/components/common/DataTable";
-import ApiKeyList from "@/components/common/ApiKeyList";
+import ObjectName from "@/components/common/ObjectName";
+import PageHeader from "@/components/common/PageHeader";
+import { adminNavSectionTitle } from "@/components/layout/adminNav";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { usePagedList } from "@/hooks/usePagedList";
+import { useRowAction } from "@/hooks/useRowAction";
 import { formatDateShort } from "@/utils/date";
 import { PER_PAGE } from "@/utils/pagination";
 import GenerateInstanceKeyModal from "./GenerateInstanceKeyModal";
-import ObjectName from "@/components/common/ObjectName";
 
 type InstanceApiKeyListParams = {
   page: number;

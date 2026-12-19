@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useAuthStore } from "@/stores/authStore";
 import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import IdentityModal from "../IdentityModal";
-import { useAuthStore } from "@/stores/authStore";
 
 const { LONG_FILE_NAME } = vi.hoisted(() => ({
   LONG_FILE_NAME: "deploy-key-".repeat(7),

@@ -1,6 +1,6 @@
 import { useState, type SetStateAction } from "react";
-import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { useProvisioningKey } from "@/hooks/useProvisioningKeyRequests";
+import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 
 /**
  * useStoredIdentities fetches a provisioning key while open is true and fills its allowed identities

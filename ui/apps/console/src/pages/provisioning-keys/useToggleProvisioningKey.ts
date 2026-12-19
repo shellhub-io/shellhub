@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useUpdateProvisioningKey } from "@/hooks/useProvisioningKeyRequests";
 import { type ProvisioningKey } from "@/client";
+import { useUpdateProvisioningKey } from "@/hooks/useProvisioningKeyRequests";
 
 /**
  * Enables and disables a provisioning key, holding the failure so the row can show it. Disabling is

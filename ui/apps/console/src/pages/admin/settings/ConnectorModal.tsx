@@ -1,19 +1,18 @@
-import { useWatch } from "react-hook-form";
 import { GlobeAltIcon } from "@heroicons/react/24/outline";
+import { useWatch } from "react-hook-form";
+import { apiErrorFields, isSdkError } from "@/api/errors";
 import {
   createSsoConnector,
   updateSsoConnector,
   type AuthConnectorConfig,
 } from "@/client";
-import { apiErrorFields, isSdkError } from "@/api/errors";
-import { useDrawerForm } from "@/hooks/useDrawerForm";
-import FormModal from "@/components/common/FormModal";
 import {
   FormCheckboxField,
   FormInputField,
   FormPasswordField,
 } from "@/components/common/fields/rhf";
-import CopyableURL from "./CopyableURL";
+import FormModal from "@/components/common/FormModal";
+import { useDrawerForm } from "@/hooks/useDrawerForm";
 import {
   buildConnectorConfig,
   buildConnectorDefaults,
@@ -24,6 +23,7 @@ import {
   type ConnectorFormValues,
   type ConnectorType,
 } from "./connectorSchema";
+import CopyableURL from "./CopyableURL";
 
 interface Props {
   open: boolean;

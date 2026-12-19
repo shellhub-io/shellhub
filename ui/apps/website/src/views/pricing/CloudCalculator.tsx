@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { DeviceSlider } from "@/components/DeviceSlider";
 import { Segmented } from "@/components";
+import { DeviceSlider } from "@/components/DeviceSlider";
 import { useLocale } from "@/components/useLocale";
-import { m } from "@/paraglide/messages";
 import { localeFacts, type Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages";
 
 type Currency = "USD" | "BRL" | "INR";
 

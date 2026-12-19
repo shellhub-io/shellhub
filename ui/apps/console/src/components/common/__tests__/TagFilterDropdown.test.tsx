@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { setTags } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import TagFilterDropdown from "../TagFilterDropdown";

@@ -1,23 +1,23 @@
-import { useState, FormEvent } from "react";
 import {
   ShieldCheckIcon,
   CheckCircleIcon,
   EnvelopeIcon,
 } from "@heroicons/react/24/outline";
 import { Button, Callout, IconBadge } from "@shellhub/design-system/primitives";
-import Modal from "../common/Modal";
-import CheckboxField from "@/components/common/fields/CheckboxField";
-import CopyButton from "@/components/common/CopyButton";
-import PasswordField from "@/components/common/fields/PasswordField";
-import { QRCodeDisplay } from "./QRCodeDisplay";
-import { generateMfa, enableMfa, updateUser } from "@/client";
+import { useState, FormEvent } from "react";
 import { isSdkError } from "@/api/errors";
+import { generateMfa, enableMfa, updateUser } from "@/client";
+import CopyButton from "@/components/common/CopyButton";
+import CheckboxField from "@/components/common/fields/CheckboxField";
+import PasswordField from "@/components/common/fields/PasswordField";
+import OtpCells from "@/components/mfa/OtpCells";
 import { useOtpInput } from "@/hooks/useOtpInput";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
-import OtpCells from "@/components/mfa/OtpCells";
-import { downloadRecoveryCodes } from "@/utils/recoveryCodes";
-import { useAuthStore } from "@/stores/authStore";
 import { profileManagedBy } from "@/pages/account/managedBy";
+import { useAuthStore } from "@/stores/authStore";
+import { downloadRecoveryCodes } from "@/utils/recoveryCodes";
+import Modal from "../common/Modal";
+import { QRCodeDisplay } from "./QRCodeDisplay";
 
 interface MfaEnableModalProps {
   open: boolean;

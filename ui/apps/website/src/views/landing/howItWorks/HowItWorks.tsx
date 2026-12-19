@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
-import { C } from "@shellhub/design-system/constants";
 import { cn } from "@shellhub/design-system/cn";
-import { withAlpha } from "@/lib/color";
+import { C } from "@shellhub/design-system/constants";
+import type { ReactNode } from "react";
 import { PageSection } from "@/components/PageBlocks";
 import { useLocale } from "@/components/useLocale";
+import { withAlpha } from "@/lib/color";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 

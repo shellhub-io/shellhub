@@ -3,12 +3,12 @@ import {
   GlobeAltIcon,
   KeyIcon,
 } from "@heroicons/react/24/outline";
-import SettingsSection from "@/components/settings/SettingsSection";
 import type { Namespace } from "@/client";
-import { useNamespaces } from "@/hooks/useNamespaceRequests";
-import { isLegacyNamespace } from "@/hooks/useNamespaceLegacy";
-import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
+import SettingsSection from "@/components/settings/SettingsSection";
 import { useBrowserKeyFingerprints } from "@/hooks/useBrowserKey";
+import { isLegacyNamespace } from "@/hooks/useNamespaceLegacy";
+import { useNamespaces } from "@/hooks/useNamespaceRequests";
+import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
 import { namespaceTabId } from "@/stores/workspaceTabsStore";
 import { browserLabel } from "@/utils/browserKey";
 

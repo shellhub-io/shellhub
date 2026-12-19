@@ -1,9 +1,9 @@
+import type { FeatureCollection, GeoJsonProperties, Point } from "geojson";
 import type {
   ExpressionSpecification,
   FilterSpecification,
   GeoJSONSource,
 } from "maplibre-gl";
-import type { FeatureCollection, GeoJsonProperties, Point } from "geojson";
 import type { DeviceLocation } from "@/client";
 import {
   LABEL_THOUSAND,

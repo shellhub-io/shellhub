@@ -1,17 +1,17 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { describe, it, expect, beforeEach } from "vitest";
 import {
   mockDevice,
   mockNamespace,
   mockProvisioningKeyEvent,
 } from "@/tests/factories";
-import { seedAuthStore } from "@/tests/seedAuthStore";
-import PendingDevices from "../PendingDevices";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { clickOnceEnabled, noReplacedDevice } from "@/tests/replacement";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
+import PendingDevices from "../PendingDevices";
 
 let accepted: string[];
 

@@ -1,6 +1,6 @@
 import CopyButton from "@/components/common/CopyButton";
-import FieldLabel from "@/components/common/fields/FieldLabel";
 import FieldHint from "@/components/common/fields/FieldHint";
+import FieldLabel from "@/components/common/fields/FieldLabel";
 
 /**
  * URLs the administrator registers at an identity provider, laid out like a form field with a copy

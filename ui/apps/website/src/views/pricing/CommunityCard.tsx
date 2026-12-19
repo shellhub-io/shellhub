@@ -1,7 +1,7 @@
 import { Button } from "@shellhub/design-system/primitives";
 import { GithubStarsButton } from "@/components/GithubStarsButton";
-import { selfHostCommunity } from "@/links";
 import { useLocale } from "@/components/useLocale";
+import { selfHostCommunity } from "@/links";
 import { m } from "@/paraglide/messages";
 
 /**

@@ -1,8 +1,8 @@
 import { SiteLayout } from "@/components";
-import { HeroPricing } from "./HeroPricing";
-import { TierCards } from "./TierCards";
 import { ComparisonTable } from "./ComparisonTable";
+import { HeroPricing } from "./HeroPricing";
 import { PricingFAQ } from "./PricingFAQ";
+import { TierCards } from "./TierCards";
 
 /**
  * The pricing page: the plans, then the full comparison, then the questions the plans raise.

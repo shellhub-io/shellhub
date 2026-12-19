@@ -1,8 +1,8 @@
 import { expect } from "@playwright/test";
 import { createDevicePairing, getDevicePairingStatus } from "@/client";
-import { isCloud } from "./env";
 import { buildRequestContext, loginAs } from "./api";
 import { buildDeviceAuthRequest } from "./devices";
+import { isCloud } from "./env";
 import { required, submitSignUpForm } from "./helpers";
 import { readLatestEmail } from "./mail";
 import { buildShortId, buildUserIdentity, password } from "./seed";

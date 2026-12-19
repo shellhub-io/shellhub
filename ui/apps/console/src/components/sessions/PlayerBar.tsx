@@ -1,5 +1,5 @@
-import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
+import type { ComponentProps, ReactNode } from "react";
 
 /**
  * The session player's floating control bar, docked at the bottom centre of its positioned parent.

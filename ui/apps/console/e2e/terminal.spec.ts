@@ -1,6 +1,6 @@
-import { type Locator, type Page, expect } from "@playwright/test";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { type Locator, type Page, expect } from "@playwright/test";
 import sshpk from "sshpk";
 import {
   createAccessPolicy,
@@ -34,7 +34,6 @@ import {
   createManualProvisioningKey,
 } from "./helpers";
 import { enableMFA, fillDigits, signInWithMFA, totp } from "./mfa";
-import { buildShortId, password, runInServer, startAgent } from "./seed";
 import {
   type AnswerOptions,
   type SamlOptions,
@@ -47,8 +46,9 @@ import {
   signInWithSso,
   signOnURLs,
 } from "./saml";
-import { addKey, buildPrivateKey, setUpVault } from "./vault";
+import { buildShortId, password, runInServer, startAgent } from "./seed";
 import { test } from "./test";
+import { addKey, buildPrivateKey, setUpVault } from "./vault";
 
 test.use({ launchOptions: { args: ["--disable-webgl"] } });
 

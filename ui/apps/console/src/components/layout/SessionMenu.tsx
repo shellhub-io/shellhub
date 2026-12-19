@@ -1,10 +1,10 @@
-import { useState } from "react";
 import {
   ChevronDownIcon,
   ChevronUpDownIcon,
 } from "@heroicons/react/24/outline";
-import { Dropdown } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import { Dropdown } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import { accountDisplayName, useAuthStore } from "@/stores/authStore";
 import { getInitials } from "@/utils/string";
 import AccountMenuItems from "./AccountMenuItems";

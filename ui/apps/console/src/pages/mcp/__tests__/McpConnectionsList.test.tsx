@@ -1,18 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { defaultHandlers } from "@/tests/handlers";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { ClipboardProvider } from "@/components/common/ClipboardProvider";
 import {
   mockAccessPolicy,
   mockApiKey,
   mockNamespace,
   mockSshIdentity,
 } from "@/tests/factories";
+import { defaultHandlers } from "@/tests/handlers";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
-import { ClipboardProvider } from "@/components/common/ClipboardProvider";
 import McpConnectionsList from "../McpConnectionsList";
 
 vi.mock("@/components/common/Modal", async () => ({

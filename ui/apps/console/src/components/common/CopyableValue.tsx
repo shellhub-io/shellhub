@@ -1,5 +1,5 @@
-import { useId } from "react";
 import { Card } from "@shellhub/design-system/primitives";
+import { useId } from "react";
 import CopyButton from "@/components/common/CopyButton";
 import { LABEL } from "@/utils/styles";
 

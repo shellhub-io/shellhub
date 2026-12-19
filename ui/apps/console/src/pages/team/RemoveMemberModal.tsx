@@ -1,22 +1,22 @@
+import { NoSymbolIcon, UserMinusIcon } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { NoSymbolIcon, UserMinusIcon } from "@heroicons/react/24/outline";
-import { Button, Callout } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
 import { apiErrorMessage } from "@/api/errors";
 import { type MemberView, removeNamespaceMemberMutation } from "@/client";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useMemberDevices } from "@/hooks/useMemberDevices";
 import DepartingDevices from "@/components/common/DepartingDevices";
 import Modal from "@/components/common/Modal";
 import ObjectName from "@/components/common/ObjectName";
 import UserBadge from "@/components/common/UserBadge";
-import { LABEL_BASE } from "@/utils/styles";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   useInvalidateByIds,
   NAMESPACE_QUERIES,
   DEVICE_ROW_QUERIES,
 } from "@/hooks/useInvalidateQueries";
+import { useMemberDevices } from "@/hooks/useMemberDevices";
+import { LABEL_BASE } from "@/utils/styles";
 import { RoleBadge } from "./constants";
 
 const CONSEQUENCES = [

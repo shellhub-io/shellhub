@@ -1,3 +1,4 @@
+import { cn } from "@shellhub/design-system/cn";
 import type { TextareaHTMLAttributes } from "react";
 import {
   useController,
@@ -5,10 +6,9 @@ import {
   type FieldValues,
   type Path,
 } from "react-hook-form";
-import { INPUT } from "@/utils/styles";
-import FieldLabel from "@/components/common/fields/FieldLabel";
 import FieldError from "@/components/common/fields/FieldError";
-import { cn } from "@shellhub/design-system/cn";
+import FieldLabel from "@/components/common/fields/FieldLabel";
+import { INPUT } from "@/utils/styles";
 
 type TextareaProps = Omit<
   TextareaHTMLAttributes<HTMLTextAreaElement>,

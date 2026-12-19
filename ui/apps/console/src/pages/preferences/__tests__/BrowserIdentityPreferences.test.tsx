@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { http } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { describe, it, expect, beforeEach } from "vitest";
 import { mockLegacyNamespace, mockNamespace } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import BrowserIdentityPreferences from "../BrowserIdentityPreferences";
 
 function renderIdentity() {

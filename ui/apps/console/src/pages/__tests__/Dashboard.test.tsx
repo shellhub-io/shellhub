@@ -1,14 +1,14 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore } from "@/tests/seedAuthStore";
-import { CurrentUrl } from "@/tests/CurrentUrl";
-import { mockNamespace, mockStats } from "@/tests/factories";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { DeviceLocation } from "@/client";
 import type { LocationsMapProps } from "@/pages/device-map/mapModel";
+import { CurrentUrl } from "@/tests/CurrentUrl";
+import { mockNamespace, mockStats } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 import Dashboard from "../Dashboard";
 
 vi.mock("@/pages/device-map/MapLibreMap", () => ({

@@ -1,22 +1,22 @@
-import { startTransition, useState } from "react";
-import { isSdkError } from "@/api/errors";
 import {
   ArrowRightIcon,
   ChevronLeftIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import BaseDialog from "../common/BaseDialog";
-import { useCreateSubscription, useSubscription } from "@/hooks/useBilling";
-import BillingLetter from "./BillingLetter";
-import BillingPayment from "./BillingPayment";
-import BillingCheckout from "./BillingCheckout";
-import BillingSuccessful from "./BillingSuccessful";
 import { cn } from "@shellhub/design-system/cn";
 import {
   Button,
   Callout,
   IconButton,
 } from "@shellhub/design-system/primitives";
+import { startTransition, useState } from "react";
+import { isSdkError } from "@/api/errors";
+import { useCreateSubscription, useSubscription } from "@/hooks/useBilling";
+import BaseDialog from "../common/BaseDialog";
+import BillingCheckout from "./BillingCheckout";
+import BillingLetter from "./BillingLetter";
+import BillingPayment from "./BillingPayment";
+import BillingSuccessful from "./BillingSuccessful";
 
 const STEPS = ["Overview", "Payment method", "Review", "Success"] as const;
 const TOTAL_STEPS = STEPS.length;

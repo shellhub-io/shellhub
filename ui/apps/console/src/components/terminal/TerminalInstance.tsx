@@ -1,27 +1,27 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Terminal } from "@xterm/xterm";
+import { cn } from "@shellhub/design-system/cn";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { WebglAddon } from "@xterm/addon-webgl";
-import { cn } from "@shellhub/design-system/cn";
+import { Terminal } from "@xterm/xterm";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { isLegacyNamespace } from "@/hooks/useNamespaceLegacy";
+import { useNamespace } from "@/hooks/useNamespaceRequests";
+import SSHApproval from "@/pages/SSHApproval";
+import { useAuthStore } from "@/stores/authStore";
+import { useRecordingsStore } from "@/stores/recordingsStore";
 import type { TerminalSession } from "@/stores/terminalStore";
 import { useTerminalStore } from "@/stores/terminalStore";
 import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
-import { useAuthStore } from "@/stores/authStore";
-import { useNamespace } from "@/hooks/useNamespaceRequests";
-import { isLegacyNamespace } from "@/hooks/useNamespaceLegacy";
-import { useRecordingsStore } from "@/stores/recordingsStore";
-import { OpfsCastRecorder } from "@/utils/recordings";
 import { attempt } from "@/utils/failure";
-import SSHApproval from "@/pages/SSHApproval";
+import { OpfsCastRecorder } from "@/utils/recordings";
 import { nextFontSize } from "./fontSizeShortcut";
-import TerminalErrorBanner from "./TerminalErrorBanner";
 import {
   openTerminalConnection,
   type Reconnecting,
   type TerminalConnection,
   type TerminalEnd,
 } from "./terminalConnection";
+import TerminalErrorBanner from "./TerminalErrorBanner";
 import {
   WS_REAUTH_CANCELLED,
   endError,

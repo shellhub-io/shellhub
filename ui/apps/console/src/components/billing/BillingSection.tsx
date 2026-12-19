@@ -1,18 +1,18 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   ArrowTopRightOnSquareIcon,
   ExclamationTriangleIcon,
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
-import { useOpenBillingPortal, useSubscription } from "@/hooks/useBilling";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { formatExpiry } from "@/utils/date";
-import type { BillingStatus } from "@/client";
 import { cn } from "@shellhub/design-system/cn";
-import SettingsField from "@/components/settings/SettingsField";
 import { Button } from "@shellhub/design-system/primitives";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import type { BillingStatus } from "@/client";
+import SettingsField from "@/components/settings/SettingsField";
+import { useOpenBillingPortal, useSubscription } from "@/hooks/useBilling";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
+import { formatExpiry } from "@/utils/date";
 
 const BillingDialog = lazy(() => import("./BillingDialog"));
 

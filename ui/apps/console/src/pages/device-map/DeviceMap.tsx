@@ -1,16 +1,16 @@
-import { useId, useState, type CSSProperties } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeftIcon,
   ChevronUpIcon,
   MapIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
-import { useQuery } from "@tanstack/react-query";
 import { IconButton, Spinner } from "@shellhub/design-system/primitives";
+import { useQuery } from "@tanstack/react-query";
+import { useId, useState, type CSSProperties } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { paginatedQueryOptions } from "@/api/pagination";
 import { getDevices, getDevicesQueryKey } from "@/client";
 import { useDeviceLocations } from "@/hooks/useDeviceRequests";
-import { paginatedQueryOptions } from "@/api/pagination";
 import AreaDevicesPanel from "./AreaDevicesPanel";
 import LocationsMap from "./LocationsMap";
 import {

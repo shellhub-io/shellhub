@@ -1,16 +1,16 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { http } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore } from "@/tests/seedAuthStore";
-import { setEdition } from "@/tests/edition";
-import { defaultHandlers } from "@/tests/handlers";
+import { describe, it, expect, beforeEach } from "vitest";
 import {
   ACCOUNT_TAB_ID,
   PREFERENCES_TAB_ID,
   useWorkspaceTabsStore,
 } from "@/stores/workspaceTabsStore";
+import { setEdition } from "@/tests/edition";
+import { defaultHandlers } from "@/tests/handlers";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import { ADMIN_UNAUTHORIZED_PATH, isAdminPath } from "@/utils/adminRoute";
 import { useSyncWorkspaceTab } from "../useSyncWorkspaceTab";
 

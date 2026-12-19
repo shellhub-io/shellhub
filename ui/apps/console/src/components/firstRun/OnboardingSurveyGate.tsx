@@ -1,10 +1,10 @@
 import { Outlet } from "react-router-dom";
 import { features } from "@/edition";
-import { useAuthStore } from "@/stores/authStore";
 import {
   useOnboardingSurvey,
   useRecordOnboardingSurvey,
 } from "@/hooks/useOnboardingSurvey";
+import { useAuthStore } from "@/stores/authStore";
 import FirstRunLayout from "./FirstRunLayout";
 import OnboardingSurveyForm from "./survey/OnboardingSurveyForm";
 

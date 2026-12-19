@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { describe, it, expect } from "vitest";
 import { Navbar } from "@/components/Navbar";
 import { routes } from "@/routes";
 

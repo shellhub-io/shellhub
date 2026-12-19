@@ -1,15 +1,15 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { getConfig, defaultConfig } from "@/env";
 import { useAuthStore } from "@/stores/authStore";
+import { setEdition } from "@/tests/edition";
+import { mockUserAuth } from "@/tests/factories";
+import { server } from "@/tests/msw";
+import { VALID_JWT } from "@/tests/seedAuthStore";
 import { simulateBrowserTranslation } from "@/tests/simulateBrowserTranslation";
 import { createTestWrapper } from "@/tests/wrapper";
-import { VALID_JWT } from "@/tests/seedAuthStore";
-import { mockUserAuth } from "@/tests/factories";
-import { getConfig, defaultConfig } from "@/env";
-import { setEdition } from "@/tests/edition";
 import AcceptInvite from "../AcceptInvite";
 
 vi.mock("@/components/common/ConfirmDialog", async () => ({
