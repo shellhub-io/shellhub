@@ -44,7 +44,7 @@ export default function SegmentedTabs<T extends string>({
     tabs.findIndex((tab) => tab.value === value),
   );
 
-  const moveTo = (e: KeyboardEvent<HTMLDivElement>) => {
+  const moveTo = (e: KeyboardEvent<HTMLButtonElement>) => {
     const at = enabled.indexOf(selected);
     const target =
       e.key === "ArrowRight"
@@ -60,12 +60,13 @@ export default function SegmentedTabs<T extends string>({
     e.preventDefault();
     onChange(tabs[target].value);
     const buttons =
-      e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]');
-    buttons[target]?.focus();
+      e.currentTarget.parentElement?.querySelectorAll<HTMLElement>(
+        '[role="tab"]',
+      );
+    buttons?.[target]?.focus();
   };
 
   return (
-    // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus sits on the tabs; the list only relays the arrow keys between them
     <div
       className={cn(
         variant === "segmented"
@@ -75,7 +76,6 @@ export default function SegmentedTabs<T extends string>({
       )}
       role="tablist"
       aria-label={label}
-      onKeyDown={moveTo}
     >
       {tabs.map((tab, index) => (
         <button
@@ -88,6 +88,7 @@ export default function SegmentedTabs<T extends string>({
           tabIndex={index === selected ? 0 : -1}
           disabled={tab.disabled}
           onClick={() => onChange(tab.value)}
+          onKeyDown={moveTo}
           className={cn(
             variant === "segmented"
               ? cn(
