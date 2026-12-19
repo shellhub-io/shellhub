@@ -532,11 +532,13 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 
 	sessions := session.NewRegistry()
 
-	sshhttp.Register(s.router, s.authn, d, service, sessions, &sshhttp.Config{
+	if err := sshhttp.Register(s.router, s.authn, d, service, sessions, &sshhttp.Config{
 		RequireAcceptedTunnel: env.RequireAcceptedTunnel,
 		Clock:                 s.clock,
 		TunnelPingInterval:    time.Duration(env.TunnelPingInterval),
-	})
+	}); err != nil {
+		return err
+	}
 
 	handoff := webhandoff.NewStore()
 
