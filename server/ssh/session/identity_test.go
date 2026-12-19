@@ -51,6 +51,13 @@ func newIdentitySession(service services.Service, legacy bool) *Session {
 	}
 }
 
+func acceptDevice(service *servicemocks.MockService) {
+	service.EXPECT().
+		GetDevice(mock.Anything, tenantScope, models.UID("device-uid")).
+		Return(&models.Device{UID: "device-uid", TenantID: "tenant-id", Status: models.DeviceStatusAccepted}, nil). //nolint:exhaustruct // only the identity and the status are read
+		Maybe()
+}
+
 func newTestSSHKey(t *testing.T) gliderssh.PublicKey {
 	t.Helper()
 

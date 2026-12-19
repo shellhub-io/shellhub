@@ -46,6 +46,7 @@ func TestResumeFinishesAParkedLoginWithoutEvaluatingAgain(t *testing.T) {
 		Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
 		Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct // only Allowed is read
 		Once()
+	acceptDevice(serviceMock)
 	serviceMock.EXPECT().
 		CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool {
 			return req.UserID == "user-id" && req.APIKeyID == ""
@@ -86,6 +87,7 @@ func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.
 	fingerprint := gossh.FingerprintSHA256(pubKey)
 
 	serviceMock := servicemocks.NewMockService(t)
+	acceptDevice(serviceMock)
 	serviceMock.EXPECT().
 		ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
 		Return(nil, false, nil).
@@ -214,6 +216,7 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 
 	t.Run("a member the policies still grant gets in", func(t *testing.T) {
 		serviceMock := servicemocks.NewMockService(t)
+		acceptDevice(serviceMock)
 		sess, ctx := park(t, serviceMock)
 
 		serviceMock.EXPECT().
@@ -306,6 +309,7 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.description, func(t *testing.T) {
 			serviceMock := servicemocks.NewMockService(t)
+			acceptDevice(serviceMock)
 			sess, ctx := park(t, serviceMock)
 
 			serviceMock.EXPECT().
@@ -384,6 +388,7 @@ func TestResumeRefusesAnApprovalItCannotRedeem(t *testing.T) {
 				RedeemSSHApproval(mock.Anything, &requests.SSHApprovalRedeem{Code: "AB12CD34", ConfirmationCode: "CONF1234"}).
 				Return(tc.redeemErr).
 				Once()
+			acceptDevice(serviceMock)
 
 			sess := newIdentitySession(serviceMock, false)
 
@@ -418,6 +423,7 @@ func TestResumeBindsNothingForALoginThePolicyRefuses(t *testing.T) {
 		Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
 		Return(&models.Decision{Allowed: false, Reason: models.ReasonNotAMember}, nil). //nolint:exhaustruct // only Allowed and Reason are read
 		Once()
+	acceptDevice(serviceMock)
 
 	sess := newIdentitySession(serviceMock, false)
 
@@ -444,6 +450,7 @@ func TestAuthRetriesAfterTheDialToTheDeviceFailed(t *testing.T) {
 	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the connect timeout matters to these tests
 
 	serviceMock := servicemocks.NewMockService(t)
+	acceptDevice(serviceMock)
 	serviceMock.EXPECT().
 		CreateSession(mock.Anything, mock.Anything).
 		Return(&models.Session{}, nil). //nolint:exhaustruct // the session is registered, not read back

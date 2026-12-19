@@ -851,9 +851,11 @@ func groupCode(code string) string {
 // and one the firewall refuses returns ErrFirewallBlock, or ErrFirewallUnknown when the firewall
 // cannot answer, without registering the session or reaching the device. Both reads take ctx: a
 // cancelled or expired ctx fails the namespace read with the service's error, and the firewall
-// evaluation with ErrFirewallUnknown. Otherwise it returns Evaluate's error, the redemption's, the
-// registration's, the connection's, or ErrInvalidSessionState from a state that cannot
-// authenticate. The connection's error is ErrClientClosing when the session finished before the
+// evaluation with ErrFirewallUnknown. Before it evaluates the attempt, Auth reads the device again
+// and returns services.ErrDeviceNotFound, without registering the session or reaching the device,
+// when the device is gone, no longer accepted, or cannot be read, a cancelled or expired ctx
+// included. Otherwise it returns Evaluate's error, the redemption's, the registration's, the
+// connection's, or ErrInvalidSessionState from a state that cannot authenticate. The connection's error is ErrClientClosing when the session finished before the
 // stream to the device arrived or just as the handshake completed, and the handshake's transport
 // error when it finished during the handshake.
 func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
@@ -873,6 +875,10 @@ func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 
 	switch state {
 	case StateEvaluated, StateChallenged:
+		if err := sess.checkDeviceAccepted(ctx); err != nil {
+			return err
+		}
+
 		g, err := auth.Evaluate(sess)
 		if err != nil {
 			if errors.Is(err, ErrApprovalRequired) {
@@ -884,6 +890,10 @@ func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 
 		return sess.finish(ctx, g)
 	case StateRegistered:
+		if err := sess.checkDeviceAccepted(ctx); err != nil {
+			return err
+		}
+
 		g, err := auth.Evaluate(sess)
 		if err != nil {
 			return err
@@ -911,6 +921,9 @@ func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 // to the client and calls Resume once more with its answer.
 //
 // It returns ErrInvalidSessionState for a session not parked on a challenge;
+// services.ErrDeviceNotFound, binding nothing, when the device, which Resume reads
+// again before it redeems the approval, is gone, no longer accepted, or cannot be
+// read, a cancelled or expired ctx included;
 // ErrAccessDenied when no access policy grants the approver, when the approver
 // can no longer bind keys in the namespace, when the identity that
 // re-authenticated or the key it has just bound is gone, was replaced, has
@@ -932,12 +945,29 @@ func (s *Session) Resume(ctx gliderssh.Context, approval Approval) error {
 		return ErrInvalidSessionState
 	}
 
+	if err := sess.checkDeviceAccepted(ctx); err != nil {
+		return err
+	}
+
 	g, err := sess.challenge.auth.approved(sess, approval)
 	if err != nil {
 		return err
 	}
 
 	return sess.finish(ctx, g)
+}
+
+func (s *Session) checkDeviceAccepted(ctx context.Context) error {
+	device, err := s.service.GetDevice(ctx, s.namespaceScope(), models.UID(s.Device.UID))
+	if err != nil {
+		return err
+	}
+
+	if device.Status != models.DeviceStatusAccepted {
+		return services.NewErrDeviceNotFound(models.UID(device.UID), nil)
+	}
+
+	return nil
 }
 
 func (s *Session) finish(ctx gliderssh.Context, g grant) error {
