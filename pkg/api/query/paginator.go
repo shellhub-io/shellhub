@@ -3,22 +3,19 @@ package query
 // The bounds a paginator is normalized into. Anything outside them is clamped rather than
 // rejected, so a client cannot ask for an unbounded page.
 const (
-	MinPage        = 1   // MinPage represents the minimum allowed value for the pagination query's Page parameter.
-	MinPerPage     = 1   // MinPerPage represents the minimum allowed value for the pagination query's PerPage parameter.
-	DefaultPerPage = 10  // DefaultPerPage represents the default value for the pagination query's PerPage parameter.
-	MaxPerPage     = 100 // MaxPerPage represents the maximum allowed value for the pagination query's PerPage parameter.
+	MinPage        = 1
+	MinPerPage     = 1
+	DefaultPerPage = 10
+	MaxPerPage     = 100
 )
 
-// Paginator represents the paginator parameters in a query.
+// Paginator selects a page by its one-based number.
 type Paginator struct {
-	// Page represents the current page number.
-	Page int64 `query:"page" json:"-"`
-
-	// PerPage represents the number of items per page.
+	Page    int64 `query:"page" json:"-"`
 	PerPage int64 `query:"per_page" json:"-"`
 }
 
-// NewPaginator creates and returns a new Paginator instance with MinPage and DefaultPerPage.
+// NewPaginator selects the first page with [DefaultPerPage] items.
 func NewPaginator() *Paginator {
 	return &Paginator{
 		Page:    MinPage,
@@ -26,10 +23,8 @@ func NewPaginator() *Paginator {
 	}
 }
 
-// Normalize ensures valid values for Page and PerPage in the pagination query.
-// If query.PerPage is less than zero, it is set to `DefaultPerPage`.
-// If query.Page is less than one, it is set to `MinPage`.
-// The maximum allowed value for query.PerPage is `MaxPerPage`.
+// Normalize clamps Page and PerPage to their allowed ranges. A zero PerPage selects
+// [DefaultPerPage]. A negative PerPage selects [MinPerPage].
 func (p *Paginator) Normalize() {
 	p.Page = max(MinPage, p.Page)
 
