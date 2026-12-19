@@ -4,11 +4,10 @@ import (
 	"errors"
 )
 
-// Data is a custom type to carry error's metadata.
-// It can be any data type, but a struct is recommended due its fine control on JSON marshalling for each field.
+// Data carries error details. Use a struct to control which fields appear in JSON.
 type Data any
 
-// Error is a custom error that carry attributes to specify error's message, resource, layer, code and data.
+// Error scopes a numeric code to the layer that reported the failure.
 type Error struct {
 	Message string
 	Layer   string
@@ -16,7 +15,7 @@ type Error struct {
 	Data    Data
 }
 
-// New creates a new [Error].
+// New returns an [Error] that [Is] can still match after [WithData] adds details.
 func New(message, layer string, code int) error {
 	return Error{
 		Message: message,
@@ -52,19 +51,17 @@ func (e Error) Is(target error) bool {
 	return e.Message == t.Message && e.Layer == t.Layer && e.Code == t.Code
 }
 
-// Wrap wraps an error with another error.
-//
-// It is a interface for [errors.Join]. Check [errors.Join] for more information.
+// Wrap uses [errors.Join] so callers can match either error.
 func Wrap(err error, next error) error {
 	return errors.Join(err, next)
 }
 
-// As wraps [errors.As]. Check [errors.As] for more information.
+// As stores the first matching error in target. See [errors.As].
 func As(err error, target any) bool {
 	return errors.As(err, target)
 }
 
-// Is wraps [errors.Is]. Check [errors.Is] for more information.
+// Is checks the entire error tree for a match. See [errors.Is].
 func Is(err, target error) bool {
 	return errors.Is(err, target)
 }
