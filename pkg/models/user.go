@@ -122,8 +122,7 @@ func NewLocalUser(data UserData, password UserPassword, status UserStatus, now t
 // User is an account on the instance. It exists independently of any namespace: membership is
 // what ties a user to one, so a user with no memberships is valid and simply sees nothing.
 type User struct {
-	ID string `json:"id,omitempty"`
-	// Origin specifies the the user's signup method.
+	ID     string     `json:"id,omitempty"`
 	Origin UserOrigin `json:"-"`
 
 	// ExternalID represents the user's identifier in an external system. It is always empty when [User.Origin]
@@ -131,7 +130,7 @@ type User struct {
 	ExternalID string `json:"-"`
 
 	Status UserStatus `json:"status"`
-	// MaxNamespaces represents the count of namespaces that the user can owns.
+	// MaxNamespaces limits how many namespaces the user can own.
 	MaxNamespaces  int       `json:"max_namespaces"`
 	CreatedAt      time.Time `json:"created_at"`
 	LastLogin      time.Time `json:"last_login"`
@@ -144,8 +143,7 @@ type User struct {
 	MFA         UserMFA         `json:"mfa"`
 	Preferences UserPreferences `json:"preferences"`
 	Password    UserPassword    `json:"-"`
-	// Admin indicates whether the user has administrative privileges.
-	Admin bool `json:"admin"`
+	Admin       bool            `json:"admin"`
 	// AwaitingApproval marks a provisioned account that a namespace admin created but a system
 	// admin has not approved yet. While true the account is inert: only an admin can mint its
 	// activation link. It is set false when an admin creates the account directly or approves it.
@@ -203,9 +201,8 @@ type PendingMFASignIn struct {
 
 // UserMFA represents the attributes related to MFA for a user.
 type UserMFA struct {
-	// Enabled reports whether MFA is enabled for the user.
 	Enabled bool `json:"enabled"`
-	// Secret is the key used for authenticating with the OTP server.
+	// Secret is the key used to verify one-time passwords.
 	Secret string `json:"-"`
 	// RecoveryCodes are recovery tokens that the user can use to regain account access if they lose their MFA device.
 	RecoveryCodes []string `json:"-"`
@@ -217,7 +214,6 @@ type UserPreferences struct {
 	// PreferredNamespace represents the namespace the user most recently authenticated with.
 	PreferredNamespace string `json:"-"`
 
-	// AuthMethods indicates the authentication methods that the user can use to authenticate.
 	AuthMethods []UserAuthMethod `json:"auth_methods"`
 
 	OnboardingSurvey UserOnboardingSurvey `json:"-"`
@@ -227,10 +223,8 @@ type UserPreferences struct {
 // never persisted or serialized; Hash is what the store keeps. Build one with HashUserPassword
 // rather than setting Hash yourself.
 type UserPassword struct {
-	// Plain contains the plain text password.
 	Plain string `json:"password" validate:"required,password"`
-	// Hash contains the hashed pasword from plain text.
-	Hash string `json:"-"`
+	Hash  string `json:"-"`
 }
 
 // HashUserPassword receives a plain password and hash it, returning
@@ -294,7 +288,6 @@ type UserAuthResponse struct {
 // UserInfo is the namespaces a user can reach, split by whether they own them. A namespace appears
 // in exactly one of the two lists.
 type UserInfo struct {
-	// OwnedNamespaces are the namespaces where the user is the owner.
 	OwnedNamespaces []Namespace
 	// AssociatedNamespaces are the namespaces where the user is a member.
 	AssociatedNamespaces []Namespace

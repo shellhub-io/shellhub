@@ -30,9 +30,8 @@ type MemberView struct {
 	Username string          `json:"username,omitempty"`
 	Email    string          `json:"email"`
 	Role     authorizer.Role `json:"role"`
-	// Status is MemberStatusActive or MemberStatusAwaitingApproval.
-	Status  string    `json:"status"`
-	AddedAt time.Time `json:"added_at"`
+	Status   string          `json:"status"`
+	AddedAt  time.Time       `json:"added_at"`
 }
 
 // Member ties a user to a namespace with a role. It is the only thing that grants a user access to

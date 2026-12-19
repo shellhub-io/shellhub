@@ -22,10 +22,8 @@ type InstanceAPIKey struct {
 	// Name is an external identifier for a given key. It is unique across the instance.
 	Name string `json:"name"`
 	// CreatedBy is the ID of the instance administrator who created the key.
-	CreatedBy string `json:"created_by"`
-	// CreatedAt is the creation date of the key.
+	CreatedBy string    `json:"created_by"`
 	CreatedAt time.Time `json:"created_at"`
-	// UpdatedAt is the last update date of the key.
 	UpdatedAt time.Time `json:"updated_at"`
 	// ExpiresAt is the expiration date of the key. Unlike [APIKey], it is always set: an instance
 	// key cannot be created without one.

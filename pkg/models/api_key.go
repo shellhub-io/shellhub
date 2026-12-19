@@ -37,19 +37,16 @@ type APIKey struct {
 	Digest string `json:"-"`
 	// Name is an external identifier for a given API key. It is not unique per document but
 	// is unique per tenant ID.
-	Name string `json:"name"`
-	// TenantID is the API key's namespace ID.
+	Name     string `json:"name"`
 	TenantID string `json:"tenant_id"`
 	// Role defines the permissions of the API key. Creating or editing a key cannot set it above the role
 	// of whoever does it.
 	Role authorizer.Role `json:"role" validate:"required,oneof=administrator operator observer"`
 	// Type is what this key is for, and where it is accepted. The store writes [APIKeyTypeAPI] when
 	// it is empty.
-	Type APIKeyType `json:"type"`
-	// CreatedAt is the creation date of the API key.
-	CreatedAt time.Time `json:"created_at"`
-	// UpdatedAt is the last update date of the API key.
-	UpdatedAt time.Time `json:"updated_at"`
+	Type      APIKeyType `json:"type"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
 	// ExpiresIn is the expiration date of the API key. An expired key cannot be used for
 	// authentication. When equals or less than 0 it means that are no expiration date.
 	ExpiresIn int64 `json:"expires_in"`
