@@ -409,6 +409,113 @@ func TestNewForwardRefusesMoreForwardsThanASessionHolds(t *testing.T) {
 	require.NoError(t, sess.NewForward(), "a forward that ended makes room for another")
 }
 
+func TestAuthAsksTheFirewallAgainForEveryAttempt(t *testing.T) {
+	tests := []struct {
+		description string
+		state       State
+		firewall    error
+		expected    error
+	}{
+		{
+			description: "a rule added after evaluation refuses the first attempt",
+			state:       StateEvaluated,
+			firewall:    services.ErrFirewallBlocked,
+			expected:    ErrFirewallBlock,
+		},
+		{
+			description: "a firewall that cannot be evaluated refuses the attempt",
+			state:       StateEvaluated,
+			firewall:    errors.New("no license to evaluate the firewall against"),
+			expected:    ErrFirewallUnknown,
+		},
+		{
+			description: "a rule added after a failed attempt refuses the next one",
+			state:       StateRegistered,
+			firewall:    services.ErrFirewallBlocked,
+			expected:    ErrFirewallBlock,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.description, func(t *testing.T) {
+			serviceMock := servicemocks.NewMockService(t)
+			serviceMock.EXPECT().
+				GetNamespaceWithoutMembers(mock.Anything, tenantScope, "tenant-id").
+				Return(&models.Namespace{TenantID: "tenant-id", Settings: &models.NamespaceSettings{Legacy: true}}, nil). //nolint:exhaustruct // only the fields that make it a legacy namespace
+				Once()
+			serviceMock.EXPECT().
+				EvaluateFirewall(mock.Anything, models.FirewallConnection{
+					Namespace:       "namespace",
+					Hostname:        "device",
+					Username:        "user",
+					IPAddress:       "127.0.0.1",
+					DeviceIPAddress: "",
+				}).
+				Return(tt.firewall).
+				Once()
+
+			sess := newTestSession(serviceMock, nil)
+			sess.edition = envs.Enterprise
+			sess.Namespace.Settings = &models.NamespaceSettings{Legacy: true}
+
+			ctx := newStubContext()
+			advance(ctx, sess, tt.state)
+
+			require.ErrorIs(t, sess.Auth(ctx, AuthPassword("secret")), tt.expected)
+
+			_, state := ObtainSession(ctx)
+			assert.Equal(t, tt.state, state, "a refused attempt leaves the state as it was")
+		})
+	}
+}
+
+func TestAuthGoesOnToTheDeviceWhileALegacyLoginIsStillAllowed(t *testing.T) {
+	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the timeout matters to a dial that fails at once
+
+	cases := []struct {
+		description string
+		edition     envs.Edition
+		firewall    bool
+	}{
+		{description: "community reads the namespace and has no firewall to ask", edition: envs.Community, firewall: false},
+		{description: "enterprise asks the firewall, which still allows", edition: envs.Enterprise, firewall: true},
+	}
+
+	for _, tt := range cases {
+		t.Run(tt.description, func(t *testing.T) {
+			serviceMock := servicemocks.NewMockService(t)
+			serviceMock.EXPECT().
+				GetNamespaceWithoutMembers(mock.Anything, tenantScope, "tenant-id").
+				Return(&models.Namespace{TenantID: "tenant-id", Settings: &models.NamespaceSettings{Legacy: true}}, nil). //nolint:exhaustruct // only the fields that make it a legacy namespace
+				Once()
+			if tt.firewall {
+				serviceMock.EXPECT().EvaluateFirewall(mock.Anything, mock.Anything).Return(nil).Once()
+			}
+			serviceMock.EXPECT().
+				CreateSession(mock.Anything, mock.Anything).
+				Return(&models.Session{}, nil). //nolint:exhaustruct // only the registration matters here
+				Once()
+
+			stub := &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct // only the dial error matters
+
+			sess := newTestSession(serviceMock, stub)
+			sess.edition = tt.edition
+			sess.Namespace.Settings = &models.NamespaceSettings{Legacy: true}
+			sess.Device.PublicKey = dialertest.NewAgent(t).PublicKey()
+			sess.Events = NewEvents(sess.UID, tenantScope, serviceMock)
+
+			ctx := newStubContext()
+			advance(ctx, sess, StateEvaluated)
+
+			require.ErrorIs(t, sess.Auth(ctx, AuthPassword("secret")), dialer.ErrNoConnection)
+
+			_, state := ObtainSession(ctx)
+			assert.Equal(t, StateRegistered, state)
+			assert.Len(t, stub.Dials(), 1, "an attempt the re-check allows is dialled to the device")
+		})
+	}
+}
+
 func TestFirstForwardToAnswersTrueOncePerDestination(t *testing.T) {
 	sess := new(Session)
 
