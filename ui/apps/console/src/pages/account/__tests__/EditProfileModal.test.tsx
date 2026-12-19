@@ -270,7 +270,11 @@ describe("EditProfileModal", () => {
             { message: "too many wrong attempts" },
             {
               status: 429,
-              headers: { "X-Account-Lockout": String(Math.floor(Date.now() / 1000) + 270) },
+              headers: {
+                "X-Account-Lockout": String(
+                  Math.floor(Date.now() / 1000) + 270,
+                ),
+              },
             },
           ),
         ),
@@ -281,7 +285,9 @@ describe("EditProfileModal", () => {
       await user.click(screen.getByRole("button", { name: /^save$/i }));
 
       expect(
-        await screen.findByText("Too many wrong attempts. Try again in 4 minutes."),
+        await screen.findByText(
+          "Too many wrong attempts. Try again in 4 minutes.",
+        ),
       ).toBeInTheDocument();
     });
   });
@@ -367,7 +373,9 @@ describe("EditProfileModal", () => {
       await user.clear(screen.getByLabelText("Email"));
       await user.type(screen.getByLabelText("Email"), "new@example.com");
       await user.type(screen.getByLabelText("Current Password"), "secret");
-      expect(screen.getByLabelText("Authenticator or Recovery Code")).toBeInTheDocument();
+      expect(
+        screen.getByLabelText("Authenticator or Recovery Code"),
+      ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
     });
 
@@ -382,7 +390,10 @@ describe("EditProfileModal", () => {
     it("is sent with the changed email", async () => {
       const { user } = await changeField("Email", "new@example.com", withMfa);
       await user.type(screen.getByLabelText("Current Password"), "secret");
-      await user.type(screen.getByLabelText("Authenticator or Recovery Code"), "123456");
+      await user.type(
+        screen.getByLabelText("Authenticator or Recovery Code"),
+        "123456",
+      );
 
       await user.click(screen.getByRole("button", { name: /^save$/i }));
 

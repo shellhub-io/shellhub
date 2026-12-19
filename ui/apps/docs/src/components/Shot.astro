@@ -41,22 +41,48 @@ interface Props {
   before?: ShotInteraction[];
 }
 
-const { id, src, clip, alt, route, of, viewport, edition, accessMode, account, frame, before } = Astro.props;
+const {
+  id,
+  src,
+  clip,
+  alt,
+  route,
+  of,
+  viewport,
+  edition,
+  accessMode,
+  account,
+  frame,
+  before,
+} = Astro.props;
 
 if ([id, src, clip].filter(Boolean).length !== 1) {
   throw new Error("<Shot> takes exactly one of id, src or clip");
 }
 
 if (id) {
-  if (!route) throw new Error(`<Shot id="${id}"> needs a route to be captured at`);
+  if (!route)
+    throw new Error(`<Shot id="${id}"> needs a route to be captured at`);
 
-  recordShot({ id, route, of, viewport, edition, accessMode, account, frame, before, page: normalizePath(Astro.url.pathname) });
+  recordShot({
+    id,
+    route,
+    of,
+    viewport,
+    edition,
+    accessMode,
+    account,
+    frame,
+    before,
+    page: normalizePath(Astro.url.pathname),
+  });
   warnMissingShotImageInDev(id);
 }
 
 const label = alt ?? id ?? clip ?? "";
 const source = id ? shotImageHref(id) : src;
 ---
+
 <figure class="shot">
   {clip ? (
     <div class:list={["shot-frame", "manual"]}>
@@ -66,7 +92,12 @@ const source = id ? shotImageHref(id) : src;
       </video>
     </div>
   ) : (
-    <button class:list={["shot-frame", id ? "capture" : "manual"]} type="button" data-shot-zoom aria-label={`Enlarge: ${label}`}>
+    <button
+      class:list={["shot-frame", id ? "capture" : "manual"]}
+      type="button"
+      data-shot-zoom
+      aria-label={`Enlarge: ${label}`}
+    >
       <img src={source} alt={label} loading="lazy" />
     </button>
   )}

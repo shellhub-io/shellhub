@@ -81,7 +81,10 @@ interface TerminalState {
   setRestoreAfterNavigation: (id: string | null) => void;
   showPendingRestore: (id: string) => boolean;
   open: (
-    params: Omit<TerminalSession, "id" | "state" | "connectionStatus" | "owner">,
+    params: Omit<
+      TerminalSession,
+      "id" | "state" | "connectionStatus" | "owner"
+    >,
     id?: string,
   ) => void;
   minimizeAll: () => void;

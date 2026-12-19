@@ -4,7 +4,7 @@ title: Container Access
 description: Reach containers running on a device as if each one were its own device.
 ---
 
-import Shot from '../../components/Shot.astro';
+import Shot from "../../components/Shot.astro";
 
 # Container Access
 
@@ -23,7 +23,13 @@ not the machine underneath it.
 
 From the console's **Containers** page, click **Add Docker Host**:
 
-<Shot id="add-docker-host" route="/containers" of={{ role: "dialog" }} before={[{ click: { role: "button", name: "Add Docker Host" } }]} alt="ShellHub Containers page with the Add Docker Host dialog open" />
+<Shot
+  id="add-docker-host"
+  route="/containers"
+  of={{ role: "dialog" }}
+  before={[{ click: { role: "button", name: "Add Docker Host" } }]}
+  alt="ShellHub Containers page with the Add Docker Host dialog open"
+/>
 
 In a new namespace the dialog sends you to **Fleet**. Open a provisioning key there and pick its
 **Docker connector** method: the one-line command it shows enrolls every container with that key.
@@ -37,14 +43,14 @@ as they appear.
 
 The Connector takes its own variables, which differ from the agent's in one important way:
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `SHELLHUB_SERVER_ADDRESS` | — | Required |
-| `SHELLHUB_PRIVATE_KEYS` | — | Required. **Plural** — a directory holding one key per container |
-| `SHELLHUB_PROVISIONING_KEY` | — | The provisioning key every container enrolls with. Required unless `SHELLHUB_TENANT_ID` is set |
-| `SHELLHUB_TENANT_ID` | — | The namespace to enroll into. Deprecated: every container lands pending until somebody accepts it. The Connector does not support pairing mode |
-| `SHELLHUB_KEEPALIVE_INTERVAL` | `30` | Seconds |
-| `SHELLHUB_CONNECTOR_LABEL` | `""` | Only manage containers carrying this label |
+| Variable                      | Default | Meaning                                                                                                                                        |
+| ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SHELLHUB_SERVER_ADDRESS`     | —       | Required                                                                                                                                       |
+| `SHELLHUB_PRIVATE_KEYS`       | —       | Required. **Plural** — a directory holding one key per container                                                                               |
+| `SHELLHUB_PROVISIONING_KEY`   | —       | The provisioning key every container enrolls with. Required unless `SHELLHUB_TENANT_ID` is set                                                 |
+| `SHELLHUB_TENANT_ID`          | —       | The namespace to enroll into. Deprecated: every container lands pending until somebody accepts it. The Connector does not support pairing mode |
+| `SHELLHUB_KEEPALIVE_INTERVAL` | `30`    | Seconds                                                                                                                                        |
+| `SHELLHUB_CONNECTOR_LABEL`    | `""`    | Only manage containers carrying this label                                                                                                     |
 
 `SHELLHUB_PRIVATE_KEYS` being a directory follows from each container being a separate device:
 separate devices need separate identities. Put that directory on a volume — if the keys are lost,

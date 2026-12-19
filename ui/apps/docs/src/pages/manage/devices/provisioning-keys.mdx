@@ -5,7 +5,7 @@ description: Enroll devices at scale, with the right tags, without accepting eac
 ---
 
 import Callout from "../../../components/Callout.astro";
-import Shot from '../../../components/Shot.astro';
+import Shot from "../../../components/Shot.astro";
 
 # Provisioning Keys
 
@@ -16,21 +16,26 @@ applied.
 This is what turns enrollment from an afternoon of clicking into something that happens on its
 own.
 
-<Shot id="provisioning-keys" route="/devices/add/fleet" of={{ role: "main" }} alt="The Fleet tab of Add Device, listing provisioning keys with their mode, usage, and expiration" />
+<Shot
+  id="provisioning-keys"
+  route="/devices/add/fleet"
+  of={{ role: "main" }}
+  alt="The Fleet tab of Add Device, listing provisioning keys with their mode, usage, and expiration"
+/>
 
 ## Creating one
 
 In **Add Device**, open **Fleet** and click **New key**. A key has:
 
-| Field | Meaning |
-|---|---|
-| **Name** | Unique within the namespace. How you identify it later |
-| **Mode** | How an enrollment is decided |
-| **Expiration** | A date after which the key stops enrolling, or never |
-| **Usage limit** | Single-use, a number of devices, or unlimited |
-| **Ephemeral** | Whether devices enrolled with it are removed after a spell offline |
+| Field                       | Meaning                                                                                                                                   |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name**                    | Unique within the namespace. How you identify it later                                                                                    |
+| **Mode**                    | How an enrollment is decided                                                                                                              |
+| **Expiration**              | A date after which the key stops enrolling, or never                                                                                      |
+| **Usage limit**             | Single-use, a number of devices, or unlimited                                                                                             |
+| **Ephemeral**               | Whether devices enrolled with it are removed after a spell offline                                                                        |
 | **Replace offline devices** | Whether a device enrolling with it may replace an offline device that reports the same identity or has the same device key. On by default |
-| **Tags** | Applied to every device enrolling with the key |
+| **Tags**                    | Applied to every device enrolling with the key                                                                                            |
 
 The key is not copy-once. It is stored encrypted and can be read again: open a key in the Fleet
 list and its install command carries it, or open the key's page and click **Show** under
@@ -65,12 +70,12 @@ device](/manage/devices#replacing-an-offline-device).
 
 The mode decides what happens when a device presents the key.
 
-| Mode | Device lands | Use it for |
-|---|---|---|
-| `automatic` | Accepted | Fleets you trust by construction — your own images, your own provisioning |
-| `manual` | Pending | Keeping the human check while still getting tags |
-| `webhook` | Whatever your endpoint says | Deciding from your own inventory |
-| `allowlist` | Accepted if the identity it reports is listed, rejected otherwise | A known, fixed set of hardware |
+| Mode        | Device lands                                                      | Use it for                                                                |
+| ----------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `automatic` | Accepted                                                          | Fleets you trust by construction — your own images, your own provisioning |
+| `manual`    | Pending                                                           | Keeping the human check while still getting tags                          |
+| `webhook`   | Whatever your endpoint says                                       | Deciding from your own inventory                                          |
+| `allowlist` | Accepted if the identity it reports is listed, rejected otherwise | A known, fixed set of hardware                                            |
 
 ### Automatic
 
@@ -151,7 +156,12 @@ devices waiting. Devices that registered with the tenant ID have their own page,
 devices**, linked from the Devices list and the dashboard, which anyone who may accept devices can
 work.
 
-<Shot id="provisioning-key-activity" route="/devices/add/fleet/:provisioningkey/activity" of={{ role: "main" }} alt="A provisioning key's activity, listing each registration with what the agent reported and the accept or reject" />
+<Shot
+  id="provisioning-key-activity"
+  route="/devices/add/fleet/:provisioningkey/activity"
+  of={{ role: "main" }}
+  alt="A provisioning key's activity, listing each registration with what the agent reported and the accept or reject"
+/>
 
 The page lists each enrollment attempt by day, newest first. A device still waiting stands out with
 **Accept** and **Reject** beside it; every other attempt is one line with how it was resolved, and
@@ -175,7 +185,7 @@ signature enforcement](/manage/settings#device-signature-enforcement), and its n
 pending.
 
 <Callout variant="info">
-Provisioning key management refuses API keys. It is a human-only operation.
+  Provisioning key management refuses API keys. It is a human-only operation.
 </Callout>
 
 ## Pausing and revoking

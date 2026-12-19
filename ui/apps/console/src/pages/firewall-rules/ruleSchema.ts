@@ -45,12 +45,14 @@ export const ruleSchema = z
 
     if (values.sourceIpOption === "restrict") {
       const message = validatePattern(values.sourceIp, "Source IP");
-      if (message) ctx.addIssue({ code: "custom", path: ["sourceIp"], message });
+      if (message)
+        ctx.addIssue({ code: "custom", path: ["sourceIp"], message });
     }
 
     if (values.usernameOption === "restrict") {
       const message = validatePattern(values.username, "Username");
-      if (message) ctx.addIssue({ code: "custom", path: ["username"], message });
+      if (message)
+        ctx.addIssue({ code: "custom", path: ["username"], message });
     }
 
     addDeviceFilterIssues(values, ctx);

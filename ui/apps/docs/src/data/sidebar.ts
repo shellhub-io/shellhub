@@ -188,7 +188,10 @@ export const sidebar: SidebarSection[] = [
             href: "/manage/devices",
             featured: true,
           },
-          { label: "Provisioning Keys", href: "/manage/devices/provisioning-keys" },
+          {
+            label: "Provisioning Keys",
+            href: "/manage/devices/provisioning-keys",
+          },
           { label: "Tags", href: "/manage/devices/tags" },
           {
             label: "Device Not Appearing",
@@ -313,7 +316,10 @@ export const sidebar: SidebarSection[] = [
         featured: true,
       },
       { label: "SSH Access", href: "/api/ssh-access" },
-      { label: "Provisioning Key Webhook", href: "/api/provisioning-key-webhook" },
+      {
+        label: "Provisioning Key Webhook",
+        href: "/api/provisioning-key-webhook",
+      },
       {
         label: "MCP Server",
         href: "/api/mcp",

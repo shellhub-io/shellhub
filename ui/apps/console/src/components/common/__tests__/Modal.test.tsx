@@ -115,7 +115,9 @@ describe("Modal", () => {
         </Modal>,
       );
 
-      await waitFor(() => expect(screen.getByRole("button", { name: "Close" })).toHaveFocus());
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Close" })).toHaveFocus(),
+      );
     });
   });
 });

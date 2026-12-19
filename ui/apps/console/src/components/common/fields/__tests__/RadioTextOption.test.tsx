@@ -7,8 +7,18 @@ import RadioPill from "@/components/common/fields/RadioPill";
 import RadioSegment from "@/components/common/fields/RadioSegment";
 
 describe.each([
-  { name: "RadioPill", Option: RadioPill, ownClass: "inline-flex", otherClass: "flex-1" },
-  { name: "RadioSegment", Option: RadioSegment, ownClass: "flex-1", otherClass: "inline-flex" },
+  {
+    name: "RadioPill",
+    Option: RadioPill,
+    ownClass: "inline-flex",
+    otherClass: "flex-1",
+  },
+  {
+    name: "RadioSegment",
+    Option: RadioSegment,
+    ownClass: "flex-1",
+    otherClass: "inline-flex",
+  },
 ])("$name", ({ Option, ownClass, otherClass }) => {
   it("checks the option that matches the group value", () => {
     render(
@@ -49,7 +59,9 @@ describe.each([
         </RadioGroupField>,
       );
 
-      const label = screen.getByRole("radio", { name: "List" }).closest("label");
+      const label = screen
+        .getByRole("radio", { name: "List" })
+        .closest("label");
       expect(label).toHaveClass(ownClass);
       expect(label).not.toHaveClass(otherClass);
     },

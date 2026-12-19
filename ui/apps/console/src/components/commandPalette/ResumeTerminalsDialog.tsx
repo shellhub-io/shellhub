@@ -150,9 +150,12 @@ function KeptTerminals() {
   }
 
   if (isError)
-    return <Notice role="alert">Could not load the terminals the server keeps.</Notice>;
-  if (!kept)
-    return <Notice role="status">Loading…</Notice>;
+    return (
+      <Notice role="alert">
+        Could not load the terminals the server keeps.
+      </Notice>
+    );
+  if (!kept) return <Notice role="status">Loading…</Notice>;
   if (kept.length === 0)
     return <Notice role="status">No terminal to resume</Notice>;
 

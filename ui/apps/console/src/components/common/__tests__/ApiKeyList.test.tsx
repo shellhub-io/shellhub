@@ -60,8 +60,12 @@ describe("ApiKeyList", () => {
       totalCount: 2,
     });
 
-    expect(screen.getByRole("row", { name: "old" })).toHaveClass("border-l-accent-red/50");
-    expect(screen.getByRole("row", { name: "new" })).toHaveClass("border-l-transparent");
+    expect(screen.getByRole("row", { name: "old" })).toHaveClass(
+      "border-l-accent-red/50",
+    );
+    expect(screen.getByRole("row", { name: "new" })).toHaveClass(
+      "border-l-transparent",
+    );
   });
 
   it("shows the list error", () => {
@@ -75,6 +79,8 @@ describe("ApiKeyList", () => {
   it("renders the action beside the count", () => {
     renderList({ action: <button type="button">Generate</button> });
 
-    expect(screen.getByRole("button", { name: "Generate" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Generate" }),
+    ).toBeInTheDocument();
   });
 });

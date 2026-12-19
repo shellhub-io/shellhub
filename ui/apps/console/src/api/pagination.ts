@@ -22,7 +22,10 @@ export function paginatedQueryFn<T, O>(
 ): () => Promise<PaginatedResult<T>> {
   return async () => {
     const { data, response } = await sdkFn({ ...options, throwOnError: true });
-    const totalCount = parseInt(response.headers.get("X-Total-Count") ?? "0", 10);
+    const totalCount = parseInt(
+      response.headers.get("X-Total-Count") ?? "0",
+      10,
+    );
     return { data, totalCount };
   };
 }

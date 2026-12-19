@@ -85,13 +85,20 @@ describe("getDisplayFeatures", () => {
 
   it("includes devices, session_recording, firewall_rules, and billing", () => {
     const names = getDisplayFeatures(features).map((f) => f.name);
-    expect(names).toEqual(["devices", "session_recording", "firewall_rules", "billing"]);
+    expect(names).toEqual([
+      "devices",
+      "session_recording",
+      "firewall_rules",
+      "billing",
+    ]);
   });
 
   it("maps values from the features object", () => {
     const result = getDisplayFeatures(features);
     expect(result.find((f) => f.name === "devices")?.value).toBe(100);
-    expect(result.find((f) => f.name === "session_recording")?.value).toBe(true);
+    expect(result.find((f) => f.name === "session_recording")?.value).toBe(
+      true,
+    );
     expect(result.find((f) => f.name === "firewall_rules")?.value).toBe(false);
     expect(result.find((f) => f.name === "billing")?.value).toBe(true);
   });
@@ -99,8 +106,12 @@ describe("getDisplayFeatures", () => {
   it("sets type to 'number' for devices and 'boolean' for the rest", () => {
     const result = getDisplayFeatures(features);
     expect(result.find((f) => f.name === "devices")?.type).toBe("number");
-    expect(result.find((f) => f.name === "session_recording")?.type).toBe("boolean");
-    expect(result.find((f) => f.name === "firewall_rules")?.type).toBe("boolean");
+    expect(result.find((f) => f.name === "session_recording")?.type).toBe(
+      "boolean",
+    );
+    expect(result.find((f) => f.name === "firewall_rules")?.type).toBe(
+      "boolean",
+    );
     expect(result.find((f) => f.name === "billing")?.type).toBe("boolean");
   });
 });
@@ -155,28 +166,45 @@ describe("getLicenseAlertConfig", () => {
 
   it("returns an info alert when license is about to expire", () => {
     expect(
-      getLicenseAlertConfig({ expired: false, about_to_expire: true, grace_period: false }),
+      getLicenseAlertConfig({
+        expired: false,
+        about_to_expire: true,
+        grace_period: false,
+      }),
     ).toEqual({ variant: "info", message: "Your license is about to expire!" });
   });
 
   it("returns a warning alert when license is expired but within grace period", () => {
     expect(
-      getLicenseAlertConfig({ expired: true, about_to_expire: false, grace_period: true }),
+      getLicenseAlertConfig({
+        expired: true,
+        about_to_expire: false,
+        grace_period: true,
+      }),
     ).toEqual({
       variant: "warning",
-      message: "Your license has expired, but you are still within the grace period.",
+      message:
+        "Your license has expired, but you are still within the grace period.",
     });
   });
 
   it("returns an error alert when license is expired and outside grace period", () => {
     expect(
-      getLicenseAlertConfig({ expired: true, about_to_expire: false, grace_period: false }),
+      getLicenseAlertConfig({
+        expired: true,
+        about_to_expire: false,
+        grace_period: false,
+      }),
     ).toEqual({ variant: "error", message: "Your license has expired!" });
   });
 
   it("returns null for a valid, non-expiring license", () => {
     expect(
-      getLicenseAlertConfig({ expired: false, about_to_expire: false, grace_period: false }),
+      getLicenseAlertConfig({
+        expired: false,
+        about_to_expire: false,
+        grace_period: false,
+      }),
     ).toBeNull();
   });
 

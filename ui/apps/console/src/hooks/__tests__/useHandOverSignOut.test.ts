@@ -31,7 +31,9 @@ describe("useHandOverSignOut", () => {
   it("keeps the token for the sign-in page to end, and abandons its session", async () => {
     const { result } = renderHookWithRouter(() => useHandOverSignOut());
 
-    await act(() => result.current(() => Promise.resolve(), "Password changed."));
+    await act(() =>
+      result.current(() => Promise.resolve(), "Password changed."),
+    );
 
     const { token, isFromAbandonedSession } = useAuthStore.getState();
     expect(token).toBe(VALID_JWT);
@@ -44,8 +46,9 @@ describe("useHandOverSignOut", () => {
 
     await act(() =>
       result.current(() => {
-        abandonedWhileRevoking =
-          useAuthStore.getState().isFromAbandonedSession(VALID_JWT);
+        abandonedWhileRevoking = useAuthStore
+          .getState()
+          .isFromAbandonedSession(VALID_JWT);
         return Promise.resolve();
       }, "Password changed."),
     );
@@ -62,7 +65,10 @@ describe("useHandOverSignOut", () => {
 
     await act(() =>
       expect(
-        result.current.handOver(() => Promise.reject(failure), "Password changed."),
+        result.current.handOver(
+          () => Promise.reject(failure),
+          "Password changed.",
+        ),
       ).rejects.toBe(failure),
     );
 

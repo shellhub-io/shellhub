@@ -31,7 +31,7 @@ Two things make that easier than it sounds. It is a small stack — four service
 database — brought up with a single `make start`, and every variable it reads is documented in
 [Environment Variables](/selfhosted/environment-variables).
 
-Two things make it harder. The *server* has to be reachable, unlike your devices, so you need
+Two things make it harder. The _server_ has to be reachable, unlike your devices, so you need
 somewhere with a stable public address. And you inherit the database: PostgreSQL holds your
 devices, identities and policies, and nothing backs it up for you.
 
@@ -74,8 +74,8 @@ for an organization paying for a service:
 - Password recovery and email confirmation, which need mail infrastructure.
 
 <EditionBanner>
-SAML single sign-on is **Enterprise only**, which is the one place Cloud is not a
-superset of self-hosted. See [Single Sign-On](/manage/team/single-sign-on).
+  SAML single sign-on is **Enterprise only**, which is the one place Cloud is not a superset of
+  self-hosted. See [Single Sign-On](/manage/team/single-sign-on).
 </EditionBanner>
 
 The Cloud free plan is limited to **3 devices**. Self-hosted Community has no device limit.
@@ -101,20 +101,20 @@ nobody is opening a terminal in the meantime.
 
 Self-hosting means running Community, so that is the column.
 
-| Aspect | Self-Hosted (Community) | Cloud-Hosted |
-|---|---|---|
-| **Setup time** | A few commands, plus a host and a domain | Instant |
-| **Infrastructure** | You manage | We manage |
-| **Public address** | You provide one for the server | Provided |
-| **TLS certificates** | Automatic via Let's Encrypt, or bring your own | Managed |
-| **Database** | Your PostgreSQL, your backups | Managed |
-| **Namespaces** | One | Many |
-| **Device limit** | None | 3 on the free plan |
-| **MFA, web endpoints, server-side recording** | Not in Community | Included |
-| **SAML SSO** | Not in Community | Enterprise |
-| **Upgrades** | You choose when | Continuous |
-| **Cost** | Your infrastructure | Subscription |
-| **Best for** | Homelabs, air-gapped networks, data residency and compliance requirements | Teams who want to reach devices without operating a server |
+| Aspect                                        | Self-Hosted (Community)                                                   | Cloud-Hosted                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **Setup time**                                | A few commands, plus a host and a domain                                  | Instant                                                    |
+| **Infrastructure**                            | You manage                                                                | We manage                                                  |
+| **Public address**                            | You provide one for the server                                            | Provided                                                   |
+| **TLS certificates**                          | Automatic via Let's Encrypt, or bring your own                            | Managed                                                    |
+| **Database**                                  | Your PostgreSQL, your backups                                             | Managed                                                    |
+| **Namespaces**                                | One                                                                       | Many                                                       |
+| **Device limit**                              | None                                                                      | 3 on the free plan                                         |
+| **MFA, web endpoints, server-side recording** | Not in Community                                                          | Included                                                   |
+| **SAML SSO**                                  | Not in Community                                                          | Enterprise                                                 |
+| **Upgrades**                                  | You choose when                                                           | Continuous                                                 |
+| **Cost**                                      | Your infrastructure                                                       | Subscription                                               |
+| **Best for**                                  | Homelabs, air-gapped networks, data residency and compliance requirements | Teams who want to reach devices without operating a server |
 
 ## Get Started
 

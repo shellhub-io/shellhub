@@ -95,24 +95,36 @@ describe("McpConnectionsList", () => {
     await openSetup();
 
     expect(await screen.findByText(/set up an ai client/i)).toBeInTheDocument();
-    expect(screen.queryByText(/creates its own SSH key/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/creates its own SSH key/i),
+    ).not.toBeInTheDocument();
   });
 
   it("does not claim a connection runs no commands to a role that cannot see its policies or keys", async () => {
     seedAuthStore({ role: "observer" });
     serve(
-      [mockAccessPolicy({ subject: { type: "api-key", value: connection.id } })],
+      [
+        mockAccessPolicy({
+          subject: { type: "api-key", value: connection.id },
+        }),
+      ],
       [connectionKey],
     );
 
     renderList();
 
-    expect(await screen.findByText(/runs commands: unknown/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/runs commands: unknown/i),
+    ).toBeInTheDocument();
   });
 
   it("says no connection runs commands in a legacy namespace", async () => {
     serve(
-      [mockAccessPolicy({ subject: { type: "api-key", value: connection.id } })],
+      [
+        mockAccessPolicy({
+          subject: { type: "api-key", value: connection.id },
+        }),
+      ],
       [connectionKey],
       true,
     );
@@ -121,7 +133,9 @@ describe("McpConnectionsList", () => {
 
     expect(await screen.findByText("Reads the fleet")).toBeInTheDocument();
     expect(screen.queryByText(/and runs commands/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/runs commands: unknown/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/runs commands: unknown/i),
+    ).not.toBeInTheDocument();
   });
 
   it("does not claim a connection runs no commands when its keys could not be read", async () => {
@@ -134,12 +148,18 @@ describe("McpConnectionsList", () => {
 
     renderList();
 
-    expect(await screen.findByText(/runs commands: unknown/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/runs commands: unknown/i),
+    ).toBeInTheDocument();
   });
 
   it("counts the SSH keys a connection holds beside where it runs commands", async () => {
     serve(
-      [mockAccessPolicy({ subject: { type: "api-key", value: connection.id } })],
+      [
+        mockAccessPolicy({
+          subject: { type: "api-key", value: connection.id },
+        }),
+      ],
       [connectionKey],
     );
 
@@ -162,14 +182,20 @@ describe("McpConnectionsList", () => {
 
   it("shows a connection's SSH keys from its row menu", async () => {
     serve(
-      [mockAccessPolicy({ subject: { type: "api-key", value: connection.id } })],
+      [
+        mockAccessPolicy({
+          subject: { type: "api-key", value: connection.id },
+        }),
+      ],
       [connectionKey],
     );
 
     await openMenuItem("SSH access");
 
     expect(await screen.findByText(/SHA256:agentkey/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^add/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^add/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("points to the AI client for a key instead of offering to paste one", async () => {
@@ -180,7 +206,9 @@ describe("McpConnectionsList", () => {
     expect(
       await screen.findByText(/the AI client asks for its own key/i),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^add/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^add/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("disables SSH access for a role that does not manage SSH identities", async () => {

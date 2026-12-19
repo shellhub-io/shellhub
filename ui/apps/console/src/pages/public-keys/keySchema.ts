@@ -53,15 +53,24 @@ export function keySchema(mode: KeyMode) {
 
     if (mode === "create") {
       if (!values.data.trim()) {
-        ctx.addIssue({ code: "custom", path: ["data"], message: "Public key data is required" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["data"],
+          message: "Public key data is required",
+        });
       } else if (!isPublicKeyValid(values.data)) {
-        ctx.addIssue({ code: "custom", path: ["data"], message: "This is not a valid public key" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["data"],
+          message: "This is not a valid public key",
+        });
       }
     }
 
     if (values.usernameOption === "username") {
       const message = validatePattern(values.username, "Username");
-      if (message) ctx.addIssue({ code: "custom", path: ["username"], message });
+      if (message)
+        ctx.addIssue({ code: "custom", path: ["username"], message });
     }
 
     addDeviceFilterIssues(values, ctx);

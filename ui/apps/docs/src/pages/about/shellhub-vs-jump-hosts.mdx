@@ -15,7 +15,7 @@ A bastion is a machine with a public address that you SSH into first, and from t
 onward to whatever you actually wanted. It is the oldest answer and it still works.
 
 What it costs you: the bastion is a public inbound surface you have to keep patched, the target
-machines still have to be reachable *from* the bastion, so you are still arranging network for
+machines still have to be reachable _from_ the bastion, so you are still arranging network for
 them, and access is expressed as SSH keys sitting in `authorized_keys` files across the fleet. To
 remove one person you go find their key everywhere it landed. The audit trail says which key was
 used, not who used it.
@@ -62,15 +62,15 @@ anything that genuinely needs an IP-level network rather than access to a specif
 
 ## Choosing
 
-| | Jump host | VPN | Mesh | ShellHub |
-|---|---|---|---|---|
-| Inbound port on targets | Needed | Needed on the concentrator | Not needed | **Not needed** |
-| Devices can reach each other | Via the bastion | Yes, usually broadly | Yes, by design | **No** |
-| Access granted as | A key in a file | Network membership | Network policy | **A policy naming a person** |
-| Removing one person | Find every key | Revoke the profile | Revoke the peer | **One revocation** |
-| Audit says | Which key | Which client | Which peer | **Which person** |
-| Arbitrary protocols | Via forwarding | Yes | Yes | Shell, files, ports, HTTP |
-| **Best for** | One team, few hosts, minimal infrastructure | Full network access to internal systems | Machines that must talk to each other | Reaching devices you do not own the network for |
+|                              | Jump host                                   | VPN                                     | Mesh                                  | ShellHub                                        |
+| ---------------------------- | ------------------------------------------- | --------------------------------------- | ------------------------------------- | ----------------------------------------------- |
+| Inbound port on targets      | Needed                                      | Needed on the concentrator              | Not needed                            | **Not needed**                                  |
+| Devices can reach each other | Via the bastion                             | Yes, usually broadly                    | Yes, by design                        | **No**                                          |
+| Access granted as            | A key in a file                             | Network membership                      | Network policy                        | **A policy naming a person**                    |
+| Removing one person          | Find every key                              | Revoke the profile                      | Revoke the peer                       | **One revocation**                              |
+| Audit says                   | Which key                                   | Which client                            | Which peer                            | **Which person**                                |
+| Arbitrary protocols          | Via forwarding                              | Yes                                     | Yes                                   | Shell, files, ports, HTTP                       |
+| **Best for**                 | One team, few hosts, minimal infrastructure | Full network access to internal systems | Machines that must talk to each other | Reaching devices you do not own the network for |
 
 They are not exclusive. Plenty of people run a mesh for their internal systems and ShellHub for
 the fleet in the field, because the two problems are genuinely different.

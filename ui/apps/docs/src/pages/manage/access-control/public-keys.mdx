@@ -12,14 +12,20 @@ import Shot from "../../../components/Shot.astro";
 <LegacyBanner>
   Namespaces created today are new, and access there is decided by
   <a href="/manage/access-control/ssh-identities">SSH identities</a> and
-  <a href="/manage/access-control/access-policies">access policies</a>. In a new namespace
-  this page describes something that is not running.
+  <a href="/manage/access-control/access-policies">access policies</a>. In a new namespace this page
+  describes something that is not running.
 </LegacyBanner>
 
-In a legacy namespace, a public key registered in the namespace *is* the access. Whoever holds the
+In a legacy namespace, a public key registered in the namespace _is_ the access. Whoever holds the
 matching private key connects.
 
-<Shot id="public-keys" route="/sshkeys/public-keys" of={{ role: "main" }} accessMode="legacy" alt="The Public Keys page listing registered SSH keys with their scope, fingerprint, and management actions" />
+<Shot
+  id="public-keys"
+  route="/sshkeys/public-keys"
+  of={{ role: "main" }}
+  accessMode="legacy"
+  alt="The Public Keys page listing registered SSH keys with their scope, fingerprint, and management actions"
+/>
 
 ## Registering a key
 
@@ -48,7 +54,7 @@ and removing each one, and being sure you found them all.
 firewall rules subtract from that. Get the scope slightly too wide and access exists that nobody
 decided to grant.
 
-The identity model inverts the first — a key is a credential *belonging to* a principal — and
+The identity model inverts the first — a key is a credential _belonging to_ a principal — and
 inverts the last, since access policies are default deny.
 
 ## Firewall rules

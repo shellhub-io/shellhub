@@ -1,11 +1,4 @@
-import {
-  describe,
-  it,
-  expect,
-  vi,
-  beforeEach,
-  onTestFinished,
-} from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import {
   render as rtlRender,
   screen,
@@ -249,7 +242,9 @@ describe("MfaEnableModal", () => {
         />,
       );
 
-      expect(screen.queryByLabelText("Current Password")).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText("Current Password"),
+      ).not.toBeInTheDocument();
       await user.type(
         screen.getByPlaceholderText(/recovery@example\.com/i),
         "new-recovery@example.com",
@@ -284,7 +279,9 @@ describe("MfaEnableModal", () => {
       await user.click(screen.getByRole("button", { name: /save/i }));
 
       expect(
-        await screen.findByText(/sign in again through your identity provider/i),
+        await screen.findByText(
+          /sign in again through your identity provider/i,
+        ),
       ).toBeInTheDocument();
     });
 

@@ -70,10 +70,9 @@ beforeEach(() => {
 });
 
 function renderLayout(path = "/") {
-  return render(
-    <AppLayout />,
-    { wrapper: createTestWrapper({ initialEntries: [path] }) },
-  );
+  return render(<AppLayout />, {
+    wrapper: createTestWrapper({ initialEntries: [path] }),
+  });
 }
 
 describe("AppLayout", () => {

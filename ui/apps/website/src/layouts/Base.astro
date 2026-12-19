@@ -50,17 +50,21 @@ const published =
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     <link rel="canonical" href={canonical} />
-    {
-      alternates.length > 1 &&
-        alternates.map((a) => (
-          <link rel="alternate" hreflang={a.lang} href={new URL(a.href, SITE).href} />
-        ))
-    }
-    {
-      alternates.length > 1 && english && (
-        <link rel="alternate" hreflang="x-default" href={new URL(english.href, SITE).href} />
-      )
-    }
+    {alternates.length > 1 &&
+      alternates.map((a) => (
+        <link
+          rel="alternate"
+          hreflang={a.lang}
+          href={new URL(a.href, SITE).href}
+        />
+      ))}
+    {alternates.length > 1 && english && (
+      <link
+        rel="alternate"
+        hreflang="x-default"
+        href={new URL(english.href, SITE).href}
+      />
+    )}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ShellHub" />
     <meta property="og:title" content={title} />
@@ -77,7 +81,9 @@ const published =
     <CookieConsent
       locale={locale}
       gtmId={published ? GTM_ID : undefined}
-      chatwoot={published ? { url: CHATWOOT_URL, token: CHATWOOT_TOKEN } : undefined}
+      chatwoot={
+        published ? { url: CHATWOOT_URL, token: CHATWOOT_TOKEN } : undefined
+      }
       record={published}
     />
     <script>

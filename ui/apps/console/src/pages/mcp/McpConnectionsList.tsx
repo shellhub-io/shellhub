@@ -313,9 +313,7 @@ function McpConnectionsList({ onRegister }: { onRegister: () => void }) {
         description="The key was shown once, when the connection was registered. Lost it? Register a new connection and delete the old one."
         size="lg"
       >
-        {setupTarget && (
-          <SetupPanel connection={setupTarget} {...rowContext} />
-        )}
+        {setupTarget && <SetupPanel connection={setupTarget} {...rowContext} />}
       </Modal>
 
       {sshTarget && (

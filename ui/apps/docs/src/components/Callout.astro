@@ -16,10 +16,10 @@ interface Props {
 const { variant = "info", title, icon = true, action } = Astro.props;
 
 const STYLES = {
-  info:    { label: "Note",         Icon: InformationCircleIcon,  tone: "cyan"   },
-  warning: { label: "Careful",      Icon: ExclamationTriangleIcon, tone: "yellow" },
-  danger:  { label: "Danger",       Icon: ShieldExclamationIcon,   tone: "red"    },
-  feature: { label: "Availability", Icon: SparklesIcon,            tone: "primary"},
+  info: { label: "Note", Icon: InformationCircleIcon, tone: "cyan" },
+  warning: { label: "Careful", Icon: ExclamationTriangleIcon, tone: "yellow" },
+  danger: { label: "Danger", Icon: ShieldExclamationIcon, tone: "red" },
+  feature: { label: "Availability", Icon: SparklesIcon, tone: "primary" },
 } as const;
 
 const s = STYLES[variant];
@@ -39,7 +39,12 @@ const Icon = s.Icon;
     </p>
   )}
 
-  <div class="callout-body"><slot />{action && (
-    <p class="callout-action"><a href={action.href}>{action.label} &rarr;</a></p>
-  )}</div>
+  <div class="callout-body">
+    <slot />
+    {action && (
+      <p class="callout-action">
+        <a href={action.href}>{action.label} &rarr;</a>
+      </p>
+    )}
+  </div>
 </aside>

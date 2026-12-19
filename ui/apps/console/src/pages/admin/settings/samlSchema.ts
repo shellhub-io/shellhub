@@ -9,7 +9,8 @@ import { isWebUrl } from "@/utils/webUrl";
  * The stored SAML configuration, taken from the generated response type so the form and the API
  * cannot drift.
  */
-export type SamlSettings = NonNullable<GetAuthenticationSettingsResponse>["saml"];
+export type SamlSettings =
+  NonNullable<GetAuthenticationSettingsResponse>["saml"];
 
 function isCertValid(s: string): boolean {
   return (
@@ -49,7 +50,11 @@ export const samlSchema = z
   .superRefine((values, ctx) => {
     if (values.useMetadataUrl) {
       if (!values.metadataUrl || !isWebUrl(values.metadataUrl)) {
-        ctx.addIssue({ code: "custom", path: ["metadataUrl"], message: "Must be a valid URL" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["metadataUrl"],
+          message: "Must be a valid URL",
+        });
       }
       return;
     }
@@ -62,19 +67,35 @@ export const samlSchema = z
       });
     } else {
       if (values.postUrl && !isWebUrl(values.postUrl)) {
-        ctx.addIssue({ code: "custom", path: ["postUrl"], message: "Must be a valid URL" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["postUrl"],
+          message: "Must be a valid URL",
+        });
       }
       if (values.redirectUrl && !isWebUrl(values.redirectUrl)) {
-        ctx.addIssue({ code: "custom", path: ["redirectUrl"], message: "Must be a valid URL" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["redirectUrl"],
+          message: "Must be a valid URL",
+        });
       }
     }
 
     if (!values.entityId.trim()) {
-      ctx.addIssue({ code: "custom", path: ["entityId"], message: "Entity ID is required" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["entityId"],
+        message: "Entity ID is required",
+      });
     }
 
     if (!values.certificate.trim()) {
-      ctx.addIssue({ code: "custom", path: ["certificate"], message: "Certificate is required" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["certificate"],
+        message: "Certificate is required",
+      });
     } else if (!isCertValid(values.certificate)) {
       ctx.addIssue({
         code: "custom",

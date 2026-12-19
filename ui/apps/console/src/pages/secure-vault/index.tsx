@@ -289,7 +289,11 @@ export default function SecureVault() {
 
       <VaultSettingsSection />
 
-      <KeyModal open={modal.isOpen} editKey={modal.target} onClose={modal.close} />
+      <KeyModal
+        open={modal.isOpen}
+        editKey={modal.target}
+        onClose={modal.close}
+      />
       <KeyDeleteDialog
         open={!!deleteTarget}
         entry={deleteTarget}

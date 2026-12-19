@@ -103,9 +103,7 @@ export default function ConfirmDialog({
       {(children || errorMessage) && (
         <div className="px-6 pb-6 space-y-4">
           {children}
-          {errorMessage && (
-            <Callout variant="error">{errorMessage}</Callout>
-          )}
+          {errorMessage && <Callout variant="error">{errorMessage}</Callout>}
         </div>
       )}
       <div className="flex justify-end gap-2 px-6 py-4 border-t border-border">

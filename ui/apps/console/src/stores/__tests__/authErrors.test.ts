@@ -9,7 +9,10 @@ import {
 describe("authErrors", () => {
   describe("mfaCodeErrorMessage", () => {
     it.each([
-      [{ status: 429 }, "Too many failed attempts. Please wait before trying again."],
+      [
+        { status: 429 },
+        "Too many failed attempts. Please wait before trying again.",
+      ],
       [{ status: 401 }, "Invalid verification code"],
       [new Error("network"), "Invalid verification code"],
     ])("maps %o to %s", (err, message) => {

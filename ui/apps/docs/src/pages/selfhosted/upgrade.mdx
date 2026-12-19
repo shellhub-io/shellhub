@@ -14,8 +14,8 @@ import { releaseTag } from "../../data/version";
 containers is the upgrade; everything else on this page is what to do around that.
 
 <Callout variant="warning">
-Read the release notes for every version between the one you are on and the one you are moving
-to. Migrations and breaking changes are announced there and nowhere else.
+  Read the release notes for every version between the one you are on and the one you are moving to.
+  Migrations and breaking changes are announced there and nowhere else.
 </Callout>
 
 ## Before you start
@@ -39,8 +39,11 @@ $ grep SHELLHUB_VERSION .env
 
 Get the new sources:
 
-<Code lang="bash" code={`$ git fetch --tags
-$ git checkout ${releaseTag}`} />
+<Code
+  lang="bash"
+  code={`$ git fetch --tags
+$ git checkout ${releaseTag}`}
+/>
 
 Every tag is on the [releases page](https://github.com/shellhub-io/shellhub/releases), and a
 release two or three versions ahead is a fine target as long as you read what changed in between.

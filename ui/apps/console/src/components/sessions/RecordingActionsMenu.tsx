@@ -97,9 +97,7 @@ export default function RecordingActionsMenu({
             permission={loaded ? undefined : permissions.read}
             icon={<ArrowDownTrayIcon className="w-4 h-4" />}
             label="Download recording"
-            unavailableReason={
-              active ? AVAILABLE_WHEN_SESSION_ENDS : undefined
-            }
+            unavailableReason={active ? AVAILABLE_WHEN_SESSION_ENDS : undefined}
             onSelect={onDownload}
           />
           {!(active && recorded) && (

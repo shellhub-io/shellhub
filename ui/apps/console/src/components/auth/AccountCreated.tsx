@@ -15,7 +15,11 @@ import { reportSignUp } from "@/utils/tagManager";
  * a tenant signs no one in and only moves on through the button. It reports the sign-up once, on a
  * console that measures sign-ups and after the visitor accepted cookies.
  */
-export default function AccountCreated({ auth: signUpAuth }: { auth: UserAuth }) {
+export default function AccountCreated({
+  auth: signUpAuth,
+}: {
+  auth: UserAuth;
+}) {
   const navigate = useNavigate();
   const location = useLocation();
 

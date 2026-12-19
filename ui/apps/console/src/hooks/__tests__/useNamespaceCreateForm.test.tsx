@@ -6,10 +6,7 @@ import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import { mockNamespace, mockUserAuth } from "@/tests/factories";
 import { useNamespaceCreateForm } from "@/hooks/useNamespaceCreateForm";
-import {
-  getPendingDeviceCode,
-  setPendingDeviceCode,
-} from "@/utils/navigation";
+import { getPendingDeviceCode, setPendingDeviceCode } from "@/utils/navigation";
 
 const createSpy = vi.fn();
 

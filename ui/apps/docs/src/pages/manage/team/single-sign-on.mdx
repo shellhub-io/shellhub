@@ -6,7 +6,7 @@ description: Authenticate members against your own identity provider.
 
 import EditionBanner from "../../../components/EditionBanner.astro";
 import Callout from "../../../components/Callout.astro";
-import Shot from '../../../components/Shot.astro';
+import Shot from "../../../components/Shot.astro";
 
 # Single Sign-On (SAML)
 
@@ -14,8 +14,8 @@ SAML lets people sign in to ShellHub with your organization's identity provider 
 ShellHub password.
 
 <EditionBanner>
-SAML is **Enterprise only**. It is not part of Cloud — this is the one capability where
-Cloud is not a superset.
+  SAML is **Enterprise only**. It is not part of Cloud — this is the one capability where Cloud is
+  not a superset.
 </EditionBanner>
 
 ## What it changes
@@ -41,15 +41,20 @@ authorization one. Everything about who reaches which device stays in policies.
 
 SAML is configured from the Enterprise Admin Console rather than the ordinary namespace settings.
 
-<Shot id="admin-authentication" route="/admin/settings/authentication" edition="enterprise" alt="The Admin Console Authentication page with the Local Authentication and SAML Authentication toggles" />
+<Shot
+  id="admin-authentication"
+  route="/admin/settings/authentication"
+  edition="enterprise"
+  alt="The Admin Console Authentication page with the Local Authentication and SAML Authentication toggles"
+/>
 
 The page carries toggles for local authentication and SAML, so you can run both while migrating
 and switch local off when you are confident.
 
 The self-hosted deployment needs one variable set:
 
-| Variable | Meaning |
-|---|---|
+| Variable               | Meaning                                           |
+| ---------------------- | ------------------------------------------------- |
 | `SHELLHUB_SAML_SECRET` | Encrypts the service provider's X.509 private key |
 
 ShellHub sends the IdP an assertion URL and entity ID that use `http://` unless
@@ -62,9 +67,9 @@ The Enterprise Admin Console opens for any user with admin rights, starting with
 created on the setup page. There is no separate admin login.
 
 <Callout variant="warning">
-If SAML appears not to work at all on a self-hosted deployment, check the license
-first. Enterprise features sit behind a license check, and an expired or missing one is by far
-the most common cause.
+  If SAML appears not to work at all on a self-hosted deployment, check the license first.
+  Enterprise features sit behind a license check, and an expired or missing one is by far the most
+  common cause.
 </Callout>
 
 ## Signing in from your IdP's dashboard

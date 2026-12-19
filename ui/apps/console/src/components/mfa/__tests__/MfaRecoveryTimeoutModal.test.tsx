@@ -283,7 +283,10 @@ describe("MfaRecoveryTimeoutModal", () => {
 
   describe("Error Handling", () => {
     it.each([
-      [new Error("Failed to disable"), "Something went wrong. Please try again."],
+      [
+        new Error("Failed to disable"),
+        "Something went wrong. Please try again.",
+      ],
       [
         { status: 401 },
         "This recovery session has expired or was already used. Sign in with another recovery code or contact support.",
@@ -293,38 +296,39 @@ describe("MfaRecoveryTimeoutModal", () => {
         "This recovery session has expired or was already used. Sign in with another recovery code or contact support.",
       ],
       [{ status: 429 }, "Too many attempts. Wait a moment and try again."],
-    ] as const)("reports failure %j and permits retry", async (error, message) => {
-      const user = userEvent.setup();
-      const expiresAt = Math.floor(Date.now() / 1000) + 10 * 60;
+    ] as const)(
+      "reports failure %j and permits retry",
+      async (error, message) => {
+        const user = userEvent.setup();
+        const expiresAt = Math.floor(Date.now() / 1000) + 10 * 60;
 
-      onDisable.mockRejectedValueOnce(error);
+        onDisable.mockRejectedValueOnce(error);
 
-      render(
-        <MfaRecoveryTimeoutModal
-          open={true}
-          expiresAt={expiresAt}
-          onClose={onClose}
-          onDisable={onDisable}
-        />,
-      );
+        render(
+          <MfaRecoveryTimeoutModal
+            open={true}
+            expiresAt={expiresAt}
+            onClose={onClose}
+            onDisable={onDisable}
+          />,
+        );
 
-      const disableButton = screen.getByRole("button", {
-        name: /disable mfa/i,
-      });
-      await user.click(disableButton);
+        const disableButton = screen.getByRole("button", {
+          name: /disable mfa/i,
+        });
+        await user.click(disableButton);
 
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        message,
-      );
-      expect(disableButton).toBeEnabled();
-      expect(onDisable).toHaveBeenCalled();
-      expect(onClose).not.toHaveBeenCalled();
+        expect(await screen.findByRole("alert")).toHaveTextContent(message);
+        expect(disableButton).toBeEnabled();
+        expect(onDisable).toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
 
-      await user.click(disableButton);
+        await user.click(disableButton);
 
-      await waitFor(() => expect(onDisable).toHaveBeenCalledTimes(2));
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    });
+        await waitFor(() => expect(onDisable).toHaveBeenCalledTimes(2));
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      },
+    );
   });
 
   describe("Invalid Timestamp", () => {
@@ -339,7 +343,9 @@ describe("MfaRecoveryTimeoutModal", () => {
       );
 
       expect(screen.getByText(/recovery window/i)).toBeInTheDocument();
-      expect(screen.queryByText(/remaining|expired|NaN/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/remaining|expired|NaN/i),
+      ).not.toBeInTheDocument();
     });
 
     it("reads an expiresAt of 0 as long expired", () => {
@@ -353,7 +359,9 @@ describe("MfaRecoveryTimeoutModal", () => {
       );
 
       expect(screen.getByText("Expired")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /disable mfa/i })).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: /disable mfa/i }),
+      ).toBeDisabled();
     });
   });
 });

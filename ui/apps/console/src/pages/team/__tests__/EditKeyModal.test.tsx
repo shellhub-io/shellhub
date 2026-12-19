@@ -26,6 +26,8 @@ describe("EditKeyModal", () => {
     renderModal("mcp");
 
     expect(screen.getByLabelText("Name")).toHaveAttribute("readonly");
-    expect(screen.getByText(/names the file its AI client keeps its SSH key in/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/names the file its AI client keeps its SSH key in/i),
+    ).toBeInTheDocument();
   });
 });

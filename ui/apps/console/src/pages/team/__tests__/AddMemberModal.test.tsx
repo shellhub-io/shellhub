@@ -86,25 +86,25 @@ describe("AddMemberModal", () => {
     it.each([
       ["cloud", true],
       ["enterprise", false],
-    ] as const)("the %s result screen mentions the email: %s", async (
-      edition,
-      mentionsEmail,
-    ) => {
-      setEdition(edition);
-      setInviteResponse(INVITE_LINK);
-      const user = userEvent.setup();
-      renderModal();
-      await submit(user);
+    ] as const)(
+      "the %s result screen mentions the email: %s",
+      async (edition, mentionsEmail) => {
+        setEdition(edition);
+        setInviteResponse(INVITE_LINK);
+        const user = userEvent.setup();
+        renderModal();
+        await submit(user);
 
-      await waitFor(() =>
-        expect(
-          screen.getByRole("heading", { name: /invitation link/i }),
-        ).toBeInTheDocument(),
-      );
-      const email = screen.queryByText(/we emailed the invitation/i);
-      if (mentionsEmail) expect(email).toBeInTheDocument();
-      else expect(email).not.toBeInTheDocument();
-    });
+        await waitFor(() =>
+          expect(
+            screen.getByRole("heading", { name: /invitation link/i }),
+          ).toBeInTheDocument(),
+        );
+        const email = screen.queryByText(/we emailed the invitation/i);
+        if (mentionsEmail) expect(email).toBeInTheDocument();
+        else expect(email).not.toBeInTheDocument();
+      },
+    );
 
     it("shows 'Member Added' when an existing account is added directly (no link)", async () => {
       const user = userEvent.setup();
@@ -160,7 +160,10 @@ describe("AddMemberModal", () => {
       const user = userEvent.setup();
       renderModal();
       if (email)
-        await user.type(screen.getByPlaceholderText(/user@example.com/i), email);
+        await user.type(
+          screen.getByPlaceholderText(/user@example.com/i),
+          email,
+        );
       expect(
         screen.getByRole("button", { name: /add member/i }),
       ).toBeDisabled();

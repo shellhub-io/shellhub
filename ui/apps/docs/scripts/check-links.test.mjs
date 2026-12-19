@@ -38,7 +38,10 @@ describe("externalLinks", () => {
 
 describe("check-links --external", () => {
   it("writes every URL through a pipe for a large site", () => {
-    const urls = Array.from({ length: 5000 }, (_, index) => `https://example.com/page-${index}`);
+    const urls = Array.from(
+      { length: 5000 },
+      (_, index) => `https://example.com/page-${index}`,
+    );
     const root = site({
       "index.html": urls.map((url) => `<a href="${url}">Page</a>`).join(""),
     });
@@ -75,7 +78,8 @@ function site(files) {
 describe("checkLinks", () => {
   it("resolves extensionless links against pages built as files", () => {
     const root = site({
-      "connect.html": '<a href="/manage/devices#tags">Devices</a><a href="ssh-clients">Clients</a>',
+      "connect.html":
+        '<a href="/manage/devices#tags">Devices</a><a href="ssh-clients">Clients</a>',
       "manage/devices.html": '<h2 id="tags">Tags</h2>',
       "ssh-clients.html": "<h1>Clients</h1>",
     });
@@ -85,7 +89,8 @@ describe("checkLinks", () => {
 
   it("accepts local routes, fragments, assets, and external URLs", () => {
     const root = site({
-      "index.html": '<a href="/guide/#install">Guide</a><a href="https://example.com">External</a>',
+      "index.html":
+        '<a href="/guide/#install">Guide</a><a href="https://example.com">External</a>',
       "guide/index.html": '<h1 id="install">Install</h1><img src="/image.png">',
       "image.png": "image",
     });
@@ -95,8 +100,10 @@ describe("checkLinks", () => {
 
   it("reports missing routes, fragments, and assets", () => {
     const root = site({
-      "index.html": '<a href="/missing">Missing</a><a href="/guide/#missing">Fragment</a>',
-      "guide/index.html": '<h1 id="install">Install</h1><img src="/missing.png">',
+      "index.html":
+        '<a href="/missing">Missing</a><a href="/guide/#missing">Fragment</a>',
+      "guide/index.html":
+        '<h1 id="install">Install</h1><img src="/missing.png">',
     });
 
     expect(checkLinks(root).errors).toEqual([
@@ -117,7 +124,9 @@ describe("checkLinks", () => {
   });
 
   it("fails a site whose pages have no internal links", () => {
-    const root = site({ "index.html": '<a href="https://example.com">External</a>' });
+    const root = site({
+      "index.html": '<a href="https://example.com">External</a>',
+    });
 
     expect(checkLinks(root)).toEqual({
       pages: 1,
@@ -128,7 +137,8 @@ describe("checkLinks", () => {
 
   it("counts the pages and internal links it checks", () => {
     const root = site({
-      "index.html": '<a href="/guide/">Guide</a><a href="https://example.com">External</a>',
+      "index.html":
+        '<a href="/guide/">Guide</a><a href="https://example.com">External</a>',
       "guide/index.html": '<a href="/">Home</a><img src="/image.png">',
       "image.png": "image",
     });

@@ -13,9 +13,9 @@ server and never reaches the agent. In the web terminal you get an access-denied
 client sees the raw error.
 
 <Callout variant="info">
-The connecting client is **not** told which of the four reasons applied — it receives
-a generic refusal. This page is the substitute for that, worked through in the order the server
-evaluates them.
+  The connecting client is **not** told which of the four reasons applied — it receives a generic
+  refusal. This page is the substitute for that, worked through in the order the server evaluates
+  them.
 </Callout>
 
 ## First: is it actually a denial?
@@ -104,12 +104,12 @@ key's device ACL and by firewall rules — see
 
 ## The four reasons, for reference
 
-| Reason | What it means |
-|---|---|
-| `user is not a member of the namespace` | Step 1 above |
-| `denied by policy "<name>"` | Step 2 — a deny matched |
+| Reason                                           | What it means                                                   |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| `user is not a member of the namespace`          | Step 1 above                                                    |
+| `denied by policy "<name>"`                      | Step 2 — a deny matched                                         |
 | `denied: policy "<name>" could not be evaluated` | Step 2 — a deny failed closed on a source IP it could not parse |
-| `no policy grants "<login>" on this device` | Step 3 — nothing allowed it |
+| `no policy grants "<login>" on this device`      | Step 3 — nothing allowed it                                     |
 
 ## Where to go next
 

@@ -518,7 +518,10 @@ export default function SessionDetails() {
                 </InfoItem>
               )}
               {session.client_name && (
-                <InfoItem label="AI client" value={isolate(session.client_name)} />
+                <InfoItem
+                  label="AI client"
+                  value={isolate(session.client_name)}
+                />
               )}
               {session.intent && (
                 <InfoItem label="Intent" value={isolate(session.intent)} />
@@ -610,10 +613,7 @@ export default function SessionDetails() {
         description={
           <>
             <ObjectName>{session.username}</ObjectName> is disconnected from{" "}
-            <ObjectName>
-              {sessionDeviceName(session)}
-            </ObjectName>
-            .
+            <ObjectName>{sessionDeviceName(session)}</ObjectName>.
           </>
         }
         confirmLabel="Close session"

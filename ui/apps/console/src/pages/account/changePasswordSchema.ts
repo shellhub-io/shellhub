@@ -17,11 +17,16 @@ export const changePasswordSchema = z
   .superRefine((values, ctx) => {
     if (values.newPw) {
       const newPwError = validatePassword(values.newPw);
-      if (newPwError) ctx.addIssue({ code: "custom", path: ["newPw"], message: newPwError });
+      if (newPwError)
+        ctx.addIssue({ code: "custom", path: ["newPw"], message: newPwError });
     }
 
     if (values.confirmPw && values.confirmPw !== values.newPw) {
-      ctx.addIssue({ code: "custom", path: ["confirmPw"], message: "Passwords do not match" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["confirmPw"],
+        message: "Passwords do not match",
+      });
     }
   });
 

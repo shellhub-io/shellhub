@@ -14,11 +14,7 @@ vi.mock("@/components/common/Modal", async () => ({
 
 function renderModal(type: "api" | "mcp") {
   render(
-    <KeySshAccessModal
-      open
-      apiKey={mockApiKey({ type })}
-      onClose={vi.fn()}
-    />,
+    <KeySshAccessModal open apiKey={mockApiKey({ type })} onClose={vi.fn()} />,
     { wrapper: createTestWrapper({ initialEntries: ["/team"] }) },
   );
 }
@@ -52,6 +48,8 @@ describe("KeySshAccessModal", () => {
     expect(
       await screen.findByText(/the AI client asks for its own key/i),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^add/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^add/i }),
+    ).not.toBeInTheDocument();
   });
 });

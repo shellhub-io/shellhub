@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -57,7 +63,10 @@ describe("unreferencedImages", () => {
   it("counts a reference from anywhere in the output", () => {
     image("img/manual", "session-play.gif");
     mkdirSync(outDir(), { recursive: true });
-    writeFileSync(join(outDir(), "styles.css"), "a{background:url(/img/manual/session-play.gif)}");
+    writeFileSync(
+      join(outDir(), "styles.css"),
+      "a{background:url(/img/manual/session-play.gif)}",
+    );
 
     expect(unreferencedImages(publicDir(), outDir())).toEqual([]);
   });
@@ -65,15 +74,17 @@ describe("unreferencedImages", () => {
   it("refuses to judge owned images when there is no build to read", () => {
     image("img/shots", "device-list.png");
 
-    expect(() => unreferencedImages(publicDir(), join(root, "nowhere"))).toThrow(
-      /references any of the 1 images/,
-    );
+    expect(() =>
+      unreferencedImages(publicDir(), join(root, "nowhere")),
+    ).toThrow(/references any of the 1 images/);
   });
 
   it("refuses to judge owned images when the build references none of them", () => {
     image("img/shots", "device-list.png");
     image("img/manual", "mfa-setup.png");
-    page('<img src="/assets/device-list.4f2a.png"><img src="/img/logos/shellhub.svg">');
+    page(
+      '<img src="/assets/device-list.4f2a.png"><img src="/img/logos/shellhub.svg">',
+    );
 
     expect(() => unreferencedImages(publicDir(), outDir())).toThrow(
       /references any of the 2 images/,
@@ -103,7 +114,11 @@ describe("removeImages", () => {
     removeImages(publicDir(), unreferencedImages(publicDir(), outDir()));
 
     expect(unreferencedImages(publicDir(), outDir())).toEqual([]);
-    expect(existsSync(join(publicDir(), "img/shots/device-list.png"))).toBe(true);
-    expect(existsSync(join(publicDir(), "img/manual/public-keys.png"))).toBe(false);
+    expect(existsSync(join(publicDir(), "img/shots/device-list.png"))).toBe(
+      true,
+    );
+    expect(existsSync(join(publicDir(), "img/manual/public-keys.png"))).toBe(
+      false,
+    );
   });
 });

@@ -28,12 +28,12 @@ Deny is evaluated first and wins over any allow, however specific.
 
 A type and a value:
 
-| Type | Value holds | Matches |
-|---|---|---|
-| `user` | The user's id | That one user |
-| `role` | The role name | Every member holding that role |
-| `api-key` | The API key's id | That one automation |
-| `all-members` | Empty | Every member of the namespace |
+| Type          | Value holds      | Matches                        |
+| ------------- | ---------------- | ------------------------------ |
+| `user`        | The user's id    | That one user                  |
+| `role`        | The role name    | Every member holding that role |
+| `api-key`     | The API key's id | That one automation            |
+| `all-members` | Empty            | Every member of the namespace  |
 
 An automation is an API key, not a member, so `all-members` and `role` never reach one. That is
 structural rather than a carve-out: there is no membership to match against. Grant an automation
@@ -46,9 +46,9 @@ consulted at all.
 
 Which devices the policy covers. Give exactly one of the two forms:
 
-| Form | Behavior |
-|---|---|
-| `"all": true` | Matches every device, including ones enrolled later |
+| Form            | Behavior                                                       |
+| --------------- | -------------------------------------------------------------- |
+| `"all": true`   | Matches every device, including ones enrolled later            |
 | `"tags": [...]` | Matches a device carrying any of the listed tags, one to three |
 
 A filter with neither, or with both, is refused with `400`. "All devices" is always written
@@ -71,11 +71,10 @@ grants on its own, and it is not a substitute for a subject.
 An unparsable CIDR or client address causes a **deny** to fail closed.
 
 <Callout variant="warning">
-The client address is resolved through `SHELLHUB_SSH_PROXY_TRUSTED_IPS` for SSH and
-`SHELLHUB_PROXY_TRUSTED_IPS` for the web. Behind a load balancer without those configured
-correctly, every connection appears to come from the balancer and source IP restrictions are
-meaningless. See
-[Ports and Connectivity](/about/ports-and-connectivity).
+  The client address is resolved through `SHELLHUB_SSH_PROXY_TRUSTED_IPS` for SSH and
+  `SHELLHUB_PROXY_TRUSTED_IPS` for the web. Behind a load balancer without those configured
+  correctly, every connection appears to come from the balancer and source IP restrictions are
+  meaningless. See [Ports and Connectivity](/about/ports-and-connectivity).
 </Callout>
 
 ### `require_reauth`
@@ -90,9 +89,9 @@ matching allow requires it, at the shortest window. Without that, a broad grant 
 would shadow the narrow policy you wrote specifically to protect production.
 
 <Callout variant="warning">
-An automation never re-authenticates. Re-auth is an interactive step and there is no human to
-complete it, so demanding one would hang the connection. Its freshness comes from the key's
-lifecycle instead: expiry, and single use.
+  An automation never re-authenticates. Re-auth is an interactive step and there is no human to
+  complete it, so demanding one would hang the connection. Its freshness comes from the key's
+  lifecycle instead: expiry, and single use.
 </Callout>
 
 ### `reauth_period`
@@ -104,7 +103,7 @@ Re-authentication is demanded only when the identity has not re-authenticated wi
 The freshness belongs to the **identity**, not to a connection: inside the window, every login
 with that key goes straight through.
 
-`0` or unset means *always* — the only setting that is genuinely per login.
+`0` or unset means _always_ — the only setting that is genuinely per login.
 
 Between two matching policies, the shorter window wins, and "always" beats any number.
 
@@ -118,31 +117,31 @@ Between two matching policies, the shorter window wins, and "always" beats any n
 
 ## Denial reasons
 
-| Reason | Meaning |
-|---|---|
-| `user is not a member of the namespace` | The connecting account does not belong to this namespace |
-| `denied by policy "<name>"` | A deny matched |
+| Reason                                           | Meaning                                                      |
+| ------------------------------------------------ | ------------------------------------------------------------ |
+| `user is not a member of the namespace`          | The connecting account does not belong to this namespace     |
+| `denied by policy "<name>"`                      | A deny matched                                               |
 | `denied: policy "<name>" could not be evaluated` | A deny had a source IP it could not parse, and failed closed |
-| `no policy grants "<login>" on this device` | No allow covered this device and login |
+| `no policy grants "<login>" on this device`      | No allow covered this device and login                       |
 
 <Callout variant="info">
-These reasons are computed but **not surfaced to the connecting client**, which
-receives a generic access-denied. Use [Connection Denied](/manage/access-control/connection-denied) to work
-through which one applies.
+  These reasons are computed but **not surfaced to the connecting client**, which receives a generic
+  access-denied. Use [Connection Denied](/manage/access-control/connection-denied) to work through
+  which one applies.
 </Callout>
 
 ## The starter policy
 
 Every new namespace is seeded with:
 
-| Field | Value |
-|---|---|
-| `name` | `Owner access` |
-| `action` | `allow` |
-| `subject` | `user` = the namespace owner |
-| `filter` | `"all": true` — all devices |
-| `logins` | `["*"]` |
-| `source_ip` | empty — any address |
+| Field       | Value                        |
+| ----------- | ---------------------------- |
+| `name`      | `Owner access`               |
+| `action`    | `allow`                      |
+| `subject`   | `user` = the namespace owner |
+| `filter`    | `"all": true` — all devices  |
+| `logins`    | `["*"]`                      |
+| `source_ip` | empty — any address          |
 
 Created when a namespace is born, or when a legacy one is upgraded with no policies.
 

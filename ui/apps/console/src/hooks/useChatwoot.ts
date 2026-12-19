@@ -1,9 +1,4 @@
-import {
-  createContext,
-  useEffect,
-  useRef,
-  useSyncExternalStore,
-} from "react";
+import { createContext, useEffect, useRef, useSyncExternalStore } from "react";
 import { getConfig } from "@/env";
 import { features } from "@/edition";
 import { useAuthStore } from "@/stores/authStore";
@@ -24,7 +19,11 @@ import { attempt } from "@/utils/failure";
  * they call for different UI: nothing at all, a retry, or an upgrade.
  */
 export type ChatwootStatus =
-  "non-cloud" | "unavailable" | "no-subscription" | "loading" | "ready";
+  | "non-cloud"
+  | "unavailable"
+  | "no-subscription"
+  | "loading"
+  | "ready";
 
 /**
  * What a consumer of the support widget gets: whether it can be opened, and how.

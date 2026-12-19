@@ -52,9 +52,7 @@ describe("RenameableName", () => {
     await user.clear(field);
     await user.type(field, "web-02");
 
-    expect(
-      screen.getByText("dev.web-02@localhost"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("dev.web-02@localhost")).toBeInTheDocument();
   });
 
   it("closes without a request when the name is unchanged", async () => {

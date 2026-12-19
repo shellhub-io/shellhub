@@ -40,10 +40,7 @@ beforeEach(() => {
 });
 
 function renderTab() {
-  render(
-    <MembersTab tenantId="tenant-1" />,
-    { wrapper: createTestWrapper() },
-  );
+  render(<MembersTab tenantId="tenant-1" />, { wrapper: createTestWrapper() });
 }
 
 const findInvitationRow = (email: string) =>

@@ -4,7 +4,8 @@ const MAX_PROXY_LENGTH = 2048;
 const MAX_NO_PROXY_LENGTH = 1024;
 const MAX_NO_PROXY_ENTRY_LENGTH = 253;
 const PROXY_SCHEMES = ["http:", "https:", "socks5:", "socks5h:"];
-const PROXY_CREDENTIALS = /^(?:[A-Za-z0-9\-._~!$&'()*+,;=:@]|%[0-9A-Fa-f]{2})*$/;
+const PROXY_CREDENTIALS =
+  /^(?:[A-Za-z0-9\-._~!$&'()*+,;=:@]|%[0-9A-Fa-f]{2})*$/;
 
 /** The options the add-device page puts on the agent install command. */
 export interface AgentInstallOptions {
@@ -71,7 +72,8 @@ export function proxyUrlError(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return "";
 
-  if (/\s/.test(trimmed)) return "Proxy URL must not have spaces or line breaks";
+  if (/\s/.test(trimmed))
+    return "Proxy URL must not have spaces or line breaks";
 
   if (trimmed.length > MAX_PROXY_LENGTH)
     return `Proxy URL must be at most ${MAX_PROXY_LENGTH} characters`;

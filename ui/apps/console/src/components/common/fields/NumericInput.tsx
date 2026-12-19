@@ -1,10 +1,7 @@
 import { ComponentProps } from "react";
 import InputField from "@/components/common/fields/InputField";
 
-type Props = Omit<
-  ComponentProps<typeof InputField>,
-  "type" | "inputMode"
-> & {
+type Props = Omit<ComponentProps<typeof InputField>, "type" | "inputMode"> & {
   allowNegative?: boolean;
 };
 

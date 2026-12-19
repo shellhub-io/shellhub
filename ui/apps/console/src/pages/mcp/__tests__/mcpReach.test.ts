@@ -95,7 +95,11 @@ describe("runsCommands", () => {
 
   it("does not count one with neither, whatever its role", () => {
     expect(
-      runsCommands(connection("administrator"), [policy({ action: "deny" })], 0),
+      runsCommands(
+        connection("administrator"),
+        [policy({ action: "deny" })],
+        0,
+      ),
     ).toBe(false);
   });
 });

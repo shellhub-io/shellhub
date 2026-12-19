@@ -20,8 +20,8 @@ $ ansible-galaxy collection install ./ansible-collection
 ```
 
 <Callout variant="warning" title="Not on Galaxy yet">
-`ansible-galaxy collection install shellhub.core` does not resolve — the collection is not
-published. Install it from the repository until it is.
+  `ansible-galaxy collection install shellhub.core` does not resolve — the collection is not
+  published. Install it from the repository until it is.
 </Callout>
 
 ## The inventory
@@ -51,26 +51,26 @@ $ ansible -i inventory.shellhub.yml tag_production -m ping
 
 Every option can come from the file or the environment:
 
-| Option | Environment | Default |
-|---|---|---|
-| `api_url` | `SHELLHUB_API_URL` | `https://cloud.shellhub.io` |
-| `api_key` | `SHELLHUB_API_KEY` | *(required)* |
-| `ssh_host` | `SHELLHUB_SSH_HOST` | the host of `api_url` |
-| `ssh_port` | `SHELLHUB_SSH_PORT` | `22` |
-| `ssh_user` | `SHELLHUB_SSH_USER` | `root` |
-| `ssh_key` | `SHELLHUB_SSH_KEY` | *(none)* |
+| Option     | Environment         | Default                     |
+| ---------- | ------------------- | --------------------------- |
+| `api_url`  | `SHELLHUB_API_URL`  | `https://cloud.shellhub.io` |
+| `api_key`  | `SHELLHUB_API_KEY`  | _(required)_                |
+| `ssh_host` | `SHELLHUB_SSH_HOST` | the host of `api_url`       |
+| `ssh_port` | `SHELLHUB_SSH_PORT` | `22`                        |
+| `ssh_user` | `SHELLHUB_SSH_USER` | `root`                      |
+| `ssh_key`  | `SHELLHUB_SSH_KEY`  | _(none)_                    |
 
 ### What it puts in the inventory
 
 Only accepted devices, paged through the API. For each one:
 
-| Variable | |
-|---|---|
-| `ansible_host` | The gateway. The same for every device |
-| `ansible_user` | The device's SSHID, `<ssh_user>@<namespace>.<device>` |
-| `shellhub_tags` | The device's tags, which is what `keyed_groups` groups on |
-| `shellhub_online` | Whether it is connected |
-| `shellhub_namespace` | The namespace the key resolved to |
+| Variable             |                                                           |
+| -------------------- | --------------------------------------------------------- |
+| `ansible_host`       | The gateway. The same for every device                    |
+| `ansible_user`       | The device's SSHID, `<ssh_user>@<namespace>.<device>`     |
+| `shellhub_tags`      | The device's tags, which is what `keyed_groups` groups on |
+| `shellhub_online`    | Whether it is connected                                   |
+| `shellhub_namespace` | The namespace the key resolved to                         |
 
 `ansible_host` being identical for every host is the whole point: one inventory reaches machines
 on networks that have no route to each other, and the device is identified entirely by
@@ -101,9 +101,9 @@ devices is fifty authorizations.
 So the policy needs to cover the whole set — usually a policy granting the API key a tag,
 with the unix login the playbook uses:
 
-| Name | Effect | Subject | Devices | Logins |
-|---|---|---|---|---|
-| Ansible to fleet | allow | API key `ansible-runner` | tag `production` | `root` |
+| Name             | Effect | Subject                  | Devices          | Logins |
+| ---------------- | ------ | ------------------------ | ---------------- | ------ |
+| Ansible to fleet | allow  | API key `ansible-runner` | tag `production` | `root` |
 
 A device the policy misses fails in the play as unreachable, which is the correct behavior and
 looks like a network problem. If a subset of hosts fails, check the policy before the network.

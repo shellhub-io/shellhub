@@ -93,8 +93,7 @@ describe("LicenseBanner", () => {
       ["the license is valid", () => setLicense()],
       [
         "the edition is cloud, so getLicense never fires",
-        () =>
-          setEdition("cloud"),
+        () => setEdition("cloud"),
       ],
     ])("is hidden when %s", async (_label, arrange) => {
       arrange();
@@ -108,7 +107,12 @@ describe("LicenseBanner", () => {
 
   describe("severity and message", () => {
     it.each([
-      ["no license is installed", setNoLicense, "alert", /no license installed/i],
+      [
+        "no license is installed",
+        setNoLicense,
+        "alert",
+        /no license installed/i,
+      ],
       [
         "the license is expired",
         () => setLicense({ expired: true, grace_period: false }),
@@ -157,7 +161,8 @@ describe("LicenseBanner", () => {
       ],
       [
         "expires_at is already in the past",
-        () => setLicense({ about_to_expire: true, expires_at: nowSeconds() - 1 }),
+        () =>
+          setLicense({ about_to_expire: true, expires_at: nowSeconds() - 1 }),
         "status",
         /is about to expire/i,
       ],
@@ -167,23 +172,21 @@ describe("LicenseBanner", () => {
         "status",
         /is about to expire/i,
       ],
-    ] as const)("when %s it is a %s reading '%s'", async (
-      _label,
-      arrange,
-      role,
-      message,
-    ) => {
-      arrange();
-      renderBanner();
+    ] as const)(
+      "when %s it is a %s reading '%s'",
+      async (_label, arrange, role, message) => {
+        arrange();
+        renderBanner();
 
-      await waitFor(() => expect(screen.getByRole(role)).toBeInTheDocument());
-      expect(screen.getByText(message)).toBeInTheDocument();
-      expect(
-        screen.queryByRole(role === "alert" ? "status" : "alert"),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByText(/expires in 0 day/i)).not.toBeInTheDocument();
-      expect(screen.queryByRole("link")).not.toBeInTheDocument();
-      expect(screen.queryByText(/upload license/i)).not.toBeInTheDocument();
-    });
+        await waitFor(() => expect(screen.getByRole(role)).toBeInTheDocument());
+        expect(screen.getByText(message)).toBeInTheDocument();
+        expect(
+          screen.queryByRole(role === "alert" ? "status" : "alert"),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByText(/expires in 0 day/i)).not.toBeInTheDocument();
+        expect(screen.queryByRole("link")).not.toBeInTheDocument();
+        expect(screen.queryByText(/upload license/i)).not.toBeInTheDocument();
+      },
+    );
   });
 });

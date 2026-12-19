@@ -64,9 +64,9 @@ Rootful is a requirement, not a preference: the installer declines rootless, bec
 installed that way would appear to work and fail at the moment somebody tried to use it.
 
 <Callout variant="warning" title="Podman needs podman-restart.service to come back after a reboot">
-Podman has no daemon, so nothing starts the container at boot on its own — that unit does. The
-installer requires it enabled and stops otherwise, and `SKIP_BOOT_RESTART_CHECK=1` waives the
-check if you manage the lifecycle yourself, through Quadlet or an orchestrator.
+  Podman has no daemon, so nothing starts the container at boot on its own — that unit does. The
+  installer requires it enabled and stops otherwise, and `SKIP_BOOT_RESTART_CHECK=1` waives the
+  check if you manage the lifecycle yourself, through Quadlet or an orchestrator.
 </Callout>
 
 ```bash
@@ -100,10 +100,10 @@ Each of those is a requirement rather than a description: version 2, Ubuntu, sys
 mirrored networking. The installer checks all four and stops on any of them.
 
 <Callout variant="warning" title="WSL shuts down when you close the terminal">
-The distribution starts when you open a terminal and stops when the last session ends, and the
-agent goes with it. For a workstation you use interactively that may be fine. For anything you
-expect to reach at arbitrary times, arrange for the distribution to stay running, then test it
-honestly: close every WSL terminal, wait, and see whether the device is still online.
+  The distribution starts when you open a terminal and stops when the last session ends, and the
+  agent goes with it. For a workstation you use interactively that may be fine. For anything you
+  expect to reach at arbitrary times, arrange for the distribution to stay running, then test it
+  honestly: close every WSL terminal, wait, and see whether the device is still online.
 </Callout>
 
 ```bash
@@ -140,16 +140,16 @@ $ curl -sSf https://cloud.shellhub.io/install.sh | INSTALL_METHOD=standalone INS
 
 ## What it configures
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `SERVER_ADDRESS` | the instance that served the script | Which server the agent talks to |
-| `INSTALL_METHOD` | detected | Force a method rather than letting the script pick |
-| `AGENT_VERSION` | fetched from `$SERVER_ADDRESS/info` | Which agent version to install |
-| `AGENT_IMAGE` | `docker.io/shellhubio/agent:$AGENT_VERSION` | Container image, for the container methods |
-| `INSTALL_DIR` | `/usr/local/bin` | Where the binary goes, for standalone |
-| `PROVISIONING_KEY` | — | Enrol without anybody accepting the device. See below |
-| `TENANT_ID` | — | Which namespace to join. Deprecated: the device lands pending until somebody accepts it |
-| `SKIP_BOOT_RESTART_CHECK` | — | Set to `1` to install under Podman without `podman-restart.service` |
+| Variable                  | Default                                     | Meaning                                                                                 |
+| ------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `SERVER_ADDRESS`          | the instance that served the script         | Which server the agent talks to                                                         |
+| `INSTALL_METHOD`          | detected                                    | Force a method rather than letting the script pick                                      |
+| `AGENT_VERSION`           | fetched from `$SERVER_ADDRESS/info`         | Which agent version to install                                                          |
+| `AGENT_IMAGE`             | `docker.io/shellhubio/agent:$AGENT_VERSION` | Container image, for the container methods                                              |
+| `INSTALL_DIR`             | `/usr/local/bin`                            | Where the binary goes, for standalone                                                   |
+| `PROVISIONING_KEY`        | —                                           | Enrol without anybody accepting the device. See below                                   |
+| `TENANT_ID`               | —                                           | Which namespace to join. Deprecated: the device lands pending until somebody accepts it |
+| `SKIP_BOOT_RESTART_CHECK` | —                                           | Set to `1` to install under Podman without `podman-restart.service`                     |
 
 `SERVER_ADDRESS` is filled in for you. Set it only to point somewhere other than where the script
 came from.

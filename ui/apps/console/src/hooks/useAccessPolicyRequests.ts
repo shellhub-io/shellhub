@@ -10,7 +10,9 @@ import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
  * The namespace's access policies. Returns an empty array rather than undefined while loading,
  * so a caller can map over it without a guard. Idle, with no error, when enabled is false.
  */
-export function useAccessPolicies({ enabled = true }: { enabled?: boolean } = {}) {
+export function useAccessPolicies({
+  enabled = true,
+}: { enabled?: boolean } = {}) {
   const result = useQuery({ ...listAccessPoliciesOptions(), enabled });
 
   const policies: AccessPolicy[] = result.data ?? [];

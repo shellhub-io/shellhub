@@ -38,10 +38,9 @@ describe("GenerateKeyModal", () => {
   it("shows the credential, never the identifier", async () => {
     const user = userEvent.setup();
 
-    render(
-      <GenerateKeyModal open onClose={vi.fn()} />,
-      { wrapper: createTestWrapper() },
-    );
+    render(<GenerateKeyModal open onClose={vi.fn()} />, {
+      wrapper: createTestWrapper(),
+    });
 
     await user.type(screen.getByLabelText("Name"), "prod-key");
     await user.click(screen.getByRole("button", { name: /generate key/i }));

@@ -23,7 +23,8 @@ interface Page {
 
 type Props = Page | { frontmatter: Page };
 
-const page: Page = "frontmatter" in Astro.props ? Astro.props.frontmatter : Astro.props;
+const page: Page =
+  "frontmatter" in Astro.props ? Astro.props.frontmatter : Astro.props;
 const { title, description, schema } = page;
 const indexable = isIndexable(Astro.url.pathname);
 const structuredData = pageGraph({
@@ -37,15 +38,17 @@ const defaultCollapsed = new Set<string>();
 
 const currentPath = normalizePath(Astro.url.pathname);
 
-const currentSection = sidebar.find(s =>
-  flattenItems(s.items).some(i => normalizePath(i.href) === currentPath)
+const currentSection = sidebar.find((s) =>
+  flattenItems(s.items).some((i) => normalizePath(i.href) === currentPath),
 );
 
-const allPages = sidebar.flatMap(s => flattenItems(s.items));
-const currentIndex = allPages.findIndex(p => normalizePath(p.href) === currentPath);
+const allPages = sidebar.flatMap((s) => flattenItems(s.items));
+const currentIndex = allPages.findIndex(
+  (p) => normalizePath(p.href) === currentPath,
+);
 const prevPage = currentIndex > 0 ? allPages[currentIndex - 1] : null;
-const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1] : null;
-
+const nextPage =
+  currentIndex < allPages.length - 1 ? allPages[currentIndex + 1] : null;
 ---
 
 <html lang="en">
@@ -68,7 +71,10 @@ const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1]
           <a href={websiteUrl} class="flex items-center shrink-0">
             <ShellHubLogo className="h-9" />
           </a>
-          <a href="/" class="font-mono text-[10px] font-semibold uppercase tracking-widest text-primary bg-primary-50 border border-primary-100 rounded px-2 py-0.5 no-underline hover:bg-primary-100 transition-colors">
+          <a
+            href="/"
+            class="font-mono text-[10px] font-semibold uppercase tracking-widest text-primary bg-primary-50 border border-primary-100 rounded px-2 py-0.5 no-underline hover:bg-primary-100 transition-colors"
+          >
             Docs
           </a>
         </div>
@@ -89,9 +95,17 @@ const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1]
           >
             <MagnifyingGlassIcon className="w-4 h-4" aria-hidden="true" />
             <span class="text-[13px]">Search</span>
-            <kbd class="font-mono text-[10px] text-text-muted bg-white/[0.04] border border-border rounded px-1.5 py-px">&#8984;K</kbd>
+            <kbd class="font-mono text-[10px] text-text-muted bg-white/[0.04] border border-border rounded px-1.5 py-px">
+              &#8984;K
+            </kbd>
           </button>
-          <a href="https://github.com/shellhub-io/shellhub" target="_blank" rel="noopener noreferrer" aria-label="View ShellHub on GitHub" class="text-text-muted hover:text-text-secondary transition-colors flex items-center">
+          <a
+            href="https://github.com/shellhub-io/shellhub"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="View ShellHub on GitHub"
+            class="text-text-muted hover:text-text-secondary transition-colors flex items-center"
+          >
             <GithubIcon className="w-4 h-4 fill-current" />
           </a>
         </div>
@@ -103,146 +117,211 @@ const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1]
     <div class="relative max-w-7xl mx-auto grid grid-cols-12 gap-8 px-8">
       <div class="grid-bg grid-bg-fade absolute inset-0 pointer-events-none"></div>
 
-      <aside id="docs-sidebar" class="fixed top-14 left-0 h-[calc(100vh-56px)] w-72 z-drawer bg-background overflow-y-auto pt-8 pb-12 border-r border-border -translate-x-full md:translate-x-0 md:static md:col-span-3 md:w-auto md:h-[calc(100vh-56px)] md:z-auto md:bg-transparent md:border-r-0 md:sticky md:top-14">
+      <aside
+        id="docs-sidebar"
+        class="fixed top-14 left-0 h-[calc(100vh-56px)] w-72 z-drawer bg-background overflow-y-auto pt-8 pb-12 border-r border-border -translate-x-full md:translate-x-0 md:static md:col-span-3 md:w-auto md:h-[calc(100vh-56px)] md:z-auto md:bg-transparent md:border-r-0 md:sticky md:top-14"
+      >
         <nav class="flex flex-col gap-4">
           {sidebar.map((section) => {
             const sectionId = section.label.toLowerCase().replace(/\s+/g, "-");
-            const sectionHasActive = flattenItems(section.items).some(i => normalizePath(i.href) === currentPath);
-            const isCollapsed = sectionHasActive ? false : defaultCollapsed.has(section.label);
+            const sectionHasActive = flattenItems(section.items).some(
+              (i) => normalizePath(i.href) === currentPath,
+            );
+            const isCollapsed = sectionHasActive
+              ? false
+              : defaultCollapsed.has(section.label);
             const Icon = section.icon;
             return (
-            <div>
-              <button
-                class="group flex items-center justify-between w-full text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted cursor-pointer transition-colors duration-150 hover:text-text-secondary mb-1 aria-expanded:mb-3"
-                data-section={sectionId}
-                aria-expanded={isCollapsed ? "false" : "true"}
-              >
-                <span class="flex items-center gap-2">
-                  <span class:list={["w-5 h-5 flex items-center justify-center rounded shrink-0", sectionHasActive ? "bg-primary-50 border border-primary-100" : "bg-white/[0.03] border border-white/[0.06]"]}>
-                    <Icon className={`w-3 h-3 ${sectionHasActive ? "text-primary" : "text-text-muted"}`} aria-hidden="true" />
+              <div>
+                <button
+                  class="group flex items-center justify-between w-full text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted cursor-pointer transition-colors duration-150 hover:text-text-secondary mb-1 aria-expanded:mb-3"
+                  data-section={sectionId}
+                  aria-expanded={isCollapsed ? "false" : "true"}
+                >
+                  <span class="flex items-center gap-2">
+                    <span
+                      class:list={[
+                        "w-5 h-5 flex items-center justify-center rounded shrink-0",
+                        sectionHasActive
+                          ? "bg-primary-50 border border-primary-100"
+                          : "bg-white/[0.03] border border-white/[0.06]",
+                      ]}
+                    >
+                      <Icon
+                        className={`w-3 h-3 ${sectionHasActive ? "text-primary" : "text-text-muted"}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                    {section.label}
                   </span>
-                  {section.label}
-                </span>
-                <ChevronRightIcon className="w-3 h-3 opacity-0 group-hover:opacity-40 transition-[transform,opacity] duration-200 group-aria-expanded:rotate-90" strokeWidth={2.5} aria-hidden="true" />
-              </button>
-              <div class="grid grid-rows-[1fr] transition-[grid-template-rows] duration-[250ms] ease-in-out data-[collapsed=true]:grid-rows-[0fr]" data-section-items={sectionId} data-collapsed={isCollapsed ? "true" : "false"}>
-              <ul class="list-none p-0 m-0 overflow-hidden border-l border-white/[0.06]">
-                {section.items.map((item) => {
-                  if (item.href && !item.items) {
-                    const isActive = currentPath === normalizePath(item.href);
-                    return (
-                      <li>
-                        <a
-                          href={item.href}
-                          class:list={[
-                            "block text-[13.5px] no-underline py-[6px] pl-3 -ml-px border-l-2 transition-colors duration-150",
-                            isActive
-                              ? "text-text-primary font-medium border-primary"
-                              : "text-text-secondary hover:text-text-primary border-transparent",
-                          ]}
-                        >
-                          {item.label}
-                        </a>
-                      </li>
-                    );
-                  }
-                  const groupId = item.label.toLowerCase().replace(/\s+/g, "-");
-                  const hasActivePage =
-                    (item.href && currentPath === normalizePath(item.href)) ||
-                    (item.items ?? []).some((child: any) =>
-                      currentPath === normalizePath(child.href)
-                    );
-                  return (
-                    <li>
-                      {item.href ? (
-                        <div class="group/grp flex items-center justify-between w-full pl-3 -ml-px border-l-2 border-transparent" data-group-row={groupId} aria-expanded={hasActivePage ? "true" : "false"}>
-                          <a
-                            href={item.href}
-                            class:list={[
-                              "block flex-1 text-[13.5px] no-underline py-[6px] transition-colors duration-150",
-                              currentPath === normalizePath(item.href)
-                                ? "text-text-primary font-medium"
-                                : "text-text-secondary hover:text-text-primary",
-                            ]}
-                          >
-                            {item.label}
-                          </a>
-                          <button
-                            class="flex items-center py-[6px] pl-2 cursor-pointer text-text-secondary hover:text-text-primary transition-colors duration-150"
-                            data-group={groupId}
-                            aria-expanded={hasActivePage ? "true" : "false"}
-                            aria-label={`${hasActivePage ? "Collapse" : "Expand"} ${item.label}`}
-                          >
-                            <ChevronRightIcon className="w-3 h-3 opacity-30 shrink-0 transition-transform duration-200 group-aria-expanded/grp:rotate-90" strokeWidth={2.5} aria-hidden="true" />
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          class="group/grp flex items-center justify-between w-full text-[13.5px] text-text-secondary cursor-pointer transition-colors duration-150 hover:text-text-primary py-[6px] pl-3 -ml-px border-l-2 border-transparent"
-                          data-group={groupId}
-                          aria-expanded={hasActivePage ? "true" : "false"}
-                        >
-                          <span>{item.label}</span>
-                          <ChevronRightIcon className="w-3 h-3 opacity-30 shrink-0 transition-transform duration-200 group-aria-expanded/grp:rotate-90" strokeWidth={2.5} aria-hidden="true" />
-                        </button>
-                      )}
-                      <ul
-                        class="list-none p-0 m-0 overflow-hidden max-h-[500px] opacity-100 transition-[max-height,opacity] duration-200 ease-in-out data-[collapsed=true]:max-h-0 data-[collapsed=true]:opacity-0 border-l border-white/[0.06] ml-3"
-                        data-group-items={groupId}
-                        data-collapsed={hasActivePage ? "false" : "true"}
-                      >
-                        {(item.items ?? []).map((child: any) => {
-                          const isActive = currentPath === normalizePath(child.href);
-                          return (
-                            <li>
+                  <ChevronRightIcon
+                    className="w-3 h-3 opacity-0 group-hover:opacity-40 transition-[transform,opacity] duration-200 group-aria-expanded:rotate-90"
+                    strokeWidth={2.5}
+                    aria-hidden="true"
+                  />
+                </button>
+                <div
+                  class="grid grid-rows-[1fr] transition-[grid-template-rows] duration-[250ms] ease-in-out data-[collapsed=true]:grid-rows-[0fr]"
+                  data-section-items={sectionId}
+                  data-collapsed={isCollapsed ? "true" : "false"}
+                >
+                  <ul class="list-none p-0 m-0 overflow-hidden border-l border-white/[0.06]">
+                    {section.items.map((item) => {
+                      if (item.href && !item.items) {
+                        const isActive =
+                          currentPath === normalizePath(item.href);
+                        return (
+                          <li>
+                            <a
+                              href={item.href}
+                              class:list={[
+                                "block text-[13.5px] no-underline py-[6px] pl-3 -ml-px border-l-2 transition-colors duration-150",
+                                isActive
+                                  ? "text-text-primary font-medium border-primary"
+                                  : "text-text-secondary hover:text-text-primary border-transparent",
+                              ]}
+                            >
+                              {item.label}
+                            </a>
+                          </li>
+                        );
+                      }
+                      const groupId = item.label
+                        .toLowerCase()
+                        .replace(/\s+/g, "-");
+                      const hasActivePage =
+                        (item.href &&
+                          currentPath === normalizePath(item.href)) ||
+                        (item.items ?? []).some(
+                          (child: any) =>
+                            currentPath === normalizePath(child.href),
+                        );
+                      return (
+                        <li>
+                          {item.href ? (
+                            <div
+                              class="group/grp flex items-center justify-between w-full pl-3 -ml-px border-l-2 border-transparent"
+                              data-group-row={groupId}
+                              aria-expanded={hasActivePage ? "true" : "false"}
+                            >
                               <a
-                                href={child.href}
+                                href={item.href}
                                 class:list={[
-                                  "block text-[13px] no-underline py-[5px] pl-3 -ml-px border-l-2 transition-colors duration-150",
-                                  isActive
-                                    ? "text-text-primary font-medium border-primary"
-                                    : "text-text-secondary hover:text-text-primary border-transparent",
+                                  "block flex-1 text-[13.5px] no-underline py-[6px] transition-colors duration-150",
+                                  currentPath === normalizePath(item.href)
+                                    ? "text-text-primary font-medium"
+                                    : "text-text-secondary hover:text-text-primary",
                                 ]}
                               >
-                                {child.label}
+                                {item.label}
                               </a>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </li>
-                  );
-                })}
-              </ul>
+                              <button
+                                class="flex items-center py-[6px] pl-2 cursor-pointer text-text-secondary hover:text-text-primary transition-colors duration-150"
+                                data-group={groupId}
+                                aria-expanded={hasActivePage ? "true" : "false"}
+                                aria-label={`${hasActivePage ? "Collapse" : "Expand"} ${item.label}`}
+                              >
+                                <ChevronRightIcon
+                                  className="w-3 h-3 opacity-30 shrink-0 transition-transform duration-200 group-aria-expanded/grp:rotate-90"
+                                  strokeWidth={2.5}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              class="group/grp flex items-center justify-between w-full text-[13.5px] text-text-secondary cursor-pointer transition-colors duration-150 hover:text-text-primary py-[6px] pl-3 -ml-px border-l-2 border-transparent"
+                              data-group={groupId}
+                              aria-expanded={hasActivePage ? "true" : "false"}
+                            >
+                              <span>{item.label}</span>
+                              <ChevronRightIcon
+                                className="w-3 h-3 opacity-30 shrink-0 transition-transform duration-200 group-aria-expanded/grp:rotate-90"
+                                strokeWidth={2.5}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          )}
+                          <ul
+                            class="list-none p-0 m-0 overflow-hidden max-h-[500px] opacity-100 transition-[max-height,opacity] duration-200 ease-in-out data-[collapsed=true]:max-h-0 data-[collapsed=true]:opacity-0 border-l border-white/[0.06] ml-3"
+                            data-group-items={groupId}
+                            data-collapsed={hasActivePage ? "false" : "true"}
+                          >
+                            {(item.items ?? []).map((child: any) => {
+                              const isActive =
+                                currentPath === normalizePath(child.href);
+                              return (
+                                <li>
+                                  <a
+                                    href={child.href}
+                                    class:list={[
+                                      "block text-[13px] no-underline py-[5px] pl-3 -ml-px border-l-2 transition-colors duration-150",
+                                      isActive
+                                        ? "text-text-primary font-medium border-primary"
+                                        : "text-text-secondary hover:text-text-primary border-transparent",
+                                    ]}
+                                  >
+                                    {child.label}
+                                  </a>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               </div>
-            </div>
             );
           })}
         </nav>
       </aside>
 
-      <main class="col-span-12 md:col-span-9 xl:col-span-7 min-w-0 pt-10 pb-20 animate-slide-up" id="docs-scroll">
+      <main
+        class="col-span-12 md:col-span-9 xl:col-span-7 min-w-0 pt-10 pb-20 animate-slide-up"
+        id="docs-scroll"
+      >
         <article class="prose" data-schema={schema}>
           <slot />
         </article>
 
         <nav class="flex justify-between mt-14 pt-7 border-t border-border gap-4">
           {prevPage ? (
-            <a href={prevPage.href} class="flex flex-col gap-1.5 px-5 py-4 border border-border rounded-xl no-underline transition-all hover:border-primary-300 hover:bg-primary-50">
-              <span class="text-xs text-text-muted tracking-wide">&larr; Previous</span>
-              <span class="text-[15px] text-primary font-medium">{prevPage.label}</span>
+            <a
+              href={prevPage.href}
+              class="flex flex-col gap-1.5 px-5 py-4 border border-border rounded-xl no-underline transition-all hover:border-primary-300 hover:bg-primary-50"
+            >
+              <span class="text-xs text-text-muted tracking-wide">
+                &larr; Previous
+              </span>
+              <span class="text-[15px] text-primary font-medium">
+                {prevPage.label}
+              </span>
             </a>
-          ) : <div />}
+          ) : (
+            <div />
+          )}
           {nextPage && (
-            <a href={nextPage.href} class="flex flex-col gap-1.5 px-5 py-4 border border-border rounded-xl no-underline transition-all hover:border-primary-300 hover:bg-primary-50 text-right ml-auto">
-              <span class="text-xs text-text-muted tracking-wide">Next &rarr;</span>
-              <span class="text-[15px] text-primary font-medium">{nextPage.label}</span>
+            <a
+              href={nextPage.href}
+              class="flex flex-col gap-1.5 px-5 py-4 border border-border rounded-xl no-underline transition-all hover:border-primary-300 hover:bg-primary-50 text-right ml-auto"
+            >
+              <span class="text-xs text-text-muted tracking-wide">
+                Next &rarr;
+              </span>
+              <span class="text-[15px] text-primary font-medium">
+                {nextPage.label}
+              </span>
             </a>
           )}
         </nav>
       </main>
 
-      <aside class="col-span-2 sticky top-14 self-start h-[calc(100vh-56px)] overflow-y-auto pt-10 pb-10 hidden xl:block" id="docs-toc">
+      <aside
+        class="col-span-2 sticky top-14 self-start h-[calc(100vh-56px)] overflow-y-auto pt-10 pb-10 hidden xl:block"
+        id="docs-toc"
+      >
         {indexable && <AiTools />}
         <div id="docs-toc-contents">
           <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-3.5 pl-3">
@@ -270,18 +349,23 @@ const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1]
             }
           }
         }
-        sidebarEl.querySelectorAll("a").forEach(link => {
+        sidebarEl.querySelectorAll("a").forEach((link) => {
           link.addEventListener("click", () => {
             if (window.innerWidth >= 768) {
-              sessionStorage.setItem("docs-sidebar-scroll", String(sidebarEl.scrollTop));
+              sessionStorage.setItem(
+                "docs-sidebar-scroll",
+                String(sidebarEl.scrollTop),
+              );
             }
           });
         });
       }
 
-      document.querySelectorAll("[data-section]").forEach(btn => {
+      document.querySelectorAll("[data-section]").forEach((btn) => {
         const sectionId = btn.getAttribute("data-section");
-        const items = document.querySelector(`[data-section-items="${sectionId}"]`);
+        const items = document.querySelector(
+          `[data-section-items="${sectionId}"]`,
+        );
         if (!items) return;
 
         btn.addEventListener("click", () => {
@@ -291,7 +375,7 @@ const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1]
         });
       });
 
-      document.querySelectorAll("[data-group]").forEach(btn => {
+      document.querySelectorAll("[data-group]").forEach((btn) => {
         const groupId = btn.getAttribute("data-group");
         const items = document.querySelector(`[data-group-items="${groupId}"]`);
         if (!items) return;
@@ -317,7 +401,10 @@ const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1]
         if (!prose || !tocLinks) return;
 
         const headings = prose.querySelectorAll("h2, h3");
-        if (headings.length < 2) { tocContents?.classList.add("hidden"); return; }
+        if (headings.length < 2) {
+          tocContents?.classList.add("hidden");
+          return;
+        }
 
         headings.forEach((h, i) => {
           if (!h.id) h.id = `section-${i}`;
@@ -328,16 +415,23 @@ const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1]
           tocLinks.appendChild(a);
         });
 
-        const obs = new IntersectionObserver((entries) => {
-          entries.forEach(entry => {
-            if (entry.isIntersecting) {
-              tocLinks.querySelectorAll(".toc-link").forEach(l => l.classList.remove("toc-link--active"));
-              tocLinks.querySelector(`[href="#${entry.target.id}"]`)?.classList.add("toc-link--active");
-            }
-          });
-        }, { rootMargin: "-72px 0px -70% 0px" });
+        const obs = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                tocLinks
+                  .querySelectorAll(".toc-link")
+                  .forEach((l) => l.classList.remove("toc-link--active"));
+                tocLinks
+                  .querySelector(`[href="#${entry.target.id}"]`)
+                  ?.classList.add("toc-link--active");
+              }
+            });
+          },
+          { rootMargin: "-72px 0px -70% 0px" },
+        );
 
-        headings.forEach(h => obs.observe(h));
+        headings.forEach((h) => obs.observe(h));
       })();
     </script>
 
@@ -366,12 +460,15 @@ const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1]
       drawerBackdrop?.addEventListener("click", closeDrawer);
 
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && drawerBackdrop.classList.contains("docs-drawer-open")) {
+        if (
+          e.key === "Escape" &&
+          drawerBackdrop.classList.contains("docs-drawer-open")
+        ) {
           closeDrawer();
         }
       });
 
-      drawerSidebar?.querySelectorAll("a").forEach(link => {
+      drawerSidebar?.querySelectorAll("a").forEach((link) => {
         link.addEventListener("click", () => {
           if (window.innerWidth < 768) {
             closeDrawer();
@@ -388,20 +485,22 @@ const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1]
 
     <script>
       if (navigator.clipboard) {
-        document.querySelectorAll(".prose pre:not([data-replay] pre)").forEach((pre) => {
-          const parent = pre.parentNode;
-          if (!parent) return;
+        document
+          .querySelectorAll(".prose pre:not([data-replay] pre)")
+          .forEach((pre) => {
+            const parent = pre.parentNode;
+            if (!parent) return;
 
-          const wrapper = document.createElement("div");
-          wrapper.className = "code-block";
-          parent.insertBefore(wrapper, pre);
-          wrapper.appendChild(pre);
+            const wrapper = document.createElement("div");
+            wrapper.className = "code-block";
+            parent.insertBefore(wrapper, pre);
+            wrapper.appendChild(pre);
 
-          const btn = document.createElement("button");
-          btn.className = "code-copy-btn";
-          btn.type = "button";
-          btn.setAttribute("aria-label", "Copy code");
-          btn.innerHTML = `
+            const btn = document.createElement("button");
+            btn.className = "code-copy-btn";
+            btn.type = "button";
+            btn.setAttribute("aria-label", "Copy code");
+            btn.innerHTML = `
             <svg class="icon-copy" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -411,35 +510,41 @@ const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1]
             </svg>
           `;
 
-          let copyTimeout: ReturnType<typeof setTimeout> | undefined;
-          let failTimeout: ReturnType<typeof setTimeout> | undefined;
+            let copyTimeout: ReturnType<typeof setTimeout> | undefined;
+            let failTimeout: ReturnType<typeof setTimeout> | undefined;
 
-          btn.addEventListener("click", () => {
-            const code = pre.querySelector("code");
-            const codeText = code?.textContent;
-            const text = (
-              codeText && codeText.length ? codeText : pre.textContent ?? ""
-            ).replace(/\n+$/, "");
-            navigator.clipboard.writeText(text).then(() => {
-              clearTimeout(copyTimeout);
-              clearTimeout(failTimeout);
-              btn.classList.add("copied");
-              btn.setAttribute("aria-label", "Copied!");
-              copyTimeout = setTimeout(() => {
-                btn.classList.remove("copied");
-                btn.setAttribute("aria-label", "Copy code");
-              }, 1500);
-            }).catch(() => {
-              clearTimeout(copyTimeout);
-              clearTimeout(failTimeout);
-              btn.classList.remove("copied");
-              btn.setAttribute("aria-label", "Copy failed");
-              failTimeout = setTimeout(() => btn.setAttribute("aria-label", "Copy code"), 2000);
+            btn.addEventListener("click", () => {
+              const code = pre.querySelector("code");
+              const codeText = code?.textContent;
+              const text = (
+                codeText && codeText.length ? codeText : (pre.textContent ?? "")
+              ).replace(/\n+$/, "");
+              navigator.clipboard
+                .writeText(text)
+                .then(() => {
+                  clearTimeout(copyTimeout);
+                  clearTimeout(failTimeout);
+                  btn.classList.add("copied");
+                  btn.setAttribute("aria-label", "Copied!");
+                  copyTimeout = setTimeout(() => {
+                    btn.classList.remove("copied");
+                    btn.setAttribute("aria-label", "Copy code");
+                  }, 1500);
+                })
+                .catch(() => {
+                  clearTimeout(copyTimeout);
+                  clearTimeout(failTimeout);
+                  btn.classList.remove("copied");
+                  btn.setAttribute("aria-label", "Copy failed");
+                  failTimeout = setTimeout(
+                    () => btn.setAttribute("aria-label", "Copy code"),
+                    2000,
+                  );
+                });
             });
-          });
 
-          wrapper.appendChild(btn);
-        });
+            wrapper.appendChild(btn);
+          });
       }
     </script>
 
@@ -454,7 +559,7 @@ const nextPage = currentIndex < allPages.length - 1 ? allPages[currentIndex + 1]
           '<button class="shot-zoom-close" type="button" aria-label="Close">' +
           '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" ' +
           'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
-          "</button><img alt=\"\">";
+          '</button><img alt="">';
         created.addEventListener("click", () => created.close());
         document.body.append(created);
 

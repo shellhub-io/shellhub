@@ -223,10 +223,7 @@ describe("DeviceDetails", () => {
 
       expect(
         await screen.findByRole("link", { name: "Tenant-only registration" }),
-      ).toHaveAttribute(
-        "href",
-        "/devices/add/fleet/legacy-digest/activity",
-      );
+      ).toHaveAttribute("href", "/devices/add/fleet/legacy-digest/activity");
     });
   });
 

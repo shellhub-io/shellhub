@@ -67,13 +67,13 @@ Deleting a tag detaches it from every device carrying it, then removes it. No de
 with it.
 
 <Callout variant="warning" title="A tag a filter holds cannot be deleted">
-While an access policy or a public key filters on the tag, deleting it is refused with `409`,
-naming what holds it. Dropping the tag silently would change what those filters select: a deny
-policy would block fewer devices, and a public key filter left with no tags would match every
-device. Remove the tag from those filters in
-[Access Policies](/manage/access-control/access-policies) first, then delete it. A member whose
-role cannot read what holds the tag, such as an operator when an access policy holds it, learns
-only that something holds it, not what.
+  While an access policy or a public key filters on the tag, deleting it is refused with `409`,
+  naming what holds it. Dropping the tag silently would change what those filters select: a deny
+  policy would block fewer devices, and a public key filter left with no tags would match every
+  device. Remove the tag from those filters in [Access
+  Policies](/manage/access-control/access-policies) first, then delete it. A member whose role
+  cannot read what holds the tag, such as an operator when an access policy holds it, learns only
+  that something holds it, not what.
 </Callout>
 
 ## Where to go next

@@ -160,7 +160,8 @@ const OPENFREEMAP_STYLES: Record<AppTheme, string> = {
  * What draws the map: the bundled country outline, or vector tiles from a MapLibre style.
  */
 export type MapBackend =
-  { kind: "outline" } | { kind: "tiles"; styleUrl: string };
+  | { kind: "outline" }
+  | { kind: "tiles"; styleUrl: string };
 
 /**
  * The backend SHELLHUB_MAP_STYLE picks under theme: openfreemap follows the theme, an http(s) URL

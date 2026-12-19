@@ -240,11 +240,15 @@ describe("RegisterMcpModal", () => {
     renderModal();
 
     await user.type(screen.getByLabelText("Name"), "claude");
-    await user.click(screen.getByRole("checkbox", { name: /manage the fleet/i }));
+    await user.click(
+      screen.getByRole("checkbox", { name: /manage the fleet/i }),
+    );
     await user.click(screen.getByRole("button", { name: /register/i }));
 
     expect(
-      await screen.findByText(/your role cannot register a connection that does this/i),
+      await screen.findByText(
+        /your role cannot register a connection that does this/i,
+      ),
     ).toBeInTheDocument();
   });
 

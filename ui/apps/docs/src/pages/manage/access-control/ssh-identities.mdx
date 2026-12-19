@@ -5,7 +5,7 @@ description: Bind SSH keys to the people on your team, and revoke them in one pl
 ---
 
 import Callout from "../../../components/Callout.astro";
-import Shot from '../../../components/Shot.astro';
+import Shot from "../../../components/Shot.astro";
 
 # SSH Identities
 
@@ -19,22 +19,27 @@ namespace, a fingerprint maps to exactly one identity.
 
 Manage them under **SSH Identities** in the console.
 
-<Shot id="ssh-identities" route="/ssh-identities" of={{ role: "main" }} alt="The SSH Identities page listing each key, the principal it belongs to, and where it came from" />
+<Shot
+  id="ssh-identities"
+  route="/ssh-identities"
+  of={{ role: "main" }}
+  alt="The SSH Identities page listing each key, the principal it belongs to, and where it came from"
+/>
 
 ## Where identities come from
 
-| Source | What it is | What revoking does |
-|---|---|---|
-| **Manual** | Somebody pasted or uploaded the public key on the SSH Identities page | The next login with it needs approval again |
-| **At login** | A member approved the key when a client offered one the namespace had not seen | The next login with it needs approval again |
-| **Browser** | The web terminal generated the key inside a browser | That browser registers a new key next time it opens a terminal |
+| Source       | What it is                                                                     | What revoking does                                             |
+| ------------ | ------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| **Manual**   | Somebody pasted or uploaded the public key on the SSH Identities page          | The next login with it needs approval again                    |
+| **At login** | A member approved the key when a client offered one the namespace had not seen | The next login with it needs approval again                    |
+| **Browser**  | The web terminal generated the key inside a browser                            | That browser registers a new key next time it opens a terminal |
 
 A browser key is generated in the browser and held non-extractably: it cannot be exported, works
 only there, and dies with that browser's site data.
 
 <Callout variant="warning">
-The source is a label, not a security boundary. Only the approval path is asserted by
-the server, so nothing authorizes on the strength of a source alone.
+  The source is a label, not a security boundary. Only the approval path is asserted by the server,
+  so nothing authorizes on the strength of a source alone.
 </Callout>
 
 ## Approve once, then connect normally
@@ -87,8 +92,8 @@ Revocation is per key, in one place. You do not touch the devices, and other key
 principal keep working.
 
 <Callout variant="warning">
-Revoking does not interrupt a session that is already open. Authorization is evaluated
-when the connection is made. To end a live session, end the session.
+  Revoking does not interrupt a session that is already open. Authorization is evaluated when the
+  connection is made. To end a live session, end the session.
 </Callout>
 
 ## Two timestamps

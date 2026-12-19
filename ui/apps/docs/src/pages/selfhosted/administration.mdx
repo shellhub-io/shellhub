@@ -14,9 +14,9 @@ namespace — is done from the host it runs on, with the admin commands built in
 binary. They write to the database directly, without going through the API.
 
 <EditionBanner>
-The admin **console** at `/admin` is Enterprise, and it opens only for an account carrying the
-superadmin flag. On Cloud and Enterprise the instance is operated by ShellHub, so there is no host
-of yours to run these commands on.
+  The admin **console** at `/admin` is Enterprise, and it opens only for an account carrying the
+  superadmin flag. On Cloud and Enterprise the instance is operated by ShellHub, so there is no host
+  of yours to run these commands on.
 </EditionBanner>
 
 ## Running a command
@@ -30,12 +30,12 @@ It refuses to run when the stack is down, with `ShellHub is not running`.
 
 ## Users
 
-| Command | Purpose |
-|---|---|
-| `user create <username> <password> <email>` | Create a user |
-| `user password <username> <password>` | Change a user's password |
-| `user delete <username>` | Delete a user |
-| `user list` | List all users |
+| Command                                     | Purpose                  |
+| ------------------------------------------- | ------------------------ |
+| `user create <username> <password> <email>` | Create a user            |
+| `user password <username> <password>`       | Change a user's password |
+| `user delete <username>`                    | Delete a user            |
+| `user list`                                 | List all users           |
 
 ```bash
 $ ./bin/cli user create john_doe Secret123!- john.doe@example.com
@@ -59,19 +59,19 @@ Password recovery by email is a Cloud capability. On a self-hosted instance this
 recovery path, and it is the reason an operator needs shell access to the host.
 
 <Callout variant="danger" title="Deleting a user deletes the namespaces they own">
-`user delete` removes every namespace the person owns — devices, identities, access policies and
-session records included — and their membership everywhere else. There is no confirmation and no
-reassignment step. Transfer ownership first if the team still needs the namespace.
+  `user delete` removes every namespace the person owns — devices, identities, access policies and
+  session records included — and their membership everywhere else. There is no confirmation and no
+  reassignment step. Transfer ownership first if the team still needs the namespace.
 </Callout>
 
 ## Namespaces
 
-| Command | Purpose |
-|---|---|
-| `namespace create <namespace> <owner> [tenant]` | Create a namespace |
-| `namespace delete <namespace>` | Delete a namespace |
-| `namespace list` | List namespaces |
-| `namespace inspect <namespace>` | Show one namespace in full |
+| Command                                         | Purpose                    |
+| ----------------------------------------------- | -------------------------- |
+| `namespace create <namespace> <owner> [tenant]` | Create a namespace         |
+| `namespace delete <namespace>`                  | Delete a namespace         |
+| `namespace list`                                | List namespaces            |
+| `namespace inspect <namespace>`                 | Show one namespace in full |
 
 ```bash
 $ ./bin/cli namespace create engineering john_doe
@@ -79,9 +79,9 @@ $ ./bin/cli namespace create engineering john_doe
 
 The tenant identifier is optional; one is generated when it is omitted.
 
-| Flag | Default | Meaning |
-|---|---|---|
-| `--type` | `team` | The namespace type |
+| Flag     | Default | Meaning            |
+| -------- | ------- | ------------------ |
+| `--type` | `team`  | The namespace type |
 
 Every namespace the CLI creates is new: identities and access policies decide SSH access, and
 devices enroll by pairing or a provisioning key. Only a namespace that predates identity-based
@@ -91,10 +91,10 @@ Deleting a namespace removes its devices, identities, policies and session recor
 
 ## Members
 
-| Command | Purpose |
-|---|---|
-| `namespace member add <username> <namespace> <role>` | Add a member |
-| `namespace member remove <username> <namespace>` | Remove a member |
+| Command                                              | Purpose         |
+| ---------------------------------------------------- | --------------- |
+| `namespace member add <username> <namespace> <role>` | Add a member    |
+| `namespace member remove <username> <namespace>`     | Remove a member |
 
 ```bash
 $ ./bin/cli namespace member add myuser mynamespace observer

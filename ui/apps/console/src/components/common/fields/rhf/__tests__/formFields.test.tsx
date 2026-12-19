@@ -17,34 +17,35 @@ type TextFieldRenderer = (props: {
   onValueChange?: (v: string) => void;
 }) => ReactElement;
 
-const TEXT_CASES: { name: string; label: string; render: TextFieldRenderer }[] = [
-  {
-    name: "FormInputField",
-    label: "Username",
-    render: ({ control, label, onValueChange }) => (
-      <FormInputField<TextFormValues>
-        name="value"
-        control={control}
-        id="value"
-        label={label}
-        onValueChange={onValueChange}
-      />
-    ),
-  },
-  {
-    name: "FormPasswordField",
-    label: "Password",
-    render: ({ control, label, onValueChange }) => (
-      <FormPasswordField<TextFormValues>
-        name="value"
-        control={control}
-        id="value"
-        label={label}
-        onValueChange={onValueChange}
-      />
-    ),
-  },
-];
+const TEXT_CASES: { name: string; label: string; render: TextFieldRenderer }[] =
+  [
+    {
+      name: "FormInputField",
+      label: "Username",
+      render: ({ control, label, onValueChange }) => (
+        <FormInputField<TextFormValues>
+          name="value"
+          control={control}
+          id="value"
+          label={label}
+          onValueChange={onValueChange}
+        />
+      ),
+    },
+    {
+      name: "FormPasswordField",
+      label: "Password",
+      render: ({ control, label, onValueChange }) => (
+        <FormPasswordField<TextFormValues>
+          name="value"
+          control={control}
+          id="value"
+          label={label}
+          onValueChange={onValueChange}
+        />
+      ),
+    },
+  ];
 
 function TextForm({
   render: renderField,
@@ -84,42 +85,51 @@ function TextFormWithFieldError({
   return renderField({ control, label });
 }
 
-describe.each(TEXT_CASES)("$name (RHF adapter contract)", ({ label, render: renderField }) => {
-  it("binds the initial value from the form state into the input", () => {
-    render(<TextForm render={renderField} label={label} defaultValue="preset" />);
+describe.each(TEXT_CASES)(
+  "$name (RHF adapter contract)",
+  ({ label, render: renderField }) => {
+    it("binds the initial value from the form state into the input", () => {
+      render(
+        <TextForm render={renderField} label={label} defaultValue="preset" />,
+      );
 
-    expect(screen.getByLabelText(label)).toHaveValue("preset");
-  });
+      expect(screen.getByLabelText(label)).toHaveValue("preset");
+    });
 
-  it("surfaces fieldState.error.message via the underlying field", async () => {
-    render(
-      <TextFormWithFieldError
-        render={renderField}
-        label={label}
-        message="This field is required"
-      />,
-    );
+    it("surfaces fieldState.error.message via the underlying field", async () => {
+      render(
+        <TextFormWithFieldError
+          render={renderField}
+          label={label}
+          message="This field is required"
+        />,
+      );
 
-    expect(
-      await screen.findByText("This field is required"),
-    ).toBeInTheDocument();
-  });
+      expect(
+        await screen.findByText("This field is required"),
+      ).toBeInTheDocument();
+    });
 
-  it("calls onValueChange on each edit, forwarding the current field value", async () => {
-    const onValueChange = vi.fn();
-    const user = userEvent.setup();
+    it("calls onValueChange on each edit, forwarding the current field value", async () => {
+      const onValueChange = vi.fn();
+      const user = userEvent.setup();
 
-    render(
-      <TextForm render={renderField} label={label} onValueChange={onValueChange} />,
-    );
+      render(
+        <TextForm
+          render={renderField}
+          label={label}
+          onValueChange={onValueChange}
+        />,
+      );
 
-    await user.type(screen.getByLabelText(label), "hi");
+      await user.type(screen.getByLabelText(label), "hi");
 
-    expect(onValueChange).toHaveBeenCalledTimes(2);
-    expect(onValueChange).toHaveBeenNthCalledWith(1, "h");
-    expect(onValueChange).toHaveBeenNthCalledWith(2, "hi");
-  });
-});
+      expect(onValueChange).toHaveBeenCalledTimes(2);
+      expect(onValueChange).toHaveBeenNthCalledWith(1, "h");
+      expect(onValueChange).toHaveBeenNthCalledWith(2, "hi");
+    });
+  },
+);
 
 function InputFormWithErrorOverride({ error }: { error: string }) {
   const { control, setError } = useForm<TextFormValues>({
@@ -153,7 +163,9 @@ describe("FormInputField error override", () => {
     render(<InputFormWithErrorOverride error="" />);
 
     expect(screen.queryByText("Field-state error")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Username")).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText("Username")).not.toHaveAttribute(
+      "aria-invalid",
+    );
   });
 });
 

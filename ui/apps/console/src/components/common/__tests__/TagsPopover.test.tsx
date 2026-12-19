@@ -161,8 +161,20 @@ describe("TagsPopover", () => {
   });
 
   it.each([
-    { name: "a-", prefix: "a", rest: "-", tag: "data-old", hint: "At least 3 characters" },
-    { name: "web-01", prefix: "web", rest: "-01", tag: "web-01-old", hint: "Only letters and numbers" },
+    {
+      name: "a-",
+      prefix: "a",
+      rest: "-",
+      tag: "data-old",
+      hint: "At least 3 characters",
+    },
+    {
+      name: "web-01",
+      prefix: "web",
+      rest: "-01",
+      tag: "web-01-old",
+      hint: "Only letters and numbers",
+    },
   ])(
     'stops listing tags and hints "$hint" once "$name" cannot become a tag',
     async ({ prefix, rest, tag, hint }) => {
@@ -198,22 +210,21 @@ describe("TagsPopover", () => {
     it.each([
       ["a network error", new Error("network error"), null],
       ["a 403", { status: 403 }, /you don't have permission to add tags/i],
-    ] as const)("addTag rejecting with %s raises an alert", async (
-      _label,
-      rejection,
-      message,
-    ) => {
-      mockAddTag.mockRejectedValue(rejection);
-      setTags(["production"]);
-      renderPopover({ tags: [] });
+    ] as const)(
+      "addTag rejecting with %s raises an alert",
+      async (_label, rejection, message) => {
+        mockAddTag.mockRejectedValue(rejection);
+        setTags(["production"]);
+        renderPopover({ tags: [] });
 
-      await addProductionViaSuggestion();
+        await addProductionViaSuggestion();
 
-      await waitFor(() => {
-        const alert = screen.getByRole("alert");
-        if (message) expect(alert).toHaveTextContent(message);
-      });
-    });
+        await waitFor(() => {
+          const alert = screen.getByRole("alert");
+          if (message) expect(alert).toHaveTextContent(message);
+        });
+      },
+    );
 
     it.each([
       ["a 403", { status: 403 }, /you don't have permission to remove tags/i],
@@ -222,19 +233,18 @@ describe("TagsPopover", () => {
         new Error("server error"),
         /failed to remove "alpha"/i,
       ],
-    ] as const)("removeTag rejecting with %s reports '%s'", async (
-      _label,
-      rejection,
-      message,
-    ) => {
-      mockRemoveTag.mockRejectedValue(rejection);
-      renderPopover({ tags: ["alpha"] });
+    ] as const)(
+      "removeTag rejecting with %s reports '%s'",
+      async (_label, rejection, message) => {
+        mockRemoveTag.mockRejectedValue(rejection);
+        renderPopover({ tags: ["alpha"] });
 
-      await removeAlpha();
+        await removeAlpha();
 
-      await waitFor(() => {
-        expect(screen.getByRole("alert")).toHaveTextContent(message);
-      });
-    });
+        await waitFor(() => {
+          expect(screen.getByRole("alert")).toHaveTextContent(message);
+        });
+      },
+    );
   });
 });

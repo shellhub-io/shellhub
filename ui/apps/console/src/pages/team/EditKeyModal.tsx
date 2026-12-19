@@ -1,6 +1,4 @@
-import {
-  PencilSquareIcon,
-} from "@heroicons/react/24/outline";
+import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { useMutation } from "@tanstack/react-query";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { apiKeyUpdateMutation, type ApiKey } from "@/client";

@@ -69,13 +69,7 @@ export function StepPath({ onSelectSelfHosted }: StepPathProps) {
                 ))}
               </ul>
 
-              <Button
-                as="a"
-                href={signupUrl}
-                size="lg"
-                glow
-                fullWidth
-              >
+              <Button as="a" href={signupUrl} size="lg" glow fullWidth>
                 {m.action_start_free({}, { locale })}
               </Button>
             </HighlightCard>

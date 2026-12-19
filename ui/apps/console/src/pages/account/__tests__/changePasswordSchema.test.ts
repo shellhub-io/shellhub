@@ -31,7 +31,11 @@ describe("changePasswordSchema", () => {
 
   it("produces no errors for valid values", () => {
     expect(
-      resolve({ current: "oldpass1", newPw: "newpass123", confirmPw: "newpass123" }),
+      resolve({
+        current: "oldpass1",
+        newPw: "newpass123",
+        confirmPw: "newpass123",
+      }),
     ).toEqual({});
   });
 
@@ -49,13 +53,15 @@ describe("changePasswordSchema", () => {
 
   describe("confirmPw", () => {
     it("emits 'Passwords do not match' when confirmPw is non-empty and mismatches newPw", () => {
-      expect(resolve({ newPw: "newpass123", confirmPw: "different123" }).confirmPw).toBe(
-        "Passwords do not match",
-      );
+      expect(
+        resolve({ newPw: "newpass123", confirmPw: "different123" }).confirmPw,
+      ).toBe("Passwords do not match");
     });
 
     it("emits no error when confirmPw is empty", () => {
-      expect(resolve({ newPw: "newpass123", confirmPw: "" }).confirmPw).toBeUndefined();
+      expect(
+        resolve({ newPw: "newpass123", confirmPw: "" }).confirmPw,
+      ).toBeUndefined();
     });
   });
 

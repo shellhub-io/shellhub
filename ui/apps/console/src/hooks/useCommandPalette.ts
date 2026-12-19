@@ -271,8 +271,7 @@ export function useCommandPalette(): CommandPaletteViewModel {
   });
 
   const trimmedQuery = query.trimStart();
-  const commandMode =
-    !drillDevice && !connect && trimmedQuery.startsWith(">");
+  const commandMode = !drillDevice && !connect && trimmedQuery.startsWith(">");
   const term = commandMode ? trimmedQuery.slice(1).trim() : query.trim();
   const activeItems = drillDevice
     ? deviceActionItems

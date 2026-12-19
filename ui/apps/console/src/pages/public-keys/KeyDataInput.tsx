@@ -1,4 +1,9 @@
-import { useController, type Control, type FieldValues, type Path } from "react-hook-form";
+import {
+  useController,
+  type Control,
+  type FieldValues,
+  type Path,
+} from "react-hook-form";
 import { isPublicKeyValid } from "@/utils/sshKeys";
 import KeyFileInput from "@/components/common/fields/KeyFileInput";
 

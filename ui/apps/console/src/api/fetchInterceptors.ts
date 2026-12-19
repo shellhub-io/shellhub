@@ -43,7 +43,10 @@ client.interceptors.request.use((request) => {
     if (isTokenExpired(token)) {
       if (!isSignInLanding(window.location.search)) {
         useAuthStore.getState().logout();
-        window.location.href = signInPathFrom(window.location.pathname, window.location.search);
+        window.location.href = signInPathFrom(
+          window.location.pathname,
+          window.location.search,
+        );
       }
       throw new ExpiredTokenError("Token expired");
     }
@@ -75,7 +78,10 @@ client.interceptors.response.use((response, request) => {
       const abandoned = isFromAbandonedSession(sentToken(request));
       if (!isSignInStep && !landing && !abandoned) {
         logout();
-        window.location.href = signInPathFrom(window.location.pathname, window.location.search);
+        window.location.href = signInPathFrom(
+          window.location.pathname,
+          window.location.search,
+        );
       }
     }
   } else if (isApiDown(response.status)) {

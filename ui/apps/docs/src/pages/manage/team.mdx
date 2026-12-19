@@ -5,18 +5,23 @@ description: Add people to a namespace and give them a role.
 ---
 
 import Callout from "../../components/Callout.astro";
-import Shot from '../../components/Shot.astro';
+import Shot from "../../components/Shot.astro";
 
 # Members
 
 A namespace's members are the people who can sign in and see it. Manage them under **Team**.
 
-<Shot id="members" route="/team" of={{ role: "main" }} alt="The Team page showing the Members tab with members and their roles" />
+<Shot
+  id="members"
+  route="/team"
+  of={{ role: "main" }}
+  alt="The Team page showing the Members tab with members and their roles"
+/>
 
 ## Adding someone
 
-Invite them from the Team page and assign a role. The role decides what they can do *in the
-console* — see [User Roles](/manage/team/user-roles).
+Invite them from the Team page and assign a role. The role decides what they can do _in the
+console_ — see [User Roles](/manage/team/user-roles).
 
 On Community the invitation email is never sent, because the instance has no mail. The invitation
 is still created and the console gives you its link to copy — send it however you like. Or skip
@@ -49,9 +54,9 @@ The exception is the namespace owner, who is covered by the starter **Owner acce
 
 The cleanest way to handle step 2 is to grant the **role**, not the person:
 
-| Name | Effect | Subject | Devices | Logins |
-|---|---|---|---|---|
-| Operators to fleet | allow | Role: operator | tag `production` | `deploy` |
+| Name               | Effect | Subject        | Devices          | Logins   |
+| ------------------ | ------ | -------------- | ---------------- | -------- |
+| Operators to fleet | allow  | Role: operator | tag `production` | `deploy` |
 
 Now adding somebody as an operator grants them the fleet, and removing them takes it away, with no
 policy edited either time. Per-person policies are for genuine exceptions.
@@ -71,8 +76,8 @@ working. That is why automation should connect as an API key with
 [its own SSH access](/api/ssh-access) instead.
 
 <Callout variant="warning">
-Neither removing a member nor revoking an identity interrupts a session already open.
-Authorization is evaluated when the connection is made.
+  Neither removing a member nor revoking an identity interrupts a session already open.
+  Authorization is evaluated when the connection is made.
 </Callout>
 
 ## Where to go next

@@ -15,7 +15,11 @@ export interface FleetDevice {
  * Who opens a login: a member, an AI agent, or an automation the customer wrote.
  */
 export type PrincipalKind =
-  "person" | "claude" | "openai" | "gemini" | "automation";
+  | "person"
+  | "claude"
+  | "openai"
+  | "gemini"
+  | "automation";
 
 /**
  * What a login opens on the device.

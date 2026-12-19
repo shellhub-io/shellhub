@@ -70,12 +70,7 @@ export default function MfaResetRequest() {
 
         <AuthActions
           primary={
-            <Button
-              size="lg"
-              fullWidth
-              type="submit"
-              loading={loading}
-            >
+            <Button size="lg" fullWidth type="submit" loading={loading}>
               {loading ? "Sending..." : "Send Verification Codes"}
             </Button>
           }

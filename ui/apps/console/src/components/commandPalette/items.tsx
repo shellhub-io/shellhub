@@ -493,7 +493,8 @@ export function handleListboxKey(
       if (active && !active.disabled) active.onSelect();
       return true;
     }
-    default: return false;
+    default:
+      return false;
   }
 }
 

@@ -23,28 +23,32 @@ afterEach(() => {
 describe("terminalThemeStore font size", () => {
   describe("initialization", () => {
     it("starts at the default size when nothing is persisted", async () => {
-      const { useTerminalThemeStore, DEFAULT_FONT_SIZE } = await import("@/stores/terminalThemeStore");
+      const { useTerminalThemeStore, DEFAULT_FONT_SIZE } =
+        await import("@/stores/terminalThemeStore");
 
       expect(useTerminalThemeStore.getState().fontSize).toBe(DEFAULT_FONT_SIZE);
     });
 
     it("restores a persisted size", async () => {
       localStorage.setItem(STORAGE_KEY, "18");
-      const { useTerminalThemeStore } = await import("@/stores/terminalThemeStore");
+      const { useTerminalThemeStore } =
+        await import("@/stores/terminalThemeStore");
 
       expect(useTerminalThemeStore.getState().fontSize).toBe(18);
     });
 
     it("falls back to the default when the persisted value is not a number", async () => {
       localStorage.setItem(STORAGE_KEY, "not-a-number");
-      const { useTerminalThemeStore, DEFAULT_FONT_SIZE } = await import("@/stores/terminalThemeStore");
+      const { useTerminalThemeStore, DEFAULT_FONT_SIZE } =
+        await import("@/stores/terminalThemeStore");
 
       expect(useTerminalThemeStore.getState().fontSize).toBe(DEFAULT_FONT_SIZE);
     });
 
     it("clamps a persisted size that is out of range", async () => {
       localStorage.setItem(STORAGE_KEY, "999");
-      const { useTerminalThemeStore, MAX_FONT_SIZE } = await import("@/stores/terminalThemeStore");
+      const { useTerminalThemeStore, MAX_FONT_SIZE } =
+        await import("@/stores/terminalThemeStore");
 
       expect(useTerminalThemeStore.getState().fontSize).toBe(MAX_FONT_SIZE);
     });
@@ -52,7 +56,8 @@ describe("terminalThemeStore font size", () => {
 
   describe("setFontSize", () => {
     it("applies and persists a size inside the allowed range", async () => {
-      const { useTerminalThemeStore } = await import("@/stores/terminalThemeStore");
+      const { useTerminalThemeStore } =
+        await import("@/stores/terminalThemeStore");
 
       useTerminalThemeStore.getState().setFontSize(16);
 
@@ -61,7 +66,8 @@ describe("terminalThemeStore font size", () => {
     });
 
     it("clamps a size below the minimum", async () => {
-      const { useTerminalThemeStore, MIN_FONT_SIZE } = await import("@/stores/terminalThemeStore");
+      const { useTerminalThemeStore, MIN_FONT_SIZE } =
+        await import("@/stores/terminalThemeStore");
 
       useTerminalThemeStore.getState().setFontSize(MIN_FONT_SIZE - 5);
 
@@ -70,7 +76,8 @@ describe("terminalThemeStore font size", () => {
     });
 
     it("clamps a size above the maximum", async () => {
-      const { useTerminalThemeStore, MAX_FONT_SIZE } = await import("@/stores/terminalThemeStore");
+      const { useTerminalThemeStore, MAX_FONT_SIZE } =
+        await import("@/stores/terminalThemeStore");
 
       useTerminalThemeStore.getState().setFontSize(MAX_FONT_SIZE + 5);
 
@@ -105,7 +112,8 @@ describe("bundled theme files", () => {
   const metadata = readJson<{ name: string; file: string }[]>("metadata.json");
 
   it("ship ShellHub Dark as the theme the store starts with", async () => {
-    const { useTerminalThemeStore } = await import("@/stores/terminalThemeStore");
+    const { useTerminalThemeStore } =
+      await import("@/stores/terminalThemeStore");
 
     expect(useTerminalThemeStore.getState().theme.colors).toEqual(
       readJson<TerminalThemeColors>("shellhub_dark.json"),
@@ -115,10 +123,17 @@ describe("bundled theme files", () => {
   it.each(metadata)("$name sets every colour itself", ({ file }) => {
     const colors = readJson<TerminalThemeColors>(file);
 
-    for (const key of ["background", "foreground", "cursor", "cursorAccent"] as const) {
+    for (const key of [
+      "background",
+      "foreground",
+      "cursor",
+      "cursorAccent",
+    ] as const) {
       expect(colors[key], key).toMatch(HEX);
     }
-    expect(colors.selectionBackground, "selectionBackground").toMatch(HEX_WITH_ALPHA);
+    expect(colors.selectionBackground, "selectionBackground").toMatch(
+      HEX_WITH_ALPHA,
+    );
     for (const key of ANSI) expect(colors[key], key).toMatch(HEX);
   });
 });
@@ -153,7 +168,8 @@ describe("loadThemes", () => {
   it("adopts the first theme when the saved one left the index", async () => {
     localStorage.setItem("terminalTheme", "Homebrew");
     serveThemes({ "night.json": night, "paper.json": paper });
-    const { useTerminalThemeStore } = await import("@/stores/terminalThemeStore");
+    const { useTerminalThemeStore } =
+      await import("@/stores/terminalThemeStore");
 
     await useTerminalThemeStore.getState().loadThemes();
 
@@ -165,7 +181,8 @@ describe("loadThemes", () => {
   it("keeps the saved theme when only its file fails to load", async () => {
     localStorage.setItem("terminalTheme", "paper");
     serveThemes({ "night.json": night, "paper.json": null });
-    const { useTerminalThemeStore } = await import("@/stores/terminalThemeStore");
+    const { useTerminalThemeStore } =
+      await import("@/stores/terminalThemeStore");
 
     await useTerminalThemeStore.getState().loadThemes();
 
@@ -177,7 +194,8 @@ describe("loadThemes", () => {
   it("keeps the restored colours when the saved theme's file fails on the second load", async () => {
     localStorage.setItem("terminalTheme", "paper");
     serveThemes({ "night.json": night, "paper.json": paper });
-    const { useTerminalThemeStore } = await import("@/stores/terminalThemeStore");
+    const { useTerminalThemeStore } =
+      await import("@/stores/terminalThemeStore");
     await useTerminalThemeStore.getState().restoreTheme();
 
     serveThemes({ "night.json": night, "paper.json": null });
@@ -192,7 +210,8 @@ describe("restoreTheme", () => {
   it("fetches only the saved theme's file", async () => {
     localStorage.setItem("terminalTheme", "paper");
     const requested = serveThemes({ "night.json": night, "paper.json": paper });
-    const { useTerminalThemeStore } = await import("@/stores/terminalThemeStore");
+    const { useTerminalThemeStore } =
+      await import("@/stores/terminalThemeStore");
 
     await useTerminalThemeStore.getState().restoreTheme();
 
@@ -202,7 +221,8 @@ describe("restoreTheme", () => {
 
   it("fetches nothing when the saved theme is the bundled default", async () => {
     const requested = serveThemes({ "night.json": night });
-    const { useTerminalThemeStore } = await import("@/stores/terminalThemeStore");
+    const { useTerminalThemeStore } =
+      await import("@/stores/terminalThemeStore");
 
     await useTerminalThemeStore.getState().restoreTheme();
 
@@ -213,7 +233,8 @@ describe("restoreTheme", () => {
   it("adopts the first theme when the saved one left the index", async () => {
     localStorage.setItem("terminalTheme", "Homebrew");
     serveThemes({ "night.json": night, "paper.json": paper });
-    const { useTerminalThemeStore } = await import("@/stores/terminalThemeStore");
+    const { useTerminalThemeStore } =
+      await import("@/stores/terminalThemeStore");
 
     await useTerminalThemeStore.getState().restoreTheme();
 
@@ -225,7 +246,8 @@ describe("restoreTheme", () => {
   it("keeps the saved name and the bundled colours when the saved file fails", async () => {
     localStorage.setItem("terminalTheme", "paper");
     serveThemes({ "paper.json": null });
-    const { useTerminalThemeStore } = await import("@/stores/terminalThemeStore");
+    const { useTerminalThemeStore } =
+      await import("@/stores/terminalThemeStore");
 
     await useTerminalThemeStore.getState().restoreTheme();
 
@@ -252,7 +274,8 @@ describe("restoreTheme", () => {
         { once: true },
       ),
     );
-    const { useTerminalThemeStore } = await import("@/stores/terminalThemeStore");
+    const { useTerminalThemeStore } =
+      await import("@/stores/terminalThemeStore");
 
     const restoring = useTerminalThemeStore.getState().restoreTheme();
     await requested;

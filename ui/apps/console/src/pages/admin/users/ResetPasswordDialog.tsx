@@ -1,9 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, useId } from "react";
-import {
-  KeyIcon,
-  CheckCircleIcon,
-} from "@heroicons/react/24/outline";
+import { KeyIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { isSdkError } from "@/api/errors";
 import CopyButton from "@/components/common/CopyButton";
@@ -127,9 +124,7 @@ export default function ResetPasswordDialog({
           </div>
 
           <div className="flex justify-end px-6 py-4 border-t border-border">
-            <Button onClick={onClose}>
-              Close
-            </Button>
+            <Button onClick={onClose}>Close</Button>
           </div>
         </>
       )}

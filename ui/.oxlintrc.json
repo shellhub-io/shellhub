@@ -1,13 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "typescript",
-    "jsx-a11y",
-    "react"
-  ],
-  "jsPlugins": [
-    "eslint-plugin-unused-imports"
-  ],
+  "plugins": ["typescript", "jsx-a11y", "react"],
+  "jsPlugins": ["eslint-plugin-unused-imports"],
   "categories": {
     "correctness": "off"
   },
@@ -149,13 +143,8 @@
     "jsx-a11y/no-interactive-element-to-noninteractive-role": [
       "error",
       {
-        "tr": [
-          "none",
-          "presentation"
-        ],
-        "canvas": [
-          "img"
-        ]
+        "tr": ["none", "presentation"],
+        "canvas": ["img"]
       }
     ],
     "jsx-a11y/no-noninteractive-element-interactions": [
@@ -171,28 +160,11 @@
           "onKeyDown",
           "onKeyUp"
         ],
-        "alert": [
-          "onKeyUp",
-          "onKeyDown",
-          "onKeyPress"
-        ],
-        "body": [
-          "onError",
-          "onLoad"
-        ],
-        "dialog": [
-          "onKeyUp",
-          "onKeyDown",
-          "onKeyPress"
-        ],
-        "iframe": [
-          "onError",
-          "onLoad"
-        ],
-        "img": [
-          "onError",
-          "onLoad"
-        ]
+        "alert": ["onKeyUp", "onKeyDown", "onKeyPress"],
+        "body": ["onError", "onLoad"],
+        "dialog": ["onKeyUp", "onKeyDown", "onKeyPress"],
+        "iframe": ["onError", "onLoad"],
+        "img": ["onError", "onLoad"]
       }
     ],
     "jsx-a11y/no-noninteractive-element-to-interactive-role": [
@@ -225,25 +197,16 @@
           "tab",
           "treeitem"
         ],
-        "table": [
-          "grid"
-        ],
-        "td": [
-          "gridcell"
-        ],
-        "fieldset": [
-          "radiogroup",
-          "presentation"
-        ]
+        "table": ["grid"],
+        "td": ["gridcell"],
+        "fieldset": ["radiogroup", "presentation"]
       }
     ],
     "jsx-a11y/no-noninteractive-tabindex": [
       "error",
       {
         "tags": [],
-        "roles": [
-          "tabpanel"
-        ],
+        "roles": ["tabpanel"],
         "allowExpressionValues": true
       }
     ],
@@ -343,12 +306,7 @@
   },
   "overrides": [
     {
-      "files": [
-        "**/*.ts",
-        "**/*.tsx",
-        "**/*.mts",
-        "**/*.cts"
-      ],
+      "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
       "rules": {
         "constructor-super": "off",
         "getter-return": "off",
@@ -372,17 +330,13 @@
       }
     },
     {
-      "files": [
-        "packages/design-system/**/*.{ts,tsx}"
-      ],
+      "files": ["packages/design-system/**/*.{ts,tsx}"],
       "rules": {
         "react/only-export-components": "off"
       }
     },
     {
-      "files": [
-        "apps/console/e2e/**/*.{ts,tsx}"
-      ],
+      "files": ["apps/console/e2e/**/*.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -390,18 +344,12 @@
             "paths": [
               {
                 "name": "@playwright/test",
-                "importNames": [
-                  "test",
-                  "default"
-                ],
+                "importNames": ["test", "default"],
                 "message": "Import test from ./test: its fixture records each executed test for ui/scripts/e2e.sh."
               },
               {
                 "name": "playwright/test",
-                "importNames": [
-                  "test",
-                  "default"
-                ],
+                "importNames": ["test", "default"],
                 "message": "Import test from ./test: its fixture records each executed test for ui/scripts/e2e.sh."
               }
             ]
@@ -409,16 +357,10 @@
         ],
         "e2e/no-dynamic-playwright-test-import": "error"
       },
-      "jsPlugins": [
-        "./oxlint-plugins/e2e.js"
-      ]
+      "jsPlugins": ["./oxlint-plugins/e2e.js"]
     },
     {
-      "files": [
-        "**/*.js",
-        "**/*.mjs",
-        "**/*.cjs"
-      ],
+      "files": ["**/*.js", "**/*.mjs", "**/*.cjs"],
       "rules": {
         "no-undef": [
           "error",
@@ -492,10 +434,7 @@
       }
     },
     {
-      "files": [
-        "apps/*/src/**/*.{ts,tsx}",
-        "packages/*/**/*.{ts,tsx}"
-      ],
+      "files": ["apps/*/src/**/*.{ts,tsx}", "packages/*/**/*.{ts,tsx}"],
       "jsPlugins": [
         {
           "name": "jsdoc-js",
@@ -524,31 +463,21 @@
         "jsdoc-js/require-description": [
           "error",
           {
-            "contexts": [
-              "any"
-            ]
+            "contexts": ["any"]
           }
         ]
       }
     },
     {
-      "files": [
-        "apps/console/e2e/test.ts"
-      ],
-      "jsPlugins": [
-        "./oxlint-plugins/e2e.js"
-      ],
+      "files": ["apps/console/e2e/test.ts"],
+      "jsPlugins": ["./oxlint-plugins/e2e.js"],
       "rules": {
         "no-restricted-imports": "off",
         "e2e/no-dynamic-playwright-test-import": "off"
       }
     },
     {
-      "files": [
-        "**/__tests__/**",
-        "**/*.test.ts",
-        "**/*.test.tsx"
-      ],
+      "files": ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx"],
       "rules": {
         "jsdoc-js/require-description": "off",
         "jsdoc-js/require-jsdoc": "off",
@@ -560,9 +489,7 @@
         "typescript/no-unsafe-argument": "off",
         "typescript/require-await": "off"
       },
-      "plugins": [
-        "vitest"
-      ],
+      "plugins": ["vitest"],
       "jsPlugins": [
         {
           "name": "jsdoc-js",
@@ -571,9 +498,7 @@
       ]
     },
     {
-      "files": [
-        "**/*.astro"
-      ],
+      "files": ["**/*.astro"],
       "rules": {
         "unused-imports/no-unused-imports": "off",
         "unused-imports/no-unused-vars": "off",

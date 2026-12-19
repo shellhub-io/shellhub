@@ -18,29 +18,44 @@ Firewall rules are on **Cloud** and **Enterprise**.
 </EditionBanner>
 
 <LegacyBanner>
-In a new namespace firewall rules are bypassed entirely: they remain stored and manageable, and
-are never consulted. Access is decided by
-<a href="/manage/access-control/access-policies">access policies</a> instead.
+  In a new namespace firewall rules are bypassed entirely: they remain stored and manageable, and
+  are never consulted. Access is decided by
+  <a href="/manage/access-control/access-policies">access policies</a> instead.
 </LegacyBanner>
 
 Firewall rules restrict what public keys otherwise permit. Where a key says "this key may reach
 these devices as these users", a firewall rule says "and not from there, not as that, not to
 that one".
 
-<Shot id="firewall-rules" route="/firewall-rules" of={{ role: "main" }} accessMode="legacy" edition="enterprise" alt="The Firewall Rules page showing a table of rules with Priority, Action, Source IP, Username, Device Filter, and Status columns" />
+<Shot
+  id="firewall-rules"
+  route="/firewall-rules"
+  of={{ role: "main" }}
+  accessMode="legacy"
+  edition="enterprise"
+  alt="The Firewall Rules page showing a table of rules with Priority, Action, Source IP, Username, Device Filter, and Status columns"
+/>
 
 ## Anatomy
 
-<Shot id="firewall-add-rule" route="/firewall-rules" of={{ role: "dialog" }} accessMode="legacy" edition="enterprise" before={[{ click: { role: "button", name: "Add Rule" } }]} alt="The New Firewall Rule drawer with Status, Priority, Policy, Source IP, Username, and Device filter fields" />
+<Shot
+  id="firewall-add-rule"
+  route="/firewall-rules"
+  of={{ role: "dialog" }}
+  accessMode="legacy"
+  edition="enterprise"
+  before={[{ click: { role: "button", name: "Add Rule" } }]}
+  alt="The New Firewall Rule drawer with Status, Priority, Policy, Source IP, Username, and Device filter fields"
+/>
 
-| Field | Meaning |
-|---|---|
-| Status | Whether the rule is active |
-| Priority | Evaluation order — rules are considered in priority order |
-| Policy | Allow or deny |
-| Source IP | Which client addresses the rule matches |
-| Username | Which unix login the rule matches |
-| Device filter | Which devices — all, a hostname pattern, or tags |
+| Field         | Meaning                                                   |
+| ------------- | --------------------------------------------------------- |
+| Status        | Whether the rule is active                                |
+| Priority      | Evaluation order — rules are considered in priority order |
+| Policy        | Allow or deny                                             |
+| Source IP     | Which client addresses the rule matches                   |
+| Username      | Which unix login the rule matches                         |
+| Device filter | Which devices — all, a hostname pattern, or tags          |
 
 ## Priority, and why it is the hard part
 
@@ -65,11 +80,11 @@ top. See
 [Upgrading a Legacy Namespace](/manage/access-control/migrating-from-legacy).
 
 <Callout variant="warning">
-Source addresses are resolved through `SHELLHUB_SSH_PROXY_TRUSTED_IPS` for SSH clients and
-`SHELLHUB_PROXY_TRUSTED_IPS` for the web terminal. Behind a load balancer without those set
-correctly, every connection appears to come from the balancer and both
-firewall rules and policy source IPs are matching on the wrong thing. See
-[Ports and Connectivity](/about/ports-and-connectivity).
+  Source addresses are resolved through `SHELLHUB_SSH_PROXY_TRUSTED_IPS` for SSH clients and
+  `SHELLHUB_PROXY_TRUSTED_IPS` for the web terminal. Behind a load balancer without those set
+  correctly, every connection appears to come from the balancer and both firewall rules and policy
+  source IPs are matching on the wrong thing. See [Ports and
+  Connectivity](/about/ports-and-connectivity).
 </Callout>
 
 ## Where to go next

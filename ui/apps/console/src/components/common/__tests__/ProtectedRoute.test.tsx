@@ -58,6 +58,8 @@ describe("ProtectedRoute", () => {
 
   it("gives the root no return path, so the sign-in lands where it would on its own", () => {
     renderWithRouter(null, "/");
-    expect(screen.getByRole("status", { name: "URL" })).toHaveTextContent(/\/login$/);
+    expect(screen.getByRole("status", { name: "URL" })).toHaveTextContent(
+      /\/login$/,
+    );
   });
 });

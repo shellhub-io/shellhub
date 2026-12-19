@@ -189,7 +189,9 @@ export default function DeviceDetails() {
           )}
           <StatusDecisionActions
             status={device.status}
-            onRequest={(operation) => actionsController.requestAction(device, operation)}
+            onRequest={(operation) =>
+              actionsController.requestAction(device, operation)
+            }
           />
         </div>
       </div>

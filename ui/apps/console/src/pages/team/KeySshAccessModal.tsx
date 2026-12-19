@@ -129,11 +129,7 @@ function KeySshAccessModal({
             connect over SSH.
           </>
         }
-        footer={
-          <Button onClick={onClose}>
-            Done
-          </Button>
-        }
+        footer={<Button onClick={onClose}>Done</Button>}
       >
         <div className="space-y-6">
           <section className="space-y-2.5">

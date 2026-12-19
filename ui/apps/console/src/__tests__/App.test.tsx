@@ -16,12 +16,16 @@ describe("App", () => {
       wrapper: createTestWrapper({ initialEntries: ["/accept-invite"] }),
     });
 
-    useSignOutStore.getState().ask(
-      { provider: "Acme Corp", url: "https://idp.example.com/logout" },
-      "/accept-invite",
-    );
+    useSignOutStore
+      .getState()
+      .ask(
+        { provider: "Acme Corp", url: "https://idp.example.com/logout" },
+        "/accept-invite",
+      );
 
-    expect(await screen.findByText("Sign out of ShellHub?")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Sign out of ShellHub?"),
+    ).toBeInTheDocument();
     expect(
       screen.getByLabelText(/also sign out of acme corp in this browser/i),
     ).not.toBeChecked();

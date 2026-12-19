@@ -123,7 +123,7 @@ consequences:
 The second is by far the most common cause of a device list that does not match reality. Put the
 key on persistent storage.
 
-If you are building images, be sure the key is *not* baked in — every unit flashed from an image
+If you are building images, be sure the key is _not_ baked in — every unit flashed from an image
 containing a key claims the same identity, and accepting one unit can replace another that is
 offline. See
 [Yocto](/get-started/install/yocto) and [Buildroot](/get-started/install/buildroot).
@@ -156,9 +156,9 @@ A device rejected by an allowlist or a webhook did enroll — it was refused. Ch
 history. See [Provisioning Keys](/manage/devices/provisioning-keys).
 
 <Callout variant="warning">
-A webhook that points at an internal address is **not called** unless its range is in
-`SHELLHUB_PROVISIONING_KEY_WEBHOOK_ALLOWED_CIDRS`, which defaults to blocking private, loopback and
-metadata addresses.
+  A webhook that points at an internal address is **not called** unless its range is in
+  `SHELLHUB_PROVISIONING_KEY_WEBHOOK_ALLOWED_CIDRS`, which defaults to blocking private, loopback
+  and metadata addresses.
 </Callout>
 
 ## Where to go next

@@ -10,10 +10,10 @@ An automation reaches devices as an API key. The key's token never opens an SSH 
 identity never calls the API. Over SSH the API key connects as its own principal, with a public key
 enrolled for it. An access policy naming the API key decides where it may reach.
 
-| | API key token | The key's SSH identity |
-|---|---|---|
-| Used for | The HTTP API and MCP | SSH connections |
-| Looks like | A token in a header | A public key |
+|             | API key token         | The key's SSH identity                                    |
+| ----------- | --------------------- | --------------------------------------------------------- |
+| Used for    | The HTTP API and MCP  | SSH connections                                           |
+| Looks like  | A token in a header   | A public key                                              |
 | Governed by | Roles and permissions | [Access policies](/manage/access-control/access-policies) |
 
 ## Enrolling the key's SSH key
@@ -35,9 +35,9 @@ A key holds no membership and no role over SSH, so an `all-members` allow never 
 neither does a role subject. An `all-members` deny does not cover it either, so a namespace-wide
 "no root anywhere" has to name the key too.
 
-| Name | Effect | Subject | Devices | Logins |
-|---|---|---|---|---|
-| Pipeline deploys | allow | API key `ci-deploy` | tag `production` | `deploy` |
+| Name             | Effect | Subject             | Devices          | Logins   |
+| ---------------- | ------ | ------------------- | ---------------- | -------- |
+| Pipeline deploys | allow  | API key `ci-deploy` | tag `production` | `deploy` |
 
 [Policy Reference](/manage/access-control/policy-reference) has the full subject rules.
 

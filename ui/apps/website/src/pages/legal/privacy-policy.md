@@ -136,18 +136,18 @@ at [docs.shellhub.io/selfhosted/telemetry](https://docs.shellhub.io/selfhosted/t
 
 ## 4. Why we use it and on what legal basis
 
-| Purpose | Legal basis (LGPD art. 7; GDPR art. 6) |
-|---|---|
-| Run ShellHub Cloud, your account and your subscription | Performance of a contract |
-| Answer demo requests, sales questions and support | Steps you asked for before a contract |
-| Research your company before a demo call | Legitimate interest: preparing a demo that fits your case |
-| Website analytics and ad measurement | Consent |
-| Support chat on shellhub.io | Consent |
-| Keep a record of your cookie choice | Regular exercise of rights: proving the consent we act on |
-| Product news by email | Consent |
-| Protect the Service from abuse and attacks | Legitimate interest: keeping the Service and its users secure |
-| Improve the product with aggregate usage statistics | Legitimate interest: deciding what to build and support |
-| Keep access records, invoices and tax records | Legal obligation |
+| Purpose                                                | Legal basis (LGPD art. 7; GDPR art. 6)                        |
+| ------------------------------------------------------ | ------------------------------------------------------------- |
+| Run ShellHub Cloud, your account and your subscription | Performance of a contract                                     |
+| Answer demo requests, sales questions and support      | Steps you asked for before a contract                         |
+| Research your company before a demo call               | Legitimate interest: preparing a demo that fits your case     |
+| Website analytics and ad measurement                   | Consent                                                       |
+| Support chat on shellhub.io                            | Consent                                                       |
+| Keep a record of your cookie choice                    | Regular exercise of rights: proving the consent we act on     |
+| Product news by email                                  | Consent                                                       |
+| Protect the Service from abuse and attacks             | Legitimate interest: keeping the Service and its users secure |
+| Improve the product with aggregate usage statistics    | Legitimate interest: deciding what to build and support       |
+| Keep access records, invoices and tax records          | Legal obligation                                              |
 
 You may object at any time to processing based on legitimate interest (section 9). We do not sell
 personal data, and we do not use it for automated decisions with legal effects on you.
@@ -159,27 +159,27 @@ automation (n8n) and usage statistics.
 
 These providers process personal data on our instructions:
 
-| Provider | What for | Where |
-|---|---|---|
-| Hetzner Online | Servers that run ShellHub Cloud and our self-hosted tools | United States (Ashburn) |
-| Cloudflare | Website hosting, DNS, storage of session recordings and backups | Global network |
-| Stripe | Payments and subscriptions | United States |
-| Twilio SendGrid | Sending email | United States |
-| Anthropic | Summarizing public information about companies that request a demo | United States |
+| Provider        | What for                                                           | Where                   |
+| --------------- | ------------------------------------------------------------------ | ----------------------- |
+| Hetzner Online  | Servers that run ShellHub Cloud and our self-hosted tools          | United States (Ashburn) |
+| Cloudflare      | Website hosting, DNS, storage of session recordings and backups    | Global network          |
+| Stripe          | Payments and subscriptions                                         | United States           |
+| Twilio SendGrid | Sending email                                                      | United States           |
+| Anthropic       | Summarizing public information about companies that request a demo | United States           |
 
 These services receive data when you use a feature that relies on them, under their own privacy
 policies:
 
-| Service | When | Where |
-|---|---|---|
-| Google (Analytics, Ads) | After you accept cookies on our websites | United States |
-| LinkedIn | After you accept cookies on our websites | United States and Ireland |
-| Reddit | After you accept cookies on our websites | United States |
-| Google (YouTube) | When you open the page with the demo videos | United States |
-| Google Fonts | When the console or our emails load fonts | United States |
-| OpenFreeMap | When you open the device map in the console | Content delivery network |
-| Google sign-in | When you sign in to ShellHub Cloud with Google | United States |
-| GitHub | When you sign in to ShellHub Cloud with GitHub | United States |
+| Service                 | When                                           | Where                     |
+| ----------------------- | ---------------------------------------------- | ------------------------- |
+| Google (Analytics, Ads) | After you accept cookies on our websites       | United States             |
+| LinkedIn                | After you accept cookies on our websites       | United States and Ireland |
+| Reddit                  | After you accept cookies on our websites       | United States             |
+| Google (YouTube)        | When you open the page with the demo videos    | United States             |
+| Google Fonts            | When the console or our emails load fonts      | United States             |
+| OpenFreeMap             | When you open the device map in the console    | Content delivery network  |
+| Google sign-in          | When you sign in to ShellHub Cloud with Google | United States             |
+| GitHub                  | When you sign in to ShellHub Cloud with GitHub | United States             |
 
 We also disclose personal data when the law or a court order requires it, and to a successor if our
 business is sold or merged.
@@ -196,32 +196,32 @@ protection, so transfers from the EU to us need no further safeguard.
 
 ## 7. How long we keep it
 
-| Data | Kept for |
-|---|---|
-| Account data | While the account exists, then deleted, except the records below that the law requires us to keep |
-| Data in a namespace | While the namespace exists |
-| Session recordings | Until the namespace is deleted, and at most 365 days after the session |
-| Access records | At least 6 months, as the Marco Civil da Internet requires, then deleted |
-| Billing and tax records | 5 years, as Brazilian tax law requires |
+| Data                                  | Kept for                                                                                                 |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Account data                          | While the account exists, then deleted, except the records below that the law requires us to keep        |
+| Data in a namespace                   | While the namespace exists                                                                               |
+| Session recordings                    | Until the namespace is deleted, and at most 365 days after the session                                   |
+| Access records                        | At least 6 months, as the Marco Civil da Internet requires, then deleted                                 |
+| Billing and tax records               | 5 years, as Brazilian tax law requires                                                                   |
 | Demo requests and sales conversations | As long as necessary to answer you and follow up on the conversation, or until you ask us to delete them |
-| Records of cookie choices | 5 years from the choice, as proof of consent, then deleted |
-| Usage statistics | 365 days per event, then only monthly totals without the instance ID |
-| Backups | 30 days, after which each backup is deleted |
+| Records of cookie choices             | 5 years from the choice, as proof of consent, then deleted                                               |
+| Usage statistics                      | 365 days per event, then only monthly totals without the instance ID                                     |
+| Backups                               | 30 days, after which each backup is deleted                                                              |
 
 ## 8. Cookies and local storage
 
-| Name | Set by | Purpose | When |
-|---|---|---|---|
-| `shellhub-consent` (local storage) | shellhub.io | Remembers your choice on the cookie banner, for up to a year | Always |
-| `shellhub-locale` (local storage) | shellhub.io | Remembers the language you picked | When you switch language |
-| `cookie-consent` (local storage) | cloud.shellhub.io | Remembers your choice on the cookie banner | Always |
-| `_ga`, `_ga_*` | Google Analytics | Website analytics | Only with Analytics on |
-| `_gcl_au` | Google Ads | Ad measurement | Only with Ad measurement on |
-| `li_fat_id`, `lidc`, `bcookie` | LinkedIn | Ad measurement | Only with Ad measurement on |
-| `_rdt_uuid` | Reddit | Ad measurement | Only with Ad measurement on |
-| `cw_conversation`, `cw_user_*` | Chatwoot (our own) | Keeps your chat conversation | Only with Support chat on |
-| Console session (local storage) | cloud.shellhub.io | Keeps you signed in | When you sign in |
-| `__Host-shellhub_sso_browser` | cloud.shellhub.io | Ties a Google or GitHub sign-in to the browser that started it, for up to 20 minutes | When you sign in with Google or GitHub |
+| Name                               | Set by             | Purpose                                                                              | When                                   |
+| ---------------------------------- | ------------------ | ------------------------------------------------------------------------------------ | -------------------------------------- |
+| `shellhub-consent` (local storage) | shellhub.io        | Remembers your choice on the cookie banner, for up to a year                         | Always                                 |
+| `shellhub-locale` (local storage)  | shellhub.io        | Remembers the language you picked                                                    | When you switch language               |
+| `cookie-consent` (local storage)   | cloud.shellhub.io  | Remembers your choice on the cookie banner                                           | Always                                 |
+| `_ga`, `_ga_*`                     | Google Analytics   | Website analytics                                                                    | Only with Analytics on                 |
+| `_gcl_au`                          | Google Ads         | Ad measurement                                                                       | Only with Ad measurement on            |
+| `li_fat_id`, `lidc`, `bcookie`     | LinkedIn           | Ad measurement                                                                       | Only with Ad measurement on            |
+| `_rdt_uuid`                        | Reddit             | Ad measurement                                                                       | Only with Ad measurement on            |
+| `cw_conversation`, `cw_user_*`     | Chatwoot (our own) | Keeps your chat conversation                                                         | Only with Support chat on              |
+| Console session (local storage)    | cloud.shellhub.io  | Keeps you signed in                                                                  | When you sign in                       |
+| `__Host-shellhub_sso_browser`      | cloud.shellhub.io  | Ties a Google or GitHub sign-in to the browser that started it, for up to 20 minutes | When you sign in with Google or GitHub |
 
 The sign-up pages of ShellHub Cloud at cloud.shellhub.io, and its sign-in page when signing in
 with an identity provider creates your account, set the same analytics and ad cookies, on

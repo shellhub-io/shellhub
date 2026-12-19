@@ -15,7 +15,10 @@ describe("pageCount", () => {
     [25, 10, 3],
     [30, 10, 3],
     [7, 5, 2],
-  ])("splits %i items at %i per page into %i pages", (totalCount, perPage, expected) => {
-    expect(pageCount(totalCount, perPage)).toBe(expected);
-  });
+  ])(
+    "splits %i items at %i per page into %i pages",
+    (totalCount, perPage, expected) => {
+      expect(pageCount(totalCount, perPage)).toBe(expected);
+    },
+  );
 });

@@ -48,7 +48,8 @@ export function operatorFilter(name: "and" | "or") {
  */
 export function groupFilter(
   ...nodes: (
-    ReturnType<typeof propertyFilter> | ReturnType<typeof operatorFilter>
+    | ReturnType<typeof propertyFilter>
+    | ReturnType<typeof operatorFilter>
   )[]
 ) {
   return { type: "group", params: nodes } as const;

@@ -448,15 +448,18 @@ function ConnectionKeyRequest({
         key?
       </h2>
       <p className="text-sm text-text-secondary leading-relaxed mb-5">
-        The AI client using this connection asked to add an SSH key. It signs
-        in as the connection, never as you, and only where the connection&apos;s
+        The AI client using this connection asked to add an SSH key. It signs in
+        as the connection, never as you, and only where the connection&apos;s
         access policies allow.
       </p>
 
       <dl className="rounded-xl border border-border bg-black/20 px-3.5 py-2.5 mb-4">
         <SpecRow label="key" value={details.fingerprint} mono />
         <SpecRow label="source ip" value={details.ipAddress} />
-        <SpecRow label="requested" value={formatDateFull(details.requestedAt)} />
+        <SpecRow
+          label="requested"
+          value={formatDateFull(details.requestedAt)}
+        />
       </dl>
 
       <p className="text-xs text-text-muted leading-relaxed mb-5">
@@ -548,7 +551,8 @@ function ReauthFactor({
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       const message = event.data as
-        { type?: string; confirmationCode?: string } | undefined;
+        | { type?: string; confirmationCode?: string }
+        | undefined;
       if (message?.type === "sso-reauth-ok") {
         onDone(message.confirmationCode ?? "");
       } else if (message?.type === "sso-reauth-error") {
@@ -564,8 +568,7 @@ function ReauthFactor({
   }, [isSso, onDone]);
 
   const canSubmit =
-    isSso ||
-    (mfaEnabled ? otp.isComplete : !needsMfa && password.length > 0);
+    isSso || (mfaEnabled ? otp.isComplete : !needsMfa && password.length > 0);
 
   const startSso = () => {
     if (submitting) return;
@@ -647,12 +650,7 @@ function ReauthFactor({
           , then come back to this page.
         </p>
       ) : mfaEnabled ? (
-        <OtpCells
-          otp={otp}
-          label="Verification Code"
-          centered
-          numeric
-        />
+        <OtpCells otp={otp} label="Verification Code" centered numeric />
       ) : (
         <InputField
           id="reauth-password"

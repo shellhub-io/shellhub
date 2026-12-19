@@ -128,9 +128,7 @@ function ChangePasswordModal({
         label="Confirm New Password"
         autoComplete="new-password"
       />
-      {mfaEnabled && (
-        <MfaCodeField control={control} id="change-pw-mfa-code" />
-      )}
+      {mfaEnabled && <MfaCodeField control={control} id="change-pw-mfa-code" />}
     </FormModal>
   );
 }
@@ -241,14 +239,15 @@ export default function AccountSecurity() {
                 )
               }
             >
-              {mfaEnabled && recoveryEmailIsSignInEmail(email, recoveryEmail) && (
-                <Callout variant="warning">
-                  Your recovery email is the same as your sign-in email, so a
-                  lost authenticator can only be recovered with your recovery
-                  codes or by an administrator. Set a different recovery email
-                  in your profile.
-                </Callout>
-              )}
+              {mfaEnabled &&
+                recoveryEmailIsSignInEmail(email, recoveryEmail) && (
+                  <Callout variant="warning">
+                    Your recovery email is the same as your sign-in email, so a
+                    lost authenticator can only be recovered with your recovery
+                    codes or by an administrator. Set a different recovery email
+                    in your profile.
+                  </Callout>
+                )}
             </SettingsSwitchCard>
           </>
         )}

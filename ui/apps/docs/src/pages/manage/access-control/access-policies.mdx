@@ -5,7 +5,7 @@ description: Write the rules that decide which identities reach which devices, a
 ---
 
 import Callout from "../../../components/Callout.astro";
-import Shot from '../../../components/Shot.astro';
+import Shot from "../../../components/Shot.astro";
 
 # Access Policies
 
@@ -17,7 +17,12 @@ everything.
 
 Manage them under **Access Policies** in the console.
 
-<Shot id="access-policies" route="/access-policies" of={{ role: "main" }} alt="The Access Policies page listing policies with their effect, subject, and targets" />
+<Shot
+  id="access-policies"
+  route="/access-policies"
+  of={{ role: "main" }}
+  alt="The Access Policies page listing policies with their effect, subject, and targets"
+/>
 
 ## Anatomy
 
@@ -30,25 +35,25 @@ allow, however specific.
 
 **Subject** — who it applies to:
 
-| Subject | Applies to |
-|---|---|
-| All members | Every member of the namespace |
-| Role | Everyone holding that role, so the grant follows the role rather than the person |
-| User | One person |
-| API key | An automation connecting on its own identity |
+| Subject     | Applies to                                                                       |
+| ----------- | -------------------------------------------------------------------------------- |
+| All members | Every member of the namespace                                                    |
+| Role        | Everyone holding that role, so the grant follows the role rather than the person |
+| User        | One person                                                                       |
+| API key     | An automation connecting on its own identity                                     |
 
 <Callout variant="warning">
-**All members means members.** An automation is an API key, not a member, so a broad
-`all-members` allow never sweeps one in and neither does a role subject. An `all-members` deny
-never covers one either. Grant or refuse an automation on purpose, by naming its key.
+  **All members means members.** An automation is an API key, not a member, so a broad `all-members`
+  allow never sweeps one in and neither does a role subject. An `all-members` deny never covers one
+  either. Grant or refuse an automation on purpose, by naming its key.
 </Callout>
 
 **Devices** — which devices are covered:
 
-| Selector | Behavior |
-|---|---|
+| Selector    | Behavior                                                     |
+| ----------- | ------------------------------------------------------------ |
 | All devices | Every device in the namespace, including ones enrolled later |
-| Tags | Devices carrying the selected tags |
+| Tags        | Devices carrying the selected tags                           |
 
 **Logins** — which unix logins are allowed on those devices: a specific list like `deploy` and
 `root`, or any. This is the difference between reaching a device and reaching it as root.
@@ -81,12 +86,12 @@ does not work.
 A team where operators handle the fleet, one contractor touches only lab devices, and a pipeline
 deploys.
 
-| Name | Effect | Subject | Devices | Logins |
-|---|---|---|---|---|
-| Operators to fleet | allow | Role: operator | tag `production` | `deploy` |
-| Contractor to lab | allow | User: contractor | tag `lab` | any |
-| No root anywhere | deny | All members | All devices | `root` |
-| Pipeline deploys | allow | API key `ci-deploy` | tag `production` | `deploy` |
+| Name               | Effect | Subject             | Devices          | Logins   |
+| ------------------ | ------ | ------------------- | ---------------- | -------- |
+| Operators to fleet | allow  | Role: operator      | tag `production` | `deploy` |
+| Contractor to lab  | allow  | User: contractor    | tag `lab`        | any      |
+| No root anywhere   | deny   | All members         | All devices      | `root`   |
+| Pipeline deploys   | allow  | API key `ci-deploy` | tag `production` | `deploy` |
 
 What this buys you:
 

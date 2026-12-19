@@ -8,10 +8,9 @@ import { mockNamespace } from "@/tests/factories";
 import SshidCard from "../SshidCard";
 
 function renderCard() {
-  render(
-    <SshidCard uid="abc" name="zurich-1" />,
-    { wrapper: createTestWrapper() },
-  );
+  render(<SshidCard uid="abc" name="zurich-1" />, {
+    wrapper: createTestWrapper(),
+  });
 }
 
 beforeEach(() => {

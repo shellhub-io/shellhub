@@ -43,14 +43,11 @@ beforeEach(() => {
 });
 
 function renderPage() {
-  return render(
-    <InstanceApiKeys />,
-    {
-      wrapper: createTestWrapper({
-        initialEntries: ["/admin/instance-api-keys"],
-      }),
-    },
-  );
+  return render(<InstanceApiKeys />, {
+    wrapper: createTestWrapper({
+      initialEntries: ["/admin/instance-api-keys"],
+    }),
+  });
 }
 
 describe("InstanceApiKeys", () => {
@@ -95,7 +92,9 @@ describe("InstanceApiKeys", () => {
     );
 
     const expiry = screen.getByRole("radiogroup", { name: /expiration/i });
-    expect(within(expiry).getByRole("radio", { name: /30 days/i })).toBeChecked();
+    expect(
+      within(expiry).getByRole("radio", { name: /30 days/i }),
+    ).toBeChecked();
 
     await user.type(await screen.findByLabelText(/name/i), "license-sync");
 

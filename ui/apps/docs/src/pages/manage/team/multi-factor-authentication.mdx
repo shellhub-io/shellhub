@@ -39,7 +39,12 @@ which sets it again at every SSO sign-in.
 
 From **Account** › **Security**.
 
-<Shot id="mfa" route="/account/security" of={{ role: "group", name: "Multi-factor authentication" }} alt="The Multi-factor authentication setting in the account security section, with the control that enables it" />
+<Shot
+  id="mfa"
+  route="/account/security"
+  of={{ role: "group", name: "Multi-factor authentication" }}
+  alt="The Multi-factor authentication setting in the account security section, with the control that enables it"
+/>
 
 Scan the QR code with an authenticator app:
 
@@ -69,7 +74,7 @@ It does not gate SSH connections. An SSH connection is authorized by
 [access policies](/manage/access-control/access-policies) against an
 [SSH identity](/manage/access-control/ssh-identities), and MFA is not part of that path.
 
-If you want a second, deliberate step in front of *connections* rather than sign-in, that is
+If you want a second, deliberate step in front of _connections_ rather than sign-in, that is
 `require_reauth` on a policy — see [Login Approvals](/manage/access-control/login-approvals). The
 two are complementary: MFA protects the account, re-auth protects a connection.
 

@@ -198,7 +198,11 @@ export function openTerminalConnection(
     send({ kind: WS_KIND.RESIZE, data: { cols, rows } });
   }
 
-  async function sign(socket: WebSocket, challenge: string, algorithm?: string) {
+  async function sign(
+    socket: WebSocket,
+    challenge: string,
+    algorithm?: string,
+  ) {
     const key = credentials.browserKey ?? privateKey;
     if (!key) return;
     try {

@@ -16,9 +16,9 @@ back, and how to answer later instead of immediately.
 
 ShellHub sends a `POST` with a JSON body and two headers.
 
-| Header | Value |
-|---|---|
-| `Content-Type` | `application/json` |
+| Header                 | Value                                                                    |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `Content-Type`         | `application/json`                                                       |
 | `X-ShellHub-Signature` | HMAC-SHA256 of the raw body, hex encoded, under the key's webhook secret |
 
 ```json
@@ -37,9 +37,9 @@ ShellHub sends a `POST` with a JSON body and two headers.
 ```
 
 <Callout variant="warning">
-Key your policy on `provisioning_key_id`, never on `provisioning_key_name`. The id is the key's
-digest: stable, not a secret, and it survives a rename. The name rides along for your own logs
-and changes whenever somebody edits it.
+  Key your policy on `provisioning_key_id`, never on `provisioning_key_name`. The id is the key's
+  digest: stable, not a secret, and it survives a rename. The name rides along for your own logs and
+  changes whenever somebody edits it.
 </Callout>
 
 The secret itself is never sent, not even a fragment. Authenticity comes from the signature:
@@ -55,12 +55,12 @@ Reply `2xx` with a JSON body:
 { "decision": "accept", "reason": "serial in manufacturing batch 44" }
 ```
 
-| `decision` | Result |
-|---|---|
-| `accept` | The device is accepted into the namespace |
-| `reject` | The device is rejected |
-| `defer` | Decide later, through the callback URL |
-| `pending` | Leave it for a human in the console |
+| `decision` | Result                                    |
+| ---------- | ----------------------------------------- |
+| `accept`   | The device is accepted into the namespace |
+| `reject`   | The device is rejected                    |
+| `defer`    | Decide later, through the callback URL    |
+| `pending`  | Leave it for a human in the console       |
 
 `reason` is optional and is recorded with the decision.
 

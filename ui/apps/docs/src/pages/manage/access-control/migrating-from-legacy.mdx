@@ -18,16 +18,16 @@ is what to do before you click it.
 
 ## What changes
 
-| | Legacy | Identity |
-|---|---|---|
-| Proves who you are | A public key registered in the namespace | An identity bound to a person or an automation |
-| Decides what you reach | The key's device ACL, plus firewall rules | Access policies |
-| An unlisted device | Reachable unless a rule blocks it | Unreachable until a policy grants it |
-| Source IP | A firewall rule can grant on it | Only narrows a grant; never grants |
-| Revoking one person | Find and remove their key everywhere it applies | Revoke the identity, in one place |
-| Audit trail names | The key | The person |
-| A device enrolls by | `TENANT_ID` alone, then someone accepts it | Pairing or a provisioning key, and the deprecated `TENANT_ID` |
-| Password login | Allowed | Refused, in the web terminal too |
+|                        | Legacy                                          | Identity                                                      |
+| ---------------------- | ----------------------------------------------- | ------------------------------------------------------------- |
+| Proves who you are     | A public key registered in the namespace        | An identity bound to a person or an automation                |
+| Decides what you reach | The key's device ACL, plus firewall rules       | Access policies                                               |
+| An unlisted device     | Reachable unless a rule blocks it               | Unreachable until a policy grants it                          |
+| Source IP              | A firewall rule can grant on it                 | Only narrows a grant; never grants                            |
+| Revoking one person    | Find and remove their key everywhere it applies | Revoke the identity, in one place                             |
+| Audit trail names      | The key                                         | The person                                                    |
+| A device enrolls by    | `TENANT_ID` alone, then someone accepts it      | Pairing or a provisioning key, and the deprecated `TENANT_ID` |
+| Password login         | Allowed                                         | Refused, in the web terminal too                              |
 
 After the upgrade the firewall checks are bypassed entirely. The rules stay stored and manageable,
 and are never consulted. Devices already enrolled, accepted or still pending, keep authenticating
@@ -78,7 +78,13 @@ with the reason.
 Click **Upgrade** on the namespace's SSH settings. The confirmation spells out what
 changes and asks for the namespace's name, because there is no way back.
 
-<Shot id="namespace-upgrade" route="/settings/ssh" of={{ role: "group", name: "Namespace" }} accessMode="legacy" alt="The namespace card of a legacy namespace, with the button that upgrades it" />
+<Shot
+  id="namespace-upgrade"
+  route="/settings/ssh"
+  of={{ role: "group", name: "Namespace" }}
+  accessMode="legacy"
+  alt="The namespace card of a legacy namespace, with the button that upgrades it"
+/>
 
 If the namespace has no policies at the moment you upgrade, ShellHub seeds one, **Owner access**,
 which grants the owner every login on every device, so default deny cannot lock the owner out.

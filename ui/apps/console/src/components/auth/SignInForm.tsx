@@ -7,10 +7,7 @@ import { Button } from "@shellhub/design-system/primitives";
 import { isSdkError } from "@/api/errors";
 import { useAuthStore } from "@/stores/authStore";
 import { useLockout } from "@/hooks/useLockout";
-import {
-  landingAfterSignIn,
-  mfaLoginPath,
-} from "@/utils/navigation";
+import { landingAfterSignIn, mfaLoginPath } from "@/utils/navigation";
 import {
   FormInputField,
   FormPasswordField,

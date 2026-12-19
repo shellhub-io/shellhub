@@ -31,7 +31,9 @@ function referencedImages(outDir: string): Set<string> {
   for (const file of walk(outDir)) {
     if (!TEXT.has(extname(file))) continue;
 
-    for (const [path] of readFileSync(file, "utf-8").matchAll(/\/img\/[\w./-]+/g)) {
+    for (const [path] of readFileSync(file, "utf-8").matchAll(
+      /\/img\/[\w./-]+/g,
+    )) {
       found.add(path);
     }
   }
@@ -55,7 +57,10 @@ function ownedImages(publicDir: string): string[] {
  * throws when they hold entries and none is mentioned, and filesystem errors
  * propagate.
  */
-export function unreferencedImages(publicDir: string, outDir: string): string[] {
+export function unreferencedImages(
+  publicDir: string,
+  outDir: string,
+): string[] {
   const owned = ownedImages(publicDir);
   const referenced = referencedImages(outDir);
   const orphans = owned.filter((file) => !referenced.has(`/${file}`));

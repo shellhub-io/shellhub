@@ -63,8 +63,8 @@ connection rather than hanging on it.
 `idle-timeout` deciding how long the teardown waits at the end for somebody to connect.
 
 <Callout variant="warning" title="Blocking with timeout: 0 waits forever">
-That is the default, and it is the right one for a failure you are watching. On a job nobody is
-watching it holds a runner until the workflow's own timeout kills it.
+  That is the default, and it is the right one for a failure you are watching. On a job nobody is
+  watching it holds a runner until the workflow's own timeout kills it.
 </Callout>
 
 ## Authorizing yourself
@@ -72,11 +72,11 @@ watching it holds a runner until the workflow's own timeout kills it.
 Your public key has to be authorized in ShellHub, scoped to the device's tags — `github` unless
 you set `tags`. Three ways, and they differ in what is left behind:
 
-| | What you do | Afterwards |
-|---|---|---|
+|                          | What you do                                               | Afterwards                                               |
+| ------------------------ | --------------------------------------------------------- | -------------------------------------------------------- |
 | **Register it yourself** | Add your key in ShellHub once, scoped to the `github` tag | Persists. Every runner the action registers is reachable |
-| **`public-key`** | Pass the key to the action | Removed on teardown |
-| **`authorize-actor`** | The action fetches the triggering user's keys from GitHub | Removed on teardown |
+| **`public-key`**         | Pass the key to the action                                | Removed on teardown                                      |
+| **`authorize-actor`**    | The action fetches the triggering user's keys from GitHub | Removed on teardown                                      |
 
 `authorize-actor: true` requires the actor to have keys and warns when they have none; `auto` is
 best effort and stays quiet.

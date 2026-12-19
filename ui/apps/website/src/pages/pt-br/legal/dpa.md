@@ -124,14 +124,14 @@ enquanto o ShellHub tratar Dados Pessoais do Cliente.
 
 ## Anexo 1. Detalhes do tratamento
 
-| Item | Detalhes |
-|---|---|
-| Objeto | Prestação do Serviço conforme o Contrato |
-| Duração | Durante a vigência do Contrato e até a exclusão prevista na seção 11 |
-| Natureza e finalidade | Hospedar, armazenar, transmitir e exibir os dados necessários para conectar aos dispositivos do Cliente por SSH e pela web, controlar o acesso a eles e gravar e reproduzir sessões quando o Cliente ativa a gravação |
-| Titulares | Membros e usuários convidados do Cliente; pessoas que se conectam pelo Serviço ou cuja atividade aparece numa sessão gravada; pessoas cujos dados pessoais o Cliente guarda em nomes de dispositivos, tags ou outros campos |
+| Item                         | Detalhes                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Objeto                       | Prestação do Serviço conforme o Contrato                                                                                                                                                                                                                                                                                                                        |
+| Duração                      | Durante a vigência do Contrato e até a exclusão prevista na seção 11                                                                                                                                                                                                                                                                                            |
+| Natureza e finalidade        | Hospedar, armazenar, transmitir e exibir os dados necessários para conectar aos dispositivos do Cliente por SSH e pela web, controlar o acesso a eles e gravar e reproduzir sessões quando o Cliente ativa a gravação                                                                                                                                           |
+| Titulares                    | Membros e usuários convidados do Cliente; pessoas que se conectam pelo Serviço ou cuja atividade aparece numa sessão gravada; pessoas cujos dados pessoais o Cliente guarda em nomes de dispositivos, tags ou outros campos                                                                                                                                     |
 | Categorias de dados pessoais | Nomes, nomes de usuário e e-mails de membros e usuários convidados; usuários SSH; endereços IP e localizações aproximadas de dispositivos e de clientes que se conectam; horários de início e fim das sessões; nomes de dispositivos, endereços MAC e dados do sistema operacional; chaves públicas; gravações de sessão, que contêm o que aparecer no terminal |
-| Dados sensíveis | Não são exigidos pelo Serviço. Uma gravação de sessão pode conter dados sensíveis se eles aparecerem no terminal; o Cliente decide se grava |
+| Dados sensíveis              | Não são exigidos pelo Serviço. Uma gravação de sessão pode conter dados sensíveis se eles aparecerem no terminal; o Cliente decide se grava                                                                                                                                                                                                                     |
 
 ## Anexo 2. Medidas de segurança
 
@@ -149,8 +149,8 @@ enquanto o ShellHub tratar Dados Pessoais do Cliente.
 
 ## Anexo 3. Suboperadores
 
-| Suboperador | Tratamento | Local |
-|---|---|---|
-| Hetzner Online GmbH | Servidores que rodam o Serviço e seu banco de dados | Estados Unidos (Ashburn, Virgínia) |
-| Cloudflare, Inc. | Armazenamento de gravações de sessão e backups; DNS dos web endpoints | Estados Unidos e rede global |
-| Twilio Inc. (SendGrid) | Envio de e-mails do serviço, como convites a membros | Estados Unidos |
+| Suboperador            | Tratamento                                                            | Local                              |
+| ---------------------- | --------------------------------------------------------------------- | ---------------------------------- |
+| Hetzner Online GmbH    | Servidores que rodam o Serviço e seu banco de dados                   | Estados Unidos (Ashburn, Virgínia) |
+| Cloudflare, Inc.       | Armazenamento de gravações de sessão e backups; DNS dos web endpoints | Estados Unidos e rede global       |
+| Twilio Inc. (SendGrid) | Envio de e-mails do serviço, como convites a membros                  | Estados Unidos                     |

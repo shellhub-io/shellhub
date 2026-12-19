@@ -69,9 +69,7 @@ export function useActionDialog(
 
   return {
     action,
-    actionKey: action
-      ? `${action.operation}/${action.entity.uid}`
-      : "closed",
+    actionKey: action ? `${action.operation}/${action.entity.uid}` : "closed",
     requestAction,
     close,
     handleSuccess,

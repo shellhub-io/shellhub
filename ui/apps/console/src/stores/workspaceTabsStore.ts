@@ -53,7 +53,12 @@ export const PREFERENCES_TAB_ID = "preferences";
  * account.
  */
 export function preferencesTab(path = PREFERENCES_PATH): WorkspaceTab {
-  return { id: PREFERENCES_TAB_ID, kind: "preferences", name: "Preferences", path };
+  return {
+    id: PREFERENCES_TAB_ID,
+    kind: "preferences",
+    name: "Preferences",
+    path,
+  };
 }
 
 /**
@@ -146,8 +151,7 @@ export const useWorkspaceTabsStore = create<WorkspaceTabsState>()(
         if (version >= 1) return state;
         return {
           tabs: state.tabs.map((tab) =>
-            tab.kind === "account" &&
-            tab.path.startsWith("/account/appearance")
+            tab.kind === "account" && tab.path.startsWith("/account/appearance")
               ? { ...tab, path: "/account/profile" }
               : tab,
           ),
