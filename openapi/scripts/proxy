@@ -34,13 +34,13 @@ main() {
   shift  
   args="$@"
 
-  if [ "$1" = "--help" ]; then  # Corrigido: == para =
+  if [ "$1" = "--help" ]; then
     usage
     exit 0
   fi
 
   for i in $instances; do
-    if [ "$i" = "$instance" ]; then  # Corrigido: == para =
+    if [ "$i" = "$instance" ]; then
       echo "proxy and watching for changes in $instance instance"
 
       proxy $instance $args
