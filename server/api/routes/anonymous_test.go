@@ -53,7 +53,7 @@ func authenticatedRouter(t *testing.T, opts ...Option) (*echo.Echo, *routesmiddl
 func TestAllowlistsMatchRegisteredRoutes(t *testing.T) {
 	router, authn, service := authenticatedRouter(t)
 
-	sshhttp.Register(router, authn, dialer.NewDialer(dialer.NewManager(clock.New()), nil, nil), service, session.NewRegistry(), &sshhttp.Config{})
+	require.NoError(t, sshhttp.Register(router, authn, dialer.NewDialer(dialer.NewManager(clock.New()), nil, nil), service, session.NewRegistry(), &sshhttp.Config{}))
 
 	assert.Empty(t, authn.UnregisteredRoutes(routetabletest.Mounted(t, router)))
 }
