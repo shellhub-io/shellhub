@@ -4,7 +4,7 @@ import {
   EnvelopeIcon,
 } from "@heroicons/react/24/outline";
 import { Button, Callout, IconBadge } from "@shellhub/design-system/primitives";
-import { useState, FormEvent } from "react";
+import { useState, SubmitEvent } from "react";
 import { isSdkError } from "@/api/errors";
 import { generateMfa, enableMfa, updateUser } from "@/client";
 import CopyButton from "@/components/common/CopyButton";
@@ -78,7 +78,7 @@ export default function MfaEnableModal({
     }
   };
 
-  const handleSaveRecoveryEmail = async (e?: FormEvent) => {
+  const handleSaveRecoveryEmail = async (e?: SubmitEvent) => {
     e?.preventDefault();
     setError("");
     setLoading(true);
@@ -163,7 +163,7 @@ export default function MfaEnableModal({
     }
   };
 
-  const handleEnableMfa = async (e?: FormEvent) => {
+  const handleEnableMfa = async (e?: SubmitEvent) => {
     e?.preventDefault();
     if (!otp.isComplete) return;
 

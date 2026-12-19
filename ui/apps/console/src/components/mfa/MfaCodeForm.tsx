@@ -1,6 +1,6 @@
 import { Button } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import { isSdkError } from "@/api/errors";
 import AuthActions, { type AuthLink } from "@/components/auth/AuthActions";
 import LockoutCallouts from "@/components/auth/LockoutCallouts";
@@ -38,7 +38,7 @@ export default function MfaCodeForm({
   const { lockFrom, clearLockout, countdownDisplay, lockoutExpired } =
     useLockout();
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
     if (!otp.isComplete) return;
 

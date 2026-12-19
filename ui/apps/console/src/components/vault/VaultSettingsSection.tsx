@@ -6,7 +6,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Button, Dropdown, Toggle } from "@shellhub/design-system/primitives";
-import { useState, useEffect, FormEvent } from "react";
+import { useState, useEffect, SubmitEvent } from "react";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import FormRootError from "@/components/common/fields/FormRootError";
 import InputField from "@/components/common/fields/InputField";
@@ -59,7 +59,7 @@ function ChangePasswordModal({
     newPassword === confirmPassword &&
     !loading;
 
-  const handleSubmit = async (e?: FormEvent) => {
+  const handleSubmit = async (e?: SubmitEvent) => {
     e?.preventDefault();
     if (!canSubmit) return;
     await changeMasterPassword(currentPassword, newPassword);

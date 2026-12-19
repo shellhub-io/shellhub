@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Callout } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
-import { useState, FormEvent, useEffect } from "react";
+import { useState, SubmitEvent, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
 import { recoveryDisableMfa } from "@/client";
@@ -66,7 +66,7 @@ export default function MfaRecover() {
     }
   };
 
-  const handleFormSubmit = (e: FormEvent) => {
+  const handleFormSubmit = (e: SubmitEvent) => {
     void handleSubmit(onSubmit)(e);
   };
 

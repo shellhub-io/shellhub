@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { isSdkError } from "@/api/errors";
 import { useCreateNamespace } from "@/hooks/useNamespaceRequests";
@@ -63,7 +63,7 @@ export function useNamespaceCreateForm({
     setSubmitError(null);
   };
 
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: SubmitEvent) => {
     e.preventDefault();
     const invalid = validateNamespaceName(name);
     if (invalid) {

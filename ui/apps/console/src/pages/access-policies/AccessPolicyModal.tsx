@@ -17,7 +17,7 @@ import {
   Button,
 } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
-import { useState, useRef, KeyboardEvent, FormEvent, ReactNode } from "react";
+import { useState, useRef, KeyboardEvent, SubmitEvent, ReactNode } from "react";
 import {
   updateAccessPolicyMutation,
   type AccessPolicy,
@@ -479,7 +479,7 @@ function AccessPolicyModal({
     isAnyLogin(logins) &&
     filterOption === "all";
 
-  const handleSubmit = async (e?: FormEvent) => {
+  const handleSubmit = async (e?: SubmitEvent) => {
     e?.preventDefault();
     if (confirmDisabled) return;
     setError(null);

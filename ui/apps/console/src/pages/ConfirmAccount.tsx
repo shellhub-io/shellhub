@@ -1,5 +1,5 @@
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import {
   Navigate,
   useLocation,
@@ -141,7 +141,7 @@ export default function ConfirmAccount() {
 
   if (!identifier) return <Navigate to="/login" replace />;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = (e: SubmitEvent) => {
     e.preventDefault();
     if (!otp.isComplete) return;
     void confirm(otp.getValue());

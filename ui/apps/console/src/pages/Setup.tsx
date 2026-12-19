@@ -1,7 +1,7 @@
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import { useState, useEffect, FormEvent } from "react";
+import { useState, useEffect, SubmitEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { isSdkError } from "@/api/errors";
@@ -105,7 +105,7 @@ export default function Setup() {
     }
   };
 
-  const handleFormSubmit = (e: FormEvent) => {
+  const handleFormSubmit = (e: SubmitEvent) => {
     void handleSubmit(onSubmit)(e);
   };
 

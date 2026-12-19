@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import { useState, FormEvent } from "react";
+import { useState, SubmitEvent } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { updateRecoverPassword } from "@/client";
@@ -53,7 +53,7 @@ export default function UpdatePassword() {
     }
   };
 
-  const handleFormSubmit = (e: FormEvent) => {
+  const handleFormSubmit = (e: SubmitEvent) => {
     void handleSubmit(onSubmit)(e);
   };
 
