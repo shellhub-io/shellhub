@@ -12,9 +12,7 @@ type CreateTag struct {
 type PushTag struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
 	Name     string `param:"name" json:"-" validate:"required,min=3,max=255,alphanum,ascii,excludes=/@&:"`
-	// TargetID is the identifier of the target to push the tag on.
-	// For the reason cannot of it can be a list of things (UID for device, ID for firewall, etc...), it
-	// cannot be parsed and must be set manually
+	// The handler sets TargetID because each target type uses a different identifier.
 	TargetID string `json:"-" validate:"required"`
 }
 
@@ -22,9 +20,7 @@ type PushTag struct {
 type PullTag struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
 	Name     string `param:"name" json:"-" validate:"required,min=3,max=255,alphanum,ascii,excludes=/@&:"`
-	// TargetID is the identifier of the target to pull the tag of.
-	// For the reason cannot of it can be a list of things (UID for device, ID for firewall, etc...), it
-	// cannot be parsed and must be set manually
+	// The handler sets TargetID because each target type uses a different identifier.
 	TargetID string `json:"-" validate:"required"`
 }
 
@@ -41,8 +37,7 @@ type ListTags struct {
 type UpdateTag struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
 	Name     string `param:"name" json:"-" validate:"required,max=255"`
-	// Similar to [UpdateTag.Name], but is used to update the tag's name instead of retrieve the tag.
-	NewName string `json:"name" validate:"omitempty,min=3,max=255,alphanum,ascii,excludes=/@&:"`
+	NewName  string `json:"name" validate:"omitempty,min=3,max=255,alphanum,ascii,excludes=/@&:"`
 }
 
 // DeleteTag is the request to remove a tag from the namespace, detaching it from everything that
