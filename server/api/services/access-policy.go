@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"slices"
 	"strings"
 	"time"
 
@@ -43,10 +44,18 @@ type AccessPolicyService interface {
 	// is no longer valid, and never has re-authentication demanded of it: there is no
 	// browser to run one in.
 	//
+	// origin is who opened the session; an API key of the MCP type makes it an AI session whatever
+	// the caller says. A policy covering only AI sessions applies to those alone, and a policy
+	// covering only AI sessions or naming a sandbox grants nothing unless a [SandboxEvaluator] is
+	// set, so Community never honours one. When the allowing policies name sandboxes, the
+	// decision carries their combination; a named sandbox that cannot be read, or a combination
+	// past what an agent builds as [models.SandboxSettings.Validate] judges it, refuses with
+	// [models.ReasonSandboxUnusable].
+	//
 	// It returns [ErrForbidden] for an empty tenant, [ErrDeviceNotFound] when the device
 	// cannot be resolved, [ErrNamespaceNotFound] when the namespace cannot, and the store's
 	// error when the policies or the API key cannot be read.
-	Authorize(ctx context.Context, tenantID string, principal models.Principal, deviceUID, login, sourceIP string) (*models.Decision, error)
+	Authorize(ctx context.Context, tenantID string, principal models.Principal, deviceUID, login, sourceIP string, origin models.SessionOrigin) (*models.Decision, error)
 
 	ListAccessPolicies(ctx context.Context, tenantID string) ([]models.AccessPolicy, error)
 
@@ -82,7 +91,7 @@ type AccessPolicyService interface {
 	DeleteAccessPolicy(ctx context.Context, req *requests.AccessPolicyDelete) error
 }
 
-func (s *service) Authorize(ctx context.Context, tenantID string, principal models.Principal, deviceUID, login, sourceIP string) (*models.Decision, error) {
+func (s *service) Authorize(ctx context.Context, tenantID string, principal models.Principal, deviceUID, login, sourceIP string, origin models.SessionOrigin) (*models.Decision, error) {
 	sc, err := BoundTo(tenantID)
 	if err != nil {
 		return nil, err
@@ -115,6 +124,10 @@ func (s *service) Authorize(ctx context.Context, tenantID string, principal mode
 		if apiKey == nil || !apiKey.IsValid(s.clock.Now()) {
 			return &models.Decision{Allowed: false, Reason: models.ReasonKeyExpired}, nil
 		}
+
+		if apiKey.Type == models.APIKeyTypeMCP {
+			origin = models.SessionOriginAI
+		}
 	case models.PrincipalUser:
 		member, ok := namespace.FindMember(principal.ID)
 		if !ok {
@@ -135,7 +148,7 @@ func (s *service) Authorize(ctx context.Context, tenantID string, principal mode
 			continue
 		}
 
-		matched, err := policyApplies(policy, dev, principal, role, login, sourceIP)
+		matched, err := policyApplies(policy, dev, principal, role, login, sourceIP, origin)
 		if err != nil {
 			log.WithError(err).WithField("access_policy", policy.ID).
 				Warn("deny access policy failed to evaluate; denying")
@@ -153,12 +166,18 @@ func (s *service) Authorize(ctx context.Context, tenantID string, principal mode
 
 	var reauthPeriod *int
 
+	var sandboxIDs []string
+
 	for _, policy := range policies {
 		if policy.Action == models.PolicyActionDeny {
 			continue
 		}
 
-		matched, err := policyApplies(policy, dev, principal, role, login, sourceIP)
+		if (policy.Origin == models.PolicyOriginAI || policy.SandboxID != "") && s.sandboxEvaluator == nil {
+			continue
+		}
+
+		matched, err := policyApplies(policy, dev, principal, role, login, sourceIP, origin)
 		if err != nil {
 			log.WithError(err).WithField("access_policy", policy.ID).
 				Warn("access policy failed to evaluate; treating as non-match")
@@ -171,6 +190,10 @@ func (s *service) Authorize(ctx context.Context, tenantID string, principal mode
 		}
 
 		allowed = true
+
+		if policy.SandboxID != "" && !slices.Contains(sandboxIDs, policy.SandboxID) {
+			sandboxIDs = append(sandboxIDs, policy.SandboxID)
+		}
 
 		if policy.RequireReauth {
 			if requireReauth {
@@ -192,11 +215,44 @@ func (s *service) Authorize(ctx context.Context, tenantID string, principal mode
 		reauthPeriod = nil
 	}
 
-	return &models.Decision{Allowed: true, RequireReauth: requireReauth, ReauthPeriod: reauthPeriod}, nil
+	grant, err := s.sandboxGrant(ctx, sc, sandboxIDs)
+	if err != nil {
+		log.WithError(err).WithField("tenant", tenantID).Warn("the sandbox the allowing access policies grant cannot be applied; denying")
+
+		return &models.Decision{Allowed: false, Reason: models.ReasonSandboxUnusable}, nil
+	}
+
+	return &models.Decision{Allowed: true, RequireReauth: requireReauth, ReauthPeriod: reauthPeriod, Sandbox: grant}, nil
 }
 
-func policyApplies(policy models.AccessPolicy, dev *models.Device, principal models.Principal, role authorizer.Role, login, sourceIP string) (bool, error) {
-	if !subjectMatches(policy.Subject, principal, role) {
+func (s *service) sandboxGrant(ctx context.Context, sc scope.Scope, ids []string) (*models.SandboxGrant, error) {
+	if len(ids) == 0 {
+		return nil, nil //nolint:nilnil // no sandbox is a decision, not a failure
+	}
+
+	grant := &models.SandboxGrant{Names: make([]string, 0, len(ids))}
+	sandboxes := make([]models.Sandbox, 0, len(ids))
+
+	for _, id := range ids {
+		sandbox, err := s.store.SandboxResolve(ctx, sc, store.SandboxIDResolver, id)
+		if err != nil {
+			return nil, err
+		}
+
+		grant.Names = append(grant.Names, sandbox.Name)
+		sandboxes = append(sandboxes, *sandbox)
+	}
+
+	grant.Settings = models.CombineSandboxes(sandboxes)
+	if err := grant.Settings.Validate(); err != nil {
+		return nil, err
+	}
+
+	return grant, nil
+}
+
+func policyApplies(policy models.AccessPolicy, dev *models.Device, principal models.Principal, role authorizer.Role, login, sourceIP string, origin models.SessionOrigin) (bool, error) {
+	if !policy.Origin.Covers(origin) || !subjectMatches(policy.Subject, principal, role) {
 		return false, nil
 	}
 

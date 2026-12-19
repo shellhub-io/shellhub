@@ -903,8 +903,8 @@ func (_c *MockService_AuthUserClaims_Call) RunAndReturn(run func(ctx context.Con
 }
 
 // Authorize provides a mock function for the type MockService
-func (_mock *MockService) Authorize(ctx context.Context, tenantID string, principal models.Principal, deviceUID string, login string, sourceIP string) (*models.Decision, error) {
-	ret := _mock.Called(ctx, tenantID, principal, deviceUID, login, sourceIP)
+func (_mock *MockService) Authorize(ctx context.Context, tenantID string, principal models.Principal, deviceUID string, login string, sourceIP string, origin models.SessionOrigin) (*models.Decision, error) {
+	ret := _mock.Called(ctx, tenantID, principal, deviceUID, login, sourceIP, origin)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Authorize")
@@ -912,18 +912,18 @@ func (_mock *MockService) Authorize(ctx context.Context, tenantID string, princi
 
 	var r0 *models.Decision
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, models.Principal, string, string, string) (*models.Decision, error)); ok {
-		return returnFunc(ctx, tenantID, principal, deviceUID, login, sourceIP)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, models.Principal, string, string, string, models.SessionOrigin) (*models.Decision, error)); ok {
+		return returnFunc(ctx, tenantID, principal, deviceUID, login, sourceIP, origin)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, models.Principal, string, string, string) *models.Decision); ok {
-		r0 = returnFunc(ctx, tenantID, principal, deviceUID, login, sourceIP)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, models.Principal, string, string, string, models.SessionOrigin) *models.Decision); ok {
+		r0 = returnFunc(ctx, tenantID, principal, deviceUID, login, sourceIP, origin)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*models.Decision)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, models.Principal, string, string, string) error); ok {
-		r1 = returnFunc(ctx, tenantID, principal, deviceUID, login, sourceIP)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, models.Principal, string, string, string, models.SessionOrigin) error); ok {
+		r1 = returnFunc(ctx, tenantID, principal, deviceUID, login, sourceIP, origin)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -942,11 +942,12 @@ type MockService_Authorize_Call struct {
 //   - deviceUID string
 //   - login string
 //   - sourceIP string
-func (_e *MockService_Expecter) Authorize(ctx any, tenantID any, principal any, deviceUID any, login any, sourceIP any) *MockService_Authorize_Call {
-	return &MockService_Authorize_Call{Call: _e.mock.On("Authorize", ctx, tenantID, principal, deviceUID, login, sourceIP)}
+//   - origin models.SessionOrigin
+func (_e *MockService_Expecter) Authorize(ctx any, tenantID any, principal any, deviceUID any, login any, sourceIP any, origin any) *MockService_Authorize_Call {
+	return &MockService_Authorize_Call{Call: _e.mock.On("Authorize", ctx, tenantID, principal, deviceUID, login, sourceIP, origin)}
 }
 
-func (_c *MockService_Authorize_Call) Run(run func(ctx context.Context, tenantID string, principal models.Principal, deviceUID string, login string, sourceIP string)) *MockService_Authorize_Call {
+func (_c *MockService_Authorize_Call) Run(run func(ctx context.Context, tenantID string, principal models.Principal, deviceUID string, login string, sourceIP string, origin models.SessionOrigin)) *MockService_Authorize_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -972,6 +973,10 @@ func (_c *MockService_Authorize_Call) Run(run func(ctx context.Context, tenantID
 		if args[5] != nil {
 			arg5 = args[5].(string)
 		}
+		var arg6 models.SessionOrigin
+		if args[6] != nil {
+			arg6 = args[6].(models.SessionOrigin)
+		}
 		run(
 			arg0,
 			arg1,
@@ -979,6 +984,7 @@ func (_c *MockService_Authorize_Call) Run(run func(ctx context.Context, tenantID
 			arg3,
 			arg4,
 			arg5,
+			arg6,
 		)
 	})
 	return _c
@@ -989,7 +995,7 @@ func (_c *MockService_Authorize_Call) Return(decision *models.Decision, err erro
 	return _c
 }
 
-func (_c *MockService_Authorize_Call) RunAndReturn(run func(ctx context.Context, tenantID string, principal models.Principal, deviceUID string, login string, sourceIP string) (*models.Decision, error)) *MockService_Authorize_Call {
+func (_c *MockService_Authorize_Call) RunAndReturn(run func(ctx context.Context, tenantID string, principal models.Principal, deviceUID string, login string, sourceIP string, origin models.SessionOrigin) (*models.Decision, error)) *MockService_Authorize_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -7054,6 +7060,63 @@ func (_c *MockService_RecordOnboardingSurvey_Call) Return(err error) *MockServic
 }
 
 func (_c *MockService_RecordOnboardingSurvey_Call) RunAndReturn(run func(ctx context.Context, req *requests.RecordOnboardingSurvey) error) *MockService_RecordOnboardingSurvey_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RecordSessionSandbox provides a mock function for the type MockService
+func (_mock *MockService) RecordSessionSandbox(ctx context.Context, record *models.SessionSandbox) error {
+	ret := _mock.Called(ctx, record)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RecordSessionSandbox")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.SessionSandbox) error); ok {
+		r0 = returnFunc(ctx, record)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockService_RecordSessionSandbox_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RecordSessionSandbox'
+type MockService_RecordSessionSandbox_Call struct {
+	*mock.Call
+}
+
+// RecordSessionSandbox is a helper method to define mock.On call
+//   - ctx context.Context
+//   - record *models.SessionSandbox
+func (_e *MockService_Expecter) RecordSessionSandbox(ctx any, record any) *MockService_RecordSessionSandbox_Call {
+	return &MockService_RecordSessionSandbox_Call{Call: _e.mock.On("RecordSessionSandbox", ctx, record)}
+}
+
+func (_c *MockService_RecordSessionSandbox_Call) Run(run func(ctx context.Context, record *models.SessionSandbox)) *MockService_RecordSessionSandbox_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *models.SessionSandbox
+		if args[1] != nil {
+			arg1 = args[1].(*models.SessionSandbox)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_RecordSessionSandbox_Call) Return(err error) *MockService_RecordSessionSandbox_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockService_RecordSessionSandbox_Call) RunAndReturn(run func(ctx context.Context, record *models.SessionSandbox) error) *MockService_RecordSessionSandbox_Call {
 	_c.Call.Return(run)
 	return _c
 }

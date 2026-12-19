@@ -29,7 +29,7 @@ func newExecSession(t *testing.T, exec *webhandoff.Exec) (*Session, *servicemock
 
 func decides(serviceMock *servicemocks.MockService, dec *models.Decision) {
 	serviceMock.EXPECT().
-		Authorize(mock.Anything, "tenant-id", personPrincipal, "device-uid", "user", "127.0.0.1").
+		Authorize(mock.Anything, "tenant-id", personPrincipal, "device-uid", "user", "127.0.0.1", models.SessionOriginAI).
 		Return(dec, nil).
 		Once()
 }

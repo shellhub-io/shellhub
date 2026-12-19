@@ -204,7 +204,7 @@ func (s *Session) approvalDecision(ctx context.Context) (*models.SSHApprovalStat
 }
 
 func (s *Session) authorize(ctx context.Context, principal models.Principal) (*models.Decision, error) {
-	dec, err := s.service.Authorize(ctx, s.Namespace.TenantID, principal, s.Device.UID, s.Target.Username, s.IPAddress)
+	dec, err := s.service.Authorize(ctx, s.Namespace.TenantID, principal, s.Device.UID, s.Target.Username, s.IPAddress, s.origin())
 	if err == nil && dec != nil && dec.Allowed {
 		return dec, nil
 	}
@@ -553,3 +553,11 @@ var (
 	// for a fresher sign-in than the person behind it holds.
 	ErrReauthRequired = errors.New("ssh login needs a fresh sign-in")
 )
+
+func (s *Session) origin() models.SessionOrigin {
+	if s.Bridge == webhandoff.KindExec {
+		return models.SessionOriginAI
+	}
+
+	return models.SessionOriginPerson
+}

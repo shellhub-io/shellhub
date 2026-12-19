@@ -38,6 +38,7 @@ type service struct {
 	billing           BillingProvider
 	licenseEvaluator  LicenseEvaluator
 	firewallEvaluator FirewallEvaluator
+	sandboxEvaluator  SandboxEvaluator
 	selectorSources   []DeviceSelectorSource
 	recordingPruner   SessionRecordingPruner
 	issuer            string
@@ -92,6 +93,7 @@ type Service interface {
 	InstanceAPIKeyService
 	ProvisioningKeyService
 	FirewallService
+	SandboxService
 	LicenseService
 	BillingService
 	TelemetryService

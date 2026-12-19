@@ -159,6 +159,11 @@ const (
 	// ReasonPolicyUnevaluable refuses because a deny policy could not be evaluated,
 	// and evaluation fails closed. Carries PolicyName.
 	ReasonPolicyUnevaluable DenialReason = "policy_unevaluable"
+	// ReasonSandboxUnusable refuses because the sandbox the allowing policies grant cannot be
+	// applied: one of the sandboxes they name cannot be read, or their combination goes past what
+	// an agent builds. Evaluation fails closed. Carries no PolicyName, since the sandbox is the
+	// policies' together.
+	ReasonSandboxUnusable DenialReason = "sandbox_unusable"
 	// ReasonNoGrant refuses because no allow policy grants the requested login on
 	// the device, leaving default-deny to stand. Carries Login.
 	ReasonNoGrant DenialReason = "no_grant"
@@ -192,6 +197,10 @@ type Decision struct {
 	PolicyName string
 	// Login is the login the request asked for. Set for ReasonNoGrant only.
 	Login string
+
+	// Sandbox is what the allowing policies that name a sandbox put the session under, combined.
+	// Nil when none of them names one.
+	Sandbox *SandboxGrant
 }
 
 // ReauthDemand is what an allowing decision asks of a sign-in before a session opens.
@@ -245,6 +254,8 @@ func (d Decision) Message() string {
 		return fmt.Sprintf("denied by policy %q", d.PolicyName)
 	case ReasonPolicyUnevaluable:
 		return fmt.Sprintf("denied: policy %q could not be evaluated", d.PolicyName)
+	case ReasonSandboxUnusable:
+		return "denied: the sandbox the policies grant cannot be applied"
 	case ReasonNoGrant:
 		return fmt.Sprintf("no policy grants %q on this device", d.Login)
 	case ReasonRoleCannotConnect:
