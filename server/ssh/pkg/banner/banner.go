@@ -20,6 +20,9 @@ const (
 	// KindReauthRequired is sent when the allowing access policy asks for a fresher sign-in than
 	// the session's principal holds.
 	KindReauthRequired
+	// KindSandboxRequired is sent when the allowing access policy runs the session in a sandbox the
+	// device's agent cannot build.
+	KindSandboxRequired
 )
 
 //go:embed messages/invalid_ssh_id.txt
@@ -33,6 +36,9 @@ var rawAccessDenied string
 
 //go:embed messages/reauth_required.txt
 var rawReauthRequired string
+
+//go:embed messages/sandbox_required.txt
+var rawSandboxRequired string
 
 func render(s string) string {
 	s = strings.ReplaceAll(s, "\r\n", "\n")
@@ -51,6 +57,7 @@ var index = map[string]Kind{
 	normalize(rawConnectionFailed): KindConnectionFailed,
 	normalize(rawAccessDenied):     KindAccessDenied,
 	normalize(rawReauthRequired):   KindReauthRequired,
+	normalize(rawSandboxRequired):  KindSandboxRequired,
 }
 
 func raw(k Kind) string {
@@ -63,6 +70,8 @@ func raw(k Kind) string {
 		return rawAccessDenied
 	case KindReauthRequired:
 		return rawReauthRequired
+	case KindSandboxRequired:
+		return rawSandboxRequired
 	default:
 		return ""
 	}

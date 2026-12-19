@@ -1,0 +1,7 @@
+Sandbox Required
+================
+
+The access policy allowing this login runs it inside a sandbox, and the agent
+on this device cannot build one.
+
+Update the agent on the device, or ask an administrator to change the policy.

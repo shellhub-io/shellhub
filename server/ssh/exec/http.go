@@ -39,6 +39,7 @@ const MaxCommand = 64 << 10
 type Service interface {
 	GetDevice(ctx context.Context, sc scope.Scope, uid models.UID) (*models.Device, error)
 	GetNamespace(ctx context.Context, sc scope.Scope, tenantID string) (*models.Namespace, error)
+	GetSessionSandbox(ctx context.Context, tenantID, sessionUID string) (*models.SessionSandbox, error)
 }
 
 // ReauthProofs consumes a grant's single-use proof of a fresh sign-in.
@@ -174,6 +175,15 @@ func (h *Handler) Open(c *echo.Context) error {
 
 	opened := h.sessions.Add(owner, req.UID, req.Username, req.Intent, session)
 
+	sandbox, err := h.service.GetSessionSandbox(ctx, caller.TenantID, session.ID())
+	if err != nil {
+		log.WithError(err).WithField("session", session.ID()).Warn("the sandbox the session ran under cannot be read; the client is told it is unknown")
+
+		sandbox = &models.SessionSandbox{State: models.SessionSandboxUnknown, Sandboxes: []string{}, Enforced: []string{}} //nolint:exhaustruct // the settings are what cannot be read
+	}
+
+	opened.Sandbox = sandbox
+
 	return c.JSON(http.StatusCreated, opened)
 }
 
@@ -299,6 +309,8 @@ func statusFor(err error) int {
 		return http.StatusBadGateway
 	case errors.Is(err, ErrNoPolicy), errors.Is(err, ErrReauthRequired), errors.Is(err, ErrDeviceRefused):
 		return http.StatusForbidden
+	case errors.Is(err, ErrSandboxRequired):
+		return http.StatusConflict
 	case errors.Is(err, ErrTimeout):
 		return http.StatusGatewayTimeout
 	default:

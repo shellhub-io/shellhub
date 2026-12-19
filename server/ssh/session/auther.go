@@ -278,7 +278,7 @@ func (a *approvalAuth) approved(session *Session, approval Approval) (grant, err
 	}
 
 	if !dec.RequireReauth {
-		return grant{principal: principal, login: gatewayCredential, redeems: ""}, nil
+		return grant{principal: principal, login: gatewayCredential, redeems: "", sandbox: dec.Sandbox}, nil
 	}
 
 	identity, found, err := session.service.ResolveSSHIdentity(a.ctx, session.Namespace.TenantID, a.key.fingerprint)
@@ -320,6 +320,8 @@ func (a *identityAuth) Evaluate(session *Session) (grant, error) {
 		return grant{}, err
 	}
 
+	g.sandbox = dec.Sandbox
+
 	if !dec.RequireReauth || !needsReauth(session.clock.Now(), a.identity.LastReauthAt, dec.ReauthPeriod) {
 		return g, nil
 	}
@@ -347,9 +349,12 @@ func (a *identityAuth) approved(session *Session, approval Approval) (grant, err
 
 	g := identityGrant(identity, a.key)
 
-	if _, err := session.authorize(a.ctx, g.principal); err != nil {
+	dec, err := session.authorize(a.ctx, g.principal)
+	if err != nil {
 		return grant{}, err
 	}
+
+	g.sandbox = dec.Sandbox
 
 	if err := session.service.RedeemSSHReauth(a.ctx, &requests.SSHApprovalRedeem{
 		Code:             session.ApprovalCode,
@@ -414,7 +419,7 @@ func (a *execAuth) Evaluate(session *Session) (grant, error) {
 		return grant{}, ErrReauthRequired
 	}
 
-	return grant{principal: principal, login: gatewayCredential, redeems: ""}, nil
+	return grant{principal: principal, login: gatewayCredential, redeems: "", sandbox: dec.Sandbox}, nil
 }
 
 func satisfiesReauth(ctx context.Context, e *webhandoff.Exec, dec models.Decision, now time.Time) (bool, error) {

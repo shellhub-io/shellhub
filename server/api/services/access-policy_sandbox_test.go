@@ -24,6 +24,16 @@ func (r *recordingSandboxEvaluator) RecordSessionSandbox(_ context.Context, reco
 	return nil
 }
 
+func (r *recordingSandboxEvaluator) SessionSandbox(_ context.Context, _, sessionUID string) (*models.SessionSandbox, error) {
+	for _, record := range r.records {
+		if record.SessionUID == sessionUID {
+			return record, nil
+		}
+	}
+
+	return nil, nil //nolint:nilnil // no record is the answer
+}
+
 func TestAuthorizeWithSandboxes(t *testing.T) {
 	ctx := context.TODO()
 

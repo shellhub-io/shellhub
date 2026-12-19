@@ -72,6 +72,7 @@ func TestMCPOpensASessionAsThePersonInTheNamespaceTheCallNames(t *testing.T) {
 		Return(&models.Namespace{TenantID: prodTenant, Name: "prod", Settings: &models.NamespaceSettings{}}, nil).Once()
 	service.On("GetDevice", gomock.Anything, gomock.Anything, models.UID("device-uid")).
 		Return(&models.Device{UID: "device-uid", TenantID: prodTenant}, nil).Once()
+	service.On("GetSessionSandbox", gomock.Anything, prodTenant, gomock.Anything).Return(nil, nil).Maybe()
 
 	session := execMocks.NewMockSession(t)
 	session.On("ID").Return("session-id")
@@ -122,6 +123,7 @@ func newExecToolHarness(t *testing.T) *execToolHarness {
 		Return(&models.Namespace{TenantID: devTenant, Name: "dev", Settings: &models.NamespaceSettings{}}, nil).Maybe()
 	service.On("GetDevice", gomock.Anything, gomock.Anything, models.UID("device-uid")).
 		Return(&models.Device{UID: "device-uid", TenantID: devTenant}, nil).Maybe()
+	service.On("GetSessionSandbox", gomock.Anything, devTenant, gomock.Anything).Return(nil, nil).Maybe()
 
 	return &execToolHarness{router: router, service: service, opener: opener}
 }
