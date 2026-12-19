@@ -19,7 +19,6 @@ type QueryOptions interface {
 	// query's table alias when one is set.
 	WithAPIKeyType(keyType models.APIKeyType) QueryOption
 
-	// WithDeviceStatus matches a device with the provided status
 	WithDeviceStatus(models.DeviceStatus) QueryOption
 
 	// WithMember filters namespaces where the given user is a member.
