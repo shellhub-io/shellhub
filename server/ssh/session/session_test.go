@@ -484,6 +484,7 @@ func TestAuthGoesOnToTheDeviceWhileALegacyLoginIsStillAllowed(t *testing.T) {
 	for _, tt := range cases {
 		t.Run(tt.description, func(t *testing.T) {
 			serviceMock := servicemocks.NewMockService(t)
+			acceptDevice(serviceMock)
 			serviceMock.EXPECT().
 				GetNamespaceWithoutMembers(mock.Anything, tenantScope, "tenant-id").
 				Return(&models.Namespace{TenantID: "tenant-id", Settings: &models.NamespaceSettings{Legacy: true}}, nil). //nolint:exhaustruct // only the fields that make it a legacy namespace
