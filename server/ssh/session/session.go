@@ -786,10 +786,28 @@ func (s *Session) Challenged() (models.SSHApprovalKind, bool) {
 	return s.challenge.kind, true
 }
 
-// IsLegacy reports whether the session's namespace still authorizes SSH by public key ACL,
-// firewall rules and password rather than by identity and Access Policies.
+// IsLegacy reports whether the session's namespace authorized SSH by public key ACL, firewall
+// rules and password, rather than by identity and Access Policies, at the time the session was
+// created. An upgrade of the namespace since then is not reflected here; [Session.Auth] checks it.
 func (s *Session) IsLegacy() bool {
 	return s.Namespace.Settings.IsLegacy()
+}
+
+func (s *Session) checkStillLegacy(ctx context.Context) error {
+	namespace, err := s.service.GetNamespaceWithoutMembers(ctx, s.namespaceScope(), s.Namespace.TenantID)
+	if err != nil {
+		return err
+	}
+
+	if !namespace.Settings.IsLegacy() {
+		log.WithFields(s.LogFields()).
+			WithField("tenant", s.Namespace.TenantID).
+			Info("the namespace was upgraded after this connection opened, which ends its legacy login")
+
+		return ErrAccessDenied
+	}
+
+	return nil
 }
 
 func consoleURL(path string) string {
@@ -826,13 +844,32 @@ func groupCode(code string) string {
 // device, the first one before the session registers, and losing the redemption returns
 // ErrAccessDenied. Once registered, an attempt must evaluate to the principal the session
 // registered as, or it returns ErrInvalidSessionState without reaching the device; one that
-// would need an approval returns ErrInvalidSessionState too. Otherwise it returns Evaluate's
-// error, the redemption's, the registration's, the connection's, or ErrInvalidSessionState
-// from a state that cannot authenticate. The connection's error is ErrClientClosing when the
-// session finished before the stream to the device arrived or just as the handshake completed,
-// and the handshake's transport error when it finished during the handshake.
+// would need an approval returns ErrInvalidSessionState too. Any attempt on a session that was
+// created while its namespace was legacy returns ErrAccessDenied once that namespace has been
+// upgraded, and the service's error when the namespace cannot be read again. On Enterprise or
+// Cloud, an attempt on a session whose namespace is still legacy then asks the firewall again,
+// and one the firewall refuses returns ErrFirewallBlock, or ErrFirewallUnknown when the firewall
+// cannot answer, without registering the session or reaching the device. Both reads take ctx: a
+// cancelled or expired ctx fails the namespace read with the service's error, and the firewall
+// evaluation with ErrFirewallUnknown. Otherwise it returns Evaluate's error, the redemption's, the
+// registration's, the connection's, or ErrInvalidSessionState from a state that cannot
+// authenticate. The connection's error is ErrClientClosing when the session finished before the
+// stream to the device arrived or just as the handshake completed, and the handshake's transport
+// error when it finished during the handshake.
 func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 	sess, state := ObtainSession(ctx)
+
+	if sess != nil && sess.IsLegacy() {
+		if err := sess.checkStillLegacy(ctx); err != nil {
+			return err
+		}
+
+		if sess.edition.IsEnterpriseOrCloud() {
+			if err := sess.checkFirewall(ctx); err != nil {
+				return err
+			}
+		}
+	}
 
 	switch state {
 	case StateEvaluated, StateChallenged:

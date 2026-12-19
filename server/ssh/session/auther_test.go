@@ -368,7 +368,9 @@ func tcpPair(t *testing.T) (net.Conn, net.Conn) {
 }
 
 func TestPasswordAuthRefusesAPasswordTooLongToForward(t *testing.T) {
-	sess := newIdentitySession(servicemocks.NewMockService(t), true)
+	service := servicemocks.NewMockService(t)
+	sess := newIdentitySession(service, true)
+	service.EXPECT().GetNamespaceWithoutMembers(mock.Anything, tenantScope, "tenant-id").Return(sess.Namespace, nil).Once()
 
 	longest := strings.Repeat("a", maxPasswordLength)
 

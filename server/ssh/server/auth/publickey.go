@@ -72,8 +72,9 @@ func PublicKeyOffer(ctx gliderssh.Context, publicKey gliderssh.PublicKey) bool {
 // what the offer does: [session.ErrEvaluatePublicKey] when the key's rule no
 // longer admits the login, [session.ErrInvalidVersion] or
 // [session.ErrUnsuportedPublicKeyAuth] for an agent that cannot take a key, and
-// the error from reading the key. signatureAlgorithm is the algorithm
-// of the client's signature, which the log lines carry.
+// the error from reading the key. A key the offer admits returns what
+// [session.Session.Auth] does. signatureAlgorithm is the algorithm of the
+// client's signature, which the log lines carry.
 func PublicKeyVerified(ctx gliderssh.Context, publicKey gliderssh.PublicKey, signatureAlgorithm string) error {
 	logger := log.WithFields(
 		log.Fields{

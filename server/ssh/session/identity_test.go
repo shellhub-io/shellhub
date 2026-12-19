@@ -68,6 +68,50 @@ func TestIsLegacy(t *testing.T) {
 	require.False(t, newIdentitySession(nil, false).IsLegacy())
 }
 
+func TestAuthRefusesALegacyLoginOnceTheNamespaceIsUpgraded(t *testing.T) {
+	upgraded := &models.Namespace{ //nolint:exhaustruct // only the fields that make it an upgraded namespace
+		TenantID: "tenant-id",
+		Settings: &models.NamespaceSettings{Legacy: false}, //nolint:exhaustruct // only the legacy flag matters
+	}
+
+	cases := []struct {
+		name  string
+		state State
+		auth  Auth
+	}{
+		{name: "password", state: StateEvaluated, auth: AuthPassword("secret")},
+		{name: "public key", state: StateEvaluated, auth: AuthPublicKey(newTestSSHKey(t))},
+		{name: "retry on a registered session", state: StateRegistered, auth: AuthPassword("secret")},
+	}
+
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			service := servicemocks.NewMockService(t)
+			service.EXPECT().GetNamespaceWithoutMembers(mock.Anything, tenantScope, "tenant-id").Return(upgraded, nil).Once()
+
+			sess := newIdentitySession(service, true)
+			ctx := newStubContext()
+			advance(ctx, sess, tt.state)
+
+			require.ErrorIs(t, sess.Auth(ctx, tt.auth), ErrAccessDenied)
+
+			_, state := ObtainSession(ctx)
+			require.Equal(t, tt.state, state)
+		})
+	}
+}
+
+func TestAuthRefusesALegacyLoginWhenTheNamespaceCannotBeRead(t *testing.T) {
+	service := servicemocks.NewMockService(t)
+	service.EXPECT().GetNamespaceWithoutMembers(mock.Anything, tenantScope, "tenant-id").Return(nil, services.ErrNamespaceNotFound).Once()
+
+	sess := newIdentitySession(service, true)
+	ctx := newStubContext()
+	advance(ctx, sess, StateEvaluated)
+
+	require.ErrorIs(t, sess.Auth(ctx, AuthPassword("secret")), services.ErrNamespaceNotFound)
+}
+
 func TestResolveKeyAuth(t *testing.T) {
 	pubKey := newTestSSHKey(t)
 	fingerprint := gossh.FingerprintSHA256(pubKey)
