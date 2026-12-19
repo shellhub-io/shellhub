@@ -20,6 +20,7 @@ function endServerSession() {
     path: { id: sid },
     headers: { Authorization: `Bearer ${token}` },
     keepalive: true,
+    throwOnError: true,
   }).catch(() => undefined);
 }
 

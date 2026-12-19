@@ -129,7 +129,7 @@ export default function Login() {
   }, [linking, via, navigate]);
 
   useEffect(() => {
-    void getInfo()
+    void getInfo({ throwOnError: true })
       .then(({ data }) => setAuthentication(data?.authentication ?? null))
       .catch(() => setAuthentication(null));
   }, []);
