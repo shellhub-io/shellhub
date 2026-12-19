@@ -1,21 +1,21 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { Device } from "@/client";
-import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
+import { useAuthStore } from "@/stores/authStore";
+import { useSignOutStore } from "@/stores/signOutStore";
+import type { TerminalSession } from "@/stores/terminalStore";
+import { setEdition } from "@/tests/edition";
 import {
   mockDevice as mockDeviceFactory,
   mockLicense,
   mockNamespace,
 } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { NamespaceModeProbe } from "@/tests/NamespaceModeProbe";
-import { setEdition } from "@/tests/edition";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
-import { useAuthStore } from "@/stores/authStore";
-import { useSignOutStore } from "@/stores/signOutStore";
-import type { TerminalSession } from "@/stores/terminalStore";
+import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 
 const { copyMock } = vi.hoisted(() => ({ copyMock: vi.fn() }));
 
@@ -24,12 +24,12 @@ vi.mock("@/hooks/useCopy", async (importOriginal) => ({
   useCopy: () => copyMock,
 }));
 
-import SignOutHost from "@/components/layout/SignOutHost";
-import CommandPalette from "@/components/commandPalette/CommandPalette";
-import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
-import { useTerminalStore } from "@/stores/terminalStore";
-import { useRecentDevicesStore } from "@/stores/recentDevicesStore";
 import { useLocation } from "react-router-dom";
+import CommandPalette from "@/components/commandPalette/CommandPalette";
+import SignOutHost from "@/components/layout/SignOutHost";
+import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
+import { useRecentDevicesStore } from "@/stores/recentDevicesStore";
+import { useTerminalStore } from "@/stores/terminalStore";
 
 const device = mockDeviceFactory({
   uid: "dev-1",

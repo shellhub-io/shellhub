@@ -1,14 +1,14 @@
-import type { ComponentType, SVGProps } from "react";
 import { Cog6ToothIcon, UserIcon } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
+import type { ComponentType, SVGProps } from "react";
 import IconClaudeCode from "~icons/simple-icons/claudecode";
 import IconGemini from "~icons/simple-icons/googlegemini";
 import IconOpenAi from "~icons/simple-icons/openai";
-import { cn } from "@shellhub/design-system/cn";
 import { useLocale } from "@/components/useLocale";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
-import type { GlobeLogin } from "./globe/Globe";
 import type { PrincipalKind, SessionKind } from "./globe/fleet";
+import type { GlobeLogin } from "./globe/Globe";
 
 const FADE = [0.9, 0.45, 0.15, 0];
 const ROW_PX = 28;

@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
 import EmptyState from "@/components/common/EmptyState";
 
 const features = [

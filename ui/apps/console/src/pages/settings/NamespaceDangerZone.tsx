@@ -1,23 +1,23 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
 import {
   ArrowRightStartOnRectangleIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { isSdkError } from "@/api/errors";
 import type { Namespace } from "@/client";
-import {
-  useDeleteNamespace,
-  useLeaveNamespace,
-} from "@/hooks/useNamespaceRequests";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useMemberDevices } from "@/hooks/useMemberDevices";
-import { useAuthStore } from "@/stores/authStore";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import DepartingDevices from "@/components/common/DepartingDevices";
 import InputField from "@/components/common/fields/InputField";
 import SettingsDangerCard from "@/components/settings/SettingsDangerCard";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { useMemberDevices } from "@/hooks/useMemberDevices";
+import {
+  useDeleteNamespace,
+  useLeaveNamespace,
+} from "@/hooks/useNamespaceRequests";
+import { useAuthStore } from "@/stores/authStore";
 
 type DeleteFailure = "bound" | "billing" | "other";
 

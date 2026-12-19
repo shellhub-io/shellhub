@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { CommunityCard } from "../CommunityCard";
 
 describe("CommunityCard", () => {

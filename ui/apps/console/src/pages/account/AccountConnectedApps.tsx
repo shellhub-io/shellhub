@@ -1,5 +1,3 @@
-import { useState, type ReactNode } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   CommandLineIcon,
   GlobeAltIcon,
@@ -7,6 +5,8 @@ import {
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import { Badge, Button, Callout } from "@shellhub/design-system/primitives";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import {
   deleteOtherUserSessionsMutation,
   deleteUserSessionMutation,
@@ -16,13 +16,13 @@ import {
   type McpOAuthGrant,
   type UserSession,
 } from "@/client";
-import { useNamespaces } from "@/hooks/useNamespaceRequests";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import SettingsSection from "@/components/settings/SettingsSection";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { clientDisplayName, isolate } from "@/utils/bidi";
-import { machineKeyPrefix, machineLabel } from "@/utils/machine";
 import { formatDateFull } from "@/utils/date";
+import { machineKeyPrefix, machineLabel } from "@/utils/machine";
 
 /**
  * Where the person is signed in, in three sections: the browsers signed in to this console, the

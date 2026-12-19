@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { validateNamespaceName } from "@/utils/validation";
 import type { Namespace, NamespaceWritable } from "@/client";
+import { validateNamespaceName } from "@/utils/validation";
 
 const editNamespaceFields = z.object({
   name: z.string(),

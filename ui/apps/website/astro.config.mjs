@@ -1,8 +1,8 @@
-import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
-import { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
+import { reactCompilerPreset } from "@vitejs/plugin-react";
+import { defineConfig } from "astro/config";
 import Icons from "unplugin-icons/vite";
 import { agents } from "./src/lib/agents.ts";
 import { SITE } from "./src/lib/site.ts";

@@ -1,13 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore } from "@/tests/seedAuthStore";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CurrentUrl } from "@/tests/CurrentUrl";
 import { mockDevice, mockStats } from "@/tests/factories";
 import { defaultHandlers } from "@/tests/handlers";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import DeviceMap from "../DeviceMap";
 import type { LocationsMapProps } from "../mapModel";
 

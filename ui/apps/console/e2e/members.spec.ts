@@ -15,6 +15,16 @@ import {
   listNamespaceMembers,
 } from "@/client";
 import type { AssignableRole } from "@/pages/team/helpers";
+import {
+  type Endpoint,
+  buildRequestContext,
+  createApiKey,
+  expectStatus,
+  expectLoginStatus,
+  invite,
+  loginAs,
+} from "./api";
+import { buildDeviceAuthRequest, signDeviceAuth } from "./devices";
 import { isCloud, isCommunity, isEnterprise } from "./env";
 import {
   activeViewTab,
@@ -33,7 +43,6 @@ import {
   singleNamespaceReason,
   switchNamespace,
 } from "./helpers";
-import { buildDeviceAuthRequest, signDeviceAuth } from "./devices";
 import {
   password,
   buildShortId,
@@ -41,15 +50,6 @@ import {
   addMember,
   createUser,
 } from "./seed";
-import {
-  type Endpoint,
-  buildRequestContext,
-  createApiKey,
-  expectStatus,
-  expectLoginStatus,
-  invite,
-  loginAs,
-} from "./api";
 import { test } from "./test";
 
 function inviteCode(link: string) {

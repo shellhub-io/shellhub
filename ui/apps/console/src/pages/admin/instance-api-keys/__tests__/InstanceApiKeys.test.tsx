@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import InstanceApiKeys from "../InstanceApiKeys";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { InstanceApiKey } from "@/client";
-import { createTestWrapper } from "@/tests/wrapper";
 import { useAuthStore } from "@/stores/authStore";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
+import InstanceApiKeys from "../InstanceApiKeys";
 
 vi.mock("@/components/common/ConfirmDialog", async () => ({
   default: (await import("@/tests/mocks")).MockConfirmDialog,

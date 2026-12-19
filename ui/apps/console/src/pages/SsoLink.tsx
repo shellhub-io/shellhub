@@ -1,8 +1,8 @@
+import { Button, Callout } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Button, Callout } from "@shellhub/design-system/primitives";
-import { linkProviderAccountMutation, linkSamlAccountMutation } from "@/client";
 import { isSdkError } from "@/api/errors";
+import { linkProviderAccountMutation, linkSamlAccountMutation } from "@/client";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import { getSafeRedirect, landingAfterSignIn } from "@/utils/navigation";

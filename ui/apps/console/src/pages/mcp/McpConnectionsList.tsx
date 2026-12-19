@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
 import {
   TrashIcon,
   EllipsisVerticalIcon,
@@ -10,12 +8,8 @@ import {
 import { cn } from "@shellhub/design-system/cn";
 import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
 import { useQuery } from "@tanstack/react-query";
-import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
-import { useApiKeySshIdentities } from "@/hooks/useSSHIdentityRequests";
-import { useRowAction } from "@/hooks/useRowAction";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useCommandsAvailable } from "@/hooks/useNamespaceLegacy";
-import { useDeleteApiKey } from "@/hooks/useApiKeyRequests";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { paginatedQueryOptions } from "@/api/pagination";
 import {
   apiKeyList,
@@ -26,15 +20,21 @@ import {
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import Modal from "@/components/common/Modal";
-import RestrictedAction from "@/components/common/RestrictedAction";
 import ObjectName from "@/components/common/ObjectName";
+import RestrictedAction from "@/components/common/RestrictedAction";
+import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
+import { useDeleteApiKey } from "@/hooks/useApiKeyRequests";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { useCommandsAvailable } from "@/hooks/useNamespaceLegacy";
+import { useRowAction } from "@/hooks/useRowAction";
+import { useApiKeySshIdentities } from "@/hooks/useSSHIdentityRequests";
 import { formatDateShort, formatExpiry } from "@/utils/date";
 import { ExpiredBadge } from "../team/constants";
 import { isExpired } from "../team/helpers";
 import KeySshAccessModal from "../team/KeySshAccessModal";
-import { mcpReach, runsCommands } from "./mcpReach";
-import McpConfigPanel from "./McpConfigPanel";
 import { describeAbilities } from "./connectionAbilities";
+import McpConfigPanel from "./McpConfigPanel";
+import { mcpReach, runsCommands } from "./mcpReach";
 
 type ConnectionView = {
   connection: ApiKey;

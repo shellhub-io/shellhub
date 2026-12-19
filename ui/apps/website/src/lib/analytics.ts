@@ -1,13 +1,13 @@
-import { demoOrigin, githubUrl, selfHostCommunity, signupUrl } from "@/links";
 import {
   accepted,
   acceptedCategories,
   consentParam,
   loadsTagManager,
 } from "@/lib/consent";
+import { withoutLocale } from "@/lib/locale";
 import type { Intent, SalesLead } from "@/lib/salesLead";
 import { SITE } from "@/lib/site";
-import { withoutLocale } from "@/lib/locale";
+import { demoOrigin, githubUrl, selfHostCommunity, signupUrl } from "@/links";
 
 /**
  * AnalyticsEvents maps each event the site sends to Google Tag Manager to its parameters. from is

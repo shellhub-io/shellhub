@@ -1,4 +1,3 @@
-import { useId, useState } from "react";
 import {
   TagIcon,
   XMarkIcon,
@@ -7,14 +6,15 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Dropdown } from "@shellhub/design-system/primitives";
+import { useId, useState } from "react";
 import { isSdkError } from "@/api/errors";
-import { useTags } from "@/hooks/useTagRequests";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { tagNameProblem } from "@/utils/tagName";
 import {
   ContextualDialogHeader,
   KeyHint,
 } from "@/components/common/ContextualDialog";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { useTags } from "@/hooks/useTagRequests";
+import { tagNameProblem } from "@/utils/tagName";
 
 interface TagsPopoverProps {
   uid: string;

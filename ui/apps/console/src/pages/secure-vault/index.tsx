@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from "react";
 import {
   ShieldCheckIcon,
   LockClosedIcon,
@@ -8,29 +7,30 @@ import {
   TrashIcon,
   FingerPrintIcon,
 } from "@heroicons/react/24/outline";
-import { useEditModal } from "@/hooks/useEditModal";
-import { useVaultStore } from "@/stores/vaultStore";
-import PageHeader from "@/components/common/PageHeader";
+import { Button, IconButton } from "@shellhub/design-system/primitives";
+import { useEffect, useRef, useState } from "react";
+import CopyButton from "@/components/common/CopyButton";
+import DataTable, { type Column } from "@/components/common/DataTable";
 import EmptyState, {
   type EmptyStateFeature,
 } from "@/components/common/EmptyState";
-import CopyButton from "@/components/common/CopyButton";
-import VaultSetupDialog from "@/components/vault/VaultSetupDialog";
-import VaultUnlockDialog from "@/components/vault/VaultUnlockDialog";
+import SearchField from "@/components/common/fields/SearchField";
+import PageHeader from "@/components/common/PageHeader";
+import { useNavSectionTitle } from "@/components/layout/navSections";
 import VaultSettingsSection from "@/components/vault/VaultSettingsSection";
+import VaultSetupDialog from "@/components/vault/VaultSetupDialog";
 import VaultSyncDialog from "@/components/vault/VaultSyncDialog";
 import VaultSyncPromoDialog from "@/components/vault/VaultSyncPromoDialog";
-import { useAuthStore } from "@/stores/authStore";
-import { isVaultSyncPromoDismissed } from "@/utils/vault-backend-factory";
-import DataTable, { type Column } from "@/components/common/DataTable";
-import SearchField from "@/components/common/fields/SearchField";
-import { useNavSectionTitle } from "@/components/layout/navSections";
-import KeyModal from "./KeyModal";
-import KeyDeleteDialog from "./KeyDeleteDialog";
-import { formatRelative } from "@/utils/date";
-import type { VaultKeyEntry } from "@/types/vault";
-import { Button, IconButton } from "@shellhub/design-system/primitives";
+import VaultUnlockDialog from "@/components/vault/VaultUnlockDialog";
 import { features } from "@/edition";
+import { useEditModal } from "@/hooks/useEditModal";
+import { useAuthStore } from "@/stores/authStore";
+import { useVaultStore } from "@/stores/vaultStore";
+import type { VaultKeyEntry } from "@/types/vault";
+import { formatRelative } from "@/utils/date";
+import { isVaultSyncPromoDismissed } from "@/utils/vault-backend-factory";
+import KeyDeleteDialog from "./KeyDeleteDialog";
+import KeyModal from "./KeyModal";
 
 const VAULT_FEATURES: EmptyStateFeature[] = [
   {

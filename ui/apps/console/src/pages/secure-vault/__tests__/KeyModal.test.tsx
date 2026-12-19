@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useVaultStore, DuplicateKeyError } from "@/stores/vaultStore";
-import KeyModal from "../KeyModal";
 import type { VaultKeyEntry } from "@/types/vault";
+import KeyModal from "../KeyModal";
 
 vi.mock("@/stores/vaultStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/stores/vaultStore")>();

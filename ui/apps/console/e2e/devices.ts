@@ -1,4 +1,3 @@
-import type { NamespaceCredential } from "./seed";
 import {
   generateKeyPairSync,
   randomBytes,
@@ -7,6 +6,7 @@ import {
 } from "node:crypto";
 import { authDevice, createDeviceAuthChallenge } from "@/client";
 import { buildRequestContext } from "./api";
+import type { NamespaceCredential } from "./seed";
 import { buildShortId } from "./seed";
 
 const devicePrivateKeys = new Map<string, KeyObject>();

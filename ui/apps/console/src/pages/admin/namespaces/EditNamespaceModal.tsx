@@ -1,26 +1,26 @@
-import { useMutation } from "@tanstack/react-query";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
+import { useMutation } from "@tanstack/react-query";
 import { isSdkError } from "@/api/errors";
-import FormModal from "@/components/common/FormModal";
+import { editNamespaceAdminMutation, type Namespace } from "@/client";
 import {
   FormInputField,
   FormNumericInput,
   FormCheckboxField,
 } from "@/components/common/fields/rhf";
+import FormModal from "@/components/common/FormModal";
+import ObjectName from "@/components/common/ObjectName";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import {
   NAMESPACE_NAME_HINT,
   NAMESPACE_NAME_MAX_LENGTH,
 } from "@/utils/validation";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import {
   editNamespaceSchema,
   buildEditNamespaceDefaults,
   buildEditNamespaceBody,
   type EditNamespaceFormValues,
 } from "./editNamespaceSchema";
-import { editNamespaceAdminMutation, type Namespace } from "@/client";
-import ObjectName from "@/components/common/ObjectName";
 
 interface EditNamespaceModalProps {
   open: boolean;

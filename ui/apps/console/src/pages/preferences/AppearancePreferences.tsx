@@ -1,19 +1,19 @@
 import { useId } from "react";
-import SettingsSection from "@/components/settings/SettingsSection";
-import SettingsField from "@/components/settings/SettingsField";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
 import RadioTile from "@/components/common/fields/RadioTile";
+import SettingsField from "@/components/settings/SettingsField";
+import SettingsSection from "@/components/settings/SettingsSection";
+import {
+  SIDEBAR_PINS,
+  useSidebarStore,
+  type SidebarPin,
+} from "@/stores/sidebarStore";
 import {
   THEME_PREFERENCES,
   useThemeStore,
   type AppTheme,
   type ThemePreference,
 } from "@/stores/themeStore";
-import {
-  SIDEBAR_PINS,
-  useSidebarStore,
-  type SidebarPin,
-} from "@/stores/sidebarStore";
 
 function WindowPane({
   scheme,

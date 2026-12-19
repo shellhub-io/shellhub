@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
+import type { ReactNode } from "react";
 import { useCurrentPath } from "@/components/useCurrentPath";
 import { useLocale } from "@/components/useLocale";
 import { useLocationSearch } from "@/lib/hydration";

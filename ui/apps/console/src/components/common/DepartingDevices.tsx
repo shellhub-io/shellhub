@@ -1,13 +1,13 @@
 import { ArrowPathIcon, CpuChipIcon } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
 import {
   Badge,
   Callout,
   IconBadge,
   Spinner,
 } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
-import { MAX_KEPT_DEVICES, useMemberDevices } from "@/hooks/useMemberDevices";
 import CheckboxField from "@/components/common/fields/CheckboxField";
+import { MAX_KEPT_DEVICES, useMemberDevices } from "@/hooks/useMemberDevices";
 import { LABEL_BASE } from "@/utils/styles";
 
 const LISTED_DEVICES = 5;

@@ -9,12 +9,12 @@ import {
   updateDeviceMutation,
   type Device,
 } from "@/client";
-import { ensureTag } from "@/hooks/useTagRequests";
 import {
   useInvalidateByIds,
   DEVICE_ROW_QUERIES,
   DEVICE_STATUS_QUERIES,
 } from "@/hooks/useInvalidateQueries";
+import { ensureTag } from "@/hooks/useTagRequests";
 import type { GeoIPSource } from "@/types/geoip";
 
 /**

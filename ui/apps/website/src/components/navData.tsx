@@ -1,7 +1,7 @@
 import { Squares2X2Icon } from "@heroicons/react/24/outline";
 import type { FooterColumn } from "@shellhub/design-system/components";
-import { cookieSettingsHash, docsUrl } from "@/links";
 import { localeHref, type Locale } from "@/lib/locale";
+import { cookieSettingsHash, docsUrl } from "@/links";
 import { m } from "@/paraglide/messages";
 import { featureGroupsIn } from "@/views/product/features";
 import { casesIn } from "@/views/solutions/cases";

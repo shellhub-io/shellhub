@@ -1,16 +1,16 @@
-import { useEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
-import { useInitRole, useNamespaces } from "@/hooks/useNamespaceRequests";
-import { useConnectivityStore } from "@/stores/connectivityStore";
-import { isAdminPath } from "@/utils/adminRoute";
-import { isAccountPath } from "@/utils/accountRoute";
-import { isPreferencesPath } from "@/utils/preferencesRoute";
+import { useEffect } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import AuthActions from "@/components/auth/AuthActions";
 import NamespaceTrail from "@/components/firstRun/NamespaceTrail";
 import FramedShell from "@/components/layout/FramedShell";
 import ScreenIntro from "@/components/layout/ScreenIntro";
-import AuthActions from "@/components/auth/AuthActions";
+import { useInitRole, useNamespaces } from "@/hooks/useNamespaceRequests";
+import { useConnectivityStore } from "@/stores/connectivityStore";
+import { isAccountPath } from "@/utils/accountRoute";
+import { isAdminPath } from "@/utils/adminRoute";
+import { isPreferencesPath } from "@/utils/preferencesRoute";
 import ScreenLoader from "./ScreenLoader";
 
 function FetchErrorPage({

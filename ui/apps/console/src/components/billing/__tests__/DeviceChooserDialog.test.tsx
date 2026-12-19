@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Device } from "@/client";
 import { http, HttpResponse } from "msw";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Device } from "@/client";
+import { mockDevice as mockDeviceFactory } from "@/tests/factories";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-import { mockDevice as mockDeviceFactory } from "@/tests/factories";
 
 vi.mock("@/components/common/BaseDialog", async () => ({
   default: (await import("@/tests/mocks")).MockBaseDialog,

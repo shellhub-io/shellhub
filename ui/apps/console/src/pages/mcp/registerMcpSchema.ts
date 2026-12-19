@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { validateKeyName } from "@/utils/validation";
-import { addTagFilterIssues } from "@/utils/deviceFilter";
 import type { AccessPolicyRequest, ApiKeyCreate } from "@/client";
+import { addTagFilterIssues } from "@/utils/deviceFilter";
+import { validateKeyName } from "@/utils/validation";
 import { connectionRole } from "./connectionAbilities";
 
 const MAX_POLICY_LOGINS = 32;

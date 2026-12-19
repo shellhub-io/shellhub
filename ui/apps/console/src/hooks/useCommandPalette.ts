@@ -1,23 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useDevices } from "@/hooks/useDevices";
-import type { NormalizedDevice } from "@/hooks/useDevices";
-import { useOrderedWindows, useTerminalStore } from "@/stores/terminalStore";
-import { useAuthStore } from "@/stores/authStore";
-import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
-import { useAdminNav } from "@/components/layout/adminNav";
-import { sectionLinks, useNavSections } from "@/components/layout/navSections";
-import {
-  useRecentDevicesStore,
-  type RecentDevice,
-} from "@/stores/recentDevicesStore";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
-import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
-import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
-import { useCopy } from "@/hooks/useCopy";
-import { useSignOut } from "@/hooks/useSignOut";
-import { isAdminPath } from "@/utils/adminRoute";
 import {
   buildConnectionItems,
   buildPageItems,
@@ -30,6 +12,24 @@ import {
   type CommandItem,
   type Feedback,
 } from "@/components/commandPalette/items";
+import { useAdminNav } from "@/components/layout/adminNav";
+import { sectionLinks, useNavSections } from "@/components/layout/navSections";
+import { useCopy } from "@/hooks/useCopy";
+import { useDevices } from "@/hooks/useDevices";
+import type { NormalizedDevice } from "@/hooks/useDevices";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
+import { useSignOut } from "@/hooks/useSignOut";
+import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
+import { useAuthStore } from "@/stores/authStore";
+import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
+import {
+  useRecentDevicesStore,
+  type RecentDevice,
+} from "@/stores/recentDevicesStore";
+import { useOrderedWindows, useTerminalStore } from "@/stores/terminalStore";
+import { isAdminPath } from "@/utils/adminRoute";
 
 const EMPTY_RECENTS: RecentDevice[] = [];
 const RECENT_LIMIT = 5;

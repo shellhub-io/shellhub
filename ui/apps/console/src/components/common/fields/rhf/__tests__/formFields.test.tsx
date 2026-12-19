@@ -1,11 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, type ReactElement } from "react";
 import { useForm, type Control, type FieldValues } from "react-hook-form";
+import { describe, it, expect, vi } from "vitest";
+import FormCheckboxField from "@/components/common/fields/rhf/FormCheckboxField";
 import FormInputField from "@/components/common/fields/rhf/FormInputField";
 import FormPasswordField from "@/components/common/fields/rhf/FormPasswordField";
-import FormCheckboxField from "@/components/common/fields/rhf/FormCheckboxField";
 
 interface TextFormValues extends FieldValues {
   value: string;

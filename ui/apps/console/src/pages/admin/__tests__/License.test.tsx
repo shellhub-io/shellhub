@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse, type JsonBodyType } from "msw";
-import { server } from "@/tests/msw";
-import AdminLicense from "../License";
-import { createTestWrapper } from "@/tests/wrapper";
+import { MemoryRouter } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
 import { setEdition } from "@/tests/edition";
+import { server } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
+import AdminLicense from "../License";
 
 Object.assign(navigator, {
   clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },

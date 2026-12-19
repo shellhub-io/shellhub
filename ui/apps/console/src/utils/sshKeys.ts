@@ -1,6 +1,6 @@
+import { Buffer } from "buffer";
 import NodeRSA from "node-rsa";
 import * as sshpk from "sshpk";
-import { Buffer } from "buffer";
 
 /**
  * What reading a private key told us. An encrypted key is valid: it parses, it simply needs a

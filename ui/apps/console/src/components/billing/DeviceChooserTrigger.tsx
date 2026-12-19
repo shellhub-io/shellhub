@@ -1,8 +1,8 @@
 import { lazy, Suspense, useState } from "react";
 import { features } from "@/edition";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import { useCurrentNamespace, useStats } from "@/hooks/useNamespaceRequests";
 import { hasActiveSubscription } from "@/utils/billing";
-import { useHasPermission } from "@/hooks/useHasPermission";
 
 const DeviceChooserDialog = lazy(() => import("./DeviceChooserDialog"));
 

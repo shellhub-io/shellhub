@@ -1,11 +1,11 @@
-import { useState } from "react";
 import { NoSymbolIcon } from "@heroicons/react/24/outline";
-import { useUpdateProvisioningKey } from "@/hooks/useProvisioningKeyRequests";
-import { useResetOnOpen } from "@/hooks/useResetOnOpen";
+import { useState } from "react";
 import { type ProvisioningKey } from "@/client";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import InputField from "@/components/common/fields/InputField";
 import ObjectName from "@/components/common/ObjectName";
+import { useUpdateProvisioningKey } from "@/hooks/useProvisioningKeyRequests";
+import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 
 /**
  * Confirms revoking a provisioning key. Revoking is final — unlike disabling, it cannot be undone —

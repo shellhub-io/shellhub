@@ -1,24 +1,24 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route } from "react-router-dom";
 import { http, HttpResponse } from "msw";
+import { Route } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import ProtectedRoute from "@/components/common/ProtectedRoute";
+import { useAuthStore } from "@/stores/authStore";
+import { mockInfo } from "@/tests/factories";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { renderWithSignInPage } from "@/tests/renderWithSignInPage";
 import { seedAuthStore } from "@/tests/seedAuthStore";
-import { mockInfo } from "@/tests/factories";
-import { useAuthStore } from "@/stores/authStore";
-import ProtectedRoute from "@/components/common/ProtectedRoute";
 
 const viewport = await vi.hoisted(async () =>
   (await import("@/tests/viewport")).installViewport(),
 );
 
 import { setEdition } from "@/tests/edition";
+import AccountDangerZone from "../AccountDangerZone";
 import AccountLayout from "../AccountLayout";
 import AccountProfile from "../AccountProfile";
 import AccountSecurity from "../AccountSecurity";
-import AccountDangerZone from "../AccountDangerZone";
 
 const fetchUser = vi.fn(() => Promise.resolve());
 

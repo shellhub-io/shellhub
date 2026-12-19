@@ -1,10 +1,10 @@
+import { ArrowRightIcon } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
+import { Card } from "@shellhub/design-system/primitives";
 import { useId, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRightIcon } from "@heroicons/react/24/outline";
-import { Card } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
-import { LABEL_BASE } from "@/utils/styles";
 import { formatCount } from "@/utils/count";
+import { LABEL_BASE } from "@/utils/styles";
 
 /**
  * A titled dashboard card. The header has a fixed height so titles line up across columns whether

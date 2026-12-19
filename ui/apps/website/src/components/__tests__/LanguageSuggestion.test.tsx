@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CurrentPathProvider } from "@/components/CurrentPath";
 import { LanguageSuggestion } from "@/components/LanguageSuggestion";
 import { LocaleProvider } from "@/components/Locale";

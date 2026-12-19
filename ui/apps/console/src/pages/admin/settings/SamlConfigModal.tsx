@@ -1,21 +1,21 @@
-import { useState } from "react";
-import { useWatch } from "react-hook-form";
 import {
   KeyIcon,
   ChevronDownIcon,
   ArrowTopRightOnSquareIcon,
 } from "@heroicons/react/24/outline";
-import { Button, Callout } from "@shellhub/design-system/primitives";
-import { configureSamlAuthentication } from "@/client";
-import { useResetOnOpen } from "@/hooks/useResetOnOpen";
-import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { cn } from "@shellhub/design-system/cn";
-import FormModal from "@/components/common/FormModal";
+import { Button, Callout } from "@shellhub/design-system/primitives";
+import { useState } from "react";
+import { useWatch } from "react-hook-form";
+import { configureSamlAuthentication } from "@/client";
 import {
   FormCheckboxField,
   FormInputField,
   FormTextareaField,
 } from "@/components/common/fields/rhf";
+import FormModal from "@/components/common/FormModal";
+import { useDrawerForm } from "@/hooks/useDrawerForm";
+import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import CopyableURL from "./CopyableURL";
 import {
   samlSchema,

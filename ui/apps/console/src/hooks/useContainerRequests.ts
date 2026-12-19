@@ -4,11 +4,11 @@ import {
   pushTagToContainer,
   pullTagFromContainer,
 } from "@/client";
-import { ensureTag } from "@/hooks/useTagRequests";
 import {
   useInvalidateByIds,
   DEVICE_ROW_QUERIES,
 } from "@/hooks/useInvalidateQueries";
+import { ensureTag } from "@/hooks/useTagRequests";
 
 /**
  * Renames a container and refreshes every query that shows it (DEVICE_ROW_QUERIES).

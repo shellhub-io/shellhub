@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from "react";
 import {
   ArrowDownTrayIcon,
   EllipsisVerticalIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
+import { useState, type ReactNode } from "react";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import { useRecordingPermissions } from "@/hooks/useRecordingPermissions";
 import { type Permission } from "@/utils/permission";

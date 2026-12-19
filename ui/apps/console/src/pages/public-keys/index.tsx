@@ -1,20 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
-import { paginatedQueryOptions } from "@/api/pagination";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { useEditModal } from "@/hooks/useEditModal";
-import { useRowAction } from "@/hooks/useRowAction";
-import { propertyFilter, toBase64Json } from "@/utils/encoding";
-import { usePagedList } from "@/hooks/usePagedList";
-import PageHeader from "@/components/common/PageHeader";
-import EmptyState from "@/components/common/EmptyState";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
-import CopyButton from "@/components/common/CopyButton";
-import DataTable, { type Column } from "@/components/common/DataTable";
-import SearchField from "@/components/common/fields/SearchField";
-import ApiErrorCallout from "@/components/common/ApiErrorCallout";
-import KeyModal from "./KeyModal";
-import { formatRelative } from "@/utils/date";
-import RestrictedAction from "@/components/common/RestrictedAction";
 import {
   KeyIcon,
   PlusIcon,
@@ -27,18 +10,35 @@ import {
   PencilSquareIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
+import { Button, IconButton } from "@shellhub/design-system/primitives";
+import { useMutation } from "@tanstack/react-query";
+import { paginatedQueryOptions } from "@/api/pagination";
 import {
   deletePublicKeyMutation,
   getPublicKeys,
   getPublicKeysQueryKey,
   type PublicKeyResponse as PublicKey,
 } from "@/client";
-import { Button, IconButton } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
-import { PER_PAGE } from "@/utils/pagination";
-import { useNavSectionTitle } from "@/components/layout/navSections";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import CopyButton from "@/components/common/CopyButton";
+import DataTable, { type Column } from "@/components/common/DataTable";
+import EmptyState from "@/components/common/EmptyState";
+import SearchField from "@/components/common/fields/SearchField";
 import ObjectName from "@/components/common/ObjectName";
+import PageHeader from "@/components/common/PageHeader";
+import RestrictedAction from "@/components/common/RestrictedAction";
 import TagBadge from "@/components/common/TagBadge";
+import { useNavSectionTitle } from "@/components/layout/navSections";
+import { useEditModal } from "@/hooks/useEditModal";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { usePagedList } from "@/hooks/usePagedList";
+import { useRowAction } from "@/hooks/useRowAction";
+import { formatRelative } from "@/utils/date";
+import { propertyFilter, toBase64Json } from "@/utils/encoding";
+import { PER_PAGE } from "@/utils/pagination";
+import KeyModal from "./KeyModal";
 
 function ScopeCell({ pk }: { pk: PublicKey }) {
   const isAllUsers = pk.username === ".*" || !pk.username;

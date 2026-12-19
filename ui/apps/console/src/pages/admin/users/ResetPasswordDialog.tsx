@@ -1,15 +1,15 @@
+import { KeyIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
+import { Button } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
 import { useState, useId } from "react";
-import { KeyIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
-import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { isSdkError } from "@/api/errors";
-import CopyButton from "@/components/common/CopyButton";
-import BaseDialog from "@/components/common/BaseDialog";
-import InputField from "@/components/common/fields/InputField";
-import { Button } from "@shellhub/design-system/primitives";
-import DialogHeader from "@/components/common/DialogHeader";
 import { adminResetUserPasswordMutation } from "@/client";
+import BaseDialog from "@/components/common/BaseDialog";
+import CopyButton from "@/components/common/CopyButton";
+import DialogHeader from "@/components/common/DialogHeader";
+import InputField from "@/components/common/fields/InputField";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 
 interface ResetPasswordDialogProps {
   open: boolean;

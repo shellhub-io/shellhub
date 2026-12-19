@@ -1,6 +1,7 @@
 import { type Page, expect } from "@playwright/test";
 import { getByLabelText } from "@testing-library/dom";
 import { getUserInfo, login, mfaRecover, requestResetMfa } from "@/client";
+import { buildRequestContext, expectStatus, loginAs } from "./api";
 import { isCloud, isCommunity } from "./env";
 import {
   createTeam,
@@ -9,9 +10,7 @@ import {
   mfaReason,
   signInAndOpen,
 } from "./helpers";
-import { buildRandomEmail, password } from "./seed";
 import { readLatestEmail } from "./mail";
-import { buildRequestContext, expectStatus, loginAs } from "./api";
 import {
   confirmMailedAddress,
   enableMFA,
@@ -21,6 +20,7 @@ import {
   signInWithMFA,
   totp,
 } from "./mfa";
+import { buildRandomEmail, password } from "./seed";
 import { test } from "./test";
 
 async function createMFAUser() {

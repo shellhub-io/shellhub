@@ -1,6 +1,7 @@
-import { expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { expect } from "@playwright/test";
 import { listNamespaceMembers, removeNamespaceMember } from "@/client";
+import { buildRequestContext, expectStatus, invite, loginAs } from "./api";
 import { accountLockoutBaseMs, adminUser, isCloud, isEnterprise } from "./env";
 import {
   activeViewTab,
@@ -13,7 +14,6 @@ import {
   signOut,
 } from "./helpers";
 import { password, buildShortId, createNamespace, createUser } from "./seed";
-import { buildRequestContext, expectStatus, invite, loginAs } from "./api";
 import { test } from "./test";
 
 test.describe("authentication", () => {

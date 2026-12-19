@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockDevice, mockWebEndpoint } from "@/tests/factories";
-import { seedAuthStore } from "@/tests/seedAuthStore";
-import { defaultHandlers } from "@/tests/handlers";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { decodeB64url } from "@/tests/decodeB64url";
+import { mockDevice, mockWebEndpoint } from "@/tests/factories";
+import { defaultHandlers } from "@/tests/handlers";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import WebEndpoints from "../WebEndpoints";
 
 vi.mock("@/hooks/useResetOnOpen");

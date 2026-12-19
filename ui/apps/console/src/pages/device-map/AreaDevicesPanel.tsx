@@ -1,5 +1,3 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
 import { ChevronUpIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import {
@@ -7,12 +5,14 @@ import {
   Spinner,
   StatusDot,
 } from "@shellhub/design-system/primitives";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useEffect, useId, useRef, useState } from "react";
 import { getDevices, getDevicesQueryKey, type Device } from "@/client";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
-import { useWindowShown } from "@/stores/terminalStore";
 import { useLoadOnReach } from "@/hooks/useLoadOnReach";
-import { toBase64Json } from "@/utils/encoding";
+import { useWindowShown } from "@/stores/terminalStore";
 import { formatCount } from "@/utils/count";
+import { toBase64Json } from "@/utils/encoding";
 import DeviceBriefDialog from "./DeviceBriefDialog";
 import { boundsFilter, compactCount, type MapArea } from "./mapModel";
 

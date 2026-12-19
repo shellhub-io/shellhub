@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockNamespace } from "@/tests/factories";
-import { seedAuthStore } from "@/tests/seedAuthStore";
+import { server } from "@/tests/msw";
 import { NamespaceModeProbe } from "@/tests/NamespaceModeProbe";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import IdentityAccessGuard from "../IdentityAccessGuard";
 
 function serveNamespace(legacy: boolean) {

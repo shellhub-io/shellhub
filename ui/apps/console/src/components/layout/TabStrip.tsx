@@ -1,5 +1,3 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import {
   Cog6ToothIcon,
   CommandLineIcon,
@@ -10,6 +8,12 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { IconButton } from "@shellhub/design-system/primitives";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import NewTabPicker from "@/components/commandPalette/NewTabPicker";
+import { useNamespaces } from "@/hooks/useNamespaceRequests";
+import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
+import { accountDisplayName, useAuthStore } from "@/stores/authStore";
 import {
   useOrderedWindows,
   useTerminalStore,
@@ -17,17 +21,13 @@ import {
   type ConnectionStatus,
 } from "@/stores/terminalStore";
 import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
-import { accountDisplayName, useAuthStore } from "@/stores/authStore";
-import NewTabPicker from "@/components/commandPalette/NewTabPicker";
-import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
-import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import {
   useWorkspaceTabsStore,
   type WorkspaceTab,
 } from "@/stores/workspaceTabsStore";
 import { getInitials } from "@/utils/string";
-import { useTabReorder, type TabReorder } from "./useTabReorder";
 import TerminalSettingsDrawer from "../terminal/TerminalSettingsDrawer";
+import { useTabReorder, type TabReorder } from "./useTabReorder";
 
 const STATUS_DOT: Record<ConnectionStatus, string> = {
   connected: "bg-accent-green",

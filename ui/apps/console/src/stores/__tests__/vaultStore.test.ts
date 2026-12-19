@@ -29,6 +29,11 @@ vi.mock("@/utils/vault-activity-tracker", () => ({
   stop: vi.fn(),
 }));
 
+import * as activityTracker from "@/utils/vault-activity-tracker";
+import {
+  getVaultBackend,
+  getVaultStorageMode,
+} from "@/utils/vault-backend-factory";
 import {
   createVaultMeta,
   verifyPassword,
@@ -38,13 +43,6 @@ import {
   getSessionKey,
   clearSessionKey,
 } from "@/utils/vault-crypto";
-
-import {
-  getVaultBackend,
-  getVaultStorageMode,
-} from "@/utils/vault-backend-factory";
-import * as activityTracker from "@/utils/vault-activity-tracker";
-
 import { useVaultStore, DuplicateKeyError } from "../vaultStore";
 
 const mockCrypto = vi.mocked(createVaultMeta);

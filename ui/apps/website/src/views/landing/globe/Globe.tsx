@@ -1,9 +1,8 @@
-import { useEffect, useRef, type RefObject } from "react";
 import { C } from "@shellhub/design-system/constants";
+import { useEffect, useRef, type RefObject } from "react";
 import { mix, rgbTriple } from "@/lib/color";
 import { prefersReducedMotion } from "@/lib/motion";
 import { CLOUD_MARK } from "./cloudMark";
-import { LAND_MASK, MASK_LAT_MAX, MASK_LAT_MIN } from "./landMask";
 import {
   DEVICES,
   PRINCIPALS,
@@ -11,6 +10,7 @@ import {
   type PrincipalKind,
   type SessionKind,
 } from "./fleet";
+import { LAND_MASK, MASK_LAT_MAX, MASK_LAT_MIN } from "./landMask";
 
 type Vec3 = readonly [number, number, number];
 type Point = readonly [number, number];

@@ -1,6 +1,7 @@
-import { type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { type Page, expect } from "@playwright/test";
 import { getCustomer, getNamespace, getNamespaces } from "@/client";
+import { buildRequestContext, loginAs } from "./api";
 import { isCloud } from "./env";
 import { signInAndOpen, signUpUser } from "./helpers";
 import {
@@ -10,7 +11,6 @@ import {
   composeLogs,
   createNamespace,
 } from "./seed";
-import { buildRequestContext, loginAs } from "./api";
 import { test as base } from "./test";
 
 const ACCEPTED_CARD = "4242424242424242";

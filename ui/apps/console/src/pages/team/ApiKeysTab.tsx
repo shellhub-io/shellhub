@@ -1,32 +1,32 @@
-import { useState } from "react";
 import {
   ChevronRightIcon,
   KeyIcon,
   PencilSquareIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
-import { Button, IconButton } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import { useDeleteApiKey } from "@/hooks/useApiKeyRequests";
-import { useRowAction } from "@/hooks/useRowAction";
+import { Button, IconButton } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import { paginatedQueryOptions } from "@/api/pagination";
-import { useApiKeySshIdentities } from "@/hooks/useSSHIdentityRequests";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useTableSort } from "@/hooks/useTableSort";
 import { apiKeyList, apiKeyListQueryKey, type ApiKey } from "@/client";
+import ApiKeyList from "@/components/common/ApiKeyList";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { type Column } from "@/components/common/DataTable";
-import ApiKeyList from "@/components/common/ApiKeyList";
-import RestrictedAction from "@/components/common/RestrictedAction";
-import { ExpiredBadge, RoleBadge } from "./constants";
-import { isExpired } from "./helpers";
-import { formatExpiry, formatDateShort } from "@/utils/date";
-import GenerateKeyModal from "./GenerateKeyModal";
-import KeySshAccessModal from "./KeySshAccessModal";
-import EditKeyModal from "./EditKeyModal";
-import { usePagedList } from "@/hooks/usePagedList";
-import { PER_PAGE } from "@/utils/pagination";
 import ObjectName from "@/components/common/ObjectName";
+import RestrictedAction from "@/components/common/RestrictedAction";
+import { useDeleteApiKey } from "@/hooks/useApiKeyRequests";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { usePagedList } from "@/hooks/usePagedList";
+import { useRowAction } from "@/hooks/useRowAction";
+import { useApiKeySshIdentities } from "@/hooks/useSSHIdentityRequests";
+import { useTableSort } from "@/hooks/useTableSort";
+import { formatExpiry, formatDateShort } from "@/utils/date";
+import { PER_PAGE } from "@/utils/pagination";
+import { ExpiredBadge, RoleBadge } from "./constants";
+import EditKeyModal from "./EditKeyModal";
+import GenerateKeyModal from "./GenerateKeyModal";
+import { isExpired } from "./helpers";
+import KeySshAccessModal from "./KeySshAccessModal";
 
 type SortField = "name" | "created_at" | "expires_in";
 

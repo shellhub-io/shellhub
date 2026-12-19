@@ -1,6 +1,6 @@
 import { Outlet, Navigate } from "react-router-dom";
-import { useAdminLicense } from "@/hooks/useAdminLicense";
 import PageLoader from "@/components/common/PageLoader";
+import { useAdminLicense } from "@/hooks/useAdminLicense";
 
 /**
  * Blocks a route that an expired licence does not cover. Waits for the licence query rather than

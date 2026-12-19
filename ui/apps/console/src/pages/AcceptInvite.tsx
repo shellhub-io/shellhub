@@ -1,36 +1,36 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { ComponentType, SVGProps, useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CheckCircleIcon,
   ArrowRightIcon,
   UserPlusIcon,
 } from "@heroicons/react/24/outline";
-import { useAuthStore } from "@/stores/authStore";
-import { useSignOut } from "@/hooks/useSignOut";
-import { useSwitchNamespace } from "@/hooks/useNamespaceRequests";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
-import {
-  FormInputField,
-  FormPasswordField,
-} from "@/components/common/fields/rhf";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Spinner, Callout } from "@shellhub/design-system/primitives";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ComponentType, SVGProps, useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { apiErrorFields, apiErrorMessage } from "@/api/errors";
 import {
   acceptInviteMutation,
   registerUserMutation,
   resolveInvitationOptions,
 } from "@/client";
-import { apiErrorFields, apiErrorMessage } from "@/api/errors";
+import AuthActions from "@/components/auth/AuthActions";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import {
+  FormInputField,
+  FormPasswordField,
+} from "@/components/common/fields/rhf";
+import ScreenIntro from "@/components/layout/ScreenIntro";
+import { features } from "@/edition";
 import {
   useInvalidateByIds,
   NAMESPACE_QUERIES,
 } from "@/hooks/useInvalidateQueries";
+import { useSwitchNamespace } from "@/hooks/useNamespaceRequests";
+import { useSignOut } from "@/hooks/useSignOut";
+import { useAuthStore } from "@/stores/authStore";
 import { inviteSchema, type InviteFormValues } from "./setup/schemas";
-import ScreenIntro from "@/components/layout/ScreenIntro";
-import AuthActions from "@/components/auth/AuthActions";
-import { features } from "@/edition";
 
 type Branch =
   | "loading"

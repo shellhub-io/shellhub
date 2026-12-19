@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SectionIntro } from "@/components/SectionIntro";
-import { prefersReducedMotion } from "@/lib/motion";
 import { useLocale } from "@/components/useLocale";
+import { prefersReducedMotion } from "@/lib/motion";
 import { m } from "@/paraglide/messages";
 
 type LineKind = "cmd" | "out" | "link" | "code" | "ask" | "prompt";

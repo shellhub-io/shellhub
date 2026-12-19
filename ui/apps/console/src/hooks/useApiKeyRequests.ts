@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { paginatedQueryOptions } from "@/api/pagination";
 import {
   apiKeyCreateMutation,
   apiKeyDeleteMutation,
   apiKeyList,
   apiKeyListQueryKey,
 } from "@/client";
-import { paginatedQueryOptions } from "@/api/pagination";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 
 /**

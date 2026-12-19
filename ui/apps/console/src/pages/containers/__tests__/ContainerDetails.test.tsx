@@ -1,17 +1,17 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
-import type { Device } from "@/client";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Device } from "@/client";
 import {
   mockContainer as mockContainerFactory,
   mockNamespace,
 } from "@/tests/factories";
 import { connectDialogHandlers } from "@/tests/handlers";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 
 vi.mock("@/components/common/CopyButton", async () => ({
   default: (await import("@/tests/mocks")).MockCopyButton,
@@ -57,8 +57,8 @@ vi.mock("react-router-dom", async (importOriginal) => {
   };
 });
 
-import ContainerDetails from "@/pages/ContainerDetails";
 import TerminalManager from "@/components/terminal/TerminalManager";
+import ContainerDetails from "@/pages/ContainerDetails";
 import { useTerminalStore } from "@/stores/terminalStore";
 
 function makeContainer(overrides: Partial<Device> = {}): Device {

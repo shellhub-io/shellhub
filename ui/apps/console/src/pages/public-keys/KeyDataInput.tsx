@@ -4,8 +4,8 @@ import {
   type FieldValues,
   type Path,
 } from "react-hook-form";
-import { isPublicKeyValid } from "@/utils/sshKeys";
 import KeyFileInput from "@/components/common/fields/KeyFileInput";
+import { isPublicKeyValid } from "@/utils/sshKeys";
 
 type Props<T extends FieldValues> = {
   name: Path<T>;

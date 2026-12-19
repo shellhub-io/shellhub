@@ -4,8 +4,8 @@ import {
   CreditCardIcon,
 } from "@heroicons/react/24/outline";
 import { Navigate, useLocation } from "react-router-dom";
-import SectionedLayout from "@/components/settings/SectionedLayout";
 import { useNavSectionTitle } from "@/components/layout/navSections";
+import SectionedLayout from "@/components/settings/SectionedLayout";
 import { features } from "@/edition";
 
 /**

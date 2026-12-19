@@ -1,5 +1,5 @@
-import type { KeyboardEvent } from "react";
 import { cn } from "@shellhub/design-system/cn";
+import type { KeyboardEvent } from "react";
 
 /**
  * One choice in a SegmentedTabs row. value must be unique within the row: it is both the React key

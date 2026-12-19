@@ -24,8 +24,8 @@ import type {
   UserSession,
   Webendpoint,
 } from "@/client";
-import type { RecordingMeta } from "@/utils/recordings";
 import type { MapPalette } from "@/pages/device-map/mapModel";
+import type { RecordingMeta } from "@/utils/recordings";
 
 /**
  * Builds a user as the admin API returns it for a test: confirmed, not an admin and not awaiting

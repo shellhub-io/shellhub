@@ -1,21 +1,21 @@
+import { Badge, Button, Callout } from "@shellhub/design-system/primitives";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Badge, Button, Callout } from "@shellhub/design-system/primitives";
+import { isSdkError } from "@/api/errors";
 import {
   allowMcpConsentRequestMutation,
   denyMcpConsentRequestMutation,
   getMcpConsentRequestOptions,
 } from "@/client";
-import { isSdkError } from "@/api/errors";
+import AuthActions from "@/components/auth/AuthActions";
+import CheckboxField from "@/components/common/fields/CheckboxField";
+import ScreenIntro from "@/components/layout/ScreenIntro";
 import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useAuthStore } from "@/stores/authStore";
 import { clientDisplayName, isolate } from "@/utils/bidi";
 import { machineLabel } from "@/utils/machine";
-import AuthActions from "@/components/auth/AuthActions";
-import CheckboxField from "@/components/common/fields/CheckboxField";
-import ScreenIntro from "@/components/layout/ScreenIntro";
 
 const MAX_NAMESPACES = 50;
 

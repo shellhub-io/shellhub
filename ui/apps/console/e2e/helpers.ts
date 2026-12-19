@@ -1,5 +1,5 @@
-import { type Locator, type Page, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { type Locator, type Page, expect } from "@playwright/test";
 import {
   confirmAccount as confirmAccountSdk,
   registerUser,
@@ -11,6 +11,7 @@ import {
   authSessionVersion,
   signedInSession,
 } from "@/stores/authSession";
+import { buildRequestContext, loginAs } from "./api";
 import { readLatestEmail } from "./mail";
 import {
   password,
@@ -21,7 +22,6 @@ import {
   addMember,
   type NamespaceOptions,
 } from "./seed";
-import { buildRequestContext, loginAs } from "./api";
 
 export const directMembershipReason =
   "enterprise adds existing users directly, without an invitation link";

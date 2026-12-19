@@ -1,11 +1,11 @@
-import { useState } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
-import { useTags } from "@/hooks/useTagRequests";
-import FieldLabel from "@/components/common/fields/FieldLabel";
+import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import FieldError from "@/components/common/fields/FieldError";
 import FieldHint from "@/components/common/fields/FieldHint";
+import FieldLabel from "@/components/common/fields/FieldLabel";
+import { useTags } from "@/hooks/useTagRequests";
 
 /**
  * Picks tags from the namespace's existing ones, and creates a tag that does not exist yet.

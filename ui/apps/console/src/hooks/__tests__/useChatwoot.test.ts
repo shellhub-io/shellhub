@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { getConfig, defaultConfig } from "@/env";
-import { createTestWrapper } from "@/tests/wrapper";
 import { useAuthStore } from "@/stores/authStore";
 import { setEdition } from "@/tests/edition";
+import { server } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
 import { tearDownChatwoot } from "../chatwootRuntime";
 import { useChatwoot } from "../useChatwoot";
 

@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, setTags } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore } from "@/tests/seedAuthStore";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import ManageTagsModal from "@/components/ManageTagsModal";
+import { server, setTags } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 
 async function confirmDelete(name: string) {
   const user = userEvent.setup();

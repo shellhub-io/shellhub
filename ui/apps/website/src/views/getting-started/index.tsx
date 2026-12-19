@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
 import { cn } from "@shellhub/design-system/cn";
 import { ConnectionGrid, GlowOrbs } from "@shellhub/design-system/components";
+import { useState, useEffect } from "react";
 import { SiteLayout } from "@/components";
 import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";

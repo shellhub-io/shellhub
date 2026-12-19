@@ -1,3 +1,7 @@
+import { onlineManager, type QueryClient } from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import {
   afterEach,
   beforeEach,
@@ -7,18 +11,14 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
-import { onlineManager, type QueryClient } from "@tanstack/react-query";
-import { server } from "@/tests/msw";
 import type { Device } from "@/client";
-import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore } from "@/tests/seedAuthStore";
 import { useTerminalStore } from "@/stores/terminalStore";
+import { decodeB64url } from "@/tests/decodeB64url";
 import { mockDevice } from "@/tests/factories";
 import { defaultHandlers } from "@/tests/handlers";
-import { decodeB64url } from "@/tests/decodeB64url";
+import { server } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 import AreaDevicesPanel from "../AreaDevicesPanel";
 import type { MapArea } from "../mapModel";
 

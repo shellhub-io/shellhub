@@ -1,5 +1,3 @@
-import { useEffect, useId, useReducer, useState, FormEvent } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   LockClosedIcon,
   KeyIcon,
@@ -9,54 +7,56 @@ import {
   ExclamationCircleIcon,
   CommandLineIcon,
 } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
+import { Button, Callout, StatusDot } from "@shellhub/design-system/primitives";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useId, useReducer, useState, FormEvent } from "react";
+import DistroIcon from "@/components/common/DistroIcon";
+import FieldHint from "@/components/common/fields/FieldHint";
+import FieldLabel from "@/components/common/fields/FieldLabel";
+import InputField from "@/components/common/fields/InputField";
+import PasswordField from "@/components/common/fields/PasswordField";
+import RadioGroupField from "@/components/common/fields/RadioGroupField";
+import RadioSegment from "@/components/common/fields/RadioSegment";
+import RecBadge from "@/components/sessions/RecBadge";
+import { features } from "@/edition";
+import {
+  BROWSER_KEY_QUERY_KEY,
+  useBrowserKeyFingerprint,
+} from "@/hooks/useBrowserKey";
+import { useDevice } from "@/hooks/useDeviceRequests";
+import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
+import {
+  useCreateSSHIdentity,
+  useSSHIdentities,
+} from "@/hooks/useSSHIdentityRequests";
+import { DEFAULT_LOGIN, parseSshid, sshUrl } from "@/utils/sshid";
+import { listSshIdentitiesOptions } from "../client";
+import { useAuthStore } from "../stores/authStore";
 import { useTerminalStore } from "../stores/terminalStore";
 import type { TerminalSession } from "../stores/terminalStore";
 import { useVaultStore } from "../stores/vaultStore";
-import { useAuthStore } from "../stores/authStore";
-import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
-import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
-import {
-  getFingerprint,
-  UnsupportedKeyTypeError,
-  validatePrivateKey,
-} from "../utils/sshKeys";
+import type { VaultKeyEntry } from "../types/vault";
 import {
   ensureBrowserKey,
   persistBrowserKey,
   browserLabel,
   type BrowserKey,
 } from "../utils/browserKey";
-import {
-  BROWSER_KEY_QUERY_KEY,
-  useBrowserKeyFingerprint,
-} from "@/hooks/useBrowserKey";
 import { isRecordingSupported } from "../utils/recordings";
-import { features } from "@/edition";
 import { isAlreadyEnrolled } from "../utils/sshIdentity";
-import { listSshIdentitiesOptions } from "../client";
-import BrowserEnrollDialog from "./terminal/BrowserEnrollDialog";
+import {
+  getFingerprint,
+  UnsupportedKeyTypeError,
+  validatePrivateKey,
+} from "../utils/sshKeys";
+import { INPUT } from "../utils/styles";
 import CopyButton from "./common/CopyButton";
 import Modal from "./common/Modal";
-import RecBadge from "@/components/sessions/RecBadge";
+import BrowserEnrollDialog from "./terminal/BrowserEnrollDialog";
 import VaultLockedBanner from "./vault/VaultLockedBanner";
 import VaultUnlockDialog from "./vault/VaultUnlockDialog";
-import InputField from "@/components/common/fields/InputField";
-import PasswordField from "@/components/common/fields/PasswordField";
-import FieldLabel from "@/components/common/fields/FieldLabel";
-import FieldHint from "@/components/common/fields/FieldHint";
-import RadioGroupField from "@/components/common/fields/RadioGroupField";
-import RadioSegment from "@/components/common/fields/RadioSegment";
-import { INPUT } from "../utils/styles";
-import { cn } from "@shellhub/design-system/cn";
-import { Button, Callout, StatusDot } from "@shellhub/design-system/primitives";
-import DistroIcon from "@/components/common/DistroIcon";
-import { useDevice } from "@/hooks/useDeviceRequests";
-import {
-  useCreateSSHIdentity,
-  useSSHIdentities,
-} from "@/hooks/useSSHIdentityRequests";
-import { DEFAULT_LOGIN, parseSshid, sshUrl } from "@/utils/sshid";
-import type { VaultKeyEntry } from "../types/vault";
 
 interface Props {
   open: boolean;

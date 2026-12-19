@@ -1,20 +1,20 @@
 import { KeyIcon } from "@heroicons/react/24/outline";
 import { useWatch, useController } from "react-hook-form";
+import KeyFileInput from "@/components/common/fields/KeyFileInput";
+import {
+  FormInputField,
+  FormPasswordField,
+} from "@/components/common/fields/rhf";
+import FormModal from "@/components/common/FormModal";
+import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { useVaultStore, DuplicateKeyError } from "@/stores/vaultStore";
+import type { VaultKeyEntry } from "@/types/vault";
 import {
   validatePrivateKey,
   getFingerprint,
   getAlgorithm,
   UnsupportedKeyTypeError,
 } from "@/utils/sshKeys";
-import FormModal from "@/components/common/FormModal";
-import KeyFileInput from "@/components/common/fields/KeyFileInput";
-import {
-  FormInputField,
-  FormPasswordField,
-} from "@/components/common/fields/rhf";
-import type { VaultKeyEntry } from "@/types/vault";
-import { useDrawerForm } from "@/hooks/useDrawerForm";
 import {
   vaultKeySchema,
   buildVaultKeyDefaults,

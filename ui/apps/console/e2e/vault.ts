@@ -1,5 +1,5 @@
-import { type Locator, type Page, expect } from "@playwright/test";
 import { generateKeyPairSync } from "node:crypto";
+import { type Locator, type Page, expect } from "@playwright/test";
 import { buildShortId } from "./seed";
 
 export const masterPassword = "vault-master-password";

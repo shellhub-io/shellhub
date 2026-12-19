@@ -1,10 +1,10 @@
-import type { ComponentProps } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import type { ComponentProps } from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
+import { server } from "@/tests/msw";
 import { EditProfileModal } from "../AccountProfile";
 
 const realUpdateProfile = useAuthStore.getState().updateProfile;

@@ -1,5 +1,5 @@
-import { type Locator, type Page, expect } from "@playwright/test";
 import { createPublicKey, verify } from "node:crypto";
+import { type Locator, type Page, expect } from "@playwright/test";
 import {
   adminUpdateUser,
   createNamespace,

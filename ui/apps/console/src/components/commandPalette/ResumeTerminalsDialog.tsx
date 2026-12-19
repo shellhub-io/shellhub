@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { CommandLineIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   endWebSshSessionMutation,
   listWebSshSessionsOptions,
@@ -9,14 +9,14 @@ import {
 } from "@/client";
 import BaseDialog from "@/components/common/BaseDialog";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
-import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
-import { useTerminalStore } from "@/stores/terminalStore";
-import { useAuthStore } from "@/stores/authStore";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { generateRandomUUID } from "@/utils/random-uuid";
+import { useAuthStore } from "@/stores/authStore";
+import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
+import { useTerminalStore } from "@/stores/terminalStore";
 import { formatRelative } from "@/utils/date";
+import { generateRandomUUID } from "@/utils/random-uuid";
 
 type KeptTerminal = ListWebSshSessionsResponse[number];
 

@@ -1,8 +1,8 @@
+import { cn } from "@shellhub/design-system/cn";
 import { ReactNode, useEffect, useEffectEvent, useRef } from "react";
 import { createPortal } from "react-dom";
-import { cn } from "@shellhub/design-system/cn";
-import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useBackdropClose } from "@/hooks/useBackdropClose";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { desktopWindow } from "@/utils/desktopWindow";
 
 /**

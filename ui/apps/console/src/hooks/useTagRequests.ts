@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { createTag, getTags, getTagsQueryKey } from "@/client";
 import { isSdkError } from "@/api/errors";
 import { paginatedQueryOptions } from "@/api/pagination";
+import { createTag, getTags, getTagsQueryKey } from "@/client";
 
 /**
  * The namespace's first hundred tags, for populating filters rather than paging through. Empty

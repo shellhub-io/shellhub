@@ -1,9 +1,9 @@
-import { useId, useState, type ReactNode } from "react";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { IconButton } from "@shellhub/design-system/primitives";
+import { useId, useState, type ReactNode } from "react";
 import ContextualDialog from "@/components/common/ContextualDialog";
-import type { RenameSectionProps } from "@/components/common/RenameSection";
 import InputField from "@/components/common/fields/InputField";
+import type { RenameSectionProps } from "@/components/common/RenameSection";
 import { renameErrorMessage, renameFieldLabel } from "@/utils/rename";
 
 /**

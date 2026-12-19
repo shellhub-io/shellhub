@@ -1,4 +1,3 @@
-import { useEffect, useId, useState } from "react";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -7,6 +6,14 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
+import { useEffect, useId, useState } from "react";
+import RadioGroupField from "@/components/common/fields/RadioGroupField";
+import RadioTile from "@/components/common/fields/RadioTile";
+import {
+  PLAYER_CONTROLS,
+  useSessionPlayerStore,
+  type PlayerControls,
+} from "@/stores/sessionPlayerStore";
 import {
   useTerminalThemeStore,
   TERMINAL_FONTS,
@@ -14,13 +21,6 @@ import {
   MAX_FONT_SIZE,
   type TerminalTheme,
 } from "@/stores/terminalThemeStore";
-import {
-  PLAYER_CONTROLS,
-  useSessionPlayerStore,
-  type PlayerControls,
-} from "@/stores/sessionPlayerStore";
-import RadioGroupField from "@/components/common/fields/RadioGroupField";
-import RadioTile from "@/components/common/fields/RadioTile";
 
 function TerminalThemeGrid() {
   const themes = useTerminalThemeStore((s) => s.themes);

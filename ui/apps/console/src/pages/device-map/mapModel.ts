@@ -1,8 +1,8 @@
 import type { DeviceLocation } from "@/client";
-import type { GeoIPSource } from "@/types/geoip";
-import { propertyFilter } from "@/utils/encoding";
-import { formatCount } from "@/utils/count";
 import type { AppTheme } from "@/stores/themeStore";
+import type { GeoIPSource } from "@/types/geoip";
+import { formatCount } from "@/utils/count";
+import { propertyFilter } from "@/utils/encoding";
 
 /**
  * Which devices the map counts: every located device, only the online ones, or only the offline

@@ -1,13 +1,13 @@
-import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import { useAuthStore } from "@/stores/authStore";
-import { mfaResetRequestError } from "@/stores/authErrors";
+import { useMutation } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
 import { requestResetMfaMutation } from "@/client";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";
+import { mfaResetRequestError } from "@/stores/authErrors";
+import { useAuthStore } from "@/stores/authStore";
 
 /**
  * Starts an MFA reset for someone with neither their authenticator nor a recovery code. It goes

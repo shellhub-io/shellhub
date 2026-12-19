@@ -1,17 +1,17 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AstroIntegration } from "astro";
-import type { SidebarSection } from "@/data/sidebar";
-import { absoluteUrl, isIndexable, isStableChannel } from "../seo";
-import { withFaqSchema } from "./faq";
-import { llmsFullTxt, llmsTxt } from "./llms";
-import { renderPage } from "@shellhub/agents/markdown";
 import {
   markdownMiddleware,
   writeMarkdownCopies,
   type MarkdownSite,
 } from "@shellhub/agents/build";
+import { renderPage } from "@shellhub/agents/markdown";
+import type { AstroIntegration } from "astro";
+import type { SidebarSection } from "@/data/sidebar";
+import { absoluteUrl, isIndexable, isStableChannel } from "../seo";
+import { withFaqSchema } from "./faq";
+import { llmsFullTxt, llmsTxt } from "./llms";
 
 const NOINDEX_HEADERS = `
 /*

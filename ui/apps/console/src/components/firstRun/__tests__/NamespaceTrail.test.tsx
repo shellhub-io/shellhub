@@ -1,13 +1,13 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore } from "@/tests/seedAuthStore";
-import { mockUserAuth } from "@/tests/factories";
-import { mockSurveyPayload, surveyEnvironment } from "@/tests/onboardingSurvey";
+import { MemoryRouter } from "react-router-dom";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { getConfig, defaultConfig } from "@/env";
+import { mockUserAuth } from "@/tests/factories";
+import { server } from "@/tests/msw";
+import { mockSurveyPayload, surveyEnvironment } from "@/tests/onboardingSurvey";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import NamespaceTrail from "../NamespaceTrail";
 
 vi.mock("@/components/layout/SessionMenu", () => ({

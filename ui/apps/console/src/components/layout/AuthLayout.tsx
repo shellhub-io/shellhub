@@ -1,12 +1,12 @@
-import { Outlet } from "react-router-dom";
 import { cn } from "@shellhub/design-system/cn";
 import { ShellHubLogo } from "@shellhub/design-system/primitives";
-import { features } from "@/edition";
+import { Outlet } from "react-router-dom";
 import AuthFooterLinks from "@/components/common/AuthFooterLinks";
 import {
   columnWidths,
   type ColumnWidth,
 } from "@/components/layout/columnWidths";
+import { features } from "@/edition";
 
 interface AuthLayoutProps {
   width?: ColumnWidth;

@@ -1,5 +1,5 @@
-import { getConfig } from "@/env";
 import { features } from "@/edition";
+import { getConfig } from "@/env";
 
 /**
  * ConsentPurpose is a purpose the console asks cookie consent for: analytics, which grants Google

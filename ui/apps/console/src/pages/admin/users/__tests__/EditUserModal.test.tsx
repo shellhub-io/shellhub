@@ -1,14 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { Route } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { renderWithSignInPage } from "@/tests/renderWithSignInPage";
-import { mockInfo } from "@/tests/factories";
-import { useAuthStore } from "@/stores/authStore";
+import { Route } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { UserAdminResponse } from "@/client";
+import { useAuthStore } from "@/stores/authStore";
+import { mockInfo } from "@/tests/factories";
+import { server } from "@/tests/msw";
+import { renderWithSignInPage } from "@/tests/renderWithSignInPage";
+import { createTestWrapper } from "@/tests/wrapper";
 import EditUserModal from "../EditUserModal";
 
 vi.mock("@/components/common/Modal", async () => ({

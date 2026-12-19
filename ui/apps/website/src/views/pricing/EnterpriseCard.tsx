@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { Button } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import { FeatureListItem, Segmented } from "@/components";
-import { talkToSales } from "@/links";
-import { localeHref } from "@/lib/locale";
 import { useLocale } from "@/components/useLocale";
+import { localeHref } from "@/lib/locale";
+import { talkToSales } from "@/links";
 import { m } from "@/paraglide/messages";
 
 const DEPLOYMENTS = [

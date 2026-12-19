@@ -1,34 +1,34 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useLocation } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { useLocation } from "react-router-dom";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import AcceptDeviceFlow from "@/components/devices/AcceptDeviceFlow";
+import { defaultConfig, getConfig } from "@/env";
 import { useAuthStore } from "@/stores/authStore";
-import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { SignOutHandedOver } from "@/tests/CurrentUrl";
+import { setEdition } from "@/tests/edition";
 import {
   mockDevice as mockListedDevice,
   mockNamespace,
   mockPairingAccepted,
   mockUserAuth,
 } from "@/tests/factories";
-import { setEdition } from "@/tests/edition";
+import { server, jsonWithTotal } from "@/tests/msw";
 import {
   choiceElement,
   mockSurveyPayload,
   surveyEnvironment,
 } from "@/tests/onboardingSurvey";
-import { defaultConfig, getConfig } from "@/env";
+import { clickOnceEnabled, noReplacedDevice } from "@/tests/replacement";
+import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import {
   PENDING_DEVICE_CODE_KEY,
   hasPendingDeviceCode,
   setPendingDeviceCode,
 } from "@/utils/navigation";
 import AcceptDevice from "../AcceptDevice";
-import AcceptDeviceFlow from "@/components/devices/AcceptDeviceFlow";
-import { clickOnceEnabled, noReplacedDevice } from "@/tests/replacement";
-import { SignOutHandedOver } from "@/tests/CurrentUrl";
 
 function replaceUnconfirmed(name: string) {
   return HttpResponse.json(

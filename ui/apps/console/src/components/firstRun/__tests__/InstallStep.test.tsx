@@ -1,6 +1,6 @@
+import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
 import { createTestWrapper } from "@/tests/wrapper";
 import InstallStep from "../InstallStep";
 

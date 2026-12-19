@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
-import type { ComponentType, ReactNode } from "react";
 import { http, HttpResponse } from "msw";
+import type { ComponentType, ReactNode } from "react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { GetLicenseResponse } from "@/client";
+import { useAuthStore } from "@/stores/authStore";
+import { setEdition } from "@/tests/edition";
 import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-import { useAuthStore } from "@/stores/authStore";
-import type { GetLicenseResponse } from "@/client";
-import { setEdition } from "@/tests/edition";
 import LicenseGuard from "../LicenseGuard";
 
 function makeLicense(

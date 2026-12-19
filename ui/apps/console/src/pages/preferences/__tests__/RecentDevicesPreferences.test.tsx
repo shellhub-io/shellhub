@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http } from "msw";
+import { describe, it, expect, beforeEach } from "vitest";
+import { useRecentDevicesStore } from "@/stores/recentDevicesStore";
+import { mockNamespace } from "@/tests/factories";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-import { mockNamespace } from "@/tests/factories";
-import { useRecentDevicesStore } from "@/stores/recentDevicesStore";
 import RecentDevicesPreferences from "../RecentDevicesPreferences";
 
 const CONNECTED_AT = "2026-09-01T10:00:00Z";

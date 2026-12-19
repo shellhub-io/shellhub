@@ -1,11 +1,11 @@
-import { useNamespaceArrival } from "@/hooks/useNamespaceArrival";
-import { useNamespaceCreateForm } from "@/hooks/useNamespaceCreateForm";
 import { SparklesIcon } from "@heroicons/react/24/outline";
+import { Button, Spinner } from "@shellhub/design-system/primitives";
 import CopyButton from "@/components/common/CopyButton";
 import NamespaceNameField from "@/components/common/fields/NamespaceNameField";
-import { NAMESPACE_NAME_MIN_LENGTH } from "@/utils/validation";
-import { Button, Spinner } from "@shellhub/design-system/primitives";
 import { PRICING_URL } from "@/edition";
+import { useNamespaceArrival } from "@/hooks/useNamespaceArrival";
+import { useNamespaceCreateForm } from "@/hooks/useNamespaceCreateForm";
+import { NAMESPACE_NAME_MIN_LENGTH } from "@/utils/validation";
 
 /**
  * The namespace name form. Validates as the user types against the same rules the server holds,

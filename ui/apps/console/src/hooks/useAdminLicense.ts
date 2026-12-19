@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import { isSdkError } from "@/api/errors";
 import {
   getLicense,
   getLicenseQueryKey,
   type GetLicenseResponse,
 } from "@/client";
-import { useAuthStore } from "@/stores/authStore";
-import { isSdkError } from "@/api/errors";
-import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
 import { features } from "@/edition";
+import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
+import { useAuthStore } from "@/stores/authStore";
 
 type LicenseData = GetLicenseResponse | null;
 

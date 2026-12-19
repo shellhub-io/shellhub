@@ -1,8 +1,8 @@
-import { Link } from "react-router-dom";
 import { CubeIcon } from "@heroicons/react/24/outline";
 import { Button, Card } from "@shellhub/design-system/primitives";
-import Modal from "@/components/common/Modal";
+import { Link } from "react-router-dom";
 import CopyButton from "@/components/common/CopyButton";
+import Modal from "@/components/common/Modal";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 import { useAuthStore } from "@/stores/authStore";
 import { buildConnectorCommand } from "@/utils/installCommand";

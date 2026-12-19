@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi } from "vitest";
 import SearchField from "@/components/common/fields/SearchField";
 
 type Overrides = Partial<React.ComponentProps<typeof SearchField>>;

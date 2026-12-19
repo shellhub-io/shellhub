@@ -1,5 +1,5 @@
-import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { getNamespacesOptions } from "@/client";
 import { useSwitchNamespace } from "@/hooks/useNamespaceRequests";
 

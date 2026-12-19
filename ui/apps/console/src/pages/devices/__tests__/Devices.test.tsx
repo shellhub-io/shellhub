@@ -1,10 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import TerminalManager from "@/components/terminal/TerminalManager";
+import { useTerminalStore } from "@/stores/terminalStore";
 import {
   mockDevice,
   mockLegacyNamespace,
@@ -15,10 +15,10 @@ import {
   mockTag,
 } from "@/tests/factories";
 import { connectDialogHandlers } from "@/tests/handlers";
-import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { server, jsonWithTotal } from "@/tests/msw";
 import { NamespaceModeProbe } from "@/tests/NamespaceModeProbe";
-import TerminalManager from "@/components/terminal/TerminalManager";
-import { useTerminalStore } from "@/stores/terminalStore";
+import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 import Devices from "../index";
 
 vi.mock("@/hooks/useDebouncedValue", () => ({

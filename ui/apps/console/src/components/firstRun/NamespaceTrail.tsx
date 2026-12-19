@@ -1,15 +1,15 @@
 import { Button } from "@shellhub/design-system/primitives";
-import { features } from "@/edition";
-import { useAuthStore } from "@/stores/authStore";
-import { useUserInfo } from "@/hooks/useUserRequests";
-import { canCreateNamespace } from "@/utils/namespaceCreation";
 import {
   CommunityInstructions,
   NamespaceCreateForm,
 } from "@/components/common/CreateNamespace";
+import { features } from "@/edition";
+import { useUserInfo } from "@/hooks/useUserRequests";
+import { useAuthStore } from "@/stores/authStore";
+import { canCreateNamespace } from "@/utils/namespaceCreation";
+import AskAdministrator from "./AskAdministrator";
 import FirstRunLayout from "./FirstRunLayout";
 import { Trail, TrailStep, UpcomingDeviceSteps } from "./Trail";
-import AskAdministrator from "./AskAdministrator";
 
 function CreateNamespaceTrail({ eyebrow }: { eyebrow: string }) {
   return (

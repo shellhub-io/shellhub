@@ -1,19 +1,3 @@
-import { useState, useRef, FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { useTags } from "@/hooks/useTagRequests";
-import {
-  useInvalidateByIds,
-  DEVICE_ROW_QUERIES,
-} from "@/hooks/useInvalidateQueries";
-import {
-  createTagMutation,
-  deleteTagMutation,
-  updateTagMutation,
-} from "@/client";
-import { apiErrorFields, isSdkError } from "../api/errors";
-import { useResetOnOpen } from "../hooks/useResetOnOpen";
-import Modal from "./common/Modal";
-import ConfirmDialog from "./common/ConfirmDialog";
 import {
   TagIcon,
   PlusIcon,
@@ -23,10 +7,26 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Button, IconButton } from "@shellhub/design-system/primitives";
-import PageLoader from "@/components/common/PageLoader";
+import { useMutation } from "@tanstack/react-query";
+import { useState, useRef, FormEvent } from "react";
+import {
+  createTagMutation,
+  deleteTagMutation,
+  updateTagMutation,
+} from "@/client";
 import FormRootError from "@/components/common/fields/FormRootError";
 import ObjectName from "@/components/common/ObjectName";
+import PageLoader from "@/components/common/PageLoader";
+import {
+  useInvalidateByIds,
+  DEVICE_ROW_QUERIES,
+} from "@/hooks/useInvalidateQueries";
+import { useTags } from "@/hooks/useTagRequests";
 import { tagNameProblem } from "@/utils/tagName";
+import { apiErrorFields, isSdkError } from "../api/errors";
+import { useResetOnOpen } from "../hooks/useResetOnOpen";
+import ConfirmDialog from "./common/ConfirmDialog";
+import Modal from "./common/Modal";
 
 function deleteFailure(name: string, err: unknown) {
   const holders =

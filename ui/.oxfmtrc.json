@@ -22,5 +22,8 @@
         "printWidth": 100
       }
     }
-  ]
+  ],
+  "sortImports": {
+    "newlinesBetween": false
+  }
 }

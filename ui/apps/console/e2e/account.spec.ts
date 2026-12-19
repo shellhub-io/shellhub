@@ -1,5 +1,12 @@
 import { type Page, expect } from "@playwright/test";
 import { getMembershipInvitationList, getUserInfo } from "@/client";
+import {
+  buildRequestContext,
+  expectLoginStatus,
+  expectStatus,
+  invite,
+  loginAs,
+} from "./api";
 import { isCloud } from "./env";
 import {
   confirmAccount,
@@ -11,16 +18,9 @@ import {
   signUpUser,
   submitSignUpForm,
 } from "./helpers";
-import { buildUserIdentity, createUser, password } from "./seed";
-import {
-  buildRequestContext,
-  expectLoginStatus,
-  expectStatus,
-  invite,
-  loginAs,
-} from "./api";
 import { readEmailLink } from "./mail";
 import { fillDigits } from "./mfa";
+import { buildUserIdentity, createUser, password } from "./seed";
 import { test } from "./test";
 
 const openSignUpReason = "only the cloud has open sign-up";

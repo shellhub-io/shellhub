@@ -1,25 +1,25 @@
-import { useState, type MouseEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   ServerStackIcon,
   PencilSquareIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
+import { IconButton } from "@shellhub/design-system/primitives";
+import { useState, type MouseEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import type { Namespace } from "@/client";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
+import DataTable, { type Column } from "@/components/common/DataTable";
+import SearchField from "@/components/common/fields/SearchField";
+import PageHeader from "@/components/common/PageHeader";
+import { adminNavSectionTitle } from "@/components/layout/adminNav";
 import { adminNamespacesQueryOptions } from "@/hooks/useAdminNamespaces";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useAuthStore } from "@/stores/authStore";
-import type { Namespace } from "@/client";
-import PageHeader from "@/components/common/PageHeader";
-import { adminNavSectionTitle } from "@/components/layout/adminNav";
-import DataTable, { type Column } from "@/components/common/DataTable";
-import SearchField from "@/components/common/fields/SearchField";
-import ApiErrorCallout from "@/components/common/ApiErrorCallout";
-import EditNamespaceModal from "./EditNamespaceModal";
-import DeleteNamespaceDialog from "./DeleteNamespaceDialog";
 import { formatDateShort } from "@/utils/date";
-import { formatMaxDevices } from "./utils";
-import { IconButton } from "@shellhub/design-system/primitives";
 import { PER_PAGE } from "@/utils/pagination";
+import DeleteNamespaceDialog from "./DeleteNamespaceDialog";
+import EditNamespaceModal from "./EditNamespaceModal";
+import { formatMaxDevices } from "./utils";
 
 type AdminNamespacesParams = {
   page: number;

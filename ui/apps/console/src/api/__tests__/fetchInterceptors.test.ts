@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { isSdkError } from "@/api/errors";
 import { client } from "@/client/client.gen";
 import { useAuthStore } from "@/stores/authStore";
 import { useConnectivityStore } from "@/stores/connectivityStore";
-import { isSdkError } from "@/api/errors";
 import "@/api/fetchInterceptors";
 
 const GRACE_PERIOD_MS = 5000;

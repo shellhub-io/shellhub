@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
-import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { server } from "@/tests/msw";
 import { renderHookWithClient } from "@/tests/wrapper";
 import { useResendEmail, RESEND_COOLDOWN_S } from "../useResendEmail";

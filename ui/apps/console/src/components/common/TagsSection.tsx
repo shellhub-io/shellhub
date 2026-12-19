@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { TagIcon, XMarkIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import { isSdkError } from "@/api/errors";
-import { useTags } from "@/hooks/useTagRequests";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { useTags } from "@/hooks/useTagRequests";
 import { LABEL_BASE } from "@/utils/styles";
 import { tagNameProblem } from "@/utils/tagName";
 

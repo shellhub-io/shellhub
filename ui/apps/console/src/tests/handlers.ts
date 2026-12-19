@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
-import { jsonWithTotal } from "./msw";
 import { mockDevice, mockNamespace, mockStats } from "./factories";
+import { jsonWithTotal } from "./msw";
 
 /** Handlers for the ambient queries most components fire on mount. */
 export const defaultHandlers = [

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { validatePrivateKey } from "@/utils/sshKeys";
 import type { VaultKeyEntry } from "@/types/vault";
+import { validatePrivateKey } from "@/utils/sshKeys";
 
 /**
  * Validates a vault key form, including parsing the key itself — an unparseable key is rejected

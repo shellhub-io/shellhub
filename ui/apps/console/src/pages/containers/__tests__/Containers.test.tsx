@@ -1,16 +1,16 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockContainer, mockNamespace } from "@/tests/factories";
-import { connectDialogHandlers } from "@/tests/handlers";
-import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
-import { decodeB64url } from "@/tests/decodeB64url";
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import TerminalManager from "@/components/terminal/TerminalManager";
 import { useTerminalStore } from "@/stores/terminalStore";
+import { decodeB64url } from "@/tests/decodeB64url";
+import { mockContainer, mockNamespace } from "@/tests/factories";
+import { connectDialogHandlers } from "@/tests/handlers";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 
 vi.mock("@/hooks/useDebouncedValue", () => ({
   useDebouncedValue: <T,>(value: T) => value,

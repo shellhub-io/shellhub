@@ -1,18 +1,18 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { http, HttpResponse } from "msw";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { ListWebSshSessionsResponse } from "@/client";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockKeptTerminal, mockNamespace } from "@/tests/factories";
-import { setEdition } from "@/tests/edition";
-import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import ResumeTerminalsDialog from "@/components/commandPalette/ResumeTerminalsDialog";
 import { useAuthStore } from "@/stores/authStore";
 import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
 import { useTerminalStore } from "@/stores/terminalStore";
 import { useWorkspaceTabsStore } from "@/stores/workspaceTabsStore";
-import ResumeTerminalsDialog from "@/components/commandPalette/ResumeTerminalsDialog";
+import { setEdition } from "@/tests/edition";
+import { mockKeptTerminal, mockNamespace } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 
 const HERE = "tenant-456";
 const ELSEWHERE = "t-beta";

@@ -1,11 +1,11 @@
 import { z } from "zod";
 import type { FirewallRulesRequest, FirewallRulesResponse } from "@/client";
-import { validatePattern } from "@/utils/validation";
 import {
   addDeviceFilterIssues,
   buildDeviceFilter,
   deviceFilterFields,
 } from "@/utils/deviceFilter";
+import { validatePattern } from "@/utils/validation";
 
 /**
  * Validates the firewall rule form, including the parts that depend on each other: a rule

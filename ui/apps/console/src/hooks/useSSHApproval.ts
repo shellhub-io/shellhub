@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { isSdkError } from "@/api/errors";
 import {
   confirmSshApprovalMutation,
   getSshApproval,
   rejectSshApprovalMutation,
 } from "@/client";
-import { isSdkError } from "@/api/errors";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import {
   isIdentityLimitReached,
   SSH_IDENTITY_LIMIT_MESSAGE,
 } from "@/utils/sshIdentity";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 
 /**
  * Drives the SSH approval modal: fetch the pending request, then let the member

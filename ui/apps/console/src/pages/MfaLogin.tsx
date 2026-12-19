@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useAuthStore } from "@/stores/authStore";
-import { resolvePostLoginRedirect } from "@/utils/navigation";
 import PendingDeviceCallout from "@/components/auth/PendingDeviceCallout";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import MfaCodeForm from "@/components/mfa/MfaCodeForm";
+import { useAuthStore } from "@/stores/authStore";
+import { resolvePostLoginRedirect } from "@/utils/navigation";
 
 /**
  * The second factor at sign-in. Holds the partial token from the first step and exchanges it for

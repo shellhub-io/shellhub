@@ -1,28 +1,3 @@
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { devicesQueryOptions, type NormalizedDevice } from "@/hooks/useDevices";
-import { useTableSort } from "@/hooks/useTableSort";
-import { usePagedList } from "@/hooks/usePagedList";
-import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
-import { useFirstRunEligible } from "@/hooks/useFirstRunEligible";
-import { useTerminalStore } from "@/stores/terminalStore";
-import PageHeader from "@/components/common/PageHeader";
-import ManageTagsModal from "@/components/ManageTagsModal";
-import CopyButton from "@/components/common/CopyButton";
-import OfflineLabel from "@/components/common/OfflineLabel";
-import PlatformBadge from "@/components/common/PlatformBadge";
-import OnlineDot from "@/components/common/OnlineDot";
-import LastSeenCell from "@/components/common/LastSeenCell";
-import DataTable, { type Column } from "@/components/common/DataTable";
-import SearchField from "@/components/common/fields/SearchField";
-import { buildSshid } from "@/utils/sshid";
-import TagsPopover from "@/components/common/TagsPopover";
-import {
-  useAddDeviceTag,
-  useRemoveDeviceTag,
-  useRenameDevice,
-} from "@/hooks/useDeviceRequests";
-import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   PlusIcon,
   XMarkIcon,
@@ -30,14 +5,39 @@ import {
   ChevronDoubleRightIcon,
 } from "@heroicons/react/24/outline";
 import { Button, IconButton } from "@shellhub/design-system/primitives";
-import RestrictedAction from "@/components/common/RestrictedAction";
-import RenameableName from "@/components/common/RenameableName";
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import ApiErrorCallout from "@/components/common/ApiErrorCallout";
-import { PER_PAGE } from "@/utils/pagination";
-import { tagFilterActions } from "@/utils/tagFilter";
+import CopyButton from "@/components/common/CopyButton";
+import DataTable, { type Column } from "@/components/common/DataTable";
+import SearchField from "@/components/common/fields/SearchField";
+import LastSeenCell from "@/components/common/LastSeenCell";
+import OfflineLabel from "@/components/common/OfflineLabel";
+import OnlineDot from "@/components/common/OnlineDot";
+import PageHeader from "@/components/common/PageHeader";
+import PlatformBadge from "@/components/common/PlatformBadge";
+import RenameableName from "@/components/common/RenameableName";
+import RestrictedAction from "@/components/common/RestrictedAction";
+import TagsPopover from "@/components/common/TagsPopover";
 import { useNavSectionTitle } from "@/components/layout/navSections";
-import WaitingForApproval from "./WaitingForApproval";
+import ManageTagsModal from "@/components/ManageTagsModal";
+import {
+  useAddDeviceTag,
+  useRemoveDeviceTag,
+  useRenameDevice,
+} from "@/hooks/useDeviceRequests";
+import { devicesQueryOptions, type NormalizedDevice } from "@/hooks/useDevices";
+import { useFirstRunEligible } from "@/hooks/useFirstRunEligible";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
+import { usePagedList } from "@/hooks/usePagedList";
+import { useTableSort } from "@/hooks/useTableSort";
+import { useTerminalStore } from "@/stores/terminalStore";
+import { PER_PAGE } from "@/utils/pagination";
+import { buildSshid } from "@/utils/sshid";
+import { tagFilterActions } from "@/utils/tagFilter";
 import DeviceFilters from "./DeviceFilters";
+import WaitingForApproval from "./WaitingForApproval";
 
 type DevicesParams = {
   page: number;

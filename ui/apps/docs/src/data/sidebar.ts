@@ -1,4 +1,3 @@
-import type { ComponentType, SVGProps } from "react";
 import {
   AdjustmentsHorizontalIcon,
   BookOpenIcon,
@@ -8,6 +7,7 @@ import {
   RocketLaunchIcon,
   ServerStackIcon,
 } from "@heroicons/react/24/outline";
+import type { ComponentType, SVGProps } from "react";
 
 /**
  * One entry in the docs navigation. An item with items is a group; one with an href is a page.

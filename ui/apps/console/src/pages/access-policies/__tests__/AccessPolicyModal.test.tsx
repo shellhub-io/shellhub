@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAccessPolicy, mockNamespace, mockTag } from "@/tests/factories";
-import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
-import { server } from "@/tests/msw";
 import { defaultHandlers } from "@/tests/handlers";
+import { server } from "@/tests/msw";
+import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import AccessPolicyModal from "../AccessPolicyModal";
 
 vi.mock("@/components/common/Modal", async () => ({

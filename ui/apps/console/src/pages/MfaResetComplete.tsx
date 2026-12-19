@@ -1,5 +1,5 @@
-import { useSearchParams, Link } from "react-router-dom";
 import { Button } from "@shellhub/design-system/primitives";
+import { useSearchParams, Link } from "react-router-dom";
 import AuthActions from "@/components/auth/AuthActions";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import MfaResetCodesForm from "@/components/mfa/MfaResetCodesForm";

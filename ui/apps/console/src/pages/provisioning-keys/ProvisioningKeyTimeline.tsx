@@ -1,5 +1,3 @@
-import { createContext, Fragment, use, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import {
   ArrowsUpDownIcon,
   CheckIcon,
@@ -7,9 +5,11 @@ import {
   ChevronRightIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
-import { format, isToday, isYesterday } from "date-fns";
-import { Button, Callout, Dropdown } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import { Button, Callout, Dropdown } from "@shellhub/design-system/primitives";
+import { format, isToday, isYesterday } from "date-fns";
+import { createContext, Fragment, use, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { type ProvisioningKeyEvent } from "@/client";
 import ActionDialog from "@/components/common/ActionDialog";
 import DistroIcon from "@/components/common/DistroIcon";

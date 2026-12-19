@@ -1,24 +1,24 @@
-import { useState } from "react";
-import { useWatch } from "react-hook-form";
 import { SparklesIcon, CheckIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
+import { useState } from "react";
+import { useWatch } from "react-hook-form";
 import { isSdkError } from "@/api/errors";
-import Modal from "@/components/common/Modal";
 import CheckboxField from "@/components/common/fields/CheckboxField";
-import RadioPill from "@/components/common/fields/RadioPill";
 import FormRootError from "@/components/common/fields/FormRootError";
+import RadioPill from "@/components/common/fields/RadioPill";
 import {
   FormCheckboxField,
   FormInputField,
   FormRadioGroupField,
   FormTagsSelector,
 } from "@/components/common/fields/rhf";
-import { useDrawerForm } from "@/hooks/useDrawerForm";
-import { useResetOnOpen } from "@/hooks/useResetOnOpen";
+import Modal from "@/components/common/Modal";
 import { useCreateAccessPolicy } from "@/hooks/useAccessPolicyRequests";
 import { useCreateApiKey } from "@/hooks/useApiKeyRequests";
-import { useCommandsAvailable } from "@/hooks/useNamespaceLegacy";
+import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { useCommandsAvailable } from "@/hooks/useNamespaceLegacy";
+import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { KEY_NAME_HINT, KEY_NAME_MAX_LENGTH } from "@/utils/validation";
 import { EXPIRY_OPTIONS } from "../team/helpers";
 import McpConfigPanel from "./McpConfigPanel";

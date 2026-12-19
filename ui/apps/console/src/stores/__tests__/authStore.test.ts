@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { useAuthStore } from "../authStore";
-import { MfaTokenMissingError } from "../authErrors";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockUserAuth } from "@/tests/factories";
+import { server } from "@/tests/msw";
 import { VALID_JWT } from "@/tests/seedAuthStore";
-import { namespaceTab, useWorkspaceTabsStore } from "../workspaceTabsStore";
-import { useTerminalStore } from "../terminalStore";
+import { MfaTokenMissingError } from "../authErrors";
 import { authSessionKey, authSessionVersion } from "../authSession";
+import { useAuthStore } from "../authStore";
+import { useTerminalStore } from "../terminalStore";
+import { namespaceTab, useWorkspaceTabsStore } from "../workspaceTabsStore";
 
 beforeEach(() => {
   useAuthStore.setState({

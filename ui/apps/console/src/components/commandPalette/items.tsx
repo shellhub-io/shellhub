@@ -11,14 +11,13 @@ import {
   ShieldCheckIcon,
   Squares2X2Icon,
 } from "@heroicons/react/24/outline";
-import { buildSshid } from "@/utils/sshid";
-import { formatRelative } from "@/utils/date";
-import type { NormalizedDevice } from "@/hooks/useDevices";
-import type { TerminalSession } from "@/stores/terminalStore";
-
 import { useEffect } from "react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { NavItem } from "@/components/layout/navSections";
+import type { NormalizedDevice } from "@/hooks/useDevices";
+import type { TerminalSession } from "@/stores/terminalStore";
+import { formatRelative } from "@/utils/date";
+import { buildSshid } from "@/utils/sshid";
 
 /**
  * The tone of a badge on a palette row — device status, mostly, where green is online and yellow

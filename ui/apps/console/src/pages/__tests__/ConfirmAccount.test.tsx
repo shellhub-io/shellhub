@@ -1,22 +1,22 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
-import { createTestWrapper } from "@/tests/wrapper";
 import { mockUserAuth } from "@/tests/factories";
-import {
-  clearPendingDeviceCode,
-  getPendingDeviceCode,
-  setPendingDeviceCode,
-} from "@/utils/navigation";
+import { server } from "@/tests/msw";
 import {
   signUpsPushed,
   tagManagerScripts,
   withTagManager,
 } from "@/tests/tagManager";
+import { createTestWrapper } from "@/tests/wrapper";
+import {
+  clearPendingDeviceCode,
+  getPendingDeviceCode,
+  setPendingDeviceCode,
+} from "@/utils/navigation";
 import ConfirmAccount from "../ConfirmAccount";
 
 function RouteState() {

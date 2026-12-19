@@ -1,5 +1,5 @@
-import { Badge, DockerIcon } from "@shellhub/design-system/primitives";
 import { ServerStackIcon } from "@heroicons/react/24/outline";
+import { Badge, DockerIcon } from "@shellhub/design-system/primitives";
 
 /**
  * The platform badge on a device row, distinguishing a container from a host.

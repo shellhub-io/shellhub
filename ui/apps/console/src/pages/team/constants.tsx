@@ -4,6 +4,7 @@ import {
   ShieldCheckIcon,
   WrenchScrewdriverIcon,
 } from "@heroicons/react/24/outline";
+import { Badge, type BadgeColor } from "@shellhub/design-system/primitives";
 import type { ComponentType, SVGProps } from "react";
 import {
   useController,
@@ -13,7 +14,6 @@ import {
 } from "react-hook-form";
 import RadioCard from "@/components/common/fields/RadioCard";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
-import { Badge, type BadgeColor } from "@shellhub/design-system/primitives";
 import { ROLES, ROLE_SUMMARY, type AssignableRole } from "./helpers";
 
 const ROLE_COLOR: Record<string, BadgeColor> = {

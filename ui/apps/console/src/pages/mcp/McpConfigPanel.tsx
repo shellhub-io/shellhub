@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Button } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import CopyButton from "@/components/common/CopyButton";
 import { LABEL } from "@/utils/styles";
 import { MCP_CLIENTS, KEY_PLACEHOLDER } from "./mcpClients";

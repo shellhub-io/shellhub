@@ -1,3 +1,5 @@
+import { ArrowRightEndOnRectangleIcon } from "@heroicons/react/24/outline";
+import { Button, Spinner } from "@shellhub/design-system/primitives";
 import { useState, useEffect } from "react";
 import {
   useNavigate,
@@ -5,29 +7,27 @@ import {
   useLocation,
   useSearchParams,
 } from "react-router-dom";
-import { ArrowRightEndOnRectangleIcon } from "@heroicons/react/24/outline";
-import { Button, Spinner } from "@shellhub/design-system/primitives";
-import { useAuthStore } from "../stores/authStore";
+import { getInfo, type Info } from "@/client";
+import AuthActions from "@/components/auth/AuthActions";
+import AuthConnectorButtons from "@/components/auth/AuthConnectorButtons";
+import LoginNotices from "@/components/auth/LoginNotices";
+import OrDivider from "@/components/auth/OrDivider";
+import ProviderSignInConfirm from "@/components/auth/ProviderSignInConfirm";
+import SignInForm from "@/components/auth/SignInForm";
+import ScreenIntro from "@/components/layout/ScreenIntro";
 import { features } from "@/edition";
+import { useAuthConnectors } from "@/hooks/useAuthRequests";
+import { useSamlSignIn } from "@/hooks/useSamlSignIn";
+import { useSsoCollection } from "@/hooks/useSsoCollection";
+import { hasUsableToken, isTokenExpired } from "@/utils/authToken";
 import {
   getSafeRedirect,
   setPendingSsoLink,
   consumeSignInReturn,
 } from "@/utils/navigation";
-import AuthConnectorButtons from "@/components/auth/AuthConnectorButtons";
-import { useAuthConnectors } from "@/hooks/useAuthRequests";
-import AuthActions from "@/components/auth/AuthActions";
-import SignInForm from "@/components/auth/SignInForm";
-import ScreenIntro from "@/components/layout/ScreenIntro";
-import { hasUsableToken, isTokenExpired } from "@/utils/authToken";
-import ProviderSignInConfirm from "@/components/auth/ProviderSignInConfirm";
-import LoginNotices from "@/components/auth/LoginNotices";
-import OrDivider from "@/components/auth/OrDivider";
-import { useSsoCollection } from "@/hooks/useSsoCollection";
-import { useSamlSignIn } from "@/hooks/useSamlSignIn";
 import { leaveForAnotherAccount } from "@/utils/providerAccountSwitch";
 import { readSsoLanding } from "@/utils/ssoLanding";
-import { getInfo, type Info } from "@/client";
+import { useAuthStore } from "../stores/authStore";
 
 /**
  * The sign-in page. What it offers depends on the edition (SAML exists only on enterprise, the

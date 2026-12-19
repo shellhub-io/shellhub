@@ -1,10 +1,10 @@
 import { SiteLayout } from "@/components";
 import { PageSection, RuledGrid } from "@/components/PageBlocks";
+import { useLocale } from "@/components/useLocale";
 import { talkToSales } from "@/links";
+import { m } from "@/paraglide/messages";
 import { CTA } from "@/views/landing/CTA";
 import { PageHero } from "@/views/solutions/CasePage";
-import { useLocale } from "@/components/useLocale";
-import { m } from "@/paraglide/messages";
 
 /**
  * Enterprise renders the enterprise page: what the Enterprise edition adds over Cloud and the two

@@ -1,9 +1,7 @@
 ---
 import "../index.css";
 import { normalizePath } from "@shellhub/agents/paths";
-import { SITE } from "../lib/site";
 import CookieConsent from "../components/CookieConsent.astro";
-import { m } from "../paraglide/messages";
 import {
   alternatesOf,
   baseLocale,
@@ -11,6 +9,8 @@ import {
   localeOfPath,
   withoutLocale,
 } from "../lib/locale";
+import { SITE } from "../lib/site";
+import { m } from "../paraglide/messages";
 
 interface Props {
   title: string;

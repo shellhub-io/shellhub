@@ -1,14 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  getUsers as getUsersSdk,
-  getUsersQueryKey,
-  getUserOptions,
-  type GetUsersData,
-  type UserAdminResponse,
-} from "../client";
-import { paginatedQueryFn, type PaginatedResult } from "../api/pagination";
-import { PER_PAGE } from "@/utils/pagination";
-import { useAuthStore } from "../stores/authStore";
 import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
 import {
   groupFilter,
@@ -17,6 +7,16 @@ import {
   propertyFilter,
   toBase64Json,
 } from "@/utils/encoding";
+import { PER_PAGE } from "@/utils/pagination";
+import { paginatedQueryFn, type PaginatedResult } from "../api/pagination";
+import {
+  getUsers as getUsersSdk,
+  getUsersQueryKey,
+  getUserOptions,
+  type GetUsersData,
+  type UserAdminResponse,
+} from "../client";
+import { useAuthStore } from "../stores/authStore";
 
 /**
  * A subset of the user list the admin can narrow to: accounts waiting for an admin's approval, the

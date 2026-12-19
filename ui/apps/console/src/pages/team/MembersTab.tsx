@@ -1,5 +1,3 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
 import {
   PlusIcon,
   UserGroupIcon,
@@ -8,8 +6,11 @@ import {
   ArrowPathIcon,
   EnvelopeIcon,
 } from "@heroicons/react/24/outline";
-import { Button, IconButton } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import { Button, IconButton } from "@shellhub/design-system/primitives";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { lazy, Suspense, useState } from "react";
+import { paginatedQueryOptions } from "@/api/pagination";
 import {
   approveUserMutation,
   cancelMembershipInvitationMutation,
@@ -18,29 +19,28 @@ import {
   type MembershipInvitation,
   type MemberView,
 } from "@/client";
-import { useAuthStore } from "@/stores/authStore";
-import { useNamespaceMembers } from "@/hooks/useNamespaceRequests";
-import { paginatedQueryOptions } from "@/api/pagination";
-import { useGenerateInvitationLink } from "@/hooks/useInvitationRequests";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import CopyButton from "@/components/common/CopyButton";
+import DataTable, { type Column } from "@/components/common/DataTable";
+import ObjectName from "@/components/common/ObjectName";
+import RestrictedAction from "@/components/common/RestrictedAction";
+import UserBadge from "@/components/common/UserBadge";
 import {
   useInvalidateByIds,
   NAMESPACE_QUERIES,
 } from "@/hooks/useInvalidateQueries";
+import { useGenerateInvitationLink } from "@/hooks/useInvitationRequests";
+import { useNamespaceMembers } from "@/hooks/useNamespaceRequests";
 import { useRowAction } from "@/hooks/useRowAction";
+import { useAuthStore } from "@/stores/authStore";
+import { formatDateShort } from "@/utils/date";
 import {
   invitationStatusFilter,
   isInvitationExpired,
 } from "@/utils/invitations";
-import { formatDateShort } from "@/utils/date";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
-import CopyButton from "@/components/common/CopyButton";
-import DataTable, { type Column } from "@/components/common/DataTable";
 import { RoleBadge } from "./constants";
-import UserBadge from "@/components/common/UserBadge";
 import MemberRoleDialog from "./MemberRoleDialog";
 import RemoveMemberModal from "./RemoveMemberModal";
-import RestrictedAction from "@/components/common/RestrictedAction";
-import ObjectName from "@/components/common/ObjectName";
 
 const AddMemberModal = lazy(() => import("./AddMemberModal"));
 

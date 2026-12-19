@@ -1,5 +1,6 @@
 import { type Page, expect } from "@playwright/test";
 import { listAccessPolicies } from "@/client";
+import { buildRequestContext, createApiKey } from "./api";
 import { isCommunity } from "./env";
 import {
   createTeamWithOwnerInAnother,
@@ -10,7 +11,6 @@ import {
   singleNamespaceReason,
   switchNamespace,
 } from "./helpers";
-import { buildRequestContext, createApiKey } from "./api";
 import { test } from "./test";
 
 const isApiKeyList = (url: URL) => url.pathname === "/api/namespaces/api-key";

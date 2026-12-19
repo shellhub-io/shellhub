@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { createTestWrapper } from "@/tests/wrapper";
-import { useSignOutStore } from "@/stores/signOutStore";
+import { describe, it, expect, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
+import { useSignOutStore } from "@/stores/signOutStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import App from "../App";
 
 describe("App", () => {

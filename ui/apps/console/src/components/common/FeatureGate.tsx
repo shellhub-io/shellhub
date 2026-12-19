@@ -1,11 +1,11 @@
-import { ReactNode } from "react";
 import {
   LockClosedIcon,
   ArrowTopRightOnSquareIcon,
 } from "@heroicons/react/24/outline";
-import { features, PRICING_URL } from "@/edition";
 import { Button } from "@shellhub/design-system/primitives";
+import { ReactNode } from "react";
 import EmptyState from "@/components/common/EmptyState";
+import { features, PRICING_URL } from "@/edition";
 
 interface FeatureGateProps {
   children: ReactNode;

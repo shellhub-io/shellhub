@@ -1,11 +1,11 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { nodesOf, parse } from "@shellhub/agents/mdast";
 import { fromHtml } from "hast-util-from-html";
 import { select } from "hast-util-select";
 import type { Link } from "mdast";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { nodesOf, parse } from "@shellhub/agents/mdast";
 
 declare module "vitest" {
   export interface ProvidedContext {

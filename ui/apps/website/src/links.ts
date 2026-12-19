@@ -1,7 +1,7 @@
-import type { Intent } from "@/lib/salesLead";
 import { baseLocale, type Locale } from "@/lib/locale";
-import { m } from "@/paraglide/messages";
+import type { Intent } from "@/lib/salesLead";
 import { SITE } from "@/lib/site";
+import { m } from "@/paraglide/messages";
 
 const devDomain = import.meta.env.PUBLIC_SHELLHUB_DOMAIN || "localhost";
 

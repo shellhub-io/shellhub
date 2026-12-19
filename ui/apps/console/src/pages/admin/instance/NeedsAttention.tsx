@@ -1,16 +1,16 @@
-import { useId, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import {
   ArrowRightIcon,
   CheckCircleIcon,
   ExclamationTriangleIcon,
   UserPlusIcon,
 } from "@heroicons/react/24/outline";
-import { Badge, Button } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import { Badge, Button } from "@shellhub/design-system/primitives";
+import { useId, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import type { UserAdminResponse } from "@/client";
-import { useAdminUsers } from "@/hooks/useAdminUsers";
 import { useAwaitingMemberNamespaces } from "@/hooks/useAdminNamespaces";
+import { useAdminUsers } from "@/hooks/useAdminUsers";
 import { useDeviceCapacity } from "@/hooks/useDeviceCapacity";
 import { formatCount } from "@/utils/count";
 import { formatRelative } from "@/utils/date";

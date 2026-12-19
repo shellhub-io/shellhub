@@ -1,5 +1,5 @@
-import { Card } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import { Card } from "@shellhub/design-system/primitives";
 import CopyButton from "@/components/common/CopyButton";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { buildSshid } from "@/utils/sshid";

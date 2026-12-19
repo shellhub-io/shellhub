@@ -1,5 +1,3 @@
-import { useState, type ReactNode } from "react";
-import { useMutation } from "@tanstack/react-query";
 import {
   ShieldCheckIcon,
   PlusIcon,
@@ -17,32 +15,34 @@ import {
   CheckCircleIcon,
   NoSymbolIcon,
 } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
 import {
   Button,
   Dropdown,
   IconButton,
 } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
-import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { useEditModal } from "@/hooks/useEditModal";
-import { useRowAction } from "@/hooks/useRowAction";
-import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
-import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
-import { useApiKeys } from "@/hooks/useApiKeyRequests";
+import { useMutation } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import { deleteAccessPolicyMutation, type AccessPolicy } from "@/client";
 import ApiErrorCallout from "@/components/common/ApiErrorCallout";
-import { roleSubjectCount as countRoleSubject } from "./subjectCount";
-import PageHeader from "@/components/common/PageHeader";
-import EmptyState from "@/components/common/EmptyState";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import DataTable, { type Column } from "@/components/common/DataTable";
-import RestrictedAction from "@/components/common/RestrictedAction";
+import EmptyState from "@/components/common/EmptyState";
 import SearchField from "@/components/common/fields/SearchField";
-import { formatRelative } from "@/utils/date";
-import { useNavSectionTitle } from "@/components/layout/navSections";
-import AccessPolicyModal from "./AccessPolicyModal";
 import ObjectName from "@/components/common/ObjectName";
+import PageHeader from "@/components/common/PageHeader";
+import RestrictedAction from "@/components/common/RestrictedAction";
+import { useNavSectionTitle } from "@/components/layout/navSections";
+import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
+import { useApiKeys } from "@/hooks/useApiKeyRequests";
+import { useEditModal } from "@/hooks/useEditModal";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
+import { useRowAction } from "@/hooks/useRowAction";
+import { formatRelative } from "@/utils/date";
+import AccessPolicyModal from "./AccessPolicyModal";
+import { roleSubjectCount as countRoleSubject } from "./subjectCount";
 
 const CHIP_TONE = {
   neutral: "bg-card text-text-secondary border border-border",

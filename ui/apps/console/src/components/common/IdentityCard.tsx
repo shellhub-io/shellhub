@@ -1,8 +1,8 @@
-import { type ReactNode } from "react";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import { Card } from "@shellhub/design-system/primitives";
-import InfoItem from "@/components/common/InfoItem";
+import { type ReactNode } from "react";
 import type { DeviceReplacement } from "@/client";
+import InfoItem from "@/components/common/InfoItem";
 import { formatDateFull } from "@/utils/date";
 
 interface IdentityCardProps {

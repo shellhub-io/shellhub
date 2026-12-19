@@ -1,23 +1,23 @@
-import type { CSSProperties, ReactNode } from "react";
 import { PauseIcon } from "@heroicons/react/24/solid";
 import { cn } from "@shellhub/design-system/cn";
+import type { CSSProperties, ReactNode } from "react";
+import ScrollFades from "@/components/common/ScrollFades";
+import { PlayerBarShell, PlayerTime } from "@/components/sessions/PlayerBar";
+import TerminalSettingsBody from "@/components/terminal/TerminalSettingsBody";
+import { useDockable } from "@/hooks/useDockable";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
+import { useScrollEdges } from "@/hooks/useScrollEdges";
+import { useStuck } from "@/hooks/useStuck";
+import {
+  useSessionPlayerStore,
+  type PlayerControls,
+} from "@/stores/sessionPlayerStore";
 import {
   ansiColor,
   useTerminalThemeStore,
   type AnsiColorName,
   type TerminalTheme,
 } from "@/stores/terminalThemeStore";
-import TerminalSettingsBody from "@/components/terminal/TerminalSettingsBody";
-import {
-  useSessionPlayerStore,
-  type PlayerControls,
-} from "@/stores/sessionPlayerStore";
-import ScrollFades from "@/components/common/ScrollFades";
-import { PlayerBarShell, PlayerTime } from "@/components/sessions/PlayerBar";
-import { useScrollEdges } from "@/hooks/useScrollEdges";
-import { useIsDesktop } from "@/hooks/useIsDesktop";
-import { useDockable } from "@/hooks/useDockable";
-import { useStuck } from "@/hooks/useStuck";
 
 function Output({ theme }: { theme: TerminalTheme }) {
   const colored = (name: AnsiColorName, text: ReactNode) => (

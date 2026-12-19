@@ -1,13 +1,13 @@
 import { ChartBarIcon } from "@heroicons/react/24/outline";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { Callout, Toggle } from "@shellhub/design-system/primitives";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { configureTelemetryMutation, getTelemetryOptions } from "@/client";
-import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import SettingsSwitchCard from "@/components/settings/SettingsSwitchCard";
 import PageHeader from "@/components/common/PageHeader";
 import PageLoader from "@/components/common/PageLoader";
 import { adminNavSectionTitle } from "@/components/layout/adminNav";
+import SettingsSwitchCard from "@/components/settings/SettingsSwitchCard";
+import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { ADMIN_TELEMETRY_PATH } from "@/utils/adminRoute";
 
 const description =

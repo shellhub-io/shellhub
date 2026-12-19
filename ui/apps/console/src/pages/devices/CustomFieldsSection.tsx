@@ -1,12 +1,12 @@
-import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { IconButton } from "@shellhub/design-system/primitives";
-import { useHasPermission } from "@/hooks/useHasPermission";
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   setDeviceCustomFieldMutation,
   deleteDeviceCustomFieldMutation,
 } from "@/client";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   useInvalidateByIds,
   DEVICE_ROW_QUERIES,

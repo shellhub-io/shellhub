@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import ResetPasswordDialog from "../ResetPasswordDialog";

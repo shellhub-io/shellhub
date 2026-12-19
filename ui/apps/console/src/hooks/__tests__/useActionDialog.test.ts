@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
 import { useActionDialog } from "../useActionDialog";
 
 const entity = { uid: "uid-1", name: "my-device" };

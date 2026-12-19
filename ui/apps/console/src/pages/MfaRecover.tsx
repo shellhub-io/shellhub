@@ -1,17 +1,17 @@
-import { useState, FormEvent, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { useLocation, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import { useAuthStore } from "@/stores/authStore";
-import { recoveryCodeErrorMessage } from "@/stores/authErrors";
+import { useMutation } from "@tanstack/react-query";
+import { useState, FormEvent, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { useLocation, useNavigate } from "react-router-dom";
 import { recoveryDisableMfa } from "@/client";
-import MfaRecoveryTimeoutModal from "@/components/mfa/MfaRecoveryTimeoutModal";
-import { resolvePostLoginRedirect } from "@/utils/navigation";
 import AuthActions from "@/components/auth/AuthActions";
-import ScreenIntro from "@/components/layout/ScreenIntro";
 import { FormInputField } from "@/components/common/fields/rhf";
+import ScreenIntro from "@/components/layout/ScreenIntro";
+import MfaRecoveryTimeoutModal from "@/components/mfa/MfaRecoveryTimeoutModal";
+import { recoveryCodeErrorMessage } from "@/stores/authErrors";
+import { useAuthStore } from "@/stores/authStore";
+import { resolvePostLoginRedirect } from "@/utils/navigation";
 import { mfaRecoverSchema, type MfaRecoverFormValues } from "./setup/schemas";
 
 /**

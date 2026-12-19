@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { isSdkError } from "@/api/errors";
-import { useAuthStore } from "@/stores/authStore";
-import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
-import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
-import { useDevices } from "@/hooks/useDevices";
 import {
   useAcceptDevicePairing,
   useResolveDeviceCode,
 } from "@/hooks/useDeviceCode";
 import { useAcceptDevice } from "@/hooks/useDeviceRequests";
+import { useDevices } from "@/hooks/useDevices";
 import { useHasPermission } from "@/hooks/useHasPermission";
-import { isSubscriptionBlocked } from "@/utils/billing";
+import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
+import { useAuthStore } from "@/stores/authStore";
 import { getAcceptErrorMessage } from "@/utils/acceptErrors";
+import { isSubscriptionBlocked } from "@/utils/billing";
 
 const LINK_POLL_MS = 3000;
 

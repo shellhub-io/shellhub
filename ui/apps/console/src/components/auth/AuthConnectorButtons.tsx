@@ -1,10 +1,10 @@
-import type { ReactNode } from "react";
 import { ArrowRightEndOnRectangleIcon } from "@heroicons/react/24/outline";
 import {
   Button,
   GithubIcon,
   GoogleIcon,
 } from "@shellhub/design-system/primitives";
+import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { AuthConnector } from "@/client";
 import {

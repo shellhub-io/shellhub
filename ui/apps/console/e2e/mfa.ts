@@ -1,5 +1,5 @@
-import { type Page, expect } from "@playwright/test";
 import { createHmac } from "node:crypto";
+import { type Page, expect } from "@playwright/test";
 import {
   confirmEmailChange,
   enableMfa,

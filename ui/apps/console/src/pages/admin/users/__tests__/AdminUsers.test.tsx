@@ -1,4 +1,3 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   render,
   screen,
@@ -7,16 +6,17 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import AdminUsers from "../index";
+import { MemoryRouter } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { UserAdminResponse } from "@/client";
-import { createTestWrapper } from "@/tests/wrapper";
 import { useAuthStore } from "@/stores/authStore";
-import { mockAdminUser } from "@/tests/factories";
 import { decodeB64url } from "@/tests/decodeB64url";
 import { setEdition } from "@/tests/edition";
+import { mockAdminUser } from "@/tests/factories";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
+import AdminUsers from "../index";
 
 vi.mock("../CreateUserModal", () => ({
   default: ({ open }: { open: boolean }) =>

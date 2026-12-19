@@ -1,21 +1,21 @@
-import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 import {
   ArrowRightIcon,
   CheckCircleIcon,
   UserGroupIcon,
 } from "@heroicons/react/24/outline";
 import { Button, Callout, IconBadge } from "@shellhub/design-system/primitives";
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { apiErrorMessage } from "@/api/errors";
+import { makeTeamDeviceMutation } from "@/client";
 import Modal from "@/components/common/Modal";
 import ObjectName from "@/components/common/ObjectName";
 import UserBadge from "@/components/common/UserBadge";
-import { LABEL, LABEL_BASE } from "@/utils/styles";
-import { makeTeamDeviceMutation } from "@/client";
 import {
   useInvalidateByIds,
   DEVICE_ROW_QUERIES,
 } from "@/hooks/useInvalidateQueries";
+import { LABEL, LABEL_BASE } from "@/utils/styles";
 
 const UNCHANGED = [
   "The device stays accepted and connected. Its agent is not told.",

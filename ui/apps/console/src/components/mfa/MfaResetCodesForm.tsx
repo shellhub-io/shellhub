@@ -1,8 +1,8 @@
-import type { FormEvent } from "react";
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import type { MfaResetCodes } from "@/hooks/useMfaResetCodes";
+import type { FormEvent } from "react";
 import AuthActions, { type AuthLink } from "@/components/auth/AuthActions";
 import OtpCells from "@/components/mfa/OtpCells";
+import type { MfaResetCodes } from "@/hooks/useMfaResetCodes";
 
 interface MfaResetCodesFormProps {
   codes: MfaResetCodes;

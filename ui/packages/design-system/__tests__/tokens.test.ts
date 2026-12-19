@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
-import rawPreset from "../tailwind.preset.js";
 import { C } from "../constants";
+import rawPreset from "../tailwind.preset.js";
 
 interface PresetColors {
   primary: { DEFAULT: string; [key: string]: string };

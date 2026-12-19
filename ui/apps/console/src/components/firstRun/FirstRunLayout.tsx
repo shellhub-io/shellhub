@@ -1,9 +1,9 @@
+import { XMarkIcon } from "@heroicons/react/24/outline";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { XMarkIcon } from "@heroicons/react/24/outline";
-import SessionMenu from "@/components/layout/SessionMenu";
 import FramedShell from "@/components/layout/FramedShell";
 import ScreenIntro from "@/components/layout/ScreenIntro";
+import SessionMenu from "@/components/layout/SessionMenu";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 
 interface FirstRunLayoutProps {

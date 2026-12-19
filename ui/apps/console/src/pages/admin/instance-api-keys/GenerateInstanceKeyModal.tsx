@@ -1,14 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
 import { isSdkError } from "@/api/errors";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { createInstanceApiKeyMutation } from "@/client";
-import GenerateApiKeyModal from "@/components/common/GenerateApiKeyModal";
+import RadioPill from "@/components/common/fields/RadioPill";
 import {
   FormInputField,
   FormRadioGroupField,
 } from "@/components/common/fields/rhf";
-import RadioPill from "@/components/common/fields/RadioPill";
+import GenerateApiKeyModal from "@/components/common/GenerateApiKeyModal";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { KEY_NAME_MAX_LENGTH } from "@/utils/validation";
 import {
   generateInstanceKeySchema,

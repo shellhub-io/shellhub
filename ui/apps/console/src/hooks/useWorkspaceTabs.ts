@@ -19,8 +19,8 @@ import {
   useWorkspaceTabsStore,
   type WorkspaceTab,
 } from "@/stores/workspaceTabsStore";
-import { ADMIN_UNAUTHORIZED_PATH, isAdminPath } from "@/utils/adminRoute";
 import { isAccountPath } from "@/utils/accountRoute";
+import { ADMIN_UNAUTHORIZED_PATH, isAdminPath } from "@/utils/adminRoute";
 import { isPreferencesPath } from "@/utils/preferencesRoute";
 
 interface OpenOptions {

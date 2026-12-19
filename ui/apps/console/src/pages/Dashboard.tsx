@@ -1,12 +1,12 @@
-import { Link, useNavigate } from "react-router-dom";
 import { Squares2X2Icon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Card } from "@shellhub/design-system/primitives";
-import { useCurrentNamespace, useStats } from "@/hooks/useNamespaceRequests";
-import { useDeviceLocations } from "@/hooks/useDeviceRequests";
-import PageHeader from "@/components/common/PageHeader";
+import { Link, useNavigate } from "react-router-dom";
 import CopyButton from "@/components/common/CopyButton";
+import PageHeader from "@/components/common/PageHeader";
 import RecentSessionsTable from "@/components/sessions/RecentSessionsTable";
+import { useDeviceLocations } from "@/hooks/useDeviceRequests";
+import { useCurrentNamespace, useStats } from "@/hooks/useNamespaceRequests";
 import { formatCount } from "@/utils/count";
 import LocationsMap from "./device-map/LocationsMap";
 import { formatBounds } from "./device-map/mapModel";

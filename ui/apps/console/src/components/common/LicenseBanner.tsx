@@ -1,5 +1,5 @@
-import { useAdminLicense } from "@/hooks/useAdminLicense";
 import NoticeBanner from "@/components/common/NoticeBanner";
+import { useAdminLicense } from "@/hooks/useAdminLicense";
 
 /**
  * Warns about the licence — missing, expiring, expired, inside its grace period, or not covering

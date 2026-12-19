@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, it, expect, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
 import { CurrentUrl } from "@/tests/CurrentUrl";
 import { EXPIRED_JWT, VALID_JWT } from "@/tests/seedAuthStore";

@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { Button, Callout } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import { apiErrorMessage, isSdkError } from "@/api/errors";
 import CheckboxField from "@/components/common/fields/CheckboxField";
 import Modal from "@/components/common/Modal";

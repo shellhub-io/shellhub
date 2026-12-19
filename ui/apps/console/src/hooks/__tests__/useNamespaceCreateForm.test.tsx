@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useNamespaceCreateForm } from "@/hooks/useNamespaceCreateForm";
+import { mockNamespace, mockUserAuth } from "@/tests/factories";
 import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-import { mockNamespace, mockUserAuth } from "@/tests/factories";
-import { useNamespaceCreateForm } from "@/hooks/useNamespaceCreateForm";
 import { getPendingDeviceCode, setPendingDeviceCode } from "@/utils/navigation";
 
 const createSpy = vi.fn();

@@ -1,3 +1,8 @@
+import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
+import { cn } from "@shellhub/design-system/cn";
+import "asciinema-player/dist/bundle/asciinema-player.css";
+import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
+import { create, type Player } from "asciinema-player";
 import {
   useEffect,
   useEffectEvent,
@@ -7,23 +12,18 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { create, type Player } from "asciinema-player";
-import "asciinema-player/dist/bundle/asciinema-player.css";
-import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
-import { cn } from "@shellhub/design-system/cn";
-import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
-import {
-  ansiPalette,
-  useTerminalThemeStore,
-  type TerminalThemeColors,
-} from "@/stores/terminalThemeStore";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
   nextPlayerControls,
   useSessionPlayerStore,
 } from "@/stores/sessionPlayerStore";
-import { useIdleControls } from "./useIdleControls";
+import {
+  ansiPalette,
+  useTerminalThemeStore,
+  type TerminalThemeColors,
+} from "@/stores/terminalThemeStore";
 import { PlayerBarShell, PlayerTime } from "./PlayerBar";
+import { useIdleControls } from "./useIdleControls";
 
 const SPEEDS = [0.5, 1, 1.5, 2, 4] as const;
 type Speed = (typeof SPEEDS)[number];

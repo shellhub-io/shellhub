@@ -1,19 +1,16 @@
-import { type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import {
   ChevronRightIcon,
   PlusIcon,
   TicketIcon,
 } from "@heroicons/react/24/outline";
-import { Button } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import { Button } from "@shellhub/design-system/primitives";
+import { type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { type ProvisioningKey } from "@/client";
 import DataTable, { type Column } from "@/components/common/DataTable";
-import { capitalize } from "@/utils/string";
 import RestrictedAction from "@/components/common/RestrictedAction";
-import ProvisioningKeyActionsMenu from "./ProvisioningKeyActionsMenu";
-import StatusChip from "./StatusChip";
-import UsageMeter from "./UsageMeter";
+import { capitalize } from "@/utils/string";
 import {
   ephemeralPhrase,
   expiryPhrase,
@@ -25,6 +22,9 @@ import {
   provisioningKeyDisplayName,
   provisioningKeyLink,
 } from "./helpers";
+import ProvisioningKeyActionsMenu from "./ProvisioningKeyActionsMenu";
+import StatusChip from "./StatusChip";
+import UsageMeter from "./UsageMeter";
 
 function KeyCell({
   provisioningKey: key,

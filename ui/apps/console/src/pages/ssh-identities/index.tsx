@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { Outlet } from "react-router-dom";
 import {
   FingerPrintIcon,
   PlusIcon,
@@ -16,42 +14,44 @@ import {
   EllipsisVerticalIcon,
   NoSymbolIcon,
 } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
 import {
   Button,
   Dropdown,
   IconButton,
 } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
+import { useState } from "react";
+import { Outlet } from "react-router-dom";
+import type { SshIdentity } from "@/client";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import CopyButton from "@/components/common/CopyButton";
+import DataTable, { type Column } from "@/components/common/DataTable";
+import EmptyState from "@/components/common/EmptyState";
+import ObjectName from "@/components/common/ObjectName";
+import PageHeader from "@/components/common/PageHeader";
+import RestrictedAction from "@/components/common/RestrictedAction";
+import SegmentedTabs, {
+  type SegmentedTab,
+} from "@/components/common/SegmentedTabs";
+import UserBadge from "@/components/common/UserBadge";
+import { useNavSectionTitle } from "@/components/layout/navSections";
+import { useBrowserKeyFingerprint } from "@/hooks/useBrowserKey";
+import { useEditModal } from "@/hooks/useEditModal";
+import { useRowAction } from "@/hooks/useRowAction";
 import {
   useDeleteSSHIdentity,
   useSSHIdentities,
 } from "@/hooks/useSSHIdentityRequests";
-import { useEditModal } from "@/hooks/useEditModal";
-import { useRowAction } from "@/hooks/useRowAction";
 import { useAuthStore } from "@/stores/authStore";
-import type { SshIdentity } from "@/client";
-import PageHeader from "@/components/common/PageHeader";
-import EmptyState from "@/components/common/EmptyState";
-import SegmentedTabs, {
-  type SegmentedTab,
-} from "@/components/common/SegmentedTabs";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
-import CopyButton from "@/components/common/CopyButton";
-import DataTable, { type Column } from "@/components/common/DataTable";
-import RestrictedAction from "@/components/common/RestrictedAction";
 import { formatDateFull, formatDateShort } from "@/utils/date";
-import UserBadge from "@/components/common/UserBadge";
-import { useBrowserKeyFingerprint } from "@/hooks/useBrowserKey";
 import {
   shortFingerprint,
   sshIdentityEndOfLife,
   sshIdentitySource,
   type IdentityStatusTone,
 } from "@/utils/sshIdentity";
-import { useNavSectionTitle } from "@/components/layout/navSections";
-import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import IdentityModal from "./IdentityModal";
-import ObjectName from "@/components/common/ObjectName";
 
 const SOURCE_ICON = {
   manual: ArrowUpTrayIcon,

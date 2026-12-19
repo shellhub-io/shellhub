@@ -1,11 +1,3 @@
-import { useState, useEffect, useRef } from "react";
-import {
-  useParams,
-  useNavigate,
-  useLocation,
-  Navigate,
-  Link,
-} from "react-router-dom";
 import {
   KeyIcon,
   CheckCircleIcon,
@@ -18,24 +10,32 @@ import {
   ArrowLeftIcon,
 } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
-import StatusMessage from "@/components/common/StatusMessage";
+import { useState, useEffect, useRef } from "react";
+import {
+  useParams,
+  useNavigate,
+  useLocation,
+  Navigate,
+  Link,
+} from "react-router-dom";
+import { isSdkError, lockoutMessage } from "@/api/errors";
+import { webTerminalReauth, getSamlReauthUrl } from "@/client";
 import BaseDialog from "@/components/common/BaseDialog";
 import CopyButton from "@/components/common/CopyButton";
 import InputField from "@/components/common/fields/InputField";
+import StatusMessage from "@/components/common/StatusMessage";
 import OtpCells from "@/components/mfa/OtpCells";
-import { isSdkError, lockoutMessage } from "@/api/errors";
-import { webTerminalReauth, getSamlReauthUrl } from "@/client";
-import { useOtpInput } from "@/hooks/useOtpInput";
-import { useSSHApproval, ApprovalDetails } from "@/hooks/useSSHApproval";
-import { useAuthStore } from "@/stores/authStore";
-import { profileManagedBy } from "@/pages/account/managedBy";
-import { useSignOut } from "@/hooks/useSignOut";
 import {
   useNamespaces,
   useSwitchNamespace,
 } from "@/hooks/useNamespaceRequests";
-import { getInitials } from "@/utils/string";
+import { useOtpInput } from "@/hooks/useOtpInput";
+import { useSignOut } from "@/hooks/useSignOut";
+import { useSSHApproval, ApprovalDetails } from "@/hooks/useSSHApproval";
+import { profileManagedBy } from "@/pages/account/managedBy";
+import { useAuthStore } from "@/stores/authStore";
 import { formatDateFull } from "@/utils/date";
+import { getInitials } from "@/utils/string";
 
 const LIST = "/ssh-identities";
 

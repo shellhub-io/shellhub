@@ -1,37 +1,37 @@
-import { useQuery } from "@tanstack/react-query";
-import { useParams, useNavigate } from "react-router-dom";
-import Breadcrumb from "@/components/common/Breadcrumb";
-import RenameSection from "@/components/common/RenameSection";
 import {
   TrashIcon,
   ServerIcon,
   CubeIcon,
   ChevronDoubleRightIcon,
 } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
+import { Button, Card, IconButton } from "@shellhub/design-system/primitives";
+import { useQuery } from "@tanstack/react-query";
+import { useParams, useNavigate } from "react-router-dom";
 import { getContainerOptions } from "@/client";
+import ActionDialog from "@/components/common/ActionDialog";
+import Breadcrumb from "@/components/common/Breadcrumb";
+import IdentityCard from "@/components/common/IdentityCard";
+import InfoItem from "@/components/common/InfoItem";
+import PageLoader from "@/components/common/PageLoader";
+import RenameSection from "@/components/common/RenameSection";
+import ResourceNotFound from "@/components/common/ResourceNotFound";
+import SshidCard from "@/components/common/SshidCard";
+import StatusDecisionActions from "@/components/common/StatusDecisionActions";
+import TagsSection from "@/components/common/TagsSection";
+import TimelineCard from "@/components/common/TimelineCard";
+import { useConnectFromLink } from "@/hooks/useConnectFromLink";
+import { useContainerActionRunner } from "@/hooks/useContainerActionRunner";
 import {
   useRenameContainer,
   useAddContainerTag,
   useRemoveContainerTag,
 } from "@/hooks/useContainerRequests";
-import { normalizeDeviceTags } from "@/utils/deviceTags";
-import StatusDecisionActions from "@/components/common/StatusDecisionActions";
-import { useTerminalStore } from "../stores/terminalStore";
-import { useActionDialog } from "../hooks/useActionDialog";
-import ActionDialog from "@/components/common/ActionDialog";
-import { useContainerActionRunner } from "@/hooks/useContainerActionRunner";
-import SshidCard from "@/components/common/SshidCard";
-import RestrictedAction from "../components/common/RestrictedAction";
-import { useConnectFromLink } from "@/hooks/useConnectFromLink";
-import TagsSection from "@/components/common/TagsSection";
-import PageLoader from "@/components/common/PageLoader";
-import IdentityCard from "@/components/common/IdentityCard";
-import InfoItem from "@/components/common/InfoItem";
-import TimelineCard from "@/components/common/TimelineCard";
-import { Button, Card, IconButton } from "@shellhub/design-system/primitives";
-import { cn } from "@shellhub/design-system/cn";
-import ResourceNotFound from "@/components/common/ResourceNotFound";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { normalizeDeviceTags } from "@/utils/deviceTags";
+import RestrictedAction from "../components/common/RestrictedAction";
+import { useActionDialog } from "../hooks/useActionDialog";
+import { useTerminalStore } from "../stores/terminalStore";
 
 /**
  * Everything about one container: identity, tags, sessions and the actions on it.

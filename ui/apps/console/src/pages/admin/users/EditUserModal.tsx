@@ -1,12 +1,14 @@
-import { useMutation } from "@tanstack/react-query";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
-import { useAuthStore } from "@/stores/authStore";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { useHandOverSignOut } from "@/hooks/useHandOverSignOut";
+import { useMutation } from "@tanstack/react-query";
 import { apiErrorFields, isSdkError } from "@/api/errors";
-import { emailRefusalMessage } from "@/utils/emailRefusal";
+import { adminUpdateUserMutation, type UserAdminResponse } from "@/client";
 import FormModal from "@/components/common/FormModal";
+import ObjectName from "@/components/common/ObjectName";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
+import { useHandOverSignOut } from "@/hooks/useHandOverSignOut";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useAuthStore } from "@/stores/authStore";
+import { emailRefusalMessage } from "@/utils/emailRefusal";
 import UserFormFields from "./UserFormFields";
 import {
   userSchema,
@@ -14,8 +16,6 @@ import {
   buildUserPayload,
   type UserFormValues,
 } from "./userSchema";
-import { adminUpdateUserMutation, type UserAdminResponse } from "@/client";
-import ObjectName from "@/components/common/ObjectName";
 
 const ADMIN_EMAIL_REFUSAL_MESSAGES: Record<string, string> = {
   "must be different from the recovery email":

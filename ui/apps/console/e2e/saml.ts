@@ -1,8 +1,8 @@
-import type { BrowserContext, Page, Request } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { inflateRawSync } from "node:zlib";
-import sshpk from "sshpk";
+import type { BrowserContext, Page, Request } from "@playwright/test";
 import { DOMParser, type Element } from "@xmldom/xmldom";
+import sshpk from "sshpk";
 import { SignedXml } from "xml-crypto";
 import {
   configureSamlAuthentication,

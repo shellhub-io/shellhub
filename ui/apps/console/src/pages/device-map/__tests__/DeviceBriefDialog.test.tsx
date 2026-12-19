@@ -1,15 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Device } from "@/client";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore } from "@/tests/seedAuthStore";
+import TerminalManager from "@/components/terminal/TerminalManager";
+import { useTerminalStore } from "@/stores/terminalStore";
 import { mockDevice, mockNamespace } from "@/tests/factories";
 import { connectDialogHandlers } from "@/tests/handlers";
-import { useTerminalStore } from "@/stores/terminalStore";
-import TerminalManager from "@/components/terminal/TerminalManager";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import DeviceBriefDialog from "../DeviceBriefDialog";
 
 function renderDialog(device: Device, onClose = vi.fn()) {

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { type Role } from "../utils/permission";
+import { queryClient } from "../api/queryClient";
 import {
   login as loginSdk,
   getUserInfo,
@@ -13,19 +13,19 @@ import {
   type UserOrigin,
   type UserDelete,
 } from "../client";
-import { queryClient } from "../api/queryClient";
-import { MfaTokenMissingError } from "./authErrors";
 import { tearDownChatwoot } from "../hooks/chatwootRuntime";
-import { useVaultStore } from "./vaultStore";
-import { useTerminalStore } from "./terminalStore";
-import { useWorkspaceTabsStore } from "./workspaceTabsStore";
-import { useRecentDevicesStore } from "./recentDevicesStore";
+import { type Role } from "../utils/permission";
 import { setRecordingsScope } from "../utils/recordings";
+import { MfaTokenMissingError } from "./authErrors";
 import {
   authSessionKey,
   authSessionVersion,
   signedInSession,
 } from "./authSession";
+import { useRecentDevicesStore } from "./recentDevicesStore";
+import { useTerminalStore } from "./terminalStore";
+import { useVaultStore } from "./vaultStore";
+import { useWorkspaceTabsStore } from "./workspaceTabsStore";
 
 interface AuthState {
   token: string | null;

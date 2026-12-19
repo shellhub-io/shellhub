@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import {
   useController,
   type Control,
@@ -5,7 +6,6 @@ import {
   type Path,
 } from "react-hook-form";
 import CheckboxField from "@/components/common/fields/CheckboxField";
-import type { ComponentProps } from "react";
 
 type CheckboxFieldProps = Omit<
   ComponentProps<typeof CheckboxField>,

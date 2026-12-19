@@ -1,6 +1,6 @@
+import { renderHook, act } from "@testing-library/react";
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { renderHook, act } from "@testing-library/react";
 import { useKeyFileInput } from "../useKeyFileInput";
 function makeFile(name: string, content: string): File {
   return new File([content], name, { type: "text/plain" });

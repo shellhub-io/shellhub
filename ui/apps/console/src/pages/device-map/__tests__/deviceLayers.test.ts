@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
 import {
   createPropertyExpression,
   latest,
   type StylePropertySpecification,
 } from "@maplibre/maplibre-gl-style-spec";
-import type { ExpressionSpecification } from "maplibre-gl";
 import type { Feature, Point } from "geojson";
+import type { ExpressionSpecification } from "maplibre-gl";
+import { describe, expect, it } from "vitest";
 import type { DeviceLocation } from "@/client";
 import { mockDeviceLocation, mockMapPalette } from "@/tests/factories";
 import {

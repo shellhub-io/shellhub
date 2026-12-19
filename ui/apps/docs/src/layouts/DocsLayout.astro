@@ -1,18 +1,18 @@
 ---
 import "../styles/global.css";
-import { GithubIcon, ShellHubLogo } from "@shellhub/design-system/primitives";
 import {
   Bars3Icon,
   ChevronRightIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
-import { sidebar, flattenItems } from "../data/sidebar";
-import { websiteUrl } from "../data/links";
-import CommandPalette from "../components/CommandPalette.astro";
-import UnreleasedBanner from "../components/UnreleasedBanner.astro";
-import SeoHead from "../components/SeoHead.astro";
-import AiTools from "../components/AiTools.astro";
 import { normalizePath } from "@shellhub/agents/paths";
+import { GithubIcon, ShellHubLogo } from "@shellhub/design-system/primitives";
+import AiTools from "../components/AiTools.astro";
+import CommandPalette from "../components/CommandPalette.astro";
+import SeoHead from "../components/SeoHead.astro";
+import UnreleasedBanner from "../components/UnreleasedBanner.astro";
+import { websiteUrl } from "../data/links";
+import { sidebar, flattenItems } from "../data/sidebar";
 import { isIndexable, pageGraph, pageTitle } from "../lib/seo";
 
 interface Page {

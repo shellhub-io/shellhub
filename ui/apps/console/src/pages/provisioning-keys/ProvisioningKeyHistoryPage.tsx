@@ -1,13 +1,13 @@
-import { Fragment, type ReactNode, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
 import {
   ChevronRightIcon,
   NoSymbolIcon,
   PauseCircleIcon,
   TicketIcon,
 } from "@heroicons/react/24/outline";
-import { IconBadge } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import { IconBadge } from "@shellhub/design-system/primitives";
+import { Fragment, type ReactNode, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
 import { type ProvisioningKey } from "@/client";
 import Breadcrumb from "@/components/common/Breadcrumb";
 import CopyButton from "@/components/common/CopyButton";
@@ -23,10 +23,6 @@ import {
 import { formatCount } from "@/utils/count";
 import { formatDateShort } from "@/utils/date";
 import { capitalize } from "@/utils/string";
-import ProvisioningKeyActions from "./ProvisioningKeyActions";
-import ProvisioningKeyTimeline from "./ProvisioningKeyTimeline";
-import StatusChip from "./StatusChip";
-import { UsageCount, UsageDetail } from "./UsageMeter";
 import {
   ephemeralPhrase,
   expiryPhrase,
@@ -38,6 +34,10 @@ import {
   lastUsedPhrase,
   provisioningKeyDisplayName,
 } from "./helpers";
+import ProvisioningKeyActions from "./ProvisioningKeyActions";
+import ProvisioningKeyTimeline from "./ProvisioningKeyTimeline";
+import StatusChip from "./StatusChip";
+import { UsageCount, UsageDetail } from "./UsageMeter";
 
 function elideUrl(raw: string): string {
   let url: URL;

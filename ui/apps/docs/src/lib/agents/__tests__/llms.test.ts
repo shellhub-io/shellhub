@@ -1,10 +1,10 @@
 import { BookOpenIcon } from "@heroicons/react/24/outline";
+import type { RenderedPage } from "@shellhub/agents/markdown";
+import { nodesOf, parse } from "@shellhub/agents/mdast";
 import type { Heading, Link, Nodes, Paragraph, Root, Text } from "mdast";
 import { describe, expect, it } from "vitest";
 import type { SidebarSection } from "@/data/sidebar";
 import { llmsFullTxt, llmsTxt } from "@/lib/agents/llms";
-import type { RenderedPage } from "@shellhub/agents/markdown";
-import { nodesOf, parse } from "@shellhub/agents/mdast";
 
 const sections: SidebarSection[] = [
   {

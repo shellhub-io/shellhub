@@ -1,14 +1,16 @@
-import type { ReactNode } from "react";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
+import type { ReactNode } from "react";
 import IconRobot from "~icons/ph/robot-duotone";
 import { SiteLayout } from "@/components";
 import { FAQ } from "@/components/FAQ";
-import { TextLink } from "@/components/TextLink";
-import { requestDemo, selfHostCommunity, startOnCloud } from "@/links";
 import { NavAnchor } from "@/components/NavAnchor";
+import { TextLink } from "@/components/TextLink";
 import { useLocale } from "@/components/useLocale";
+import { requestDemo, selfHostCommunity, startOnCloud } from "@/links";
 import { m } from "@/paraglide/messages";
+import { CaseBar } from "./CaseBar";
+import { Closing, PageHero, PlatformStrip } from "./CasePage";
 import {
   casesIn,
   fleetConnectionIn,
@@ -17,10 +19,8 @@ import {
   type Case,
   type Point,
 } from "./cases";
-import { Closing, PageHero, PlatformStrip } from "./CasePage";
-import { CaseBar } from "./CaseBar";
-import { HeroArt, VisualView } from "./visuals";
 import { HeroTiles } from "./HeroTiles";
+import { HeroArt, VisualView } from "./visuals";
 
 function firstSentence(text: string): string {
   const end = text.search(/\.(\s|$)/);

@@ -1,4 +1,8 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
+import { propertyFilter, toBase64Json } from "@/utils/encoding";
+import { PER_PAGE } from "@/utils/pagination";
+import { paginatedQueryFn, type PaginatedResult } from "../api/pagination";
 import {
   getNamespacesAdmin as getNamespacesAdminSdk,
   getNamespacesAdminQueryKey,
@@ -6,11 +10,7 @@ import {
   type GetNamespacesAdminData,
   type Namespace,
 } from "../client";
-import { paginatedQueryFn, type PaginatedResult } from "../api/pagination";
-import { PER_PAGE } from "@/utils/pagination";
 import { useAuthStore } from "../stores/authStore";
-import { adminQueryDefaults } from "@/hooks/adminQueryDefaults";
-import { propertyFilter, toBase64Json } from "@/utils/encoding";
 
 interface AdminNamespacesQueryParams {
   page?: number;

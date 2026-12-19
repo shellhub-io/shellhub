@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import {
   MemoryRouter,
   Route,
@@ -8,9 +8,9 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { describe, it, expect } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
+import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import MfaResetComplete from "../MfaResetComplete";
 

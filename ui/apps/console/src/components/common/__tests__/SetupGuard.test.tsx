@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, act, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
+import { server } from "@/tests/msw";
 import { EXPIRED_JWT, VALID_JWT } from "@/tests/seedAuthStore";
 import SetupGuard from "../SetupGuard";
 

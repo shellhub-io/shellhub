@@ -1,11 +1,11 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
-import { generateRandomUUID } from "@/utils/random-uuid";
 import { moveById } from "@/utils/moveById";
-import { useRecentDevicesStore } from "./recentDevicesStore";
+import { generateRandomUUID } from "@/utils/random-uuid";
 import { storedUserId } from "./authSession";
 import { useAuthStore } from "./authStore";
+import { useRecentDevicesStore } from "./recentDevicesStore";
 
 /**
  * How a terminal window is displayed. A shown terminal fills the window. A minimized one keeps

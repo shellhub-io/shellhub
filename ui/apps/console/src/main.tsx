@@ -1,14 +1,14 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import React from "react";
+import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import { queryClient } from "./api/queryClient";
 import App from "./App";
-import ErrorBoundary from "./components/common/ErrorBoundary";
 import { ClipboardProvider } from "./components/common/ClipboardProvider";
+import ErrorBoundary from "./components/common/ErrorBoundary";
 import { loadConfig } from "./env";
 import { adoptCookieChoiceFromUrl } from "./utils/tagManager";
-import { queryClient } from "./api/queryClient";
 import "./stores/themeStore";
 import "./api/fetchInterceptors";
 import "@xterm/xterm/css/xterm.css";

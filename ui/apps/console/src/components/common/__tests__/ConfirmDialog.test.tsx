@@ -1,4 +1,3 @@
-import { describe, it, expect, vi } from "vitest";
 import {
   render,
   screen,
@@ -7,6 +6,7 @@ import {
   act,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi } from "vitest";
 import ConfirmDialog from "../ConfirmDialog";
 function renderDialog(
   open: boolean,

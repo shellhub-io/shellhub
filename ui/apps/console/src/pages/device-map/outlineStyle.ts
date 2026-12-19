@@ -1,4 +1,3 @@
-import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 import type {
   Feature,
   FeatureCollection,
@@ -7,12 +6,13 @@ import type {
   Polygon,
   Position,
 } from "geojson";
+import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 import polylabel from "polylabel";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import countries110m from "world-atlas/countries-110m.json";
-import type { MapPalette } from "./mapModel";
 import cities10m from "./cities-10m.json";
+import type { MapPalette } from "./mapModel";
 
 /**
  * The font the outline draws its names in, from the fonts the page already has, since the

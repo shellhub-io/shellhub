@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import { useState } from "react";
 import { useCurrentPath } from "@/components/useCurrentPath";
 import { useLocale } from "@/components/useLocale";
 import { useHydrated, useLocationSearch } from "@/lib/hydration";

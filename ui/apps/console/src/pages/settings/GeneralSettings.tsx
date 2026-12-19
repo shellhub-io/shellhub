@@ -1,39 +1,39 @@
-import { ReactNode, useState } from "react";
 import {
   ArrowRightStartOnRectangleIcon,
   CheckIcon,
   PencilSquareIcon,
 } from "@heroicons/react/24/outline";
-import { Button } from "@shellhub/design-system/primitives";
 import { cn } from "@shellhub/design-system/cn";
+import { Button } from "@shellhub/design-system/primitives";
+import { ReactNode, useState } from "react";
 import type { Namespace } from "@/client";
+import CopyButton from "@/components/common/CopyButton";
+import FormInputField from "@/components/common/fields/rhf/FormInputField";
+import FormModal from "@/components/common/FormModal";
+import PageLoader from "@/components/common/PageLoader";
+import SettingsSection from "@/components/settings/SettingsSection";
+import { useDrawerForm } from "@/hooks/useDrawerForm";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   useEditNamespace,
   useCurrentNamespace,
   useStats,
 } from "@/hooks/useNamespaceRequests";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useDrawerForm } from "@/hooks/useDrawerForm";
+import { RoleBadge } from "@/pages/team/constants";
+import { roleSummary } from "@/pages/team/helpers";
 import { useAuthStore } from "@/stores/authStore";
 import { formatDateShort } from "@/utils/date";
 import { getInitials } from "@/utils/string";
-import { RoleBadge } from "@/pages/team/constants";
-import { roleSummary } from "@/pages/team/helpers";
-import CopyButton from "@/components/common/CopyButton";
-import FormModal from "@/components/common/FormModal";
-import FormInputField from "@/components/common/fields/rhf/FormInputField";
-import PageLoader from "@/components/common/PageLoader";
-import SettingsSection from "@/components/settings/SettingsSection";
 import {
   NAMESPACE_NAME_HINT,
   NAMESPACE_NAME_MAX_LENGTH,
 } from "@/utils/validation";
+import { DeleteNamespaceZone, LeaveDialog } from "./NamespaceDangerZone";
 import {
   namespaceRenameSchema,
   buildNamespaceRenameDefaults,
   type NamespaceRenameFormValues,
 } from "./namespaceRenameSchema";
-import { DeleteNamespaceZone, LeaveDialog } from "./NamespaceDangerZone";
 
 function RenameModal({
   open,

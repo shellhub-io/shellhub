@@ -1,6 +1,3 @@
-import { useId, useState } from "react";
-import type { ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
@@ -8,11 +5,13 @@ import {
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
+import { useId, useState } from "react";
+import type { ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { isSdkError } from "@/api/errors";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useReplacedDevice } from "@/hooks/useReplacedDevice";
 import BaseDialog from "@/components/common/BaseDialog";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import DialogHeader from "@/components/common/DialogHeader";
 import ObjectName from "@/components/common/ObjectName";
 import { features } from "@/edition";
 import type {
@@ -20,14 +19,15 @@ import type {
   EntityBase,
   EntityOperation,
 } from "@/hooks/useActionDialog";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
+import { useReplacedDevice } from "@/hooks/useReplacedDevice";
 import {
   getAcceptErrorMessage,
   replacementToConfirm,
 } from "@/utils/acceptErrors";
-import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { isSubscriptionBlocked } from "@/utils/billing";
 import { capitalize } from "@/utils/string";
-import DialogHeader from "@/components/common/DialogHeader";
 
 const OPERATION: Record<
   EntityOperation,

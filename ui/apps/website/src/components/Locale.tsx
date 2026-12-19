@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { Locale } from "@/lib/locale";
 import { CurrentLocale } from "@/components/useLocale";
+import type { Locale } from "@/lib/locale";
 
 /**
  * LocaleProvider provides the language of the page being rendered. Every page is built ahead of

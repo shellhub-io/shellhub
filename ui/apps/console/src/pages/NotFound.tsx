@@ -1,9 +1,9 @@
-import { Link } from "react-router-dom";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
+import { Link } from "react-router-dom";
+import AuthActions from "@/components/auth/AuthActions";
 import FramedShell from "@/components/layout/FramedShell";
 import ScreenIntro from "@/components/layout/ScreenIntro";
-import AuthActions from "@/components/auth/AuthActions";
 
 /**
  * The 404 page.

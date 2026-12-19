@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
 import { cn } from "@shellhub/design-system/cn";
+import type { ReactNode } from "react";
 
 /**
  * PageTitle is the h1 of a page that opens with a plain title rather than a PageHero, set in the

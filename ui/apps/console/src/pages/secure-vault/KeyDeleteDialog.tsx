@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { TrashIcon } from "@heroicons/react/24/outline";
-import { useVaultStore } from "@/stores/vaultStore";
+import { useState } from "react";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
-import type { VaultKeyEntry } from "@/types/vault";
 import ObjectName from "@/components/common/ObjectName";
+import { useVaultStore } from "@/stores/vaultStore";
+import type { VaultKeyEntry } from "@/types/vault";
 
 interface Props {
   open: boolean;

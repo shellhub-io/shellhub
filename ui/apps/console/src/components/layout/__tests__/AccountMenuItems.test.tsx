@@ -1,16 +1,16 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { ChatwootContext, type ChatwootHandle } from "@/hooks/useChatwoot";
-import { createTestWrapper } from "@/tests/wrapper";
-import { server, jsonWithTotal } from "@/tests/msw";
 import { useLocation } from "react-router-dom";
-import { useWorkspaceTabsStore } from "@/stores/workspaceTabsStore";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { ChatwootContext, type ChatwootHandle } from "@/hooks/useChatwoot";
 import { useAuthStore } from "@/stores/authStore";
 import { useSignOutStore } from "@/stores/signOutStore";
-import { seedAuthStore } from "@/tests/seedAuthStore";
+import { useWorkspaceTabsStore } from "@/stores/workspaceTabsStore";
 import { SignOutHandedOver } from "@/tests/CurrentUrl";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import AccountMenuItems from "../AccountMenuItems";
 import SignOutHost from "../SignOutHost";
 

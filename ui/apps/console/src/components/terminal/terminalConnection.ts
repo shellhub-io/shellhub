@@ -1,13 +1,13 @@
 import { Buffer } from "buffer";
+import { isSdkError } from "@/api/errors";
 import {
   createWebSshSession,
   endWebSshSession,
   resumeWebSshSession,
   type CreateWebSshSessionData,
 } from "@/client";
-import { isSdkError } from "@/api/errors";
-import { generateSignature } from "@/utils/sshKeys";
 import type { ConnectionStatus, TerminalSession } from "@/stores/terminalStore";
+import { generateSignature } from "@/utils/sshKeys";
 
 const MAX_RECONNECT_DELAY_MS = 30_000;
 const MAX_INPUT_LENGTH = 4096;

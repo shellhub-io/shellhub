@@ -1,5 +1,5 @@
-import type { ComponentType, SVGProps } from "react";
 import { cn } from "@shellhub/design-system/cn";
+import type { ComponentType, SVGProps } from "react";
 
 /**
  * An icon in its tinted square, opening a feature card or a card on /help. big is the larger

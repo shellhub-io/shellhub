@@ -1,17 +1,17 @@
+import { cn } from "@shellhub/design-system/cn";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { cn } from "@shellhub/design-system/cn";
-import { restoredTerminalOf, useTerminalStore } from "@/stores/terminalStore";
 import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
 import { useAuthStore } from "@/stores/authStore";
-import { buildSshid } from "@/utils/sshid";
+import { restoredTerminalOf, useTerminalStore } from "@/stores/terminalStore";
 import { saveRecording } from "@/utils/recordings";
+import { buildSshid } from "@/utils/sshid";
 import ConnectModal from "../ConnectModal";
-import SessionPlayer from "../sessions/SessionPlayer";
 import RecordingActionsMenu from "../sessions/RecordingActionsMenu";
-import TerminalInstance from "./TerminalInstance";
+import SessionPlayer from "../sessions/SessionPlayer";
 import RecordingSnackbar from "./RecordingSnackbar";
+import TerminalInstance from "./TerminalInstance";
 
 /**
  * Holds every open terminal and session recording, stacked over the page inside the content frame.

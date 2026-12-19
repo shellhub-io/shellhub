@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { resendEmailMutation } from "@/client";
+import { useEffect, useState } from "react";
 import { isSdkError } from "@/api/errors";
+import { resendEmailMutation } from "@/client";
 
 type ResendOutcome = "sent" | "throttled" | "failed";
 

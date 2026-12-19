@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useQuery } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { useQuery } from "@tanstack/react-query";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { getInfoOptions } from "@/client";
+import { mockInfo } from "@/tests/factories";
 import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-import { mockInfo } from "@/tests/factories";
-import { getInfoOptions } from "@/client";
 import AdminAuthentication from "../Authentication";
 
 const localSpy = vi.fn();

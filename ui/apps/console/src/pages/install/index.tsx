@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from "react";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { WindowChrome } from "@shellhub/design-system/primitives";
+import { useState, type ReactNode } from "react";
+import AuthActions from "@/components/auth/AuthActions";
 import CopyButton from "@/components/common/CopyButton";
 import ScreenIntro from "@/components/layout/ScreenIntro";
-import AuthActions from "@/components/auth/AuthActions";
 import { METHODS, PAIRING_METHODS, type Method } from "./methods";
 
 const DOCS_INSTALL_URL = "https://docs.shellhub.io/get-started/install";

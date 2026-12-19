@@ -1,10 +1,10 @@
 import BaseDialog from "@/components/common/BaseDialog";
 import { useCommandPalette } from "@/hooks/useCommandPalette";
-import { LISTBOX_ID, optionId } from "./items";
-import PaletteHeader from "./PaletteHeader";
-import FeedbackBanner from "./FeedbackBanner";
 import CommandRow from "./CommandRow";
+import FeedbackBanner from "./FeedbackBanner";
+import { LISTBOX_ID, optionId } from "./items";
 import PaletteFooter from "./PaletteFooter";
+import PaletteHeader from "./PaletteHeader";
 
 /**
  * The device palette. A thin presentational shell over `useCommandPalette()`.

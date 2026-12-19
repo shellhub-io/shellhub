@@ -1,32 +1,31 @@
-import { useState } from "react";
-import { useWatch } from "react-hook-form";
-import { useHandOverSignOut } from "@/hooks/useHandOverSignOut";
-import { useDrawerForm } from "@/hooks/useDrawerForm";
-import { useAuthStore } from "@/stores/authStore";
-import { profileManagedBy } from "@/pages/account/managedBy";
-import { recoveryEmailIsSignInEmail } from "@/pages/account/recoveryEmail";
-import FormModal from "@/components/common/FormModal";
-import { isSdkError, lockoutMessage } from "@/api/errors";
-
-import {
-  changePasswordSchema,
-  type ChangePasswordFormValues,
-} from "@/pages/account/changePasswordSchema";
-import { mfaCodeRefusal } from "@/pages/account/mfaCode";
-import MfaCodeField from "@/pages/account/MfaCodeField";
-import { FormPasswordField } from "@/components/common/fields/rhf";
 import {
   CheckIcon,
   LockClosedIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
-import MfaEnableModal from "@/components/mfa/MfaEnableModal";
-import MfaDisableDialog from "@/components/mfa/MfaDisableDialog";
-import { features, PRICING_URL } from "@/edition";
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import SettingsSection from "@/components/settings/SettingsSection";
+import { useState } from "react";
+import { useWatch } from "react-hook-form";
+import { isSdkError, lockoutMessage } from "@/api/errors";
+import { FormPasswordField } from "@/components/common/fields/rhf";
+import FormModal from "@/components/common/FormModal";
+import MfaDisableDialog from "@/components/mfa/MfaDisableDialog";
+import MfaEnableModal from "@/components/mfa/MfaEnableModal";
 import SettingsField from "@/components/settings/SettingsField";
+import SettingsSection from "@/components/settings/SettingsSection";
 import SettingsSwitchCard from "@/components/settings/SettingsSwitchCard";
+import { features, PRICING_URL } from "@/edition";
+import { useDrawerForm } from "@/hooks/useDrawerForm";
+import { useHandOverSignOut } from "@/hooks/useHandOverSignOut";
+import {
+  changePasswordSchema,
+  type ChangePasswordFormValues,
+} from "@/pages/account/changePasswordSchema";
+import { profileManagedBy } from "@/pages/account/managedBy";
+import { mfaCodeRefusal } from "@/pages/account/mfaCode";
+import MfaCodeField from "@/pages/account/MfaCodeField";
+import { recoveryEmailIsSignInEmail } from "@/pages/account/recoveryEmail";
+import { useAuthStore } from "@/stores/authStore";
 
 function ChangePasswordModal({
   open,

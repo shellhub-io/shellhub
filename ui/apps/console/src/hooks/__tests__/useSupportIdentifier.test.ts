@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { renderHookWithClient } from "@/tests/wrapper";
-import { server } from "@/tests/msw";
+import { describe, it, expect, beforeEach } from "vitest";
 import { defaultHandlers } from "@/tests/handlers";
+import { server } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { renderHookWithClient } from "@/tests/wrapper";
 import { useSupportIdentifier } from "../useSupportIdentifier";
 
 beforeEach(() => {

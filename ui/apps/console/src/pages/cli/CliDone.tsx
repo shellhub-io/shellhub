@@ -1,6 +1,6 @@
-import { useSearchParams } from "react-router-dom";
 import { CheckCircleIcon, XCircleIcon } from "@heroicons/react/24/outline";
 import { WindowChrome } from "@shellhub/design-system/primitives";
+import { useSearchParams } from "react-router-dom";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 
 const NEXT_COMMANDS = ["shellhub ls", "shellhub ssh root@<device>"];

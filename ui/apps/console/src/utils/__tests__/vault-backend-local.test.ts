@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { LocalVaultBackend, localVaultExists } from "../vault-backend-local";
 import type { VaultMeta, VaultData, LegacyPrivateKey } from "@/types/vault";
 import { DEFAULT_VAULT_SETTINGS } from "@/types/vault";
+import { LocalVaultBackend, localVaultExists } from "../vault-backend-local";
 
 const VAULT_META_KEY = "shellhub-vault-meta";
 const VAULT_DATA_KEY = "shellhub-vault-data";

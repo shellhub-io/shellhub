@@ -5,9 +5,9 @@ import {
   listInstanceApiKeys,
   listNamespaceMembers,
 } from "@/client";
+import { buildRequestContext, expectStatus } from "./api";
 import { isCommunity } from "./env";
 import { createTeam, generateKey, signInAndOpen } from "./helpers";
-import { buildRequestContext, expectStatus } from "./api";
 import { test } from "./test";
 
 function expectListedWithoutKey(keys: { name: string }[], name: string) {

@@ -1,17 +1,4 @@
 import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useRef,
-  cloneElement,
-  isValidElement,
-  type ReactNode,
-  type ReactElement,
-  type ComponentPropsWithoutRef,
-  type InputHTMLAttributes,
-} from "react";
-import {
   useFloating,
   useInteractions,
   useClick,
@@ -32,6 +19,19 @@ import {
   type Placement,
   type OpenChangeReason,
 } from "@floating-ui/react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useRef,
+  cloneElement,
+  isValidElement,
+  type ReactNode,
+  type ReactElement,
+  type ComponentPropsWithoutRef,
+  type InputHTMLAttributes,
+} from "react";
 import { cn } from "./cn";
 
 type DropdownMode = "menu" | "combobox" | "content";

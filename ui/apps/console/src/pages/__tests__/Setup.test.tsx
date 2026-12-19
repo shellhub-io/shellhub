@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
-import { USERNAME_HINT } from "@/utils/validation";
-import { createTestWrapper } from "@/tests/wrapper";
-import { mockSurveyPayload, surveyEnvironment } from "@/tests/onboardingSurvey";
+import { MemoryRouter } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { setEdition } from "@/tests/edition";
+import { server } from "@/tests/msw";
+import { mockSurveyPayload, surveyEnvironment } from "@/tests/onboardingSurvey";
+import { createTestWrapper } from "@/tests/wrapper";
+import { USERNAME_HINT } from "@/utils/validation";
 import Setup from "../Setup";
 
 const mockNavigate = vi.hoisted(() => vi.fn());

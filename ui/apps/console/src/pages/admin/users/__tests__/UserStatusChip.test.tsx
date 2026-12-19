@@ -1,8 +1,8 @@
-import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
 import { mockAdminUser } from "@/tests/factories";
-import UserStatusChip from "../UserStatusChip";
 import { userStatus } from "../userStatus";
+import UserStatusChip from "../UserStatusChip";
 
 describe("UserStatusChip", () => {
   it.each([

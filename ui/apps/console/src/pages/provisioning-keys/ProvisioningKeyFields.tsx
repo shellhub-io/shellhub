@@ -3,8 +3,8 @@ import InputField from "@/components/common/fields/InputField";
 import TagsSelector from "@/components/common/fields/TagsSelector";
 import { KEY_NAME_MAX_LENGTH } from "@/utils/validation";
 import EphemeralField from "./EphemeralField";
-import ReplaceOfflineDevicesField from "./ReplaceOfflineDevicesField";
 import ModeField from "./ModeField";
+import ReplaceOfflineDevicesField from "./ReplaceOfflineDevicesField";
 import { type ProvisioningKeyForm } from "./useProvisioningKeyForm";
 
 /**

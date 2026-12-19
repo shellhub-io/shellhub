@@ -1,5 +1,5 @@
-import { ReactNode } from "react";
 import { IconBadge } from "@shellhub/design-system/primitives";
+import { ReactNode } from "react";
 
 interface PageHeaderProps {
   icon: ReactNode;

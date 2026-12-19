@@ -1,9 +1,10 @@
-import { useSearchParams } from "react-router-dom";
 import {
   keepPreviousData,
   useInfiniteQuery,
   type QueryKey,
 } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import { paginatedQueryFn, type PaginatedResult } from "../api/pagination";
 import {
   listTenantRegistrations,
   listTenantRegistrationsQueryKey,
@@ -12,7 +13,6 @@ import {
   type ProvisioningKeyHistoryData,
   type ProvisioningKeyEvent,
 } from "../client";
-import { paginatedQueryFn, type PaginatedResult } from "../api/pagination";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useHasPermission } from "./useHasPermission";
 import { useNamespaceLegacy } from "./useNamespaceLegacy";

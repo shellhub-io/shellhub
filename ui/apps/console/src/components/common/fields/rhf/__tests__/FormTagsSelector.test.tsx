@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { useForm, type FieldValues } from "react-hook-form";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import FormTagsSelector from "@/components/common/fields/rhf/FormTagsSelector";
 import { setTags } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-import FormTagsSelector from "@/components/common/fields/rhf/FormTagsSelector";
 
 interface TagsFormValues extends FieldValues {
   tags: string[];

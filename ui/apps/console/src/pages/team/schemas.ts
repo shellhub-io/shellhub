@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { EMAIL_REGEX, validateKeyName } from "@/utils/validation";
 import type { ApiKey, ApiKeyCreate } from "@/client";
+import { EMAIL_REGEX, validateKeyName } from "@/utils/validation";
 import { ROLES, assignableRoleOr } from "./helpers";
 
 const roleField = z.enum(ROLES);

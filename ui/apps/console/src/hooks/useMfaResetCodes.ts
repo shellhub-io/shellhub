@@ -1,6 +1,6 @@
-import { mfaResetCodesRejectedMessage } from "@/stores/authErrors";
-import { useCompleteMfaReset } from "@/hooks/useUserRequests";
 import { useOtpInput } from "@/hooks/useOtpInput";
+import { useCompleteMfaReset } from "@/hooks/useUserRequests";
+import { mfaResetCodesRejectedMessage } from "@/stores/authErrors";
 
 /**
  * MfaResetCodes is what a page passes from useMfaResetCodes to MfaResetCodesForm: the two code

@@ -1,5 +1,3 @@
-import { useState, useEffect, FormEvent } from "react";
-import { Button, Dropdown, Toggle } from "@shellhub/design-system/primitives";
 import {
   KeyIcon,
   LockClosedIcon,
@@ -7,21 +5,23 @@ import {
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
-import { useVaultStore } from "@/stores/vaultStore";
-import { features } from "@/edition";
-import VaultSyncDialog from "@/components/vault/VaultSyncDialog";
-import { ALLOWED_TIMEOUT_MINUTES } from "@/types/vault";
-import type { AllowedTimeoutMinutes } from "@/types/vault";
+import { Button, Dropdown, Toggle } from "@shellhub/design-system/primitives";
+import { useState, useEffect, FormEvent } from "react";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
-import Modal from "@/components/common/Modal";
+import FormRootError from "@/components/common/fields/FormRootError";
 import InputField from "@/components/common/fields/InputField";
 import PasswordField from "@/components/common/fields/PasswordField";
-import FormRootError from "@/components/common/fields/FormRootError";
-import SettingsDangerCard from "@/components/settings/SettingsDangerCard";
-import SettingsSection from "@/components/settings/SettingsSection";
-import SettingsField from "@/components/settings/SettingsField";
-import SettingsSwitchCard from "@/components/settings/SettingsSwitchCard";
+import Modal from "@/components/common/Modal";
 import ObjectName from "@/components/common/ObjectName";
+import SettingsDangerCard from "@/components/settings/SettingsDangerCard";
+import SettingsField from "@/components/settings/SettingsField";
+import SettingsSection from "@/components/settings/SettingsSection";
+import SettingsSwitchCard from "@/components/settings/SettingsSwitchCard";
+import VaultSyncDialog from "@/components/vault/VaultSyncDialog";
+import { features } from "@/edition";
+import { useVaultStore } from "@/stores/vaultStore";
+import { ALLOWED_TIMEOUT_MINUTES } from "@/types/vault";
+import type { AllowedTimeoutMinutes } from "@/types/vault";
 function ChangePasswordModal({
   open,
   onClose,

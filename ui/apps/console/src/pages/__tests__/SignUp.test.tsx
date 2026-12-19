@@ -1,17 +1,17 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { MemoryRouter } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockUserAuth } from "@/tests/factories";
-import { USERNAME_HINT } from "@/utils/validation";
+import { server } from "@/tests/msw";
+import { tagManagerScripts, withTagManager } from "@/tests/tagManager";
 import { createTestWrapper } from "@/tests/wrapper";
 import {
   clearPendingDeviceCode,
   setPendingDeviceCode,
 } from "@/utils/navigation";
-import { tagManagerScripts, withTagManager } from "@/tests/tagManager";
+import { USERNAME_HINT } from "@/utils/validation";
 import SignUp from "../SignUp";
 
 const mockNavigate = vi.hoisted(() => vi.fn());

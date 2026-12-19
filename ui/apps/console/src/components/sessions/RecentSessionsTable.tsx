@@ -1,15 +1,15 @@
-import { Link, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { CommandLineIcon } from "@heroicons/react/24/outline";
 import { Card } from "@shellhub/design-system/primitives";
-import DataTable, { type Column } from "@/components/common/DataTable";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useNavigate } from "react-router-dom";
+import { paginatedQueryOptions } from "@/api/pagination";
+import { getSessions, getSessionsQueryKey, type Session } from "@/client";
 import ApiErrorCallout from "@/components/common/ApiErrorCallout";
+import DataTable, { type Column } from "@/components/common/DataTable";
 import {
   sessionColumns,
   sessionRowClassName,
 } from "@/components/sessions/sessionColumns";
-import { getSessions, getSessionsQueryKey, type Session } from "@/client";
-import { paginatedQueryOptions } from "@/api/pagination";
 
 /**
  * The five most recent sessions, for the dashboard.

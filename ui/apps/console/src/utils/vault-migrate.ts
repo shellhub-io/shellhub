@@ -1,9 +1,9 @@
-import { LocalVaultBackend } from "@/utils/vault-backend-local";
-import { ServerVaultBackend } from "@/utils/vault-backend-server";
 import {
   setVaultStorageMode,
   type VaultScope,
 } from "@/utils/vault-backend-factory";
+import { LocalVaultBackend } from "@/utils/vault-backend-local";
+import { ServerVaultBackend } from "@/utils/vault-backend-server";
 
 /** Whether a vault already exists on the server for the current user. */
 export async function serverVaultExists(scope?: VaultScope): Promise<boolean> {

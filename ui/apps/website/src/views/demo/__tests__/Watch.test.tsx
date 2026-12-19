@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "@/components/Locale";
 import { acceptAll } from "@/test/consent";
 import Watch from "../watch";

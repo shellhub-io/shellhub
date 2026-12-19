@@ -1,4 +1,3 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   render,
   screen,
@@ -7,6 +6,7 @@ import {
   fireEvent,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import MfaRecoveryTimeoutModal from "../MfaRecoveryTimeoutModal";
 
 describe("MfaRecoveryTimeoutModal", () => {

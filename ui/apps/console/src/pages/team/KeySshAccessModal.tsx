@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   ArrowRightIcon,
   BoltIcon,
@@ -11,25 +10,26 @@ import {
   CommandLineIcon,
   NoSymbolIcon,
 } from "@heroicons/react/24/outline";
-import { Link } from "react-router-dom";
 import {
   Button,
   IconBadge,
   IconButton,
 } from "@shellhub/design-system/primitives";
-import Modal from "@/components/common/Modal";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { type ApiKey, type SshIdentity } from "@/client";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
-import IdentityModal from "@/pages/ssh-identities/IdentityModal";
+import Modal from "@/components/common/Modal";
+import ObjectName from "@/components/common/ObjectName";
+import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 import {
   useApiKeySshIdentities,
   useDeleteSSHIdentity,
 } from "@/hooks/useSSHIdentityRequests";
-import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
-import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import IdentityModal from "@/pages/ssh-identities/IdentityModal";
 import { formatDateShort } from "@/utils/date";
-import { type ApiKey, type SshIdentity } from "@/client";
-import ObjectName from "@/components/common/ObjectName";
 
 const SECTION =
   "text-2xs font-semibold tracking-wide text-text-muted uppercase";

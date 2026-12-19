@@ -1,14 +1,14 @@
-import { ReactNode, useId, useState } from "react";
 import {
   Button,
   Callout,
   type ButtonVariant,
   type Palette,
 } from "@shellhub/design-system/primitives";
+import { ReactNode, useId, useState } from "react";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
+import { ignoreFailure } from "@/utils/failure";
 import BaseDialog from "./BaseDialog";
 import DialogHeader from "./DialogHeader";
-import { ignoreFailure } from "@/utils/failure";
 
 interface ConfirmDialogProps {
   open: boolean;

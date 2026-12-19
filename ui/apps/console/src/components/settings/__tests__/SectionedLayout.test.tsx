@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { Cog6ToothIcon, KeyIcon } from "@heroicons/react/24/outline";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { Cog6ToothIcon, KeyIcon } from "@heroicons/react/24/outline";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const viewport = await vi.hoisted(async () =>
   (await import("@/tests/viewport")).installViewport(),

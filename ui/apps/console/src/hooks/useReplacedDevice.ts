@@ -1,4 +1,5 @@
 import { queryOptions, useQueries } from "@tanstack/react-query";
+import { paginatedQueryFn, type PaginatedResult } from "@/api/pagination";
 import {
   getContainers,
   getContainersQueryKey,
@@ -6,7 +7,6 @@ import {
   getDevicesQueryKey,
   type Device,
 } from "@/client";
-import { paginatedQueryFn, type PaginatedResult } from "@/api/pagination";
 import { useDevice } from "@/hooks/useDeviceRequests";
 import { propertyFilter, toBase64Json } from "@/utils/encoding";
 

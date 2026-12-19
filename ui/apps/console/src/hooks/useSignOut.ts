@@ -2,13 +2,13 @@ import { useNavigate } from "react-router-dom";
 import { deleteUserSession } from "@/client";
 import { useAuthStore } from "@/stores/authStore";
 import { useSignOutStore } from "@/stores/signOutStore";
-import { providerSignOut } from "@/utils/providerSignOut";
 import { hasUsableToken, tokenSessionId } from "@/utils/authToken";
 import {
   clearSignInReturn,
   setSignInReturn,
   signInPath,
 } from "@/utils/navigation";
+import { providerSignOut } from "@/utils/providerSignOut";
 
 function endServerSession() {
   const { token } = useAuthStore.getState();

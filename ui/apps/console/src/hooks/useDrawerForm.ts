@@ -1,3 +1,4 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useLayoutEffect, useRef } from "react";
 import {
   useForm,
@@ -7,7 +8,6 @@ import {
   type UseFormProps,
   type UseFormReturn,
 } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import type { ZodType } from "zod";
 
 /**

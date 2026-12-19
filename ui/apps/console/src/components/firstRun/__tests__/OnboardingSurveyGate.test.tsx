@@ -1,19 +1,19 @@
-import { describe, it, expect, beforeEach, onTestFinished, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { delay, http, HttpResponse } from "msw";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, it, expect, beforeEach, onTestFinished, vi } from "vitest";
+import { getConfig, defaultConfig, type ClientConfig } from "@/env";
+import { useAuthStore } from "@/stores/authStore";
 import { server } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
-import { seedAuthStore } from "@/tests/seedAuthStore";
 import {
   choiceElement,
   contactElement,
   mockSurveyPayload,
   surveyEnvironment,
 } from "@/tests/onboardingSurvey";
-import { getConfig, defaultConfig, type ClientConfig } from "@/env";
-import { useAuthStore } from "@/stores/authStore";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import OnboardingSurveyGate from "../OnboardingSurveyGate";
 
 vi.mock("@/components/layout/SessionMenu", () => ({

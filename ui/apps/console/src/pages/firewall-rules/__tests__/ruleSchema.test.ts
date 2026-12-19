@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
+import type { FirewallRulesResponse } from "@/client";
 import {
   ruleSchema,
   buildRuleBody,
   buildRuleDefaults,
   type RuleFormValues,
 } from "../ruleSchema";
-import type { FirewallRulesResponse } from "@/client";
 
 function makeValues(overrides: Partial<RuleFormValues> = {}): RuleFormValues {
   return {

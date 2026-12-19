@@ -1,41 +1,41 @@
+import { cn } from "@shellhub/design-system/cn";
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import Sidebar from "./Sidebar";
-import AdminSidebar from "./AdminSidebar";
-import AdminNavBar, { belowAdminNavBar } from "./AdminNavBar";
-import SessionMenu from "./SessionMenu";
+import CommandPalette from "@/components/commandPalette/CommandPalette";
+import ResumeTerminalsDialog from "@/components/commandPalette/ResumeTerminalsDialog";
+import DeviceLimitBanner from "@/components/common/DeviceLimitBanner";
+import ScrollFades from "@/components/common/ScrollFades";
+import VaultAutoLockBanner from "@/components/vault/VaultAutoLockBanner";
+import { features } from "@/edition";
+import { useNamespaces } from "@/hooks/useNamespaceRequests";
+import { useScrollEdges } from "@/hooks/useScrollEdges";
+import { useSidebarLayout } from "@/hooks/useSidebarLayout";
 import { useSyncWorkspaceTab } from "@/hooks/useSyncWorkspaceTab";
-import TerminalManager from "../terminal/TerminalManager";
-import TabStrip from "./TabStrip";
-import WindowControls from "./WindowControls";
+import { useAuthStore } from "@/stores/authStore";
+import { useWindowShown } from "@/stores/terminalStore";
+import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
+import { isAccountPath } from "@/utils/accountRoute";
+import { isAdminPath } from "@/utils/adminRoute";
+import { isPreferencesPath } from "@/utils/preferencesRoute";
+import DeviceChooserTrigger from "../billing/DeviceChooserTrigger";
 import ConnectivityBanner from "../common/ConnectivityBanner";
 import LicenseBanner from "../common/LicenseBanner";
-import DeviceLimitBanner from "@/components/common/DeviceLimitBanner";
-import DeviceChooserTrigger from "../billing/DeviceChooserTrigger";
+import TerminalManager from "../terminal/TerminalManager";
+import AdminNavBar, { belowAdminNavBar } from "./AdminNavBar";
+import AdminSidebar from "./AdminSidebar";
+import ChatwootProvider from "./ChatwootProvider";
+import CreateNamespaceHost from "./CreateNamespaceHost";
+import LogoMark from "./LogoMark";
+import SessionMenu from "./SessionMenu";
+import Sidebar from "./Sidebar";
 import {
   SIDEBAR_EXPANDED_PX,
   SIDEBAR_RAIL_PX,
   SidebarMobileDrawer,
 } from "./SidebarShell";
-import ChatwootProvider from "./ChatwootProvider";
 import SkipToContentLink from "./SkipToContentLink";
-import CommandPalette from "@/components/commandPalette/CommandPalette";
-import ResumeTerminalsDialog from "@/components/commandPalette/ResumeTerminalsDialog";
-import CreateNamespaceHost from "./CreateNamespaceHost";
-import { useNamespaces } from "@/hooks/useNamespaceRequests";
-import { useWindowShown } from "@/stores/terminalStore";
-import { useAuthStore } from "@/stores/authStore";
-import { useSidebarLayout } from "@/hooks/useSidebarLayout";
-import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
-import { useScrollEdges } from "@/hooks/useScrollEdges";
-import ScrollFades from "@/components/common/ScrollFades";
-import VaultAutoLockBanner from "@/components/vault/VaultAutoLockBanner";
-import { cn } from "@shellhub/design-system/cn";
-import LogoMark from "./LogoMark";
-import { features } from "@/edition";
-import { isAdminPath } from "@/utils/adminRoute";
-import { isAccountPath } from "@/utils/accountRoute";
-import { isPreferencesPath } from "@/utils/preferencesRoute";
+import TabStrip from "./TabStrip";
+import WindowControls from "./WindowControls";
 
 /**
  * The shell of the signed-in app: the sidebar and a tab strip sit on the chrome, and the

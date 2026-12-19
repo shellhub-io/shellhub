@@ -1,10 +1,10 @@
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { Section } from "@/components";
-import { SectionIntro } from "@/components/SectionIntro";
-import { casesIn } from "@/views/solutions/cases";
 import { NavAnchor } from "@/components/NavAnchor";
+import { SectionIntro } from "@/components/SectionIntro";
 import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
+import { casesIn } from "@/views/solutions/cases";
 
 /**
  * Landing section listing the use cases, each a row that opens its block on the use cases

@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { server, jsonWithTotal } from "@/tests/msw";
-import { createTestWrapper } from "@/tests/wrapper";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockProvisioningKey } from "@/tests/factories";
-import { seedAuthStore } from "@/tests/seedAuthStore";
 import { fullText } from "@/tests/fullText";
+import { server, jsonWithTotal } from "@/tests/msw";
+import { seedAuthStore } from "@/tests/seedAuthStore";
+import { createTestWrapper } from "@/tests/wrapper";
 import Fleet from "../Fleet";
 
 function renderPage() {

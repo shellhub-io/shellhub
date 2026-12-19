@@ -1,12 +1,12 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
-import { createTestWrapper } from "@/tests/wrapper";
 import { mockUserAuth } from "@/tests/factories";
+import { server } from "@/tests/msw";
+import { createTestWrapper } from "@/tests/wrapper";
 import MfaRecover from "../MfaRecover";
 
 function renderRecover() {

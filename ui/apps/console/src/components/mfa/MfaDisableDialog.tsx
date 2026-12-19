@@ -1,24 +1,24 @@
-import { useState, FormEvent, useId } from "react";
-import { useMutation } from "@tanstack/react-query";
 import {
   ExclamationTriangleIcon,
   CheckCircleIcon,
 } from "@heroicons/react/24/outline";
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import { disableMfaMutation, requestResetMfaMutation } from "@/client";
+import { useMutation } from "@tanstack/react-query";
+import { useState, FormEvent, useId } from "react";
 import { lockoutMessage } from "@/api/errors";
+import { disableMfaMutation, requestResetMfaMutation } from "@/client";
+import BaseDialog from "@/components/common/BaseDialog";
+import DialogHeader from "@/components/common/DialogHeader";
+import OtpCells from "@/components/mfa/OtpCells";
 import { useHandOverSignOut } from "@/hooks/useHandOverSignOut";
 import { useOtpInput } from "@/hooks/useOtpInput";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
-import { useAuthStore } from "@/stores/authStore";
 import { profileManagedBy } from "@/pages/account/managedBy";
 import {
   mfaResetCodesRejectedMessage,
   mfaResetRequestError,
 } from "@/stores/authErrors";
-import BaseDialog from "@/components/common/BaseDialog";
-import DialogHeader from "@/components/common/DialogHeader";
-import OtpCells from "@/components/mfa/OtpCells";
+import { useAuthStore } from "@/stores/authStore";
 
 interface MfaDisableDialogProps {
   open: boolean;

@@ -1,14 +1,14 @@
-import { useState } from "react";
-import { cn } from "@shellhub/design-system/cn";
-import { Dropdown } from "@shellhub/design-system/primitives";
 import {
   ArrowTopRightOnSquareIcon,
   ChevronDownIcon,
 } from "@heroicons/react/24/outline";
-import { useCurrentPath } from "@/components/useCurrentPath";
+import { cn } from "@shellhub/design-system/cn";
+import { Dropdown } from "@shellhub/design-system/primitives";
+import { useState } from "react";
 import { NavAnchor } from "@/components/NavAnchor";
-import { isExternal } from "@/links";
+import { useCurrentPath } from "@/components/useCurrentPath";
 import { useLocale } from "@/components/useLocale";
+import { isExternal } from "@/links";
 import { navEntries, type DropdownItem } from "./navData";
 
 interface DropdownGroupProps {

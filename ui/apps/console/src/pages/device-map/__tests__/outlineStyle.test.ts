@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   createPropertyExpression,
   featureFilter,
@@ -6,16 +5,17 @@ import {
   type StylePropertySpecification,
 } from "@maplibre/maplibre-gl-style-spec";
 import type {
-  GeoJSONSourceSpecification,
-  SymbolLayerSpecification,
-} from "maplibre-gl";
-import type {
   Feature,
   FeatureCollection,
   MultiPolygon,
   Point,
   Polygon,
 } from "geojson";
+import type {
+  GeoJSONSourceSpecification,
+  SymbolLayerSpecification,
+} from "maplibre-gl";
+import { describe, expect, it } from "vitest";
 import { mockMapPalette } from "@/tests/factories";
 import { outlineStyle } from "../outlineStyle";
 

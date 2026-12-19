@@ -1,9 +1,9 @@
-import { ReactNode, useId, useState } from "react";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { Button } from "@shellhub/design-system/primitives";
+import { ReactNode, useId, useState } from "react";
+import DialogHeader from "@/components/common/DialogHeader";
 import { ClipboardContext } from "@/hooks/useCopy";
 import BaseDialog from "./BaseDialog";
-import { Button } from "@shellhub/design-system/primitives";
-import DialogHeader from "@/components/common/DialogHeader";
 
 /**
  * Mounts a single clipboard-warning dialog for the whole app.

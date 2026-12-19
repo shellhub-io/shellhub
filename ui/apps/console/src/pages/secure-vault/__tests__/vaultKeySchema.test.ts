@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { validatePrivateKey } from "@/utils/sshKeys";
 import type { VaultKeyEntry } from "@/types/vault";
+import { validatePrivateKey } from "@/utils/sshKeys";
 import {
   vaultKeySchema,
   buildVaultKeyDefaults,

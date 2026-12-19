@@ -1,6 +1,6 @@
-import { afterEach, describe, it, expect, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import type { PointerEvent } from "react";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { useDockable } from "../useDockable";
 
 const PREVIEW_HEIGHT = 160;

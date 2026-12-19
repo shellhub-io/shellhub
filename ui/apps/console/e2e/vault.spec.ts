@@ -1,5 +1,6 @@
 import { type Locator, type Page, expect } from "@playwright/test";
 import { getVault } from "@/client";
+import { expectStatus } from "./api";
 import { isCommunity } from "./env";
 import {
   createTeamWithOwnerInAnother,
@@ -10,7 +11,7 @@ import {
   singleNamespaceReason,
   switchNamespace,
 } from "./helpers";
-import { expectStatus } from "./api";
+import { test } from "./test";
 import {
   addKey,
   buildPrivateKey,
@@ -22,7 +23,6 @@ import {
   submitKey,
   uninitializedState,
 } from "./vault";
-import { test } from "./test";
 
 const serverStorageReason = "community keeps the vault in the browser only";
 

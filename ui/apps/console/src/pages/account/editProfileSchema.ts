@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { validateEmail, validateName } from "@/utils/validation";
-import { validateRecoveryEmail } from "./validate";
 import { MFA_CODE_REQUIRED_MESSAGE } from "./mfaCode";
+import { validateRecoveryEmail } from "./validate";
 
 /**
  * The profile as it stands. The schema is built around it so a field can be validated only when

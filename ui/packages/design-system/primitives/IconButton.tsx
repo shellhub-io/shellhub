@@ -1,7 +1,7 @@
 import type { ElementType, ComponentPropsWithoutRef, ReactNode } from "react";
 import { buttonInteraction } from "./buttonInteraction";
-import { Spinner } from "./Spinner";
 import { cn } from "./cn";
+import { Spinner } from "./Spinner";
 
 /**
  * Intent an IconButton carries. Except for filled these rest at the muted text colour and only

@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "@/tests/msw";
+import { Route } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
-import { seedAuthStore } from "@/tests/seedAuthStore";
 import { mockInfo } from "@/tests/factories";
+import { server } from "@/tests/msw";
 import { renderWithSignInPage } from "@/tests/renderWithSignInPage";
+import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import MfaDisableDialog from "../MfaDisableDialog";
 

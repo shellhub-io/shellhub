@@ -1,6 +1,12 @@
-import { describe, it, expect } from "vitest";
 import { Buffer } from "buffer";
 import * as sshpk from "sshpk";
+import { describe, it, expect } from "vitest";
+import {
+  DSA_ENCRYPTED_KEY,
+  DSA_PRIVATE_KEY,
+  RSA_PRIVATE_KEY,
+} from "@/tests/sshKeyFixtures";
+import { verifies as verifySignature } from "@/tests/sshSignatures";
 import {
   UnsupportedKeyTypeError,
   validatePrivateKey,
@@ -9,12 +15,6 @@ import {
   ed25519PublicKeyLine,
   sha256Fingerprint,
 } from "../sshKeys";
-import {
-  DSA_ENCRYPTED_KEY,
-  DSA_PRIVATE_KEY,
-  RSA_PRIVATE_KEY,
-} from "@/tests/sshKeyFixtures";
-import { verifies as verifySignature } from "@/tests/sshSignatures";
 
 const ENCRYPTED_KEY_PASSPHRASE = "secret123";
 

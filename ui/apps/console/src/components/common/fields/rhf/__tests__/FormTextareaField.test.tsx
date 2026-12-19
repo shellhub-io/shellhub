@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { useForm, type FieldValues } from "react-hook-form";
+import { describe, it, expect } from "vitest";
 import FormTextareaField from "@/components/common/fields/rhf/FormTextareaField";
 
 interface TextareaFormValues extends FieldValues {
