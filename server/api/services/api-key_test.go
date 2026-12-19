@@ -934,7 +934,7 @@ func TestUpdateAPIKey(t *testing.T) {
 				UserID:      "000000000000000000000000",
 				TenantID:    "00000000-0000-4000-0000-000000000000",
 				CurrentName: "dev",
-				Name:        "dev", // mesmo nome
+				Name:        "dev",
 				Role:        "administrator",
 			},
 			requiredMocks: func(ctx context.Context) {

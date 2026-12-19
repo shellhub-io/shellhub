@@ -261,7 +261,7 @@ func (s *Suite) TestAPIKeyList(t *testing.T) {
 			st.Options().Paginate(&query.Paginator{Page: 1, PerPage: 1}))
 		require.NoError(t, err)
 		assert.Equal(t, int64(2), count)
-		assert.Len(t, apiKeys, 1) // Page 1 with perPage=1 returns 1 item
+		assert.Len(t, apiKeys, 1)
 	})
 
 	t.Run("lists only the keys of the type asked for", func(t *testing.T) {
