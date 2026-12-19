@@ -142,6 +142,7 @@ export async function createTeamWithOwnerInAnother(
 
 export async function chooseRadio(scope: Page | Locator, name: string) {
   const radio = scope.getByRole("radio", { name });
+  // eslint-disable-next-line playwright/no-raw-locators -- the radio is visually hidden, so a user clicks the label that wraps it
   await radio.locator("xpath=ancestor::label[1]").click();
   await expect(radio).toBeChecked();
 }

@@ -135,8 +135,11 @@ async function saveCard(page: Page, number: string) {
   const card = dialog.frameLocator(
     'iframe[title="Secure card payment input frame"]',
   );
+  // eslint-disable-next-line playwright/no-raw-locators -- Stripe owns the card frame's markup, and its name attributes are what it keeps stable
   await card.locator('[name="cardnumber"]').fill(number);
+  // eslint-disable-next-line playwright/no-raw-locators -- Stripe owns the card frame's markup, and its name attributes are what it keeps stable
   await card.locator('[name="exp-date"]').fill("12 / 34");
+  // eslint-disable-next-line playwright/no-raw-locators -- Stripe owns the card frame's markup, and its name attributes are what it keeps stable
   await card.locator('[name="cvc"]').fill("123");
   await dialog.getByRole("button", { name: "Save card" }).click();
 }
