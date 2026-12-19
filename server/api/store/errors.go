@@ -6,8 +6,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/errors"
 )
 
-// ErrLayer is an error level. Each error defined at this level, is container to it.
-// ErrLayer is the errors' level for store's error.
+// ErrLayer keeps store codes out of the HTTP status mapping. A service translates them first.
 const ErrLayer = "store"
 
 // The store's failure codes. A service maps them to its own errors, so no HTTP status is
