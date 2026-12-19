@@ -48,8 +48,7 @@ const (
 	OutcomeSkipped ValidationOutcome = "skipped"
 )
 
-// ValidationResult contains the result of response validation. Reason is set only when the
-// outcome is OutcomeSkipped.
+// ValidationResult includes a reason only for [OutcomeSkipped].
 type ValidationResult struct {
 	Outcome    ValidationOutcome
 	Error      string
@@ -59,13 +58,13 @@ type ValidationResult struct {
 	StatusCode int
 }
 
-// OpenAPIValidatorConfig holds configuration for the validator
+// OpenAPIValidatorConfig selects the schema and paths for response validation.
 type OpenAPIValidatorConfig struct {
 	// SchemaPath is the URL the schema is loaded from. NewOpenAPIValidator fails when it is nil.
 	SchemaPath *url.URL
-	// EnabledPaths are the paths that should be validated (nil = all paths)
+	// An empty EnabledPaths list enables validation on all paths.
 	EnabledPaths []string
-	// Logger for validation messages
+	// Logger defaults to the standard logrus logger.
 	Logger *logrus.Entry
 }
 
