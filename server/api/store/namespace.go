@@ -19,18 +19,13 @@ const (
 
 // NamespaceStore persists namespaces, their settings, and their device counts.
 type NamespaceStore interface {
-	// NamespaceList retrieves a list of namespaces based on the provided filters and pagination settings.
-	// If the user ID is available in the context, it will only match namespaces that the user is a member
-	// of and does not have a pending membership status. A list of options can be passed to inject
-	// additional data into each namespace in the list.
-	//
-	// It returns the list of namespaces, the total count of matching documents (ignoring pagination), and
-	// an error if any.
+	// NamespaceList counts all matches before pagination. Use [QueryOptions.WithMember]
+	// to restrict the list to namespaces the user belongs to.
 	NamespaceList(ctx context.Context, opts ...QueryOption) ([]models.Namespace, int64, error)
 
-	// NamespaceResolve fetches a namespace using a specific resolver.
-	//
-	// It returns the resolved namespace if found and an error, if any.
+	// NamespaceResolve loads the memberships and their users. It returns [ErrNoDocuments]
+	// for a missing namespace or malformed tenant ID and [ErrResolverNotFound] for an
+	// unknown resolver.
 	NamespaceResolve(ctx context.Context, resolver NamespaceResolver, value string) (*models.Namespace, error)
 
 	// NamespaceGetWithoutMembers fetches the namespace whose tenant ID is tenantID, with its settings
@@ -54,19 +49,12 @@ type NamespaceStore interface {
 	// It returns ErrNoDocuments when no namespace matches the tenant ID.
 	NamespaceGetDeviceLimit(ctx context.Context, tenantID string) (models.NamespaceDeviceLimit, error)
 
-	// NamespaceGetMembers returns the namespace's members as enriched MemberView rows (name,
-	// username, email, role and a flattened status), joining the users table so the caller gets
-	// full identity rather than the thin Member embedded in a namespace. A list of options can be
-	// passed for sorting and pagination.
-	//
-	// It returns the members, the total count (ignoring pagination), and an error if any.
+	// NamespaceGetMembers joins each membership with the user's name, username and email.
+	// The result includes the role and status. The count includes all matches before pagination.
 	NamespaceGetMembers(ctx context.Context, sc scope.Scope, opts ...QueryOption) ([]models.MemberView, int64, error)
 
-	// NamespaceGetPreferred retrieves the user's preferred namespace. If the user has no preferred namespace it returns
-	// the first namespace where the user is a member (typically the first one the user was added to). A list of options
-	// can be passed via `opts` to inject additional data into the namespace.
-	//
-	// It returns the namespace or an error if any.
+	// NamespaceGetPreferred falls back to any namespace the user belongs to.
+	// It returns [ErrNoDocuments] if neither a preference nor a membership matches.
 	NamespaceGetPreferred(ctx context.Context, userID string) (*models.Namespace, error)
 
 	// NamespaceCreate stores a namespace and returns its tenant ID, minting one into

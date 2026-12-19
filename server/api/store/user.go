@@ -22,17 +22,12 @@ const (
 
 // UserStore persists accounts, their credentials and their preferences.
 type UserStore interface {
-	// UserList retrieves all users from the database, returning the users, the
-	// total count, and an error, if any.
+	// UserList counts all matching users before pagination.
 	UserList(ctx context.Context, opts ...QueryOption) ([]models.User, int64, error)
 
-	// UserCreate creates a new user with the provided data. `user.CreatedAt` is set to now before save.
-	// It returns the inserted ID or an error, if any.
+	// UserCreate sets user.CreatedAt to the current time before insertion.
 	UserCreate(ctx context.Context, user *models.User) (insertedID string, err error)
 
-	// UserResolve fetches a device using a specific resolver within a given tenant ID.
-	//
-	// It returns the resolved user if found and an error, if any.
 	UserResolve(ctx context.Context, resolver UserResolver, value string, opts ...QueryOption) (*models.User, error)
 
 	// UserUpdate writes the fields changes sets to the user userID names, and its update time,

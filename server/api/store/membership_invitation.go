@@ -10,13 +10,12 @@ import (
 // MembershipInvitationStore persists invitations to join a namespace, including those issued
 // to an email that has no account yet.
 type MembershipInvitationStore interface {
-	// MembershipInvitationCreate creates a new membership invitation. A namespace holds at most one
-	// pending invitation per user, so it returns store.ErrDuplicate when invitation is pending and
-	// that user already has a pending one in that namespace, or when its sig is already taken.
+	// MembershipInvitationCreate returns [ErrDuplicate] for a signature already in use
+	// or a second pending invitation for the same user in the same namespace.
 	MembershipInvitationCreate(ctx context.Context, invitation *models.MembershipInvitation) error
 
-	// MembershipInvitationResolve retrieves the most recent membership invitation for the specified user
-	// within the given namespace scope. It returns the invitation or an error, if any.
+	// MembershipInvitationResolve returns the user's most recent invitation in scope,
+	// regardless of status.
 	MembershipInvitationResolve(ctx context.Context, sc scope.Scope, userID string) (*models.MembershipInvitation, error)
 
 	// MembershipInvitationResolveBySig retrieves the invitation whose one-time signature matches sig and

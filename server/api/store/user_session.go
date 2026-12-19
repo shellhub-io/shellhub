@@ -29,6 +29,5 @@ type UserSessionStore interface {
 	UserSessionDeleteEnded(ctx context.Context, now time.Time) (int64, error)
 	// UserSessionTouch records at as the session's last use.
 	UserSessionTouch(ctx context.Context, id string, at time.Time) error
-	// UserSessionExtend moves the session's expiry to expiresAt.
 	UserSessionExtend(ctx context.Context, id string, expiresAt time.Time) error
 }
