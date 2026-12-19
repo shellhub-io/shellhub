@@ -1,10 +1,10 @@
-const SUPPRESSION = /^\s*eslint-(disable|enable)(-next-line|-line)?\b/;
+const SUPPRESSION =
+  /^\s*(eslint-(disable|enable)(-next-line|-line)?|@ts-(expect-error|ignore|nocheck))\b/;
 const SUPPRESSION_REASON = /\s--\s+\S/;
 const TOOL_DIRECTIVES = [
   /^\/\s*<reference\s/,
   /^\s*@(vitest|jest)-environment\s/,
   /^\s*(prettier-ignore|istanbul ignore)\b/,
-  /^\s*@ts-(expect-error|ignore|nocheck)\b/,
   /^\s*Code generated .* DO NOT EDIT\.$/,
 ];
 
