@@ -7,6 +7,7 @@ import {
   type CreateWebSshSessionData,
 } from "@/client";
 import type { ConnectionStatus, TerminalSession } from "@/stores/terminalStore";
+import { ignoreFailure } from "@/utils/failure";
 import { generateSignature } from "@/utils/sshKeys";
 
 const MAX_RECONNECT_DELAY_MS = 30_000;
@@ -379,8 +380,8 @@ export function openTerminalConnection(
       else if (onPurpose && sessionUid && !ended)
         void endWebSshSession({
           body: { session: sessionUid },
-          throwOnError: false,
-        });
+          throwOnError: true,
+        }).catch(ignoreFailure);
       closed = true;
       ws?.close();
     },
