@@ -10,19 +10,16 @@ import (
 // SSHIdentityResolver names the field an SSH identity is looked up by.
 type SSHIdentityResolver int
 
+// Fingerprint lookups require a bounded scope because fingerprints are unique only
+// within a namespace.
 const (
-	// SSHIdentityIDResolver resolves an identity by its id.
 	SSHIdentityIDResolver SSHIdentityResolver = iota
-	// SSHIdentityFingerprintResolver resolves an identity by its fingerprint.
-	// Fingerprints are unique only within a namespace, so the scope must be bounded.
 	SSHIdentityFingerprintResolver
 )
 
 // SSHIdentityStore persists the enrolled public keys that identify a person to a device.
 type SSHIdentityStore interface {
-	// SSHIdentityList retrieves enrolled SSH identities scoped to a namespace.
 	SSHIdentityList(ctx context.Context, sc scope.Scope, opts ...QueryOption) ([]models.SSHIdentity, int64, error)
-	// SSHIdentityResolve retrieves an SSH identity by the given resolver type and value, scoped to a namespace.
 	SSHIdentityResolve(ctx context.Context, sc scope.Scope, resolver SSHIdentityResolver, value string, opts ...QueryOption) (*models.SSHIdentity, error)
 	// SSHIdentityLockPrincipal blocks until no other transaction holds the enrollment lock of
 	// principal in the scope's namespace, then holds it until the transaction in ctx ends. A
@@ -39,7 +36,7 @@ type SSHIdentityStore interface {
 	// not a UUID, ctx's error when ctx ends, and an error wrapping ErrInternal when the query
 	// fails otherwise.
 	SSHIdentityCountLive(ctx context.Context, sc scope.Scope, principal models.Principal) (int64, error)
-	// SSHIdentityCreate creates a new SSH identity and returns its id.
+	// SSHIdentityCreate returns the ID of the stored identity.
 	SSHIdentityCreate(ctx context.Context, identity *models.SSHIdentity) (string, error)
 	// SSHIdentityUpdate renames an existing SSH identity scoped to its namespace.
 	SSHIdentityUpdate(ctx context.Context, identity *models.SSHIdentity) error

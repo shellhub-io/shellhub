@@ -10,7 +10,6 @@ import (
 // SSHApprovalStore persists pending SSH approvals, which are short-lived by design: an
 // approval that nobody acts on expires rather than waiting indefinitely.
 type SSHApprovalStore interface {
-	// SSHApprovalCreate stores a pending SSH login approval.
 	SSHApprovalCreate(ctx context.Context, approval *models.SSHApproval) error
 
 	// SSHApprovalGet retrieves an approval by its code. An approval past its
@@ -35,6 +34,6 @@ type SSHApprovalStore interface {
 	// passes, and an error wrapping [ErrInternal] for any other failure.
 	SSHApprovalRedeem(ctx context.Context, code, confirmationCode string, now time.Time) (*models.SSHApproval, error)
 
-	// SSHApprovalCleanup deletes approvals that expired before the given time.
+	// SSHApprovalCleanup returns the number of approvals deleted for expiry before the cutoff.
 	SSHApprovalCleanup(ctx context.Context, before time.Time) (int64, error)
 }

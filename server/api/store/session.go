@@ -26,13 +26,10 @@ type ExpiredSession struct {
 // SessionStore persists session records, the events streamed against them, and the retention
 // sweep that removes both.
 type SessionStore interface {
-	// SessionList retrieves a list of sessions based on the provided filters and pagination settings.
-	// It returns the list of sessions, the total count of matching documents, and an error if any.
+	// SessionList counts matching sessions before pagination.
 	SessionList(ctx context.Context, sc scope.Scope, opts ...QueryOption) ([]models.Session, int64, error)
-	// SessionResolve fetches a session using a specific resolver within the given namespace scope.
-	// It returns the resolved session if found and an error, if any.
 	SessionResolve(ctx context.Context, sc scope.Scope, resolver SessionResolver, value string, opts ...QueryOption) (*models.Session, error)
-	// SessionCreate creates a new session. It returns the inserted UID and an error if any.
+	// SessionCreate returns the UID of the stored session.
 	SessionCreate(ctx context.Context, session models.Session) (string, error)
 	// SessionUpdate updates the session within the namespace sc is bounded to. It never moves the
 	// session to another namespace, whatever TenantID the model carries. It returns
@@ -54,9 +51,7 @@ type SessionStore interface {
 	// and the database's error when a statement fails.
 	DeviceSessionsSeen(ctx context.Context, sc scope.Scope, device models.UID, uids []models.UID, at time.Time) (int64, error)
 
-	// ActiveSessionCreate creates an active session entry. It returns an error if any.
 	ActiveSessionCreate(ctx context.Context, session *models.Session) error
-	// ActiveSessionResolve fetches an active session using a specific resolver. It returns the active session if found and an error, if any.
 	ActiveSessionResolve(ctx context.Context, resolver SessionResolver, value string) (*models.ActiveSession, error)
 
 	// ActiveSessionDelete retires the session within the namespace sc is bounded to: it stamps its
@@ -70,7 +65,6 @@ type SessionStore interface {
 	// Unlike ActiveSessionDelete, it leaves seen_at as it was.
 	ActiveSessionCleanup(ctx context.Context, before time.Time) (int64, error)
 
-	// SessionEventsCreate creates a session event. It returns an error if any.
 	SessionEventsCreate(ctx context.Context, event *models.SessionEvent) error
 	// SessionEventsCreateMany creates session events in a single statement, or, when the batch's
 	// payloads are too large for one statement to carry, in several inside one transaction. Events
@@ -80,9 +74,8 @@ type SessionStore interface {
 	// ErrInvalidScope when sc is not bounded and the database's error when the statement fails. An
 	// empty slice with a bounded scope is a no-op.
 	SessionEventsCreateMany(ctx context.Context, sc scope.Scope, events []models.SessionEvent) error
-	// SessionEventsList retrieves session events based on filters. It returns the list of events, total count, and an error if any.
+	// SessionEventsList includes all matching events in the count, even on a partial page.
 	SessionEventsList(ctx context.Context, uid models.UID, seat int, event models.SessionEventType, opts ...QueryOption) ([]models.SessionEvent, int64, error)
-	// SessionEventsDelete removes session events based on filters. It returns an error if any.
 	SessionEventsDelete(ctx context.Context, uid models.UID, seat int, event models.SessionEventType) error
 	// SessionEventsTimeline returns a session's events oldest first, across every seat, at most
 	// limit of them, and never the terminal output type. Between them the returned events carry at
@@ -99,7 +92,6 @@ type SessionStore interface {
 	// error wrapping [ErrInternal] for any other database failure.
 	SessionEventSeats(ctx context.Context, sc scope.Scope, uid models.UID) ([]int, error)
 
-	// SessionUpdateDeviceUID updates device UID references across sessions. It returns an error if any.
 	SessionUpdateDeviceUID(ctx context.Context, oldUID models.UID, newUID models.UID) error
 
 	// SessionListExpired returns up to limit sessions started before the given time, oldest
