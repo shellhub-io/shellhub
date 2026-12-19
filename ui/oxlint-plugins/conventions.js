@@ -1,8 +1,8 @@
-const SDK_HELPER = /(Options|InfiniteOptions|Mutation|QueryKey)$/;
+const SDK_HELPER = /(Options|Mutation|QueryKey)$/;
 const TAILWIND_HEX = /-\[#[0-9A-Fa-f]{3,8}\]/;
 const HEX_COLOR =
   /#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})(?![0-9A-Za-z])/;
-const VIEWPORT_CALC = /calc\(\s*100(?:d|s|l)?vh\b/;
+const VIEWPORT_CALC = /calc\(\s*100[dsl]?vh(?![0-9A-Za-z])/;
 
 function stringParts(node) {
   if (node.type === "Literal" && typeof node.value === "string") {
@@ -41,6 +41,13 @@ function isFilterBooleanJoin(node) {
   );
 }
 
+function isConditional(node) {
+  return (
+    node.type === "ConditionalExpression" ||
+    (node.type === "LogicalExpression" && node.operator !== "??")
+  );
+}
+
 function hasThrowOnError(argument) {
   return argument.properties.some(
     (property) =>
@@ -72,7 +79,7 @@ export default {
                 : null;
             if (
               expression?.type === "TemplateLiteral" &&
-              expression.expressions.length > 0
+              expression.expressions.some(isConditional)
             ) {
               context.report({ node: expression, messageId: "template" });
             }
@@ -92,6 +99,8 @@ export default {
         messages: {
           missing:
             "Call the generated SDK with throwOnError: true, and narrow the error with isSdkError. Write throwOnError: false where the caller reads { data, error } itself.",
+          inline:
+            "Pass the SDK call an object literal that names throwOnError; the rule cannot see the option inside a variable.",
         },
       },
       create(context) {
@@ -123,8 +132,9 @@ export default {
               return;
             }
             const [argument] = node.arguments;
-            if (argument && argument.type !== "ObjectExpression") return;
-            if (!argument || !hasThrowOnError(argument)) {
+            if (argument && argument.type !== "ObjectExpression") {
+              context.report({ node, messageId: "inline" });
+            } else if (!argument || !hasThrowOnError(argument)) {
               context.report({ node, messageId: "missing" });
             }
           },
