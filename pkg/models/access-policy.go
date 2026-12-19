@@ -40,6 +40,18 @@ const (
 	PolicyActionDeny PolicyAction = "deny"
 )
 
+// PolicyOrigin is which sessions an Access Policy covers: every session, or only the sessions an AI
+// client opens, through the embedded exec tools or with an MCP connection's key.
+type PolicyOrigin string
+
+const (
+	// PolicyOriginAny covers every session; the default.
+	PolicyOriginAny PolicyOrigin = "any"
+	// PolicyOriginAI covers only the sessions an AI client opens. Enterprise and Cloud write it;
+	// Authorize treats an allow carrying it as matching nothing where no sandbox evaluator is set.
+	PolicyOriginAI PolicyOrigin = "ai"
+)
+
 // AccessPolicyFilter selects the devices an Access Policy applies to: every device when All is
 // set, or the devices carrying any of the tags. A filter with neither selects no device, so an
 // emptied tag list never widens a policy to every device.
@@ -99,6 +111,11 @@ type AccessPolicy struct {
 	// means "always", the only setting that is genuinely per login. Only
 	// meaningful when RequireReauth is set.
 	ReauthPeriod *int `json:"reauth_period"`
+	// Origin is which sessions the policy covers. Any when empty.
+	Origin PolicyOrigin `json:"origin"`
+	// SandboxID names the sandbox of the same namespace the sessions this policy grants run in,
+	// or is empty for no sandbox. Only an allow policy names one.
+	SandboxID string `json:"sandbox_id"`
 	// SubjectMatches reports whether anything Subject names could reach a device. A policy for
 	// which nothing can is inert: an allow grants nothing and a deny blocks nothing. A subject
 	// may name nobody at all, or name only principals Authorize refuses before it reads a

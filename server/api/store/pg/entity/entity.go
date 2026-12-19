@@ -17,6 +17,7 @@ func Entities() []any {
 		(*Namespace)(nil),
 		(*ProvisioningKey)(nil),
 		(*PublicKey)(nil),
+		(*Sandbox)(nil),
 		(*Session)(nil),
 		(*ActiveSession)(nil),
 		(*SessionEvent)(nil),

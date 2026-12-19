@@ -19,6 +19,8 @@ func constraintToField(constraint string) string {
 		return "email"
 	case constraintUsersUsernameKey:
 		return "username"
+	case constraintSandboxesNamespaceIDNameKey:
+		return "name"
 	default:
 		return ""
 	}
@@ -35,6 +37,11 @@ const (
 )
 
 const constraintSystemsInstanceTenantIDFkey = "systems_instance_tenant_id_fkey"
+
+const (
+	constraintSandboxesNamespaceIDNameKey = "sandboxes_namespace_id_name_key"
+	constraintAccessPoliciesSandboxIDFkey = "access_policies_sandbox_id_fkey"
+)
 
 func fromSQLError(err error) error {
 	switch {
@@ -54,6 +61,10 @@ func fromSQLError(err error) error {
 
 			if (pgErr.Code == "23001" || pgErr.Code == "23503") && pgErr.ConstraintName == constraintSystemsInstanceTenantIDFkey {
 				return store.ErrNamespaceInstanceProtected
+			}
+
+			if pgErr.Code == "23503" && pgErr.ConstraintName == constraintAccessPoliciesSandboxIDFkey {
+				return store.ErrSandboxInUse
 			}
 		}
 

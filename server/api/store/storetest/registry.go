@@ -51,6 +51,15 @@ var Groups = []Group{
 		(*Suite).TestNamespaceDeleteMany,
 		(*Suite).TestNamespaceLockOwner,
 	}},
+	{Name: "SandboxStore", Tests: []TestFunc{
+		(*Suite).TestNamespaceCreateSeedsTheFactorySandboxes,
+		(*Suite).TestSandboxEnsureFactoryIsIdempotent,
+		(*Suite).TestSandboxCreateResolveUpdateDelete,
+		(*Suite).TestSandboxNameIsUniqueInANamespace,
+		(*Suite).TestSandboxDeleteRefusedWhileAPolicyNamesIt,
+		(*Suite).TestSandboxReadsRefuseAnUnboundedScope,
+		(*Suite).TestAccessPolicyOriginAndSandboxRoundTrip,
+	}},
 	{Name: "DeviceStore", Tests: []TestFunc{
 		(*Suite).TestDeviceList,
 		(*Suite).TestDeviceListAfter,
