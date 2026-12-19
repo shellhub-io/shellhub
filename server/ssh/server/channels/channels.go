@@ -41,6 +41,7 @@ type Session interface {
 	NewSeat() (int, error)
 	NewForward() error
 	ReleaseForward()
+	PortForwardingAllowed() bool
 	FirstForwardTo(dest string) bool
 	Seat(seat int) (session.Seat, bool)
 	SetSeatPty(seat int, status bool)

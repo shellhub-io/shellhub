@@ -12,6 +12,9 @@ const (
 	// SessionSandboxUnsupported is set when the agent could not build the sandbox and the sandbox
 	// was not required, so the session ran unconfined.
 	SessionSandboxUnsupported SessionSandboxState = "unsupported"
+	// SessionSandboxRefused is set when the agent could not build the sandbox and the sandbox was
+	// required, so the gateway refused the session and nothing ran.
+	SessionSandboxRefused SessionSandboxState = "refused"
 	// SessionSandboxUnknown is never stored: the exec bridge answers it when the record of a session
 	// it just opened cannot be read, so the client knows it was not told rather than that there is
 	// nothing to tell.

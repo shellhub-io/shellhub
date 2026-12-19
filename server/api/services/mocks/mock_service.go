@@ -4636,6 +4636,80 @@ func (_c *MockService_GetSession_Call) RunAndReturn(run func(ctx context.Context
 	return _c
 }
 
+// GetSessionSandbox provides a mock function for the type MockService
+func (_mock *MockService) GetSessionSandbox(ctx context.Context, tenantID string, sessionUID string) (*models.SessionSandbox, error) {
+	ret := _mock.Called(ctx, tenantID, sessionUID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSessionSandbox")
+	}
+
+	var r0 *models.SessionSandbox
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (*models.SessionSandbox, error)); ok {
+		return returnFunc(ctx, tenantID, sessionUID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) *models.SessionSandbox); ok {
+		r0 = returnFunc(ctx, tenantID, sessionUID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.SessionSandbox)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, tenantID, sessionUID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_GetSessionSandbox_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSessionSandbox'
+type MockService_GetSessionSandbox_Call struct {
+	*mock.Call
+}
+
+// GetSessionSandbox is a helper method to define mock.On call
+//   - ctx context.Context
+//   - tenantID string
+//   - sessionUID string
+func (_e *MockService_Expecter) GetSessionSandbox(ctx any, tenantID any, sessionUID any) *MockService_GetSessionSandbox_Call {
+	return &MockService_GetSessionSandbox_Call{Call: _e.mock.On("GetSessionSandbox", ctx, tenantID, sessionUID)}
+}
+
+func (_c *MockService_GetSessionSandbox_Call) Run(run func(ctx context.Context, tenantID string, sessionUID string)) *MockService_GetSessionSandbox_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_GetSessionSandbox_Call) Return(sessionSandbox *models.SessionSandbox, err error) *MockService_GetSessionSandbox_Call {
+	_c.Call.Return(sessionSandbox, err)
+	return _c
+}
+
+func (_c *MockService_GetSessionSandbox_Call) RunAndReturn(run func(ctx context.Context, tenantID string, sessionUID string) (*models.SessionSandbox, error)) *MockService_GetSessionSandbox_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetStats provides a mock function for the type MockService
 func (_mock *MockService) GetStats(ctx context.Context, sc scope.Scope) (*models.Stats, error) {
 	ret := _mock.Called(ctx, sc)

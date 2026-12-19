@@ -149,6 +149,7 @@ func expectReachable(service *servicemocks.MockService) {
 	service.On("GetNamespace", mock.Anything, mock.Anything, tenantID).Return(newNamespace(false), nil).Once()
 	service.On("GetDevice", mock.Anything, mock.Anything, models.UID(deviceID)).
 		Return(&models.Device{UID: deviceID, TenantID: tenantID}, nil).Once()
+	service.On("GetSessionSandbox", mock.Anything, tenantID, mock.Anything).Return(nil, nil).Maybe()
 }
 
 func openSession(t *testing.T, h *harness) *mocks.MockSession {
@@ -206,6 +207,53 @@ func TestOpenSession(t *testing.T) {
 				h.opener.On("Open", mock.Anything, mock.Anything).Return(newSession(t), nil).Once()
 			},
 			status: http.StatusCreated,
+		},
+		{
+			description: "the client is told the sandbox the session runs under",
+			call:        openCall(intentBody),
+			setup: func(t *testing.T, h *harness) {
+				t.Helper()
+
+				session := newSession(t)
+				h.service.On("GetNamespace", mock.Anything, mock.Anything, tenantID).Return(newNamespace(false), nil).Once()
+				h.service.On("GetDevice", mock.Anything, mock.Anything, models.UID(deviceID)).
+					Return(&models.Device{UID: deviceID, TenantID: tenantID}, nil).Once()
+				h.service.On("GetSessionSandbox", mock.Anything, tenantID, session.ID()).
+					Return(&models.SessionSandbox{State: models.SessionSandboxEnforced, Sandboxes: []string{"Read only"}, Enforced: []string{"read-only"}}, nil).Once() //nolint:exhaustruct // the fields the client reads
+				h.opener.On("Open", mock.Anything, mock.Anything).Return(session, nil).Once()
+			},
+			status: http.StatusCreated,
+			check: func(t *testing.T, body map[string]any) {
+				t.Helper()
+
+				sandbox, ok := body["sandbox"].(map[string]any)
+				require.True(t, ok, "the response carries the sandbox: %v", body)
+				assert.Equal(t, "enforced", sandbox["state"])
+				assert.Equal(t, []any{"Read only"}, sandbox["sandboxes"])
+			},
+		},
+		{
+			description: "the client is told the sandbox is unknown when its record cannot be read",
+			call:        openCall(intentBody),
+			setup: func(t *testing.T, h *harness) {
+				t.Helper()
+
+				session := newSession(t)
+				h.service.On("GetNamespace", mock.Anything, mock.Anything, tenantID).Return(newNamespace(false), nil).Once()
+				h.service.On("GetDevice", mock.Anything, mock.Anything, models.UID(deviceID)).
+					Return(&models.Device{UID: deviceID, TenantID: tenantID}, nil).Once()
+				h.service.On("GetSessionSandbox", mock.Anything, tenantID, session.ID()).
+					Return(nil, errors.New("the store is down")).Once()
+				h.opener.On("Open", mock.Anything, mock.Anything).Return(session, nil).Once()
+			},
+			status: http.StatusCreated,
+			check: func(t *testing.T, body map[string]any) {
+				t.Helper()
+
+				sandbox, ok := body["sandbox"].(map[string]any)
+				require.True(t, ok, "the response carries the sandbox: %v", body)
+				assert.Equal(t, "unknown", sandbox["state"])
+			},
 		},
 		{
 			description: "a login with an @ is refused, since the bridge dials with it as an SSH user",
@@ -329,6 +377,7 @@ func TestOpenSession(t *testing.T) {
 		{exec.ErrReauthRequired, http.StatusForbidden},
 		{exec.ErrDeviceRefused, http.StatusForbidden},
 		{exec.ErrUnreachable, http.StatusBadGateway},
+		{exec.ErrSandboxRequired, http.StatusConflict},
 	} {
 		cases = append(cases, tcase{
 			description: "a session that did not open says why: " + failure.err.Error(),

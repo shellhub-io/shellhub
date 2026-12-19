@@ -69,6 +69,13 @@ func directTCPIPChannel(ctx gliderssh.Context, sess Session, newChan gossh.NewCh
 		return
 	}
 
+	if !sess.PortForwardingAllowed() {
+		newChan.Reject(gossh.Prohibited, "the session's sandbox does not allow port forwarding") //nolint:errcheck // a refused open has no one left to report a failure to
+		logger.Info("port forwarding refused by the session's sandbox")
+
+		return
+	}
+
 	if err := sess.NewForward(); err != nil {
 		newChan.Reject(gossh.ResourceShortage, "too many port forwards are open on this connection") //nolint:errcheck // a refused open has no one left to report a failure to
 		logger.WithError(err).Warn("refusing a port forward, the session holds too many")

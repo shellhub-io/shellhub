@@ -166,6 +166,7 @@ type Session struct {
 
 	registered bool
 	principal  models.Principal
+	sandbox    *models.SandboxGrant
 
 	Data
 }
@@ -845,9 +846,16 @@ func groupCode(code string) string {
 // and returns services.ErrDeviceNotFound, without registering the session or reaching the device,
 // when the device is gone, no longer accepted, or cannot be read, a cancelled or expired ctx
 // included. Otherwise it returns Evaluate's error, the redemption's, the registration's, the
-// connection's, or ErrInvalidSessionState from a state that cannot authenticate. The connection's error is ErrClientClosing when the session finished before the
-// stream to the device arrived or just as the handshake completed, and the handshake's transport
-// error when it finished during the handshake.
+// connection's, the sandbox's, or ErrInvalidSessionState from a state that cannot authenticate.
+// The connection's error is ErrClientClosing when the session finished before the stream to the
+// device arrived or just as the handshake completed, and the handshake's transport error when it
+// finished during the handshake. When the grant names a sandbox, Auth records it as requested
+// before connecting and asks the device for it after, and returns the service's error when a
+// record cannot be written, the transport's when the device does not answer in time,
+// ErrSandboxReport when the answer is not a report, and ErrSandboxRequired when the device
+// cannot build a sandbox the policy requires; every error after connecting drops the connection
+// to the device. A sandbox the device cannot build and the policy does not require leaves the session
+// unconfined and recorded as unsupported.
 func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 	sess, state := ObtainSession(ctx)
 
@@ -928,7 +936,14 @@ func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 // re-auth window, consuming the identity or registering the session, or the error from reaching the device.
 // That error is ErrClientClosing when the session finished before the stream to
 // the device arrived or just as the handshake completed, and the handshake's
-// transport error when it finished during the handshake.
+// transport error when it finished during the handshake. When the grant names a
+// sandbox, Resume records it as requested before connecting and asks the device
+// for it after, and returns the service's error when a record cannot be written,
+// the transport's when the device does not answer in time, ErrSandboxReport when
+// the answer is not a report, and ErrSandboxRequired when the device cannot build
+// a sandbox the policy requires; every error after connecting drops the connection
+// to the device. A sandbox the device cannot build and the policy does not require
+// leaves the session unconfined and recorded as unsupported.
 func (s *Session) Resume(ctx gliderssh.Context, approval Approval) error {
 	sess, state := ObtainSession(ctx)
 	if state != StateChallenged || sess.challenge == nil {
@@ -969,6 +984,10 @@ func (s *Session) finish(ctx gliderssh.Context, g grant) error {
 		return err
 	}
 
+	if err := s.adoptSandbox(ctx, g); err != nil {
+		return err
+	}
+
 	advance(ctx, s, StateRegistered)
 
 	return s.join(ctx, g)
@@ -1005,6 +1024,12 @@ func (s *Session) redeem(ctx context.Context, g grant) error {
 
 func (s *Session) join(ctx gliderssh.Context, g grant) error {
 	if err := s.connect(ctx, g.login); err != nil {
+		return err
+	}
+
+	if err := s.requestSandbox(ctx); err != nil {
+		s.dropAgentConn()
+
 		return err
 	}
 

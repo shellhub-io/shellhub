@@ -39,6 +39,7 @@ const MaxCommand = 64 << 10
 type Service interface {
 	GetDevice(ctx context.Context, sc scope.Scope, uid models.UID) (*models.Device, error)
 	GetNamespace(ctx context.Context, sc scope.Scope, tenantID string) (*models.Namespace, error)
+	GetSessionSandbox(ctx context.Context, tenantID, sessionUID string) (*models.SessionSandbox, error)
 }
 
 // ReauthProofs consumes a grant's single-use proof of a fresh sign-in.
@@ -105,14 +106,17 @@ const errNoSession = "no open exec session with this id belongs to the caller; i
 	"expired or been closed, so open a new one"
 
 // Open opens a session on one device as one login for the person behind the calling AI client,
-// and answers 201, when the person's own access policies allow the login on the device. It answers
-// 400 for a body that does not decode, a missing login or intent, a device UID longer than 64
-// characters, a login longer than 32 or holding an @, or an intent longer than [MaxIntent]; 403 to
-// a caller that is not an AI client acting for a person on an MCP replay, to one whose replay names
-// no namespace, when the policies refuse, when the allowing policy demands a fresher sign-in, or
-// when the device refused the login; 409 in a legacy namespace; 404 for a namespace or device the
-// caller cannot see; 502 when the device cannot be reached; and 500 for any other failure, a store
-// error reading the namespace or device included. Every refusal carries the API's error shape.
+// and answers 201, when the person's own access policies allow the login on the device. The body
+// carries the session's sandbox record when the policies granted one, and a record in the
+// `unknown` state when that record cannot be read back. It answers 400 for a body that does not
+// decode, a missing login or intent, a device UID longer than 64 characters, a login longer than 32
+// or holding an @, or an intent longer than [MaxIntent]; 403 to a caller that is not an AI client
+// acting for a person on an MCP replay, to one whose replay names no namespace, when the policies
+// refuse, when the allowing policy demands a fresher sign-in, or when the device refused the login;
+// 409 in a legacy namespace, and when the allowing policy requires a sandbox the device's agent
+// cannot build; 404 for a namespace or device the caller cannot see; 502 when the device cannot be
+// reached; and 500 for any other failure, a store error reading the namespace or device included.
+// Every refusal carries the API's error shape.
 func (h *Handler) Open(c *echo.Context) error {
 	ctx := c.Request().Context()
 
@@ -173,6 +177,15 @@ func (h *Handler) Open(c *echo.Context) error {
 	}
 
 	opened := h.sessions.Add(owner, req.UID, req.Username, req.Intent, session)
+
+	sandbox, err := h.service.GetSessionSandbox(ctx, caller.TenantID, session.ID())
+	if err != nil {
+		log.WithError(err).WithField("session", session.ID()).Warn("the sandbox the session ran under cannot be read; the client is told it is unknown")
+
+		sandbox = &models.SessionSandbox{State: models.SessionSandboxUnknown, Sandboxes: []string{}, Enforced: []string{}} //nolint:exhaustruct // the settings are what cannot be read
+	}
+
+	opened.Sandbox = sandbox
 
 	return c.JSON(http.StatusCreated, opened)
 }
@@ -299,6 +312,8 @@ func statusFor(err error) int {
 		return http.StatusBadGateway
 	case errors.Is(err, ErrNoPolicy), errors.Is(err, ErrReauthRequired), errors.Is(err, ErrDeviceRefused):
 		return http.StatusForbidden
+	case errors.Is(err, ErrSandboxRequired):
+		return http.StatusConflict
 	case errors.Is(err, ErrTimeout):
 		return http.StatusGatewayTimeout
 	default:

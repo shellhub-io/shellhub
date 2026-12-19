@@ -51,9 +51,58 @@ type Agent struct {
 	ready     chan struct{}
 	readyOnce sync.Once
 
-	mu    sync.Mutex
-	dials []Dial
-	conn  *gossh.ServerConn
+	mu       sync.Mutex
+	dials    []Dial
+	conn     *gossh.ServerConn
+	requests []Request
+	answer   func(req Request) (bool, []byte)
+}
+
+// Request is a global request the server sent the agent.
+type Request struct {
+	Type    string
+	Payload []byte
+}
+
+// AnswerRequests makes the agent reply to every global request the server sends through answer,
+// instead of refusing them all as an agent that knows no request does.
+func (a *Agent) AnswerRequests(answer func(req Request) (bool, []byte)) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	a.answer = answer
+}
+
+// Requests returns the global requests the server sent so far, in order.
+func (a *Agent) Requests() []Request {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	return append([]Request(nil), a.requests...)
+}
+
+func (a *Agent) serveRequests(reqs <-chan *gossh.Request) {
+	for req := range reqs {
+		request := Request{Type: req.Type, Payload: append([]byte(nil), req.Payload...)}
+
+		a.mu.Lock()
+		a.requests = append(a.requests, request)
+		answer := a.answer
+		a.mu.Unlock()
+
+		if !req.WantReply {
+			continue
+		}
+
+		if answer == nil {
+			_ = req.Reply(false, nil)
+
+			continue
+		}
+
+		ok, payload := answer(request)
+		_ = req.Reply(ok, payload)
+	}
 }
 
 // NewAgent returns an [Agent] that completes the SSH handshake and then accepts session
@@ -142,7 +191,7 @@ func (a *Agent) serve(device net.Conn) {
 
 	a.readyOnce.Do(func() { close(a.ready) })
 
-	go gossh.DiscardRequests(reqs)
+	go a.serveRequests(reqs)
 	go func() {
 		if errors.Is(conn.Wait(), io.EOF) {
 			a.hungUp.Store(true)
