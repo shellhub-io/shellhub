@@ -16,7 +16,7 @@ func (cs CronSpec) String() string {
 
 var _gron = gronx.New()
 
-// Validate reports whether the pattern is valid or not.
+// Validate checks the expression with the cron parser.
 func (cs CronSpec) Validate() bool {
 	return _gron.IsValid(cs.String())
 }
@@ -39,13 +39,10 @@ type Cronjob struct {
 	// scheduler.
 	Identifier string
 	// Name identifies the cron job in logs.
-	Name string
-	// Spec is the cron expression that defines the schedule for the cron job.
-	Spec CronSpec
-	// Handler is the callback function that will be executed when the cron specification is met.
+	Name    string
+	Spec    CronSpec
 	Handler CronHandler
-	// Unique defines whether the task cannot be perfomed concurrently.
-	Unique bool
+	Unique  bool
 }
 
 // CronjobOption configures a cron job at registration.

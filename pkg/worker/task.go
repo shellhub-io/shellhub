@@ -13,7 +13,7 @@ func (tp TaskPattern) String() string {
 	return string(tp)
 }
 
-// Validate reports whether the pattern is valid or not.
+// Validate checks for exactly one colon. Either side can be empty.
 func (tp TaskPattern) Validate() bool {
 	return len(strings.Split(string(tp), ":")) == 2
 }
@@ -34,12 +34,9 @@ func (tp TaskPattern) Queue() string {
 // retry, so a handler must be idempotent.
 type TaskHandler func(ctx context.Context, payload []byte) error
 
-// Task binds a handler to the pattern it listens on. Build one with NewTask rather than by hand,
-// so the pattern is validated before the worker starts.
+// Task binds a handler to a pattern. [Server.HandleTask] validates the pattern at registration.
 type Task struct {
-	// Pattern is a string to which the task can listen to message/events.
 	Pattern TaskPattern
-	// Handler is the callback that the task will execute when receiving messages/events.
 	Handler TaskHandler
 }
 

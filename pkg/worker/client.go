@@ -6,11 +6,8 @@ import (
 
 // Client represents a client that submits tasks to be handled by the server.
 type Client interface {
-	// Submit sends a payload to be processed by the task handler registered with the specified pattern.
-	// The task will be executed immediately if it matches the pattern.
-	//
-	// It returns an error if the pattern is invalid or if there is an issue submitting the task.
+	// Submit returns [ErrTaskPatternInvalid] for an invalid pattern or [ErrSubmitFailed]
+	// if the client cannot enqueue the task.
 	Submit(ctx context.Context, pattern TaskPattern, payload []byte) error
-	// Close closes the client's connection.
 	Close() error
 }
