@@ -10,13 +10,10 @@ import (
 // It is used in the ShellHub Agents initialized by the connector when a container is started.
 var ConnectorVersion string
 
-// Container is a struct that represents a container that will be managed by the connector.
+// Container identifies a container and holds the settings for its agent.
 type Container struct {
-	// ID is the container ID.
-	ID string
-	// Name is the container name.
-	Name string
-	// ServerAddress is the ShellHub address of the server that the agent will connect to.
+	ID            string
+	Name          string
 	ServerAddress string
 	// Tenant is the tenant ID of the namespace that the agent belongs to, when the connector was
 	// given one.
@@ -27,16 +24,13 @@ type Container struct {
 	PrivateKey string
 }
 
-// Connector is an interface that defines the methods that a connector must implement.
+// Connector starts and stops agents without starting or stopping their containers.
 type Connector interface {
-	// List lists all containers running on the host.
+	// List returns the running containers the connector manages.
 	List(ctx context.Context) ([]Container, error)
-	// Start starts the agent for the container with the given ID.
 	Start(ctx context.Context, id string, name string)
-	// Stop stops the agent for the container with the given ID.
 	Stop(ctx context.Context, id string)
-	// Listen listens for events and starts or stops the agent for the container that was created or removed.
+	// Listen starts agents for running containers and follows container events until ctx ends.
 	Listen(ctx context.Context) error
-	// Checks for Connector's update.
 	CheckUpdate() (*semver.Version, error)
 }
