@@ -7,10 +7,10 @@ import {
   type RecordingMeta,
 } from "@/utils/recordings";
 
-const RETENTION_KEY = "shellhub:recordings:retentionDays";
+const BROWSER_RETENTION_KEY = "shellhub:recordings:retentionDays";
 
 function loadRetention(): number | null {
-  const raw = localStorage.getItem(RETENTION_KEY);
+  const raw = localStorage.getItem(BROWSER_RETENTION_KEY);
   const days = raw ? Number(raw) : NaN;
   return Number.isFinite(days) && days > 0 ? days : null;
 }
@@ -65,8 +65,9 @@ export const useRecordingsStore = create<RecordingsState>((set, get) => ({
   },
 
   setRetentionDays: (days) => {
-    if (days && days > 0) localStorage.setItem(RETENTION_KEY, String(days));
-    else localStorage.removeItem(RETENTION_KEY);
+    if (days && days > 0)
+      localStorage.setItem(BROWSER_RETENTION_KEY, String(days));
+    else localStorage.removeItem(BROWSER_RETENTION_KEY);
     set({ retentionDays: days && days > 0 ? days : null });
     void get().refresh();
   },

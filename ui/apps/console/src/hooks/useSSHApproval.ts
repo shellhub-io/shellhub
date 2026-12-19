@@ -68,7 +68,7 @@ function decisionErrorMessage(err: unknown, kind: ApprovalKind | undefined) {
   return "Something went wrong. Please try again.";
 }
 
-const APPROVAL_TTL_SECONDS = 90;
+const FALLBACK_APPROVAL_TTL_SECONDS = 90;
 
 /**
  * Drives the SSH approval screen: fetches the pending request, counts its lifetime down, and
@@ -78,8 +78,10 @@ const APPROVAL_TTL_SECONDS = 90;
 export function useSSHApproval(code: string) {
   const [phase, setPhase] = useState<ApprovalPhase>("loading");
   const [details, setDetails] = useState<ApprovalDetails | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState(APPROVAL_TTL_SECONDS);
-  const [totalSeconds, setTotalSeconds] = useState(APPROVAL_TTL_SECONDS);
+  const [secondsLeft, setSecondsLeft] = useState(FALLBACK_APPROVAL_TTL_SECONDS);
+  const [totalSeconds, setTotalSeconds] = useState(
+    FALLBACK_APPROVAL_TTL_SECONDS,
+  );
   const [deciding, setDeciding] = useState(false);
   const [actionError, setActionError] = useState("");
   const [confirmationCode, setConfirmationCode] = useState("");
@@ -134,7 +136,7 @@ export function useSSHApproval(code: string) {
           return;
         }
 
-        const left = data.expires_in_seconds ?? APPROVAL_TTL_SECONDS;
+        const left = data.expires_in_seconds ?? FALLBACK_APPROVAL_TTL_SECONDS;
         expiresAtRef.current = Date.now() + left * 1000;
         setSecondsLeft(left);
         setTotalSeconds(left);

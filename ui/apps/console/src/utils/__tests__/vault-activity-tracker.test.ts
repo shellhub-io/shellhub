@@ -313,7 +313,7 @@ describe("reset()", () => {
   });
 });
 
-describe("ACTIVITY_EVENTS", () => {
+describe("PRESENCE_EVENTS", () => {
   const EVENTS = [
     "mousemove",
     "mousedown",
