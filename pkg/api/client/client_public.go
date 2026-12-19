@@ -204,11 +204,8 @@ type ReverseListenerV2Config struct {
 	// waiting an accept.
 	AcceptBacklog int `json:"yamux_accept_backlog"`
 
-	// EnableKeepalive is used to do a period keep alive
-	// messages using a ping.
-	EnableKeepAlive bool `json:"yamux_enable_keep_alive"`
-
-	// KeepAliveInterval is how often to perform the keep alive
+	// EnableKeepAlive sends periodic pings to the peer.
+	EnableKeepAlive   bool          `json:"yamux_enable_keep_alive"`
 	KeepAliveInterval time.Duration `json:"yamux_keep_alive_interval"`
 
 	// ConnectionWriteTimeout is meant to be a "safety valve" timeout after
@@ -217,8 +214,6 @@ type ReverseListenerV2Config struct {
 	// an expectation that things will move along quickly.
 	ConnectionWriteTimeout time.Duration `json:"yamux_connection_write_timeout"`
 
-	// MaxStreamWindowSize is used to control the maximum
-	// window size that we allow for a stream.
 	MaxStreamWindowSize uint32 `json:"yamux_max_stream_window_size"`
 
 	// StreamOpenTimeout is the maximum amount of time that a stream will

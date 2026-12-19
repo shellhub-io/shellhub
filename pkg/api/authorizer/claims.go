@@ -4,14 +4,12 @@ package authorizer
 type UserClaims struct {
 	ID     string `json:"id"`
 	Origin string `json:"origin"`
-	// TenantID is the identifier of the tenant to which the claims belongs.
-	// It's optional.
+	// TenantID is empty for a token issued without a namespace.
 	TenantID string `json:"tenant"`
 	Role     Role   `json:"-"`
 	Username string `json:"name"`
 	// MFA indicates whether multi-factor authentication is enabled for the user.
-	MFA bool `json:"mfa"`
-	// Admin indicates whether the user has administrative privileges.
+	MFA          bool `json:"mfa"`
 	Admin        bool `json:"admin"`
 	TokenVersion int  `json:"token_version"`
 	// Impersonated marks a token an instance administrator was issued to act as the user. A
