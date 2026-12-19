@@ -8,5 +8,11 @@
   "bracketSpacing": true,
   "printWidth": 80,
   "sortPackageJson": false,
-  "ignorePatterns": ["**/src/client", "**/e2e/tmp", "package-lock.json"]
+  "ignorePatterns": [
+    "**/src/client",
+    "**/e2e/tmp",
+    "apps/console/src/pages/device-map/cities-10m.json",
+    "apps/console/src/utils/permissions.generated.ts",
+    "package-lock.json"
+  ]
 }
