@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { useAdminLicense } from "@/hooks/useAdminLicense";
 import NoticeBanner from "@/components/common/NoticeBanner";
 
@@ -16,11 +15,11 @@ export default function LicenseBanner() {
   const gracePeriod = data != null && data.expired && data.grace_period;
   const aboutToExpire = data != null && !data.expired && data.about_to_expire;
 
-  const daysUntilExpiration = useMemo(() => {
+  const daysUntilExpiration = (() => {
     if (data == null || data.expires_at <= 0) return null;
     const days = Math.ceil((data.expires_at - dataUpdatedAt / 1000) / 86400);
     return days > 0 ? days : null;
-  }, [data, dataUpdatedAt]);
+  })();
 
   const visible =
     !isLoading &&

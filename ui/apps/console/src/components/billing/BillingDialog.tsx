@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useState } from "react";
+import { startTransition, useState } from "react";
 import { isSdkError } from "@/api/errors";
 import {
   ArrowRightIcon,
@@ -42,14 +42,11 @@ export default function BillingDialog({
   const createSubscription = useCreateSubscription();
   const { refetch: refetchSubscription } = useSubscription(false);
 
-  const goNext = useCallback(
-    () => startTransition(() => setStep((s) => s + 1)),
-    [],
-  );
-  const goBack = useCallback(() => {
+  const goNext = () => startTransition(() => setStep((s) => s + 1));
+  const goBack = () => {
     setError("");
     startTransition(() => setStep((s) => Math.max(1, s - 1)));
-  }, []);
+  };
 
   const subscribe = async () => {
     setError("");
@@ -85,10 +82,7 @@ export default function BillingDialog({
     onClose();
   };
 
-  const canClose = useCallback(
-    () => !createSubscription.isPending && step < TOTAL_STEPS,
-    [createSubscription.isPending, step],
-  );
+  const canClose = () => !createSubscription.isPending && step < TOTAL_STEPS;
 
   return (
     <BaseDialog

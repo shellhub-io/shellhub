@@ -1,4 +1,4 @@
-import { useState, useEffect, useId, useMemo } from "react";
+import { useState, useEffect, useId } from "react";
 import {
   ServerStackIcon,
   ComputerDesktopIcon,
@@ -26,10 +26,7 @@ interface Props {
 function useScope() {
   const user = useAuthStore((s) => s.user);
   const tenant = useAuthStore((s) => s.tenant);
-  return useMemo(
-    () => (user && tenant ? { user, tenant } : undefined),
-    [user, tenant],
-  );
+  return user && tenant ? { user, tenant } : undefined;
 }
 
 function SyncForm({
