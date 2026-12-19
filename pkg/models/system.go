@@ -7,9 +7,8 @@ type System struct {
 	// InstanceTenantID binds the instance to its namespace in single-namespace (Community)
 	// deployments. When set, the store refuses any further namespace creation. Enterprise/Cloud
 	// leave it empty (the store wrapper strips it) to keep multi-tenant behavior.
-	InstanceTenantID string `json:"instance_tenant_id"`
-	// Authentication manages the settings for available authentication methods.
-	Authentication *SystemAuthentication `json:"authentication"`
+	InstanceTenantID string                `json:"instance_tenant_id"`
+	Authentication   *SystemAuthentication `json:"authentication"`
 	// InstanceID identifies the instance to the telemetry collector. The store generates it
 	// once and never rewrites it, so SystemSet ignores whatever value the caller passes.
 	InstanceID string `json:"instance_id"`
@@ -32,7 +31,5 @@ type SystemAuthentication struct {
 
 // SystemAuthenticationLocal configures username-and-password authentication.
 type SystemAuthenticationLocal struct {
-	// Enabled indicates whether manual authentication using a username and password is enabled or
-	// not.
 	Enabled bool `json:"enabled" bool:"enabled"`
 }

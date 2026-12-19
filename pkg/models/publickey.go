@@ -7,10 +7,8 @@ import (
 	pkgvalidator "github.com/shellhub-io/shellhub/pkg/validator"
 )
 
-// PublicKeyFilter contains the filter rule of a Public Key.
-//
-// A PublicKeyFilter can contain either Hostname, string, or Tags, slice of strings never both.
-// Hostname is a regexp matched against the whole device name; see MatchPattern.
+// PublicKeyFilter selects devices by tags or a regular expression that matches the full hostname.
+// The two criteria are mutually exclusive. See [PublicKeyFilter.Matches].
 type PublicKeyFilter struct {
 	Hostname string `json:"hostname,omitempty" validate:"required_without=Tags,excluded_with=Tags,access_pattern"`
 	Taggable `json:",inline"`
