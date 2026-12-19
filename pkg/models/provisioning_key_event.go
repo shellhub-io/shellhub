@@ -13,12 +13,10 @@ import (
 // device facts and Timestamp to the latest attempt and counts it in Attempts, and it is never stamped.
 // Rows are never deleted by the application.
 type ProvisioningKeyEvent struct {
-	// ID is the unique identifier of the event.
 	ID string `json:"id"`
 	// ProvisioningKeyID is the digest of the provisioning key the device enrolled with.
 	ProvisioningKeyID string `json:"provisioning_key_id"`
-	// TenantID is the enrolling device's namespace ID.
-	TenantID string `json:"tenant_id"`
+	TenantID          string `json:"tenant_id"`
 	// DeviceUID is the enrolled device's UID at enrollment time.
 	DeviceUID string `json:"device_uid"`
 	// Hostname is the enrolled device's hostname at enrollment time.
@@ -43,9 +41,8 @@ type ProvisioningKeyEvent struct {
 	Ephemeral bool `json:"ephemeral"`
 	// ReRegistration reports whether this was a re-registration of a previously removed device rather
 	// than a first registration.
-	ReRegistration bool `json:"re_registration"`
-	// Timestamp is when the enrollment was recorded.
-	Timestamp time.Time `json:"timestamp"`
+	ReRegistration bool      `json:"re_registration"`
+	Timestamp      time.Time `json:"timestamp"`
 	// DeviceStatus is the enrolled device's *current* status (accepted/pending/rejected), joined live
 	// at list time so the history can offer an accept/reject action. It is empty, and left out of the
 	// JSON, for a refusal, even one of a removed device whose row remains, and when the device was
