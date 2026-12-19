@@ -60,7 +60,7 @@ export default function TerminalManager() {
     const sshid = nsName
       ? buildSshid(nsName, reconnectTarget.deviceName)
       : reconnectTarget.deviceUid;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the reconnect request comes from the terminal store, outside React, and opens the dialog only after the namespace is entered
     setConnectTarget({
       uid: reconnectTarget.deviceUid,
       name: reconnectTarget.deviceName,
