@@ -56,7 +56,7 @@ function mockFileReader(content: string) {
     }
   }
 
-  // @ts-expect-error - partial mock
+  // @ts-expect-error -- partial mock
   globalThis.FileReader = MockFileReader;
   return () => {
     globalThis.FileReader = original;
