@@ -72,10 +72,10 @@ func ListGroupsFromFile(username string, group io.Reader) ([]uint32, error) {
 
 // Group is one entry of a Unix group file.
 type Group struct {
-	Name     string   // The name of the group.
-	Password string   // The password of the group.
-	GID      uint32   // The group ID of the group.
-	Members  []string // The list of members in the group.
+	Name     string
+	Password string
+	GID      uint32
+	Members  []string
 }
 
 func parseGroupLine(line string) (Group, error) {
