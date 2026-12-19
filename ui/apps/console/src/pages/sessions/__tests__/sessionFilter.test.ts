@@ -66,6 +66,12 @@ describe("buildSessionFilter", () => {
       ]);
     });
 
+    it("ends a range at the epoch when its last day is the one before", () => {
+      expect(getStartedAtConditions({ started: "custom", to: "1969-12-31" })).toEqual([
+        { name: "started_at", operator: "lt", value: "1970-01-01T00:00:00.000Z" },
+      ]);
+    });
+
     it("leaves the end open when the last day is the last one the API can name", () => {
       expect(
         getStartedAtConditions({ started: "custom", from: "2026-12-07", to: "9999-12-31" }),

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -422,22 +422,76 @@ describe("Sessions", () => {
       expect(new URLSearchParams(locationSearch).get("started")).toBe("24h");
     });
 
-    it("limits the list to a custom range of days", async () => {
-      const user = userEvent.setup();
-      const requests = recordSessionRequests();
-      renderSessions();
+    describe("custom range", () => {
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 15, 12) });
+      });
 
-      await pick(/^Started:/, "Custom range", user);
-      await user.type(screen.getByLabelText("Started from"), "2026-12-07");
-      await user.type(screen.getByLabelText("Started to"), "2026-12-08");
+      afterEach(() => {
+        vi.useRealTimers();
+      });
 
-      await waitFor(() =>
-        expect(requests.lastFilter()).toEqual([
-          buildCondition("started_at", "gt", "2026-12-06T23:59:59.999999Z"),
-          AND,
-          buildCondition("started_at", "lt", "2026-12-09T00:00:00.000Z"),
-        ]),
-      );
+      it("limits the list to the days picked in the calendar", async () => {
+        const user = userEvent.setup();
+        const requests = recordSessionRequests();
+        renderSessions();
+
+        await pick(/^Started:/, "Custom range", user);
+        await user.click(screen.getByRole("button", { name: "Days: Any" }));
+        await user.click(screen.getByRole("button", { name: /December 7th, 2026/ }));
+        await user.click(screen.getByRole("button", { name: /December 8th, 2026/ }));
+
+        await waitFor(() =>
+          expect(requests.lastFilter()).toEqual([
+            buildCondition("started_at", "gt", "2026-12-06T23:59:59.999999Z"),
+            AND,
+            buildCondition("started_at", "lt", "2026-12-09T00:00:00.000Z"),
+          ]),
+        );
+      });
+
+      it("starts a range from a lone last day in the URL", async () => {
+        const user = userEvent.setup();
+        const requests = recordSessionRequests();
+        renderSessions(["/?started=custom&to=2026-12-08"]);
+
+        await user.click(await screen.findByRole("button", { name: "Days: Until Dec 8" }));
+        await user.click(screen.getByRole("button", { name: /December 10th, 2026/ }));
+
+        await waitFor(() =>
+          expect(requests.lastFilter()).toEqual([
+            buildCondition("started_at", "gt", "2026-12-07T23:59:59.999999Z"),
+            AND,
+            buildCondition("started_at", "lt", "2026-12-11T00:00:00.000Z"),
+          ]),
+        );
+      });
+
+      it.each([
+        { days: "from=2026-12-07&to=2026-12-08", label: "Dec 7 – Dec 8" },
+        { days: "from=2026-12-07&to=2026-12-07", label: "Dec 7" },
+        { days: "from=2026-12-08&to=2026-12-07", label: "Dec 7 – Dec 8" },
+        { days: "from=2025-12-07&to=2026-12-08", label: "Dec 7, 2025 – Dec 8" },
+        { days: "from=2026-12-07", label: "From Dec 7" },
+        { days: "to=2026-12-08", label: "Until Dec 8" },
+        { days: "from=2026-13-01&to=2026-12-01", label: "Until Dec 1" },
+      ])("names $days as $label", async ({ days, label }) => {
+        recordSessionRequests();
+        renderSessions([`/?started=custom&${days}`]);
+
+        expect(await screen.findByRole("button", { name: `Days: ${label}` })).toBeInTheDocument();
+      });
+
+      it("offers no day after today", async () => {
+        const user = userEvent.setup();
+        recordSessionRequests();
+        renderSessions(["/?started=custom"]);
+
+        await user.click(await screen.findByRole("button", { name: "Days: Any" }));
+
+        expect(screen.getByRole("button", { name: /December 16th, 2026/ })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /December 15th, 2026/ })).toBeEnabled();
+      });
     });
 
     it("joins every filter with one and", async () => {

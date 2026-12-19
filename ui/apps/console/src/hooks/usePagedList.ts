@@ -89,6 +89,7 @@ function useListState<T extends Record<string, unknown>>({
       update(() => ({ search, page: defaults.page })),
     setFilter: <K extends keyof T>(key: K, value: T[K]) =>
       update(() => ({ [key]: value, page: defaults.page })),
+    setFilters: (patch: Partial<T>) => update(() => ({ ...patch, page: defaults.page })),
     mapArrayFilter: <K extends keyof T>(key: K, fn: (current: T[K]) => T[K]) =>
       update((current) => ({ [key]: fn(current[key]), page: defaults.page })),
     reset: () => update(() => defaults),

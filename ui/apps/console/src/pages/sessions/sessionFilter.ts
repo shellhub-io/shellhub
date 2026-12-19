@@ -1,3 +1,4 @@
+import { addDays, format } from "date-fns";
 import {
   operatorFilter,
   propertyFilter,
@@ -55,22 +56,42 @@ const PRESET_MS = { "24h": 86_400_000, "7d": 604_800_000, "30d": 2_592_000_000 }
 
 const LAST_RFC3339_INSTANT = Date.UTC(9999, 11, 31, 23, 59, 59, 999);
 
-function parseLocalDay(day: string, offsetDays = 0): number | null {
+function parseLocalDay(day: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!match) return null;
 
   const [, year, month, date] = match.map(Number);
   const parsed = new Date(year, month - 1, date);
-  if (
-    parsed.getFullYear() !== year ||
-    parsed.getMonth() !== month - 1 ||
-    parsed.getDate() !== date
-  )
-    return null;
 
-  const time = new Date(year, month - 1, date + offsetDays).getTime();
+  return parsed.getFullYear() === year &&
+    parsed.getMonth() === month - 1 &&
+    parsed.getDate() === date
+    ? parsed
+    : null;
+}
 
-  return time <= LAST_RFC3339_INSTANT ? time : null;
+/**
+ * formatLocalDay writes a local day as the `YYYY-MM-DD` that from and to hold, which getCustomDays
+ * reads back.
+ */
+export function formatLocalDay(day: Date): string {
+  return format(day, "yyyy-MM-dd");
+}
+
+/**
+ * getCustomDays reads the custom range's days as local midnights, earliest first, so a link may
+ * give them in either order. A day that is not a real `YYYY-MM-DD` date from year 100 on is null,
+ * and the range is then open on that end.
+ */
+export function getCustomDays({ from, to }: Pick<SessionFilterParams, "from" | "to">): {
+  first: Date | null;
+  last: Date | null;
+} {
+  const fromDay = parseLocalDay(from);
+  const toDay = parseLocalDay(to);
+  return fromDay && toDay && fromDay > toDay
+    ? { first: toDay, last: fromDay }
+    : { first: fromDay, last: toDay };
 }
 
 function getStartedBounds(
@@ -78,16 +99,16 @@ function getStartedBounds(
   now: number,
 ): { after: string | null; before: string | null } {
   if (started === "custom") {
-    const bothDays = parseLocalDay(from) !== null && parseLocalDay(to) !== null;
-    const [first, last] = bothDays && from > to ? [to, from] : [from, to];
-    const firstStart = parseLocalDay(first);
-    const lastEnd = parseLocalDay(last, 1);
+    const { first, last } = getCustomDays({ from, to });
+    const lastEnd = last ? addDays(last, 1).getTime() : null;
     return {
-      after:
-        firstStart === null
-          ? null
-          : new Date(firstStart - 1).toISOString().replace(/Z$/, "999Z"),
-      before: lastEnd === null ? null : new Date(lastEnd).toISOString(),
+      after: first
+        ? new Date(first.getTime() - 1).toISOString().replace(/Z$/, "999Z")
+        : null,
+      before:
+        lastEnd !== null && lastEnd <= LAST_RFC3339_INSTANT
+          ? new Date(lastEnd).toISOString()
+          : null,
     };
   }
 
