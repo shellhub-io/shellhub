@@ -10,7 +10,7 @@ import {
 import { cn } from "@shellhub/design-system/cn";
 import { Button, Callout, StatusDot } from "@shellhub/design-system/primitives";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useReducer, useState, FormEvent } from "react";
+import { useEffect, useId, useReducer, useState, SubmitEvent } from "react";
 import DistroIcon from "@/components/common/DistroIcon";
 import FieldHint from "@/components/common/fields/FieldHint";
 import FieldLabel from "@/components/common/fields/FieldLabel";
@@ -435,7 +435,7 @@ export default function ConnectModal({
 
       let registered: boolean;
       try {
-        const identities = await queryClient.fetchQuery(
+        const identities = await queryClient.query(
           listSshIdentitiesOptions({}),
         );
         registered = identities.some((i) => i.fingerprint === key.fingerprint);
@@ -520,7 +520,7 @@ export default function ConnectModal({
     finalizeConnect(params);
   };
 
-  const handleConnect = (e: FormEvent) => {
+  const handleConnect = (e: SubmitEvent) => {
     e.preventDefault();
     if (canConnect) void connect();
   };

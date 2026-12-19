@@ -1,7 +1,7 @@
 import { TicketIcon } from "@heroicons/react/24/outline";
 import { Button, WindowChrome } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
-import { useState, FormEvent } from "react";
+import { useState, SubmitEvent } from "react";
 import { isSdkError } from "@/api/errors";
 import { provisioningKeyCreateMutation } from "@/client";
 import CopyButton from "@/components/common/CopyButton";
@@ -50,7 +50,7 @@ function CreateProvisioningKeyModal({
     setGeneratedKey("");
   });
 
-  const handleSubmit = async (e?: FormEvent) => {
+  const handleSubmit = async (e?: SubmitEvent) => {
     e?.preventDefault();
     const validationError = validateKeyName(name.trim());
     if (validationError) {

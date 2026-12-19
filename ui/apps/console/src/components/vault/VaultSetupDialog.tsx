@@ -7,7 +7,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Button } from "@shellhub/design-system/primitives";
-import { useState, FormEvent, useEffect, useId } from "react";
+import { useState, SubmitEvent, useEffect, useId } from "react";
 import BaseDialog from "@/components/common/BaseDialog";
 import DialogHeader from "@/components/common/DialogHeader";
 import PasswordField from "@/components/common/fields/PasswordField";
@@ -69,7 +69,7 @@ function SetupForm({ open, onClose, instanceId }: FormProps) {
   const passwordsMismatch = confirm.length > 0 && password !== confirm;
   const canSubmit = password.length >= 8 && password === confirm && !loading;
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
     await initialize(password, serverEnabled ? mode : "local");

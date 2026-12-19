@@ -1,7 +1,7 @@
 import { PencilSquareIcon, FingerPrintIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
-import { useState, FormEvent } from "react";
+import { useState, SubmitEvent } from "react";
 import {
   createApiKeySshIdentityMutation,
   renameSshIdentityMutation,
@@ -94,7 +94,7 @@ function IdentityModal({
     ? !name.trim()
     : !name.trim() || !keyData.trim() || !!keyError;
 
-  const handleSubmit = async (e?: FormEvent) => {
+  const handleSubmit = async (e?: SubmitEvent) => {
     e?.preventDefault();
     if (confirmDisabled) return;
     setError(null);

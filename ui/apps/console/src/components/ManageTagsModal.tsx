@@ -8,7 +8,7 @@ import {
 import { cn } from "@shellhub/design-system/cn";
 import { Button, IconButton } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
-import { useState, useRef, FormEvent } from "react";
+import { useState, useRef, SubmitEvent } from "react";
 import {
   createTagMutation,
   deleteTagMutation,
@@ -85,7 +85,7 @@ export default function ManageTagsModal({
   const newNameProblem = tagNameProblem(newName.trim());
   const newNameValid = newNameProblem === null;
 
-  const handleCreate = async (e: FormEvent) => {
+  const handleCreate = async (e: SubmitEvent) => {
     e.preventDefault();
     if (!newNameValid) return;
     setSubmitting(true);

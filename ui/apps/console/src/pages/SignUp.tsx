@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Callout } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
-import { useState, useEffect, FormEvent } from "react";
+import { useState, useEffect, SubmitEvent } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { apiErrorFields, apiErrorMessage, isSdkError } from "@/api/errors";
@@ -127,7 +127,7 @@ export default function SignUp() {
     }
   };
 
-  const handleFormSubmit = (e: FormEvent) => {
+  const handleFormSubmit = (e: SubmitEvent) => {
     void handleSubmit(onSubmit)(e);
   };
 

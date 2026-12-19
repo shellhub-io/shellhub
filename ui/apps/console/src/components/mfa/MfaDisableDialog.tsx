@@ -4,7 +4,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { Button, Callout } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
-import { useState, FormEvent, useId } from "react";
+import { useState, SubmitEvent, useId } from "react";
 import { lockoutMessage } from "@/api/errors";
 import { disableMfaMutation, requestResetMfaMutation } from "@/client";
 import BaseDialog from "@/components/common/BaseDialog";
@@ -83,7 +83,7 @@ export default function MfaDisableDialog({
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
     setError("");
 

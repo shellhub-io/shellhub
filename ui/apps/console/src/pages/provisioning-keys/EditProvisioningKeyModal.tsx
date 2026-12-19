@@ -1,6 +1,6 @@
 import { CheckIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { isSdkError } from "@/api/errors";
 import { type ProvisioningKey, type ProvisioningKeyUpdate } from "@/client";
 import Modal from "@/components/common/Modal";
@@ -93,7 +93,7 @@ function EditProvisioningKeyModal({
     setIsExpired(false);
   };
 
-  const handleSubmit = async (e?: FormEvent) => {
+  const handleSubmit = async (e?: SubmitEvent) => {
     e?.preventDefault();
     if (!provisioningKey) return;
     const validationError = validateKeyName(name.trim());

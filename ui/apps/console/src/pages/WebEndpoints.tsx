@@ -19,7 +19,7 @@ import {
   Toggle,
 } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
-import { useState, FormEvent } from "react";
+import { useState, SubmitEvent } from "react";
 import { isSdkError } from "@/api/errors";
 import { paginatedQueryOptions } from "@/api/pagination";
 import {
@@ -382,7 +382,7 @@ function EndpointModal({
     !!tlsDomainError ||
     (tlsEnabled && !tlsDomain.trim());
 
-  const handleSubmit = async (e?: FormEvent) => {
+  const handleSubmit = async (e?: SubmitEvent) => {
     e?.preventDefault();
     if (confirmDisabled) return;
     setError(null);

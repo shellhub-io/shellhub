@@ -1,6 +1,6 @@
 import { LockClosedIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
-import { useState, useEffect, useId, FormEvent } from "react";
+import { useState, useEffect, useId, SubmitEvent } from "react";
 import BaseDialog from "@/components/common/BaseDialog";
 import DialogHeader from "@/components/common/DialogHeader";
 import PasswordField from "@/components/common/fields/PasswordField";
@@ -28,7 +28,7 @@ function UnlockForm({ open, onClose, instanceId }: FormProps) {
 
   const canSubmit = password.length > 0 && !loading;
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
     await unlock(password);

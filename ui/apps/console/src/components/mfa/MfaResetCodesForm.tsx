@@ -1,5 +1,5 @@
 import { Button, Callout } from "@shellhub/design-system/primitives";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import AuthActions, { type AuthLink } from "@/components/auth/AuthActions";
 import OtpCells from "@/components/mfa/OtpCells";
 import type { MfaResetCodes } from "@/hooks/useMfaResetCodes";
@@ -26,7 +26,7 @@ export default function MfaResetCodesForm({
 }: MfaResetCodesFormProps) {
   const { otpMain, otpRecovery, loading, error, submit } = codes;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = (e: SubmitEvent) => {
     e.preventDefault();
     submit(resetTarget);
   };

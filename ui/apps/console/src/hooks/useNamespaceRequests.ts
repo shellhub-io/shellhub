@@ -167,7 +167,7 @@ async function enterNamespace(
   tenantId: string,
   { land, freshList = false }: { land: () => void; freshList?: boolean },
 ) {
-  const data = await queryClient.fetchQuery({
+  const data = await queryClient.query({
     ...getNamespaceTokenOptions({ path: { tenant: tenantId } }),
     staleTime: 0,
     retry: false,

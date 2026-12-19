@@ -1,7 +1,7 @@
 import { CheckCircleIcon, CheckIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Button, Checkbox } from "@shellhub/design-system/primitives";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type SubmitEvent, type ReactNode } from "react";
 import { DeviceSlider } from "@/components/DeviceSlider";
 import { TextLink } from "@/components/TextLink";
 import { useLocale } from "@/components/useLocale";
@@ -362,7 +362,7 @@ export function DemoForm({
     });
   };
 
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const lead = leadFrom(e.currentTarget, origin);
     if (lead.platform.length === 0) {
