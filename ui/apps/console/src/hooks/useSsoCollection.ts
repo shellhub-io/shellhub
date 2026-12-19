@@ -22,6 +22,7 @@ type Collected = { token: string; signedUp: boolean } | { mfaToken: string };
 let ssoRedemption: Promise<Collected> | null = null;
 
 function collectSsoSignIn(via: SsoVia): Promise<Collected> {
+  // eslint-disable-next-line typescript/no-deprecated -- SAML stays supported for the configurations that already use it
   const redeem = via === "provider" ? redeemProviderSignIn : redeemSamlSignIn;
   ssoRedemption ??= redeem()
     .then(({ data, response }): Collected => {

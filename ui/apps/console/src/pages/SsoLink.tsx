@@ -20,7 +20,8 @@ export default function SsoLink() {
   const link = useMutation(
     readSsoVia(searchParams) === "provider"
       ? linkProviderAccountMutation()
-      : linkSamlAccountMutation(),
+      : // eslint-disable-next-line typescript/no-deprecated -- SAML stays supported for the configurations that already use it
+        linkSamlAccountMutation(),
   );
 
   const failure = link.isError

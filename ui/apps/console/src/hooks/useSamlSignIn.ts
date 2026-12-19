@@ -21,6 +21,7 @@ async function startSamlSignIn(returnTo = "") {
   clearPendingSsoLink();
   if (returnTo) setSignInReturn(returnTo, "saml");
   else clearSignInReturn("saml");
+  // eslint-disable-next-line typescript/no-deprecated -- SAML stays supported for the configurations that already use it
   const { data } = await getSamlAuthUrl({ throwOnError: true });
   window.location.replace(data.url);
 }

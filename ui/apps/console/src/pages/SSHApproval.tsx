@@ -570,6 +570,7 @@ function ReauthFactor({
     if (submitting) return;
     setSubmitting(true);
     setError(null);
+    // eslint-disable-next-line typescript/no-deprecated -- SAML stays supported for the configurations that already use it
     getSamlReauthUrl({
       query: { fingerprint, approval_code: approvalCode },
       throwOnError: true,

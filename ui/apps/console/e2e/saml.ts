@@ -79,6 +79,7 @@ export type SamlOptions = {
 export async function enableSaml({
   binding = { redirect: signOnURLs.redirect },
 }: SamlOptions = {}) {
+  // eslint-disable-next-line typescript/no-deprecated -- the suite covers the SAML setup the console still offers, marked Deprecated
   await configureSamlAuthentication({
     ...(await adminContext()),
     body: {
@@ -94,6 +95,7 @@ export async function enableSaml({
 }
 
 export async function disableSaml() {
+  // eslint-disable-next-line typescript/no-deprecated -- SAML stays supported for the configurations that already use it
   await configureSamlAuthentication({
     ...(await adminContext()),
     body: { enable: false, idp: {}, sp: {} },
@@ -345,6 +347,7 @@ export async function buildSignOnResponse(
   user: SamlUser,
   { unsolicited = false } = {},
 ) {
+  // eslint-disable-next-line typescript/no-deprecated -- SAML stays supported for the configurations that already use it
   const { data, response } = await getSamlAuthUrl(buildRequestContext());
   const browserCookie = required(
     response.headers.get("set-cookie")?.split(";")[0],
@@ -362,6 +365,7 @@ export async function buildSignOnResponse(
 }
 
 export function collectSignIn(browserCookie?: string) {
+  // eslint-disable-next-line typescript/no-deprecated -- SAML stays supported for the configurations that already use it
   return redeemSamlSignIn({
     ...buildRequestContext(),
     throwOnError: false,

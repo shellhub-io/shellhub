@@ -68,6 +68,7 @@ export default function SamlConfigModal({
   const onSubmit = async (values: SamlFormValues) => {
     clearErrors("root");
     try {
+      // eslint-disable-next-line typescript/no-deprecated -- the console still offers SAML setup, marked Deprecated, until SAML is removed
       await configureSamlAuthentication({
         body: buildSamlBody(values),
         throwOnError: true,

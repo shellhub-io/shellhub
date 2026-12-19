@@ -197,6 +197,7 @@ export default function SingleSignOn({
     onSuccess: invalidate,
   });
   const disableSaml = useMutation({
+    // eslint-disable-next-line typescript/no-deprecated -- SAML stays supported for the configurations that already use it
     ...configureSamlAuthenticationMutation(),
     onSuccess: onSamlChanged,
   });
