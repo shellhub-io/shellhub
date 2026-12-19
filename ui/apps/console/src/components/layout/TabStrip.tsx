@@ -62,13 +62,15 @@ function Tab({
   onClose,
   reorder,
 }: TabProps) {
-  const onKeyDown = (e: KeyboardEvent) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     const arrow =
       e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : null;
     if (arrow !== null && (e.ctrlKey || e.metaKey) && e.shiftKey) {
       e.preventDefault();
       e.stopPropagation();
       reorder.onMove(arrow);
+    } else if (arrow !== null) {
+      moveFocus(e);
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       onSelect();
@@ -227,11 +229,13 @@ function TerminalIcon({ status }: { status: ConnectionStatus }) {
   );
 }
 
-function moveFocus(e: KeyboardEvent<HTMLDivElement>) {
+function moveFocus(e: KeyboardEvent<HTMLElement>) {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
   if (e.ctrlKey || e.metaKey) return;
   const tabs = Array.from(
-    e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'),
+    e.currentTarget
+      .closest('[role="tablist"]')
+      ?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [],
   );
   const current = tabs.indexOf(document.activeElement as HTMLElement);
   if (current < 0) return;
@@ -288,12 +292,10 @@ export default function TabStrip({
     namespaces.find((ns) => ns.tenant_id === tenant)?.name;
 
   return (
-    // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus sits on the tabs; the list only relays the arrow keys between them
     <div
       role="tablist"
       aria-label="Open views"
       data-tauri-drag-region
-      onKeyDown={moveFocus}
       onKeyDownCapture={(e) => {
         if (e.key === "Escape") reorder.cancel();
       }}
