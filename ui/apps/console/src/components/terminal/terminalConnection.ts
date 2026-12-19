@@ -377,7 +377,10 @@ export function openTerminalConnection(
       if (onPurpose && ws?.readyState === WebSocket.OPEN)
         send({ kind: WS_KIND.CLOSE });
       else if (onPurpose && sessionUid && !ended)
-        void endWebSshSession({ body: { session: sessionUid } });
+        void endWebSshSession({
+          body: { session: sessionUid },
+          throwOnError: false,
+        });
       closed = true;
       ws?.close();
     },

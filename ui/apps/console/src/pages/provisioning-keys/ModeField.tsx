@@ -1,3 +1,4 @@
+import { cn } from "@shellhub/design-system/cn";
 import { type KeyboardEvent, useRef, useState } from "react";
 import InputField from "@/components/common/fields/InputField";
 import KeyFileInput from "@/components/common/fields/KeyFileInput";
@@ -232,11 +233,12 @@ export default function ModeField({
           return (
             <div
               key={option.value}
-              className={`overflow-hidden rounded-xl border transition-colors ${
+              className={cn(
+                "overflow-hidden rounded-xl border transition-colors",
                 selected
                   ? "border-primary/50 bg-primary/[0.04]"
-                  : "border-border hover:border-border-strong"
-              }`}
+                  : "border-border hover:border-border-strong",
+              )}
             >
               <button
                 type="button"
@@ -252,9 +254,10 @@ export default function ModeField({
               >
                 <div className="min-w-0 flex-1">
                   <span
-                    className={`block text-xs font-medium ${
-                      selected ? "text-text-primary" : "text-text-secondary"
-                    }`}
+                    className={cn(
+                      "block text-xs font-medium",
+                      selected ? "text-text-primary" : "text-text-secondary",
+                    )}
                   >
                     {option.label}
                   </span>
@@ -263,9 +266,10 @@ export default function ModeField({
                   </span>
                 </div>
                 <span
-                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                    selected ? "border-primary" : "border-border-strong"
-                  }`}
+                  className={cn(
+                    "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
+                    selected ? "border-primary" : "border-border-strong",
+                  )}
                 >
                   {selected && (
                     <span className="h-2 w-2 rounded-full bg-primary" />

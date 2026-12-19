@@ -9,6 +9,7 @@ import {
   ArrowRightIcon,
   ArrowLeftIcon,
 } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
 import { Button } from "@shellhub/design-system/primitives";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -769,16 +770,29 @@ function BindingCard({
 
       {details.namespace && (
         <div
-          className={`flex items-center gap-3.5 px-4 py-3 border-t ${elsewhere ? "border-accent-yellow/30 bg-accent-yellow/[0.07]" : "border-border bg-black/20"}`}
+          className={cn(
+            "flex items-center gap-3.5 px-4 py-3 border-t",
+            elsewhere
+              ? "border-accent-yellow/30 bg-accent-yellow/[0.07]"
+              : "border-border bg-black/20",
+          )}
         >
           <span
-            className={`grid place-items-center w-9 h-9 rounded-lg border font-mono text-2xs font-bold shrink-0 ${elsewhere ? "bg-accent-yellow/15 border-accent-yellow/30 text-accent-yellow" : "bg-primary/15 border-primary/20 text-primary"}`}
+            className={cn(
+              "grid place-items-center w-9 h-9 rounded-lg border font-mono text-2xs font-bold shrink-0",
+              elsewhere
+                ? "bg-accent-yellow/15 border-accent-yellow/30 text-accent-yellow"
+                : "bg-primary/15 border-primary/20 text-primary",
+            )}
           >
             {getInitials(details.namespace)}
           </span>
           <div className="min-w-0">
             <p
-              className={`font-mono text-2xs uppercase tracking-label ${elsewhere ? "text-accent-yellow" : "text-text-muted"}`}
+              className={cn(
+                "font-mono text-2xs uppercase tracking-label",
+                elsewhere ? "text-accent-yellow" : "text-text-muted",
+              )}
             >
               {elsewhere ? "not your active namespace" : "in the namespace"}
             </p>
@@ -857,7 +871,10 @@ function SpecRow({
         {label}
       </dt>
       <dd
-        className={`font-mono text-xs truncate ${mono ? "text-primary tracking-widest" : "text-text-primary"}`}
+        className={cn(
+          "font-mono text-xs truncate",
+          mono ? "text-primary tracking-widest" : "text-text-primary",
+        )}
       >
         {value || "—"}
       </dd>
@@ -894,7 +911,10 @@ function ResultMessage({
   return (
     <div className="text-center animate-slide-up">
       <div
-        className={`inline-flex items-center justify-center w-14 h-14 rounded-2xl border mb-5 ${TONES[tone].ring}`}
+        className={cn(
+          "inline-flex items-center justify-center w-14 h-14 rounded-2xl border mb-5",
+          TONES[tone].ring,
+        )}
       >
         <span className={TONES[tone].icon}>{icon}</span>
       </div>
