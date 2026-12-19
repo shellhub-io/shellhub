@@ -9,7 +9,7 @@ type UUID interface {
 	Generate() string
 }
 
-// DefaultBackend is used to configure the defaultBackend.
+// DefaultBackend supplies UUIDs to [Generate]. Tests can replace it with [Set].
 var DefaultBackend UUID
 
 func init() {
@@ -46,7 +46,6 @@ func (f fixedUUID) Generate() string {
 
 type goUUID struct{}
 
-// This function is responsible for generating UUID v4 of the google package.
 func (g *goUUID) Generate() string {
 	return uuid.NewString()
 }

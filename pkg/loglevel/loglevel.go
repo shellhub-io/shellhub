@@ -34,17 +34,16 @@ func SetLogLevel(backend envs.Backend) {
 	}
 }
 
-// LogFormat represents how logger should print logs.
+// LogFormat is the value of SHELLHUB_LOG_FORMAT.
 type LogFormat string
 
+// [SetLogFormat] falls back to text for an unknown, nonempty format.
 const (
-	// LogFormatJSON format for JSON log.
 	LogFormatJSON LogFormat = "json"
-	// LogFormatText format for text log.
 	LogFormatText LogFormat = "text"
 )
 
-// SetLogFormat sets the logger's format to the one SHELLHUB_LOG_FORMAT names in backend.
+// SetLogFormat leaves the current formatter in place if SHELLHUB_LOG_FORMAT is empty.
 func SetLogFormat(backend envs.Backend) {
 	if format := backend.Get("SHELLHUB_LOG_FORMAT"); format != "" {
 		switch LogFormat(format) {

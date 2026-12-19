@@ -45,8 +45,7 @@ func NewRedisCache(uri string, pool int, cfg Config, c clock.Clock) (Cache, erro
 	}, nil
 }
 
-// Get gets the cache value for the given key.
-// NOTE: missing key is not an error.
+// Get returns nil on a cache miss.
 func (c *redisCache) Get(ctx context.Context, key string, value any) error {
 	err := c.cache.Get(ctx, key, value)
 	if errors.Is(err, rediscache.ErrCacheMiss) {
@@ -56,7 +55,6 @@ func (c *redisCache) Get(ctx context.Context, key string, value any) error {
 	return err
 }
 
-// Set puts value into cache with key and expire time.
 func (c *redisCache) Set(ctx context.Context, key string, value any, ttl time.Duration) error {
 	return c.cache.Set(&rediscache.Item{Ctx: ctx, Key: key, Value: value, TTL: ttl})
 }
@@ -111,7 +109,6 @@ func (c *redisCache) IncrBy(ctx context.Context, key string, delta int64, ttl ti
 	return incrByScript.Run(ctx, c.client, []string{key}, delta, ttl.Milliseconds()).Int64()
 }
 
-// Delete deletes cached value by given key.
 func (c *redisCache) Delete(ctx context.Context, key string) error {
 	if err := c.cache.Get(ctx, key, nil); errors.Is(err, rediscache.ErrCacheMiss) {
 		return nil
