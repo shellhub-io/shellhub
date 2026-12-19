@@ -72,7 +72,9 @@ type AccessPolicyService interface {
 	//
 	// It returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when the namespace
 	// cannot be resolved, [ErrAccessPolicyInvalidField] for a subject that names no one who could
-	// connect or a filter that gives neither every device nor a tag, or both, [ErrTagEmpty] when the
+	// connect, a filter that gives neither every device nor a tag, or both, an origin other than
+	// any or a sandbox in Community, a sandbox on a deny policy, an allow policy covering only AI
+	// sessions with no sandbox, or a sandbox the namespace does not hold, [ErrTagEmpty] when the
 	// namespace's tags cannot be listed, [ErrTagNotFound] for a tag name it does not hold and
 	// [ErrAccessPolicyLimitReached] when the namespace already holds 100 policies; requests made at
 	// the same time do not get past that cap together. Any other store failure is returned unchanged.
@@ -538,6 +540,10 @@ func (s *service) CreateAccessPolicy(ctx context.Context, req *requests.AccessPo
 		return nil, err
 	}
 
+	if err := s.validateAccessPolicySandbox(ctx, sc, defaultAction(req.Action), req.Origin, req.SandboxID); err != nil {
+		return nil, err
+	}
+
 	policy := &models.AccessPolicy{
 		TenantID:      req.TenantID,
 		Name:          req.Name,
@@ -548,6 +554,8 @@ func (s *service) CreateAccessPolicy(ctx context.Context, req *requests.AccessPo
 		Action:        defaultAction(req.Action),
 		RequireReauth: req.RequireReauth,
 		ReauthPeriod:  normalizeReauthPeriod(req.ReauthPeriod),
+		Origin:        defaultOrigin(req.Origin),
+		SandboxID:     req.SandboxID,
 	}
 
 	var id string
@@ -607,6 +615,10 @@ func (s *service) UpdateAccessPolicy(ctx context.Context, req *requests.AccessPo
 		return nil, err
 	}
 
+	if err := s.validateAccessPolicySandbox(ctx, sc, defaultAction(req.Action), req.Origin, req.SandboxID); err != nil {
+		return nil, err
+	}
+
 	policy := &models.AccessPolicy{
 		ID:            req.ID,
 		TenantID:      req.TenantID,
@@ -618,6 +630,8 @@ func (s *service) UpdateAccessPolicy(ctx context.Context, req *requests.AccessPo
 		Action:        defaultAction(req.Action),
 		RequireReauth: req.RequireReauth,
 		ReauthPeriod:  normalizeReauthPeriod(req.ReauthPeriod),
+		Origin:        defaultOrigin(req.Origin),
+		SandboxID:     req.SandboxID,
 	}
 
 	if err := s.store.AccessPolicyUpdate(ctx, policy); err != nil {
@@ -646,6 +660,52 @@ func (s *service) DeleteAccessPolicy(ctx context.Context, req *requests.AccessPo
 
 	if err := s.store.AccessPolicyDelete(ctx, &models.AccessPolicy{ID: req.ID, TenantID: req.TenantID}); err != nil {
 		return accessPolicyStoreError(req.ID, err)
+	}
+
+	return nil
+}
+
+func defaultOrigin(origin string) models.PolicyOrigin {
+	if origin == "" {
+		return models.PolicyOriginAny
+	}
+
+	return models.PolicyOrigin(origin)
+}
+
+func (s *service) validateAccessPolicySandbox(ctx context.Context, sc scope.Scope, action models.PolicyAction, origin, sandboxID string) error {
+	aiOnly := defaultOrigin(origin) == models.PolicyOriginAI
+
+	if s.sandboxEvaluator == nil {
+		if aiOnly {
+			return NewErrAccessPolicyInvalidField(map[string]string{"origin": "covering only AI sessions is an Enterprise and Cloud feature"})
+		}
+
+		if sandboxID != "" {
+			return NewErrAccessPolicyInvalidField(map[string]string{"sandbox_id": "sandboxes are an Enterprise and Cloud feature"})
+		}
+
+		return nil
+	}
+
+	if action == models.PolicyActionDeny && sandboxID != "" {
+		return NewErrAccessPolicyInvalidField(map[string]string{"sandbox_id": "a deny policy runs no session, so it takes no sandbox"})
+	}
+
+	if action == models.PolicyActionAllow && aiOnly && sandboxID == "" {
+		return NewErrAccessPolicyInvalidField(map[string]string{"sandbox_id": "a policy covering only AI sessions must name the sandbox they run in"})
+	}
+
+	if sandboxID == "" {
+		return nil
+	}
+
+	if _, err := s.store.SandboxResolve(ctx, sc, store.SandboxIDResolver, sandboxID); err != nil {
+		if errors.Is(err, store.ErrNoDocuments) {
+			return NewErrAccessPolicyInvalidField(map[string]string{"sandbox_id": "must be a sandbox of this namespace"})
+		}
+
+		return err
 	}
 
 	return nil
