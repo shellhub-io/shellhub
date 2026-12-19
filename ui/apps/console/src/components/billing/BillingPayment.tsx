@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button, Card, IconButton } from "@shellhub/design-system/primitives";
 import { isSdkError } from "@/api/errors";
 import {
@@ -121,33 +121,34 @@ function BillingPaymentInner({
 
   const bootstrapRef = useRef(false);
 
+  const bootstrap = useEffectEvent(async (cancelled: () => boolean) => {
+    try {
+      const fresh = await refetchNamespace();
+      if (cancelled()) return;
+      if (!fresh.data?.billing?.customer_id) {
+        await createCustomer.mutateAsync({});
+        if (cancelled()) return;
+        await refetchNamespace();
+      }
+    } catch {
+      if (!cancelled())
+        setError("Unable to initialize billing. Please try again.");
+    } finally {
+      if (!cancelled()) setBootstrapping(false);
+    }
+  });
+
   useEffect(() => {
     if (bootstrapRef.current) return;
     bootstrapRef.current = true;
     let cancelled = false;
 
-    void (async () => {
-      try {
-        const fresh = await refetchNamespace();
-        if (cancelled) return;
-        if (!fresh.data?.billing?.customer_id) {
-          await createCustomer.mutateAsync({});
-          if (cancelled) return;
-          await refetchNamespace();
-        }
-      } catch {
-        if (!cancelled)
-          setError("Unable to initialize billing. Please try again.");
-      } finally {
-        if (!cancelled) setBootstrapping(false);
-      }
-    })();
+    void bootstrap(() => cancelled);
 
     return () => {
       cancelled = true;
       bootstrapRef.current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [retryCount]);
 
   const paymentMethods = customer?.payment_methods ?? [];
