@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { invitationStatusFilter, isInvitationExpired } from "../invitations";
+import {
+  invitationStatusFilter,
+  isInvitationExpired,
+  type InvitationStatus,
+} from "../invitations";
 import { decodeB64url } from "@/tests/decodeB64url";
 
 afterEach(() => {
@@ -44,8 +48,7 @@ describe("invitationStatusFilter", () => {
   });
 
   it("decodes a base64url value that contains '-' (from '+' in standard base64)", () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const result = invitationStatusFilter(">" as any);
+    const result = invitationStatusFilter(">" as string as InvitationStatus);
     expect(result).not.toMatch(/\+/);
     expect(result).not.toMatch(/=$/);
     const [filter] = decodeB64url(result) as Array<{

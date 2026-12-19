@@ -36,8 +36,7 @@ function restoreVisibility() {
     originalVisibilityDescriptor = undefined;
   } else {
     attempt(() => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (document as any).visibilityState;
+      Reflect.deleteProperty(document, "visibilityState");
     });
   }
 }
