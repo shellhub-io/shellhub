@@ -80,8 +80,7 @@ type ProvisioningKey struct {
 	// lets a device's provisioning_key_id be matched back to its key.
 	ID string `json:"id"`
 	// Name is an external identifier. It is unique per tenant ID, not globally.
-	Name string `json:"name"`
-	// TenantID is the provisioning key's namespace ID.
+	Name     string `json:"name"`
 	TenantID string `json:"tenant_id"`
 	// Mode is the enrollment policy applied to devices that enroll with the key.
 	Mode ProvisioningKeyMode `json:"mode"`
@@ -101,16 +100,15 @@ type ProvisioningKey struct {
 	// WebhookCallbackTTL is how long (seconds) the deferred-decision callback token stays valid. Zero
 	// means the default.
 	WebhookCallbackTTL int `json:"webhook_callback_ttl"`
-	// Reusable reports whether the key may enroll more than one device.
+	// The API sets Reusable to false for a usage limit of one.
 	Reusable bool `json:"reusable"`
 	// UsageLimit caps how many devices may enroll with the key. Zero means unlimited.
 	UsageLimit int `json:"usage_limit"`
-	// UsedTimes is how many devices have enrolled with the key.
+	// The API updates UsedTimes and LastUsedAt when it accepts a device.
 	UsedTimes int `json:"used_times"`
 	// PendingDevices counts the key's devices still awaiting a decision.
-	PendingDevices int `json:"pending_devices"`
-	// LastUsedAt is when a device last enrolled with the key.
-	LastUsedAt *time.Time `json:"last_used_at"`
+	PendingDevices int        `json:"pending_devices"`
+	LastUsedAt     *time.Time `json:"last_used_at"`
 	// Ephemeral marks devices enrolled with the key for automatic removal once offline past
 	// EphemeralTimeout.
 	Ephemeral bool `json:"ephemeral"`
@@ -145,10 +143,8 @@ type ProvisioningKey struct {
 	KeyEncrypted string `json:"-"`
 	// KeyHint is a short, non-secret prefix of the plaintext key, used to render a recognizable
 	// masked fingerprint in the list without exposing the secret.
-	KeyHint string `json:"key_hint"`
-	// CreatedAt is the creation date of the key.
+	KeyHint   string    `json:"key_hint"`
 	CreatedAt time.Time `json:"created_at"`
-	// UpdatedAt is the last update date of the key.
 	UpdatedAt time.Time `json:"updated_at"`
 	// ExpiresAt is the absolute date the key expires. A nil value means the key never expires.
 	ExpiresAt *time.Time `json:"expires_at"`

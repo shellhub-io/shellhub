@@ -62,9 +62,7 @@ type SessionUpdate struct {
 	Authenticated *bool `json:"authenticated"`
 }
 
-// SessionEventType names the SSH request or channel an event came from. The values are the wire
-// names from the SSH protocol, not names of our own, so they can be matched against a packet
-// capture.
+// SessionEventType uses the SSH wire name except for [SessionEventTypePtyOutput].
 type SessionEventType string
 
 // The event types a session can record. All but pty-output are SSH request or channel names as they
@@ -107,23 +105,20 @@ var SessionEventTypes = []SessionEventType{
 	SessionEventTypeAuthAgentRequest,
 }
 
-// SessionEvent represents a session event.
+// SessionEvent records the time of capture so playback can order events across batches.
 type SessionEvent struct {
 	// Session is the session UID where the event occurred. It is not serialized.
-	Session string `json:"-"`
-	// Type of the session. Normally, it is the SSH request name.
-	Type SessionEventType `json:"type"`
-	// Timestamp contains the time when the event was logged.
-	Timestamp time.Time `json:"timestamp"`
+	Session   string           `json:"-"`
+	Type      SessionEventType `json:"type"`
+	Timestamp time.Time        `json:"timestamp"`
 	// Data is the event's payload. Its shape follows the request: an object for one that carries
 	// fields, and an empty string for one the protocol defines as having no body, such as shell.
 	// It is omitted when the event carried no payload at all.
 	Data any `json:"data,omitempty"`
-	// Seat is the seat where the event occurred.
 	Seat int `json:"seat"`
 }
 
-// SessionEvents stores the events registered in a session.
+// SessionEvents summarizes a recording. Only a lookup by session UID can request the timeline.
 type SessionEvents struct {
 	// Types field is a set of sessions type to simplify the indexing on the database. The set has
 	// a maximum size: when a session recorded more types than fit, the types in [SessionEventTypes]
@@ -136,9 +131,7 @@ type SessionEvents struct {
 	// open a channel: pty-req, shell, exec and subsystem. It is empty when the session recorded
 	// none of them.
 	First SessionEventType `json:"first,omitempty"`
-	// Items is the session's timeline, oldest first, carried by the by-uid request alone and
-	// never by the list. It excludes terminal output and is capped, so it is not necessarily
-	// every event the session recorded, and it is absent both when there is nothing to show and
-	// when the read failed.
+	// Items lists events oldest first, up to a limit. It excludes terminal output.
+	// It is absent when there are no events to show or the read failed.
 	Items []SessionEvent `json:"items,omitempty"`
 }
