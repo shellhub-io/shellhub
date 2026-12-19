@@ -46,7 +46,6 @@ func (s *service) NamespaceCreate(ctx context.Context, input *inputs.NamespaceCr
 	return ns, nil
 }
 
-// NamespaceAddMember adds a new member with a specified role to a namespace.
 func (s *service) NamespaceAddMember(ctx context.Context, input *inputs.MemberAdd) (*models.Namespace, error) {
 	user, err := s.store.UserResolve(ctx, store.UserUsernameResolver, strings.ToLower(input.Username))
 	if err != nil {
@@ -99,7 +98,6 @@ func (s *service) NamespaceRemoveMember(ctx context.Context, input *inputs.Membe
 	return ns, nil
 }
 
-// NamespaceDelete implements [Services].
 func (s *service) NamespaceDelete(ctx context.Context, input *inputs.NamespaceDelete) error {
 	ns, err := s.store.NamespaceResolve(ctx, store.NamespaceNameResolver, strings.ToLower(input.Namespace))
 	if err != nil {
@@ -119,7 +117,6 @@ func (s *service) NamespaceDelete(ctx context.Context, input *inputs.NamespaceDe
 	return nil
 }
 
-// NamespaceLimit implements [Services].
 func (s *service) NamespaceLimit(ctx context.Context, input *inputs.NamespaceLimit) (*models.Namespace, error) {
 	ns, err := s.store.NamespaceResolve(ctx, store.NamespaceNameResolver, strings.ToLower(input.Namespace))
 	if err != nil {
@@ -139,7 +136,6 @@ func (s *service) NamespaceLimit(ctx context.Context, input *inputs.NamespaceLim
 	return ns, nil
 }
 
-// NamespaceList retrieves all namespaces available to the user
 func (s *service) NamespaceList(ctx context.Context) ([]models.Namespace, error) {
 	namespaces, _, err := s.store.NamespaceList(ctx)
 	if err != nil {
@@ -149,7 +145,6 @@ func (s *service) NamespaceList(ctx context.Context) ([]models.Namespace, error)
 	return namespaces, nil
 }
 
-// NamespaceResolve retrieves a namespace using the specified resolver
 func (s *service) NamespaceResolve(ctx context.Context, resolver NamespaceResolver, value string) (*models.Namespace, error) {
 	var storeResolver store.NamespaceResolver
 
@@ -167,7 +162,6 @@ func (s *service) NamespaceResolve(ctx context.Context, resolver NamespaceResolv
 	return namespace, nil
 }
 
-// NamespaceDeviceCounts returns the actual device counts for a namespace.
 func (s *service) NamespaceDeviceCounts(ctx context.Context, tenantID string) (*models.Stats, error) {
 	sc, err := scope.NewBounded(tenantID)
 	if err != nil {

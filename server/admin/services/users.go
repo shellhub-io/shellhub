@@ -64,7 +64,6 @@ func (s *service) UserCreate(ctx context.Context, input *inputs.UserCreate) (*mo
 	return user, nil
 }
 
-// UserDelete implements [Services].
 func (s *service) UserDelete(ctx context.Context, input *inputs.UserDelete) error {
 	user, err := s.store.UserResolve(ctx, store.UserUsernameResolver, strings.ToLower(input.Username))
 	if err != nil {
@@ -124,7 +123,6 @@ func (s *service) UserUpdate(ctx context.Context, input *inputs.UserUpdate) erro
 	return nil
 }
 
-// UserList lists all users in the system
 func (s *service) UserList(ctx context.Context) ([]models.User, error) {
 	users, _, err := s.store.UserList(ctx)
 	if err != nil {
