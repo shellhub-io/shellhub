@@ -60,7 +60,7 @@ export class ServerVaultBackend implements IVaultBackend {
   }
 
   private async fetch(): Promise<VaultResponse | null> {
-    const { data, error, response } = await getVault();
+    const { data, error, response } = await getVault({ throwOnError: false });
     if (response?.status === 404) return null;
     if (error || !data)
       throw new Error("Failed to load the vault from the server.");
@@ -83,6 +83,7 @@ export class ServerVaultBackend implements IVaultBackend {
   async saveMeta(meta: VaultMeta): Promise<void> {
     const { data, error } = await saveVaultMeta({
       body: { meta: JSON.stringify(meta) },
+      throwOnError: false,
     });
     if (error || !data)
       throw new Error("Failed to save the vault to the server.");
@@ -105,6 +106,7 @@ export class ServerVaultBackend implements IVaultBackend {
   async saveData(data: VaultData): Promise<void> {
     const res = await saveVaultData({
       body: { data: JSON.stringify(data), version: this.version },
+      throwOnError: false,
     });
     if (res.response?.status === 409) {
       await this.fetch().catch(() => null);
@@ -122,7 +124,7 @@ export class ServerVaultBackend implements IVaultBackend {
    * the version counter is dropped so a later write does not carry a stale one.
    */
   async clear(): Promise<void> {
-    const { error, response } = await deleteVault();
+    const { error, response } = await deleteVault({ throwOnError: false });
     if (error && response?.status !== 404)
       throw new Error("Failed to reset the vault on the server.");
     versionRegistry.delete(this.key);
@@ -143,6 +145,7 @@ export class ServerVaultBackend implements IVaultBackend {
   async saveSettings(settings: VaultSettings): Promise<void> {
     const { data, error } = await saveVaultSettings({
       body: { settings: JSON.stringify(settings) },
+      throwOnError: false,
     });
     if (error || !data)
       throw new Error("Failed to save the vault settings to the server.");
