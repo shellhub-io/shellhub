@@ -1,7 +1,11 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "jsx-a11y", "react"],
-  "jsPlugins": ["eslint-plugin-unused-imports", "./oxlint-plugins/comments.js"],
+  "jsPlugins": [
+    "eslint-plugin-unused-imports",
+    "./oxlint-plugins/comments.js",
+    "./oxlint-plugins/conventions.js"
+  ],
   "categories": {
     "correctness": "off"
   },
@@ -342,7 +346,9 @@
         "property": "useCallback",
         "message": "The React Compiler memoizes handlers. Pin a reference only for a consumer outside React, and give the suppression that reason."
       }
-    ]
+    ],
+    "conventions/use-cn": "error",
+    "conventions/no-hex-color": "error"
   },
   "overrides": [
     {
@@ -567,6 +573,18 @@
       }
     },
     {
+      "files": ["apps/console/src/**/*.{ts,tsx}"],
+      "rules": {
+        "conventions/sdk-throw-on-error": "error"
+      }
+    },
+    {
+      "files": ["apps/console/src/pages/**/*.{ts,tsx}"],
+      "rules": {
+        "conventions/no-viewport-calc": "error"
+      }
+    },
+    {
       "files": ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx"],
       "rules": {
         "jsdoc-js/require-description": "off",
@@ -594,7 +612,8 @@
           }
         ],
         "vitest/no-disabled-tests": "error",
-        "vitest/no-commented-out-tests": "error"
+        "vitest/no-commented-out-tests": "error",
+        "conventions/sdk-throw-on-error": "off"
       },
       "plugins": ["vitest"],
       "jsPlugins": [
