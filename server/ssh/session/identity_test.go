@@ -180,7 +180,7 @@ func TestResolveKeyAuth(t *testing.T) {
 			Return(nil).
 			Once()
 		serviceMock.EXPECT().
-			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1").
+			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 			Return(&models.Decision{Allowed: false, Reason: models.ReasonNotAMember}, nil). //nolint:exhaustruct // only Allowed and Reason are read
 			Once()
 
@@ -204,7 +204,7 @@ func TestResolveKeyAuth(t *testing.T) {
 			Return(errors.New("store down")).
 			Once()
 		serviceMock.EXPECT().
-			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1").
+			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 			Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct // only Allowed is read
 			Once()
 
@@ -295,7 +295,7 @@ func TestResolveKeyAuth(t *testing.T) {
 			Return(nil).
 			Once()
 		serviceMock.EXPECT().
-			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1").
+			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 			Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct
 			Once()
 
@@ -372,7 +372,7 @@ func TestAuthorize(t *testing.T) {
 
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
-			Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
+			Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 			Return(&models.Decision{Allowed: false, Reason: models.ReasonNoGrant, Login: "user"}, nil).
 			Once()
 
@@ -405,7 +405,7 @@ func TestAuthorize(t *testing.T) {
 
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
-			Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
+			Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 			Return(&models.Decision{Allowed: false, Reason: models.ReasonDeniedByPolicy, PolicyName: "block contractors"}, nil).
 			Once()
 
@@ -428,7 +428,7 @@ func TestAuthorize(t *testing.T) {
 
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
-			Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
+			Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 			Return(nil, errors.New("the store is unreachable")).
 			Once()
 
@@ -454,7 +454,7 @@ func TestAuthorize(t *testing.T) {
 
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
-			Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
+			Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 			Return(nil, nil).
 			Once()
 
@@ -474,7 +474,7 @@ func TestAuthorize(t *testing.T) {
 
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
-			Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
+			Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 			Return(&models.Decision{Allowed: true, RequireReauth: true}, nil).
 			Once()
 

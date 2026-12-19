@@ -43,7 +43,7 @@ func TestResumeFinishesAParkedLoginWithoutEvaluatingAgain(t *testing.T) {
 		Return(nil).
 		Once()
 	serviceMock.EXPECT().
-		Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
+		Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 		Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct // only Allowed is read
 		Once()
 	serviceMock.EXPECT().
@@ -97,7 +97,7 @@ func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.
 		Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil). //nolint:exhaustruct // only the code is read
 		Once()
 	serviceMock.EXPECT().
-		Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
+		Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 		Return(&models.Decision{Allowed: true, RequireReauth: true}, nil). //nolint:exhaustruct // only Allowed and the re-auth fields are read
 		Times(3)
 	serviceMock.EXPECT().
@@ -190,7 +190,7 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 			Return(nil).
 			Once()
 		serviceMock.EXPECT().
-			Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1").
+			Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 			Return(&models.Decision{Allowed: true, RequireReauth: true}, nil). //nolint:exhaustruct // Allowed and the re-auth fields are all that is read
 			Once()
 		serviceMock.EXPECT().
@@ -221,7 +221,7 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 			Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, true, nil). //nolint:exhaustruct // the id and the principal are all that is read
 			Once()
 		serviceMock.EXPECT().
-			Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1").
+			Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 			Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct // only Allowed is read
 			Once()
 		serviceMock.EXPECT().
@@ -315,7 +315,7 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 
 			if tc.decision != nil {
 				serviceMock.EXPECT().
-					Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1").
+					Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 					Return(tc.decision, nil).
 					Once()
 			}
@@ -377,7 +377,7 @@ func TestResumeRefusesAnApprovalItCannotRedeem(t *testing.T) {
 				Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil). //nolint:exhaustruct // only the code is read
 				Once()
 			serviceMock.EXPECT().
-				Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
+				Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 				Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct // only Allowed is read
 				Once()
 			serviceMock.EXPECT().
@@ -415,7 +415,7 @@ func TestResumeBindsNothingForALoginThePolicyRefuses(t *testing.T) {
 		Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil). //nolint:exhaustruct // only the code is read
 		Once()
 	serviceMock.EXPECT().
-		Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
+		Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1", models.SessionOriginPerson).
 		Return(&models.Decision{Allowed: false, Reason: models.ReasonNotAMember}, nil). //nolint:exhaustruct // only Allowed and Reason are read
 		Once()
 

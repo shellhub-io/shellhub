@@ -26,7 +26,7 @@ func TestMCPAsksAPersonToSignInAgainBeforeOpeningASessionThePolicyGuards(t *test
 	decides := func(dec *models.Decision) func(*serviceMocks.MockService) {
 		return func(service *serviceMocks.MockService) {
 			service.On("Authorize", gomock.Anything, devTenant, models.Principal{Kind: models.PrincipalUser, ID: personUserID},
-				"device-uid", "root", gomock.Anything).Return(dec, nil).Once()
+				"device-uid", "root", gomock.Anything, models.SessionOriginAI).Return(dec, nil).Once()
 		}
 	}
 

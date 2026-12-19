@@ -192,6 +192,10 @@ type Decision struct {
 	PolicyName string
 	// Login is the login the request asked for. Set for ReasonNoGrant only.
 	Login string
+
+	// Sandbox is what the allowing policies that name a sandbox put the session under, combined.
+	// Nil when none of them names one.
+	Sandbox *SandboxGrant
 }
 
 // ReauthDemand is what an allowing decision asks of a sign-in before a session opens.

@@ -968,7 +968,7 @@ func TestAuthorize(t *testing.T) {
 
 			service := NewService(storeMock, privateKey, publicKey, nil)
 
-			decision, err := service.Authorize(ctx, tenantID, models.Principal{Kind: models.PrincipalUser, ID: userID}, deviceID, tc.login, tc.sourceIP)
+			decision, err := service.Authorize(ctx, tenantID, models.Principal{Kind: models.PrincipalUser, ID: userID}, deviceID, tc.login, tc.sourceIP, models.SessionOriginPerson)
 			if tc.expectedErr {
 				require.Error(t, err)
 			} else {
@@ -1039,7 +1039,7 @@ func TestAuthorizeRefusesAMemberLeavingWhileTheLoginIsDecided(t *testing.T) {
 
 	service := NewService(storeMock, privateKey, publicKey, nil)
 
-	decision, err := service.Authorize(ctx, tenantID, models.Principal{Kind: models.PrincipalUser, ID: userID}, deviceID, "root", "10.0.0.1")
+	decision, err := service.Authorize(ctx, tenantID, models.Principal{Kind: models.PrincipalUser, ID: userID}, deviceID, "root", "10.0.0.1", models.SessionOriginPerson)
 	require.NoError(t, err)
 	assert.False(t, decision.Allowed, "the member is kept out before leaving and is no member after, so no read of the leave may let them in")
 }
@@ -1820,7 +1820,7 @@ func TestAuthorizeAnAPIKeyPrincipal(t *testing.T) {
 	t.Run("is allowed by a policy naming it, with no membership anywhere", func(t *testing.T) {
 		service := newService(t, grant(models.PolicySubject{Type: models.PolicySubjectAPIKey, Value: keyID}, false), validKey, nil)
 
-		decision, err := service.Authorize(ctx, tenantID, principal, deviceID, "root", "10.0.0.1")
+		decision, err := service.Authorize(ctx, tenantID, principal, deviceID, "root", "10.0.0.1", models.SessionOriginPerson)
 		require.NoError(t, err)
 		assert.True(t, decision.Allowed)
 	})
@@ -1828,7 +1828,7 @@ func TestAuthorizeAnAPIKeyPrincipal(t *testing.T) {
 	t.Run("is never asked to re-authenticate", func(t *testing.T) {
 		service := newService(t, grant(models.PolicySubject{Type: models.PolicySubjectAPIKey, Value: keyID}, true), validKey, nil)
 
-		decision, err := service.Authorize(ctx, tenantID, principal, deviceID, "root", "10.0.0.1")
+		decision, err := service.Authorize(ctx, tenantID, principal, deviceID, "root", "10.0.0.1", models.SessionOriginPerson)
 		require.NoError(t, err)
 		require.True(t, decision.Allowed)
 		assert.False(t, decision.RequireReauth, "an automation has no browser to run one in")
@@ -1837,7 +1837,7 @@ func TestAuthorizeAnAPIKeyPrincipal(t *testing.T) {
 	t.Run("is not swept in by all-members", func(t *testing.T) {
 		service := newService(t, grant(models.PolicySubject{Type: models.PolicySubjectAllMembers}, false), validKey, nil)
 
-		decision, err := service.Authorize(ctx, tenantID, principal, deviceID, "root", "10.0.0.1")
+		decision, err := service.Authorize(ctx, tenantID, principal, deviceID, "root", "10.0.0.1", models.SessionOriginPerson)
 		require.NoError(t, err)
 		assert.False(t, decision.Allowed)
 		assert.Equal(t, models.ReasonNoGrant, decision.Reason)
@@ -1847,7 +1847,7 @@ func TestAuthorizeAnAPIKeyPrincipal(t *testing.T) {
 		expired := &models.APIKey{ID: keyID, Name: "ci", TenantID: tenantID, ExpiresIn: now.Add(-time.Hour).Unix()}
 		service := newService(t, nil, expired, nil)
 
-		decision, err := service.Authorize(ctx, tenantID, principal, deviceID, "root", "10.0.0.1")
+		decision, err := service.Authorize(ctx, tenantID, principal, deviceID, "root", "10.0.0.1", models.SessionOriginPerson)
 		require.NoError(t, err)
 		assert.False(t, decision.Allowed)
 		assert.Equal(t, models.ReasonKeyExpired, decision.Reason)
@@ -1856,7 +1856,7 @@ func TestAuthorizeAnAPIKeyPrincipal(t *testing.T) {
 	t.Run("is refused once the key is gone", func(t *testing.T) {
 		service := newService(t, nil, nil, store.ErrNoDocuments)
 
-		decision, err := service.Authorize(ctx, tenantID, principal, deviceID, "root", "10.0.0.1")
+		decision, err := service.Authorize(ctx, tenantID, principal, deviceID, "root", "10.0.0.1", models.SessionOriginPerson)
 		require.NoError(t, err)
 		assert.False(t, decision.Allowed)
 		assert.Equal(t, models.ReasonKeyExpired, decision.Reason)
@@ -1975,7 +1975,7 @@ func TestAuthorizeMatchesAMappedSourceIPOnlyFromSlash96(t *testing.T) {
 
 			service := NewService(storeMock, privateKey, publicKey, nil)
 
-			decision, err := service.Authorize(ctx, tenantID, models.Principal{Kind: models.PrincipalUser, ID: "owner1"}, deviceID, "root", "203.0.113.9")
+			decision, err := service.Authorize(ctx, tenantID, models.Principal{Kind: models.PrincipalUser, ID: "owner1"}, deviceID, "root", "203.0.113.9", models.SessionOriginPerson)
 			require.NoError(t, err)
 			assert.Equal(t, tc.allowed, decision.Allowed)
 		})
