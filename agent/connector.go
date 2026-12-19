@@ -25,7 +25,7 @@ import (
 
 var _ connector.Connector = new(DockerConnector)
 
-// DockerConnector is a struct that represents a connector that uses Docker as the container runtime.
+// DockerConnector runs one agent for each Docker container that matches its label filter.
 type DockerConnector struct {
 	mu              sync.Mutex
 	server          string
@@ -33,15 +33,13 @@ type DockerConnector struct {
 	provisioningKey string
 	cli             dockerclient.APIClient
 	privateKeys     string
-	// Label is the label used to identify the containers managed by the ShellHub agent.
-	Label   string
-	cancels map[string]context.CancelFunc
+	Label           string
+	cancels         map[string]context.CancelFunc
 }
 
-// ConfigConnector provides the configuration for the agent connector service.
+// ConfigConnector selects the server and credentials for the agents. An empty Label selects
+// all running containers.
 type ConfigConnector struct {
-	// Set the ShellHub server address the agent will use to connect.
-	// This is required.
 	ServerAddress string `env:"SERVER_ADDRESS,required"`
 
 	// Specify the path to store the devices/containers private keys.
@@ -60,7 +58,6 @@ type ConfigConnector struct {
 	// state. Default is 30 seconds.
 	KeepAliveInterval int `env:"KEEPALIVE_INTERVAL,overwrite,default=30"`
 
-	// Label is the label used to identify the containers managed by the ShellHub agent.
 	Label string `env:"CONNECTOR_LABEL,default="`
 }
 
@@ -79,7 +76,7 @@ func LoadConfigConnectorFromEnv(backend envs.Backend) (*ConfigConnector, map[str
 	return cfg, nil, nil
 }
 
-// NewDockerConnector creates a new [Connector] that uses Docker as the container runtime.
+// NewDockerConnector uses the Docker daemon selected by the environment.
 func NewDockerConnector(config *ConfigConnector) (connector.Connector, error) {
 	cli, err := dockerclient.NewClientWithOpts(dockerclient.FromEnv, dockerclient.WithAPIVersionNegotiation())
 	if err != nil {
@@ -146,7 +143,7 @@ func (d *DockerConnector) List(ctx context.Context) ([]connector.Container, erro
 	return list, nil
 }
 
-// Start starts the agent for the container with the given ID.
+// Start runs the agent in a new goroutine. The first 12 bytes of id identify its key file.
 func (d *DockerConnector) Start(ctx context.Context, id string, name string) {
 	id = id[:12]
 
@@ -165,7 +162,7 @@ func (d *DockerConnector) Start(ctx context.Context, id string, name string) {
 	})
 }
 
-// Stop stops the agent for the container with the given ID.
+// Stop cancels the agent identified by the first 12 bytes of id without waiting for it to exit.
 func (d *DockerConnector) Stop(_ context.Context, id string) {
 	id = id[:12]
 
