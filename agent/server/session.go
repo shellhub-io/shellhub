@@ -12,25 +12,21 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-// Type is the type of SSH session.
+// Type selects how the agent handles an SSH session.
 type Type string
 
+// A shell request without a PTY selects [SessionTypeHeredoc]. The client sends
+// commands to the shell through standard input.
 const (
-	// SessionTypeShell is the session's type returned when the SSH client requests a shell.
-	SessionTypeShell Type = "shell"
-	// SessionTypeHeredoc is the session's type returned when the SSH client requests a command execution with a heredoc.
-	// "heredoc" is a format that does not require a TTY, but attaches the client input to the command's stdin.
-	// It is used to execute a sequence of commands in a single SSH connection without the need to open a shell.
-	SessionTypeHeredoc Type = "heredoc"
-	// SessionTypeExec is the session's type returned when the SSH client requests a command execution.
-	SessionTypeExec Type = "exec"
-	// SessionTypeSubsystem is the session's type returned when the SSH client requests a subsystem.
+	SessionTypeShell     Type = "shell"
+	SessionTypeHeredoc   Type = "heredoc"
+	SessionTypeExec      Type = "exec"
 	SessionTypeSubsystem Type = "subsystem"
-	// SessionTypeUnknown is the session's type returned when the SSH client requests an unknown session type.
-	SessionTypeUnknown Type = "unknown"
+	SessionTypeUnknown   Type = "unknown"
 )
 
-// GetSessionType returns the session's type based on the SSH client session.
+// GetSessionType returns [SessionTypeUnknown] for an unrecognized request.
+// It also returns an error if the session context has no request type.
 func GetSessionType(session gliderssh.Session) (Type, error) {
 	_, _, isPty := session.Pty()
 

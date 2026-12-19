@@ -18,23 +18,16 @@ type Info struct {
 	Name string
 }
 
-// Mode is the Agent execution mode.
-//
-// Check [HostMode] and [ConnectorMode] for more information.
+// Mode determines where the agent authenticates users and runs commands.
 type Mode interface {
-	// Serve prepares the Agent for listening, setting up the SSH server, its modes and values on Agent's.
+	// Serve configures the agent's SSH server before it accepts connections.
 	Serve(agent *Agent)
-	// GetInfo gets information about Agent according to Agent's mode.
-	//
-	// When Agent is running on [HostMode], the info got is from the system where the Agent is running, but when running
-	// in [ConnectorMode], the data is retrieved from Docker Engine.
+	// GetInfo reports the host distribution in [HostMode] or the Docker image
+	// in [ConnectorMode]. A failed container inspection returns an error.
 	GetInfo() (*Info, error)
 }
 
-// HostMode is the Agent execution mode for `Host`.
-//
-// The host mode is the default mode one, and turns the host machine into a ShellHub's Agent. The host is
-// responsible for the SSH server, authentication and authorization, `/etc/passwd`, `/etc/shadow`, and etc.
+// HostMode is the default. It runs SSH sessions on the host.
 type HostMode struct{}
 
 var _ Mode = new(HostMode)
@@ -68,11 +61,8 @@ func (m *HostMode) GetInfo() (*Info, error) {
 	}, nil
 }
 
-// ConnectorMode is the Agent execution mode for `Connector`.
-//
-// The `Connector` mode is used to turn a container inside a host into a single device ShellHub's Agent. The host is
-// responsible for the SSH server, but the authentication and authorization is made by either the conainer
-// internals, `passwd` or `shadow`, or by the ShellHub API.
+// ConnectorMode exposes a container as a device. The host runs the SSH server
+// and uses the container's user database or the ShellHub API for authentication.
 type ConnectorMode struct {
 	cli      dockerclient.APIClient
 	identity string
