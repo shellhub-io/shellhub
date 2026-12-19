@@ -58,21 +58,27 @@ export default function ExpirationField({
   onExpiresInChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [today, setToday] = useState(() => new Date());
 
   const days = Number(expiresIn);
   const never = days < 1;
-  const targetDate = never ? undefined : addDays(new Date(), days);
-  const tomorrow = addDays(new Date(), 1);
+  const targetDate = never ? undefined : addDays(today, days);
+  const tomorrow = addDays(today, 1);
 
   const pick = (value: number | null) => {
     onExpiresInChange(value === null ? "-1" : String(value));
     setOpen(false);
   };
 
+  const changeOpen = (next: boolean) => {
+    if (next) setToday(new Date());
+    setOpen(next);
+  };
+
   return (
     <div>
       <span className={LABEL}>Expiration</span>
-      <Dropdown mode="content" open={open} onOpenChange={setOpen}>
+      <Dropdown mode="content" open={open} onOpenChange={changeOpen}>
         <Dropdown.Trigger>
           <button
             type="button"
@@ -120,12 +126,12 @@ export default function ExpirationField({
             selected={targetDate}
             onSelect={(day?: Date) => {
               if (!day) return;
-              const d = differenceInCalendarDays(day, new Date());
+              const d = differenceInCalendarDays(day, today);
               if (d > 0) pick(d);
             }}
             disabled={{ before: tomorrow }}
-            startMonth={startOfMonth(new Date())}
-            defaultMonth={targetDate ?? new Date()}
+            startMonth={startOfMonth(today)}
+            defaultMonth={targetDate ?? today}
             showOutsideDays
             classNames={CALENDAR_CLASSNAMES}
           />
