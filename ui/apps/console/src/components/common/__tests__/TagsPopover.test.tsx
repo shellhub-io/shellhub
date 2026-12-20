@@ -1,5 +1,4 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
-import { fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
@@ -98,10 +97,11 @@ describe("TagsPopover", () => {
   });
 
   it("closes the popover on Escape key", async () => {
+    const user = userEvent.setup();
     renderPopover();
 
     await openPopover();
-    fireEvent.keyDown(document, { key: "Escape" });
+    await user.keyboard("{Escape}");
 
     await waitFor(() => {
       expect(

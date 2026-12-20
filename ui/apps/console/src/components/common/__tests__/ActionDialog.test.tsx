@@ -391,9 +391,7 @@ describe("ActionDialog", () => {
         const runAction = vi.fn().mockRejectedValue(makeSdkError(402));
         renderDialog({ entityType, runAction });
         await clickOnceEnabled(/^accept (device|container)$/i);
-        await waitFor(() =>
-          expect(screen.getByText(title)).toBeInTheDocument(),
-        );
+        expect(await screen.findByText(title)).toBeInTheDocument();
         expect(
           screen.getByRole("button", { name: "Go to billing" }),
         ).toBeInTheDocument();
@@ -408,9 +406,9 @@ describe("ActionDialog", () => {
       const runAction = vi.fn().mockRejectedValue(makeSdkError(402));
       renderDialog({ runAction });
       await clickOnceEnabled(/^accept (device|container)$/i);
-      await waitFor(() =>
-        expect(screen.getByText("Device limit reached")).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByText("Device limit reached"),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: /^Close$/ }),
       ).toBeInTheDocument();
@@ -424,7 +422,7 @@ describe("ActionDialog", () => {
       const runAction = vi.fn().mockRejectedValue(makeSdkError(402));
       renderDialog({ runAction });
       await clickOnceEnabled(/^accept (device|container)$/i);
-      await waitFor(() => screen.getByText("Device limit reached"));
+      await screen.findByText("Device limit reached");
       await userEvent.click(
         screen.getByRole("button", { name: "Go to billing" }),
       );
@@ -437,9 +435,7 @@ describe("ActionDialog", () => {
       await userEvent.click(
         screen.getByRole("button", { name: "Reject device" }),
       );
-      await waitFor(() =>
-        expect(screen.getByRole("alert")).toBeInTheDocument(),
-      );
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
       expect(
         screen.queryByText("Device limit reached"),
       ).not.toBeInTheDocument();

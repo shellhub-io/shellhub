@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -316,10 +316,12 @@ describe("DeviceChooserDialog", () => {
 
   describe("tab keyboard navigation", () => {
     it("ArrowRight moves focus from Suggested to All", async () => {
+      const user = userEvent.setup();
       renderDialog();
       await screen.findByText("hostname-1");
       const suggested = screen.getByRole("tab", { name: "Suggested" });
-      fireEvent.keyDown(suggested, { key: "ArrowRight" });
+      suggested.focus();
+      await user.keyboard("{ArrowRight}");
       expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute(
         "aria-selected",
         "true",
@@ -327,10 +329,12 @@ describe("DeviceChooserDialog", () => {
     });
 
     it("ArrowLeft wraps from Suggested to All (only two tabs)", async () => {
+      const user = userEvent.setup();
       renderDialog();
       await screen.findByText("hostname-1");
       const suggested = screen.getByRole("tab", { name: "Suggested" });
-      fireEvent.keyDown(suggested, { key: "ArrowLeft" });
+      suggested.focus();
+      await user.keyboard("{ArrowLeft}");
       expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute(
         "aria-selected",
         "true",
@@ -338,12 +342,13 @@ describe("DeviceChooserDialog", () => {
     });
 
     it("Home key moves to the first enabled tab", async () => {
+      const user = userEvent.setup();
       renderDialog();
       await screen.findByText("hostname-1");
       const allTab = screen.getByRole("tab", { name: "All" });
-      fireEvent.click(allTab);
+      await user.click(allTab);
       expect(allTab).toHaveAttribute("aria-selected", "true");
-      fireEvent.keyDown(allTab, { key: "Home" });
+      await user.keyboard("{Home}");
       expect(screen.getByRole("tab", { name: "Suggested" })).toHaveAttribute(
         "aria-selected",
         "true",
@@ -351,10 +356,12 @@ describe("DeviceChooserDialog", () => {
     });
 
     it("End key moves to the last tab", async () => {
+      const user = userEvent.setup();
       renderDialog();
       await screen.findByText("hostname-1");
       const suggested = screen.getByRole("tab", { name: "Suggested" });
-      fireEvent.keyDown(suggested, { key: "End" });
+      suggested.focus();
+      await user.keyboard("{End}");
       expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute(
         "aria-selected",
         "true",
@@ -504,9 +511,7 @@ describe("DeviceChooserDialog", () => {
       renderDialog();
       await screen.findByText("hostname-1");
       await user.click(screen.getByRole("button", { name: /accept/i }));
-      await waitFor(() =>
-        expect(screen.getByRole("alert")).toBeInTheDocument(),
-      );
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
       server.use(
         http.post(
           "*/api/billing/device-choice",

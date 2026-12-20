@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { CloudCalculator } from "../CloudCalculator";
 
 const setDevices = (n: number) =>
+  // eslint-disable-next-line testing-library/prefer-user-event -- userEvent cannot move a range input
   fireEvent.change(screen.getByRole("slider", { name: "Devices" }), {
     target: { value: String(n) },
   });

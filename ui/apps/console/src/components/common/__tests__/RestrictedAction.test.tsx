@@ -76,6 +76,7 @@ describe("RestrictedAction", () => {
           <button type="button">Delete</button>
         </RestrictedAction>,
       );
+      // eslint-disable-next-line testing-library/prefer-presence-queries -- getByRole asserts the button exists; the assertion is that no ancestor of it carries aria-disabled
       expect(screen.getByRole("button").closest("[aria-disabled]")).toBeNull();
     });
   });
@@ -86,9 +87,9 @@ describe("RestrictedAction", () => {
         <button type="button">Download</button>
       </RestrictedAction>,
     );
-
     expect(
       screen
+        // eslint-disable-next-line testing-library/prefer-presence-queries -- getByRole asserts the button exists; the assertion is that no ancestor of it carries aria-disabled
         .getByRole("button", { name: "Download" })
         .closest("[aria-disabled]"),
     ).toBeNull();

@@ -150,12 +150,12 @@ describe("BaseDialog", () => {
   });
 
   describe("backdrop click", () => {
-    it("calls onClose when backdrop is clicked", () => {
+    it("calls onClose when backdrop is clicked", async () => {
+      const user = userEvent.setup();
       const { onClose } = renderDialog(true);
 
       const dialog = document.querySelector("dialog") as HTMLElement;
-      fireEvent.mouseDown(dialog);
-      fireEvent.click(dialog);
+      await user.click(dialog);
 
       expect(onClose).toHaveBeenCalledOnce();
     });
@@ -171,12 +171,12 @@ describe("BaseDialog", () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
-    it("does NOT call onClose when backdrop is clicked with canClose=false", () => {
+    it("does NOT call onClose when backdrop is clicked with canClose=false", async () => {
+      const user = userEvent.setup();
       const { onClose } = renderDialog(true, { canClose: () => false });
 
       const dialog = document.querySelector("dialog") as HTMLElement;
-      fireEvent.mouseDown(dialog);
-      fireEvent.click(dialog);
+      await user.click(dialog);
 
       expect(onClose).not.toHaveBeenCalled();
     });

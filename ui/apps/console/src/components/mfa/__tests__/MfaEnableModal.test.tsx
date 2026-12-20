@@ -333,7 +333,7 @@ describe("MfaEnableModal", () => {
   });
 
   describe("Step 2: Recovery Codes", () => {
-    beforeEach(async () => {
+    const openRecoveryCodes = async () => {
       const user = userEvent.setup();
       render(
         <MfaEnableModal
@@ -349,9 +349,11 @@ describe("MfaEnableModal", () => {
       await waitFor(() => {
         expect(screen.getByText(/Save Recovery Codes/i)).toBeInTheDocument();
       });
-    });
+      return user;
+    };
 
     it("displays all 6 recovery codes", async () => {
+      await openRecoveryCodes();
       await waitFor(() => {
         mockMfaData.recovery_codes.forEach((code) => {
           expect(screen.getByText(code)).toBeInTheDocument();
@@ -360,11 +362,11 @@ describe("MfaEnableModal", () => {
     });
 
     it("copies the codes, one per line, and says so", async () => {
+      const user = await openRecoveryCodes();
       vi.stubGlobal("isSecureContext", true);
       onTestFinished(() => {
         vi.unstubAllGlobals();
       });
-      const user = userEvent.setup();
 
       await user.click(screen.getByRole("button", { name: "Copy" }));
 
@@ -377,7 +379,7 @@ describe("MfaEnableModal", () => {
     });
 
     it("requires saving confirmation before proceeding", async () => {
-      const user = userEvent.setup();
+      const user = await openRecoveryCodes();
 
       const nextButton = screen.getByRole("button", { name: /next/i });
       expect(nextButton).toBeDisabled();
@@ -390,7 +392,7 @@ describe("MfaEnableModal", () => {
   });
 
   describe("Step 3: QR Code and Verification", () => {
-    beforeEach(async () => {
+    const openVerification = async () => {
       const user = userEvent.setup();
       render(
         <MfaEnableModal
@@ -411,9 +413,11 @@ describe("MfaEnableModal", () => {
       await user.click(checkbox);
       const nextButton = screen.getByRole("button", { name: /next/i });
       await user.click(nextButton);
-    });
+      return user;
+    };
 
     it("displays the QR code and the secret for manual entry", async () => {
+      await openVerification();
       await waitFor(() => {
         expect(screen.getByText(/scan this qr code/i)).toBeInTheDocument();
       });
@@ -424,7 +428,7 @@ describe("MfaEnableModal", () => {
     });
 
     it("validates OTP and enables MFA on success, sending only the code", async () => {
-      const user = userEvent.setup();
+      const user = await openVerification();
       let enableBody: unknown;
       server.use(
         http.put("*/api/user/mfa/enable", async ({ request }) => {
@@ -461,7 +465,7 @@ describe("MfaEnableModal", () => {
     });
 
     it("fills every cell when a code is pasted", async () => {
-      const user = userEvent.setup();
+      const user = await openVerification();
 
       await waitFor(() => {
         expect(screen.getByText(/scan this qr code/i)).toBeInTheDocument();
@@ -479,7 +483,7 @@ describe("MfaEnableModal", () => {
     });
 
     it("shows error on invalid OTP", async () => {
-      const user = userEvent.setup();
+      const user = await openVerification();
       server.use(
         http.put("*/api/user/mfa/enable", () =>
           HttpResponse.json({}, { status: 403 }),

@@ -1,10 +1,4 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -99,7 +93,8 @@ describe("RuleModal — create mode", () => {
     );
 
     const ipInput = await screen.findByPlaceholderText(/192/i);
-    fireEvent.change(ipInput, { target: { value: "[invalid(" } });
+    await user.clear(ipInput);
+    await user.type(ipInput, "[[invalid(");
 
     await waitFor(() => expect(getConfirmButton()).toBeDisabled());
   });
@@ -231,9 +226,9 @@ describe("RuleModal — API rejection", () => {
     await typePriority(user, "1");
     await user.click(getConfirmButton());
 
-    await waitFor(() =>
-      expect(screen.getByText(/failed to create rule/i)).toBeInTheDocument(),
-    );
+    expect(
+      await screen.findByText(/failed to create rule/i),
+    ).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
 });

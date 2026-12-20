@@ -18,7 +18,7 @@ function renderPage() {
 }
 
 async function keyRow(name: string) {
-  return within(await screen.findByRole("row", { name: new RegExp(name) }));
+  return screen.findByRole("row", { name: new RegExp(name) });
 }
 
 beforeEach(() => {
@@ -115,7 +115,9 @@ describe("Fleet", () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click((await keyRow("auto-key")).getByTestId("install-chevron"));
+    await user.click(
+      within(await keyRow("auto-key")).getByTestId("install-chevron"),
+    );
 
     expect(
       await screen.findByText(/PROVISIONING_KEY='secret-of-auto-key'/),
@@ -127,7 +129,7 @@ describe("Fleet", () => {
     renderPage();
 
     await user.click(
-      (await keyRow("auto-key")).getByRole("button", {
+      within(await keyRow("auto-key")).getByRole("button", {
         name: "Provisioning key actions",
       }),
     );
@@ -190,7 +192,7 @@ describe("Fleet", () => {
     renderPage();
 
     expect(
-      (await keyRow("fleet-key")).getByText("2 waiting"),
+      within(await keyRow("fleet-key")).getByText("2 waiting"),
     ).toBeInTheDocument();
   });
 
@@ -198,7 +200,7 @@ describe("Fleet", () => {
     renderPage();
 
     expect(
-      (await keyRow("auto-key")).queryByText(/waiting/),
+      within(await keyRow("auto-key")).queryByText(/waiting/),
     ).not.toBeInTheDocument();
   });
 
@@ -206,14 +208,16 @@ describe("Fleet", () => {
     renderPage();
 
     expect(
-      (await keyRow("fleet-key")).getByText(fullText("0 of unlimited devices")),
+      within(await keyRow("fleet-key")).getByText(
+        fullText("0 of unlimited devices"),
+      ),
     ).toBeInTheDocument();
   });
 
   it("warns when accepting everything waiting would pass the key's limit", async () => {
     renderPage();
 
-    const row = await keyRow("edge-fleet");
+    const row = within(await keyRow("edge-fleet"));
     expect(row.getByText(fullText("3 of 4 devices"))).toBeInTheDocument();
     expect(row.getByText(/2 over/)).toBeInTheDocument();
   });
@@ -222,7 +226,7 @@ describe("Fleet", () => {
     renderPage();
 
     expect(
-      (await keyRow("lab-key")).getByText(
+      within(await keyRow("lab-key")).getByText(
         "Automatic · expires Oct 24, 2099 · removed after 15m offline",
       ),
     ).toBeInTheDocument();
@@ -231,7 +235,7 @@ describe("Fleet", () => {
   it("says a revoked key is revoked instead of naming its mode", async () => {
     renderPage();
 
-    const row = await keyRow("old-key");
+    const row = within(await keyRow("old-key"));
     expect(row.getByText("Revoked")).toBeInTheDocument();
     expect(row.queryByText(/Automatic/)).not.toBeInTheDocument();
   });
@@ -239,14 +243,18 @@ describe("Fleet", () => {
   it("flags a key in use that has expired", async () => {
     renderPage();
 
-    const line = (await keyRow("lapsed-key")).getByText(/^Automatic · expired/);
+    const line = within(await keyRow("lapsed-key")).getByText(
+      /^Automatic · expired/,
+    );
     expect(line).toHaveClass("text-accent-red");
   });
 
   it("keeps a disabled key quiet even once it has expired", async () => {
     renderPage();
 
-    const line = (await keyRow("paused-key")).getByText(/^Disabled · expired/);
+    const line = within(await keyRow("paused-key")).getByText(
+      /^Disabled · expired/,
+    );
     expect(line).not.toHaveClass("text-accent-red");
   });
 

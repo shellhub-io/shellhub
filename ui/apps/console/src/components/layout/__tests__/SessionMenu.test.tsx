@@ -17,13 +17,13 @@ async function openMenu() {
     wrapper: createTestWrapper({ initialEntries: ["/"] }),
   });
   await user.click(screen.getByRole("button", { name: /account menu for/i }));
-  return within(await screen.findByLabelText("Account"));
+  return screen.findByLabelText("Account");
 }
 
 describe("SessionMenu", () => {
   it("heads the panel with who is signed in and their email", async () => {
     seedAuthStore({ user: "alice", name: "Alice", email: "alice@example.com" });
-    const panel = await openMenu();
+    const panel = within(await openMenu());
 
     expect(panel.getByText("alice")).toBeInTheDocument();
     expect(panel.getByText("alice@example.com")).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe("SessionMenu", () => {
 
   it("says the user is logged in when the email is already the name shown", async () => {
     seedAuthStore({ user: null, name: null, email: "alice@example.com" });
-    const panel = await openMenu();
+    const panel = within(await openMenu());
 
     expect(panel.getByText("alice@example.com")).toBeInTheDocument();
     expect(panel.getByText("Logged in")).toBeInTheDocument();

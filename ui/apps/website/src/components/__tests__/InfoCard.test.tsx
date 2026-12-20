@@ -47,6 +47,7 @@ describe("InfoCard", () => {
     it("applies color to icon container background and border", () => {
       const { container } = renderCard();
 
+      // eslint-disable-next-line testing-library/no-container -- the icon container is a decorative box with no role or name
       const iconContainer = container.querySelector(".w-10.h-10");
       expect(iconContainer).toHaveStyle({
         backgroundColor: `${color}15`,
@@ -57,6 +58,7 @@ describe("InfoCard", () => {
     it("renders icon container with mb-4 (no flex row)", () => {
       const { container } = renderCard();
 
+      // eslint-disable-next-line testing-library/no-container -- the icon container is a decorative box with no role or name
       const iconContainer = container.querySelector(".w-10.h-10");
       expect(iconContainer).toHaveClass("mb-4");
       expect(iconContainer?.parentElement).not.toHaveClass("flex");
@@ -72,9 +74,11 @@ describe("InfoCard", () => {
     it("renders icon and text side by side", () => {
       const { container } = renderCard({ layout: "horizontal" });
 
+      // eslint-disable-next-line testing-library/no-container -- the horizontal layout row is a plain div with no role or name
       const flexRow = container.querySelector(".flex.items-start.gap-4");
       expect(flexRow).not.toBeNull();
 
+      // eslint-disable-next-line testing-library/no-container -- the icon container is a decorative box with no role or name
       const iconContainer = container.querySelector(".w-10.h-10");
       expect(iconContainer).toHaveClass("shrink-0");
       expect(iconContainer).not.toHaveClass("mb-4");
@@ -85,9 +89,11 @@ describe("InfoCard", () => {
     it("renders a small dot instead of an icon container", () => {
       const { container } = renderCard({ layout: "dot" });
 
+      // eslint-disable-next-line testing-library/no-container -- the dot is a decorative box with no role or name
       const dot = container.querySelector(".w-2.h-2.rounded-full");
       expect(dot).not.toBeNull();
       expect(dot).toHaveStyle({ backgroundColor: color });
+      // eslint-disable-next-line testing-library/no-container -- the icon container is a decorative box with no role or name
       expect(container.querySelector(".w-10.h-10")).toBeNull();
     });
 

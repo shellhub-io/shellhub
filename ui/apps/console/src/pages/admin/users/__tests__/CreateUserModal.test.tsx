@@ -179,9 +179,7 @@ describe("CreateUserModal", () => {
 
       await userEvent.click(submitButton());
 
-      await waitFor(() =>
-        expect(screen.getByText(message)).toBeInTheDocument(),
-      );
+      expect(await screen.findByText(message)).toBeInTheDocument();
     });
 
     it("shows generic error for unexpected failures", async () => {
@@ -191,9 +189,9 @@ describe("CreateUserModal", () => {
 
       await userEvent.click(submitButton());
 
-      await waitFor(() =>
-        expect(screen.getByText(/failed to create user/i)).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByText(/failed to create user/i),
+      ).toBeInTheDocument();
     });
   });
 
@@ -267,7 +265,7 @@ describe("CreateUserModal", () => {
       const { rerender } = renderModal();
       await fillForm();
       await userEvent.click(submitButton());
-      await waitFor(() => screen.getByRole("alert"));
+      await screen.findByRole("alert");
 
       rerender(<CreateUserModal open={false} onClose={vi.fn()} />);
       rerender(<CreateUserModal open={true} onClose={vi.fn()} />);

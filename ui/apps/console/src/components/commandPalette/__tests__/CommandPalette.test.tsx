@@ -627,7 +627,7 @@ describe("CommandPalette", () => {
     const input = await screen.findByRole<HTMLInputElement>("combobox");
     await user.type(input, "web");
     input.setSelectionRange(1, 1);
-    fireEvent.keyDown(input, { key: "ArrowRight" });
+    await user.keyboard("{ArrowRight}");
 
     expect(screen.queryByText("Copy SSHID")).not.toBeInTheDocument();
     expect(screen.getByText("web-01")).toBeInTheDocument();

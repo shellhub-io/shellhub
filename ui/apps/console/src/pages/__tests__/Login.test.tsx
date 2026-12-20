@@ -104,9 +104,7 @@ describe("Login", () => {
       await user.clear(screen.getByLabelText(/username/i));
       await user.tab();
 
-      await waitFor(() =>
-        expect(screen.getByText(/is required/i)).toBeInTheDocument(),
-      );
+      expect(await screen.findByText(/is required/i)).toBeInTheDocument();
     });
 
     it("disables the submit button when username or password is empty", async () => {
@@ -162,9 +160,7 @@ describe("Login", () => {
         screen.getByRole("button", { name: /sign in/i }),
       );
 
-      await waitFor(() =>
-        expect(screen.getByText(/authenticating/i)).toBeInTheDocument(),
-      );
+      expect(await screen.findByText(/authenticating/i)).toBeInTheDocument();
       const button = screen.getByRole("button", { name: /authenticating/i });
       expect(button).toBeDisabled();
       expect(button).toHaveAttribute("aria-busy", "true");
@@ -334,10 +330,9 @@ describe("Login", () => {
       await screen.findByText(/too many failed login attempts/i);
       simulateBrowserTranslation(container);
 
-      await waitFor(
-        () => expect(screen.getByText(/seconds/i)).toBeInTheDocument(),
-        { timeout: 2000 },
-      );
+      expect(
+        await screen.findByText(/seconds/i, {}, { timeout: 2000 }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -420,9 +415,7 @@ describe("Login", () => {
 
       renderLogin();
 
-      await waitFor(() =>
-        expect(screen.getByLabelText(/username/i)).toBeInTheDocument(),
-      );
+      expect(await screen.findByLabelText(/username/i)).toBeInTheDocument();
       expect(asked).toBe(false);
       expect(
         screen.queryByRole("button", { name: /Continue with/i }),
@@ -651,9 +644,7 @@ describe("Login", () => {
 
         renderLogin();
 
-        await waitFor(() =>
-          expect(screen.getByLabelText(/username/i)).toBeInTheDocument(),
-        );
+        expect(await screen.findByLabelText(/username/i)).toBeInTheDocument();
 
         expect(screen.queryByTestId("sso-btn")).not.toBeInTheDocument();
       },
@@ -665,9 +656,7 @@ describe("Login", () => {
 
       renderLogin();
 
-      await waitFor(() =>
-        expect(screen.getByLabelText(/username/i)).toBeInTheDocument(),
-      );
+      expect(await screen.findByLabelText(/username/i)).toBeInTheDocument();
 
       expect(screen.queryByTestId("sso-btn")).not.toBeInTheDocument();
     });
@@ -678,9 +667,7 @@ describe("Login", () => {
 
       renderLogin();
 
-      await waitFor(() =>
-        expect(screen.getByTestId("sso-btn")).toBeInTheDocument(),
-      );
+      expect(await screen.findByTestId("sso-btn")).toBeInTheDocument();
     });
 
     it("labels the SSO button with the name the administrator gave SAML", async () => {
@@ -775,11 +762,9 @@ describe("Login", () => {
       const ssoBtn = await screen.findByTestId("sso-btn");
       await userEvent.click(ssoBtn);
 
-      await waitFor(() =>
-        expect(
-          screen.getByText(/failed to retrieve sso login url/i),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByText(/failed to retrieve sso login url/i),
+      ).toBeInTheDocument();
     });
 
     describe("when the server sends a finished SSO sign-in", () => {
@@ -1069,9 +1054,7 @@ describe("Login", () => {
         ).toBeInTheDocument();
         expect(useAuthStore.getState().token).toBeNull();
 
-        await waitFor(() =>
-          expect(screen.getByLabelText(/username/i)).toBeInTheDocument(),
-        );
+        expect(await screen.findByLabelText(/username/i)).toBeInTheDocument();
         await fillAndSubmit();
 
         await waitFor(() =>
@@ -1222,6 +1205,7 @@ describe("Login", () => {
 
         renderLogin("/login?sso=start");
 
+        // eslint-disable-next-line testing-library/no-unnecessary-act -- flushes the effects that would start the sign-in, so the negative assertion runs after them
         await act(async () => {});
         expect(window.location.replace).not.toHaveBeenCalled();
       });
@@ -1239,9 +1223,7 @@ describe("Login", () => {
         screen.queryByRole("button", { name: /sign in/i }),
       ).not.toBeInTheDocument();
 
-      await waitFor(() =>
-        expect(screen.getByTestId("sso-btn")).toBeInTheDocument(),
-      );
+      expect(await screen.findByTestId("sso-btn")).toBeInTheDocument();
     });
   });
 

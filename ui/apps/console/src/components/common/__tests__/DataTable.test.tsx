@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import DataTable, { type Column } from "../DataTable";
@@ -96,11 +96,14 @@ describe("DataTable", () => {
   describe("placeholder data", () => {
     it.each(["Enter", " "])(
       "ignores %s pressed on a placeholder row",
-      (key) => {
+      async (key) => {
         const onRowClick = vi.fn();
         renderTable({ isPlaceholderData: true, onRowClick });
 
-        fireEvent.keyDown(dataRows()[0], { key });
+        const row = dataRows()[0];
+        expect(row).not.toHaveAttribute("tabindex");
+        // eslint-disable-next-line testing-library/prefer-user-event -- a placeholder row takes no focus, so only a direct dispatch reaches its keydown handler
+        fireEvent.keyDown(row, { key });
 
         expect(onRowClick).not.toHaveBeenCalled();
       },
@@ -186,13 +189,18 @@ describe("DataTable", () => {
       ["Enter", true],
       [" ", true],
       ["Tab", false],
-    ] as const)("pressing %s on a row activates it: %s", (key, activates) => {
-      const onRowClick = vi.fn();
-      renderTable({ onRowClick });
-      fireEvent.keyDown(dataRows()[0], { key });
-      if (activates) expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
-      else expect(onRowClick).not.toHaveBeenCalled();
-    });
+    ] as const)(
+      "pressing %s on a row activates it: %s",
+      async (key, activates) => {
+        const user = userEvent.setup();
+        const onRowClick = vi.fn();
+        renderTable({ onRowClick });
+        dataRows()[0].focus();
+        await user.keyboard(key === " " ? " " : `{${key}}`);
+        if (activates) expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
+        else expect(onRowClick).not.toHaveBeenCalled();
+      },
+    );
 
     it("leaves Enter on a control inside the row to that control", async () => {
       const user = userEvent.setup();

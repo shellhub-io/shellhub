@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -77,9 +77,7 @@ describe("AddMemberModal", () => {
       renderModal();
       await submit(user);
 
-      await waitFor(() =>
-        expect(screen.getByText(INVITE_LINK)).toBeInTheDocument(),
-      );
+      expect(await screen.findByText(INVITE_LINK)).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /copy/i })).toBeInTheDocument();
     });
 
@@ -95,11 +93,9 @@ describe("AddMemberModal", () => {
         renderModal();
         await submit(user);
 
-        await waitFor(() =>
-          expect(
-            screen.getByRole("heading", { name: /invitation link/i }),
-          ).toBeInTheDocument(),
-        );
+        expect(
+          await screen.findByRole("heading", { name: /invitation link/i }),
+        ).toBeInTheDocument();
         const email = screen.queryByText(/we emailed the invitation/i);
         if (mentionsEmail) expect(email).toBeInTheDocument();
         else expect(email).not.toBeInTheDocument();
@@ -111,11 +107,9 @@ describe("AddMemberModal", () => {
       renderModal();
       await submit(user, "bob@example.com");
 
-      await waitFor(() =>
-        expect(
-          screen.getByRole("heading", { name: /member added/i }),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByRole("heading", { name: /member added/i }),
+      ).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: /copy/i }),
       ).not.toBeInTheDocument();
@@ -128,11 +122,9 @@ describe("AddMemberModal", () => {
       renderModal(true, onClose, "t1");
       await submit(user);
 
-      await waitFor(() =>
-        expect(
-          screen.getByRole("heading", { name: /invitation link/i }),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByRole("heading", { name: /invitation link/i }),
+      ).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
     });
   });
@@ -183,9 +175,7 @@ describe("AddMemberModal", () => {
       renderModal();
       await submit(user);
 
-      await waitFor(() =>
-        expect(screen.getByText(message)).toBeInTheDocument(),
-      );
+      expect(await screen.findByText(message)).toBeInTheDocument();
     });
 
     it("shows generic error for network errors", async () => {
@@ -198,11 +188,9 @@ describe("AddMemberModal", () => {
       renderModal();
       await submit(user);
 
-      await waitFor(() =>
-        expect(
-          screen.getByText(/failed to send invitation/i),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByText(/failed to send invitation/i),
+      ).toBeInTheDocument();
     });
   });
 });

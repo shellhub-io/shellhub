@@ -170,8 +170,7 @@ describe("FormModal discarding changes", () => {
 
     await user.type(screen.getByLabelText("Name"), "draft");
     const modal = screen.getByRole("dialog", { name: "Test Form" });
-    fireEvent.mouseDown(modal);
-    fireEvent.click(modal);
+    await user.click(modal);
 
     expect(discardPrompt()).toBeInTheDocument();
   });

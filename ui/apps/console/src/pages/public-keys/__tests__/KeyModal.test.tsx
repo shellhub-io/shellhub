@@ -294,11 +294,9 @@ describe("KeyModal", () => {
       await fillKeyData(user, VALID_KEY);
       await user.click(getSubmitButton());
 
-      await waitFor(() =>
-        expect(
-          screen.getByText(/failed to create public key/i),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByText(/failed to create public key/i),
+      ).toBeInTheDocument();
     });
   });
 

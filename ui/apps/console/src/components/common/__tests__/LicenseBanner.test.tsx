@@ -178,7 +178,7 @@ describe("LicenseBanner", () => {
         arrange();
         renderBanner();
 
-        await waitFor(() => expect(screen.getByRole(role)).toBeInTheDocument());
+        expect(await screen.findByRole(role)).toBeInTheDocument();
         expect(screen.getByText(message)).toBeInTheDocument();
         expect(
           screen.queryByRole(role === "alert" ? "status" : "alert"),

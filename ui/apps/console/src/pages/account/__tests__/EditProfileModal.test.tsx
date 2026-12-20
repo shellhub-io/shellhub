@@ -41,11 +41,9 @@ describe("EditProfileModal", () => {
     it("shows error when primary email changes to case-insensitively match recovery email", async () => {
       await changeField("Email", "Recovery@Example.COM");
 
-      await waitFor(() =>
-        expect(
-          screen.getByText("Must be different from your email"),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByText("Must be different from your email"),
+      ).toBeInTheDocument();
     });
 
     it("does not show recovery email error when primary email changes to a different address", async () => {
@@ -116,9 +114,7 @@ describe("EditProfileModal", () => {
       const input = screen.getByLabelText("Email");
       await user.clear(input);
 
-      await waitFor(() =>
-        expect(screen.getByText("Email is required")).toBeInTheDocument(),
-      );
+      expect(await screen.findByText("Email is required")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
     });
   });
