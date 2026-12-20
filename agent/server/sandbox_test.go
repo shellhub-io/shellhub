@@ -250,8 +250,15 @@ func TestSandboxRequestWithProfilesTheAgentRefuses(t *testing.T) {
 		"a port out of range": func(p *sandbox.Profile) {
 			p.Network = sandbox.Network{Mode: sandbox.NetworkLoopback, Ports: []int{70000}}
 		},
-		"a negative memory limit": func(p *sandbox.Profile) { p.Limits.MemoryBytes = -1 },
-		"an unknown network mode": func(p *sandbox.Profile) { p.Network.Mode = "everything" },
+		"a negative memory limit":  func(p *sandbox.Profile) { p.Limits.MemoryBytes = -1 },
+		"an unknown network mode":  func(p *sandbox.Profile) { p.Network.Mode = "everything" },
+		"a loopback without ports": func(p *sandbox.Profile) { p.Network = sandbox.Network{Mode: sandbox.NetworkLoopback} },
+		"a port listed twice": func(p *sandbox.Profile) {
+			p.Network = sandbox.Network{Mode: sandbox.NetworkLoopback, Ports: []int{8080, 8080}}
+		},
+		"ports without the loopback": func(p *sandbox.Profile) {
+			p.Network = sandbox.Network{Mode: sandbox.NetworkHost, Ports: []int{8080}}
+		},
 	}
 
 	for name, change := range cases {

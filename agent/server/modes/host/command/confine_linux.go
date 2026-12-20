@@ -19,8 +19,9 @@ import (
 // session's user and starts the program, staying as the init of the session's PID namespace until
 // the program ends. The paths sandbox.Floor names are hidden whatever p says. Confine sets
 // cmd.Err, so Start fails instead of running the program unconfined, when cmd does not run
-// through the session helper, and with sandbox.NewConfinement's error when the agent's namespaces
-// cannot be read or the session's cgroup cannot be named. A sandbox that cannot be built later
+// through the session helper, with sandbox.NewConfinement's error when the agent's namespaces
+// cannot be read or the session's cgroup cannot be named, and with the relay's error when p asks
+// for the loopback and the relay cannot be created. A sandbox that cannot be built later
 // makes the helper write the reason to the session's stderr and exit with status 1. Release
 // removes what Confine leaves behind once cmd has ended.
 func Confine(cmd *exec.Cmd, p *sandbox.Profile) {
@@ -39,6 +40,19 @@ func Confine(cmd *exec.Cmd, p *sandbox.Profile) {
 		cmd.Err = err
 
 		return
+	}
+
+	if p.Network.Mode == sandbox.NetworkLoopback {
+		relay, err := sandbox.NewLoopbackRelay()
+		if err != nil {
+			cmd.Err = err
+
+			return
+		}
+
+		cmd.ExtraFiles = append(cmd.ExtraFiles, relay.Helper())
+		confinement.Relay = firstExtraFile + len(cmd.ExtraFiles) - 1
+		relay.Serve()
 	}
 
 	cmd.Args = sandboxHelperArgs(cmd.Args, confinement.Encode())
@@ -66,6 +80,8 @@ func Release(cmd *exec.Cmd) error {
 
 	return sandbox.ReleaseLimits(confinement)
 }
+
+const firstExtraFile = 3
 
 func enterSandbox(arg string) (func() error, bool, error) {
 	confinement, err := sandbox.ParseConfinement(arg)

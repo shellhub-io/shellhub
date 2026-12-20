@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"slices"
 
 	"github.com/shellhub-io/shellhub/pkg/models"
 )
@@ -72,7 +73,7 @@ type Profile struct {
 }
 
 // Network is what a session asks to reach on the network: nothing, the device's own loopback
-// ports in Ports (all of them when empty), or the device's whole network.
+// ports listed in Ports, or the device's whole network. Ports is set only with the loopback mode.
 type Network struct {
 	Mode  string `json:"mode"`
 	Ports []int  `json:"ports,omitempty"`
@@ -105,7 +106,8 @@ var ErrUnknownNetwork = errors.New("sandbox: unknown network mode")
 
 // ErrInvalidProfile is returned by Decode for a profile whose fields break a bound: a path that is
 // not absolute and clean, the root itself as a writable path, more paths or ports than allowed, a
-// path longer than MaxPathLength, a port out of range, or a limit below zero or above its maximum.
+// path longer than MaxPathLength, a loopback network without ports, ports with another network
+// mode, a port out of range or listed twice, or a limit below zero or above its maximum.
 var ErrInvalidProfile = errors.New("sandbox: invalid profile")
 
 // Decode reads a profile from its JSON form. It returns ErrUnsupportedVersion for a version other
@@ -146,7 +148,7 @@ func (p *Profile) check() error {
 func (p *Profile) valid() bool {
 	return validPaths(p.Writable, false) &&
 		validPaths(p.Masked, true) &&
-		validPorts(p.Network.Ports) &&
+		p.Network.valid() &&
 		within(p.Limits.CPUPercent, MaxCPUPercent) &&
 		within(p.Limits.MemoryBytes, MaxMemoryBytes) &&
 		within(p.Limits.Tasks, MaxTasks)
@@ -170,13 +172,17 @@ func validPaths(paths []string, rootAllowed bool) bool {
 	return true
 }
 
-func validPorts(ports []int) bool {
-	if len(ports) > MaxPorts {
+func (n Network) valid() bool {
+	if n.Mode != NetworkLoopback {
+		return len(n.Ports) == 0
+	}
+
+	if len(n.Ports) == 0 || len(n.Ports) > MaxPorts {
 		return false
 	}
 
-	for _, port := range ports {
-		if port < lowestPort || port > highestPort {
+	for i, port := range n.Ports {
+		if port < lowestPort || port > highestPort || slices.Contains(n.Ports[:i], port) {
 			return false
 		}
 	}
@@ -190,14 +196,16 @@ func within[N int | int64](value, highest N) bool {
 
 // Confinement is what the agent hands the session helper: the profile, the floor patterns every
 // sandbox hides, the namespaces the agent itself runs in, which the helper must not share, the
-// cgroup the agent readied to hold sessions' cgroups, empty when it readied none, and the name of
-// the session's own cgroup or scope, empty when the profile sets no limit.
+// cgroup the agent readied to hold sessions' cgroups, empty when it readied none, the name of the
+// session's own cgroup or scope, empty when the profile sets no limit, and the file descriptor
+// through which the helper hands the agent its loopback listeners, zero when none.
 type Confinement struct {
 	Profile *Profile          `json:"profile"`
 	Floor   []string          `json:"floor"`
 	Agent   map[string]string `json:"agent"`
 	Cgroup  string            `json:"cgroup,omitempty"`
 	Name    string            `json:"name,omitempty"`
+	Relay   int               `json:"relay,omitempty"`
 }
 
 // Encode writes c into one command-line argument, which ParseConfinement reads back.
@@ -215,24 +223,20 @@ func ParseConfinement(arg string) (*Confinement, error) {
 		return nil, err
 	}
 
-	var c struct {
-		Profile json.RawMessage   `json:"profile"`
-		Floor   []string          `json:"floor"`
-		Agent   map[string]string `json:"agent"`
-		Cgroup  string            `json:"cgroup"`
-		Name    string            `json:"name"`
-	}
-
+	c := Confinement{Profile: &Profile{}}
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return nil, err
 	}
 
-	p, err := Decode(c.Profile)
-	if err != nil {
+	if c.Profile == nil {
+		c.Profile = &Profile{}
+	}
+
+	if err := c.Profile.check(); err != nil {
 		return nil, err
 	}
 
-	return &Confinement{Profile: p, Floor: c.Floor, Agent: c.Agent, Cgroup: c.Cgroup, Name: c.Name}, nil
+	return &c, nil
 }
 
 var agentKeyPath string

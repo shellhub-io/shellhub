@@ -550,8 +550,8 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 	}
 
 	cmd := command.NewCmd(looked, shell, "", *s.deviceName, sessionEnv(session.Environ()), shell, "-c", subsystem)
-	confine(cmd, session)
 	cmd.ExtraFiles = files
+	confine(cmd, session)
 
 	input, output, erro, err := commandPipesFn(cmd)
 	if err != nil {

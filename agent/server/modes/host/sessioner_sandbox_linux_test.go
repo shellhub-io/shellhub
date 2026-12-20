@@ -890,3 +890,119 @@ func TestSandboxedSessionLimits(t *testing.T) {
 		assert.Empty(t, left)
 	})
 }
+
+func listenLoopback(t *testing.T) (*net.TCPListener, int) {
+	t.Helper()
+
+	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = listener.Close() })
+
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+
+			_, _ = conn.Write([]byte("hello from the device\n"))
+			_ = conn.Close()
+		}
+	}()
+
+	tcp, ok := listener.(*net.TCPListener)
+	require.True(t, ok)
+
+	return tcp, tcp.Addr().(*net.TCPAddr).Port //nolint:forcetypeassert // a TCP listener has a TCP address
+}
+
+func TestSandboxedSessionOnTheDeviceLoopback(t *testing.T) {
+	skipUnlessSandboxable(t)
+
+	probe := newSandboxProbe(t)
+	_, allowed := listenLoopback(t)
+	_, other := listenLoopback(t)
+
+	loopback := loosened(func(p *sandbox.Profile) {
+		p.Network = sandbox.Network{Mode: sandbox.NetworkLoopback, Ports: []int{allowed}}
+	})
+
+	t.Run("reaches an allowed port on the device's loopback", func(t *testing.T) {
+		runSandboxed(t, loopback, probe.command("tcp 127.0.0.1:"+strconv.Itoa(allowed))).assertRuns(t)
+	})
+
+	t.Run("reads what the device's service answers", func(t *testing.T) {
+		runSandboxed(t, loopback, "nc 127.0.0.1 "+strconv.Itoa(allowed)+" < /dev/null | grep -q 'hello from the device'").assertRuns(t)
+	})
+
+	t.Run("does not reach a port the sandbox does not allow", func(t *testing.T) {
+		runSandboxed(t, loopback, probe.command("tcp 127.0.0.1:"+strconv.Itoa(other))).assertRefused(t, "connection refused")
+	})
+
+	t.Run("serves several sessions one after another", func(t *testing.T) {
+		for range 3 {
+			runSandboxed(t, loopback, probe.command("tcp 127.0.0.1:"+strconv.Itoa(allowed))).assertRuns(t)
+		}
+	})
+
+	t.Run("lets go of a session's relay once it ends", func(t *testing.T) {
+		for range 5 {
+			runSandboxed(t, loopback, probe.command("tcp 127.0.0.1:"+strconv.Itoa(allowed))).assertRuns(t)
+		}
+
+		assert.Eventually(t, func() bool { return relaySockets(t) == 0 }, 5*time.Second, 50*time.Millisecond,
+			"the agent keeps the relay of %d ended sessions", relaySockets(t))
+	})
+}
+
+func relaySockets(t *testing.T) int {
+	t.Helper()
+
+	table, err := os.ReadFile("/proc/self/net/unix")
+	require.NoError(t, err)
+
+	seqpacket := map[string]bool{}
+
+	for _, line := range strings.Split(string(table), "\n")[1:] {
+		fields := strings.Fields(line)
+		if len(fields) >= 7 && fields[4] == "0005" {
+			seqpacket["socket:["+fields[6]+"]"] = true
+		}
+	}
+
+	entries, err := os.ReadDir("/proc/self/fd")
+	require.NoError(t, err)
+
+	held := 0
+
+	for _, entry := range entries {
+		if link, err := os.Readlink(filepath.Join("/proc/self/fd", entry.Name())); err == nil && seqpacket[link] {
+			held++
+		}
+	}
+
+	return held
+}
+
+func TestSandboxedSFTPOnTheDeviceLoopback(t *testing.T) {
+	skipUnlessSandboxable(t)
+
+	mockSessionUser(t, sandboxRoot)
+
+	deviceName := "test-device"
+	s := NewSessioner(&deviceName, "exit 0")
+
+	sess := newFakeSession("session-sandbox-sftp", "root")
+	testCtx, ok := sess.ctx.(*testSSHContext)
+	require.True(t, ok)
+	testCtx.SetValue(gliderssh.ContextKeyConn, &gossh.ServerConn{Conn: &fakeGosshConn{}})
+	sandbox.Attach(testCtx, loosened(func(p *sandbox.Profile) {
+		p.Network = sandbox.Network{Mode: sandbox.NetworkLoopback, Ports: []int{8080}}
+	}))
+
+	stderr := &syncBuffer{}
+	sess.stderr = stderr
+
+	require.NoError(t, s.SFTP(sess), "stderr: %s", stderr.String())
+	assert.Equal(t, int32(0), atomic.LoadInt32(&sess.exitCode))
+}
