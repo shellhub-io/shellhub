@@ -66,9 +66,13 @@ function Stat({
   value: string;
   accent?: string;
 }) {
+  const labelId = useId();
   return (
-    <div>
-      <p className="text-3xs font-mono font-semibold uppercase tracking-label text-text-muted">
+    <div role="group" aria-labelledby={labelId}>
+      <p
+        id={labelId}
+        className="text-3xs font-mono font-semibold uppercase tracking-label text-text-muted"
+      >
         {label}
       </p>
       <p
