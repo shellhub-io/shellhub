@@ -2,7 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
+import { isInert } from "@/tests/inert";
 import RestrictedAction from "../RestrictedAction";
+
+const RESTRICTED = "You don't have permission to perform this action.";
 
 beforeEach(() => {
   useAuthStore.setState({ role: null });
@@ -30,7 +33,7 @@ describe("RestrictedAction", () => {
         </RestrictedAction>,
       );
       const button = screen.getByRole("button", { name: "Add Key" });
-      expect(button.closest("[aria-disabled]")).toBeNull();
+      expect(screen.queryByTitle(RESTRICTED)).not.toBeInTheDocument();
 
       await user.click(button);
       expect(clicked).toBe(true);
@@ -49,12 +52,10 @@ describe("RestrictedAction", () => {
         </RestrictedAction>,
       );
       const button = screen.getByRole("button", { name: "Add Key" });
-      expect(button.closest("[aria-disabled='true']")).toBeInTheDocument();
-      expect(button.closest("[inert]")).toBeInTheDocument();
-      expect(button.closest("[title]")).toHaveAttribute(
-        "title",
-        "You don't have permission to perform this action.",
-      );
+      const wrapper = screen.getByTitle(RESTRICTED);
+      expect(wrapper).toHaveAttribute("aria-disabled", "true");
+      expect(wrapper).toContainElement(button);
+      expect(isInert(button)).toBe(true);
     });
   });
 
@@ -66,9 +67,10 @@ describe("RestrictedAction", () => {
           <button type="button">Delete</button>
         </RestrictedAction>,
       );
-      expect(
-        screen.getByRole("button").closest("[aria-disabled='true']"),
-      ).toBeInTheDocument();
+      expect(screen.getByTitle(RESTRICTED)).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
 
       useAuthStore.setState({ role: "administrator" });
       rerender(
@@ -76,8 +78,8 @@ describe("RestrictedAction", () => {
           <button type="button">Delete</button>
         </RestrictedAction>,
       );
-      // eslint-disable-next-line testing-library/prefer-presence-queries -- getByRole asserts the button exists; the assertion is that no ancestor of it carries aria-disabled
-      expect(screen.getByRole("button").closest("[aria-disabled]")).toBeNull();
+      expect(screen.getByRole("button")).toBeInTheDocument();
+      expect(screen.queryByTitle(RESTRICTED)).not.toBeInTheDocument();
     });
   });
 
@@ -88,10 +90,8 @@ describe("RestrictedAction", () => {
       </RestrictedAction>,
     );
     expect(
-      screen
-        // eslint-disable-next-line testing-library/prefer-presence-queries -- getByRole asserts the button exists; the assertion is that no ancestor of it carries aria-disabled
-        .getByRole("button", { name: "Download" })
-        .closest("[aria-disabled]"),
-    ).toBeNull();
+      screen.getByRole("button", { name: "Download" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTitle(RESTRICTED)).not.toBeInTheDocument();
   });
 });

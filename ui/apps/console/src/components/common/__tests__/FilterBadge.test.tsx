@@ -17,8 +17,7 @@ describe("FilterBadge", () => {
     "renders 'All devices' for filter %j",
     (filter) => {
       render(<FilterBadge filter={filter} />);
-      const chip = screen.getByText("All devices").closest("span");
-      expect(chip!.className).toContain("bg-hover-medium");
+      expect(screen.getByText("All devices")).toHaveClass("bg-hover-medium");
     },
   );
 });

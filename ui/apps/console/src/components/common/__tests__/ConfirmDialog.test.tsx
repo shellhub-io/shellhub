@@ -85,11 +85,7 @@ describe("ConfirmDialog", () => {
 
     it("dialog has aria-labelledby wired to the title element", () => {
       renderDialog(true, { title: "My title" });
-      const dialog = screen.getByRole("dialog");
-      const labelId = dialog.getAttribute("aria-labelledby");
-      expect(labelId).toBeTruthy();
-      const titleEl = document.getElementById(labelId!);
-      expect(titleEl).toHaveTextContent("My title");
+      expect(screen.getByRole("dialog")).toHaveAccessibleName("My title");
     });
   });
 

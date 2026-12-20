@@ -11,6 +11,12 @@ import { useChatwoot } from "../useChatwoot";
 
 const mockGetConfig = vi.mocked(getConfig);
 
+function sdkScript() {
+  return document.getElementById(
+    "shellhub-chatwoot-sdk",
+  ) as HTMLScriptElement | null;
+}
+
 function makeWidgetReady() {
   window.$chatwoot = {
     setUser: vi.fn(),
@@ -80,7 +86,7 @@ describe("useChatwoot", () => {
 
       renderHook(() => useChatwoot(), { wrapper: createTestWrapper() });
 
-      expect(document.getElementById("shellhub-chatwoot-sdk")).toBeNull();
+      expect(sdkScript()).toBeNull();
     });
   });
 
@@ -205,7 +211,7 @@ describe("useChatwoot", () => {
       });
 
       await waitFor(() => {
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull();
+        expect(sdkScript()).not.toBeNull();
       });
 
       act(() => {
@@ -223,7 +229,7 @@ describe("useChatwoot", () => {
       renderHook(() => useChatwoot(), { wrapper: createTestWrapper() });
 
       await waitFor(() => {
-        const script = document.getElementById("shellhub-chatwoot-sdk");
+        const script = sdkScript();
         expect(script).not.toBeNull();
         expect(script!.getAttribute("src")).toBe(`${baseURL}/packs/js/sdk.js`);
       });
@@ -235,11 +241,12 @@ describe("useChatwoot", () => {
       });
 
       await waitFor(() => {
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull();
+        expect(sdkScript()).not.toBeNull();
       });
 
       rerender();
 
+      // eslint-disable-next-line testing-library/no-node-access -- a <script> has no role, name or text, so no Testing Library query reaches it
       const scripts = document.querySelectorAll("#shellhub-chatwoot-sdk");
       expect(scripts.length).toBe(1);
     });
@@ -248,10 +255,7 @@ describe("useChatwoot", () => {
   describe("window.chatwootSettings", () => {
     it("sets chatwootSettings with the correct values before script injection", async () => {
       renderHook(() => useChatwoot(), { wrapper: createTestWrapper() });
-      // eslint-disable-next-line testing-library/prefer-find-by -- the script tag sits in the document head, where no Testing Library query reaches
-      await waitFor(() =>
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull(),
-      );
+      await waitFor(() => expect(sdkScript()).not.toBeNull());
 
       expect(window.chatwootSettings).toEqual({
         locale: "en",
@@ -267,7 +271,7 @@ describe("useChatwoot", () => {
       renderHook(() => useChatwoot(), { wrapper: createTestWrapper() });
 
       await waitFor(() => {
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull();
+        expect(sdkScript()).not.toBeNull();
       });
 
       act(() => {
@@ -289,7 +293,7 @@ describe("useChatwoot", () => {
       });
 
       await waitFor(() => {
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull();
+        expect(sdkScript()).not.toBeNull();
       });
 
       act(() => {
@@ -311,7 +315,7 @@ describe("useChatwoot", () => {
       renderHook(() => useChatwoot(), { wrapper: createTestWrapper() });
 
       await waitFor(() => {
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull();
+        expect(sdkScript()).not.toBeNull();
       });
 
       act(() => {
@@ -341,7 +345,7 @@ describe("useChatwoot", () => {
       });
 
       await waitFor(() => {
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull();
+        expect(sdkScript()).not.toBeNull();
       });
 
       act(() => {
@@ -397,7 +401,7 @@ describe("useChatwoot", () => {
       });
 
       await waitFor(() => expect(result.current.status).toBe("unavailable"));
-      expect(document.getElementById("shellhub-chatwoot-sdk")).toBeNull();
+      expect(sdkScript()).toBeNull();
     });
   });
 
@@ -414,9 +418,7 @@ describe("useChatwoot", () => {
         });
 
         expect(result.current.status).toBe("loading");
-        const script = document.getElementById(
-          "shellhub-chatwoot-sdk",
-        ) as HTMLScriptElement | null;
+        const script = sdkScript();
         expect(script).not.toBeNull();
 
         window.chatwootSDK = { run: vi.fn() };
@@ -428,7 +430,7 @@ describe("useChatwoot", () => {
         rerender();
 
         expect(result.current.status).toBe("unavailable");
-        expect(document.getElementById("shellhub-chatwoot-sdk")).toBeNull();
+        expect(sdkScript()).toBeNull();
       } finally {
         vi.useRealTimers();
       }
@@ -442,13 +444,11 @@ describe("useChatwoot", () => {
       });
 
       await waitFor(() => {
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull();
+        expect(sdkScript()).not.toBeNull();
       });
 
       expect(result.current.status).toBe("loading");
-      const script = document.getElementById(
-        "shellhub-chatwoot-sdk",
-      ) as HTMLScriptElement | null;
+      const script = sdkScript();
 
       await act(async () => {
         script!.onerror?.(new Event("error"));
@@ -456,7 +456,7 @@ describe("useChatwoot", () => {
       rerender();
 
       expect(result.current.status).toBe("unavailable");
-      expect(document.getElementById("shellhub-chatwoot-sdk")).toBeNull();
+      expect(sdkScript()).toBeNull();
     });
   });
 
@@ -465,7 +465,7 @@ describe("useChatwoot", () => {
       renderHook(() => useChatwoot(), { wrapper: createTestWrapper() });
 
       await waitFor(() => {
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull();
+        expect(sdkScript()).not.toBeNull();
       });
 
       makeWidgetReady();
@@ -478,7 +478,7 @@ describe("useChatwoot", () => {
       expect(window.$chatwoot).toBeUndefined();
       expect(window.chatwootSDK).toBeUndefined();
       expect(window.chatwootSettings).toBeUndefined();
-      expect(document.getElementById("shellhub-chatwoot-sdk")).toBeNull();
+      expect(sdkScript()).toBeNull();
     });
 
     it("after teardown, a re-mount cleanly re-injects the script", async () => {
@@ -487,18 +487,18 @@ describe("useChatwoot", () => {
       });
 
       await waitFor(() => {
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull();
+        expect(sdkScript()).not.toBeNull();
       });
 
       first.unmount();
 
       tearDownChatwoot("logout");
-      expect(document.getElementById("shellhub-chatwoot-sdk")).toBeNull();
+      expect(sdkScript()).toBeNull();
 
       renderHook(() => useChatwoot(), { wrapper: createTestWrapper() });
 
       await waitFor(() => {
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull();
+        expect(sdkScript()).not.toBeNull();
       });
     });
 
@@ -506,7 +506,7 @@ describe("useChatwoot", () => {
       renderHook(() => useChatwoot(), { wrapper: createTestWrapper() });
 
       await waitFor(() => {
-        expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull();
+        expect(sdkScript()).not.toBeNull();
       });
 
       makeWidgetReady();
@@ -521,8 +521,11 @@ describe("useChatwoot", () => {
 
       tearDownChatwoot("logout");
 
+      // eslint-disable-next-line testing-library/no-node-access -- the widget nodes Chatwoot injects carry no role or name
       expect(document.querySelector(".woot-widget-holder")).toBeNull();
+      // eslint-disable-next-line testing-library/no-node-access -- the widget nodes Chatwoot injects carry no role or name
       expect(document.querySelector(".woot--bubble-holder")).toBeNull();
+      // eslint-disable-next-line testing-library/no-node-access -- the widget nodes Chatwoot injects carry no role or name
       expect(document.querySelector('iframe[src*="chatwoot"]')).toBeNull();
     });
   });
@@ -539,9 +542,7 @@ describe("useChatwoot", () => {
           await vi.advanceTimersByTimeAsync(100);
         });
 
-        const script1 = document.getElementById(
-          "shellhub-chatwoot-sdk",
-        ) as HTMLScriptElement | null;
+        const script1 = sdkScript();
         window.chatwootSDK = { run: vi.fn() };
         script1!.onload?.(new Event("load"));
         await act(async () => {
@@ -559,9 +560,7 @@ describe("useChatwoot", () => {
           await vi.advanceTimersByTimeAsync(100);
         });
 
-        const script2 = document.getElementById(
-          "shellhub-chatwoot-sdk",
-        ) as HTMLScriptElement | null;
+        const script2 = sdkScript();
         expect(script2).not.toBeNull();
 
         window.chatwootSDK = { run: vi.fn() };

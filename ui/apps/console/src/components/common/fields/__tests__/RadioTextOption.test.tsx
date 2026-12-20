@@ -58,9 +58,7 @@ describe.each([
         </RadioGroupField>,
       );
 
-      const label = screen
-        .getByRole("radio", { name: "List" })
-        .closest("label");
+      const label = screen.getByText("List");
       expect(label).toHaveClass(ownClass);
       expect(label).not.toHaveClass(otherClass);
     },

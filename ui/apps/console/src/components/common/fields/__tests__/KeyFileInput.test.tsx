@@ -140,7 +140,7 @@ describe("KeyFileInput", () => {
       const restore = mockFileReader("ssh-rsa AAAAB3NzaC1");
       const onChange = vi.fn();
       const { container } = renderComponent({ onChange });
-      // eslint-disable-next-line testing-library/no-container -- the drop zone and the hidden file input sit outside the accessibility tree
+      // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the drop zone and the hidden file input sit outside the accessibility tree
       const dropZone = container.querySelector(".border-dashed") as HTMLElement;
 
       const file = new File(["ssh-rsa AAAAB3NzaC1"], "id_rsa.pub", {
@@ -158,7 +158,7 @@ describe("KeyFileInput", () => {
     it("does not call onChange for files over 512 KB", async () => {
       const onChange = vi.fn();
       const { container } = renderComponent({ onChange });
-      // eslint-disable-next-line testing-library/no-container -- the drop zone and the hidden file input sit outside the accessibility tree
+      // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the drop zone and the hidden file input sit outside the accessibility tree
       const dropZone = container.querySelector(".border-dashed") as HTMLElement;
 
       const bigContent = new Uint8Array(513 * 1024);
@@ -173,7 +173,7 @@ describe("KeyFileInput", () => {
   describe("file input via browse", () => {
     it("clicking the browse button triggers the hidden file input", async () => {
       const { container } = renderComponent();
-      // eslint-disable-next-line testing-library/no-container -- the drop zone and the hidden file input sit outside the accessibility tree
+      // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the drop zone and the hidden file input sit outside the accessibility tree
       const fileInput = container.querySelector(
         'input[type="file"]',
       ) as HTMLInputElement;
@@ -190,7 +190,7 @@ describe("KeyFileInput", () => {
       const restore = mockFileReader("key text");
       const onChange = vi.fn();
       const { container } = renderComponent({ onChange });
-      // eslint-disable-next-line testing-library/no-container -- the drop zone and the hidden file input sit outside the accessibility tree
+      // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the drop zone and the hidden file input sit outside the accessibility tree
       const fileInput = container.querySelector(
         'input[type="file"]',
       ) as HTMLInputElement;

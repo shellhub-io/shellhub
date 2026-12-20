@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { isInert } from "@/tests/inert";
 import SidebarShell, { SidebarMobileDrawer } from "../SidebarShell";
 
 type SidebarShellProps = ComponentProps<typeof SidebarShell>;
@@ -39,7 +40,7 @@ describe("SidebarShell", () => {
     expect(
       screen.getByRole("navigation", { name: "Test navigation" }),
     ).toHaveAttribute("inert");
-    expect(screen.getByText("Account").closest("[inert]")).not.toBeNull();
+    expect(isInert(screen.getByText("Account"))).toBe(true);
   });
 });
 

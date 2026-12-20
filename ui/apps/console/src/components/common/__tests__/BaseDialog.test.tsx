@@ -154,8 +154,7 @@ describe("BaseDialog", () => {
       const user = userEvent.setup();
       const { onClose } = renderDialog(true);
 
-      const dialog = document.querySelector("dialog") as HTMLElement;
-      await user.click(dialog);
+      await user.click(screen.getByRole("dialog"));
 
       expect(onClose).toHaveBeenCalledOnce();
     });
@@ -175,8 +174,7 @@ describe("BaseDialog", () => {
       const user = userEvent.setup();
       const { onClose } = renderDialog(true, { canClose: () => false });
 
-      const dialog = document.querySelector("dialog") as HTMLElement;
-      await user.click(dialog);
+      await user.click(screen.getByRole("dialog"));
 
       expect(onClose).not.toHaveBeenCalled();
     });

@@ -81,7 +81,7 @@ describe("CreateNamespaceDialog", () => {
     await user.type(screen.getByPlaceholderText("my-namespace"), "my-ns");
     await user.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => {
-      expect(document.querySelector("button[type='submit']")).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
     });
   });
 

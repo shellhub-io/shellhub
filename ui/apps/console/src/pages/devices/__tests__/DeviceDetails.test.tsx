@@ -249,10 +249,9 @@ describe("DeviceDetails", () => {
       renderPage();
       await screen.findByText("env:");
 
-      const keyEl = screen.getByText("env:");
-      const fieldRow = keyEl.closest("div")!.parentElement!;
-      const xBtn = within(fieldRow).getByRole("button");
-      await user.click(xBtn);
+      await user.click(
+        screen.getByRole("button", { name: "Remove custom field env" }),
+      );
       await user.click(screen.getByText("Yes"));
 
       expect(deleteCustomFieldSpy).toHaveBeenCalledWith(

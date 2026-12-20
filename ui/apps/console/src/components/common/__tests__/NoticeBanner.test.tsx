@@ -1,9 +1,6 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import NoticeBanner from "@/components/common/NoticeBanner";
-
-const getStrip = (container: HTMLElement): HTMLElement =>
-  container.querySelector('[role="alert"],[role="status"]') as HTMLElement;
 
 describe("NoticeBanner", () => {
   describe("visibility toggle", () => {
@@ -13,6 +10,7 @@ describe("NoticeBanner", () => {
           Message
         </NoticeBanner>,
       );
+      // eslint-disable-next-line testing-library/no-node-access -- the collapsing wrapper is a layout box with no role or name
       const outer = container.firstChild as HTMLElement;
       expect(outer.className).toContain("grid-rows-[0fr]");
       expect(outer).toHaveAttribute("aria-hidden", "true");
@@ -25,6 +23,7 @@ describe("NoticeBanner", () => {
           Message
         </NoticeBanner>,
       );
+      // eslint-disable-next-line testing-library/no-node-access -- the collapsing wrapper is a layout box with no role or name
       const outer = container.firstChild as HTMLElement;
       expect(outer.className).toContain("grid-rows-[1fr]");
       expect(outer).not.toHaveAttribute("aria-hidden");
@@ -34,25 +33,24 @@ describe("NoticeBanner", () => {
 
   describe("severity role / aria-live", () => {
     it("severity=error uses role=alert and aria-live=assertive on the strip", () => {
-      const { container } = render(
+      render(
         <NoticeBanner visible={true} severity="error">
           Message
         </NoticeBanner>,
       );
-      const strip = getStrip(container);
-      expect(strip).toHaveAttribute("role", "alert");
-      expect(strip).toHaveAttribute("aria-live", "assertive");
+      expect(screen.getByRole("alert")).toHaveAttribute(
+        "aria-live",
+        "assertive",
+      );
     });
 
     it("severity=warning uses role=status and aria-live=polite on the strip", () => {
-      const { container } = render(
+      render(
         <NoticeBanner visible={true} severity="warning">
           Message
         </NoticeBanner>,
       );
-      const strip = getStrip(container);
-      expect(strip).toHaveAttribute("role", "status");
-      expect(strip).toHaveAttribute("aria-live", "polite");
+      expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
     });
   });
 });

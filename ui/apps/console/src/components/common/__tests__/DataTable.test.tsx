@@ -161,8 +161,9 @@ describe("DataTable", () => {
 
     it("uses colSpan equal to the number of columns on the empty cell", () => {
       renderTable({ data: [] });
-      const td = screen.getByText("No data available").closest("td");
-      expect(td).toHaveAttribute("colspan", String(COLUMNS.length));
+      expect(
+        screen.getByRole("cell", { name: "No data available" }),
+      ).toHaveAttribute("colspan", String(COLUMNS.length));
     });
   });
 
@@ -170,7 +171,7 @@ describe("DataTable", () => {
     it("calls onRowClick with the correct row when clicked", async () => {
       const onRowClick = vi.fn();
       renderTable({ onRowClick });
-      await userEvent.click(screen.getByText("Alice").closest("tr")!);
+      await userEvent.click(screen.getByRole("row", { name: /Alice/ }));
       expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
     });
 
@@ -340,8 +341,10 @@ describe("DataTable", () => {
         sortField: "name",
         sortOrder: "asc",
       });
-      const idSortBtn = screen.getByRole("button", { name: /sort by id/i });
-      expect(idSortBtn.closest("th")).toHaveAttribute("aria-sort", "none");
+      expect(screen.getByRole("columnheader", { name: /id/i })).toHaveAttribute(
+        "aria-sort",
+        "none",
+      );
     });
 
     it("does not set aria-sort on non-sortable columns", () => {

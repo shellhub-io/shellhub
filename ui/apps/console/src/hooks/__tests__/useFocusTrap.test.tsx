@@ -91,30 +91,24 @@ describe("useFocusTrap", () => {
   describe("when active=false", () => {
     it("does not move focus into the container", () => {
       render(<Trap active={false} />);
-      expect(document.activeElement).toBe(document.body);
+      expect(document.body).toHaveFocus();
     });
   });
 
   describe("when active=true", () => {
     it("moves focus to the first focusable element", () => {
       render(<Trap active={true} />);
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "First" }),
-      );
+      expect(screen.getByRole("button", { name: "First" })).toHaveFocus();
     });
 
     it("passes over a dismiss button to the next element", () => {
       render(<DismissFirstTrap />);
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Name" }),
-      );
+      expect(screen.getByRole("button", { name: "Name" })).toHaveFocus();
     });
 
     it("lands on the element marked data-autofocus", () => {
       render(<AutofocusTrap />);
-      expect(document.activeElement).toBe(
-        screen.getByRole("textbox", { name: "Login" }),
-      );
+      expect(screen.getByRole("textbox", { name: "Login" })).toHaveFocus();
     });
 
     it("leaves focus on an element focused inside before the first frame", () => {
@@ -127,14 +121,12 @@ describe("useFocusTrap", () => {
       const second = screen.getByRole("button", { name: "Second" });
       second.focus();
       nextFrame(0);
-      expect(document.activeElement).toBe(second);
+      expect(second).toHaveFocus();
     });
 
     it("falls back to a dismiss button when nothing else can take focus", () => {
       render(<DismissFirstTrap onlyDismiss />);
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Close" }),
-      );
+      expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
     });
 
     it("wraps Tab forward from the last element to the first", async () => {
@@ -144,27 +136,19 @@ describe("useFocusTrap", () => {
       await user.tab();
       await user.tab();
 
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Third" }),
-      );
+      expect(screen.getByRole("button", { name: "Third" })).toHaveFocus();
 
       await user.tab();
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "First" }),
-      );
+      expect(screen.getByRole("button", { name: "First" })).toHaveFocus();
     });
 
     it("wraps Shift+Tab backward from the first element to the last", async () => {
       const user = userEvent.setup({ document });
       render(<Trap active={true} />);
 
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "First" }),
-      );
+      expect(screen.getByRole("button", { name: "First" })).toHaveFocus();
       await user.tab({ shift: true });
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Third" }),
-      );
+      expect(screen.getByRole("button", { name: "Third" })).toHaveFocus();
     });
 
     it("does not trap Tab when focus is on a middle element", async () => {
@@ -172,9 +156,7 @@ describe("useFocusTrap", () => {
       render(<Trap active={true} />);
 
       await user.tab();
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Second" }),
-      );
+      expect(screen.getByRole("button", { name: "Second" })).toHaveFocus();
     });
   });
 
@@ -185,15 +167,13 @@ describe("useFocusTrap", () => {
 
       const trigger = screen.getByTestId("trigger");
       trigger.focus();
-      expect(document.activeElement).toBe(trigger);
+      expect(trigger).toHaveFocus();
 
       await user.click(trigger);
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Inside" }),
-      );
+      expect(screen.getByRole("button", { name: "Inside" })).toHaveFocus();
 
       await user.click(trigger);
-      expect(document.activeElement).toBe(trigger);
+      expect(trigger).toHaveFocus();
     });
   });
 

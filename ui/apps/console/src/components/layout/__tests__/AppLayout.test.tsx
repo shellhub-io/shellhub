@@ -9,6 +9,7 @@ import { useTerminalStore } from "@/stores/terminalStore";
 import { setEdition } from "@/tests/edition";
 import { mockNamespace } from "@/tests/factories";
 import { defaultHandlers } from "@/tests/handlers";
+import { isInert } from "@/tests/inert";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
@@ -113,7 +114,7 @@ describe("AppLayout", () => {
         const menus = await screen.findAllByRole("button", {
           name: /account menu for/i,
         });
-        const reachable = menus.filter((menu) => !menu.closest("[inert]"));
+        const reachable = menus.filter((menu) => !isInert(menu));
         expect(reachable).toHaveLength(1);
         if (desktop) expect(reachable[0]).toHaveTextContent("admin");
         else expect(reachable[0]).not.toHaveTextContent("admin");
@@ -165,7 +166,7 @@ describe("AppLayout", () => {
       const menus = screen.getAllByRole("button", {
         name: /account menu for/i,
       });
-      const reachable = menus.filter((menu) => !menu.closest("[inert]"));
+      const reachable = menus.filter((menu) => !isInert(menu));
       expect(menus).toHaveLength(2);
       expect(reachable).toHaveLength(1);
     });
@@ -230,7 +231,7 @@ describe("AppLayout", () => {
         name: "Main navigation",
         hidden: true,
       });
-      expect(nav.closest("[inert]")).not.toBeNull();
+      expect(isInert(nav)).toBe(true);
     });
 
     it("keeps the account menu reachable beside the tabs", async () => {
@@ -240,7 +241,7 @@ describe("AppLayout", () => {
         name: /account menu for/i,
         hidden: true,
       });
-      expect(menus.filter((menu) => !menu.closest("[inert]"))).toHaveLength(1);
+      expect(menus.filter((menu) => !isInert(menu))).toHaveLength(1);
     });
 
     it("puts the window away when the logo is clicked on its own page", async () => {
@@ -290,7 +291,7 @@ describe("AppLayout", () => {
           name: /account menu for/i,
           hidden: true,
         })
-      ).find((button) => !button.closest("[inert]"))!;
+      ).find((button) => !isInert(button))!;
       await user.click(menu);
       await user.click(await screen.findByRole("button", { name: "Account" }));
 
@@ -307,7 +308,7 @@ describe("AppLayout", () => {
       const nav = await screen.findByRole("navigation", {
         name: "Main navigation",
       });
-      expect(nav.closest("[inert]")).toBeNull();
+      expect(isInert(nav)).toBe(false);
       expect(
         screen.getAllByRole("button", { name: /account menu for/i }),
       ).toHaveLength(1);

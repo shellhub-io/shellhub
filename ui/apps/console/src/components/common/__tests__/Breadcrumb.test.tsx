@@ -78,7 +78,7 @@ describe("Breadcrumb", () => {
         ]}
       />,
     );
-    // eslint-disable-next-line testing-library/no-container -- the chevrons are aria-hidden separators
+    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the chevrons are aria-hidden separators
     const chevrons = container.querySelectorAll("svg[aria-hidden='true']");
     expect(chevrons).toHaveLength(2);
   });

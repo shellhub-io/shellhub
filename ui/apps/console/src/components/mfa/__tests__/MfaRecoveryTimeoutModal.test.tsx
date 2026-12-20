@@ -30,7 +30,7 @@ describe("MfaRecoveryTimeoutModal", () => {
         />,
       );
 
-      expect(container.firstChild).toBeNull();
+      expect(container).toBeEmptyDOMElement();
     });
   });
 
@@ -227,8 +227,10 @@ describe("MfaRecoveryTimeoutModal", () => {
         />,
       );
 
-      const dialog = document.querySelector("dialog") as HTMLElement;
-      fireEvent(dialog, new Event("cancel", { cancelable: true }));
+      fireEvent(
+        screen.getByRole("dialog"),
+        new Event("cancel", { cancelable: true }),
+      );
       expect(onClose).not.toHaveBeenCalled();
     });
   });

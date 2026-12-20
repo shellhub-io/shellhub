@@ -81,10 +81,11 @@ describe("AuthorizeClient", () => {
     pending(false, "\u202eevil");
     renderPage();
 
-    const lead = await screen.findByText(/asks to act as you in ShellHub/);
-    const name = lead.querySelector("bdi");
-    expect(name).not.toBeNull();
-    expect(name).toHaveTextContent("\u202eevil");
+    const name = await screen.findByText("\u202eevil");
+    expect(name.tagName).toBe("BDI");
+    expect(screen.getByText(/asks to act as you in ShellHub/)).toContainElement(
+      name,
+    );
   });
 
   it("presents the command line on a named machine as ShellHub's own", async () => {
