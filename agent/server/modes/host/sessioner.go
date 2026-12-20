@@ -72,7 +72,14 @@ func reapOnDisconnect(session gliderssh.Session, cmd *exec.Cmd, pipes ...io.Clos
 		return nil, err
 	}
 
-	return func() error { return waitThenStopReap(cmd, stop) }, nil
+	return func() error {
+		err := waitThenStopReap(cmd, stop)
+		if releaseErr := command.Release(cmd); releaseErr != nil {
+			log.WithError(releaseErr).Warn("failed to remove the sandboxed session's cgroup")
+		}
+
+		return err
+	}, nil
 }
 
 func armReap(session gliderssh.Session, cmd *exec.Cmd, pipes ...io.Closer) (stop func(), err error) {

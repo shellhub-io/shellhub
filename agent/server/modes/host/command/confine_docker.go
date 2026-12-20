@@ -18,3 +18,8 @@ func Confine(cmd *exec.Cmd, _ *sandbox.Profile) {
 func SandboxReport(*sandbox.Profile) (*sandbox.Report, error) {
 	return nil, sandbox.ErrUnsupported
 }
+
+// Release returns nil: this build of the agent confines nothing yet.
+func Release(*exec.Cmd) error {
+	return nil
+}

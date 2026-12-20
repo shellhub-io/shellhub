@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 
 	"github.com/shellhub-io/shellhub/agent/pkg/sandbox"
@@ -19,8 +20,9 @@ import (
 // the program ends. The paths sandbox.Floor names are hidden whatever p says. Confine sets
 // cmd.Err, so Start fails instead of running the program unconfined, when cmd does not run
 // through the session helper, and with sandbox.NewConfinement's error when the agent's namespaces
-// cannot be read. A sandbox that cannot be built later makes the helper write the reason to the
-// session's stderr and exit with status 1.
+// cannot be read or the session's cgroup cannot be named. A sandbox that cannot be built later
+// makes the helper write the reason to the session's stderr and exit with status 1. Release
+// removes what Confine leaves behind once cmd has ended.
 func Confine(cmd *exec.Cmd, p *sandbox.Profile) {
 	if cmd.Err != nil {
 		return
@@ -48,29 +50,52 @@ func Confine(cmd *exec.Cmd, p *sandbox.Profile) {
 	cmd.SysProcAttr.Cloneflags |= sandbox.CloneFlags(p)
 }
 
-func enterSandbox(arg string) (func() error, error) {
+// Release removes the cgroup Confine had the session helper create for cmd, once cmd has ended. It
+// returns nil for a command Confine did not touch or whose profile sets no limit, the
+// confinement's parse error for an argument it cannot read, and sandbox.ReleaseLimits's error.
+func Release(cmd *exec.Cmd) error {
+	encoded, _, ok := decodeSandboxedHelperArgs(cmd.Args)
+	if !ok {
+		return nil
+	}
+
+	confinement, err := sandbox.ParseConfinement(encoded)
+	if err != nil {
+		return err
+	}
+
+	return sandbox.ReleaseLimits(confinement)
+}
+
+func enterSandbox(arg string) (func() error, bool, error) {
 	confinement, err := sandbox.ParseConfinement(arg)
 	if err != nil {
-		return nil, err
+		return nil, false, err
+	}
+
+	limited, err := sandbox.ApplyLimits(confinement)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "sandbox: the session runs without its resource limits: %v\n", err)
 	}
 
 	if err := sandbox.Enter(confinement); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	if err := sandbox.DropBounding(); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
-	return func() error { return sandbox.Lock(confinement.Profile) }, nil
+	return func() error { return sandbox.Lock(confinement.Profile) }, limited, nil
 }
 
 // SandboxReport returns what a session confined to p enforces on this host. Before answering it
 // builds p in a process of its own that exits at once, so a sandbox the host cannot build is
 // refused here instead of failing every session. It returns an error when the agent is not root,
 // sandbox.ErrUnsupported on an architecture the system call filter does not know, the error naming
-// the agent's own binary, sandbox.NewConfinement's error, and the build's own error, with what the
-// process wrote to stderr.
+// the agent's own binary, sandbox.NewConfinement's error, the build's own error, with what the
+// process wrote to stderr, and sandbox.ReleaseLimits's error when the cgroup the build created
+// cannot be removed before it returns.
 func SandboxReport(p *sandbox.Profile) (*sandbox.Report, error) {
 	if os.Geteuid() != 0 {
 		return nil, errors.New("sandbox: the agent does not run as root")
@@ -86,7 +111,7 @@ func SandboxReport(p *sandbox.Profile) (*sandbox.Report, error) {
 		return nil, err
 	}
 
-	var stderr bytes.Buffer
+	var stdout, stderr bytes.Buffer
 
 	confinement, err := sandbox.NewConfinement(p)
 	if err != nil {
@@ -95,11 +120,18 @@ func SandboxReport(p *sandbox.Profile) (*sandbox.Report, error) {
 
 	cmd := exec.Command(self, sandboxProbeArg, confinement.Encode()) //nolint:gosec,noctx // the agent re-executes itself as a probe that exits at once
 	cmd.SysProcAttr = &syscall.SysProcAttr{Cloneflags: sandbox.CloneFlags(p)}
-	cmd.Stderr = &stderr
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 
-	if err := cmd.Run(); err != nil {
+	err = cmd.Run()
+	if releaseErr := sandbox.ReleaseLimits(confinement); err == nil {
+		err = releaseErr
+	}
+
+	if err != nil {
 		return nil, fmt.Errorf("sandbox: cannot build it here: %w: %s", err, bytes.TrimSpace(stderr.Bytes()))
 	}
+
+	report.Limits = strings.TrimSpace(stdout.String()) == sandboxProbeLimited
 
 	return report, nil
 }

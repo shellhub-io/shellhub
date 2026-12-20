@@ -18,6 +18,7 @@ import (
 
 const (
 	sandboxProbeArg           = "__shellhub_sandbox_probe__"
+	sandboxProbeLimited       = "limited"
 	sessionHelperArg          = "__shellhub_session__"
 	sandboxedSessionHelperArg = "__shellhub_sandboxed_session__"
 )
@@ -89,7 +90,7 @@ func init() {
 
 	if sandboxed {
 		var err error
-		if lock, err = enterSandbox(profileArg); err != nil {
+		if lock, _, err = enterSandbox(profileArg); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -222,7 +223,7 @@ func throughSessionHelper(cmd *exec.Cmd, u *osauth.User, groups []uint32) {
 func runSandboxProbe(arg string) {
 	runtime.LockOSThread()
 
-	lock, err := enterSandbox(arg)
+	lock, limited, err := enterSandbox(arg)
 	if err == nil {
 		err = lock()
 	}
@@ -230,6 +231,10 @@ func runSandboxProbe(arg string) {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+
+	if limited {
+		_, _ = fmt.Fprintln(os.Stdout, sandboxProbeLimited)
 	}
 
 	os.Exit(0)

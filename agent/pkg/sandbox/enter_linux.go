@@ -52,8 +52,10 @@ func Floor() []string {
 
 var namespaceKinds = []string{"mnt", "net", "pid", "ipc"}
 
-// NewConfinement is the confinement for p, with the floor and the namespaces the calling process,
-// the agent, runs in. It returns the error of reading a namespace from /proc.
+// NewConfinement is the confinement for p, with the floor, the namespaces the calling process, the
+// agent, runs in, and, when p sets limits, a name for the session's cgroup no other session has
+// and, on a host without systemd, the cgroup the agent readied for sessions. It returns the error
+// of reading a namespace from /proc, and that of reading random bytes for the name.
 func NewConfinement(p *Profile) (*Confinement, error) {
 	agent := make(map[string]string, len(namespaceKinds))
 
@@ -66,7 +68,17 @@ func NewConfinement(p *Profile) (*Confinement, error) {
 		agent[kind] = link
 	}
 
-	return &Confinement{Profile: p, Floor: Floor(), Agent: agent}, nil
+	c := &Confinement{Profile: p, Floor: Floor(), Agent: agent}
+	if p.Limits != (Limits{}) {
+		var err error
+		if c.Name, err = sessionCgroupName(); err != nil {
+			return nil, err
+		}
+
+		c.Cgroup = unifiedSandboxCgroup()
+	}
+
+	return c, nil
 }
 
 var namespaceFlags = map[string]uintptr{

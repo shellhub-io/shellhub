@@ -288,6 +288,18 @@ func runProbe(action, target string) error {
 		cmd.SysProcAttr = &syscall.SysProcAttr{Cloneflags: syscall.CLONE_NEWUSER}
 
 		return cmd.Run()
+	case "alloc":
+		megabytes, err := strconv.Atoi(target)
+		if err != nil {
+			return err
+		}
+
+		block := make([]byte, megabytes<<20)
+		for i := 0; i < len(block); i += 4096 {
+			block[i] = 1
+		}
+
+		return nil
 	case "root":
 		if os.Geteuid() != 0 {
 			return errors.New("not root")
@@ -776,4 +788,105 @@ func TestSandboxedSessionGainsNothingFromSudo(t *testing.T) {
 	}
 
 	runSandboxedAs(t, sandboxNobody, readOnlyProfile(), sudo+" -n id -u").assertRefused(t, "sudo")
+}
+
+func skipUnlessCgroupV2(t *testing.T) {
+	t.Helper()
+
+	if _, err := os.Stat("/sys/fs/cgroup/cgroup.controllers"); err != nil {
+		t.Skip("this host has no unified cgroup hierarchy")
+	}
+}
+
+func TestSandboxedSessionLimits(t *testing.T) {
+	skipUnlessSandboxable(t)
+	skipUnlessCgroupV2(t)
+
+	probe := newSandboxProbe(t)
+	limited := loosened(func(p *sandbox.Profile) {
+		p.Limits = sandbox.Limits{CPUPercent: 25, MemoryBytes: 64 << 20, Tasks: 16}
+	})
+
+	t.Run("a command that outgrows the memory limit is ended", func(t *testing.T) {
+		r := runSandboxed(t, limited, probe.command("alloc 256"))
+		assert.NotEqual(t, int32(0), r.code)
+	})
+
+	t.Run("a command within the memory limit runs", func(t *testing.T) {
+		runSandboxed(t, limited, probe.command("alloc 8")).assertRuns(t)
+	})
+
+	t.Run("a command cannot start more tasks than the limit", func(t *testing.T) {
+		runSandboxed(t, limited, "for i in $(seq 32); do sleep 1 & done; wait").assertRefused(t, "fork")
+	})
+
+	t.Run("the session's CPU share is capped", func(t *testing.T) {
+		runSandboxed(t, limited, `grep -q '^25000 100000$' /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/cpu.max`).assertRuns(t)
+	})
+
+	t.Run("a session without limits runs outside a session cgroup", func(t *testing.T) {
+		unlimited := loosened(func(p *sandbox.Profile) { p.Limits = sandbox.Limits{} })
+		runSandboxed(t, unlimited, "! grep -q shellhub.sandbox /proc/self/cgroup").assertRuns(t)
+	})
+
+	t.Run("the session's cgroup is gone once the session ends", func(t *testing.T) {
+		dir := deviceTempDir(t, "sandbox-cgroup-")
+		recorded := filepath.Join(dir, "cgroup")
+		withRecord := loosened(func(p *sandbox.Profile) {
+			p.Limits, p.Writable = limited.Limits, []string{dir}
+		})
+
+		runSandboxed(t, withRecord, "cut -d: -f3 /proc/self/cgroup > "+recorded+"; sleep 1 & sleep 1 &").assertRuns(t)
+
+		raw, err := os.ReadFile(recorded) //nolint:gosec // a file the test's session wrote
+		require.NoError(t, err)
+
+		cgroup := filepath.Join("/sys/fs/cgroup", strings.TrimSpace(string(raw)))
+		require.Contains(t, cgroup, "session-", "the session ran in a cgroup of its own")
+		assert.Eventually(t, func() bool {
+			_, err := os.Stat(cgroup) //nolint:gosec // a cgroup the test's session reported
+
+			return errors.Is(err, os.ErrNotExist)
+		}, 5*time.Second, 10*time.Millisecond, "the cgroup %s remains", cgroup)
+	})
+
+	t.Run("the next session removes an empty cgroup a killed session left", func(t *testing.T) {
+		if info, err := os.Stat("/run/systemd/system"); err == nil && info.IsDir() {
+			t.Skip("systemd removes a session's scope itself; the agent sweeps cgroups only without it")
+		}
+
+		dir := deviceTempDir(t, "sandbox-cgroup-")
+		recorded := filepath.Join(dir, "cgroup")
+		withRecord := loosened(func(p *sandbox.Profile) {
+			p.Limits, p.Writable = limited.Limits, []string{dir}
+		})
+
+		runSandboxed(t, withRecord, "cut -d: -f3 /proc/self/cgroup > "+recorded).assertRuns(t)
+
+		raw, err := os.ReadFile(recorded) //nolint:gosec // a file the test's session wrote
+		require.NoError(t, err)
+
+		left := filepath.Join("/sys/fs/cgroup", filepath.Dir(strings.TrimSpace(string(raw))), "session-left-by-a-killed-launcher")
+		require.NoError(t, os.Mkdir(left, 0o755)) //nolint:gosec // cgroup directories are world-readable
+
+		runSandboxed(t, limited, "true").assertRuns(t)
+		assert.NoDirExists(t, left)
+	})
+
+	t.Run("reports the limits, and leaves no cgroup from building the sandbox", func(t *testing.T) {
+		report, err := (&Mode{}).Sandbox(limited)
+		require.NoError(t, err)
+		assert.True(t, report.Limits)
+
+		var left []string
+
+		require.NoError(t, filepath.WalkDir("/sys/fs/cgroup", func(path string, entry os.DirEntry, err error) error {
+			if err == nil && entry.IsDir() && filepath.Base(filepath.Dir(path)) == "shellhub.sandbox" {
+				left = append(left, path)
+			}
+
+			return nil
+		}))
+		assert.Empty(t, left)
+	})
 }
