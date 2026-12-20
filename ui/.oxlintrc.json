@@ -684,6 +684,22 @@
       ]
     },
     {
+      "files": [
+        "apps/console/**/__tests__/**",
+        "apps/console/**/*.test.ts",
+        "apps/console/**/*.test.tsx"
+      ],
+      "rules": {
+        "testing-library/no-node-access": "error"
+      },
+      "jsPlugins": [
+        {
+          "name": "testing-library",
+          "specifier": "eslint-plugin-testing-library"
+        }
+      ]
+    },
+    {
       "files": ["**/*.astro"],
       "rules": {
         "unused-imports/no-unused-imports": "off",
