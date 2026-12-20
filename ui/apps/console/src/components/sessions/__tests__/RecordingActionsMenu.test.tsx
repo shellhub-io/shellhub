@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useRecordingsStore } from "@/stores/recordingsStore";
 import { mockRecordingMeta } from "@/tests/factories";
+import { isInert } from "@/tests/inert";
 import { server } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
@@ -59,7 +60,7 @@ async function confirmDelete(user: ReturnType<typeof userEvent.setup>) {
 }
 
 const restricted = (name: string) =>
-  screen.getByRole("menuitem", { name }).closest("[aria-disabled]") !== null;
+  isInert(screen.getByRole("menuitem", { name }));
 
 beforeEach(() => {
   seedAuthStore({ role: "operator" });

@@ -33,7 +33,7 @@ describe("Pagination", () => {
           onPageChange={() => {}}
         />,
       );
-      expect(container.firstChild).toBeNull();
+      expect(container).toBeEmptyDOMElement();
     },
   );
 

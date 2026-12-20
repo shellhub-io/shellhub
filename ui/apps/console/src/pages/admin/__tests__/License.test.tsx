@@ -57,7 +57,7 @@ function renderPage() {
     { wrapper: createTestWrapper() },
   );
   const fileInput = () =>
-    // eslint-disable-next-line testing-library/no-container -- the file input is sr-only and unlabelled; users reach it through the drop zone button
+    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the file input is sr-only and unlabelled; users reach it through the drop zone button
     result.container.querySelector<HTMLInputElement>("#license-file")!;
   return { ...result, fileInput };
 }

@@ -8,8 +8,6 @@ describe("ActiveBadge", () => {
     [false, "Inactive", "text-accent-yellow"],
   ])("active=%s reads '%s' in %s", (active, label, colour) => {
     render(<ActiveBadge active={active} />);
-    const chip = screen.getByText(label).closest("span");
-    expect(chip).not.toBeNull();
-    expect(chip!.className).toContain(colour);
+    expect(screen.getByText(label)).toHaveClass(colour);
   });
 });

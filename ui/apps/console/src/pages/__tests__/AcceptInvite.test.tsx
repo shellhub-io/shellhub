@@ -203,13 +203,9 @@ describe("AcceptInvite", () => {
     it("links the form to the email hint via aria-describedby", async () => {
       renderPage(VALID_PARAMS);
       await screen.findByRole("heading", { name: /you've been invited/i });
-      const form = screen.getByRole("form", {
-        name: /complete your account/i,
-      });
-      const describedById = form.getAttribute("aria-describedby");
-      expect(describedById).toBeTruthy();
-      const hint = document.getElementById(describedById!);
-      expect(hint).toHaveTextContent(/alice@example.com/);
+      expect(
+        screen.getByRole("form", { name: /complete your account/i }),
+      ).toHaveAccessibleDescription(/alice@example.com/);
     });
 
     it("submits with the invite code as sig, no marketing, and switches namespace on token", async () => {

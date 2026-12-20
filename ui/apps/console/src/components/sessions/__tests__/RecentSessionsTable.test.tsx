@@ -74,7 +74,7 @@ describe("RecentSessionsTable", () => {
       "href",
       "/sessions",
     );
-    expect(screen.getByText("my-device").closest("a")).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /my-device/ })).toHaveAttribute(
       "href",
       "/devices/device-1",
     );

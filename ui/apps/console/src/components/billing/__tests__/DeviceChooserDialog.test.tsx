@@ -88,12 +88,7 @@ describe("DeviceChooserDialog", () => {
     it("dialog has aria-labelledby pointing to the title", async () => {
       renderDialog();
       await screen.findByText(/update account or select three devices/i);
-      const dialog = screen.getByRole("dialog");
-      const titleId = dialog.getAttribute("aria-labelledby");
-      expect(titleId).toBeTruthy();
-      const titleEl = document.getElementById(titleId!);
-      expect(titleEl).not.toBeNull();
-      expect(titleEl!.textContent).toMatch(
+      expect(screen.getByRole("dialog")).toHaveAccessibleName(
         /update account or select three devices/i,
       );
     });
@@ -101,12 +96,9 @@ describe("DeviceChooserDialog", () => {
     it("dialog has aria-describedby pointing to the description", async () => {
       renderDialog();
       await screen.findByText(/subscribe to shellhub cloud/i);
-      const dialog = screen.getByRole("dialog");
-      const descId = dialog.getAttribute("aria-describedby");
-      expect(descId).toBeTruthy();
-      const descEl = document.getElementById(descId!);
-      expect(descEl).not.toBeNull();
-      expect(descEl!.textContent).toMatch(/subscribe to shellhub cloud/i);
+      expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+        /subscribe to shellhub cloud/i,
+      );
     });
   });
 

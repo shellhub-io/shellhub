@@ -8,9 +8,9 @@ describe("PlatformBadge", () => {
     ["native", "Native", "accent-green"],
   ] as const)("the %s variant reads '%s' in %s", (platform, label, colour) => {
     render(<PlatformBadge platform={platform} />);
-    const chip = screen.getByText(label).closest("span");
-    expect(chip).not.toBeNull();
-    expect(chip!.className).toContain(`bg-${colour}/10`);
-    expect(chip!.className).toContain(`text-${colour}`);
+    expect(screen.getByText(label)).toHaveClass(
+      `bg-${colour}/10`,
+      `text-${colour}`,
+    );
   });
 });

@@ -420,11 +420,7 @@ describe("CommandPalette", () => {
     });
     renderPalette();
 
-    const recentRow = (await screen.findByText(/1 hour ago/)).closest(
-      '[role="option"]',
-    );
-    expect(recentRow).not.toBeNull();
-    await user.click(recentRow as HTMLElement);
+    await user.click(await screen.findByRole("option", { name: /1 hour ago/ }));
 
     expect(useTerminalStore.getState().reconnectTarget).toEqual({
       deviceUid: "dev-2",
@@ -711,7 +707,7 @@ describe("CommandPalette", () => {
 
     await user.type(await screen.findByRole("combobox"), "{ArrowRight}");
 
-    const connect = screen.getByText("Connect").closest('[role="option"]');
+    const connect = screen.getByRole("option", { name: /^Connect/ });
     expect(connect).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText("Requires connect permission")).toBeInTheDocument();
 
@@ -729,7 +725,7 @@ describe("CommandPalette", () => {
 
     await user.type(await screen.findByRole("combobox"), "{ArrowRight}");
 
-    const connect = screen.getByText("Connect").closest('[role="option"]');
+    const connect = screen.getByRole("option", { name: /^Connect/ });
     expect(connect).toHaveAttribute("aria-disabled", "true");
 
     await user.click(screen.getByText("Connect"));
@@ -762,7 +758,7 @@ describe("CommandPalette", () => {
       await screen.findByRole("button", { name: "Show actions for web-01" }),
     );
 
-    const connect = screen.getByText("Connect").closest('[role="option"]');
+    const connect = screen.getByRole("option", { name: /^Connect/ });
     expect(connect).not.toHaveAttribute("aria-disabled");
 
     await user.click(screen.getByText("Connect"));

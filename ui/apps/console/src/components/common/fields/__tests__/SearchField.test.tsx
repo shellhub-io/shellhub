@@ -54,7 +54,7 @@ describe("SearchField", () => {
   it("renders the magnifying glass icon as decorative (aria-hidden)", () => {
     const { container } = renderSearchField();
 
-    // eslint-disable-next-line testing-library/no-container -- the search icon is decorative, with no role or name
+    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the search icon is decorative, with no role or name
     expect(container.querySelector("svg")).toHaveAttribute(
       "aria-hidden",
       "true",

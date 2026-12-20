@@ -1,4 +1,5 @@
 import { render, screen, act } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useVaultStore } from "@/stores/vaultStore";
 import VaultAutoLockBanner from "../VaultAutoLockBanner";
@@ -124,7 +125,8 @@ describe("VaultAutoLockBanner", () => {
   });
 
   describe("dismiss behavior", () => {
-    it("hides the toast when the dismiss button is clicked", () => {
+    it("hides the toast when the dismiss button is clicked", async () => {
+      const user = userEvent.setup();
       useVaultStore.setState({ autoLockNonce: 0 });
       render(<VaultAutoLockBanner />);
 
@@ -136,9 +138,7 @@ describe("VaultAutoLockBanner", () => {
         screen.getByText(/vault locked due to inactivity/i),
       ).toBeInTheDocument();
 
-      act(() => {
-        screen.getByRole("button", { name: /dismiss/i }).click();
-      });
+      await user.click(screen.getByRole("button", { name: /dismiss/i }));
 
       expect(
         screen.queryByText(/vault locked due to inactivity/i),

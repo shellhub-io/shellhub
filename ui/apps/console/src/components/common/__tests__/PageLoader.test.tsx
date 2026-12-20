@@ -18,6 +18,7 @@ describe("PageLoader", () => {
 
     const region = screen.getByRole("status", { name: "Loading settings..." });
     expect(screen.getAllByRole("status")).toHaveLength(1);
+    // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
     const spinner = region.querySelector(".animate-spin") as HTMLElement;
     expect(spinner).toHaveAttribute("aria-hidden", "true");
     expect(spinner).not.toHaveAttribute("role");

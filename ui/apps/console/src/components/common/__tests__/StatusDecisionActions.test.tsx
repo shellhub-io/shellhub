@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
+import { isInert } from "@/tests/inert";
 import StatusDecisionActions from "../StatusDecisionActions";
 
 beforeEach(() => {
@@ -44,9 +45,7 @@ describe("StatusDecisionActions", () => {
     render(<StatusDecisionActions status="rejected" onRequest={vi.fn()} />);
 
     for (const name of ["Accept", "Remove"]) {
-      expect(
-        screen.getByRole("button", { name }).closest("[aria-disabled]"),
-      ).not.toBeNull();
+      expect(isInert(screen.getByRole("button", { name }))).toBe(true);
     }
   });
 
@@ -59,9 +58,7 @@ describe("StatusDecisionActions", () => {
     await user.click(screen.getByRole("button", { name: "Accept" }));
 
     expect(onRequest).toHaveBeenCalledExactlyOnceWith("accept");
-    expect(
-      screen.getByRole("button", { name: "Remove" }).closest("[aria-disabled]"),
-    ).toHaveAttribute("aria-disabled", "true");
+    expect(isInert(screen.getByRole("button", { name: "Remove" }))).toBe(true);
   });
 
   it("does not move focus from Reject to Remove when a pending item is rejected", async () => {
