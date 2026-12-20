@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CurrentUrl } from "@/tests/CurrentUrl";
 import { mockDevice, mockStats } from "@/tests/factories";
+import { fullText } from "@/tests/fullText";
 import { defaultHandlers } from "@/tests/handlers";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
@@ -110,8 +111,9 @@ describe("DeviceMap", () => {
 
     renderMap();
 
-    const noPosition = (await screen.findByText("No position")).parentElement;
-    if (!noPosition) throw new Error("no figure holds the No position label");
+    const noPosition = await screen.findByRole("group", {
+      name: "No position",
+    });
     expect(await within(noPosition).findByText("3")).toBeInTheDocument();
     expect(screen.queryByText("23")).not.toBeInTheDocument();
     expect(requests.length).toBeGreaterThan(0);
@@ -164,8 +166,7 @@ describe("DeviceMap", () => {
 
     renderMap("/dashboard/map?area=nowhere");
 
-    const located = screen.getByText("Located").parentElement;
-    if (!located) throw new Error("no figure holds the Located label");
+    const located = screen.getByRole("group", { name: "Located" });
     expect(await within(located).findByText("10")).toBeInTheDocument();
     expect(screen.queryByText("This area")).not.toBeInTheDocument();
   });
@@ -214,10 +215,7 @@ describe("DeviceMap", () => {
 
       await user.click(screen.getByRole("button", { name: "Map details" }));
 
-      const titleRow = screen.getByRole("heading", {
-        name: "Device Map",
-      }).parentElement;
-      await waitFor(() => expect(titleRow).toHaveTextContent("10/10 online"));
+      expect(await screen.findByText(fullText("10/10 online"))).toBeVisible();
     });
 
     it("keeps the mode switch of a folded summary", async () => {
