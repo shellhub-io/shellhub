@@ -1,10 +1,4 @@
-import {
-  render,
-  screen,
-  fireEvent,
-  act,
-  waitFor,
-} from "@testing-library/react";
+import { render, screen, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
@@ -346,9 +340,10 @@ describe("AdminUsers", () => {
         name: "Search users by name, username or email",
       });
 
-      act(() => {
-        fireEvent.change(searchbox, { target: { value: "alice" } });
+      const user = userEvent.setup({
+        advanceTimers: (ms) => vi.advanceTimersByTime(ms),
       });
+      await user.type(searchbox, "alice");
 
       const hasFilter = () =>
         lastRequestUrl !== null &&

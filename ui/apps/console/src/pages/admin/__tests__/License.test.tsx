@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse, type JsonBodyType } from "msw";
 import { MemoryRouter } from "react-router-dom";
@@ -57,6 +57,7 @@ function renderPage() {
     { wrapper: createTestWrapper() },
   );
   const fileInput = () =>
+    // eslint-disable-next-line testing-library/no-container -- the file input is sr-only and unlabelled; users reach it through the drop zone button
     result.container.querySelector<HTMLInputElement>("#license-file")!;
   return { ...result, fileInput };
 }
@@ -258,12 +259,13 @@ describe("AdminLicense", () => {
 
   describe("license upload", () => {
     it("shows validation error for wrong file extension", async () => {
+      const user = userEvent.setup({ applyAccept: false });
       const { fileInput } = renderPage();
       await screen.findByText("You do not have an installed license");
       const badFile = new File(["content"], "license.txt", {
         type: "text/plain",
       });
-      fireEvent.change(fileInput(), { target: { files: [badFile] } });
+      await user.upload(fileInput(), badFile);
       expect(
         screen.getByText("Only .dat files are allowed"),
       ).toBeInTheDocument();
@@ -288,11 +290,9 @@ describe("AdminLicense", () => {
       const uploadBtn = screen.getByRole("button", { name: /upload license/i });
       expect(uploadBtn).not.toBeDisabled();
       await userEvent.click(uploadBtn);
-      await waitFor(() =>
-        expect(
-          screen.getByText("License uploaded successfully."),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByText("License uploaded successfully."),
+      ).toBeInTheDocument();
     });
 
     it("shows error message on failed upload", async () => {
@@ -307,11 +307,9 @@ describe("AdminLicense", () => {
       await userEvent.click(
         screen.getByRole("button", { name: /upload license/i }),
       );
-      await waitFor(() =>
-        expect(
-          screen.getByText("Failed to upload the license."),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByText("Failed to upload the license."),
+      ).toBeInTheDocument();
     });
   });
 });

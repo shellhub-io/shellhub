@@ -164,9 +164,9 @@ describe("BillingDialog", () => {
       await user.click(
         screen.getByRole("button", { name: /confirm subscription/i }),
       );
-      await waitFor(() =>
-        expect(screen.getByTestId("billing-successful")).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByTestId("billing-successful"),
+      ).toBeInTheDocument();
     });
 
     it("advances to step 4 when subscription status is 'trialing'", async () => {
@@ -181,9 +181,9 @@ describe("BillingDialog", () => {
       await user.click(
         screen.getByRole("button", { name: /confirm subscription/i }),
       );
-      await waitFor(() =>
-        expect(screen.getByTestId("billing-successful")).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByTestId("billing-successful"),
+      ).toBeInTheDocument();
     });
 
     it("shows error and stays on step 3 when status is 'incomplete'", async () => {
@@ -285,9 +285,9 @@ describe("BillingDialog", () => {
       await user.click(
         screen.getByRole("button", { name: /confirm subscription/i }),
       );
-      await waitFor(() =>
-        expect(screen.getByTestId("billing-successful")).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByTestId("billing-successful"),
+      ).toBeInTheDocument();
     }
 
     it("clicking 'Done' calls onSuccess and onClose", async () => {
@@ -334,9 +334,7 @@ describe("BillingDialog", () => {
       await user.click(
         screen.getByRole("button", { name: /confirm subscription/i }),
       );
-      await waitFor(() =>
-        expect(screen.getByRole("alert")).toBeInTheDocument(),
-      );
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: /back/i }));
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });

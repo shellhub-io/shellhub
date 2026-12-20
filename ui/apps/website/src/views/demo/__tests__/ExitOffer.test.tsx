@@ -5,6 +5,7 @@ import { acceptAll } from "@/test/consent";
 import { ExitOffer } from "../ExitOffer";
 
 function leaveThroughTop() {
+  // eslint-disable-next-line testing-library/prefer-user-event -- userEvent cannot leave the document with a clientY
   fireEvent.mouseLeave(document.documentElement, { clientY: -1 });
 }
 
@@ -42,6 +43,7 @@ describe("ExitOffer", () => {
   it("stays shut when the pointer leaves through a side or the bottom", () => {
     render(<ExitOffer />);
 
+    // eslint-disable-next-line testing-library/prefer-user-event -- userEvent cannot leave the document with a clientY
     fireEvent.mouseLeave(document.documentElement, { clientY: 300 });
 
     expect(screen.queryByRole("dialog")).toBeNull();

@@ -317,7 +317,7 @@ describe("EditNamespaceModal", () => {
       await userEvent.click(
         screen.getByRole("button", { name: /save changes/i }),
       );
-      await waitFor(() => screen.getByRole("alert"));
+      await screen.findByRole("alert");
 
       rerender(
         <EditNamespaceModal

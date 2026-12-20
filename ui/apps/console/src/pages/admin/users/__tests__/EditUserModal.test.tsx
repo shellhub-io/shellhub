@@ -470,7 +470,7 @@ describe("EditUserModal", () => {
       const { rerender } = renderModal({ user: mockUser });
 
       await user.click(screen.getByRole("button", { name: /save changes/i }));
-      await waitFor(() => screen.getByRole("alert"));
+      await screen.findByRole("alert");
 
       rerender(
         <EditUserModal open={false} onClose={vi.fn()} user={mockUser} />,

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { useLocation } from "react-router-dom";
@@ -340,6 +340,7 @@ describe("AcceptDeviceFlow standalone", () => {
   });
 
   it("resets to code form via 'Enter another code' on error", async () => {
+    const user = userEvent.setup();
     server.use(
       http.get("*/api/devices/login-code/:code", () =>
         HttpResponse.json({}, { status: 404 }),
@@ -348,7 +349,7 @@ describe("AcceptDeviceFlow standalone", () => {
     renderFlow({ initialCode: "BADCODE1" });
 
     await screen.findByRole("heading", { name: /invalid or expired code/i });
-    fireEvent.click(
+    await user.click(
       screen.getByRole("button", { name: /enter another code/i }),
     );
 
@@ -356,20 +357,22 @@ describe("AcceptDeviceFlow standalone", () => {
   });
 
   it("resolves code entered from the manual form", async () => {
+    const user = userEvent.setup();
     renderFlow({ initialCode: "" });
 
     await screen.findByText("Claim a device");
     const cells = screen.getAllByRole("textbox");
-    "VS3AMKME".split("").forEach((ch, i) => {
-      fireEvent.change(cells[i], { target: { value: ch } });
-    });
+    for (const [i, ch] of "VS3AMKME".split("").entries()) {
+      await user.type(cells[i], ch);
+    }
 
-    fireEvent.click(screen.getByRole("button", { name: /claim device/i }));
+    await user.click(screen.getByRole("button", { name: /claim device/i }));
 
     await screen.findByRole("heading", { name: /accept this device/i });
   });
 
   it("transitions to pairing-success after accepting with a namespace", async () => {
+    const user = userEvent.setup();
     setResolveCode(mockDevice({ kind: "pairing", tenant_id: null }));
     renderFlow();
 
@@ -379,7 +382,7 @@ describe("AcceptDeviceFlow standalone", () => {
         screen.getByRole("button", { name: /accept device/i }),
       ).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole("button", { name: /accept device/i }));
+    await user.click(screen.getByRole("button", { name: /accept device/i }));
 
     await screen.findByRole("heading", { name: /device accepted/i });
   });
@@ -671,9 +674,10 @@ describe("AcceptDeviceFlow dashboard link", () => {
 
 describe("AcceptDeviceFlow dialog mode", () => {
   it("resets to form via 'Use a different code' on ready state", async () => {
+    const user = userEvent.setup();
     renderFlow({ inDialog: true });
 
-    fireEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: /use a different code/i }),
     );
 

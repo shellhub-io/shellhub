@@ -90,9 +90,7 @@ describe("ResetPasswordDialog", () => {
 
         await userEvent.click(screen.getByRole("button", { name: /enable/i }));
 
-        await waitFor(() =>
-          expect(screen.getByText(message)).toBeInTheDocument(),
-        );
+        expect(await screen.findByText(message)).toBeInTheDocument();
         expect(
           screen.queryByText("Password generated"),
         ).not.toBeInTheDocument();
@@ -106,7 +104,7 @@ describe("ResetPasswordDialog", () => {
       const { rerender } = renderDialog({ userId: "u1" });
 
       await userEvent.click(screen.getByRole("button", { name: /enable/i }));
-      await waitFor(() => screen.getByText("Password generated"));
+      await screen.findByText("Password generated");
 
       rerender(
         <ResetPasswordDialog open={false} onClose={vi.fn()} userId="u1" />,

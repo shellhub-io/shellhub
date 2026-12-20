@@ -248,7 +248,7 @@ describe("useChatwoot", () => {
   describe("window.chatwootSettings", () => {
     it("sets chatwootSettings with the correct values before script injection", async () => {
       renderHook(() => useChatwoot(), { wrapper: createTestWrapper() });
-
+      // eslint-disable-next-line testing-library/prefer-find-by -- the script tag sits in the document head, where no Testing Library query reaches
       await waitFor(() =>
         expect(document.getElementById("shellhub-chatwoot-sdk")).not.toBeNull(),
       );

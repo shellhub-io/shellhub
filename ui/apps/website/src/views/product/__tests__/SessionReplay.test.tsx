@@ -25,6 +25,7 @@ describe("SessionReplay under reduced motion", () => {
   it("moves to the position the slider is dragged to, and stays paused", () => {
     render(<SessionReplay />);
 
+    // eslint-disable-next-line testing-library/prefer-user-event -- userEvent cannot move a range input
     fireEvent.change(
       screen.getByRole("slider", { name: "Position in the recording" }),
       { target: { value: "2" } },

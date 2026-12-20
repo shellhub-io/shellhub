@@ -155,7 +155,7 @@ describe("DeleteNamespaceDialog", () => {
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
 
-      await waitFor(() => screen.getByText(/failed to delete namespace/i));
+      await screen.findByText(/failed to delete namespace/i);
       expect(
         screen.queryByText(/active subscription/i),
       ).not.toBeInTheDocument();
@@ -173,7 +173,7 @@ describe("DeleteNamespaceDialog", () => {
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
 
-      await waitFor(() => screen.getByText(/failed to delete namespace/i));
+      await screen.findByText(/failed to delete namespace/i);
       expect(onDeleted).not.toHaveBeenCalled();
     });
 
@@ -189,7 +189,7 @@ describe("DeleteNamespaceDialog", () => {
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
 
-      await waitFor(() => screen.getByText(/failed to delete namespace/i));
+      await screen.findByText(/failed to delete namespace/i);
       expect(onClose).not.toHaveBeenCalled();
     });
   });

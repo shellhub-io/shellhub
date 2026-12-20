@@ -1,4 +1,5 @@
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { CopyButton } from "../components/CopyButton";
 
@@ -30,7 +31,10 @@ describe("CopyButton — copy lifecycle (secure context)", () => {
   });
 
   it("renders clipboard icon at rest, swaps to check after click, reverts after 1500ms", async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({
+      advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+    });
     const writeText = stubClipboard(true);
 
     render(<CopyButton text="hello" />);
@@ -39,9 +43,7 @@ describe("CopyButton — copy lifecycle (secure context)", () => {
     const clipboardPath = btn.querySelector("path[d*='M15.666']");
     expect(clipboardPath).not.toBeNull();
 
-    await act(async () => {
-      fireEvent.click(btn);
-    });
+    await user.click(btn);
     expect(writeText).toHaveBeenCalledWith("hello");
 
     const checkPath = btn.querySelector("path[d*='m4.5 12.75']");
@@ -65,11 +67,12 @@ describe("CopyButton — onError on writeText rejection", () => {
   });
 
   it("calls onError when navigator.clipboard.writeText rejects", async () => {
+    const user = userEvent.setup();
     stubClipboard(false);
     const onError = vi.fn();
 
     render(<CopyButton text="hello" onError={onError} />);
-    fireEvent.click(screen.getByTitle("Copy"));
+    await user.click(screen.getByTitle("Copy"));
 
     await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce());
   });
@@ -84,11 +87,12 @@ describe("CopyButton — onError when not in secure context", () => {
     });
   });
 
-  it("calls onError immediately when isSecureContext is false", () => {
+  it("calls onError immediately when isSecureContext is false", async () => {
+    const user = userEvent.setup();
     const onError = vi.fn();
 
     render(<CopyButton text="hello" onError={onError} />);
-    fireEvent.click(screen.getByTitle("Copy"));
+    await user.click(screen.getByTitle("Copy"));
 
     expect(onError).toHaveBeenCalledOnce();
   });

@@ -185,11 +185,9 @@ describe("FirewallRules — pagination suppressed while searching", () => {
 
     await user.clear(searchbox);
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /next page/i }),
-      ).toBeInTheDocument(),
-    );
+    expect(
+      await screen.findByRole("button", { name: /next page/i }),
+    ).toBeInTheDocument();
   });
 });
 

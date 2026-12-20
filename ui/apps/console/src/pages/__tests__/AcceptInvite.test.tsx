@@ -93,11 +93,9 @@ describe("AcceptInvite", () => {
   describe("branch: missing-params", () => {
     it("renders the Invalid Invitation heading when the invite code is missing", async () => {
       renderPage("");
-      await waitFor(() =>
-        expect(
-          screen.getByRole("heading", { name: /invalid invitation/i }),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByRole("heading", { name: /invalid invitation/i }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -156,11 +154,9 @@ describe("AcceptInvite", () => {
         within(dialog).getByRole("button", { name: /^accept invitation$/i }),
       );
 
-      await waitFor(() =>
-        expect(
-          screen.getByRole("heading", { name: /you're in/i }),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByRole("heading", { name: /you're in/i }),
+      ).toBeInTheDocument();
       expect(accepted).toEqual({ code: INVITE_CODE });
     });
   });
@@ -234,11 +230,9 @@ describe("AcceptInvite", () => {
         ),
       );
 
-      await waitFor(() =>
-        expect(
-          screen.getByRole("heading", { name: /you're in/i }),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByRole("heading", { name: /you're in/i }),
+      ).toBeInTheDocument();
     });
 
     it("announces the loading state to screen readers when switching namespace", async () => {
@@ -252,11 +246,9 @@ describe("AcceptInvite", () => {
       await fillForm(user);
       await user.click(screen.getByRole("button", { name: /join namespace/i }));
 
-      await waitFor(() =>
-        expect(
-          screen.getByRole("heading", { name: /you're in/i }),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByRole("heading", { name: /you're in/i }),
+      ).toBeInTheDocument();
 
       await user.click(
         screen.getByRole("button", { name: /go to dashboard/i }),
@@ -301,11 +293,9 @@ describe("AcceptInvite", () => {
       await fillForm(user);
       await user.click(screen.getByRole("button", { name: /join namespace/i }));
 
-      await waitFor(() =>
-        expect(
-          screen.getByRole("heading", { name: /waiting for approval/i }),
-        ).toBeInTheDocument(),
-      );
+      expect(
+        await screen.findByRole("heading", { name: /waiting for approval/i }),
+      ).toBeInTheDocument();
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 

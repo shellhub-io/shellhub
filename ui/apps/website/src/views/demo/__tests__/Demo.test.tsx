@@ -24,6 +24,7 @@ async function fillAndSend(
   if (website) {
     await user.type(screen.getByLabelText("Company website"), website);
   }
+  // eslint-disable-next-line testing-library/prefer-user-event -- userEvent cannot move a range input
   fireEvent.change(screen.getByRole("slider", { name: "Devices" }), {
     target: { value: "4" },
   });
@@ -154,6 +155,7 @@ describe("Demo", () => {
   it("stops offering the recorded demo on leaving once the request is sent", async () => {
     await sendFrom();
 
+    // eslint-disable-next-line testing-library/prefer-user-event -- userEvent cannot leave the document with a clientY
     fireEvent.mouseLeave(document.documentElement, { clientY: -1 });
 
     expect(screen.queryByRole("dialog")).toBeNull();

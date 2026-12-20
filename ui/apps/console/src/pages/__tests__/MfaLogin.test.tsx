@@ -1,11 +1,5 @@
-import {
-  act,
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-} from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -35,23 +29,24 @@ function renderMfaLogin(initialEntry = "/login-mfa") {
   );
 }
 
-function fillCode(digits = 6, digitValue?: string) {
+async function fillCode(user: UserEvent, digits = 6, digitValue?: string) {
   const inputs = screen.getAllByRole("textbox");
-  inputs.slice(0, digits).forEach((input, i) => {
-    fireEvent.change(input, {
-      target: { value: digitValue ?? String(i + 1) },
-    });
-  });
+  for (const [i, input] of inputs.slice(0, digits).entries()) {
+    await user.type(input, digitValue ?? String(i + 1));
+  }
 }
 
-function submitCode() {
-  fireEvent.click(screen.getByRole("button", { name: /verify/i }));
+async function submitCode(user: UserEvent) {
+  await user.click(screen.getByRole("button", { name: /verify/i }));
 }
 
-function respondToCode(status: number, headers: Record<string, string> = {}) {
+function respondToCode(
+  status: number,
+  headers: () => Record<string, string> = () => ({}),
+) {
   server.use(
     http.post("*/api/user/mfa/auth", () =>
-      HttpResponse.json({}, { status, headers }),
+      HttpResponse.json({}, { status, headers: headers() }),
     ),
   );
 }
@@ -63,8 +58,9 @@ async function passSeconds(seconds: number) {
 }
 
 function lockOutMfa(secondsLeft: number) {
-  const epoch = Math.floor(Date.now() / 1000) + secondsLeft;
-  respondToCode(429, { "x-account-lockout": String(epoch) });
+  respondToCode(429, () => ({
+    "x-account-lockout": String(Math.floor(Date.now() / 1000) + secondsLeft),
+  }));
 }
 
 describe("MfaLogin", () => {
@@ -86,9 +82,10 @@ describe("MfaLogin", () => {
   it("keeps the user on the code step, with the token, after a wrong code", async () => {
     respondToCode(401);
 
+    const user = userEvent.setup({ delay: null });
     renderMfaLogin();
-    fillCode(6, "9");
-    submitCode();
+    await fillCode(user, 6, "9");
+    await submitCode(user);
 
     await screen.findByText("Invalid verification code");
     expect(useAuthStore.getState().mfaToken).toBe("temp-mfa-token");
@@ -107,9 +104,10 @@ describe("MfaLogin", () => {
     it("shows the lockout and its remaining time instead of a wrong-code message", async () => {
       lockOutMfa(30);
 
+      const user = userEvent.setup({ delay: null });
       renderMfaLogin();
-      fillCode();
-      submitCode();
+      await fillCode(user);
+      await submitCode(user);
 
       await screen.findByText(/too many failed attempts/i);
       expect(
@@ -123,9 +121,10 @@ describe("MfaLogin", () => {
     it("tells the user to try again once the lockout ends", async () => {
       lockOutMfa(1);
 
+      const user = userEvent.setup({ delay: null });
       renderMfaLogin();
-      fillCode();
-      submitCode();
+      await fillCode(user);
+      await submitCode(user);
 
       await screen.findByText(/too many failed attempts/i);
       await passSeconds(3);
@@ -137,9 +136,10 @@ describe("MfaLogin", () => {
     it("shows the lockout without a countdown when the deadline header is missing", async () => {
       respondToCode(429);
 
+      const user = userEvent.setup({ delay: null });
       renderMfaLogin();
-      fillCode();
-      submitCode();
+      await fillCode(user);
+      await submitCode(user);
 
       await screen.findByText(/too many failed attempts/i);
       await passSeconds(3);
@@ -153,9 +153,10 @@ describe("MfaLogin", () => {
   it.each([
     [3, true],
     [6, false],
-  ])("a %i-digit code leaves submit disabled: %s", (digits, disabled) => {
+  ])("a %i-digit code leaves submit disabled: %s", async (digits, disabled) => {
+    const user = userEvent.setup({ delay: null });
     renderMfaLogin();
-    fillCode(digits);
+    await fillCode(user, digits);
 
     const verify = screen.getByRole("button", { name: /verify/i });
     if (disabled) expect(verify).toBeDisabled();
@@ -164,9 +165,10 @@ describe("MfaLogin", () => {
 
   it("shows loading state during submission", async () => {
     server.use(http.post("*/api/user/mfa/auth", () => new Promise(() => {})));
+    const user = userEvent.setup({ delay: null });
     renderMfaLogin();
-    fillCode();
-    submitCode();
+    await fillCode(user);
+    await submitCode(user);
 
     expect(await screen.findByText(/Verifying.../i)).toBeInTheDocument();
   });
@@ -215,9 +217,10 @@ describe("MfaLogin", () => {
 
     it("shows no error left from an earlier wrong code", async () => {
       respondToCode(401);
+      const user = userEvent.setup({ delay: null });
       const first = renderMfaLogin();
-      fillCode(6, "9");
-      submitCode();
+      await fillCode(user, 6, "9");
+      await submitCode(user);
       await screen.findByText("Invalid verification code");
       first.unmount();
 
@@ -235,9 +238,10 @@ describe("MfaLogin", () => {
       useAuthStore.setState({ loginWithMfa: mockLoginWithMfa });
       setPendingDeviceCode("WXYZ2K7Q");
 
+      const user = userEvent.setup({ delay: null });
       renderMfaLogin();
-      fillCode();
-      submitCode();
+      await fillCode(user);
+      await submitCode(user);
 
       await waitFor(() => {
         expect(screen.getByText("Accept Device")).toBeInTheDocument();
@@ -250,9 +254,10 @@ describe("MfaLogin", () => {
       useAuthStore.setState({ loginWithMfa: mockLoginWithMfa });
       setPendingDeviceCode("WXYZ2K7Q");
 
+      const user = userEvent.setup({ delay: null });
       renderMfaLogin("/login-mfa?redirect=%2Fdevices");
-      fillCode();
-      submitCode();
+      await fillCode(user);
+      await submitCode(user);
 
       expect(await screen.findByText("Devices")).toBeInTheDocument();
       expect(mockLoginWithMfa).toHaveBeenCalledWith("123456");

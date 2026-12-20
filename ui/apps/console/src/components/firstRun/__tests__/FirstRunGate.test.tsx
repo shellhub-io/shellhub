@@ -236,7 +236,7 @@ async function activeStepFind(text: string | RegExp) {
 }
 
 function activeStep() {
-  return within(screen.getByRole("listitem", { current: "step" }));
+  return screen.getByRole("listitem", { current: "step" });
 }
 
 async function enterCode(
@@ -282,7 +282,7 @@ describe("FirstRunGate pairing", () => {
     await enterCode(user, "7K2M-9QXR");
 
     await screen.findByRole("button", { name: /pair into dev/i });
-    const step = activeStep();
+    const step = within(activeStep());
     expect(step.getByText("raspberrypi")).toBeInTheDocument();
     expect(
       step.getByText(/debian gnu\/linux 12 \(bookworm\)/i),
@@ -476,7 +476,7 @@ describe("FirstRunGate pairing", () => {
     await vi.advanceTimersByTimeAsync(3000);
 
     await screen.findByRole("button", { name: /open terminal/i });
-    expect(activeStep().getByText("linked-box")).toBeInTheDocument();
+    expect(within(activeStep()).getByText("linked-box")).toBeInTheDocument();
   });
 });
 
