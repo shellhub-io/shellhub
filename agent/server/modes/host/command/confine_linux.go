@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
 	"github.com/shellhub-io/shellhub/agent/pkg/sandbox"
 )
 
@@ -21,10 +22,10 @@ import (
 // cmd.Err, so Start fails instead of running the program unconfined, when cmd does not run
 // through the session helper, with sandbox.NewConfinement's error when the agent's namespaces
 // cannot be read or the session's cgroup cannot be named, and with the relay's error when p asks
-// for the loopback and the relay cannot be created. A sandbox that cannot be built later
-// makes the helper write the reason to the session's stderr and exit with status 1. Release
-// removes what Confine leaves behind once cmd has ended.
-func Confine(cmd *exec.Cmd, p *sandbox.Profile) {
+// for the loopback and the relay cannot be created. A sandbox that cannot be built later makes the
+// helper write the reason to the session's stderr and exit with status 1. Release removes what
+// Confine leaves behind once cmd has ended.
+func Confine(cmd *exec.Cmd, p *sandbox.Profile, _ *osauth.User) {
 	if cmd.Err != nil {
 		return
 	}
@@ -62,47 +63,6 @@ func Confine(cmd *exec.Cmd, p *sandbox.Profile) {
 	}
 
 	cmd.SysProcAttr.Cloneflags |= sandbox.CloneFlags(p)
-}
-
-// Release removes the cgroup Confine had the session helper create for cmd, once cmd has ended. It
-// returns nil for a command Confine did not touch or whose profile sets no limit, the
-// confinement's parse error for an argument it cannot read, and sandbox.ReleaseLimits's error.
-func Release(cmd *exec.Cmd) error {
-	encoded, _, ok := decodeSandboxedHelperArgs(cmd.Args)
-	if !ok {
-		return nil
-	}
-
-	confinement, err := sandbox.ParseConfinement(encoded)
-	if err != nil {
-		return err
-	}
-
-	return sandbox.ReleaseLimits(confinement)
-}
-
-const firstExtraFile = 3
-
-func enterSandbox(arg string) (func() error, bool, error) {
-	confinement, err := sandbox.ParseConfinement(arg)
-	if err != nil {
-		return nil, false, err
-	}
-
-	limited, err := sandbox.ApplyLimits(confinement)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "sandbox: the session runs without its resource limits: %v\n", err)
-	}
-
-	if err := sandbox.Enter(confinement); err != nil {
-		return nil, false, err
-	}
-
-	if err := sandbox.DropBounding(); err != nil {
-		return nil, false, err
-	}
-
-	return func() error { return sandbox.Lock(confinement.Profile) }, limited, nil
 }
 
 // SandboxReport returns what a session confined to p enforces on this host. Before answering it
@@ -150,4 +110,33 @@ func SandboxReport(p *sandbox.Profile) (*sandbox.Report, error) {
 	report.Limits = strings.TrimSpace(stdout.String()) == sandboxProbeLimited
 
 	return report, nil
+}
+
+// StartConfinedPtyDetached tells the caller to start a confined command on a pty in a session of
+// its own without making the pty its controlling terminal. In this build it is false: the caller
+// starts the sandbox helper itself, which is already inside the session's PID namespace.
+const StartConfinedPtyDetached = false
+
+// Release removes the cgroup Confine had the session helper create for cmd, once cmd has ended. It
+// returns nil for a command Confine did not touch or whose profile sets no limit, the
+// confinement's parse error for an argument it cannot read, and sandbox.ReleaseLimits's error.
+func Release(cmd *exec.Cmd) error {
+	encoded, _, ok := decodeSandboxedHelperArgs(cmd.Args)
+	if !ok {
+		return nil
+	}
+
+	confinement, err := sandbox.ParseConfinement(encoded)
+	if err != nil {
+		return err
+	}
+
+	return sandbox.ReleaseLimits(confinement)
+}
+
+func sandboxHelperArgs(args []string, profile string) []string {
+	out := make([]string, 0, len(args)+1)
+	out = append(out, args[0], sandboxedSessionHelperArg, profile)
+
+	return append(out, args[2:]...)
 }

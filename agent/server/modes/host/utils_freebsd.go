@@ -26,7 +26,7 @@ func generateShellCmd(deviceName string, session gliderssh.Session, term string)
 	}
 
 	cmd := command.NewLoginShell(user, shell, term, deviceName, envs)
-	confine(cmd, session)
+	confine(cmd, session, user)
 
 	return cmd
 }

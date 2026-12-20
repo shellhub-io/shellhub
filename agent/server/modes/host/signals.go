@@ -40,7 +40,7 @@ func processGroup(cmd *exec.Cmd) func() int {
 	return func() int { return pid }
 }
 
-func foregroundGroup(pty gliderssh.Pty, cmd *exec.Cmd) func() int {
+func foregroundGroup(pty gliderssh.Pty, cmd *exec.Cmd, detached bool) func() int {
 	fallback := cmd.Process.Pid
 
 	return func() int {
@@ -50,18 +50,20 @@ func foregroundGroup(pty gliderssh.Pty, cmd *exec.Cmd) func() int {
 		}
 
 		var (
-			pgid     int
-			ioctlErr error
+			pgid, sid int
+			ioctlErr  error
 		)
 
 		controlErr := conn.Control(func(fd uintptr) {
-			pgid, ioctlErr = unix.IoctlGetInt(int(fd), unix.TIOCGPGRP)
+			if pgid, ioctlErr = unix.IoctlGetInt(int(fd), unix.TIOCGPGRP); ioctlErr == nil {
+				sid, _ = unix.IoctlGetInt(int(fd), unix.TIOCGSID)
+			}
 		})
 		if controlErr != nil || ioctlErr != nil || pgid <= 0 {
 			return fallback
 		}
 
-		if !groupInSession(pgid, fallback) {
+		if !groupInSession(pgid, fallback) && (!detached || sid <= 0 || !groupInSession(pgid, sid)) {
 			return fallback
 		}
 

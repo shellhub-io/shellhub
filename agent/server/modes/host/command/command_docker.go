@@ -116,28 +116,7 @@ func nsenterCommandWrapper(uid, gid uint32, groups []uint32, home string, comman
 		return nil, err
 	}
 
-	namespaces := map[string]string{
-		"mnt":    "-m",
-		"uts":    "-u",
-		"ipc":    "-i",
-		"net":    "-n",
-		"pid":    "-p",
-		"cgroup": "-C",
-	}
-
-	present := map[string]string{}
-
-	for ns, flag := range namespaces {
-		if _, err := statFn("/proc/1/ns/" + ns); err != nil {
-			continue
-		}
-
-		present[ns] = flag
-	}
-
-	args := nsenterArgs(present)
-
-	return append(getWrappedCommand(args, uid, gid, groups, home), command...), nil
+	return append(getWrappedCommand(hostNamespaceFlags(), uid, gid, groups, home), command...), nil
 }
 
 // SFTPSubsystem returns the command line a session's login shell runs to serve SFTP, as sshd's

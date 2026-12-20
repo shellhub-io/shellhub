@@ -1,4 +1,4 @@
-//go:build linux && !docker
+//go:build linux
 
 package host
 
@@ -713,83 +713,6 @@ func TestSandboxedSessionSeesOnlyItsOwnProcesses(t *testing.T) {
 	})
 }
 
-func TestSandboxedExecEndsOnTheClientsSignal(t *testing.T) {
-	skipUnlessSandboxable(t)
-
-	mockSessionUser(t, sandboxRoot)
-
-	dir := deviceTempDir(t, "sandbox-signal-")
-	ready := filepath.Join(dir, "ready")
-
-	deviceName := "test-device"
-	s := NewSessioner(&deviceName, "")
-
-	sess := newFakeSession("session-sandbox-signal", "root")
-	sess.rawCommand = "touch " + ready + "; exec sleep 30"
-	sess.command = []string{sess.rawCommand}
-	sess.signals = make(chan chan<- gliderssh.Signal, 1)
-
-	testCtx, ok := sess.ctx.(*testSSHContext)
-	require.True(t, ok)
-	testCtx.SetValue(gliderssh.ContextKeyConn, &gossh.ServerConn{Conn: &fakeGosshConn{}})
-	sandbox.Attach(testCtx, loosened(func(p *sandbox.Profile) { p.Writable = []string{dir} }))
-
-	done := make(chan struct{})
-
-	go func() {
-		defer close(done)
-
-		_ = s.Exec(sess)
-	}()
-
-	var signals chan<- gliderssh.Signal
-
-	select {
-	case signals = <-sess.signals:
-	case <-time.After(10 * time.Second):
-		t.Fatal("Exec never asked the session for its signals")
-	}
-
-	require.Eventually(t, func() bool {
-		_, err := os.Stat(ready)
-
-		return err == nil
-	}, 10*time.Second, 10*time.Millisecond, "the command never started")
-
-	signals <- gliderssh.SIGTERM
-
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the sandboxed command ignored the client's signal")
-	}
-
-	assert.NotEqual(t, int32(0), atomic.LoadInt32(&sess.exitCode))
-}
-
-func TestSandboxedSessionGainsNothingFromSudo(t *testing.T) {
-	skipUnlessSandboxable(t)
-
-	sudo, err := exec.LookPath("sudo")
-	if err != nil {
-		t.Skip("sudo is not installed")
-	}
-
-	grant := "/etc/sudoers.d/shellhub-sandbox-test"
-	require.NoError(t, os.MkdirAll(filepath.Dir(grant), 0o750))
-	require.NoError(t, os.WriteFile(grant, []byte("nobody ALL=(ALL) NOPASSWD: ALL\n"), 0o440)) //nolint:gosec // sudo reads its rules only from files no one but root writes
-	t.Cleanup(func() { _ = os.Remove(grant) })
-
-	outside := exec.CommandContext(t.Context(), sudo, "-n", "id", "-u") //nolint:gosec // the sudo the host has
-	outside.SysProcAttr = &syscall.SysProcAttr{Credential: &syscall.Credential{Uid: sandboxNobody.UID, Gid: sandboxNobody.GID}}
-
-	if out, err := outside.Output(); err != nil || strings.TrimSpace(string(out)) != "0" {
-		t.Skipf("sudo does not make nobody root on this host: %v", err)
-	}
-
-	runSandboxedAs(t, sandboxNobody, readOnlyProfile(), sudo+" -n id -u").assertRefused(t, "sudo")
-}
-
 func skipUnlessCgroupV2(t *testing.T) {
 	t.Helper()
 
@@ -984,6 +907,60 @@ func relaySockets(t *testing.T) int {
 	return held
 }
 
+func TestSandboxedExecEndsOnTheClientsSignal(t *testing.T) {
+	skipUnlessSandboxable(t)
+
+	mockSessionUser(t, sandboxRoot)
+
+	dir := deviceTempDir(t, "sandbox-signal-")
+	ready := filepath.Join(dir, "ready")
+
+	deviceName := "test-device"
+	s := NewSessioner(&deviceName, "")
+
+	sess := newFakeSession("session-sandbox-signal", "root")
+	sess.rawCommand = "touch " + ready + "; exec sleep 30"
+	sess.command = []string{sess.rawCommand}
+	sess.signals = make(chan chan<- gliderssh.Signal, 1)
+
+	testCtx, ok := sess.ctx.(*testSSHContext)
+	require.True(t, ok)
+	testCtx.SetValue(gliderssh.ContextKeyConn, &gossh.ServerConn{Conn: &fakeGosshConn{}})
+	sandbox.Attach(testCtx, loosened(func(p *sandbox.Profile) { p.Writable = []string{dir} }))
+
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		_ = s.Exec(sess)
+	}()
+
+	var signals chan<- gliderssh.Signal
+
+	select {
+	case signals = <-sess.signals:
+	case <-time.After(10 * time.Second):
+		t.Fatal("Exec never asked the session for its signals")
+	}
+
+	require.Eventually(t, func() bool {
+		_, err := os.Stat(ready)
+
+		return err == nil
+	}, 10*time.Second, 10*time.Millisecond, "the command never started")
+
+	signals <- gliderssh.SIGTERM
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the sandboxed command ignored the client's signal")
+	}
+
+	assert.NotEqual(t, int32(0), atomic.LoadInt32(&sess.exitCode))
+}
+
 func TestSandboxedSFTPOnTheDeviceLoopback(t *testing.T) {
 	skipUnlessSandboxable(t)
 
@@ -1005,4 +982,27 @@ func TestSandboxedSFTPOnTheDeviceLoopback(t *testing.T) {
 
 	require.NoError(t, s.SFTP(sess), "stderr: %s", stderr.String())
 	assert.Equal(t, int32(0), atomic.LoadInt32(&sess.exitCode))
+}
+
+func TestSandboxedSessionGainsNothingFromSudo(t *testing.T) {
+	skipUnlessSandboxable(t)
+
+	sudo, err := exec.LookPath("sudo")
+	if err != nil {
+		t.Skip("sudo is not installed")
+	}
+
+	grant := "/etc/sudoers.d/shellhub-sandbox-test"
+	require.NoError(t, os.MkdirAll(filepath.Dir(grant), 0o750))
+	require.NoError(t, os.WriteFile(grant, []byte("nobody ALL=(ALL) NOPASSWD: ALL\n"), 0o440)) //nolint:gosec // sudo reads its rules only from files no one but root writes
+	t.Cleanup(func() { _ = os.Remove(grant) })
+
+	outside := exec.CommandContext(t.Context(), sudo, "-n", "id", "-u") //nolint:gosec // the sudo the host has
+	outside.SysProcAttr = &syscall.SysProcAttr{Credential: &syscall.Credential{Uid: sandboxNobody.UID, Gid: sandboxNobody.GID}}
+
+	if out, err := outside.Output(); err != nil || strings.TrimSpace(string(out)) != "0" {
+		t.Skipf("sudo does not make nobody root on this host: %v", err)
+	}
+
+	runSandboxedAs(t, sandboxNobody, readOnlyProfile(), sudo+" -n id -u").assertRefused(t, "sudo")
 }

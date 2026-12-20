@@ -109,14 +109,14 @@ func TestForegroundGroup_FallsBackToTheCommandWhenTheTerminalsGroupHasDied(t *te
 	require.NoError(t, err)
 	require.Equal(t, died, named, "the terminal no longer names the group that died")
 
-	assert.Equal(t, cmd.Process.Pid, foregroundGroup(pty, cmd)(),
+	assert.Equal(t, cmd.Process.Pid, foregroundGroup(pty, cmd, false)(),
 		"the terminal still names a group that is gone, and its number is free for any user's next process")
 }
 
 func TestForegroundGroup_FollowsAJobWhoseLeaderHasExited(t *testing.T) {
 	pty, cmd, job := startOnTerminal(t, foregroundJobLostItsLeader)
 
-	assert.Equal(t, job, foregroundGroup(pty, cmd)())
+	assert.Equal(t, job, foregroundGroup(pty, cmd, false)())
 }
 
 func TestGroupInSession(t *testing.T) {

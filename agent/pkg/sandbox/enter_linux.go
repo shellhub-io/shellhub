@@ -57,6 +57,44 @@ var namespaceKinds = []string{"mnt", "net", "pid", "ipc"}
 // and, on a host without systemd, the cgroup the agent readied for sessions. It returns the error
 // of reading a namespace from /proc, and that of reading random bytes for the name.
 func NewConfinement(p *Profile) (*Confinement, error) {
+	agent, err := ownNamespaceLinks()
+	if err != nil {
+		return nil, err
+	}
+
+	c := &Confinement{Profile: p, Floor: Floor(), Agent: agent}
+	if p.Limits != (Limits{}) {
+		if c.Name, err = sessionCgroupName(); err != nil {
+			return nil, err
+		}
+
+		c.Cgroup = unifiedSandboxCgroup()
+	}
+
+	return c, nil
+}
+
+// AdoptHost makes c belong to where the calling process runs: the namespaces a session must not
+// share become the caller's, and, when c's profile sets limits on a host without systemd, the
+// cgroup that holds sessions is readied under the caller's cgroup. A launcher that entered the
+// host's namespaces from a container calls it, since the agent that built c sees the container's.
+// It returns the error of reading a namespace from /proc.
+func (c *Confinement) AdoptHost() error {
+	agent, err := ownNamespaceLinks()
+	if err != nil {
+		return err
+	}
+
+	c.Agent = agent
+
+	if c.Profile.Limits != (Limits{}) {
+		c.Cgroup = unifiedSandboxCgroup()
+	}
+
+	return nil
+}
+
+func ownNamespaceLinks() (map[string]string, error) {
 	agent := make(map[string]string, len(namespaceKinds))
 
 	for _, kind := range namespaceKinds {
@@ -68,17 +106,7 @@ func NewConfinement(p *Profile) (*Confinement, error) {
 		agent[kind] = link
 	}
 
-	c := &Confinement{Profile: p, Floor: Floor(), Agent: agent}
-	if p.Limits != (Limits{}) {
-		var err error
-		if c.Name, err = sessionCgroupName(); err != nil {
-			return nil, err
-		}
-
-		c.Cgroup = unifiedSandboxCgroup()
-	}
-
-	return c, nil
+	return agent, nil
 }
 
 var namespaceFlags = map[string]uintptr{
@@ -104,14 +132,17 @@ func CloneFlags(p *Profile) uintptr {
 	return flags
 }
 
-// Enter builds the view of the file systems c's profile p describes for the calling process, which must run as root in
-// the namespaces CloneFlags created. Every mount becomes read-only except a size-limited scratch
-// directory on /tmp and p's writable paths; a writable path that does not exist, or that a
-// symbolic link leads to, stays read-only, and Enter drops it from p.Writable; /dev is replaced by one holding only null, zero, full,
-// random, urandom, tty and a pseudo-terminal file system of its own; /proc is replaced by one
-// showing only the session's processes; p's masked paths, taken
-// literally, and c's floor patterns, expanded as globs, are covered so they cannot be read. A path
-// created after Enter is not covered. It returns an error, and the caller must not run the
+// Enter builds the view of the file systems c's profile p describes for the calling process, which
+// must run as root in the namespaces CloneFlags created. Every mount becomes read-only except a
+// size-limited scratch directory on /tmp and p's writable paths; a writable path that does not
+// exist, sits under a file, or that a symbolic link leads to, stays read-only, and Enter drops it
+// from p.Writable; /dev is replaced by one holding only null, zero, full, random, urandom, tty and
+// a pseudo-terminal file system of its own; /proc is replaced by one showing only the session's
+// processes; p's masked paths, taken literally, and c's floor patterns, expanded as globs, are
+// covered so they cannot be read. A symbolic link among them is followed when root owns it and it
+// has no other name, or when another user owns both it and its target; any other link, one of
+// root's with a second name included, stays as it is, so a user cannot point a floor path at /usr.
+// A path created after Enter is not covered. It returns an error, and the caller must not run the
 // session, when the process shares with the agent a namespace CloneFlags should have given it a
 // new one of, or any step fails.
 func Enter(c *Confinement) error {
