@@ -12,10 +12,6 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 
-vi.mock("@/hooks/useDebouncedValue", () => ({
-  useDebouncedValue: <T,>(value: T) => value,
-}));
-
 vi.mock("@/components/common/CopyButton", async () => ({
   default: (await import("@/tests/mocks")).MockCopyButton,
 }));
@@ -35,11 +31,6 @@ vi.mock("@/components/common/PageHeader", () => ({
   ),
 }));
 
-vi.mock("@/utils/date", () => ({
-  formatRelative: () => "just now",
-  formatDateFull: () => "Jan 15, 2024",
-}));
-
 vi.mock("@/components/common/TagFilterDropdown", () => ({
   default: () => <div />,
 }));
@@ -54,25 +45,12 @@ vi.mock("@/components/common/TagsPopover", () => ({
   ),
 }));
 
-vi.mock("@/components/common/ActionDialog", () => ({ default: () => null }));
-
 vi.mock("../AddDockerConnectorModal", () => ({
   default: () => <div />,
 }));
 
 vi.mock("@/components/common/RestrictedAction", () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
-}));
-
-const mockRequestAction = vi.fn();
-vi.mock("@/hooks/useActionDialog", () => ({
-  useActionDialog: () => ({
-    requestAction: mockRequestAction,
-    action: undefined,
-    actionKey: "closed",
-    close: vi.fn(),
-    handleSuccess: vi.fn(),
-  }),
 }));
 
 const mockNavigate = vi.fn();
@@ -127,7 +105,6 @@ beforeEach(() => {
     ),
   );
   mockNavigate.mockReset();
-  mockRequestAction.mockReset();
 });
 
 describe("Containers list", () => {
@@ -185,32 +162,31 @@ describe("Containers list", () => {
   });
 
   it.each([
-    ["pending", "Accept", "accept"],
-    ["pending", "Reject", "reject"],
-    ["rejected", "Remove", "remove"],
+    ["pending", "Accept", "Accept container"],
+    ["pending", "Reject", "Reject container"],
+    ["rejected", "Remove", "Remove container"],
   ] as const)(
-    "%s view: clicking %s requests that action for the container",
-    async (status, buttonName, expectedAction) => {
+    "%s view: clicking %s asks to confirm with the %s dialog",
+    async (status, buttonName, dialogName) => {
       const user = userEvent.setup();
-      setContainers(
-        [
-          mockContainer({
-            uid: "uid-1",
-            name: "a-container",
-            status,
-            online: false,
-          }),
-        ],
-        1,
+      const container = mockContainer({
+        uid: "uid-1",
+        name: "a-container",
+        status,
+        online: false,
+      });
+      setContainers([container], 1);
+      server.use(
+        http.get("*/api/devices/:uid", () => HttpResponse.json(container)),
+        http.get("*/api/devices", () => jsonWithTotal([])),
       );
       renderPage([`/?status=${status}`]);
 
       await user.click(await screen.findByRole("button", { name: buttonName }));
 
-      expect(mockRequestAction).toHaveBeenCalledWith(
-        expect.objectContaining({ uid: "uid-1", name: "a-container" }),
-        expectedAction,
-      );
+      expect(
+        await screen.findByRole("dialog", { name: dialogName }),
+      ).toHaveTextContent("a-container");
     },
   );
 });

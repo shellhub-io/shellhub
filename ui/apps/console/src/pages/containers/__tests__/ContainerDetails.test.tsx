@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import React from "react";
@@ -19,31 +19,6 @@ vi.mock("@/components/common/CopyButton", async () => ({
 
 vi.mock("@/components/common/RestrictedAction", () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
-}));
-
-vi.mock("@/components/common/ActionDialog", () => ({
-  default: () => null,
-}));
-
-const mockRequestAction = vi.fn();
-let capturedOnSuccess: ((action: string) => void) | undefined;
-
-vi.mock("@/hooks/useActionDialog", () => ({
-  useActionDialog: (opts?: { onSuccess?: (action: string) => void }) => {
-    capturedOnSuccess = opts?.onSuccess;
-    return {
-      action: undefined,
-      actionKey: "closed",
-      requestAction: mockRequestAction,
-      close: vi.fn(),
-      handleSuccess: vi.fn(),
-    };
-  },
-}));
-
-vi.mock("@/utils/date", () => ({
-  formatRelative: () => "just now",
-  formatDateFull: (date: string) => `full date of ${date}`,
 }));
 
 const mockNavigate = vi.fn();
@@ -81,10 +56,10 @@ function makeContainer(overrides: Partial<Device> = {}): Device {
 }
 
 function setContainer(overrides: Partial<Device> = {}) {
+  const container = makeContainer(overrides);
   server.use(
-    http.get("*/api/containers/:uid", () =>
-      HttpResponse.json(makeContainer(overrides)),
-    ),
+    http.get("*/api/containers/:uid", () => HttpResponse.json(container)),
+    http.get("*/api/devices/:uid", () => HttpResponse.json(container)),
   );
 }
 
@@ -107,6 +82,16 @@ beforeEach(() => {
       HttpResponse.json({ token: VALID_JWT, role: "owner" }),
     ),
     http.get("*/api/tags", () => HttpResponse.json([])),
+    http.get("*/api/devices", () => jsonWithTotal([])),
+    http.get("*/api/containers", () => jsonWithTotal([])),
+    http.patch(
+      "*/api/containers/:uid/:status",
+      () => new HttpResponse(null, { status: 200 }),
+    ),
+    http.delete(
+      "*/api/containers/:uid",
+      () => new HttpResponse(null, { status: 200 }),
+    ),
     http.put(
       "*/api/containers/:uid",
       () => new HttpResponse(null, { status: 204 }),
@@ -121,9 +106,7 @@ beforeEach(() => {
       () => new HttpResponse(null, { status: 204 }),
     ),
   );
-  mockRequestAction.mockReset();
   mockNavigate.mockReset();
-  capturedOnSuccess = undefined;
 });
 
 describe("ContainerDetails", () => {
@@ -140,7 +123,7 @@ describe("ContainerDetails", () => {
     expect(
       await screen.findByRole("definition", { name: "Replaced" }),
     ).toHaveTextContent(
-      "old-container (old-container-uid) on full date of 2026-01-02T03:04:05Z",
+      "old-container (old-container-uid) on Jan 2, 2026, 03:04",
     );
   });
 
@@ -221,34 +204,30 @@ describe("ContainerDetails", () => {
     ).not.toBeInTheDocument();
   });
 
-  describe("action buttons delegate to useContainerActions", () => {
+  describe("action buttons", () => {
     it.each([
-      ["pending", /Accept/i, "accept"],
-      ["pending", /Reject/i, "reject"],
-      ["rejected", /Accept/i, "accept"],
-      ["rejected", /Remove/i, "remove"],
-    ])(
-      "calls requestAction('%s' → %s)",
-      async (status, buttonName, expectedAction) => {
+      ["pending", "Accept", "Accept container"],
+      ["pending", "Reject", "Reject container"],
+      ["rejected", "Accept", "Accept container"],
+      ["rejected", "Remove", "Remove container"],
+    ] as const)(
+      "on a %s container, %s asks to confirm with the %s dialog",
+      async (status, buttonName, dialogName) => {
         const user = userEvent.setup();
-        setContainer({
-          status: status as Device["status"],
-          online: false,
-        });
+        setContainer({ status, online: false });
         renderPage();
 
         await user.click(
           await screen.findByRole("button", { name: buttonName }),
         );
 
-        expect(mockRequestAction).toHaveBeenCalledWith(
-          expect.objectContaining({ uid: "test-uid" }),
-          expectedAction,
-        );
+        expect(
+          await screen.findByRole("dialog", { name: dialogName }),
+        ).toHaveTextContent("my-container");
       },
     );
 
-    it("calls requestAction('remove') from the trash button on an accepted container", async () => {
+    it("asks to confirm a removal from the trash button on an accepted container", async () => {
       const user = userEvent.setup();
       setContainer({ status: "accepted" });
       renderPage();
@@ -257,33 +236,65 @@ describe("ContainerDetails", () => {
         await screen.findByRole("button", { name: "Remove container" }),
       );
 
-      expect(mockRequestAction).toHaveBeenCalledWith(
-        expect.objectContaining({ uid: "test-uid" }),
-        "remove",
-      );
+      expect(
+        await screen.findByRole("dialog", { name: "Remove container" }),
+      ).toHaveTextContent("my-container");
     });
   });
 
-  describe("onSuccess callback wiring", () => {
-    it("navigates to /containers after a container is removed", async () => {
-      setContainer();
+  describe("after an action", () => {
+    it("goes back to the containers list once the container is removed", async () => {
+      const user = userEvent.setup();
+      let removedUid: string | undefined;
+      server.use(
+        http.delete("*/api/containers/:uid", ({ params }) => {
+          removedUid = String(params.uid);
+          return new HttpResponse(null, { status: 200 });
+        }),
+      );
+      setContainer({ status: "accepted" });
       renderPage();
-      await screen.findByRole("heading", { name: "my-container" });
 
-      expect(capturedOnSuccess).toBeDefined();
-      capturedOnSuccess!("remove");
+      await user.click(
+        await screen.findByRole("button", { name: "Remove container" }),
+      );
+      const dialog = await screen.findByRole("dialog", {
+        name: "Remove container",
+      });
+      await user.click(
+        within(dialog).getByRole("button", { name: "Remove container" }),
+      );
 
-      expect(mockNavigate).toHaveBeenCalledWith("/containers");
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenCalledWith("/containers"),
+      );
+      expect(removedUid).toBe("test-uid");
     });
 
-    it("stays on the page after any other action", async () => {
-      setContainer({ status: "pending" });
+    it("stays on the page once the container is accepted", async () => {
+      const user = userEvent.setup();
+      let statusPath: string | undefined;
+      server.use(
+        http.patch("*/api/containers/:uid/:status", ({ params }) => {
+          statusPath = `${String(params.uid)}/${String(params.status)}`;
+          return new HttpResponse(null, { status: 200 });
+        }),
+      );
+      setContainer({ status: "pending", online: false });
       renderPage();
-      await screen.findByRole("heading", { name: "my-container" });
 
-      expect(capturedOnSuccess).toBeDefined();
-      capturedOnSuccess!("accept");
+      await user.click(await screen.findByRole("button", { name: "Accept" }));
+      const dialog = await screen.findByRole("dialog", {
+        name: "Accept container",
+      });
+      const confirm = within(dialog).getByRole("button", {
+        name: "Accept container",
+      });
+      await waitFor(() => expect(confirm).toBeEnabled());
+      await user.click(confirm);
 
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+      expect(statusPath).toBe("test-uid/accept");
       expect(mockNavigate).not.toHaveBeenCalled();
     });
   });

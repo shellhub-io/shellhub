@@ -1,11 +1,17 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { useLocation } from "react-router-dom";
+import { describe, it, expect, beforeEach, onTestFinished, vi } from "vitest";
 import type { Device } from "@/client";
+import CommandPalette from "@/components/commandPalette/CommandPalette";
+import SignOutHost from "@/components/layout/SignOutHost";
 import { useAuthStore } from "@/stores/authStore";
+import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
+import { useRecentDevicesStore } from "@/stores/recentDevicesStore";
 import { useSignOutStore } from "@/stores/signOutStore";
 import type { TerminalSession } from "@/stores/terminalStore";
+import { useTerminalStore } from "@/stores/terminalStore";
 import { setEdition } from "@/tests/edition";
 import {
   mockDevice as mockDeviceFactory,
@@ -16,20 +22,6 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import { NamespaceModeProbe } from "@/tests/NamespaceModeProbe";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
-
-const { copyMock } = vi.hoisted(() => ({ copyMock: vi.fn() }));
-
-vi.mock("@/hooks/useCopy", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/hooks/useCopy")>()),
-  useCopy: () => copyMock,
-}));
-
-import { useLocation } from "react-router-dom";
-import CommandPalette from "@/components/commandPalette/CommandPalette";
-import SignOutHost from "@/components/layout/SignOutHost";
-import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
-import { useRecentDevicesStore } from "@/stores/recentDevicesStore";
-import { useTerminalStore } from "@/stores/terminalStore";
 
 const device = mockDeviceFactory({
   uid: "dev-1",
@@ -100,7 +92,6 @@ describe("CommandPalette", () => {
         HttpResponse.json({ token: VALID_JWT, role: "owner" }),
       ),
     );
-    copyMock.mockClear();
     useTerminalStore.setState({ sessions: [], reconnectTarget: null });
     useRecentDevicesStore.setState({ byTenant: {} });
     useCommandPaletteStore.setState({ view: "palette" });
@@ -655,24 +646,34 @@ describe("CommandPalette", () => {
 
   it("copies the SSHID and confirms inline, staying open", async () => {
     const user = userEvent.setup();
+    vi.stubGlobal("isSecureContext", true);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
     renderPalette();
 
     await user.type(await screen.findByRole("combobox"), "{ArrowRight}");
     await user.click(screen.getByText("Copy SSHID"));
 
-    expect(copyMock).toHaveBeenCalledWith("dev.web-01@localhost");
+    expect(await navigator.clipboard.readText()).toBe("dev.web-01@localhost");
     expect(screen.getByText("Copied SSHID to clipboard")).toBeInTheDocument();
     expect(useCommandPaletteStore.getState().view).toBe("palette");
   });
 
   it("copies the ssh command", async () => {
     const user = userEvent.setup();
+    vi.stubGlobal("isSecureContext", true);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
     renderPalette();
 
     await user.type(await screen.findByRole("combobox"), "{ArrowRight}");
     await user.click(screen.getByText("Copy ssh command"));
 
-    expect(copyMock).toHaveBeenCalledWith("ssh <login>@dev.web-01@localhost");
+    expect(await navigator.clipboard.readText()).toBe(
+      "ssh <login>@dev.web-01@localhost",
+    );
   });
 
   it("navigates to device details and closes", async () => {
