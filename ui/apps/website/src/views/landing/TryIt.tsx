@@ -100,7 +100,7 @@ function TerminalLine({ line, typed }: { line: Line; typed?: number }) {
     case "prompt":
       return <span className="text-accent-green">{line.text}</span>;
     default:
-      return <>{line.text}</>;
+      return line.text;
   }
 }
 

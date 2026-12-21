@@ -64,7 +64,7 @@ vi.mock("@/components/common/TagsPopover", () => ({
 }));
 
 vi.mock("@/components/common/RestrictedAction", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  default: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 const mockNavigate = vi.fn();

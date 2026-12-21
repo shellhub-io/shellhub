@@ -23,7 +23,7 @@ export default function FeatureGate({
   description,
 }: FeatureGateProps) {
   if (features().paid) {
-    return <>{children}</>;
+    return children;
   }
 
   return (

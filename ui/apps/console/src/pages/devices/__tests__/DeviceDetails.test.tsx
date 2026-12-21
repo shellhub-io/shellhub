@@ -23,7 +23,7 @@ vi.mock("@/components/common/PlatformBadge", () => ({
 }));
 
 vi.mock("@/components/common/RestrictedAction", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  default: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 vi.mock("@/components/common/ActionDialog", () => ({

@@ -97,9 +97,9 @@ export function Loaded({
   isError: boolean;
   children: ReactNode;
 }) {
-  if (isError) return <>—</>;
-  if (isLoading) return <>…</>;
-  return <>{children}</>;
+  if (isError) return "—";
+  if (isLoading) return "…";
+  return children;
 }
 
 /**

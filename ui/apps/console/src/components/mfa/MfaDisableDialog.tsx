@@ -222,83 +222,79 @@ export default function MfaDisableDialog({
                 </Button>
               </div>
             </>
+          ) : !emailRequested ? (
+            <div className="space-y-4">
+              <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg">
+                <p className="text-xs text-text-muted text-center">
+                  Verification codes will be sent to both email addresses
+                  registered for your account.
+                </p>
+              </div>
+
+              <Button
+                fullWidth
+                loading={requestingEmail}
+                onClick={() => void handleRequestEmailReset()}
+              >
+                Send Verification Codes
+              </Button>
+
+              <div className="text-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => switchMode("recovery")}
+                >
+                  ← Use recovery code
+                </Button>
+              </div>
+            </div>
           ) : (
-            <>
-              {!emailRequested ? (
-                <div className="space-y-4">
-                  <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg">
-                    <p className="text-xs text-text-muted text-center">
-                      Verification codes will be sent to both email addresses
-                      registered for your account.
-                    </p>
-                  </div>
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 justify-center">
+                <CheckCircleIcon
+                  className="w-5 h-5 text-accent-green"
+                  strokeWidth={2}
+                />
+                <p className="text-xs font-semibold text-text-primary">
+                  Emails Sent!
+                </p>
+              </div>
 
-                  <Button
-                    fullWidth
-                    loading={requestingEmail}
-                    onClick={() => void handleRequestEmailReset()}
-                  >
-                    Send Verification Codes
-                  </Button>
+              <OtpCells
+                otp={otpMainEmail}
+                label="Main Email Code"
+                centered
+                variant="danger"
+              />
 
-                  <div className="text-center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => switchMode("recovery")}
-                    >
-                      ← Use recovery code
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2 justify-center">
-                    <CheckCircleIcon
-                      className="w-5 h-5 text-accent-green"
-                      strokeWidth={2}
-                    />
-                    <p className="text-xs font-semibold text-text-primary">
-                      Emails Sent!
-                    </p>
-                  </div>
+              <OtpCells
+                otp={otpRecoveryEmail}
+                label="Recovery Email Code"
+                centered
+                variant="danger"
+              />
 
-                  <OtpCells
-                    otp={otpMainEmail}
-                    label="Main Email Code"
-                    centered
-                    variant="danger"
-                  />
-
-                  <OtpCells
-                    otp={otpRecoveryEmail}
-                    label="Recovery Email Code"
-                    centered
-                    variant="danger"
-                  />
-
-                  <div className="text-center space-y-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      fullWidth
-                      onClick={() => switchMode("totp")}
-                    >
-                      ← Use authenticator code
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      fullWidth
-                      onClick={() => void handleRequestEmailReset()}
-                      loading={requestingEmail}
-                    >
-                      Resend codes
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
+              <div className="text-center space-y-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  fullWidth
+                  onClick={() => switchMode("totp")}
+                >
+                  ← Use authenticator code
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  fullWidth
+                  onClick={() => void handleRequestEmailReset()}
+                  loading={requestingEmail}
+                >
+                  Resend codes
+                </Button>
+              </div>
+            </div>
           )}
 
           {(mode !== "email-reset" || emailRequested) && (

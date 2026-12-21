@@ -18,7 +18,7 @@ vi.mock("@/components/common/CopyButton", async () => ({
 }));
 
 vi.mock("@/components/common/RestrictedAction", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  default: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 vi.mock("@/components/common/ActionDialog", () => ({
