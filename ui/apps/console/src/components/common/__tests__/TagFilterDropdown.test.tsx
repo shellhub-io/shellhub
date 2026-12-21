@@ -55,16 +55,17 @@ describe("TagFilterDropdown", () => {
 
   describe("opening the popover", () => {
     it("clears the search state when reopened", async () => {
+      const user = userEvent.setup();
       renderDropdown();
       const trigger = screen.getByRole("button", { name: /tags/i });
 
-      await userEvent.click(trigger);
+      await user.click(trigger);
       const input = await screen.findByPlaceholderText("Search tags...");
-      await userEvent.type(input, "alp");
+      await user.type(input, "alp");
       expect(input).toHaveValue("alp");
 
-      await userEvent.click(trigger);
-      await userEvent.click(trigger);
+      await user.click(trigger);
+      await user.click(trigger);
 
       expect(screen.getByPlaceholderText("Search tags...")).toHaveValue("");
     });
@@ -72,14 +73,12 @@ describe("TagFilterDropdown", () => {
 
   describe("search filtering", () => {
     it("filters the tag list as the user types in the search input", async () => {
+      const user = userEvent.setup();
       renderDropdown();
-      await userEvent.click(screen.getByRole("button", { name: /tags/i }));
+      await user.click(screen.getByRole("button", { name: /tags/i }));
       await screen.findByRole("button", { name: /^alpha$/i });
 
-      await userEvent.type(
-        screen.getByPlaceholderText("Search tags..."),
-        "alp",
-      );
+      await user.type(screen.getByPlaceholderText("Search tags..."), "alp");
 
       expect(
         screen.getByRole("button", { name: /^alpha$/i }),
@@ -93,11 +92,12 @@ describe("TagFilterDropdown", () => {
     });
 
     it("shows 'No tags found' when search matches nothing", async () => {
+      const user = userEvent.setup();
       renderDropdown();
-      await userEvent.click(screen.getByRole("button", { name: /tags/i }));
+      await user.click(screen.getByRole("button", { name: /tags/i }));
       await screen.findByRole("button", { name: /^alpha$/i });
 
-      await userEvent.type(
+      await user.type(
         screen.getByPlaceholderText("Search tags..."),
         "zzznomatch",
       );
@@ -106,14 +106,12 @@ describe("TagFilterDropdown", () => {
     });
 
     it("is case-insensitive when filtering", async () => {
+      const user = userEvent.setup();
       renderDropdown();
-      await userEvent.click(screen.getByRole("button", { name: /tags/i }));
+      await user.click(screen.getByRole("button", { name: /tags/i }));
       await screen.findByRole("button", { name: /^alpha$/i });
 
-      await userEvent.type(
-        screen.getByPlaceholderText("Search tags..."),
-        "ALP",
-      );
+      await user.type(screen.getByPlaceholderText("Search tags..."), "ALP");
 
       expect(
         screen.getByRole("button", { name: /^alpha$/i }),
@@ -123,13 +121,12 @@ describe("TagFilterDropdown", () => {
 
   describe("adding a tag", () => {
     it("calls onAdd when an inactive tag is clicked", async () => {
+      const user = userEvent.setup();
       const onAdd = vi.fn();
       renderDropdown({ filterTags: [], onAdd });
 
-      await userEvent.click(screen.getByRole("button", { name: /tags/i }));
-      await userEvent.click(
-        await screen.findByRole("button", { name: /^alpha$/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /tags/i }));
+      await user.click(await screen.findByRole("button", { name: /^alpha$/i }));
 
       expect(onAdd).toHaveBeenCalledWith("alpha");
     });
@@ -137,13 +134,12 @@ describe("TagFilterDropdown", () => {
 
   describe("removing a tag (toggle)", () => {
     it("calls onRemove when an active tag is clicked", async () => {
+      const user = userEvent.setup();
       const onRemove = vi.fn();
       renderDropdown({ filterTags: ["alpha"], onRemove });
 
-      await userEvent.click(screen.getByRole("button", { name: /tags/i }));
-      await userEvent.click(
-        await screen.findByRole("button", { name: /^alpha$/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /tags/i }));
+      await user.click(await screen.findByRole("button", { name: /^alpha$/i }));
 
       expect(onRemove).toHaveBeenCalledWith("alpha");
     });
@@ -151,12 +147,13 @@ describe("TagFilterDropdown", () => {
 
   describe("clear all button", () => {
     it("calls onClearAll when Clear all is clicked", async () => {
+      const user = userEvent.setup();
       const onClearAll = vi.fn();
       renderDropdown({ filterTags: ["alpha"], onClearAll });
 
-      await userEvent.click(screen.getByRole("button", { name: /tags/i }));
+      await user.click(screen.getByRole("button", { name: /tags/i }));
       await screen.findByPlaceholderText("Search tags...");
-      await userEvent.click(screen.getByRole("button", { name: /clear all/i }));
+      await user.click(screen.getByRole("button", { name: /clear all/i }));
 
       expect(onClearAll).toHaveBeenCalledTimes(1);
     });
@@ -164,14 +161,13 @@ describe("TagFilterDropdown", () => {
 
   describe("manage tags button", () => {
     it("calls onManageTags when the button is clicked", async () => {
+      const user = userEvent.setup();
       const onManageTags = vi.fn();
       renderDropdown({ onManageTags });
 
-      await userEvent.click(screen.getByRole("button", { name: /tags/i }));
+      await user.click(screen.getByRole("button", { name: /tags/i }));
       await screen.findByPlaceholderText("Search tags...");
-      await userEvent.click(
-        screen.getByRole("button", { name: /manage tags/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /manage tags/i }));
 
       expect(onManageTags).toHaveBeenCalledTimes(1);
     });

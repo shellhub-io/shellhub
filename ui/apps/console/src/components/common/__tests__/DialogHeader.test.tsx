@@ -33,10 +33,11 @@ describe("DialogHeader", () => {
   });
 
   it("offers a close button that calls onClose", async () => {
+    const user = userEvent.setup();
     const onClose = vi.fn();
     renderInDialog(onClose);
 
-    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
 
     expect(onClose).toHaveBeenCalledOnce();
   });

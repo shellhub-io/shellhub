@@ -136,18 +136,19 @@ describe("ActionDialog", () => {
     }
 
     it("asks to confirm the replacement the server names when the lookup found none", async () => {
+      const user = userEvent.setup();
       const runAction = vi
         .fn()
         .mockRejectedValueOnce(replaceRefusal("field-box"))
         .mockResolvedValueOnce(undefined);
       const props = renderDialog({ runAction });
 
-      await clickOnceEnabled("Accept device");
+      await clickOnceEnabled(user, "Accept device");
 
       expect(screen.getByRole("dialog")).toHaveTextContent(
         /field-box is offline and shares its identity or device key/,
       );
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", { name: "Replace field-box" }),
       );
 
@@ -160,6 +161,7 @@ describe("ActionDialog", () => {
     });
 
     it("tells a member who cannot remove devices why the server refused a replacement it found", async () => {
+      const user = userEvent.setup();
       useAuthStore.setState({ role: "operator" });
       const runAction = vi.fn().mockRejectedValueOnce(
         Object.assign(makeSdkError(403), {
@@ -169,7 +171,7 @@ describe("ActionDialog", () => {
       );
       renderDialog({ runAction });
 
-      await clickOnceEnabled("Accept device");
+      await clickOnceEnabled(user, "Accept device");
 
       expect(screen.getByRole("dialog")).toHaveTextContent(
         /only a member allowed to remove devices/,
@@ -192,11 +194,12 @@ describe("ActionDialog", () => {
     });
 
     it("confirms the replacement to the action it runs", async () => {
+      const user = userEvent.setup();
       withSameIdentityDevice({ online: false });
       const runAction = vi.fn().mockResolvedValue(undefined);
       renderDialog({ runAction });
 
-      await userEvent.click(
+      await user.click(
         await screen.findByRole("button", { name: "Replace field-box" }),
       );
 
@@ -341,10 +344,11 @@ describe("ActionDialog", () => {
       [403, /permission/i],
       [409, /already exists/i],
     ])("shows the %i message when accept fails", async (status, message) => {
+      const user = userEvent.setup();
       setEdition("enterprise");
       const runAction = vi.fn().mockRejectedValue(makeSdkError(status));
       renderDialog({ runAction });
-      await clickOnceEnabled(/^accept (device|container)$/i);
+      await clickOnceEnabled(user, /^accept (device|container)$/i);
       await waitFor(() =>
         expect(screen.getByRole("alert")).toHaveTextContent(message),
       );
@@ -364,11 +368,10 @@ describe("ActionDialog", () => {
     ] as const)(
       "shows the generic error naming the %s and %s",
       async (action, entityType, confirmLabel, message) => {
+        const user = userEvent.setup();
         const runAction = vi.fn().mockRejectedValue(makeSdkError(500));
         renderDialog({ action, entityType, runAction });
-        await userEvent.click(
-          screen.getByRole("button", { name: confirmLabel }),
-        );
+        await user.click(screen.getByRole("button", { name: confirmLabel }));
         await waitFor(() =>
           expect(screen.getByRole("alert")).toHaveTextContent(message),
         );
@@ -387,10 +390,11 @@ describe("ActionDialog", () => {
     ] as const)(
       "shows the %s billing ConfirmDialog for owners",
       async (entityType, title) => {
+        const user = userEvent.setup();
         useAuthStore.setState({ role: "owner" });
         const runAction = vi.fn().mockRejectedValue(makeSdkError(402));
         renderDialog({ entityType, runAction });
-        await clickOnceEnabled(/^accept (device|container)$/i);
+        await clickOnceEnabled(user, /^accept (device|container)$/i);
         expect(await screen.findByText(title)).toBeInTheDocument();
         expect(
           screen.getByRole("button", { name: "Go to billing" }),
@@ -402,10 +406,11 @@ describe("ActionDialog", () => {
     );
 
     it("shows BaseDialog with single Close button for non-owners", async () => {
+      const user = userEvent.setup();
       useAuthStore.setState({ role: "observer" });
       const runAction = vi.fn().mockRejectedValue(makeSdkError(402));
       renderDialog({ runAction });
-      await clickOnceEnabled(/^accept (device|container)$/i);
+      await clickOnceEnabled(user, /^accept (device|container)$/i);
       expect(
         await screen.findByText("Device limit reached"),
       ).toBeInTheDocument();
@@ -418,23 +423,21 @@ describe("ActionDialog", () => {
     });
 
     it("navigates to billing on owner confirm", async () => {
+      const user = userEvent.setup();
       useAuthStore.setState({ role: "owner" });
       const runAction = vi.fn().mockRejectedValue(makeSdkError(402));
       renderDialog({ runAction });
-      await clickOnceEnabled(/^accept (device|container)$/i);
+      await clickOnceEnabled(user, /^accept (device|container)$/i);
       await screen.findByText("Device limit reached");
-      await userEvent.click(
-        screen.getByRole("button", { name: "Go to billing" }),
-      );
+      await user.click(screen.getByRole("button", { name: "Go to billing" }));
       expect(mockNavigate).toHaveBeenCalledWith("/settings/billing");
     });
 
     it("does not trigger billing dialog for reject 402", async () => {
+      const user = userEvent.setup();
       const runAction = vi.fn().mockRejectedValue(makeSdkError(402));
       renderDialog({ action: rejectAction, runAction });
-      await userEvent.click(
-        screen.getByRole("button", { name: "Reject device" }),
-      );
+      await user.click(screen.getByRole("button", { name: "Reject device" }));
       expect(await screen.findByRole("alert")).toBeInTheDocument();
       expect(
         screen.queryByText("Device limit reached"),

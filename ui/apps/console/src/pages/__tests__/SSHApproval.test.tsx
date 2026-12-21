@@ -205,12 +205,11 @@ describe("SSHApproval", () => {
   });
 
   it("confirms the request and reports the outcome", async () => {
+    const user = userEvent.setup();
     setApproval();
     renderAt("/ssh-identities/new/WXYZ2K7Q");
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: /add key/i }),
-    );
+    await user.click(await screen.findByRole("button", { name: /add key/i }));
 
     expect(await screen.findByText("Approved")).toBeInTheDocument();
     expect(
@@ -219,12 +218,11 @@ describe("SSHApproval", () => {
   });
 
   it("rejects the request and reports the outcome", async () => {
+    const user = userEvent.setup();
     setApproval();
     renderAt("/ssh-identities/new/WXYZ2K7Q");
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: /reject/i }),
-    );
+    await user.click(await screen.findByRole("button", { name: /reject/i }));
 
     expect(await screen.findByText("Rejected")).toBeInTheDocument();
   });

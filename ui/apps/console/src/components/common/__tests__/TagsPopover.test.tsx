@@ -1,5 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
 import { setTags } from "@/tests/msw";
@@ -30,8 +30,8 @@ function renderPopover(
   );
 }
 
-async function openPopover() {
-  await userEvent.click(screen.getByRole("button", { name: /manage tags/i }));
+async function openPopover(user: UserEvent) {
+  await user.click(screen.getByRole("button", { name: /manage tags/i }));
   return screen.getByRole("dialog", { name: /manage tags/i });
 }
 
@@ -39,17 +39,17 @@ function tagInput() {
   return screen.getByRole("textbox", { name: /search or create tag/i });
 }
 
-async function addProductionViaSuggestion() {
-  await openPopover();
-  await userEvent.type(tagInput(), "prod");
-  await userEvent.click(
+async function addProductionViaSuggestion(user: UserEvent) {
+  await openPopover(user);
+  await user.type(tagInput(), "prod");
+  await user.click(
     await screen.findByRole("button", { name: /^production$/i }),
   );
 }
 
-async function removeAlpha() {
-  const dialog = await openPopover();
-  await userEvent.click(
+async function removeAlpha(user: UserEvent) {
+  const dialog = await openPopover(user);
+  await user.click(
     within(dialog).getByRole("button", { name: /remove tag alpha/i }),
   );
 }
@@ -63,10 +63,11 @@ describe("TagsPopover", () => {
 
   describe("tag chip rendering", () => {
     it("calls onFilterTag with the tag name when a chip is clicked", async () => {
+      const user = userEvent.setup();
       const onFilterTag = vi.fn();
       renderPopover({ tags: ["alpha"], onFilterTag });
 
-      await userEvent.click(screen.getByRole("button", { name: /^alpha$/i }));
+      await user.click(screen.getByRole("button", { name: /^alpha$/i }));
 
       expect(onFilterTag).toHaveBeenCalledWith("alpha");
     });
@@ -100,7 +101,7 @@ describe("TagsPopover", () => {
     const user = userEvent.setup();
     renderPopover();
 
-    await openPopover();
+    await openPopover(user);
     await user.keyboard("{Escape}");
 
     await waitFor(() => {
@@ -111,9 +112,10 @@ describe("TagsPopover", () => {
   });
 
   it("replaces the tag input with a 'Max 3 tags' message at the limit", async () => {
+    const user = userEvent.setup();
     renderPopover({ tags: ["alpha", "beta", "gamma"] });
 
-    await openPopover();
+    await openPopover(user);
 
     expect(screen.getByText(/max 3 tags/i)).toBeInTheDocument();
     expect(
@@ -122,11 +124,12 @@ describe("TagsPopover", () => {
   });
 
   it("calls addTag when a suggestion is clicked", async () => {
+    const user = userEvent.setup();
     mockAddTag.mockResolvedValue(undefined);
     setTags(["production"]);
     renderPopover({ tags: [] });
 
-    await addProductionViaSuggestion();
+    await addProductionViaSuggestion(user);
 
     await waitFor(() => {
       expect(mockAddTag).toHaveBeenCalledWith({
@@ -139,20 +142,22 @@ describe("TagsPopover", () => {
     ["invalid characters", "bad-tag"],
     ["too few characters", "ab"],
   ])("does not call addTag for a tag with %s", async (_label, value) => {
+    const user = userEvent.setup();
     renderPopover({ tags: [] });
 
-    await openPopover();
-    await userEvent.type(tagInput(), `${value}{Enter}`);
+    await openPopover(user);
+    await user.type(tagInput(), `${value}{Enter}`);
 
     expect(mockAddTag).not.toHaveBeenCalled();
   });
 
   it("keeps listing matching tags while the name is too short to add", async () => {
+    const user = userEvent.setup();
     setTags(["abacus"]);
     renderPopover({ tags: [] });
 
-    await openPopover();
-    await userEvent.type(tagInput(), "ab");
+    await openPopover(user);
+    await user.type(tagInput(), "ab");
 
     expect(screen.getByText("At least 3 characters")).toBeInTheDocument();
     expect(
@@ -178,13 +183,14 @@ describe("TagsPopover", () => {
   ])(
     'stops listing tags and hints "$hint" once "$name" cannot become a tag',
     async ({ prefix, rest, tag, hint }) => {
+      const user = userEvent.setup();
       setTags([tag]);
       renderPopover({ tags: [] });
 
-      await openPopover();
-      await userEvent.type(tagInput(), prefix);
+      await openPopover(user);
+      await user.type(tagInput(), prefix);
       await screen.findByRole("button", { name: new RegExp(`^${tag}$`) });
-      await userEvent.type(tagInput(), rest);
+      await user.type(tagInput(), rest);
 
       expect(screen.getByText(hint)).toBeInTheDocument();
       expect(
@@ -194,10 +200,11 @@ describe("TagsPopover", () => {
   );
 
   it("calls removeTag when remove button is clicked", async () => {
+    const user = userEvent.setup();
     mockRemoveTag.mockResolvedValue(undefined);
     renderPopover({ tags: ["alpha"] });
 
-    await removeAlpha();
+    await removeAlpha(user);
 
     await waitFor(() => {
       expect(mockRemoveTag).toHaveBeenCalledWith({
@@ -213,11 +220,12 @@ describe("TagsPopover", () => {
     ] as const)(
       "addTag rejecting with %s raises an alert",
       async (_label, rejection, message) => {
+        const user = userEvent.setup();
         mockAddTag.mockRejectedValue(rejection);
         setTags(["production"]);
         renderPopover({ tags: [] });
 
-        await addProductionViaSuggestion();
+        await addProductionViaSuggestion(user);
 
         await waitFor(() => {
           const alert = screen.getByRole("alert");
@@ -236,10 +244,11 @@ describe("TagsPopover", () => {
     ] as const)(
       "removeTag rejecting with %s reports '%s'",
       async (_label, rejection, message) => {
+        const user = userEvent.setup();
         mockRemoveTag.mockRejectedValue(rejection);
         renderPopover({ tags: ["alpha"] });
 
-        await removeAlpha();
+        await removeAlpha(user);
 
         await waitFor(() => {
           expect(screen.getByRole("alert")).toHaveTextContent(message);

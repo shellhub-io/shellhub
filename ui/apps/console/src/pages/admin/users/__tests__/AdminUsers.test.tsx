@@ -90,13 +90,14 @@ describe("AdminUsers", () => {
     });
 
     it("opens the reject dialog, not the delete one, for an account awaiting approval", async () => {
+      const user = userEvent.setup();
       setEdition("enterprise");
       setUsers([
         mockAdminUser({ email: "maria@acme.io", awaiting_approval: true }),
       ]);
       renderPage(["/?subset=awaiting_approval"]);
 
-      await userEvent.click(
+      await user.click(
         await screen.findByRole("button", {
           name: "Reject account for maria@acme.io",
         }),

@@ -50,10 +50,11 @@ function renderDialog(
 
 describe("ResetPasswordDialog", () => {
   it("resets the named user's password and moves to the result step", async () => {
+    const user = userEvent.setup();
     setResetResponse("gen-pass-123");
     renderDialog({ userId: "user-abc" });
 
-    await userEvent.click(screen.getByRole("button", { name: /enable/i }));
+    await user.click(screen.getByRole("button", { name: /enable/i }));
 
     await waitFor(() =>
       expect(resetSpy).toHaveBeenCalledWith(
@@ -83,12 +84,13 @@ describe("ResetPasswordDialog", () => {
     ] as const)(
       "%s reports '%s' and stays on the confirm step",
       async (_label, resolver, message) => {
+        const user = userEvent.setup();
         server.use(
           http.patch("*/admin/api/users/:id/password/reset", resolver),
         );
         renderDialog();
 
-        await userEvent.click(screen.getByRole("button", { name: /enable/i }));
+        await user.click(screen.getByRole("button", { name: /enable/i }));
 
         expect(await screen.findByText(message)).toBeInTheDocument();
         expect(
@@ -100,10 +102,11 @@ describe("ResetPasswordDialog", () => {
 
   describe("state reset on reopen", () => {
     it("resets to confirm step when dialog is closed then reopened", async () => {
+      const user = userEvent.setup();
       setResetResponse("pw");
       const { rerender } = renderDialog({ userId: "u1" });
 
-      await userEvent.click(screen.getByRole("button", { name: /enable/i }));
+      await user.click(screen.getByRole("button", { name: /enable/i }));
       await screen.findByText("Password generated");
 
       rerender(

@@ -61,9 +61,10 @@ function renderDialog(
 describe("DeleteNamespaceDialog", () => {
   describe("confirm — success", () => {
     it("calls deleteNamespaceAdmin with the correct tenant_id", async () => {
+      const user = userEvent.setup();
       renderDialog();
 
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
 
@@ -77,6 +78,7 @@ describe("DeleteNamespaceDialog", () => {
     });
 
     it("calls onClose before onDeleted", async () => {
+      const user = userEvent.setup();
       const callOrder: string[] = [];
       const onClose = vi.fn(() => callOrder.push("onClose"));
       const onDeleted = vi.fn(() => callOrder.push("onDeleted"));
@@ -91,7 +93,7 @@ describe("DeleteNamespaceDialog", () => {
         </Wrapper>,
       );
 
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
 
@@ -102,6 +104,7 @@ describe("DeleteNamespaceDialog", () => {
 
   describe("confirm — error handling", () => {
     it("shows generic error message on failure", async () => {
+      const user = userEvent.setup();
       server.use(
         http.delete("*/admin/api/namespaces/:tenant", () =>
           HttpResponse.json({}, { status: 500 }),
@@ -109,7 +112,7 @@ describe("DeleteNamespaceDialog", () => {
       );
       renderDialog();
 
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
 
@@ -121,6 +124,7 @@ describe("DeleteNamespaceDialog", () => {
     });
 
     it("explains a deletion that billing blocks", async () => {
+      const user = userEvent.setup();
       setEdition("cloud");
       server.use(
         http.delete("*/admin/api/namespaces/:tenant", () =>
@@ -129,7 +133,7 @@ describe("DeleteNamespaceDialog", () => {
       );
       renderDialog();
 
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
 
@@ -143,6 +147,7 @@ describe("DeleteNamespaceDialog", () => {
     });
 
     it("does not blame billing for a 402 outside cloud, where only the license answers it", async () => {
+      const user = userEvent.setup();
       setEdition("enterprise");
       server.use(
         http.delete("*/admin/api/namespaces/:tenant", () =>
@@ -151,7 +156,7 @@ describe("DeleteNamespaceDialog", () => {
       );
       renderDialog();
 
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
 
@@ -162,6 +167,7 @@ describe("DeleteNamespaceDialog", () => {
     });
 
     it("does not call onDeleted when deletion fails", async () => {
+      const user = userEvent.setup();
       server.use(
         http.delete("*/admin/api/namespaces/:tenant", () =>
           HttpResponse.json({}, { status: 500 }),
@@ -169,7 +175,7 @@ describe("DeleteNamespaceDialog", () => {
       );
       const { onDeleted } = renderDialog();
 
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
 
@@ -178,6 +184,7 @@ describe("DeleteNamespaceDialog", () => {
     });
 
     it("does not call onClose when deletion fails", async () => {
+      const user = userEvent.setup();
       server.use(
         http.delete("*/admin/api/namespaces/:tenant", () =>
           HttpResponse.json({}, { status: 500 }),
@@ -185,7 +192,7 @@ describe("DeleteNamespaceDialog", () => {
       );
       const { onClose } = renderDialog();
 
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
 
@@ -196,8 +203,9 @@ describe("DeleteNamespaceDialog", () => {
 
   describe("null namespace", () => {
     it("does not call deleteNamespaceAdmin when confirmed with null namespace", async () => {
+      const user = userEvent.setup();
       renderDialog({ namespace: null });
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
       await waitFor(() => expect(deleteSpy).not.toHaveBeenCalled());
@@ -206,9 +214,10 @@ describe("DeleteNamespaceDialog", () => {
 
   describe("optional onDeleted callback", () => {
     it("does not throw when onDeleted is not provided and deletion succeeds", async () => {
+      const user = userEvent.setup();
       const { onClose } = renderDialog({ onDeleted: undefined });
 
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", { name: /^delete namespace$/i }),
       );
 

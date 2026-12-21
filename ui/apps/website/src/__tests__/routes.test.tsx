@@ -1,10 +1,8 @@
-import { render, cleanup, screen } from "@testing-library/react";
-import { describe, it, expect, afterEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
 import App from "@/App";
 import { hasPage, locales, translatedPaths } from "@/lib/locale";
 import { routes } from "@/routes";
-
-afterEach(cleanup);
 
 const pageHeadings = [
   ["/", "One gateway between your team and every device in the field"],

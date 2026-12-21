@@ -210,14 +210,16 @@ describe("AcceptDeviceFlow standalone", () => {
   }
 
   it("transitions to success after accepting a device", async () => {
+    const user = userEvent.setup();
     renderFlow();
 
-    await clickOnceEnabled(/accept device/i);
+    await clickOnceEnabled(user, /accept device/i);
 
     await screen.findByRole("heading", { name: /device accepted/i });
   });
 
   it("names the offline device an accept replaces before accepting it", async () => {
+    const user = userEvent.setup();
     withFieldBox({ online: false });
     let body: unknown;
     server.use(
@@ -231,7 +233,7 @@ describe("AcceptDeviceFlow standalone", () => {
     expect(
       await screen.findByText(/is offline in this namespace/i),
     ).toHaveTextContent("field-box");
-    await clickOnceEnabled("Replace field-box");
+    await clickOnceEnabled(user, "Replace field-box");
 
     await screen.findByRole("heading", { name: /device accepted/i });
     expect(body).toEqual({ replace: true });
@@ -240,6 +242,7 @@ describe("AcceptDeviceFlow standalone", () => {
   });
 
   it("asks to confirm the replacement the server names when the lookup found none", async () => {
+    const user = userEvent.setup();
     const bodies: unknown[] = [];
     server.use(
       http.patch("*/api/devices/:uid/accept", async ({ request }) => {
@@ -251,12 +254,12 @@ describe("AcceptDeviceFlow standalone", () => {
     );
     renderFlow();
 
-    await clickOnceEnabled(/accept device/i);
+    await clickOnceEnabled(user, /accept device/i);
 
     expect(
       await screen.findByText(/is offline in this namespace/i),
     ).toHaveTextContent("field-box");
-    await clickOnceEnabled("Replace field-box");
+    await clickOnceEnabled(user, "Replace field-box");
 
     await screen.findByRole("heading", { name: /device accepted/i });
     expect(bodies).toEqual([undefined, { replace: true }]);
@@ -264,13 +267,14 @@ describe("AcceptDeviceFlow standalone", () => {
   });
 
   it("tells a member who cannot remove devices why the server refused a replacement it found", async () => {
+    const user = userEvent.setup();
     useAuthStore.setState({ role: "operator" });
     server.use(
       http.patch("*/api/devices/:uid/accept", () => replaceForbidden()),
     );
     renderFlow();
 
-    await clickOnceEnabled(/accept device/i);
+    await clickOnceEnabled(user, /accept device/i);
 
     expect(
       await screen.findByText(/only a member allowed to remove devices/i),
@@ -324,6 +328,7 @@ describe("AcceptDeviceFlow standalone", () => {
   });
 
   it("shows accept error without leaving ready state", async () => {
+    const user = userEvent.setup();
     server.use(
       http.patch("*/api/devices/:uid/accept", () =>
         HttpResponse.json({}, { status: 500 }),
@@ -331,7 +336,7 @@ describe("AcceptDeviceFlow standalone", () => {
     );
     renderFlow();
 
-    await clickOnceEnabled(/accept device/i);
+    await clickOnceEnabled(user, /accept device/i);
 
     await screen.findByRole("alert");
     expect(
@@ -537,6 +542,7 @@ describe("AcceptDeviceFlow standalone", () => {
   });
 
   async function acceptPairingAnsweredWith(ownerId?: string) {
+    const user = userEvent.setup();
     server.use(
       http.post("*/api/devices/pairing/:code/accept", () =>
         HttpResponse.json(mockPairingAccepted({ owner_id: ownerId })),
@@ -546,7 +552,7 @@ describe("AcceptDeviceFlow standalone", () => {
     renderFlow();
 
     await screen.findByText("my-ns");
-    await clickOnceEnabled(/accept device/i);
+    await clickOnceEnabled(user, /accept device/i);
 
     await screen.findByRole("heading", { name: /device accepted/i });
   }
@@ -564,6 +570,7 @@ describe("AcceptDeviceFlow standalone", () => {
   });
 
   it("names the offline device a pairing replaces and confirms the replacement", async () => {
+    const user = userEvent.setup();
     const bodies: unknown[] = [];
     server.use(
       http.post("*/api/devices/pairing/:code/accept", async ({ request }) => {
@@ -577,12 +584,12 @@ describe("AcceptDeviceFlow standalone", () => {
     renderFlow();
 
     await screen.findByText("my-ns");
-    await clickOnceEnabled(/accept device/i);
+    await clickOnceEnabled(user, /accept device/i);
 
     expect(
       await screen.findByText(/is offline in this namespace/i),
     ).toHaveTextContent("field-box");
-    await clickOnceEnabled("Replace field-box");
+    await clickOnceEnabled(user, "Replace field-box");
 
     await screen.findByRole("heading", { name: /device accepted/i });
     expect(bodies).toHaveLength(2);
@@ -593,6 +600,7 @@ describe("AcceptDeviceFlow standalone", () => {
   });
 
   it("holds back a pairing that only a member allowed to remove devices may accept", async () => {
+    const user = userEvent.setup();
     let attempts = 0;
     server.use(
       http.post("*/api/devices/pairing/:code/accept", () => {
@@ -604,7 +612,7 @@ describe("AcceptDeviceFlow standalone", () => {
     renderFlow();
 
     await screen.findByText("my-ns");
-    await clickOnceEnabled(/accept device/i);
+    await clickOnceEnabled(user, /accept device/i);
 
     expect(
       await screen.findByText(/only a member allowed to remove devices/i),

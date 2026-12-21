@@ -99,16 +99,17 @@ describe("VaultSettingsSection", () => {
     ] as const)(
       "selecting %s persists a timeout of %i",
       async (option, expected) => {
+        const user = userEvent.setup();
         setUnlocked({ autoLockTimeoutMinutes: 15 });
         const updateAutoLockSettings = vi.fn();
         useVaultStore.setState({ updateAutoLockSettings });
 
         renderSection();
 
-        await userEvent.click(
+        await user.click(
           screen.getByRole("button", { name: /auto-lock timeout/i }),
         );
-        await userEvent.click(screen.getByRole("menuitem", { name: option }));
+        await user.click(screen.getByRole("menuitem", { name: option }));
 
         expect(updateAutoLockSettings).toHaveBeenCalledWith({
           autoLockTimeoutMinutes: expected,
@@ -137,13 +138,14 @@ describe("VaultSettingsSection", () => {
     it.each([false, true])(
       "toggling from lockOnHidden=%s persists the opposite",
       async (lockOnHidden) => {
+        const user = userEvent.setup();
         setUnlocked({ lockOnHidden });
         const updateAutoLockSettings = vi.fn();
         useVaultStore.setState({ updateAutoLockSettings });
 
         renderSection();
 
-        await userEvent.click(hiddenSwitch());
+        await user.click(hiddenSwitch());
 
         expect(updateAutoLockSettings).toHaveBeenCalledWith({
           lockOnHidden: !lockOnHidden,
@@ -165,6 +167,7 @@ describe("VaultSettingsSection", () => {
 
   describe("Change master password", () => {
     it("opens ChangePasswordModal when the Change button is clicked", async () => {
+      const user = userEvent.setup();
       setUnlocked();
       renderSection();
 
@@ -175,7 +178,7 @@ describe("VaultSettingsSection", () => {
       const changeBtn = screen.getByRole("button", {
         name: "Change master password",
       });
-      await userEvent.click(changeBtn);
+      await user.click(changeBtn);
 
       expect(
         screen.getByRole("dialog", { name: /change master password/i }),
@@ -185,6 +188,7 @@ describe("VaultSettingsSection", () => {
 
   describe("Lock vault", () => {
     it("calls the lock() store action when the Lock button is clicked", async () => {
+      const user = userEvent.setup();
       setUnlocked();
       const lock = vi.fn();
       useVaultStore.setState({ lock });
@@ -192,7 +196,7 @@ describe("VaultSettingsSection", () => {
       renderSection();
 
       const lockBtn = screen.getByRole("button", { name: "Lock vault" });
-      await userEvent.click(lockBtn);
+      await user.click(lockBtn);
 
       expect(lock).toHaveBeenCalledTimes(1);
     });
@@ -200,11 +204,12 @@ describe("VaultSettingsSection", () => {
 
   describe("Reset vault", () => {
     it("opens ConfirmDialog with title 'Reset Secure Vault' when Reset button is clicked", async () => {
+      const user = userEvent.setup();
       setUnlocked();
       renderSection();
 
       const resetBtn = screen.getByRole("button", { name: "Reset vault" });
-      await userEvent.click(resetBtn);
+      await user.click(resetBtn);
 
       expect(
         screen.getByRole("heading", { name: /reset secure vault/i }),
@@ -256,11 +261,12 @@ describe("VaultSettingsSection", () => {
     });
 
     it("opens VaultSyncDialog when storage button is clicked", async () => {
+      const user = userEvent.setup();
       useVaultStore.setState({ storageMode: "local" });
       setUnlocked();
       renderSection();
 
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", { name: "Change vault storage location" }),
       );
 

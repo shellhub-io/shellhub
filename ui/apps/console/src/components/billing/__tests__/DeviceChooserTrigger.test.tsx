@@ -1,4 +1,4 @@
-import { render, screen, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import React from "react";
@@ -231,7 +231,7 @@ describe("DeviceChooserTrigger", () => {
       const user = userEvent.setup();
       const wrapper = createTestWrapper();
 
-      render(<DeviceChooserTrigger />, { wrapper });
+      const { unmount } = render(<DeviceChooserTrigger />, { wrapper });
       expect(
         await screen.findByTestId("device-chooser-dialog"),
       ).toBeInTheDocument();
@@ -242,7 +242,7 @@ describe("DeviceChooserTrigger", () => {
         ).not.toBeInTheDocument(),
       );
 
-      cleanup();
+      unmount();
 
       render(<DeviceChooserTrigger />, { wrapper });
       expect(

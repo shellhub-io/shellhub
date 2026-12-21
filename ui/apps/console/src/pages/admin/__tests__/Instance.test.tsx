@@ -181,6 +181,7 @@ describe("AdminInstance", () => {
       });
 
       it("approves a member request and drops it from the list", async () => {
+        const user = userEvent.setup();
         const users = serveUsers({ pending: [maria] });
         const approved = vi.fn();
         server.use(
@@ -192,7 +193,7 @@ describe("AdminInstance", () => {
         );
         renderPage();
 
-        await userEvent.click(
+        await user.click(
           await screen.findByRole("button", {
             name: "Approve account for maria@acme.io",
           }),
@@ -200,7 +201,7 @@ describe("AdminInstance", () => {
         const dialog = await screen.findByRole("dialog", {
           name: "Approve user",
         });
-        await userEvent.click(
+        await user.click(
           within(dialog).getByRole("button", { name: "Approve" }),
         );
 
@@ -214,6 +215,7 @@ describe("AdminInstance", () => {
       });
 
       it("rejects a member request by deleting the pending user and drops it from the list", async () => {
+        const user = userEvent.setup();
         const users = serveUsers({ pending: [maria] });
         const deleted = vi.fn();
         server.use(
@@ -225,7 +227,7 @@ describe("AdminInstance", () => {
         );
         renderPage();
 
-        await userEvent.click(
+        await user.click(
           await screen.findByRole("button", {
             name: "Reject account for maria@acme.io",
           }),
@@ -233,7 +235,7 @@ describe("AdminInstance", () => {
         const dialog = await screen.findByRole("dialog", {
           name: "Reject user",
         });
-        await userEvent.click(
+        await user.click(
           within(dialog).getByRole("button", { name: "Reject" }),
         );
 

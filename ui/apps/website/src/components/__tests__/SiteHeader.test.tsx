@@ -9,6 +9,7 @@ function renderSiteHeader() {
 
 describe("SiteHeader", () => {
   it("opening one dropdown closes the other", async () => {
+    const user = userEvent.setup();
     renderSiteHeader();
     const nav = screen.getByTestId("desktop-nav");
     const solutions = within(nav).getByRole("button", {
@@ -18,44 +19,47 @@ describe("SiteHeader", () => {
       name: /product/i,
     });
 
-    await userEvent.click(solutions);
+    await user.click(solutions);
     expect(solutions).toHaveAttribute("aria-expanded", "true");
 
-    await userEvent.click(resources);
+    await user.click(resources);
     expect(resources).toHaveAttribute("aria-expanded", "true");
     expect(solutions).toHaveAttribute("aria-expanded", "false");
   });
 
   it("Escape closes an open dropdown", async () => {
+    const user = userEvent.setup();
     renderSiteHeader();
     const nav = screen.getByTestId("desktop-nav");
     const solutions = within(nav).getByRole("button", {
       name: /use cases/i,
     });
 
-    await userEvent.click(solutions);
+    await user.click(solutions);
     expect(solutions).toHaveAttribute("aria-expanded", "true");
 
-    await userEvent.keyboard("{Escape}");
+    await user.keyboard("{Escape}");
     expect(solutions).toHaveAttribute("aria-expanded", "false");
   });
 
   it("hamburger opens and closes the mobile nav", async () => {
+    const user = userEvent.setup();
     renderSiteHeader();
     const toggle = screen.getByTestId("mobile-nav-toggle");
 
     expect(screen.queryByTestId("mobile-nav")).not.toBeInTheDocument();
 
-    await userEvent.click(toggle);
+    await user.click(toggle);
     expect(screen.getByTestId("mobile-nav")).toBeInTheDocument();
 
-    await userEvent.click(toggle);
+    await user.click(toggle);
     expect(screen.queryByTestId("mobile-nav")).not.toBeInTheDocument();
   });
 
   it("mobile accordion expands and collapses", async () => {
+    const user = userEvent.setup();
     renderSiteHeader();
-    await userEvent.click(screen.getByTestId("mobile-nav-toggle"));
+    await user.click(screen.getByTestId("mobile-nav-toggle"));
 
     const mobileNav = screen.getByTestId("mobile-nav");
     const solutionsBtn = within(mobileNav).getByRole("button", {
@@ -66,12 +70,12 @@ describe("SiteHeader", () => {
       within(mobileNav).queryByText("Reach your homelab"),
     ).not.toBeInTheDocument();
 
-    await userEvent.click(solutionsBtn);
+    await user.click(solutionsBtn);
     expect(
       within(mobileNav).getByText("Reach your homelab"),
     ).toBeInTheDocument();
 
-    await userEvent.click(solutionsBtn);
+    await user.click(solutionsBtn);
     expect(
       within(mobileNav).queryByText("Reach your homelab"),
     ).not.toBeInTheDocument();
