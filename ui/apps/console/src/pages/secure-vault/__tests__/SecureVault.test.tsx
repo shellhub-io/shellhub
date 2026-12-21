@@ -519,9 +519,25 @@ describe("SecureVault", () => {
       );
     }
 
+    async function chooseKeyAuth(user: ReturnType<typeof userEvent.setup>) {
+      await user.selectOptions(
+        await screen.findByRole("combobox", { name: "Authentication" }),
+        "key",
+      );
+    }
+
     it("disables opening the shell when vault auto-locks while modal is open", async () => {
+      const user = userEvent.setup();
       await openVault([vaultKey]);
       const { rerender } = renderConnectModal();
+      await chooseKeyAuth(user);
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: "Key" }),
+        "vault-key-1",
+      );
+      expect(
+        screen.getByRole("button", { name: "Open in browser" }),
+      ).toBeEnabled();
 
       act(() => {
         useVaultStore.getState().lock();
@@ -544,8 +560,11 @@ describe("SecureVault", () => {
     });
 
     it("hides key-selection UI when vault is locked", async () => {
+      const user = userEvent.setup();
       await openVault([vaultKey]);
       const { rerender } = renderConnectModal();
+      await chooseKeyAuth(user);
+      expect(screen.getByRole("radio", { name: "Vault" })).toBeInTheDocument();
 
       act(() => {
         useVaultStore.getState().lock();
@@ -569,8 +588,10 @@ describe("SecureVault", () => {
     });
 
     it("does not crash when vault auto-locks while key auth mode is active", async () => {
+      const user = userEvent.setup();
       await openVault([vaultKey]);
       const { rerender } = renderConnectModal();
+      await chooseKeyAuth(user);
 
       act(() => {
         useVaultStore.getState().lock();
