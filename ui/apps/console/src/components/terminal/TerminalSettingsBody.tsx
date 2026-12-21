@@ -205,13 +205,13 @@ function ThemeCard({
 }) {
   const light = !theme.dark;
   const swatches = [
-    theme.colors.red,
-    theme.colors.green,
-    theme.colors.yellow,
-    theme.colors.blue,
-    theme.colors.magenta,
-    theme.colors.cyan,
-  ];
+    "red",
+    "green",
+    "yellow",
+    "blue",
+    "magenta",
+    "cyan",
+  ] as const;
 
   return (
     <button
@@ -235,11 +235,11 @@ function ThemeCard({
           $ ssh root@dev
         </div>
         <div className="flex gap-[2px]">
-          {swatches.map((color, i) => (
+          {swatches.map((name) => (
             <div
-              key={i}
+              key={name}
               className="h-1.5 flex-1 rounded-sm"
-              style={{ backgroundColor: color }}
+              style={{ backgroundColor: theme.colors[name] }}
             />
           ))}
         </div>

@@ -34,7 +34,10 @@ export default function GettingStarted() {
         <div className="relative z-raised w-full max-w-4xl flex flex-col items-center">
           <div className="flex items-center gap-3 mb-12 animate-fade-in">
             {steps.map((step, i) => (
-              <div key={i} className="flex items-center gap-3">
+              <div
+                key={step.label({}, { locale: "en" })}
+                className="flex items-center gap-3"
+              >
                 <div className="flex items-center gap-2">
                   <div
                     className={cn(

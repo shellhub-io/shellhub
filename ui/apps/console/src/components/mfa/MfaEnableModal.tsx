@@ -395,9 +395,9 @@ export default function MfaEnableModal({
               {recoveryCodes.length > 0 ? (
                 <>
                   <div className="grid grid-cols-2 gap-2 mb-3">
-                    {recoveryCodes.map((code, index) => (
+                    {recoveryCodes.map((code) => (
                       <div
-                        key={index}
+                        key={code}
                         className="px-3 py-2 bg-surface border border-border rounded text-xs font-mono text-text-primary text-center"
                       >
                         {code}
