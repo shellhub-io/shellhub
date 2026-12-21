@@ -18,12 +18,6 @@ vi.mock("@/utils/vault-backend-factory", () => ({
   setVaultStorageMode: vi.fn(),
 }));
 
-vi.mock("../authStore", () => ({
-  useAuthStore: {
-    getState: vi.fn(() => ({ user: "testuser", tenant: "test-tenant" })),
-  },
-}));
-
 vi.mock("@/utils/vault-activity-tracker", () => ({
   start: vi.fn(),
   stop: vi.fn(),
@@ -43,6 +37,7 @@ import {
   getSessionKey,
   clearSessionKey,
 } from "@/utils/vault-crypto";
+import { useAuthStore } from "../authStore";
 import { useVaultStore, DuplicateKeyError } from "../vaultStore";
 
 const mockCrypto = vi.mocked(createVaultMeta);
@@ -107,6 +102,7 @@ function makeFakeCryptoKey(label = "AES-GCM"): CryptoKey {
 }
 
 beforeEach(() => {
+  useAuthStore.setState({ user: "testuser", tenant: "test-tenant" });
   useVaultStore.setState({
     status: "uninitialized",
     keys: [],
