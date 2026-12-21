@@ -10,21 +10,21 @@ vi.mock("@shellhub/design-system/components", () => ({
     children: React.ReactNode;
     className?: string;
   }) => (
-    <div data-testid="reveal-wrapper" className={className}>
+    <section aria-label="Reveal" className={className}>
       {children}
-    </div>
+    </section>
   ),
 }));
 
 describe("SectionHeader", () => {
   it("reveal=true wraps content in Reveal component", () => {
     render(<SectionHeader title="Hello" reveal={true} />);
-    expect(screen.getByTestId("reveal-wrapper")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Reveal" })).toBeInTheDocument();
   });
 
   it("reveal=false renders a plain div without Reveal", () => {
     render(<SectionHeader title="Hello" reveal={false} />);
-    expect(screen.queryByTestId("reveal-wrapper")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Reveal" })).toBeNull();
     const h2 = screen.getByRole("heading", { level: 2 });
     expect(h2).toBeInTheDocument();
   });
@@ -40,15 +40,15 @@ describe("SectionHeader", () => {
       <SectionHeader
         title={
           <>
-            <span data-testid="inner-span">Inner</span> text
+            <span>Inner</span> text
           </>
         }
         reveal={false}
       />,
     );
-    expect(screen.getByTestId("inner-span")).toBeInTheDocument();
+    expect(screen.getByText("Inner")).toBeInTheDocument();
     const h2 = screen.getByRole("heading", { level: 2 });
-    expect(h2).toContainElement(screen.getByTestId("inner-span"));
+    expect(h2).toContainElement(screen.getByText("Inner"));
   });
 
   it("align='left' does not apply text-center or mx-auto to the wrapper", () => {
@@ -73,7 +73,7 @@ describe("SectionHeader", () => {
 
   it("outer wrapper has mb-14 by default (reveal=true)", () => {
     render(<SectionHeader title="T" />);
-    const wrapper = screen.getByTestId("reveal-wrapper");
+    const wrapper = screen.getByRole("region", { name: "Reveal" });
     expect(wrapper.className).toContain("mb-14");
   });
 
@@ -121,7 +121,7 @@ describe("SectionHeader", () => {
   describe("variant='cta'", () => {
     it("renders NO Reveal wrapper by default", () => {
       render(<SectionHeader variant="cta" title="CTA Title" />);
-      expect(screen.queryByTestId("reveal-wrapper")).toBeNull();
+      expect(screen.queryByRole("region", { name: "Reveal" })).toBeNull();
     });
 
     it("h2 gets the cta clamp class", () => {
@@ -153,7 +153,9 @@ describe("SectionHeader", () => {
 
     it("explicit reveal=true still renders the Reveal wrapper", () => {
       render(<SectionHeader variant="cta" reveal={true} title="CTA Title" />);
-      expect(screen.getByTestId("reveal-wrapper")).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Reveal" }),
+      ).toBeInTheDocument();
     });
   });
 });

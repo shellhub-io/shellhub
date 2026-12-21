@@ -76,7 +76,6 @@ export function SiteHeader() {
 
         <button
           type="button"
-          data-testid="mobile-nav-toggle"
           className="p-2 text-text-secondary lg:hidden"
           onClick={() => setMobileOpen((v) => !v)}
           aria-expanded={mobileOpen}
@@ -103,7 +102,7 @@ export function SiteHeader() {
 
       {mobileOpen && (
         <nav
-          data-testid="mobile-nav"
+          aria-label={m.nav_menu({}, { locale })}
           className="flex flex-col gap-0.5 border-b border-border bg-background/95 px-4 py-3 shadow-xl backdrop-blur-xl sm:px-8 lg:hidden"
         >
           {navEntries(locale).map((entry) =>

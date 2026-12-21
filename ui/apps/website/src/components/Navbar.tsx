@@ -9,6 +9,7 @@ import { NavAnchor } from "@/components/NavAnchor";
 import { useCurrentPath } from "@/components/useCurrentPath";
 import { useLocale } from "@/components/useLocale";
 import { isExternal } from "@/links";
+import { m } from "@/paraglide/messages";
 import { navEntries, type DropdownItem } from "./navData";
 
 interface DropdownGroupProps {
@@ -165,7 +166,7 @@ export function Navbar() {
   const locale = useLocale();
   return (
     <nav
-      data-testid="desktop-nav"
+      aria-label={m.nav_main({}, { locale })}
       className="hidden items-center gap-0.5 lg:flex"
     >
       {navEntries(locale).map((entry) =>

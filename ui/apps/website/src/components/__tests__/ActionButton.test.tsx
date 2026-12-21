@@ -90,9 +90,9 @@ describe("ActionButton", () => {
 
     it("iconRight can be overridden", () => {
       renderButton({
-        iconRight: <span data-testid="custom-icon" />,
+        iconRight: <span>custom icon</span>,
       });
-      expect(screen.getByTestId("custom-icon")).toBeInTheDocument();
+      expect(screen.getByText("custom icon")).toBeInTheDocument();
     });
 
     it("iconRight={null} suppresses the default arrow", () => {
@@ -108,9 +108,9 @@ describe("ActionButton", () => {
     it("accepts a left icon prop", () => {
       renderButton({
         variant: "outline",
-        icon: <span data-testid="github-icon" />,
+        icon: <span>github icon</span>,
       });
-      expect(screen.getByTestId("github-icon")).toBeInTheDocument();
+      expect(screen.getByText("github icon")).toBeInTheDocument();
     });
 
     it("accepts fullWidth prop", () => {
