@@ -262,10 +262,13 @@ func browserLogin(ctx context.Context, out, errOut io.Writer, server string, new
 		return nil, err
 	}
 
-	loginURL := metadata.AuthorizeURL(redirectURI, state, pkceChallenge(verifier), key.Fingerprint, machineName())
+	loginURL, err := metadata.AuthorizeURL(redirectURI, state, pkceChallenge(verifier), key.Fingerprint, machineName())
+	if err != nil {
+		return nil, err
+	}
 
 	_, _ = fmt.Fprintln(out, "Opening the browser to sign in. If it does not open, visit:")
-	_, _ = fmt.Fprintln(out, "  "+loginURL)
+	_, _ = fmt.Fprintln(out, "  "+Printable(loginURL))
 
 	if err := openBrowser(ctx, loginURL); err != nil {
 		_, _ = fmt.Fprintln(errOut, "could not open the browser:", err)
