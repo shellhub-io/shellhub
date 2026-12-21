@@ -1,7 +1,8 @@
+import { defaultScheduler, notifyManager } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import type { McpOAuthGrant } from "@/client";
 import { mockNamespace, mockUserSession } from "@/tests/factories";
 import { server, jsonWithTotal } from "@/tests/msw";
@@ -58,6 +59,25 @@ async function signOutOthers(user: UserEvent) {
     within(dialog).getByRole("button", { name: "Sign out all" }),
   );
   return dialog;
+}
+
+function deliverQueryUpdatesLate() {
+  notifyManager.setScheduler((notify) => setTimeout(notify, 20));
+  onTestFinished(() => notifyManager.setScheduler(defaultScheduler));
+}
+
+function watchForTheGenericFailure() {
+  let shown = false;
+  const watcher = new MutationObserver(() => {
+    shown ||= screen.queryByText(/something went wrong/i) !== null;
+  });
+  watcher.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+  });
+  onTestFinished(() => watcher.disconnect());
+  return () => shown;
 }
 
 function renderPage() {
@@ -165,8 +185,10 @@ describe("AccountConnectedApps", () => {
     ).toBeInTheDocument();
   });
 
-  it("says when a client could not be disconnected", async () => {
+  it("says only why a client could not be disconnected", async () => {
     const user = userEvent.setup();
+    deliverQueryUpdatesLate();
+    const genericFailureShown = watchForTheGenericFailure();
     server.use(
       http.get("*/api/oauth/grants", () => HttpResponse.json([grant()])),
       http.delete("*/api/oauth/grants/:id", () =>
@@ -191,6 +213,7 @@ describe("AccountConnectedApps", () => {
     expect(
       await within(dialog).findByText(/failed to disconnect/i),
     ).toBeInTheDocument();
+    expect(genericFailureShown()).toBe(false);
   });
 
   it("disconnects a client after confirming", async () => {
@@ -381,8 +404,10 @@ describe("AccountConnectedApps", () => {
     ).toBeInTheDocument();
   });
 
-  it("says when a browser could not be signed out", async () => {
+  it("says only why a browser could not be signed out", async () => {
     const user = userEvent.setup();
+    deliverQueryUpdatesLate();
+    const genericFailureShown = watchForTheGenericFailure();
     server.use(
       http.get("*/api/users/sessions", () =>
         HttpResponse.json(thisAndAnotherBrowser()),
@@ -398,10 +423,13 @@ describe("AccountConnectedApps", () => {
     expect(
       await within(dialog).findByText(/failed to sign out/i),
     ).toBeInTheDocument();
+    expect(genericFailureShown()).toBe(false);
   });
 
-  it("says when the other browsers could not be signed out", async () => {
+  it("says only why the other browsers could not be signed out", async () => {
     const user = userEvent.setup();
+    deliverQueryUpdatesLate();
+    const genericFailureShown = watchForTheGenericFailure();
     server.use(
       http.get("*/api/users/sessions", () =>
         HttpResponse.json(thisAndAnotherBrowser()),
@@ -417,5 +445,6 @@ describe("AccountConnectedApps", () => {
     expect(
       await within(dialog).findByText(/failed to sign out the other browsers/i),
     ).toBeInTheDocument();
+    expect(genericFailureShown()).toBe(false);
   });
 });

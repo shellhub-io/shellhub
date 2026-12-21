@@ -24,6 +24,9 @@ import { clientDisplayName, isolate } from "@/utils/bidi";
 import { formatDateFull } from "@/utils/date";
 import { machineKeyPrefix, machineLabel } from "@/utils/machine";
 
+const succeeded = () => true;
+const failed = () => false;
+
 /**
  * Where the person is signed in, in three sections: the browsers signed in to this console, the
  * command line on each machine it signed in on, and the AI clients it allowed over the MCP
@@ -171,8 +174,10 @@ function BrowserSessions() {
         }}
         onConfirm={async () => {
           if (!ending) return;
-          await end.mutateAsync({ path: { id: ending.id } });
-          setEnding(null);
+          const ended = await end
+            .mutateAsync({ path: { id: ending.id } })
+            .then(succeeded, failed);
+          if (ended) setEnding(null);
         }}
         icon={<TrashIcon className="w-5 h-5" />}
         title={`Sign out ${endingName}`}
@@ -192,8 +197,8 @@ function BrowserSessions() {
           endOthers.reset();
         }}
         onConfirm={async () => {
-          await endOthers.mutateAsync({});
-          setEndingOthers(false);
+          const ended = await endOthers.mutateAsync({}).then(succeeded, failed);
+          if (ended) setEndingOthers(false);
         }}
         icon={<TrashIcon className="w-5 h-5" />}
         title="Sign out of all other browsers"
@@ -296,8 +301,10 @@ function GrantList({
         }}
         onConfirm={async () => {
           if (!revoking) return;
-          await revoke.mutateAsync({ path: { id: revoking.id } });
-          setRevoking(null);
+          const revoked = await revoke
+            .mutateAsync({ path: { id: revoking.id } })
+            .then(succeeded, failed);
+          if (revoked) setRevoking(null);
         }}
         icon={<TrashIcon className="w-5 h-5" />}
         title={`Disconnect ${revokingName}`}
