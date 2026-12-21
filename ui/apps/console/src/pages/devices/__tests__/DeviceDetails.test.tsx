@@ -26,31 +26,6 @@ vi.mock("@/components/common/RestrictedAction", () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-vi.mock("@/components/common/ActionDialog", () => ({
-  default: () => null,
-}));
-
-const mockRequestAction = vi.fn();
-let capturedOnSuccess: ((action: string) => void) | undefined;
-
-vi.mock("@/hooks/useActionDialog", () => ({
-  useActionDialog: (opts?: { onSuccess?: (action: string) => void }) => {
-    capturedOnSuccess = opts?.onSuccess;
-    return {
-      action: undefined,
-      actionKey: "closed",
-      requestAction: mockRequestAction,
-      close: vi.fn(),
-      handleSuccess: vi.fn(),
-    };
-  },
-}));
-
-vi.mock("@/utils/date", () => ({
-  formatRelative: () => "just now",
-  formatDateFull: () => "Jan 15, 2024",
-}));
-
 const mockNavigate = vi.fn();
 
 vi.mock("react-router-dom", async (importOriginal) => {
@@ -131,6 +106,12 @@ beforeEach(() => {
       HttpResponse.json({ token: VALID_JWT, role: "owner" }),
     ),
     http.get("*/api/tags", () => HttpResponse.json([])),
+    http.get("*/api/devices", () => jsonWithTotal([])),
+    http.get("*/api/containers", () => jsonWithTotal([])),
+    http.patch(
+      "*/api/devices/:uid/:status",
+      () => new HttpResponse(null, { status: 200 }),
+    ),
     http.get("*/api/namespaces/provisioning-key", () => jsonWithTotal([], 0)),
     http.put(
       "*/api/devices/:uid",
@@ -166,9 +147,7 @@ beforeEach(() => {
       return new HttpResponse(null, { status: 204 });
     }),
   );
-  mockRequestAction.mockReset();
   mockNavigate.mockReset();
-  capturedOnSuccess = undefined;
 });
 
 describe("DeviceDetails", () => {
@@ -292,15 +271,15 @@ describe("DeviceDetails", () => {
     });
   });
 
-  describe("action buttons delegate to useDeviceActions", () => {
+  describe("action buttons", () => {
     it.each([
-      ["pending", /Accept/i, "accept"],
-      ["pending", /Reject/i, "reject"],
-      ["rejected", /Remove/i, "remove"],
-      ["accepted", "Delete device", "remove"],
+      ["pending", "Accept", "Accept device"],
+      ["pending", "Reject", "Reject device"],
+      ["rejected", "Remove", "Remove device"],
+      ["accepted", "Delete device", "Remove device"],
     ] as const)(
-      "a %s device's %s button requests '%s'",
-      async (status, buttonName, expectedAction) => {
+      "on a %s device, %s asks to confirm with the %s dialog",
+      async (status, buttonName, dialogName) => {
         const user = userEvent.setup();
         setDevice(makeDevice({ status, online: status === "accepted" }));
         renderPage();
@@ -309,34 +288,66 @@ describe("DeviceDetails", () => {
           await screen.findByRole("button", { name: buttonName }),
         );
 
-        expect(mockRequestAction).toHaveBeenCalledWith(
-          expect.objectContaining({ uid: "test-uid" }),
-          expectedAction,
-        );
+        expect(
+          await screen.findByRole("dialog", { name: dialogName }),
+        ).toHaveTextContent("my-device");
       },
     );
   });
 
-  describe("onSuccess callback wiring", () => {
-    it("navigates to /devices when onSuccess is called with action 'remove'", async () => {
+  describe("after an action", () => {
+    it("goes back to the devices list once the device is removed", async () => {
+      const user = userEvent.setup();
+      let removedUid: string | undefined;
+      server.use(
+        http.delete("*/api/devices/:uid", ({ params }) => {
+          removedUid = String(params.uid);
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
       setDevice(makeDevice());
       renderPage();
-      await screen.findByRole("heading", { name: "my-device" });
 
-      expect(capturedOnSuccess).toBeDefined();
-      capturedOnSuccess!("remove");
+      await user.click(
+        await screen.findByRole("button", { name: "Delete device" }),
+      );
+      const dialog = await screen.findByRole("dialog", {
+        name: "Remove device",
+      });
+      await user.click(
+        within(dialog).getByRole("button", { name: "Remove device" }),
+      );
 
-      expect(mockNavigate).toHaveBeenCalledWith("/devices");
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenCalledWith("/devices"),
+      );
+      expect(removedUid).toBe("test-uid");
     });
 
-    it("does NOT navigate when onSuccess is called with a non-remove action", async () => {
+    it("stays on the page once the device is accepted", async () => {
+      const user = userEvent.setup();
+      let statusPath: string | undefined;
+      server.use(
+        http.patch("*/api/devices/:uid/:status", ({ params }) => {
+          statusPath = `${String(params.uid)}/${String(params.status)}`;
+          return new HttpResponse(null, { status: 200 });
+        }),
+      );
       setDevice(makeDevice({ status: "pending", online: false }));
       renderPage();
-      await screen.findByRole("heading", { name: "my-device" });
 
-      expect(capturedOnSuccess).toBeDefined();
-      capturedOnSuccess!("accept");
+      await user.click(await screen.findByRole("button", { name: "Accept" }));
+      const dialog = await screen.findByRole("dialog", {
+        name: "Accept device",
+      });
+      const confirm = within(dialog).getByRole("button", {
+        name: "Accept device",
+      });
+      await waitFor(() => expect(confirm).toBeEnabled());
+      await user.click(confirm);
 
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+      expect(statusPath).toBe("test-uid/accept");
       expect(mockNavigate).not.toHaveBeenCalled();
     });
   });

@@ -15,14 +15,6 @@ vi.mock("@/components/common/CopyButton", async () => ({
   default: (await import("@/tests/mocks")).MockCopyButton,
 }));
 
-vi.mock("@/utils/styles", () => ({
-  LABEL: "label",
-  INPUT: "input",
-  INPUT_ERROR: "input-error",
-  INPUT_MONO: "input-mono",
-  INPUT_MONO_ERROR: "input-mono-error",
-}));
-
 const INVITE_LINK = "https://shellhub.example.com/invite/abc123";
 
 function renderModal(open = true, onClose = vi.fn(), tenantId = "t1") {

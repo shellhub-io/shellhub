@@ -10,16 +10,6 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import WebEndpoints from "../WebEndpoints";
 
-vi.mock("@/hooks/useResetOnOpen");
-
-vi.mock("@/hooks/useDebouncedValue", () => ({
-  useDebouncedValue: vi.fn(<T,>(value: T) => value),
-}));
-
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-
-const mockUseDebouncedValue = vi.mocked(useDebouncedValue);
-
 function ep(address: string) {
   return mockWebEndpoint({ address, full_address: address });
 }
@@ -57,7 +47,6 @@ beforeEach(() => {
     ),
     http.get("*/api/devices", () => jsonWithTotal([])),
   );
-  mockUseDebouncedValue.mockImplementation(<T,>(v: T) => v);
 });
 
 describe("WebEndpoints — pagination count / controls decoupling", () => {
@@ -97,10 +86,17 @@ describe("WebEndpoints — pagination count / controls decoupling", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("does not flash a '0 endpoints' count while a search request is in-flight", () => {
-    mockUseDebouncedValue.mockReturnValue("some-query");
-    server.use(http.get("*/api/web-endpoints", () => new Promise(() => {})));
-    renderPage();
+  it("does not flash a '0 endpoints' count while a search request is in-flight", async () => {
+    let searching = false;
+    server.use(
+      http.get("*/api/web-endpoints", () => {
+        searching = true;
+        return new Promise(() => {});
+      }),
+    );
+    renderPage(["/?search=some-query"]);
+    await waitFor(() => expect(searching).toBe(true));
+
     expect(screen.queryByText(/0 endpoints/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /previous page/i }),

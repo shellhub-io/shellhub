@@ -18,11 +18,6 @@ vi.mock("react-router-dom", async () => {
   return { ...actual, useLocation: () => mockLocation };
 });
 
-vi.mock("@/api/errors", () => ({
-  isSdkError: (err: unknown): boolean =>
-    typeof err === "object" && err !== null && "status" in err,
-}));
-
 vi.mock("@/components/common/BaseDialog", async () => ({
   default: (await import("@/tests/mocks")).MockBaseDialog,
 }));

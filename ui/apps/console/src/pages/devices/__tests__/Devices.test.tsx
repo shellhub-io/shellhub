@@ -21,10 +21,6 @@ import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 import Devices from "../index";
 
-vi.mock("@/hooks/useDebouncedValue", () => ({
-  useDebouncedValue: <T,>(value: T) => value,
-}));
-
 vi.mock("@/components/common/CopyButton", async () => ({
   default: (await import("@/tests/mocks")).MockCopyButton,
 }));
@@ -46,11 +42,6 @@ vi.mock("@/components/common/PageHeader", () => ({
 
 vi.mock("@/components/common/PlatformBadge", () => ({
   default: ({ platform }: { platform: string }) => <span>{platform}</span>,
-}));
-
-vi.mock("@/utils/date", () => ({
-  formatRelative: () => "just now",
-  formatDateFull: () => "Jan 15, 2024",
 }));
 
 vi.mock("@/components/ManageTagsModal", () => ({

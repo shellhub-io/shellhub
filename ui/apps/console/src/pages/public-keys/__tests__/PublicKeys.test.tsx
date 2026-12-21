@@ -22,10 +22,6 @@ vi.mock("@/components/common/ConfirmDialog", async () => ({
   default: (await import("@/tests/mocks")).MockConfirmDialog,
 }));
 
-vi.mock("@/hooks/useDebouncedValue", () => ({
-  useDebouncedValue: <T,>(value: T) => value,
-}));
-
 function setKeys(keys: ReturnType<typeof mockPublicKey>[], total?: number) {
   server.use(
     http.get("*/api/sshkeys/public-keys", () =>
