@@ -685,7 +685,8 @@
         "testing-library/prefer-query-by-disappearance": "error",
         "testing-library/no-node-access": "error",
         "testing-library/no-manual-cleanup": "error",
-        "testing-library/prefer-user-event-setup": "error"
+        "testing-library/prefer-user-event-setup": "error",
+        "testing-library/no-test-id-queries": "error"
       },
       "plugins": ["vitest"],
       "jsPlugins": [
