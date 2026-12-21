@@ -153,7 +153,7 @@ function NamespaceModelCard({ ns }: { ns: Namespace }) {
 
   return (
     <>
-      <div role="group" aria-label="Namespace">
+      <fieldset className="min-w-0" aria-label="Namespace">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 rounded-xl border border-border bg-card">
           <div className="flex gap-3.5 min-w-0 flex-1 basis-72">
             <span
@@ -196,7 +196,7 @@ function NamespaceModelCard({ ns }: { ns: Namespace }) {
             {error}
           </p>
         )}
-      </div>
+      </fieldset>
 
       {open && (
         <UpgradeDialog

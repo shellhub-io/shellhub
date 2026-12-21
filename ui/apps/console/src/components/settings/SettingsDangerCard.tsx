@@ -14,10 +14,9 @@ export default function SettingsDangerCard({
   action: ReactNode;
 }) {
   return (
-    <div
-      role="group"
+    <fieldset
       aria-label={title}
-      className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 px-5 py-4 rounded-xl border border-accent-red/30 bg-accent-red/[0.04]"
+      className="min-w-0 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 px-5 py-4 rounded-xl border border-accent-red/30 bg-accent-red/[0.04]"
     >
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-text-primary">{title}</p>
@@ -26,6 +25,6 @@ export default function SettingsDangerCard({
         </p>
       </div>
       <div className="shrink-0 self-start sm:self-auto">{action}</div>
-    </div>
+    </fieldset>
   );
 }

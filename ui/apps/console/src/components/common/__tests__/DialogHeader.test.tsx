@@ -5,8 +5,8 @@ import DialogHeader from "../DialogHeader";
 
 function renderInDialog(onClose?: () => void) {
   render(
-    <div
-      role="dialog"
+    <dialog
+      open
       aria-labelledby="header-title"
       aria-describedby="header-description"
     >
@@ -18,7 +18,7 @@ function renderInDialog(onClose?: () => void) {
         descriptionId="header-description"
         onClose={onClose}
       />
-    </div>,
+    </dialog>,
   );
 }
 

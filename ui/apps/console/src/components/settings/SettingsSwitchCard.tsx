@@ -29,7 +29,7 @@ export default function SettingsSwitchCard({
   children,
 }: SettingsSwitchCardProps) {
   return (
-    <div role="group" aria-label={title}>
+    <fieldset className="min-w-0" aria-label={title}>
       <div className="px-5 py-4 rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1 basis-60">
@@ -61,6 +61,6 @@ export default function SettingsSwitchCard({
           {error}
         </p>
       )}
-    </div>
+    </fieldset>
   );
 }

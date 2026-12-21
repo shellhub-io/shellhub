@@ -31,9 +31,8 @@ export default function OtpCells({
   return (
     <div>
       <p className={cn(LABEL, centered && "text-center")}>{label}</p>
-      <div
-        className={cn("flex gap-2", centered && "justify-center")}
-        role="group"
+      <fieldset
+        className={cn("flex min-w-0 gap-2", centered && "justify-center")}
         aria-label={label}
         onPaste={otp.handlePaste}
       >
@@ -62,7 +61,7 @@ export default function OtpCells({
             )}
           />
         ))}
-      </div>
+      </fieldset>
       {hint && <p className="text-2xs text-text-muted mt-2">{hint}</p>}
     </div>
   );

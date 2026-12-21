@@ -243,17 +243,10 @@ function LicenseUpload() {
               className="sr-only"
             />
 
-            <div
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
               aria-label="Choose a .dat file or drag and drop"
               onClick={() => fileInputRef.current?.click()}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  fileInputRef.current?.click();
-                }
-              }}
               onDrop={handleDrop}
               onDragEnter={(e) => {
                 e.preventDefault();
@@ -265,7 +258,7 @@ function LicenseUpload() {
                 if (--dragCounter.current === 0) setIsDragging(false);
               }}
               className={cn(
-                "flex items-center gap-3 w-full px-3.5 py-2.5 rounded-lg border border-dashed cursor-pointer select-none transition-all duration-150",
+                "flex items-center gap-3 w-full px-3.5 py-2.5 rounded-lg border border-dashed text-left cursor-pointer select-none transition-all duration-150",
                 "focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-1 focus-visible:ring-offset-card focus-visible:outline-none",
                 file && "pr-9",
                 isDragging
@@ -308,7 +301,7 @@ function LicenseUpload() {
                   </span>
                 </>
               )}
-            </div>
+            </button>
 
             {file && (
               <IconButton

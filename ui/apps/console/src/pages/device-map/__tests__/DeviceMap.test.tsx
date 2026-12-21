@@ -207,6 +207,21 @@ describe("DeviceMap", () => {
     expect(screen.queryByText("This area")).not.toBeInTheDocument();
   });
 
+  it("moves between the modes with the arrow keys, as a radio group does", async () => {
+    const user = userEvent.setup();
+    serveMap({ located: 10, listed: 13 });
+    renderMap();
+
+    await user.click(screen.getByRole("radio", { name: "All" }));
+    await user.keyboard("{ArrowRight}");
+
+    const online = screen.getByRole("radio", { name: "Online" });
+    expect(online).toBeChecked();
+    expect(online).toHaveFocus();
+    await screen.findByRole("button", { name: "Pick Zurich" });
+    expect(drawnMap.props?.mode).toBe("online");
+  });
+
   describe("folding", () => {
     it("shows the online count in a folded summary's title row", async () => {
       const user = userEvent.setup();

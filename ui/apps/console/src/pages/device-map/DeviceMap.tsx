@@ -10,6 +10,8 @@ import { useId, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { paginatedQueryOptions } from "@/api/pagination";
 import { getDevices, getDevicesQueryKey } from "@/client";
+import RadioGroupField from "@/components/common/fields/RadioGroupField";
+import RadioSegment from "@/components/common/fields/RadioSegment";
 import { useDeviceLocations } from "@/hooks/useDeviceRequests";
 import AreaDevicesPanel from "./AreaDevicesPanel";
 import LocationsMap from "./LocationsMap";
@@ -104,6 +106,7 @@ export default function DeviceMap() {
   const [summaryFolded, setSummaryFolded] = useState(readSummaryFolded);
   const [areaFolded, setAreaFolded] = useState(false);
   const summaryId = useId();
+  const modesLabelId = useId();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -241,27 +244,23 @@ export default function DeviceMap() {
             No accepted device has a known position yet.
           </p>
         )}
-        <div
-          role="radiogroup"
-          aria-label="Devices shown"
-          className="mt-3 grid grid-cols-3 rounded-lg border border-border bg-background/60 p-0.5"
+        <span id={modesLabelId} className="sr-only">
+          Devices shown
+        </span>
+        <RadioGroupField
+          labelledBy={modesLabelId}
+          value={mode}
+          onChange={setMode}
+          containerClassName="mt-3 flex gap-1 rounded-lg border border-border bg-background/60 p-0.5"
         >
           {MODES.map((option) => (
-            <button
+            <RadioSegment
               key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={mode === option.value}
-              onClick={() => setMode(option.value)}
-              className={cn(
-                "rounded-md py-1 text-xs font-medium text-text-secondary transition-colors hover:text-text-primary",
-                mode === option.value && "bg-card text-text-primary shadow-sm",
-              )}
-            >
-              {option.label}
-            </button>
+              value={option.value}
+              label={option.label}
+            />
           ))}
-        </div>
+        </RadioGroupField>
       </section>
 
       {area && (

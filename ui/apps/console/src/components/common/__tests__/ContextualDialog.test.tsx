@@ -104,28 +104,33 @@ describe("ContextualDialog", () => {
       const onRowActivate = vi.fn();
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       render(
-        <div
-          role="row"
-          tabIndex={0}
-          onClick={onRowActivate}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onRowActivate();
-            }
-          }}
-        >
-          <ContextualDialog
-            trigger={<button type="button">Rename</button>}
-            icon={<svg />}
-            title="Rename device"
-            description="Changes its SSHID too"
-            submitLabel="Save name"
-            onSubmit={onSubmit}
-          >
-            <input aria-label="Name" defaultValue="web" />
-          </ContextualDialog>
-        </div>,
+        <table>
+          <tbody>
+            <tr
+              tabIndex={0}
+              onClick={onRowActivate}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onRowActivate();
+                }
+              }}
+            >
+              <td>
+                <ContextualDialog
+                  trigger={<button type="button">Rename</button>}
+                  icon={<svg />}
+                  title="Rename device"
+                  description="Changes its SSHID too"
+                  submitLabel="Save name"
+                  onSubmit={onSubmit}
+                >
+                  <input aria-label="Name" defaultValue="web" />
+                </ContextualDialog>
+              </td>
+            </tr>
+          </tbody>
+        </table>,
       );
       return { onRowActivate, onSubmit };
     }

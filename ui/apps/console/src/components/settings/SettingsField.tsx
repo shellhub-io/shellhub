@@ -22,11 +22,10 @@ export default function SettingsField({
   children,
 }: SettingsFieldProps) {
   return (
-    <div
-      role="group"
+    <fieldset
       aria-label={title}
       className={cn(
-        "flex gap-3",
+        "flex min-w-0 gap-3",
         stacked ? "flex-col" : "flex-col sm:flex-row sm:items-center sm:gap-8",
       )}
     >
@@ -39,6 +38,6 @@ export default function SettingsField({
         </div>
       </div>
       <div className={cn(!stacked && "shrink-0")}>{children}</div>
-    </div>
+    </fieldset>
   );
 }
