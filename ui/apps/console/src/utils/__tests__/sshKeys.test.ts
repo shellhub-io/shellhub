@@ -4,6 +4,10 @@ import { describe, it, expect } from "vitest";
 import {
   DSA_ENCRYPTED_KEY,
   DSA_PRIVATE_KEY,
+  ED25519_ENCRYPTED_KEY,
+  ED25519_PRIVATE_KEY,
+  ENCRYPTED_KEY_PASSPHRASE,
+  RSA_FINGERPRINT,
   RSA_PRIVATE_KEY,
 } from "@/tests/sshKeyFixtures";
 import { verifies as verifySignature } from "@/tests/sshSignatures";
@@ -15,16 +19,6 @@ import {
   ed25519PublicKeyLine,
   sha256Fingerprint,
 } from "../sshKeys";
-
-const ENCRYPTED_KEY_PASSPHRASE = "secret123";
-
-const ED25519_PRIVATE_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
-b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
-QyNTUxOQAAACDEA2hVbe89aWtEu5lfi1/6jwsLcQR+xSw05ml6lQ1NJwAAAJig+OfcoPjn
-3AAAAAtzc2gtZWQyNTUxOQAAACDEA2hVbe89aWtEu5lfi1/6jwsLcQR+xSw05ml6lQ1NJw
-AAAECFbTseFm8LyJakOYHfUn0yPPfBJulXelhjfPv1iW0JRsQDaFVt7z1pa0S7mV+LX/qP
-CwtxBH7FLDTmaXqVDU0nAAAAEGx1aXpoZjQyQGFzcGlyZTUBAgMEBQ==
------END OPENSSH PRIVATE KEY-----`;
 
 const RSA_ENCRYPTED_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
 b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABD5T/wMMB
@@ -53,15 +47,6 @@ RaSdR2TnBtnsucvplSlrYtYa0Trwtm+YkTiJ67M2/cLrotiTOOquTl+FPJMzU7pQGvYR+1
 oLLpNP/mt42RvzW/yQUE3D8JQWIFLpbGNjRrKhAWOy+L5Q3q6xPX8XwAkDJ6FAn9vN4Zur
 TgHt+qll0hxVvcoRaYR4GFdAoQpPytZMECRSeSFrZR8pD/IyjDwDzC72xta21ZUYOL3FtU
 Gnnatxi+SZxAeDVWnSUiKKGfT5PRc=
------END OPENSSH PRIVATE KEY-----`;
-
-const ED25519_ENCRYPTED_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
-b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABCbK93oo1
-vNPXO72fUi8VWlAAAAGAAAAAEAAAAzAAAAC3NzaC1lZDI1NTE5AAAAILHBFe9KWaIvJIaB
-hfmdz/we7LCGSzk7O4IxoFf7/4RyAAAAoPLCNp8d4HDzALhi3Z2PlxJ67mnZ3XUTgfrXxF
-6kB2VxXTohWOPPp0h5hyLhiD+VsXt/iDAiFp/wavhFrxhWSJLLmCAIpajCnGw12Rsi9QH+
-GkE70ctnQuo+5POhex1UuvPQURGQr0chUy88oLjb0PHS4aiLQs6z7NTIdmUug5w3dz1IgK
-5zL4wYcw95UO/AcHqh3dt4o5XFwB7G1iLu5tA=
 -----END OPENSSH PRIVATE KEY-----`;
 
 const ECDSA_P256_PRIVATE_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
@@ -228,9 +213,7 @@ describe("validatePrivateKey", () => {
 
 describe("getFingerprint", () => {
   it("returns the MD5 fingerprint ssh-keygen gives for an RSA key", () => {
-    expect(getFingerprint(RSA_PRIVATE_KEY)).toBe(
-      "8d:c7:f8:50:97:cc:36:31:8c:67:3e:25:97:9f:26:a6",
-    );
+    expect(getFingerprint(RSA_PRIVATE_KEY)).toBe(RSA_FINGERPRINT);
   });
 
   it("returns an MD5 fingerprint string for an ED25519 key", () => {

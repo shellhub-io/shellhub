@@ -2,15 +2,17 @@ import { render, screen, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import ConnectModal from "@/components/ConnectModal";
 import { useVaultStore } from "@/stores/vaultStore";
 import { mockDevice, mockLegacyNamespace } from "@/tests/factories";
 import { connectDialogHandlers } from "@/tests/handlers";
 import { server } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
+import { RSA_PRIVATE_KEY } from "@/tests/sshKeyFixtures";
+import { openVault } from "@/tests/vault";
 import { createTestWrapper } from "@/tests/wrapper";
-import type { VaultKeyEntry } from "@/types/vault";
+import { DEFAULT_VAULT_SETTINGS, type VaultKeyEntry } from "@/types/vault";
 import SecureVault from "../index";
 
 vi.mock("@/components/common/PageHeader", () => ({
@@ -26,29 +28,6 @@ vi.mock("@/components/common/PageHeader", () => ({
       {children}
     </div>
   ),
-}));
-
-vi.mock("@/stores/vaultStore", () => ({
-  useVaultStore: vi.fn((selector?: (s: Record<string, unknown>) => unknown) => {
-    const state = (
-      useVaultStore as unknown as { _state: Record<string, unknown> }
-    )._state;
-    return selector ? selector(state) : state;
-  }),
-}));
-
-vi.mock("@/stores/terminalStore", () => ({
-  useTerminalStore: vi.fn(
-    (selector?: (s: Record<string, unknown>) => unknown) => {
-      const state = { open: vi.fn() };
-      return selector ? selector(state) : state;
-    },
-  ),
-}));
-
-vi.mock("@/utils/sshKeys", () => ({
-  validatePrivateKey: vi.fn(() => ({ valid: false, encrypted: false })),
-  getFingerprint: vi.fn(() => "fp"),
 }));
 
 vi.mock("@/components/common/Modal", async () => ({
@@ -261,7 +240,7 @@ vi.mock("../KeyDeleteDialog", () => ({
 const makeKey = (overrides: Partial<VaultKeyEntry> = {}): VaultKeyEntry => ({
   id: "key-1",
   name: "Production Server",
-  data: "-----BEGIN OPENSSH PRIVATE KEY-----\ndata\n-----END OPENSSH PRIVATE KEY-----",
+  data: RSA_PRIVATE_KEY,
   hasPassphrase: false,
   fingerprint: "aa:bb:cc:dd",
   createdAt: "2024-01-01T00:00:00Z",
@@ -269,28 +248,14 @@ const makeKey = (overrides: Partial<VaultKeyEntry> = {}): VaultKeyEntry => ({
   ...overrides,
 });
 
-const mockRefreshStatus = vi.fn();
-
-function setupStore(
-  status: "uninitialized" | "locked" | "unlocked",
-  keys: VaultKeyEntry[] = [],
-  autoLockNonce: number = 0,
-) {
-  (useVaultStore as unknown as { _state: Record<string, unknown> })._state = {
-    status,
-    keys,
-    refreshStatus: mockRefreshStatus,
-    autoLockNonce,
-  };
+async function openLockedVault() {
+  await openVault();
+  useVaultStore.getState().lock();
 }
 
-function getState() {
-  return (useVaultStore as unknown as { _state: Record<string, unknown> })
-    ._state;
-}
 beforeEach(() => {
-  vi.clearAllMocks();
   seedAuthStore();
+  useVaultStore.setState(useVaultStore.getInitialState(), true);
   server.use(
     http.get("*/api/namespaces/:tenant", () =>
       HttpResponse.json(mockLegacyNamespace()),
@@ -311,17 +276,23 @@ function renderSecureVault() {
 
 describe("SecureVault", () => {
   describe("uninitialized state", () => {
-    it("calls refreshStatus on mount", () => {
-      setupStore("uninitialized");
+    it("reads the stored vault on mount", async () => {
+      await openLockedVault();
+      useVaultStore.setState({ status: "uninitialized" });
       renderSecureVault();
-      expect(mockRefreshStatus).toHaveBeenCalledTimes(1);
+      expect(
+        await screen.findByRole("heading", { name: /your vault is locked/i }),
+      ).toBeInTheDocument();
     });
   });
 
   describe("locked state", () => {
-    it("does not render the keys table", () => {
-      setupStore("locked");
+    it("does not render the keys table", async () => {
+      await openLockedVault();
       renderSecureVault();
+      expect(
+        await screen.findByRole("heading", { name: /your vault is locked/i }),
+      ).toBeInTheDocument();
       expect(screen.queryByRole("table")).not.toBeInTheDocument();
     });
   });
@@ -341,14 +312,14 @@ describe("SecureVault", () => {
       }),
     ];
 
-    it("shows lock icon for keys with passphrase", () => {
-      setupStore("unlocked", keys);
+    it("shows lock icon for keys with passphrase", async () => {
+      await openVault(keys);
       renderSecureVault();
       expect(screen.getByTitle("Encrypted")).toBeInTheDocument();
     });
 
-    it("does not show lock icon for keys without passphrase", () => {
-      setupStore("unlocked", [
+    it("does not show lock icon for keys without passphrase", async () => {
+      await openVault([
         makeKey({
           id: "key-1",
           name: "Production Server",
@@ -362,7 +333,7 @@ describe("SecureVault", () => {
 
     it("opens the Delete dialog with the correct entry when Delete is clicked", async () => {
       const user = userEvent.setup();
-      setupStore("unlocked", keys);
+      await openVault(keys);
       renderSecureVault();
 
       const deleteButtons = screen.getAllByTitle(/delete/i);
@@ -390,7 +361,7 @@ describe("SecureVault", () => {
 
     it("filters rows by name", async () => {
       const user = userEvent.setup();
-      setupStore("unlocked", keys);
+      await openVault(keys);
       renderSecureVault();
 
       await user.type(
@@ -404,7 +375,7 @@ describe("SecureVault", () => {
 
     it("filters rows by fingerprint", async () => {
       const user = userEvent.setup();
-      setupStore("unlocked", keys);
+      await openVault(keys);
       renderSecureVault();
 
       await user.type(
@@ -418,7 +389,7 @@ describe("SecureVault", () => {
 
     it("shows no-match message when search yields no results", async () => {
       const user = userEvent.setup();
-      setupStore("unlocked", keys);
+      await openVault(keys);
       renderSecureVault();
 
       await user.type(
@@ -431,7 +402,7 @@ describe("SecureVault", () => {
 
     it("search is case-insensitive", async () => {
       const user = userEvent.setup();
-      setupStore("unlocked", keys);
+      await openVault(keys);
       renderSecureVault();
 
       await user.type(
@@ -444,29 +415,42 @@ describe("SecureVault", () => {
   });
 
   describe("auto-lock nonce — auto-open unlock dialog", () => {
-    it("opens VaultUnlockDialog when autoLockNonce bumps while mounted (unlocked → locked)", () => {
-      setupStore("unlocked", [], 0);
-      const { rerender } = renderSecureVault();
-
-      act(() => {
-        getState().status = "locked";
-        getState().autoLockNonce = 1;
+    async function openVaultThatIdles() {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      onTestFinished(() => {
+        vi.useRealTimers();
       });
-      rerender(<SecureVault />);
+      await openVault();
+    }
+
+    function idleOut() {
+      vi.advanceTimersByTime(
+        DEFAULT_VAULT_SETTINGS.autoLockTimeoutMinutes * 60_000,
+      );
+    }
+
+    it("opens VaultUnlockDialog when the vault locks on idle while mounted", async () => {
+      await openVaultThatIdles();
+      renderSecureVault();
+      expect(
+        screen.getByPlaceholderText(/search by name or fingerprint/i),
+      ).toBeInTheDocument();
+
+      act(idleOut);
 
       expect(
         screen.getByRole("dialog", { name: /unlock vault/i }),
       ).toBeInTheDocument();
     });
 
-    it("does NOT auto-open unlock dialog on manual lock (nonce unchanged)", () => {
-      setupStore("unlocked", [], 0);
-      const { rerender } = renderSecureVault();
+    it("does NOT auto-open unlock dialog on manual lock (nonce unchanged)", async () => {
+      await openVault();
+      renderSecureVault();
+      await screen.findByPlaceholderText(/search by name or fingerprint/i);
 
       act(() => {
-        getState().status = "locked";
+        useVaultStore.getState().lock();
       });
-      rerender(<SecureVault />);
 
       expect(
         screen.getByRole("heading", { name: /your vault is locked/i }),
@@ -476,26 +460,27 @@ describe("SecureVault", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("does NOT auto-open unlock dialog for a stale nonce after remount", () => {
-      setupStore("locked", [], 1);
+    it("does NOT auto-open unlock dialog for a stale nonce after remount", async () => {
+      await openLockedVault();
+      useVaultStore.setState({ autoLockNonce: 1 });
       renderSecureVault();
 
       expect(
-        screen.getByRole("heading", { name: /your vault is locked/i }),
+        await screen.findByRole("heading", { name: /your vault is locked/i }),
       ).toBeInTheDocument();
       expect(
         screen.queryByRole("dialog", { name: /unlock vault/i }),
       ).not.toBeInTheDocument();
     });
 
-    it("hook count is stable across unlocked→locked transition (no hook-order crash)", () => {
-      setupStore("unlocked", [], 0);
+    it("hook count is stable across unlocked→locked transition (no hook-order crash)", async () => {
+      await openVaultThatIdles();
       const { rerender } = renderSecureVault();
+      expect(
+        screen.getByPlaceholderText(/search by name or fingerprint/i),
+      ).toBeInTheDocument();
 
-      act(() => {
-        getState().status = "locked";
-        getState().autoLockNonce = 1;
-      });
+      act(idleOut);
 
       expect(() => rerender(<SecureVault />)).not.toThrow();
     });
@@ -517,19 +502,6 @@ describe("SecureVault", () => {
       );
     });
 
-    function setupConnectStore(
-      status: "uninitialized" | "locked" | "unlocked",
-      keys: VaultKeyEntry[] = [],
-    ) {
-      (useVaultStore as unknown as { _state: Record<string, unknown> })._state =
-        {
-          status,
-          keys,
-          refreshStatus: mockRefreshStatus,
-          autoLockNonce: 0,
-        };
-    }
-
     function renderConnectModal() {
       return render(
         <ConnectModal
@@ -544,11 +516,11 @@ describe("SecureVault", () => {
     }
 
     it("disables opening the shell when vault auto-locks while modal is open", async () => {
-      setupConnectStore("unlocked", [vaultKey]);
+      await openVault([vaultKey]);
       const { rerender } = renderConnectModal();
 
       act(() => {
-        setupConnectStore("locked", []);
+        useVaultStore.getState().lock();
       });
       rerender(
         <ConnectModal
@@ -567,12 +539,12 @@ describe("SecureVault", () => {
       );
     });
 
-    it("hides key-selection UI when vault is locked", () => {
-      setupConnectStore("unlocked", [vaultKey]);
+    it("hides key-selection UI when vault is locked", async () => {
+      await openVault([vaultKey]);
       const { rerender } = renderConnectModal();
 
       act(() => {
-        setupConnectStore("locked", []);
+        useVaultStore.getState().lock();
       });
       rerender(
         <ConnectModal
@@ -592,12 +564,12 @@ describe("SecureVault", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("does not crash when vault auto-locks while key auth mode is active", () => {
-      setupConnectStore("unlocked", [vaultKey]);
+    it("does not crash when vault auto-locks while key auth mode is active", async () => {
+      await openVault([vaultKey]);
       const { rerender } = renderConnectModal();
 
       act(() => {
-        setupConnectStore("locked", []);
+        useVaultStore.getState().lock();
       });
 
       expect(() =>

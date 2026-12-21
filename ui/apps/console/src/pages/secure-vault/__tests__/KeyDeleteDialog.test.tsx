@@ -1,19 +1,15 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useAuthStore } from "@/stores/authStore";
 import { useVaultStore } from "@/stores/vaultStore";
+import { openVault } from "@/tests/vault";
 import type { VaultKeyEntry } from "@/types/vault";
 import KeyDeleteDialog from "../KeyDeleteDialog";
-
-vi.mock("@/stores/vaultStore", () => ({
-  useVaultStore: vi.fn(),
-}));
 
 vi.mock("@/components/common/ConfirmDialog", async () => ({
   default: (await import("@/tests/mocks")).MockConfirmDialog,
 }));
-
-const mockRemoveKey = vi.fn();
 
 const entry: VaultKeyEntry = {
   id: "key-1",
@@ -25,13 +21,8 @@ const entry: VaultKeyEntry = {
   updatedAt: "2024-01-01T00:00:00Z",
 };
 beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(useVaultStore).mockImplementation((selector) => {
-    if (typeof selector === "function") {
-      return selector({ removeKey: mockRemoveKey } as never);
-    }
-    return mockRemoveKey;
-  });
+  useAuthStore.setState({ user: "testuser", tenant: "test-tenant" });
+  useVaultStore.setState(useVaultStore.getInitialState(), true);
 });
 
 describe("KeyDeleteDialog", () => {
@@ -56,42 +47,44 @@ describe("KeyDeleteDialog", () => {
   describe("cancel", () => {
     it("closes without deleting when Cancel is clicked", async () => {
       const user = userEvent.setup();
+      await openVault([entry]);
       const onClose = vi.fn();
       render(<KeyDeleteDialog open entry={entry} onClose={onClose} />);
 
       await user.click(screen.getByRole("button", { name: /cancel/i }));
       expect(onClose).toHaveBeenCalledTimes(1);
-      expect(mockRemoveKey).not.toHaveBeenCalled();
+      expect(useVaultStore.getState().keys).toEqual([entry]);
     });
   });
 
   describe("confirm delete", () => {
     it("removes the entry by id and closes when Delete is confirmed", async () => {
       const user = userEvent.setup();
-      mockRemoveKey.mockResolvedValue(undefined);
+      await openVault([entry]);
       const onClose = vi.fn();
       render(<KeyDeleteDialog open entry={entry} onClose={onClose} />);
 
       await user.click(screen.getByRole("button", { name: /delete/i }));
 
       await waitFor(() => {
-        expect(mockRemoveKey).toHaveBeenCalledWith("key-1");
-      });
-      await waitFor(() => {
         expect(onClose).toHaveBeenCalledTimes(1);
       });
+      expect(useVaultStore.getState().keys).toEqual([]);
     });
 
-    it("shows error message when removeKey fails", async () => {
+    it("shows the store's error when the vault locks while the dialog is open", async () => {
       const user = userEvent.setup();
-      mockRemoveKey.mockRejectedValue(new Error("Storage full"));
-      render(<KeyDeleteDialog open entry={entry} onClose={vi.fn()} />);
+      await openVault([entry]);
+      const onClose = vi.fn();
+      render(<KeyDeleteDialog open entry={entry} onClose={onClose} />);
 
+      act(() => {
+        useVaultStore.getState().lock();
+      });
       await user.click(screen.getByRole("button", { name: /delete/i }));
 
-      await waitFor(() => {
-        expect(screen.getByText("Storage full")).toBeInTheDocument();
-      });
+      expect(await screen.findByText("Key not found")).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
     });
   });
 });

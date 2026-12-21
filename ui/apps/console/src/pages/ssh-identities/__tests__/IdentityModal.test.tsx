@@ -4,15 +4,12 @@ import { http, HttpResponse } from "msw";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
 import { server } from "@/tests/msw";
+import { ED25519_PUBLIC_KEY } from "@/tests/sshKeyFixtures";
 import { createTestWrapper } from "@/tests/wrapper";
 import IdentityModal from "../IdentityModal";
 
 const { LONG_FILE_NAME } = vi.hoisted(() => ({
   LONG_FILE_NAME: "deploy-key-".repeat(7),
-}));
-
-vi.mock("@/utils/sshKeys", () => ({
-  isPublicKeyValid: () => true,
 }));
 
 vi.mock("@/components/common/Modal", async () => ({
@@ -50,7 +47,7 @@ function renderModal() {
   });
 }
 
-const KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILqk test@host";
+const KEY = ED25519_PUBLIC_KEY;
 
 async function submitNewKey() {
   const user = userEvent.setup();
