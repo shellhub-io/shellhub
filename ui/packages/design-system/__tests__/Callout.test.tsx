@@ -80,31 +80,35 @@ describe("Callout — dismiss behavior", () => {
 
 describe("Callout — className pass-through", () => {
   it("appends extra className to the root element", () => {
-    const { container } = render(
+    render(
       <Callout variant="error" className="mb-4">
         Error
       </Callout>,
     );
-    expect((container.firstChild as HTMLElement).className).toContain("mb-4");
+    expect(screen.getByRole("alert").className).toContain("mb-4");
   });
 
   it("preserves built-in classes when className is provided", () => {
-    const { container } = render(
+    render(
       <Callout variant="error" className="mb-4">
         Error
       </Callout>,
     );
-    const cls = (container.firstChild as HTMLElement).className;
-    expect(cls).toContain("rounded-md");
+    expect(screen.getByRole("alert").className).toContain("rounded-md");
   });
 });
 
 describe("Callout — semantic typeface", () => {
-  it.each(["error", "success", "warning", "info"] as const)(
+  it.each([
+    ["error", "alert"],
+    ["success", "status"],
+    ["warning", "alert"],
+    ["info", "status"],
+  ] as const)(
     "applies font-sans and not font-mono on the %s root",
-    (variant) => {
-      const { container } = render(<Callout variant={variant}>Body</Callout>);
-      const cls = (container.firstChild as HTMLElement).className;
+    (variant, role) => {
+      render(<Callout variant={variant}>Body</Callout>);
+      const cls = screen.getByRole(role).className;
       expect(cls).toContain("font-sans");
       expect(cls).not.toContain("font-mono");
     },

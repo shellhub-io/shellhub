@@ -264,9 +264,9 @@ describe("IconButton — loading", () => {
         X
       </IconButton>,
     );
-    const spinner = screen
-      .getByTestId("btn")
-      .querySelector("[class*='animate-spin']");
+    const btn = screen.getByTestId("btn");
+    // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
+    const spinner = btn.querySelector("[class*='animate-spin']");
     expect(spinner).not.toBeNull();
   });
 
@@ -294,9 +294,9 @@ describe("IconButton — loading", () => {
         X
       </IconButton>,
     );
-    const spinner = screen
-      .getByTestId("btn")
-      .querySelector("[class*='animate-spin']");
+    const btn = screen.getByTestId("btn");
+    // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
+    const spinner = btn.querySelector("[class*='animate-spin']");
     expect(spinner).not.toBeNull();
     expect(spinner!.className).toContain("border-white/30");
     expect(spinner!.className).toContain("border-t-white");
@@ -308,9 +308,9 @@ describe("IconButton — loading", () => {
         X
       </IconButton>,
     );
-    const spinner = screen
-      .getByTestId("btn")
-      .querySelector("[class*='animate-spin']");
+    const btn = screen.getByTestId("btn");
+    // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
+    const spinner = btn.querySelector("[class*='animate-spin']");
     expect(spinner).not.toBeNull();
     expect(spinner!.className).toContain("border-primary/30");
     expect(spinner!.className).toContain("border-t-primary");

@@ -184,9 +184,9 @@ describe("Button — glow", () => {
         X
       </Button>,
     );
-    const shimmer = screen
-      .getByTestId("btn")
-      .querySelector("[class*='translate-x']");
+    const btn = screen.getByTestId("btn");
+    // eslint-disable-next-line testing-library/no-node-access -- a shimmer overlay would be a decorative span with no role or name, so only its class finds it
+    const shimmer = btn.querySelector("[class*='translate-x']");
     expect(shimmer).toBeNull();
   });
 
@@ -205,9 +205,9 @@ describe("Button — loading", () => {
         Save
       </Button>,
     );
-    const spinner = screen
-      .getByTestId("btn")
-      .querySelector("[class*='animate-spin']");
+    const btn = screen.getByTestId("btn");
+    // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
+    const spinner = btn.querySelector("[class*='animate-spin']");
     expect(spinner).not.toBeNull();
   });
 
@@ -237,9 +237,9 @@ describe("Button — loading", () => {
       </Button>,
     );
     expect(screen.queryByTestId("icon")).toBeNull();
-    const spinner = screen
-      .getByTestId("btn")
-      .querySelector("[class*='animate-spin']");
+    const btn = screen.getByTestId("btn");
+    // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
+    const spinner = btn.querySelector("[class*='animate-spin']");
     expect(spinner).not.toBeNull();
   });
 });
