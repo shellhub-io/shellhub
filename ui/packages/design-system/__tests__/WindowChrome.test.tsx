@@ -20,10 +20,10 @@ describe("WindowChrome — children", () => {
   it("renders children inside the body", () => {
     render(
       <WindowChrome>
-        <span data-testid="body-child">content</span>
+        <span>content</span>
       </WindowChrome>,
     );
-    expect(screen.getByTestId("body-child")).toBeInTheDocument();
+    expect(screen.getByText("content")).toBeInTheDocument();
   });
 });
 

@@ -5,13 +5,13 @@ import { StatusDot } from "../primitives/StatusDot";
 describe("StatusDot", () => {
   describe("online (default)", () => {
     it("has aria-label Online and role img", () => {
-      render(<StatusDot data-testid="dot" />);
+      render(<StatusDot />);
       const el = screen.getByRole("img", { name: "Online" });
       expect(el).toBeInTheDocument();
     });
 
     it("contains animate-ping child (halo)", () => {
-      render(<StatusDot data-testid="dot" />);
+      render(<StatusDot />);
       const outer = screen.getByRole("img", { name: "Online" });
       // eslint-disable-next-line testing-library/no-node-access -- the halo is a span with no role, name or text, so no query reaches it
       const halo = outer.querySelector(".animate-ping");
@@ -19,7 +19,7 @@ describe("StatusDot", () => {
     });
 
     it("applies the green glow shadow", () => {
-      render(<StatusDot data-testid="dot" />);
+      render(<StatusDot />);
       const outer = screen.getByRole("img", { name: "Online" });
       const solidDot = outer.children[1] as HTMLElement;
       expect(solidDot.className).toContain(

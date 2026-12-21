@@ -4,22 +4,17 @@ import { IconButton } from "../primitives/IconButton";
 
 describe("IconButton — aria-label", () => {
   it("forwards aria-label to the underlying element", () => {
-    render(
-      <IconButton aria-label="Close dialog" data-testid="btn">
-        X
-      </IconButton>,
-    );
-    expect(screen.getByTestId("btn")).toHaveAttribute(
-      "aria-label",
-      "Close dialog",
-    );
+    render(<IconButton aria-label="Close dialog">X</IconButton>);
+    expect(
+      screen.getByRole("button", { name: "Close dialog" }),
+    ).toBeInTheDocument();
   });
 });
 
 describe("IconButton — base classes", () => {
   it("includes inline-flex items-center justify-center shrink-0", () => {
-    render(<IconButton data-testid="btn">X</IconButton>);
-    const el = screen.getByTestId("btn");
+    render(<IconButton>X</IconButton>);
+    const el = screen.getByRole("button", { name: "X" });
     expect(el.className).toContain("inline-flex");
     expect(el.className).toContain("items-center");
     expect(el.className).toContain("justify-center");
@@ -27,15 +22,15 @@ describe("IconButton — base classes", () => {
   });
 
   it("includes default bg and text color classes", () => {
-    render(<IconButton data-testid="btn">X</IconButton>);
-    const el = screen.getByTestId("btn");
+    render(<IconButton>X</IconButton>);
+    const el = screen.getByRole("button", { name: "X" });
     expect(el.className).toContain("bg-transparent");
     expect(el.className).toContain("text-text-muted");
   });
 
   it("includes shared transition, selection, focus, and disabled classes", () => {
-    render(<IconButton data-testid="btn">X</IconButton>);
-    const el = screen.getByTestId("btn");
+    render(<IconButton>X</IconButton>);
+    const el = screen.getByRole("button", { name: "X" });
     expect(el.className).toContain("transition-all");
     expect(el.className).toContain("duration-150");
     expect(el.className).toContain("select-none");
@@ -51,23 +46,15 @@ describe("IconButton — base classes", () => {
 
 describe("IconButton — sizes", () => {
   it("size=sm adds p-1 rounded", () => {
-    render(
-      <IconButton data-testid="btn" size="sm">
-        X
-      </IconButton>,
-    );
-    const el = screen.getByTestId("btn");
+    render(<IconButton size="sm">X</IconButton>);
+    const el = screen.getByRole("button", { name: "X" });
     expect(el.className).toContain("p-1");
     expect(el.className).toContain("rounded");
   });
 
   it("size=sm does NOT add rounded-md or rounded-lg (just rounded)", () => {
-    render(
-      <IconButton data-testid="btn" size="sm">
-        X
-      </IconButton>,
-    );
-    const cls = screen.getByTestId("btn").className;
+    render(<IconButton size="sm">X</IconButton>);
+    const cls = screen.getByRole("button", { name: "X" }).className;
     const hasRounded = /\brounded\b/.test(cls);
     const hasRoundedMd = /\brounded-md\b/.test(cls);
     const hasRoundedLg = /\brounded-lg\b/.test(cls);
@@ -77,19 +64,15 @@ describe("IconButton — sizes", () => {
   });
 
   it("size=md (default) adds p-1.5 rounded-md", () => {
-    render(<IconButton data-testid="btn">X</IconButton>);
-    const el = screen.getByTestId("btn");
+    render(<IconButton>X</IconButton>);
+    const el = screen.getByRole("button", { name: "X" });
     expect(el.className).toContain("p-1.5");
     expect(el.className).toContain("rounded-md");
   });
 
   it("size=lg adds w-8 h-8 rounded-lg", () => {
-    render(
-      <IconButton data-testid="btn" size="lg">
-        X
-      </IconButton>,
-    );
-    const el = screen.getByTestId("btn");
+    render(<IconButton size="lg">X</IconButton>);
+    const el = screen.getByRole("button", { name: "X" });
     expect(el.className).toContain("w-8");
     expect(el.className).toContain("h-8");
     expect(el.className).toContain("rounded-lg");
@@ -98,30 +81,22 @@ describe("IconButton — sizes", () => {
 
 describe("IconButton — variants", () => {
   it("variant=ghost (default) adds ghost classes", () => {
-    render(<IconButton data-testid="btn">X</IconButton>);
-    const el = screen.getByTestId("btn");
+    render(<IconButton>X</IconButton>);
+    const el = screen.getByRole("button", { name: "X" });
     expect(el.className).toContain("hover:text-text-primary");
     expect(el.className).toContain("hover:bg-hover-subtle");
   });
 
   it("variant=primary adds subtle muted-to-blue classes (row edit convention)", () => {
-    render(
-      <IconButton data-testid="btn" variant="primary">
-        X
-      </IconButton>,
-    );
-    const el = screen.getByTestId("btn");
+    render(<IconButton variant="primary">X</IconButton>);
+    const el = screen.getByRole("button", { name: "X" });
     expect(el.className).toContain("hover:text-primary");
     expect(el.className).toContain("hover:bg-primary/10");
   });
 
   it("variant=danger adds subtle muted-to-red classes (row delete convention)", () => {
-    render(
-      <IconButton data-testid="btn" variant="danger">
-        X
-      </IconButton>,
-    );
-    const el = screen.getByTestId("btn");
+    render(<IconButton variant="danger">X</IconButton>);
+    const el = screen.getByRole("button", { name: "X" });
     expect(el.className).toContain("hover:text-accent-red");
     expect(el.className).toContain("hover:bg-accent-red/10");
     expect(el.className).toContain("focus-visible:ring-accent-red");
@@ -129,12 +104,8 @@ describe("IconButton — variants", () => {
   });
 
   it("variant=filled adds filled primary classes (prominent button convention)", () => {
-    render(
-      <IconButton data-testid="btn" variant="filled">
-        X
-      </IconButton>,
-    );
-    const el = screen.getByTestId("btn");
+    render(<IconButton variant="filled">X</IconButton>);
+    const el = screen.getByRole("button", { name: "X" });
     expect(el.className).toContain("bg-primary");
     expect(el.className).toContain("text-white");
     expect(el.className).toContain("hover:bg-primary/90");
@@ -146,47 +117,52 @@ describe("IconButton — variants", () => {
 describe("IconButton — as=a (anchor)", () => {
   it("renders an <a> element", () => {
     render(
-      <IconButton as="a" href="/foo" data-testid="btn">
+      <IconButton as="a" href="/foo">
         X
       </IconButton>,
     );
-    expect(screen.getByTestId("btn").tagName).toBe("A");
+    expect(screen.getByRole("link", { name: "X" }).tagName).toBe("A");
   });
 
   it("forwards href", () => {
     render(
-      <IconButton as="a" href="/foo" data-testid="btn">
+      <IconButton as="a" href="/foo">
         X
       </IconButton>,
     );
-    expect(screen.getByTestId("btn")).toHaveAttribute("href", "/foo");
+    expect(screen.getByRole("link", { name: "X" })).toHaveAttribute(
+      "href",
+      "/foo",
+    );
   });
 
   it("does not emit type attribute for anchor", () => {
     render(
-      <IconButton as="a" href="/foo" data-testid="btn">
+      <IconButton as="a" href="/foo">
         X
       </IconButton>,
     );
-    expect(screen.getByTestId("btn")).not.toHaveAttribute("type");
+    expect(screen.getByRole("link", { name: "X" })).not.toHaveAttribute("type");
   });
 
   it("does not emit disabled attribute for anchor", () => {
     render(
-      <IconButton as="a" href="/foo" data-testid="btn" loading>
+      <IconButton as="a" href="/foo" loading aria-label="Close">
         X
       </IconButton>,
     );
-    expect(screen.getByTestId("btn")).not.toHaveAttribute("disabled");
+    expect(screen.getByRole("link", { name: "Close" })).not.toHaveAttribute(
+      "disabled",
+    );
   });
 
   it("when loading, anchor gets aria-disabled=true and pointer-events-none", () => {
     render(
-      <IconButton as="a" href="/foo" data-testid="btn" loading>
+      <IconButton as="a" href="/foo" loading aria-label="Close">
         X
       </IconButton>,
     );
-    const el = screen.getByTestId("btn");
+    const el = screen.getByRole("link", { name: "Close" });
     expect(el).toHaveAttribute("aria-disabled", "true");
     expect(el.className).toContain("pointer-events-none");
   });
@@ -209,11 +185,11 @@ describe("IconButton — as={Link} (React Router Link-like)", () => {
     );
 
     render(
-      <IconButton as={FakeLink} to="/dashboard" data-testid="btn">
+      <IconButton as={FakeLink} to="/dashboard">
         X
       </IconButton>,
     );
-    const el = screen.getByTestId("btn");
+    const el = screen.getByRole("link", { name: "X" });
     expect(el.tagName).toBe("A");
     expect(el).toHaveAttribute("href", "/dashboard");
   });
@@ -221,50 +197,48 @@ describe("IconButton — as={Link} (React Router Link-like)", () => {
 
 describe("IconButton — native type attribute", () => {
   it("defaults to type=button", () => {
-    render(<IconButton data-testid="btn">X</IconButton>);
-    expect(screen.getByTestId("btn")).toHaveAttribute("type", "button");
+    render(<IconButton>X</IconButton>);
+    expect(screen.getByRole("button", { name: "X" })).toHaveAttribute(
+      "type",
+      "button",
+    );
   });
 
   it("type=submit passes through", () => {
-    render(
-      <IconButton data-testid="btn" type="submit">
-        X
-      </IconButton>,
+    render(<IconButton type="submit">X</IconButton>);
+    expect(screen.getByRole("button", { name: "X" })).toHaveAttribute(
+      "type",
+      "submit",
     );
-    expect(screen.getByTestId("btn")).toHaveAttribute("type", "submit");
   });
 });
 
 describe("IconButton — disabled", () => {
   it("disabled prop makes the button disabled", () => {
-    render(
-      <IconButton data-testid="btn" disabled>
-        X
-      </IconButton>,
-    );
-    expect(screen.getByTestId("btn")).toBeDisabled();
+    render(<IconButton disabled>X</IconButton>);
+    expect(screen.getByRole("button", { name: "X" })).toBeDisabled();
   });
 });
 
 describe("IconButton — disabled prop interaction", () => {
   it("loading=true with disabled=false still produces a disabled button", () => {
     render(
-      <IconButton data-testid="btn" loading disabled={false} aria-label="x">
+      <IconButton loading disabled={false} aria-label="x">
         X
       </IconButton>,
     );
-    expect(screen.getByTestId("btn")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "x" })).toBeDisabled();
   });
 });
 
 describe("IconButton — loading", () => {
   it("loading=true renders a Spinner inside the button", () => {
     render(
-      <IconButton data-testid="btn" loading>
+      <IconButton loading aria-label="Close">
         X
       </IconButton>,
     );
-    const btn = screen.getByTestId("btn");
+    const btn = screen.getByRole("button", { name: "Close" });
     // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
     const spinner = btn.querySelector("[class*='animate-spin']");
     expect(spinner).not.toBeNull();
@@ -272,29 +246,32 @@ describe("IconButton — loading", () => {
 
   it("loading=true sets disabled attribute on native button", () => {
     render(
-      <IconButton data-testid="btn" loading>
+      <IconButton loading aria-label="Close">
         X
       </IconButton>,
     );
-    expect(screen.getByTestId("btn")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
   });
 
   it("loading=true sets aria-busy=true", () => {
     render(
-      <IconButton data-testid="btn" loading>
+      <IconButton loading aria-label="Close">
         X
       </IconButton>,
     );
-    expect(screen.getByTestId("btn")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "Close" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
   });
 
   it("variant=filled loading uses onPrimary spinner tone (white border classes)", () => {
     render(
-      <IconButton data-testid="btn" variant="filled" loading aria-label="x">
+      <IconButton variant="filled" loading aria-label="x">
         X
       </IconButton>,
     );
-    const btn = screen.getByTestId("btn");
+    const btn = screen.getByRole("button", { name: "x" });
     // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
     const spinner = btn.querySelector("[class*='animate-spin']");
     expect(spinner).not.toBeNull();
@@ -304,11 +281,11 @@ describe("IconButton — loading", () => {
 
   it("non-filled loading variant uses onSurface spinner tone (primary border classes)", () => {
     render(
-      <IconButton data-testid="btn" variant="primary" loading aria-label="x">
+      <IconButton variant="primary" loading aria-label="x">
         X
       </IconButton>,
     );
-    const btn = screen.getByTestId("btn");
+    const btn = screen.getByRole("button", { name: "x" });
     // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
     const spinner = btn.querySelector("[class*='animate-spin']");
     expect(spinner).not.toBeNull();
@@ -319,12 +296,10 @@ describe("IconButton — loading", () => {
 
 describe("IconButton — className override", () => {
   it("merges custom className", () => {
-    render(
-      <IconButton data-testid="btn" className="my-custom-class">
-        X
-      </IconButton>,
+    render(<IconButton className="my-custom-class">X</IconButton>);
+    expect(screen.getByRole("button", { name: "X" }).className).toContain(
+      "my-custom-class",
     );
-    expect(screen.getByTestId("btn").className).toContain("my-custom-class");
   });
 });
 

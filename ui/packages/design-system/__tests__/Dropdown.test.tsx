@@ -95,7 +95,7 @@ function MultiSelectCombobox({ onSelect }: { onSelect?: (v: string) => void }) {
     <Dropdown mode="combobox">
       <Dropdown.Anchor role="presentation" className="flex flex-wrap">
         {selected.map((s) => (
-          <span key={s} data-testid={`chip-${s}`}>
+          <span key={s}>
             {s}
             <button
               type="button"
