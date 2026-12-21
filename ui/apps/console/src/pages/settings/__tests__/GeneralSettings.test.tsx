@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
@@ -123,6 +123,38 @@ describe("GeneralSettings", () => {
       );
       expect(confirm).toBeEnabled();
     });
+
+    it("says once why the namespace was not deleted", async () => {
+      server.use(
+        http.delete(
+          "*/api/namespaces/:tenant",
+          () => new HttpResponse(null, { status: 409 }),
+        ),
+      );
+      const user = userEvent.setup();
+      renderGeneral();
+
+      await user.click(
+        await screen.findByRole("button", { name: "Delete namespace" }),
+      );
+      const dialog = screen.getByRole("dialog", { name: "Delete namespace" });
+      await user.type(
+        within(dialog).getByLabelText(/type "my-namespace" to confirm/i),
+        "my-namespace",
+      );
+      const confirm = within(dialog).getByRole("button", {
+        name: "Delete namespace",
+      });
+      await user.click(confirm);
+
+      expect(
+        await within(dialog).findByText(
+          "This namespace is bound to the instance and can't be deleted.",
+        ),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(confirm).toBeEnabled());
+      expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    });
   });
 
   describe("as a member who does not own it", () => {
@@ -158,6 +190,31 @@ describe("GeneralSettings", () => {
       expect(
         screen.getByRole("dialog", { name: "Leave namespace" }),
       ).toBeInTheDocument();
+    });
+
+    it("says once that leaving failed", async () => {
+      server.use(
+        http.delete(
+          "*/api/namespaces/:tenant/members",
+          () => new HttpResponse(null, { status: 500 }),
+        ),
+      );
+      const user = userEvent.setup();
+      renderGeneral();
+
+      await user.click(await screen.findByRole("button", { name: "Leave" }));
+      const dialog = screen.getByRole("dialog", { name: "Leave namespace" });
+      const confirm = within(dialog).getByRole("button", {
+        name: "Leave namespace",
+      });
+      await waitFor(() => expect(confirm).toBeEnabled());
+      await user.click(confirm);
+
+      expect(
+        await within(dialog).findByText("Couldn't leave the namespace."),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(confirm).toBeEnabled());
+      expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
     });
   });
 

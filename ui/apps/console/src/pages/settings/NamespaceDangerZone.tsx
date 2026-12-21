@@ -70,7 +70,6 @@ function DeleteDialog({
           await deleteNs.mutateAsync(tenantId);
         } catch (err) {
           setFailure(deleteFailure(err));
-          throw new Error("The namespace was not deleted.", { cause: err });
         }
       }}
       icon={<TrashIcon />}
@@ -123,7 +122,6 @@ export function LeaveDialog({
           await leaveNs.mutateAsync(tenantId);
         } catch {
           setError("Couldn't leave the namespace.");
-          throw new Error();
         }
       }}
       icon={<ArrowRightStartOnRectangleIcon />}

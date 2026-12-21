@@ -6,51 +6,32 @@ import {
   act,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { describe, it, expect, vi } from "vitest";
 import ConfirmDialog from "../ConfirmDialog";
-function renderDialog(
-  open: boolean,
-  {
-    onClose = vi.fn(),
-    onConfirm = vi.fn(),
-    title = "Delete item",
-    description = "Are you sure?",
-    confirmLabel,
-    cancelLabel,
-    variant,
-    confirmDisabled,
-    children,
-  }: {
-    onClose?: () => void;
-    onConfirm?: () => Promise<void> | void;
-    title?: string;
-    description?: React.ReactNode;
-    confirmLabel?: string;
-    cancelLabel?: string;
-    variant?: "primary" | "danger" | "success" | "warning";
-    confirmDisabled?: boolean;
-    children?: React.ReactNode;
-  } = {},
-) {
+type Overrides = Partial<Omit<ComponentProps<typeof ConfirmDialog>, "icon">>;
+
+function renderDialog(open: boolean, overrides: Overrides = {}) {
+  const onClose = overrides.onClose ?? vi.fn();
+  const onConfirm = overrides.onConfirm ?? vi.fn();
+  const dialog = (more: Overrides) => (
+    <ConfirmDialog
+      title="Delete item"
+      description="Are you sure?"
+      {...overrides}
+      {...more}
+      open={more.open ?? open}
+      onClose={onClose}
+      onConfirm={onConfirm}
+      icon={<svg />}
+    />
+  );
+  const result = render(dialog({}));
   return {
     onClose,
     onConfirm,
-    ...render(
-      <ConfirmDialog
-        open={open}
-        onClose={onClose}
-        onConfirm={onConfirm}
-        icon={<svg />}
-        title={title}
-        description={description}
-        confirmLabel={confirmLabel}
-        cancelLabel={cancelLabel}
-        variant={variant}
-        confirmDisabled={confirmDisabled}
-      >
-        {children}
-      </ConfirmDialog>,
-    ),
+    ...result,
+    rerenderWith: (more: Overrides) => result.rerender(dialog(more)),
   };
 }
 
@@ -179,6 +160,90 @@ describe("ConfirmDialog", () => {
           screen.getByRole("button", { name: "Confirm" }),
         ).not.toBeDisabled(),
       );
+    });
+
+    it.each([{ errorMessage: undefined }, { errorMessage: "" }])(
+      "tells the user the action failed when onConfirm rejects and errorMessage is $errorMessage",
+      async ({ errorMessage }) => {
+        const user = userEvent.setup();
+        const onConfirm = vi.fn().mockRejectedValue(new Error("quota"));
+        renderDialog(true, { onConfirm, errorMessage });
+
+        await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          "Something went wrong. Please try again.",
+        );
+      },
+    );
+
+    it("ignores a rejection that settles after the dialog was closed and opened again", async () => {
+      const user = userEvent.setup();
+      let fail = (_: Error) => {};
+      const onConfirm = vi.fn(
+        () =>
+          new Promise<void>((_, reject) => {
+            fail = reject;
+          }),
+      );
+      const { rerenderWith } = renderDialog(true, { onConfirm });
+
+      await user.click(screen.getByRole("button", { name: "Confirm" }));
+      rerenderWith({ open: false });
+      rerenderWith({ open: true });
+      await act(async () => fail(new Error("late")));
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled();
+    });
+
+    it("shows the caller's message, not its own, when the caller has one", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn().mockRejectedValue(new Error("quota"));
+      const { rerenderWith } = renderDialog(true, { onConfirm });
+
+      await user.click(screen.getByRole("button", { name: "Confirm" }));
+      await screen.findByRole("alert");
+      rerenderWith({ errorMessage: "The namespace still has devices." });
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "The namespace still has devices.",
+      );
+    });
+
+    it("drops the failure when the dialog opens again", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn().mockRejectedValue(new Error("quota"));
+      const { rerenderWith } = renderDialog(true, { onConfirm });
+
+      await user.click(screen.getByRole("button", { name: "Confirm" }));
+      await screen.findByRole("alert");
+      rerenderWith({ open: false });
+      rerenderWith({ open: true });
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("drops the failure when the user confirms again", async () => {
+      const user = userEvent.setup();
+      let settle = () => {};
+      const onConfirm = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("quota"))
+        .mockImplementationOnce(
+          () =>
+            new Promise<void>((resolve) => {
+              settle = resolve;
+            }),
+        );
+      renderDialog(true, { onConfirm });
+
+      await user.click(screen.getByRole("button", { name: "Confirm" }));
+      await screen.findByRole("alert");
+      await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      await act(async () => settle());
     });
 
     it("disables the confirm button when confirmDisabled=true", () => {
