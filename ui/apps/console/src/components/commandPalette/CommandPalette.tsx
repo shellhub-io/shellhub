@@ -74,6 +74,7 @@ export default function CommandPalette() {
         className="flex-auto min-h-0 overflow-y-auto overscroll-contain"
       >
         {!hasResults ? (
+          // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
           <div className="px-4 py-10 text-center" role="status">
             <p className="text-sm text-text-muted">
               {drillDevice
@@ -95,6 +96,7 @@ export default function CommandPalette() {
             </p>
           </div>
         ) : (
+          // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the listbox holds rich rows, which a <select> cannot render
           <div id={LISTBOX_ID} role="listbox" aria-label="Results">
             {Array.from(sections.entries()).map(([section, sectionItems]) => (
               <div key={section}>

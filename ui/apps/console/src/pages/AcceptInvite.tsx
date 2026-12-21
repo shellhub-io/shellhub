@@ -333,6 +333,7 @@ export default function AcceptInvite() {
         <>
           <ErrorCallout message={error} />
           {switchNamespace.isPending && (
+            // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
             <p className="sr-only" role="status">
               Switching to namespace…
             </p>
@@ -359,6 +360,7 @@ export default function AcceptInvite() {
       {branch === "loading" && (
         <div
           className="flex items-center gap-3 text-sm text-text-muted"
+          // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
           role="status"
           aria-live="polite"
         >

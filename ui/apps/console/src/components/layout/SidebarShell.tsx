@@ -100,6 +100,7 @@ export function SidebarMobileDrawer({
 
   return (
     <div
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the panel stays mounted under inert so it can animate in and out, which showModal() and close() would fight
       role="dialog"
       aria-modal={open}
       aria-label="Navigation menu"

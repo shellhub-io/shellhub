@@ -31,6 +31,7 @@ function DeviceUsage({ capacity }: { capacity: DeviceCapacity }) {
       </p>
       {capacity.state !== "unlimited" && capacity.limit > 0 && (
         <div
+          // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- a <progress> cannot be styled into this bar the same way in every browser
           role="progressbar"
           aria-label="Licensed devices in use"
           aria-valuemin={0}
@@ -88,6 +89,7 @@ export default function LicensePanel() {
         <PanelError>Couldn&apos;t load the accepted device count.</PanelError>
       )}
       {isLoading && !installedLicense && (
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
         <p role="status" className="px-5 pb-5 text-sm text-text-muted">
           Loading the license…
         </p>

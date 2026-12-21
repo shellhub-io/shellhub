@@ -8,6 +8,7 @@ export default function StatusMessage({ label }: { label: string }) {
   return (
     <div
       className="flex flex-col items-center gap-3 py-6"
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
       role="status"
       aria-live="polite"
     >

@@ -106,6 +106,7 @@ function Timeline({
 
   return (
     <div
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the seek bar draws its own track, progress fill and hover time, which <input type=range> cannot
       role="slider"
       tabIndex={0}
       aria-label="Seek"
@@ -520,6 +521,7 @@ export default function SessionPlayer({
 
       {notice && (
         <div
+          // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
           role="status"
           className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg border border-border bg-surface/90 backdrop-blur-sm text-xs text-text-secondary shadow-lg"
         >

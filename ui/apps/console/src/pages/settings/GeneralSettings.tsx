@@ -115,6 +115,7 @@ function Stat({
   hint?: ReactNode;
 }) {
   return (
+    // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- this groups related content, not form controls, so a <fieldset> does not fit
     <div role="group" aria-label={label} className="min-w-0 px-5 py-3.5">
       <p className="text-2xs font-mono uppercase tracking-label text-text-muted">
         {label}

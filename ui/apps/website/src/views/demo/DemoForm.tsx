@@ -385,6 +385,7 @@ export function DemoForm({
   if (status === "sent") {
     return (
       <div
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
         role="status"
         className="rounded-2xl border border-border bg-card px-6 py-16 text-center sm:px-8"
       >

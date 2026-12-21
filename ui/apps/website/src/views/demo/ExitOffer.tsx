@@ -102,6 +102,7 @@ export function ExitOffer({ disabled = false }: { disabled?: boolean }) {
       />
       <div
         ref={card}
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the panel opens, closes and traps focus itself, which a native <dialog> would take over
         role="dialog"
         aria-modal="true"
         aria-labelledby="exit-offer-title"

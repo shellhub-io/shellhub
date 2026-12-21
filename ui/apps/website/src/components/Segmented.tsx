@@ -60,6 +60,7 @@ export function Segmented<T extends string>({
               buttons.current[i] = el;
             }}
             type="button"
+            // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the option builds the radio keyboard model by hand (roving tabIndex, arrow keys), so a native radio means rewriting that, not swapping a tag
             role="radio"
             aria-checked={checked}
             tabIndex={checked ? 0 : -1}

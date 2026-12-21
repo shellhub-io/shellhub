@@ -247,6 +247,7 @@ export default function BillingSection() {
         <>
           {banner && (
             <div
+              // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
               role="status"
               aria-live="polite"
               className={cn(

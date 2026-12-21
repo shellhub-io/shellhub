@@ -255,6 +255,7 @@ export default function TerminalInstance({
       )}
       {reconnecting && (
         <div
+          // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
           role="status"
           className="absolute top-2 left-1/2 -translate-x-1/2 z-10 px-2 py-0.5 rounded-md bg-black/40 backdrop-blur-sm pointer-events-none select-none text-2xs font-semibold tracking-wide text-accent-yellow"
         >

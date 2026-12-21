@@ -137,6 +137,7 @@ export default function SSHIdentities() {
 
               <span className="flex items-center gap-1.5 text-2xs text-text-muted">
                 <span
+                  // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the image is a styled span, not a file an <img> could load
                   role="img"
                   aria-label={source.label}
                   title={source.description}

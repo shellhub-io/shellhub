@@ -40,6 +40,7 @@ export default function Drawer({
       />
       <div
         ref={panelRef}
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the panel opens, closes and traps focus itself, which a native <dialog> would take over
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
