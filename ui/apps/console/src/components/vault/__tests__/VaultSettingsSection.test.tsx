@@ -1,49 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
 import { useVaultStore } from "@/stores/vaultStore";
 import { setEdition } from "@/tests/edition";
+import { server } from "@/tests/msw";
 import VaultSettingsSection from "../VaultSettingsSection";
-
-vi.mock("@/utils/vault-crypto", () => ({
-  createVaultMeta: vi.fn(),
-  verifyPassword: vi.fn(),
-  encrypt: vi.fn(),
-  decrypt: vi.fn(),
-  setSessionKey: vi.fn(),
-  getSessionKey: vi.fn(),
-  clearSessionKey: vi.fn(),
-}));
-
-vi.mock("@/utils/vault-backend-factory", () => ({
-  getVaultBackend: vi.fn(() => ({
-    loadMeta: vi.fn(() => null),
-    loadData: vi.fn(() => null),
-    loadSettings: vi.fn(() => ({
-      autoLockTimeoutMinutes: 15,
-      lockOnHidden: false,
-    })),
-    saveMeta: vi.fn(),
-    saveData: vi.fn(),
-    saveSettings: vi.fn(),
-    loadLegacyKeys: vi.fn(() => []),
-    clearLegacyKeys: vi.fn(),
-    clear: vi.fn(),
-  })),
-}));
-
-vi.mock("@/utils/vault-activity-tracker", () => ({
-  start: vi.fn(),
-  stop: vi.fn(),
-}));
-
-vi.mock("@/utils/vault-migrate", () => ({
-  serverVaultExists: vi.fn(() => Promise.resolve(false)),
-  migrateLocalToServer: vi.fn(),
-  migrateServerToLocal: vi.fn(),
-  adoptServerVault: vi.fn(),
-}));
 
 function renderSection() {
   return render(<VaultSettingsSection />);
@@ -71,7 +34,6 @@ beforeEach(() => {
     storageMode: "local",
     autoLockNonce: 0,
   });
-  vi.clearAllMocks();
   setEdition("community");
 });
 
@@ -255,6 +217,9 @@ describe("VaultSettingsSection", () => {
 
     it("opens VaultSyncDialog when storage button is clicked", async () => {
       const user = userEvent.setup();
+      server.use(
+        http.get("*/api/vault", () => new HttpResponse(null, { status: 404 })),
+      );
       useVaultStore.setState({ storageMode: "local" });
       setUnlocked();
       renderSection();

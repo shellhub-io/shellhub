@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
+import { ED25519_PRIVATE_KEY } from "@/tests/sshKeyFixtures";
 import type { VaultKeyEntry } from "@/types/vault";
-import { validatePrivateKey } from "@/utils/sshKeys";
 import {
   vaultKeySchema,
   buildVaultKeyDefaults,
@@ -8,16 +8,12 @@ import {
   type VaultKeyFormValues,
 } from "../vaultKeySchema";
 
-vi.mock("@/utils/sshKeys", () => ({
-  validatePrivateKey: vi.fn(),
-}));
-
 function makeValues(
   overrides: Partial<VaultKeyFormValues> = {},
 ): VaultKeyFormValues {
   return {
     name: "My Key",
-    data: "-----BEGIN OPENSSH PRIVATE KEY-----\nvalid\n-----END OPENSSH PRIVATE KEY-----",
+    data: ED25519_PRIVATE_KEY,
     encrypted: false,
     passphrase: "",
     ...overrides,
@@ -39,14 +35,6 @@ function errorsFor(
 }
 
 describe("vaultKeySchema", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(validatePrivateKey).mockReturnValue({
-      valid: true,
-      encrypted: false,
-    });
-  });
-
   describe("name", () => {
     it("rejects an empty name", () => {
       expect(errorsFor(makeValues({ name: "" })).name).toBeDefined();
@@ -71,11 +59,9 @@ describe("vaultKeySchema", () => {
     });
 
     it("surfaces the validator's error message for an invalid key", () => {
-      vi.mocked(validatePrivateKey).mockReturnValue({
-        valid: false,
-        error: "Invalid private key format.",
-      });
-      expect(errorsFor(makeValues()).data).toBe("Invalid private key format.");
+      expect(errorsFor(makeValues({ data: "not-a-key" })).data).toBe(
+        "Invalid private key format.",
+      );
     });
 
     it("accepts a valid key", () => {

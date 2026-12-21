@@ -4,38 +4,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useVaultStore } from "@/stores/vaultStore";
 import VaultAutoLockBanner from "../VaultAutoLockBanner";
 
-vi.mock("@/utils/vault-crypto", () => ({
-  createVaultMeta: vi.fn(),
-  verifyPassword: vi.fn(),
-  encrypt: vi.fn(),
-  decrypt: vi.fn(),
-  setSessionKey: vi.fn(),
-  getSessionKey: vi.fn(),
-  clearSessionKey: vi.fn(),
-}));
-
-vi.mock("@/utils/vault-backend-factory", () => ({
-  getVaultBackend: vi.fn(() => ({
-    loadMeta: vi.fn(() => null),
-    loadData: vi.fn(() => null),
-    loadSettings: vi.fn(() => ({
-      autoLockTimeoutMinutes: 15,
-      lockOnHidden: false,
-    })),
-    saveMeta: vi.fn(),
-    saveData: vi.fn(),
-    saveSettings: vi.fn(),
-    loadLegacyKeys: vi.fn(() => []),
-    clearLegacyKeys: vi.fn(),
-    clear: vi.fn(),
-  })),
-}));
-
-vi.mock("@/utils/vault-activity-tracker", () => ({
-  start: vi.fn(),
-  stop: vi.fn(),
-}));
-
 beforeEach(() => {
   useVaultStore.setState({
     status: "locked",
@@ -46,7 +14,6 @@ beforeEach(() => {
     lockOnHidden: false,
     autoLockNonce: 0,
   });
-  vi.clearAllMocks();
 });
 
 afterEach(() => {

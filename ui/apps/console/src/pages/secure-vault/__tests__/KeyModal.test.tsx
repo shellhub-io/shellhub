@@ -1,31 +1,20 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { useVaultStore, DuplicateKeyError } from "@/stores/vaultStore";
+import { useAuthStore } from "@/stores/authStore";
+import { useVaultStore } from "@/stores/vaultStore";
+import {
+  ED25519_ENCRYPTED_FINGERPRINT,
+  ED25519_ENCRYPTED_KEY,
+  ED25519_FINGERPRINT,
+  ED25519_PRIVATE_KEY,
+  ENCRYPTED_KEY_PASSPHRASE,
+  RSA_FINGERPRINT,
+  RSA_PRIVATE_KEY,
+} from "@/tests/sshKeyFixtures";
+import { openVault } from "@/tests/vault";
 import type { VaultKeyEntry } from "@/types/vault";
 import KeyModal from "../KeyModal";
-
-vi.mock("@/stores/vaultStore", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/stores/vaultStore")>();
-  return {
-    ...actual,
-    useVaultStore: vi.fn(
-      (selector?: (s: Record<string, unknown>) => unknown) => {
-        const state = (
-          useVaultStore as unknown as { _state: Record<string, unknown> }
-        )._state;
-        return selector ? selector(state) : state;
-      },
-    ),
-  };
-});
-
-vi.mock("@/utils/sshKeys", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/utils/sshKeys")>()),
-  validatePrivateKey: vi.fn(),
-  getFingerprint: vi.fn(),
-  getAlgorithm: vi.fn(),
-}));
 
 vi.mock("@/components/common/Modal", async () => ({
   default: (await import("@/tests/mocks")).MockModal,
@@ -61,44 +50,20 @@ vi.mock("@/components/common/fields/KeyFileInput", () => ({
   ),
 }));
 
-import {
-  validatePrivateKey,
-  getFingerprint,
-  getAlgorithm,
-} from "@/utils/sshKeys";
-
-const mockAddKey = vi.fn();
-const mockUpdateKey = vi.fn();
-
-const mockEntry: VaultKeyEntry = {
+const storedEntry: VaultKeyEntry = {
   id: "key-1",
   name: "Production Server",
-  data: "-----BEGIN OPENSSH PRIVATE KEY-----\nexisting\n-----END OPENSSH PRIVATE KEY-----",
+  data: RSA_PRIVATE_KEY,
   hasPassphrase: false,
-  fingerprint: "aa:bb:cc:dd",
+  fingerprint: RSA_FINGERPRINT,
+  algorithm: "RSA 2048",
   createdAt: "2024-01-01T00:00:00Z",
   updatedAt: "2024-01-01T00:00:00Z",
 };
 
-const VALID_KEY =
-  "-----BEGIN OPENSSH PRIVATE KEY-----\nvalid\n-----END OPENSSH PRIVATE KEY-----";
-
-function setupStore() {
-  (useVaultStore as unknown as { _state: Record<string, unknown> })._state = {
-    addKey: mockAddKey,
-    updateKey: mockUpdateKey,
-  };
-}
 beforeEach(() => {
-  vi.clearAllMocks();
-  setupStore();
-
-  vi.mocked(validatePrivateKey).mockReturnValue({
-    valid: true,
-    encrypted: false,
-  });
-  vi.mocked(getFingerprint).mockReturnValue("aa:bb:cc:dd");
-  vi.mocked(getAlgorithm).mockReturnValue("Ed25519");
+  useAuthStore.setState({ user: "testuser", tenant: "test-tenant" });
+  useVaultStore.setState(useVaultStore.getInitialState(), true);
 });
 
 function renderModal(
@@ -118,7 +83,14 @@ async function fillName(user: UserEvent, name: string) {
 }
 
 async function fillKey(user: UserEvent, pem: string) {
-  await user.type(screen.getByLabelText(/^private key$/i), pem);
+  await user.click(screen.getByLabelText(/^private key$/i));
+  await user.paste(pem);
+}
+
+async function submitNewKey(user: UserEvent, pem: string, name = "My Key") {
+  await fillKey(user, pem);
+  await fillName(user, name);
+  await user.click(screen.getByRole("button", { name: /add key/i }));
 }
 
 describe("KeyModal", () => {
@@ -131,19 +103,19 @@ describe("KeyModal", () => {
 
   describe("rendering — edit mode", () => {
     it("pre-fills the name field with the entry name", () => {
-      renderModal({ editKey: mockEntry });
+      renderModal({ editKey: storedEntry });
       expect(screen.getByLabelText(/^name$/i)).toHaveValue("Production Server");
     });
 
     it("key field is disabled in edit mode", () => {
-      renderModal({ editKey: mockEntry });
+      renderModal({ editKey: storedEntry });
       expect(screen.getByLabelText(/^private key$/i)).toBeDisabled();
     });
   });
 
   describe("form state reset on open", () => {
     it("clears fields when closed then reopened without editKey", () => {
-      const { rerender } = renderModal({ editKey: mockEntry });
+      const { rerender } = renderModal({ editKey: storedEntry });
 
       rerender(<KeyModal open={false} editKey={null} onClose={vi.fn()} />);
       rerender(<KeyModal open editKey={null} onClose={vi.fn()} />);
@@ -157,7 +129,7 @@ describe("KeyModal", () => {
       const user = userEvent.setup();
       renderModal();
 
-      await fillKey(user, VALID_KEY);
+      await fillKey(user, ED25519_PRIVATE_KEY);
       await fillName(user, "My Key");
 
       expect(
@@ -167,16 +139,12 @@ describe("KeyModal", () => {
 
     it("clears name error when the user starts typing again", async () => {
       const user = userEvent.setup();
-      mockAddKey.mockRejectedValue(new DuplicateKeyError("name"));
+      await openVault([{ ...storedEntry, name: "My Key" }]);
       renderModal();
 
-      await fillKey(user, VALID_KEY);
-      await fillName(user, "My Key");
-      await user.click(screen.getByRole("button", { name: /add key/i }));
+      await submitNewKey(user, ED25519_PRIVATE_KEY);
 
-      await waitFor(() => {
-        expect(screen.getByText(/name is already used/i)).toBeInTheDocument();
-      });
+      expect(await screen.findByText(/name is already used/i)).toBeVisible();
 
       await user.type(screen.getByLabelText(/^name$/i), "X");
       expect(
@@ -188,12 +156,8 @@ describe("KeyModal", () => {
   describe("key validation", () => {
     it("shows key error when key is invalid", async () => {
       const user = userEvent.setup();
-      vi.mocked(validatePrivateKey).mockReturnValue({
-        valid: false,
-        error: "Invalid private key format.",
-      });
-
       renderModal();
+
       await fillKey(user, "not-a-key");
 
       expect(
@@ -203,26 +167,18 @@ describe("KeyModal", () => {
 
     it("shows passphrase field when key is encrypted", async () => {
       const user = userEvent.setup();
-      vi.mocked(validatePrivateKey).mockReturnValue({
-        valid: true,
-        encrypted: true,
-      });
-
       renderModal();
-      await fillKey(user, VALID_KEY);
+
+      await fillKey(user, ED25519_ENCRYPTED_KEY);
 
       expect(screen.getByLabelText(/passphrase/i)).toBeInTheDocument();
     });
 
     it("requires passphrase to be filled before enabling submit", async () => {
       const user = userEvent.setup();
-      vi.mocked(validatePrivateKey).mockReturnValue({
-        valid: true,
-        encrypted: true,
-      });
-
       renderModal();
-      await fillKey(user, VALID_KEY);
+
+      await fillKey(user, ED25519_ENCRYPTED_KEY);
       await fillName(user, "My Key");
 
       expect(screen.getByRole("button", { name: /add key/i })).toBeDisabled();
@@ -230,13 +186,9 @@ describe("KeyModal", () => {
 
     it("enables submit after providing passphrase for encrypted key", async () => {
       const user = userEvent.setup();
-      vi.mocked(validatePrivateKey).mockReturnValue({
-        valid: true,
-        encrypted: true,
-      });
-
       renderModal();
-      await fillKey(user, VALID_KEY);
+
+      await fillKey(user, ED25519_ENCRYPTED_KEY);
       await fillName(user, "My Key");
       await user.type(screen.getByLabelText(/passphrase/i), "secret");
 
@@ -247,72 +199,57 @@ describe("KeyModal", () => {
   });
 
   describe("add flow", () => {
-    it("calls addKey with correct payload on submit", async () => {
+    it("stores the key with its fingerprint and algorithm, then closes", async () => {
       const user = userEvent.setup();
-      mockAddKey.mockResolvedValue(undefined);
-      renderModal();
-
-      await fillKey(user, VALID_KEY);
-      await fillName(user, "My Key");
-      await user.click(screen.getByRole("button", { name: /add key/i }));
-
-      await waitFor(() => {
-        expect(mockAddKey).toHaveBeenCalledWith({
-          name: "My Key",
-          data: VALID_KEY,
-          hasPassphrase: false,
-          fingerprint: "aa:bb:cc:dd",
-          algorithm: "Ed25519",
-        });
-      });
-    });
-
-    it("calls onClose after successful add", async () => {
-      const user = userEvent.setup();
-      mockAddKey.mockResolvedValue(undefined);
+      await openVault();
       const { onClose } = renderModal();
 
-      await fillKey(user, VALID_KEY);
+      await submitNewKey(user, ED25519_PRIVATE_KEY);
+
+      await waitFor(() => {
+        expect(onClose).toHaveBeenCalledTimes(1);
+      });
+      expect(useVaultStore.getState().keys).toEqual([
+        expect.objectContaining({
+          name: "My Key",
+          data: ED25519_PRIVATE_KEY,
+          hasPassphrase: false,
+          fingerprint: ED25519_FINGERPRINT,
+          algorithm: "Ed25519",
+        }),
+      ]);
+    });
+
+    it("stores an encrypted key with the fingerprint its passphrase unlocks", async () => {
+      const user = userEvent.setup();
+      await openVault();
+      const { onClose } = renderModal();
+
+      await fillKey(user, ED25519_ENCRYPTED_KEY);
       await fillName(user, "My Key");
+      await user.type(
+        screen.getByLabelText(/passphrase/i),
+        ENCRYPTED_KEY_PASSPHRASE,
+      );
       await user.click(screen.getByRole("button", { name: /add key/i }));
 
       await waitFor(() => {
         expect(onClose).toHaveBeenCalledTimes(1);
       });
-    });
-
-    it("calls addKey with passphrase fingerprint for encrypted key", async () => {
-      const user = userEvent.setup();
-      vi.mocked(validatePrivateKey).mockReturnValue({
-        valid: true,
-        encrypted: true,
-      });
-      vi.mocked(getFingerprint).mockReturnValue("ee:ff:00:11");
-      mockAddKey.mockResolvedValue(undefined);
-      renderModal();
-
-      await fillKey(user, VALID_KEY);
-      await fillName(user, "My Key");
-      await user.type(screen.getByLabelText(/passphrase/i), "secret");
-      await user.click(screen.getByRole("button", { name: /add key/i }));
-
-      await waitFor(() => {
-        expect(getFingerprint).toHaveBeenCalledWith(VALID_KEY, "secret");
-        expect(mockAddKey).toHaveBeenCalledWith(
-          expect.objectContaining({
-            fingerprint: "ee:ff:00:11",
-            hasPassphrase: true,
-          }),
-        );
-      });
+      expect(useVaultStore.getState().keys).toEqual([
+        expect.objectContaining({
+          fingerprint: ED25519_ENCRYPTED_FINGERPRINT,
+          hasPassphrase: true,
+        }),
+      ]);
     });
   });
 
   describe("edit flow", () => {
-    it("calls updateKey with the entry id and updated name on submit", async () => {
+    it("renames the entry and closes on submit", async () => {
       const user = userEvent.setup();
-      mockUpdateKey.mockResolvedValue(undefined);
-      renderModal({ editKey: mockEntry });
+      await openVault([storedEntry]);
+      const { onClose } = renderModal({ editKey: storedEntry });
 
       const nameInput = screen.getByLabelText(/^name$/i);
       await user.clear(nameInput);
@@ -321,23 +258,11 @@ describe("KeyModal", () => {
       await user.click(screen.getByRole("button", { name: /save changes/i }));
 
       await waitFor(() => {
-        expect(mockUpdateKey).toHaveBeenCalledWith(
-          "key-1",
-          expect.objectContaining({ name: "Updated Name" }),
-        );
-      });
-    });
-
-    it("calls onClose after successful update", async () => {
-      const user = userEvent.setup();
-      mockUpdateKey.mockResolvedValue(undefined);
-      const { onClose } = renderModal({ editKey: mockEntry });
-
-      await user.click(screen.getByRole("button", { name: /save changes/i }));
-
-      await waitFor(() => {
         expect(onClose).toHaveBeenCalledTimes(1);
       });
+      expect(useVaultStore.getState().keys).toEqual([
+        expect.objectContaining({ id: "key-1", name: "Updated Name" }),
+      ]);
     });
   });
 
@@ -345,74 +270,65 @@ describe("KeyModal", () => {
     const NAME_TAKEN = /name is already used/i;
     const KEY_TAKEN = /private key is already stored/i;
 
+    const sameKey = {
+      data: ED25519_PRIVATE_KEY,
+      fingerprint: ED25519_FINGERPRINT,
+    };
+    const otherKey = {
+      data: storedEntry.data,
+      fingerprint: storedEntry.fingerprint,
+    };
+
     it.each([
-      ["name", [NAME_TAKEN]],
-      ["private_key", [KEY_TAKEN]],
-      ["both", [NAME_TAKEN, KEY_TAKEN]],
+      ["name", "My Key", otherKey, [NAME_TAKEN], [KEY_TAKEN]],
+      ["private_key", "Other Key", sameKey, [KEY_TAKEN], [NAME_TAKEN]],
+      ["both", "My Key", sameKey, [NAME_TAKEN, KEY_TAKEN], []],
     ] as const)(
-      "DuplicateKeyError on '%s' marks the matching field",
-      async (field, messages) => {
+      "a stored key that matches on %s marks only the matching field",
+      async (_field, storedName, storedKey, messages, absent) => {
         const user = userEvent.setup();
-        mockAddKey.mockRejectedValue(new DuplicateKeyError(field));
+        await openVault([{ ...storedEntry, ...storedKey, name: storedName }]);
         renderModal();
 
-        await fillKey(user, VALID_KEY);
-        await fillName(user, "My Key");
-        await user.click(screen.getByRole("button", { name: /add key/i }));
+        await submitNewKey(user, ED25519_PRIVATE_KEY);
 
         await waitFor(() => {
           messages.forEach((message) => {
             expect(screen.getByText(message)).toBeInTheDocument();
           });
         });
+        absent.forEach((message) => {
+          expect(screen.queryByText(message)).not.toBeInTheDocument();
+        });
       },
     );
   });
 
-  describe("error states — generic error", () => {
-    it("shows a generic error message on unexpected failure", async () => {
+  describe("error states — vault not open", () => {
+    it("reports that the vault is locked when adding a key", async () => {
       const user = userEvent.setup();
-      mockAddKey.mockRejectedValue(new Error("Network error"));
       renderModal();
 
-      await fillKey(user, VALID_KEY);
+      await submitNewKey(user, ED25519_PRIVATE_KEY);
+
+      expect(await screen.findByText("Vault is locked")).toBeInTheDocument();
+    });
+  });
+
+  describe("error states — unreadable key", () => {
+    it("reports a wrong passphrase on an encrypted key", async () => {
+      const user = userEvent.setup();
+      renderModal();
+
+      await fillKey(user, ED25519_ENCRYPTED_KEY);
       await fillName(user, "My Key");
+      await user.type(screen.getByLabelText(/passphrase/i), "wrongpass");
       await user.click(screen.getByRole("button", { name: /add key/i }));
 
-      await waitFor(() => {
-        expect(screen.getByText(/network error/i)).toBeInTheDocument();
-      });
+      expect(
+        await screen.findByText(/incorrect passphrase/i),
+      ).toBeInTheDocument();
     });
-
-    it.each([
-      [true, "KeyParseError", /incorrect passphrase/i],
-      [true, "Error", /could not decrypt key/i],
-      [false, "Error", /failed to read private key/i],
-    ] as const)(
-      "encrypted=%s with a %s from getFingerprint reports '%s'",
-      async (encrypted, errorName, message) => {
-        const user = userEvent.setup();
-        vi.mocked(validatePrivateKey).mockReturnValue({
-          valid: true,
-          encrypted,
-        });
-        vi.mocked(getFingerprint).mockImplementation(() => {
-          throw Object.assign(new Error("Unreadable"), { name: errorName });
-        });
-
-        renderModal();
-        await fillKey(user, VALID_KEY);
-        await fillName(user, "My Key");
-        if (encrypted) {
-          await user.type(screen.getByLabelText(/passphrase/i), "wrongpass");
-        }
-        await user.click(screen.getByRole("button", { name: /add key/i }));
-
-        await waitFor(() => {
-          expect(screen.getByText(message)).toBeInTheDocument();
-        });
-      },
-    );
   });
 
   describe("cancel", () => {

@@ -16,7 +16,7 @@ AhwmrNdr5cj4QRUh9SJDBs3hnzx/mjSBfVtxfV1H
 -----END DSA PRIVATE KEY-----`;
 
 /**
- * DSA_PRIVATE_KEY encrypted with AES-128 under the passphrase "secret123". sshpk reports its type
+ * DSA_PRIVATE_KEY encrypted with AES-128 under ENCRYPTED_KEY_PASSPHRASE. sshpk reports its type
  * only once the passphrase decrypts it.
  */
 export const DSA_ENCRYPTED_KEY = `-----BEGIN DSA PRIVATE KEY-----
@@ -63,3 +63,44 @@ ekaRolDw5j0wRPx5Z6ukyOLGq5m3AtMYfJjYfVu7QlwkYvNX47fFD1WlTYpbfUKURfEsZe
 Kd3kfKz4B4a79sdFupKHqodtQm31m+8udZh9XjZjTU8v95O+P+VJYp7ir8yemNvphh45UZ
 6LglBt+quGp9+h8AAAAQbHVpemhmNDJAYXNwaXJlNQECAw==
 -----END OPENSSH PRIVATE KEY-----`;
+
+/** The passphrase that decrypts every *_ENCRYPTED_KEY fixture in this file. */
+export const ENCRYPTED_KEY_PASSPHRASE = "secret123";
+
+/** An Ed25519 private key in OpenSSH format, made with ssh-keygen for tests only. */
+export const ED25519_PRIVATE_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
+QyNTUxOQAAACDEA2hVbe89aWtEu5lfi1/6jwsLcQR+xSw05ml6lQ1NJwAAAJig+OfcoPjn
+3AAAAAtzc2gtZWQyNTUxOQAAACDEA2hVbe89aWtEu5lfi1/6jwsLcQR+xSw05ml6lQ1NJw
+AAAECFbTseFm8LyJakOYHfUn0yPPfBJulXelhjfPv1iW0JRsQDaFVt7z1pa0S7mV+LX/qP
+CwtxBH7FLDTmaXqVDU0nAAAAEGx1aXpoZjQyQGFzcGlyZTUBAgMEBQ==
+-----END OPENSSH PRIVATE KEY-----`;
+
+/**
+ * An Ed25519 private key in OpenSSH format, encrypted with aes256-ctr under
+ * ENCRYPTED_KEY_PASSPHRASE. It is a different key from ED25519_PRIVATE_KEY.
+ */
+export const ED25519_ENCRYPTED_KEY = `-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABCbK93oo1
+vNPXO72fUi8VWlAAAAGAAAAAEAAAAzAAAAC3NzaC1lZDI1NTE5AAAAILHBFe9KWaIvJIaB
+hfmdz/we7LCGSzk7O4IxoFf7/4RyAAAAoPLCNp8d4HDzALhi3Z2PlxJ67mnZ3XUTgfrXxF
+6kB2VxXTohWOPPp0h5hyLhiD+VsXt/iDAiFp/wavhFrxhWSJLLmCAIpajCnGw12Rsi9QH+
+GkE70ctnQuo+5POhex1UuvPQURGQr0chUy88oLjb0PHS4aiLQs6z7NTIdmUug5w3dz1IgK
+5zL4wYcw95UO/AcHqh3dt4o5XFwB7G1iLu5tA=
+-----END OPENSSH PRIVATE KEY-----`;
+
+/** The MD5 fingerprint ssh-keygen gives for RSA_PRIVATE_KEY. */
+export const RSA_FINGERPRINT =
+  "8d:c7:f8:50:97:cc:36:31:8c:67:3e:25:97:9f:26:a6";
+
+/** The MD5 fingerprint of ED25519_PRIVATE_KEY. */
+export const ED25519_FINGERPRINT =
+  "e1:58:a7:97:cc:73:e9:ae:b3:1e:32:e1:f9:02:6e:9a";
+
+/** The MD5 fingerprint of ED25519_ENCRYPTED_KEY, once decrypted. */
+export const ED25519_ENCRYPTED_FINGERPRINT =
+  "7f:00:65:fe:dd:f9:8b:ff:2f:83:0b:e3:50:78:43:eb";
+
+/** The public half of ED25519_PRIVATE_KEY as an authorized_keys line. */
+export const ED25519_PUBLIC_KEY =
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMQDaFVt7z1pa0S7mV+LX/qPCwtxBH7FLDTmaXqVDU0n test@host";
