@@ -166,6 +166,16 @@ jobs:
           verify: false
           skip-cache: true
 
+      - name: Lint agent without the docker tag
+        if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        with:
+          working-directory: agent
+          version: ${{ steps.versions.outputs.golangci-lint }}
+          args: --timeout 2m ./...
+          verify: false
+          skip-cache: true
+
       - name: Lint client
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
@@ -181,6 +191,16 @@ jobs:
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
         with:
           working-directory: tests
+          version: ${{ steps.versions.outputs.golangci-lint }}
+          args: --timeout 2m ./...
+          verify: false
+          skip-cache: true
+
+      - name: Lint openapi
+        if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        with:
+          working-directory: openapi
           version: ${{ steps.versions.outputs.golangci-lint }}
           args: --timeout 2m ./...
           verify: false
