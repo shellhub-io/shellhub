@@ -79,6 +79,7 @@ function sql(
   vars: Record<string, string>,
   flags: string[] = [],
 ) {
+  // eslint-disable-next-line e2e/no-data-store-exec -- no API or admin command removes the license or reopens setup, so the helpers below reach the rows
   return composeExec(
     "postgres",
     [
@@ -178,6 +179,7 @@ export function deleteLicenses() {
 }
 
 function evictCachedSystem() {
+  // eslint-disable-next-line e2e/no-data-store-exec -- the server caches the system row, so a direct change to it shows only after the entry is gone
   composeExec("redis", ["valkey-cli", "DEL", "system"]);
 }
 

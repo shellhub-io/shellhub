@@ -435,6 +435,7 @@
           }
         ],
         "e2e/no-dynamic-playwright-test-import": "error",
+        "e2e/no-data-store-exec": "error",
         "no-empty-pattern": [
           "error",
           {
