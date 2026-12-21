@@ -29,7 +29,7 @@ function setupUser() {
 function CopyConsumer({ text = "test-text" }: { text?: string }) {
   const copy = useCopy();
   return (
-    <button type="button" data-testid="copy-btn" onClick={() => copy(text)}>
+    <button type="button" onClick={() => copy(text)}>
       Copy
     </button>
   );
@@ -74,14 +74,14 @@ describe("ClipboardProvider / useCopy", () => {
     it("calls navigator.clipboard.writeText with the given text", async () => {
       const user = setupUser();
       renderWithProvider("hello");
-      await user.click(screen.getByTestId("copy-btn"));
+      await user.click(screen.getByRole("button", { name: "Copy" }));
       expect(clipboardWriteText).toHaveBeenCalledWith("hello");
     });
 
     it("does not open the dialog on successful copy", async () => {
       const user = setupUser();
       renderWithProvider();
-      await user.click(screen.getByTestId("copy-btn"));
+      await user.click(screen.getByRole("button", { name: "Copy" }));
       await waitFor(() => expect(clipboardWriteText).toHaveBeenCalled());
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
@@ -99,14 +99,14 @@ describe("ClipboardProvider / useCopy", () => {
     it("does not call clipboard.writeText", async () => {
       const user = setupUser();
       renderWithProvider();
-      await user.click(screen.getByTestId("copy-btn"));
+      await user.click(screen.getByRole("button", { name: "Copy" }));
       expect(clipboardWriteText).not.toHaveBeenCalled();
     });
 
     it("opens the warning dialog", async () => {
       const user = setupUser();
       renderWithProvider();
-      await user.click(screen.getByTestId("copy-btn"));
+      await user.click(screen.getByRole("button", { name: "Copy" }));
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       expect(screen.getByText("Copying is not allowed")).toBeInTheDocument();
     });
@@ -114,18 +114,18 @@ describe("ClipboardProvider / useCopy", () => {
     it("closes the dialog when OK is clicked", async () => {
       const user = setupUser();
       renderWithProvider();
-      await user.click(screen.getByTestId("copy-btn"));
+      await user.click(screen.getByRole("button", { name: "Copy" }));
       expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-      await user.click(screen.getByTestId("copy-warning-ok-btn"));
+      await user.click(screen.getByRole("button", { name: "OK" }));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
     it("only opens the dialog once even after multiple copy calls", async () => {
       const user = setupUser();
       renderWithProvider();
-      await user.click(screen.getByTestId("copy-btn"));
-      await user.click(screen.getByTestId("copy-btn"));
+      await user.click(screen.getByRole("button", { name: "Copy" }));
+      await user.click(screen.getByRole("button", { name: "Copy" }));
       expect(screen.getAllByRole("dialog")).toHaveLength(1);
     });
   });
@@ -143,7 +143,7 @@ describe("ClipboardProvider / useCopy", () => {
     it("opens the warning dialog when writeText rejects", async () => {
       const user = setupUser();
       renderWithProvider();
-      await user.click(screen.getByTestId("copy-btn"));
+      await user.click(screen.getByRole("button", { name: "Copy" }));
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
     });
   });
@@ -166,7 +166,7 @@ describe("ClipboardProvider / useCopy", () => {
         </ClipboardProvider>,
       );
 
-      const [btn1] = screen.getAllByTestId("copy-btn");
+      const [btn1] = screen.getAllByRole("button", { name: "Copy" });
       await user.click(btn1);
 
       expect(screen.getAllByRole("dialog")).toHaveLength(1);

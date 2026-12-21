@@ -1,14 +1,10 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
+import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { describe, it, expect } from "vitest";
+import { CurrentUrl } from "@/tests/CurrentUrl";
 import { setEdition } from "@/tests/edition";
 import { ADMIN_INSTANCE_PATH } from "@/utils/adminRoute";
 import EnterpriseAdminRouteGuard from "../EnterpriseAdminRouteGuard";
-
-function LocationDisplay() {
-  const location = useLocation();
-  return <div data-testid="pathname">{location.pathname}</div>;
-}
 
 function renderRoute() {
   return render(
@@ -17,10 +13,10 @@ function renderRoute() {
         <Route element={<EnterpriseAdminRouteGuard />}>
           <Route
             path="/admin/enterprise-page"
-            element={<div data-testid="enterprise-page" />}
+            element={<h1>Enterprise page</h1>}
           />
         </Route>
-        <Route path={ADMIN_INSTANCE_PATH} element={<LocationDisplay />} />
+        <Route path={ADMIN_INSTANCE_PATH} element={<CurrentUrl />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -32,10 +28,12 @@ describe("EnterpriseAdminRouteGuard", () => {
 
     renderRoute();
 
-    expect(screen.getByTestId("pathname")).toHaveTextContent(
+    expect(screen.getByRole("status", { name: "URL" })).toHaveTextContent(
       ADMIN_INSTANCE_PATH,
     );
-    expect(screen.queryByTestId("enterprise-page")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Enterprise page" }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders the page on enterprise", () => {
@@ -43,6 +41,8 @@ describe("EnterpriseAdminRouteGuard", () => {
 
     renderRoute();
 
-    expect(screen.getByTestId("enterprise-page")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Enterprise page" }),
+    ).toBeInTheDocument();
   });
 });

@@ -24,7 +24,7 @@ vi.mock("@/components/common/BaseDialog", async () => ({
 
 vi.mock("@/components/billing/BillingLetter", () => ({
   default: () =>
-    React.createElement("div", { "data-testid": "billing-letter" }),
+    React.createElement("section", { "aria-label": "Billing letter" }),
 }));
 vi.mock("@/components/billing/BillingPayment", () => ({ default: () => null }));
 vi.mock("@/components/billing/BillingCheckout", () => ({
@@ -185,7 +185,9 @@ describe("BillingSection — Subscribe button interaction", () => {
     setInactive();
     renderSection();
     await user.click(await screen.findByRole("button", { name: SUBSCRIBE }));
-    expect(await screen.findByTestId("billing-letter")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("region", { name: "Billing letter" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("dialog", { name: /subscribe to shellhub cloud/i }),
     ).toBeInTheDocument();

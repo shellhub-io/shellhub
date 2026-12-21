@@ -36,7 +36,7 @@ vi.mock("@/components/common/Modal", async () => ({
 
 vi.mock("@/components/vault/VaultLockedBanner", () => ({
   default: ({ onUnlock }: { onUnlock: () => void }) => (
-    <div data-testid="vault-locked-banner">
+    <div>
       <button type="button" onClick={onUnlock}>
         Unlock Vault
       </button>
@@ -117,14 +117,29 @@ vi.mock("@/components/common/fields/FieldLabel", () => ({
 
 vi.mock("@/components/common/fields/RadioCard", () => ({
   default: ({
-    value,
     label,
   }: {
     value: string;
     label: string;
     icon?: React.ReactNode;
     description?: string;
-  }) => <div data-testid={`radio-card-${value}`}>{label}</div>,
+  }) => <div>{label}</div>,
+}));
+
+vi.mock("@/components/common/fields/RadioSegment", () => ({
+  default: ({
+    value,
+    label,
+  }: {
+    value: string;
+    label: string;
+    icon?: React.ReactNode;
+  }) => (
+    <label>
+      <input type="radio" value={value} />
+      {label}
+    </label>
+  ),
 }));
 
 vi.mock("@/components/common/fields/RadioGroupField", () => ({
@@ -158,17 +173,6 @@ vi.mock("@/components/common/fields/RadioGroupField", () => ({
   ),
 }));
 
-vi.mock("@/components/common/fields/RadioSegment", () => ({
-  default: ({
-    value,
-    label,
-  }: {
-    value: string;
-    label: string;
-    icon?: React.ReactNode;
-  }) => <div data-testid={`radio-segment-${value}`}>{label}</div>,
-}));
-
 vi.mock("@/components/vault/VaultSetupDialog", () => ({
   default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
     open ? (
@@ -192,7 +196,7 @@ vi.mock("@/components/vault/VaultUnlockDialog", () => ({
 }));
 
 vi.mock("@/components/vault/VaultSettingsSection", () => ({
-  default: () => <div data-testid="vault-settings-section" />,
+  default: () => <div />,
 }));
 
 vi.mock("../KeyModal", () => ({
@@ -557,10 +561,10 @@ describe("SecureVault", () => {
       );
 
       expect(
-        screen.queryByTestId("radio-segment-vault"),
+        screen.queryByRole("radio", { name: "Vault" }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByTestId("radio-segment-manual"),
+        screen.queryByRole("radio", { name: "Manual" }),
       ).not.toBeInTheDocument();
     });
 

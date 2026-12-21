@@ -192,7 +192,6 @@ export default function Login() {
               fullWidth
               loading={saml.loading}
               icon={<ArrowRightEndOnRectangleIcon className="w-4 h-4" />}
-              data-testid="sso-btn"
               onClick={() =>
                 saml.start(
                   getSafeRedirect(new URLSearchParams(location.search), ""),

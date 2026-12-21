@@ -57,12 +57,14 @@ describe("InfoItem", () => {
     it("renders children inside dd", () => {
       renderInfoItem(
         <InfoItem label="Status">
-          <span data-testid="custom">Active</span>
+          <span>Active</span>
         </InfoItem>,
       );
 
       expect(screen.getByRole("term")).toHaveTextContent("Status");
-      expect(screen.getByTestId("custom")).toBeInTheDocument();
+      expect(screen.getByRole("definition")).toContainElement(
+        screen.getByText("Active"),
+      );
     });
 
     it("ignores value/mono/copyable/truncate when children are provided", () => {

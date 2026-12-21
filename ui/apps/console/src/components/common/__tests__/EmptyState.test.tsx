@@ -4,12 +4,12 @@ import EmptyState from "@/components/common/EmptyState";
 
 const features = [
   {
-    icon: <svg data-testid="f0" />,
+    icon: <svg />,
     title: "Direct Access",
     description: "Routes directly.",
   },
   {
-    icon: <svg data-testid="f1" />,
+    icon: <svg />,
     title: "Device-side TLS",
     description: "Handles TLS locally.",
   },
@@ -19,7 +19,7 @@ describe("EmptyState", () => {
   it("renders the overline, title, description, children and footnote", () => {
     render(
       <EmptyState
-        icon={<svg data-testid="hero" />}
+        icon={<svg />}
         overline="HTTP Tunneling"
         title="Web Endpoints"
         description="Tunnel HTTP traffic to your devices."

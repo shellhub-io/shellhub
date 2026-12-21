@@ -1,23 +1,18 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { useLocation } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ChatwootContext, type ChatwootHandle } from "@/hooks/useChatwoot";
 import { useAuthStore } from "@/stores/authStore";
 import { useSignOutStore } from "@/stores/signOutStore";
 import { useWorkspaceTabsStore } from "@/stores/workspaceTabsStore";
-import { SignOutHandedOver } from "@/tests/CurrentUrl";
+import { CurrentUrl, SignOutHandedOver } from "@/tests/CurrentUrl";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
 import { stubLocation } from "@/tests/stubLocation";
 import { createTestWrapper } from "@/tests/wrapper";
 import AccountMenuItems from "../AccountMenuItems";
 import SignOutHost from "../SignOutHost";
-
-function LocationProbe() {
-  return <div data-testid="location">{useLocation().pathname}</div>;
-}
 
 function renderItems(
   status: ChatwootHandle["status"] | null,
@@ -30,7 +25,7 @@ function renderItems(
         onHelpNeedsPlan={handlers.onHelpNeedsPlan}
       />
       <SignOutHost />
-      <LocationProbe />
+      <CurrentUrl />
       <SignOutHandedOver />
     </>
   );
@@ -62,7 +57,9 @@ describe("AccountMenuItems preferences", () => {
 
     await user.click(screen.getByRole("button", { name: "Preferences" }));
 
-    expect(screen.getByTestId("location")).toHaveTextContent("/preferences");
+    expect(screen.getByRole("status", { name: "URL" })).toHaveTextContent(
+      "/preferences",
+    );
   });
 });
 
@@ -156,7 +153,9 @@ describe("AccountMenuItems logout", () => {
     await user.click(screen.getByRole("button", { name: "Sign out" }));
 
     await waitFor(() =>
-      expect(screen.getByTestId("location")).toHaveTextContent("/login"),
+      expect(screen.getByRole("status", { name: "URL" })).toHaveTextContent(
+        "/login",
+      ),
     );
     expect(
       screen.getByRole("status", { name: "Sign-out handed over" }),
@@ -204,7 +203,9 @@ describe("AccountMenuItems logout", () => {
     await user.click(screen.getByRole("button", { name: "Logout" }));
 
     await waitFor(() =>
-      expect(screen.getByTestId("location")).toHaveTextContent("/login"),
+      expect(screen.getByRole("status", { name: "URL" })).toHaveTextContent(
+        "/login",
+      ),
     );
     expect(screen.queryByText("Sign out of ShellHub?")).not.toBeInTheDocument();
   });
@@ -235,7 +236,9 @@ describe("AccountMenuItems logout", () => {
     await user.click(screen.getByRole("button", { name: "Logout" }));
 
     await waitFor(() =>
-      expect(screen.getByTestId("location")).toHaveTextContent("/login"),
+      expect(screen.getByRole("status", { name: "URL" })).toHaveTextContent(
+        "/login",
+      ),
     );
     expect(screen.queryByText("Sign out of ShellHub?")).not.toBeInTheDocument();
   });

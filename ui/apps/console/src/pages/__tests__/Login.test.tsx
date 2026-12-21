@@ -660,7 +660,9 @@ describe("Login", () => {
 
         expect(await screen.findByLabelText(/username/i)).toBeInTheDocument();
 
-        expect(screen.queryByTestId("sso-btn")).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "Continue with SAML" }),
+        ).not.toBeInTheDocument();
       },
     );
 
@@ -672,7 +674,9 @@ describe("Login", () => {
 
       expect(await screen.findByLabelText(/username/i)).toBeInTheDocument();
 
-      expect(screen.queryByTestId("sso-btn")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Continue with SAML" }),
+      ).not.toBeInTheDocument();
     });
 
     it("shows SSO button on enterprise edition when saml is true", async () => {
@@ -681,7 +685,9 @@ describe("Login", () => {
 
       renderLogin();
 
-      expect(await screen.findByTestId("sso-btn")).toBeInTheDocument();
+      expect(
+        await screen.findByRole("button", { name: "Continue with SAML" }),
+      ).toBeInTheDocument();
     });
 
     it("labels the SSO button with the name the administrator gave SAML", async () => {
@@ -705,7 +711,9 @@ describe("Login", () => {
 
         renderLogin();
 
-        const ssoBtn = await screen.findByTestId("sso-btn");
+        const ssoBtn = await screen.findByRole("button", {
+          name: "Continue with SAML",
+        });
         await user.click(ssoBtn);
 
         await waitFor(() =>
@@ -731,7 +739,9 @@ describe("Login", () => {
           `/login?redirect=${encodeURIComponent("/authorize/req-1")}`,
         );
 
-        await user.click(await screen.findByTestId("sso-btn"));
+        await user.click(
+          await screen.findByRole("button", { name: "Continue with SAML" }),
+        );
 
         await waitFor(() => expect(window.location.replace).toHaveBeenCalled());
         expect(sessionStorage.getItem(SAML_SIGN_IN_RETURN_KEY)).toBe(
@@ -776,7 +786,9 @@ describe("Login", () => {
 
       renderLogin();
 
-      const ssoBtn = await screen.findByTestId("sso-btn");
+      const ssoBtn = await screen.findByRole("button", {
+        name: "Continue with SAML",
+      });
       await user.click(ssoBtn);
 
       expect(
@@ -1249,7 +1261,9 @@ describe("Login", () => {
         screen.queryByRole("button", { name: /sign in/i }),
       ).not.toBeInTheDocument();
 
-      expect(await screen.findByTestId("sso-btn")).toBeInTheDocument();
+      expect(
+        await screen.findByRole("button", { name: "Continue with SAML" }),
+      ).toBeInTheDocument();
     });
   });
 

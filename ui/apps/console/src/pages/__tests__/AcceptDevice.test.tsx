@@ -1,12 +1,11 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { useLocation } from "react-router-dom";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import AcceptDeviceFlow from "@/components/devices/AcceptDeviceFlow";
 import { defaultConfig, getConfig } from "@/env";
 import { useAuthStore } from "@/stores/authStore";
-import { SignOutHandedOver } from "@/tests/CurrentUrl";
+import { CurrentUrl, SignOutHandedOver } from "@/tests/CurrentUrl";
 import { setEdition } from "@/tests/edition";
 import {
   mockDevice as mockListedDevice,
@@ -108,15 +107,6 @@ beforeEach(() => {
     ...noReplacedDevice,
   );
 });
-
-function CurrentLocation() {
-  const location = useLocation();
-  return (
-    <output data-testid="location">
-      {location.pathname + location.search}
-    </output>
-  );
-}
 
 function renderPage(path: string) {
   return render(<AcceptDevice />, {
@@ -423,7 +413,7 @@ describe("AcceptDeviceFlow standalone", () => {
     render(
       <>
         <AcceptDeviceFlow initialCode="CODE1234" />
-        <CurrentLocation />
+        <CurrentUrl />
         <SignOutHandedOver />
       </>,
       {
@@ -442,7 +432,7 @@ describe("AcceptDeviceFlow standalone", () => {
       await screen.findByRole("status", { name: "Sign-out handed over" }),
     ).toHaveTextContent("true");
     const location = new URL(
-      screen.getByTestId("location").textContent ?? "",
+      screen.getByRole("status", { name: "URL" }).textContent ?? "",
       "http://x",
     );
     expect(location.pathname).toBe("/login");

@@ -16,7 +16,7 @@ import { createTestWrapper } from "@/tests/wrapper";
 import FirstRunGate from "../FirstRunGate";
 
 vi.mock("@/components/layout/SessionMenu", () => ({
-  default: () => <div data-testid="session-menu" />,
+  default: () => <div />,
 }));
 
 vi.mock("@/components/common/CopyButton", async () => ({

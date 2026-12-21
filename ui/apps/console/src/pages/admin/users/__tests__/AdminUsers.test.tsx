@@ -13,18 +13,17 @@ import { createTestWrapper } from "@/tests/wrapper";
 import AdminUsers from "../index";
 
 vi.mock("../CreateUserModal", () => ({
-  default: ({ open }: { open: boolean }) =>
-    open ? <div data-testid="create-modal" /> : null,
+  default: ({ open }: { open: boolean }) => (open ? <div /> : null),
 }));
 
 vi.mock("../EditUserModal", () => ({
   default: ({ open }: { open: boolean; user: unknown; onClose: () => void }) =>
-    open ? <div data-testid="edit-modal" /> : null,
+    open ? <div /> : null,
 }));
 
 vi.mock("../DeleteUserDialog", () => ({
   default: ({ open }: { open: boolean; user: unknown; onClose: () => void }) =>
-    open ? <div data-testid="delete-dialog" /> : null,
+    open ? <dialog open aria-label="Delete user" /> : null,
 }));
 
 const mockNavigate = vi.hoisted(() => vi.fn());
@@ -106,7 +105,9 @@ describe("AdminUsers", () => {
       expect(
         await screen.findByRole("dialog", { name: "Reject user" }),
       ).toBeInTheDocument();
-      expect(screen.queryByTestId("delete-dialog")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("dialog", { name: "Delete user" }),
+      ).not.toBeInTheDocument();
     });
   });
 

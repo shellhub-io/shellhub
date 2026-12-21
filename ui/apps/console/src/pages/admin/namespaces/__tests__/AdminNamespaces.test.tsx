@@ -16,7 +16,7 @@ vi.mock("../EditNamespaceModal", () => ({
     open: boolean;
     namespace: unknown;
     onClose: () => void;
-  }) => (open ? <div data-testid="edit-modal" /> : null),
+  }) => (open ? <div /> : null),
 }));
 
 vi.mock("../DeleteNamespaceDialog", () => ({
@@ -26,7 +26,7 @@ vi.mock("../DeleteNamespaceDialog", () => ({
     open: boolean;
     namespace: unknown;
     onClose: () => void;
-  }) => (open ? <div data-testid="delete-dialog" /> : null),
+  }) => (open ? <div /> : null),
 }));
 
 const mockNavigate = vi.hoisted(() => vi.fn());

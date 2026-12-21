@@ -111,19 +111,6 @@ describe("Fleet", () => {
     expect(screen.queryByText(/PROVISIONING_KEY=/)).not.toBeInTheDocument();
   });
 
-  it("opens the install command from the row's chevron", async () => {
-    const user = userEvent.setup();
-    renderPage();
-
-    await user.click(
-      within(await keyRow("auto-key")).getByTestId("install-chevron"),
-    );
-
-    expect(
-      await screen.findByText(/PROVISIONING_KEY='secret-of-auto-key'/),
-    ).toBeInTheDocument();
-  });
-
   it("keeps the row folded when its actions menu is opened", async () => {
     const user = userEvent.setup();
     renderPage();

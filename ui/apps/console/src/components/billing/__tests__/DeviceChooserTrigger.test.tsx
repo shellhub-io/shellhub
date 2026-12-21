@@ -16,7 +16,7 @@ vi.mock("../DeviceChooserDialog", () => ({
     open
       ? React.createElement(
           "div",
-          { "data-testid": "device-chooser-dialog" },
+          { role: "dialog", "aria-label": "Device chooser" },
           React.createElement(
             "button",
             { type: "button", onClick: onClose },
@@ -110,7 +110,7 @@ describe("DeviceChooserTrigger", () => {
         setupMocks({ edition });
         renderTrigger();
         expect(
-          screen.queryByTestId("device-chooser-dialog"),
+          screen.queryByRole("dialog", { name: "Device chooser" }),
         ).not.toBeInTheDocument();
       },
     );
@@ -122,7 +122,7 @@ describe("DeviceChooserTrigger", () => {
       renderTrigger();
       await waitFor(() =>
         expect(
-          screen.queryByTestId("device-chooser-dialog"),
+          screen.queryByRole("dialog", { name: "Device chooser" }),
         ).not.toBeInTheDocument(),
       );
     });
@@ -134,7 +134,7 @@ describe("DeviceChooserTrigger", () => {
       renderTrigger();
       await waitFor(() =>
         expect(
-          screen.queryByTestId("device-chooser-dialog"),
+          screen.queryByRole("dialog", { name: "Device chooser" }),
         ).not.toBeInTheDocument(),
       );
     });
@@ -146,7 +146,7 @@ describe("DeviceChooserTrigger", () => {
       renderTrigger();
       await waitFor(() =>
         expect(
-          screen.queryByTestId("device-chooser-dialog"),
+          screen.queryByRole("dialog", { name: "Device chooser" }),
         ).not.toBeInTheDocument(),
       );
     });
@@ -156,7 +156,7 @@ describe("DeviceChooserTrigger", () => {
     it("auto-opens the dialog on mount", async () => {
       renderTrigger();
       expect(
-        await screen.findByTestId("device-chooser-dialog"),
+        await screen.findByRole("dialog", { name: "Device chooser" }),
       ).toBeInTheDocument();
     });
   });
@@ -166,7 +166,7 @@ describe("DeviceChooserTrigger", () => {
       setupMocks({ nsLoading: true, registeredDevices: 4 });
       renderTrigger();
       expect(
-        screen.queryByTestId("device-chooser-dialog"),
+        screen.queryByRole("dialog", { name: "Device chooser" }),
       ).not.toBeInTheDocument();
     });
   });
@@ -176,7 +176,7 @@ describe("DeviceChooserTrigger", () => {
       setupMocks({ statsLoading: true });
       renderTrigger();
       expect(
-        screen.queryByTestId("device-chooser-dialog"),
+        screen.queryByRole("dialog", { name: "Device chooser" }),
       ).not.toBeInTheDocument();
     });
   });
@@ -187,7 +187,7 @@ describe("DeviceChooserTrigger", () => {
       renderTrigger();
       await waitFor(() =>
         expect(
-          screen.queryByTestId("device-chooser-dialog"),
+          screen.queryByRole("dialog", { name: "Device chooser" }),
         ).not.toBeInTheDocument(),
       );
     });
@@ -201,7 +201,7 @@ describe("DeviceChooserTrigger", () => {
       renderTrigger();
       await waitFor(() =>
         expect(
-          screen.queryByTestId("device-chooser-dialog"),
+          screen.queryByRole("dialog", { name: "Device chooser" }),
         ).not.toBeInTheDocument(),
       );
     });
@@ -212,18 +212,18 @@ describe("DeviceChooserTrigger", () => {
       const user = userEvent.setup();
       const { rerender } = renderTrigger();
       expect(
-        await screen.findByTestId("device-chooser-dialog"),
+        await screen.findByRole("dialog", { name: "Device chooser" }),
       ).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: /dismiss/i }));
       await waitFor(() =>
         expect(
-          screen.queryByTestId("device-chooser-dialog"),
+          screen.queryByRole("dialog", { name: "Device chooser" }),
         ).not.toBeInTheDocument(),
       );
 
       rerender(<DeviceChooserTrigger />);
       expect(
-        screen.queryByTestId("device-chooser-dialog"),
+        screen.queryByRole("dialog", { name: "Device chooser" }),
       ).not.toBeInTheDocument();
     });
 
@@ -233,12 +233,12 @@ describe("DeviceChooserTrigger", () => {
 
       const { unmount } = render(<DeviceChooserTrigger />, { wrapper });
       expect(
-        await screen.findByTestId("device-chooser-dialog"),
+        await screen.findByRole("dialog", { name: "Device chooser" }),
       ).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: /dismiss/i }));
       await waitFor(() =>
         expect(
-          screen.queryByTestId("device-chooser-dialog"),
+          screen.queryByRole("dialog", { name: "Device chooser" }),
         ).not.toBeInTheDocument(),
       );
 
@@ -246,7 +246,7 @@ describe("DeviceChooserTrigger", () => {
 
       render(<DeviceChooserTrigger />, { wrapper });
       expect(
-        await screen.findByTestId("device-chooser-dialog"),
+        await screen.findByRole("dialog", { name: "Device chooser" }),
       ).toBeInTheDocument();
     });
   });

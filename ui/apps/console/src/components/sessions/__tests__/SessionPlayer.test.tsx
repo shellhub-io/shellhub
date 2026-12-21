@@ -313,7 +313,7 @@ describe("SessionPlayer", () => {
   });
 
   describe("controls visibility", () => {
-    const bar = () => screen.getByTestId("player-controls");
+    const bar = () => screen.getByRole("group", { name: "Player controls" });
 
     it("keeps the controls up while paused", () => {
       renderPlayer();
@@ -413,7 +413,9 @@ describe("SessionPlayer", () => {
       />,
     );
 
-    expect(screen.getByTestId("player-controls")).toContainElement(
+    expect(
+      screen.getByRole("group", { name: "Player controls" }),
+    ).toContainElement(
       screen.getByRole("button", { name: "Recording actions" }),
     );
   });

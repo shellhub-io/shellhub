@@ -24,15 +24,15 @@ vi.mock("@/components/terminal/TerminalManager", () => ({
 }));
 
 vi.mock("@/components/common/ConnectivityBanner", () => ({
-  default: () => <div data-testid="connectivity-banner" />,
+  default: () => null,
 }));
 
 vi.mock("@/components/common/DeviceLimitBanner", () => ({
-  default: () => <div data-testid="device-limit-banner" />,
+  default: () => <section aria-label="Device limit banner" />,
 }));
 
 vi.mock("@/components/common/LicenseBanner", () => ({
-  default: () => <div data-testid="license-banner" />,
+  default: () => <section aria-label="License banner" />,
 }));
 
 beforeEach(() => {
@@ -353,9 +353,11 @@ describe("AppLayout", () => {
       setEdition("enterprise");
       renderLayout();
       expect(
-        await screen.findByTestId("device-limit-banner"),
+        await screen.findByRole("region", { name: "Device limit banner" }),
       ).toBeInTheDocument();
-      expect(screen.getByTestId("license-banner")).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "License banner" }),
+      ).toBeInTheDocument();
     });
 
     it.each(["community", "cloud"] as const)(
@@ -365,9 +367,11 @@ describe("AppLayout", () => {
         renderLayout();
         await screen.findByRole("tablist", { name: "Open views" });
         expect(
-          screen.queryByTestId("device-limit-banner"),
+          screen.queryByRole("region", { name: "Device limit banner" }),
         ).not.toBeInTheDocument();
-        expect(screen.queryByTestId("license-banner")).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("region", { name: "License banner" }),
+        ).not.toBeInTheDocument();
       },
     );
   });

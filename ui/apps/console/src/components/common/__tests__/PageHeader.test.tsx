@@ -6,14 +6,18 @@ describe("PageHeader", () => {
   it("renders the overline, title and icon", () => {
     render(
       <PageHeader
-        icon={<svg data-testid="icon" />}
+        icon={
+          <svg>
+            <title>Devices icon</title>
+          </svg>
+        }
         overline="Devices"
         title="All Devices"
       />,
     );
     expect(screen.getByText("Devices")).toBeInTheDocument();
     expect(screen.getByText("All Devices")).toBeInTheDocument();
-    expect(screen.getByTestId("icon")).toBeInTheDocument();
+    expect(screen.getByTitle("Devices icon")).toBeInTheDocument();
   });
 
   it("leaves the overline out when there is none", () => {
