@@ -46,7 +46,7 @@ type fakeDevice struct {
 
 	connector bool
 
-	conns        []*gossh.ServerConn
+	conns        []net.Conn
 	frozen       bool
 	refused      bool
 	refusals     int
@@ -122,6 +122,10 @@ func (d *fakeDevice) recorded() []*deviceRun {
 func (d *fakeDevice) serve(t *testing.T, conn net.Conn) {
 	t.Helper()
 
+	d.mu.Lock()
+	d.conns = append(d.conns, conn)
+	d.mu.Unlock()
+
 	config := &gossh.ServerConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
 		PublicKeyCallback: func(meta gossh.ConnMetadata, key gossh.PublicKey) (*gossh.Permissions, error) { //nolint:gosec // the fake only counts refusals for the tests; it grants nothing from that state
 			d.mu.Lock()
@@ -143,10 +147,6 @@ func (d *fakeDevice) serve(t *testing.T, conn net.Conn) {
 		return
 	}
 	defer func() { _ = server.Close() }()
-
-	d.mu.Lock()
-	d.conns = append(d.conns, server)
-	d.mu.Unlock()
 
 	go d.answer(requests)
 
