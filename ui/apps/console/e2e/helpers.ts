@@ -85,8 +85,7 @@ export async function readConfirmationCode(address: string) {
 
 /**
  * Confirms the account of address through the API, with the code from its confirmation email. Fails
- * when no email arrives, throws when the email shows no code, and rejects when the server refuses
- * the code. Cloud only.
+ * as readConfirmationCode does, and rejects when the server refuses the code. Cloud only.
  */
 export async function confirmAccount(address: string) {
   const { code } = await readConfirmationCode(address);
@@ -372,8 +371,9 @@ export async function switchNamespace(page: Page, namespace: string) {
 }
 
 /**
- * Opens the invitation link and signs up as username with the shared password. It waits for the
- * invitation page and submits the form, and the caller asserts where the page lands.
+ * Opens the invitation link and signs up as username with the shared password. Fails unless the
+ * invitation page shows within 10 seconds, then submits the form, and the caller asserts where the
+ * page lands.
  */
 export async function signUpFromInvite(
   page: Page,
