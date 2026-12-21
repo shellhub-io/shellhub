@@ -20,16 +20,16 @@ describe("Card", () => {
   });
 
   it("hover prop adds hover classes", () => {
-    render(<Card hover data-testid="card" />);
-    const el = screen.getByTestId("card");
+    render(<Card hover>card</Card>);
+    const el = screen.getByText("card");
     expect(el.className).toContain("transition-all");
     expect(el.className).toContain("duration-300");
     expect(el.className).toContain("hover:border-border-light");
   });
 
   it('className="rounded-lg" override removes rounded-xl via cn merge', () => {
-    render(<Card className="rounded-lg" data-testid="card" />);
-    const el = screen.getByTestId("card");
+    render(<Card className="rounded-lg">card</Card>);
+    const el = screen.getByText("card");
     expect(el.className).toContain("rounded-lg");
     expect(el.className).not.toContain("rounded-xl");
   });
