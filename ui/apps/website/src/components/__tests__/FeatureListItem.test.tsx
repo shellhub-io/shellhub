@@ -13,6 +13,7 @@ describe("FeatureListItem", () => {
   it("color='green' gives icon text-accent-green", () => {
     render(<FeatureListItem color="green">Label</FeatureListItem>);
     const li = screen.getByRole("listitem");
+    // eslint-disable-next-line testing-library/no-node-access -- the check mark is an aria-hidden svg, so no query reaches it
     const svg = li.querySelector("svg");
     expect(svg).not.toBeNull();
     expect(svg).toHaveClass("text-accent-green");
@@ -21,6 +22,7 @@ describe("FeatureListItem", () => {
   it("color='muted' (default) gives icon text-text-muted", () => {
     render(<FeatureListItem>Label</FeatureListItem>);
     const li = screen.getByRole("listitem");
+    // eslint-disable-next-line testing-library/no-node-access -- the check mark is an aria-hidden svg, so no query reaches it
     const svg = li.querySelector("svg");
     expect(svg).not.toBeNull();
     expect(svg).toHaveClass("text-text-muted");

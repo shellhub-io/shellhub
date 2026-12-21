@@ -52,7 +52,7 @@ describe("ActionButton", () => {
       const link = screen.getByRole("link");
       expect(link.className).toContain("shadow-primary/30");
       expect(
-        // eslint-disable-next-line testing-library/no-container -- the arrow icon is aria-hidden, so no query reaches it
+        // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the arrow icon is aria-hidden, so no query reaches it
         container.querySelector("[aria-hidden='true']"),
       ).toBeInTheDocument();
     });
@@ -62,7 +62,7 @@ describe("ActionButton", () => {
       const link = screen.getByRole("link");
       expect(link.className).not.toContain("shadow-primary/30");
       expect(
-        // eslint-disable-next-line testing-library/no-container -- the arrow icon is aria-hidden, so no query reaches it
+        // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the arrow icon is aria-hidden, so no query reaches it
         container.querySelector("[aria-hidden='true']"),
       ).not.toBeInTheDocument();
     });
@@ -100,7 +100,7 @@ describe("ActionButton", () => {
         iconRight: null,
       });
       expect(
-        // eslint-disable-next-line testing-library/no-container -- the arrow icon is aria-hidden, so no query reaches it
+        // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the arrow icon is aria-hidden, so no query reaches it
         container.querySelector("[aria-hidden='true']"),
       ).not.toBeInTheDocument();
     });

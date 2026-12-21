@@ -20,10 +20,8 @@ describe("Section", () => {
         content
       </Section>,
     );
-    const outer = screen.getByTestId("outer");
-    expect(outer).not.toHaveClass("custom-inner");
-    const inner = outer.firstChild as HTMLElement;
-    expect(inner).toHaveClass("custom-inner");
+    expect(screen.getByTestId("outer")).not.toHaveClass("custom-inner");
+    expect(screen.getByText("content")).toHaveClass("custom-inner");
   });
 
   it("containerClassName='max-w-3xl' overrides max-w-7xl via cn-merge", () => {
@@ -32,8 +30,7 @@ describe("Section", () => {
         content
       </Section>,
     );
-    const outer = screen.getByTestId("outer");
-    const inner = outer.firstChild as HTMLElement;
+    const inner = screen.getByText("content");
     expect(inner).toHaveClass("max-w-3xl");
     expect(inner).not.toHaveClass("max-w-7xl");
   });
@@ -41,12 +38,10 @@ describe("Section", () => {
   it("container={false} removes inner wrapper", () => {
     render(
       <Section data-testid="outer" container={false}>
-        <span>child</span>
+        content
       </Section>,
     );
-    const outer = screen.getByTestId("outer");
-    expect(outer.firstChild).toHaveTextContent("child");
-    expect(outer.querySelector("div")).toBeNull();
+    expect(screen.getByText("content")).toBe(screen.getByTestId("outer"));
   });
 
   it("container={false} makes containerClassName inert (not applied anywhere)", () => {
@@ -133,9 +128,7 @@ describe("Section", () => {
         content
       </Section>,
     );
-    const outer = screen.getByTestId("outer");
-    const inner = outer.firstChild as HTMLElement;
-    expect(inner).toHaveClass("text-center");
+    expect(screen.getByText("content")).toHaveClass("text-center");
   });
 
   it("padding='lg' applies py-24 (default)", () => {
