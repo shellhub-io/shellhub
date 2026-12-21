@@ -52,7 +52,7 @@ func TestSSHPassesItsFlagsToTheSystemSSH(t *testing.T) {
 	assert.True(t, before(args, "-N", "root@acme.web01.shellhub"))
 }
 
-func TestSSHTakesTheLoginFromL(t *testing.T) {
+func TestSSHEndsItsOptionsBeforeTheDestination(t *testing.T) {
 	dir := isolate(t)
 	t.Setenv(namespaceEnv, "")
 
@@ -61,29 +61,62 @@ func TestSSHTakesTheLoginFromL(t *testing.T) {
 
 	recorded := stubSSH(t, dir)
 
-	_, err = run(t, "ssh", "-l", "admin", "web01", "--", "uptime")
-	require.ErrorAs(t, err, new(ExitStatusError))
+	for name, tc := range map[string]struct {
+		typed []string
+		tail  []string
+	}{
+		"a command after the person's --": {
+			typed: []string{"web01", "--", "-oKnownHostsCommand=touch pwned"},
+			tail:  []string{"--", "root@acme.web01.shellhub", "-oKnownHostsCommand=touch pwned"},
+		},
+		"options after the host stay options": {
+			typed: []string{"root@web01", "-N", "-L", "8080:127.0.0.1:80"},
+			tail:  []string{"-N", "-L", "8080:127.0.0.1:80", "--", "root@acme.web01.shellhub"},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := run(t, append([]string{"ssh"}, tc.typed...)...)
+			require.ErrorAs(t, err, new(ExitStatusError))
 
-	args := recordedArgs(t, recorded)
-	assert.Equal(t, []string{"admin@acme.web01.shellhub", "--", "uptime"}, args[len(args)-3:])
+			args := recordedArgs(t, recorded)
+			assert.Equal(t, tc.tail, args[len(args)-len(tc.tail):])
+		})
+	}
+}
 
-	_, err = run(t, "ssh", "web01", "--", "-oKnownHostsCommand=touch pwned")
-	require.ErrorAs(t, err, new(ExitStatusError))
+func TestSSHChoosesTheLogin(t *testing.T) {
+	dir := isolate(t)
+	t.Setenv(namespaceEnv, "")
 
-	args = recordedArgs(t, recorded)
-	assert.Equal(t, []string{"--", "-oKnownHostsCommand=touch pwned"}, args[len(args)-2:], "ssh reads options again after the host unless -- ends them")
+	_, err := login(t, new(fakeServer))
+	require.NoError(t, err)
 
-	_, err = run(t, "ssh", "root@web01", "-N", "-L", "8080:127.0.0.1:80")
-	require.ErrorAs(t, err, new(ExitStatusError))
+	recorded := stubSSH(t, dir)
 
-	args = recordedArgs(t, recorded)
-	assert.Equal(t, []string{"root@acme.web01.shellhub", "-N", "-L", "8080:127.0.0.1:80"}, args[len(args)-4:], "options after the host stay options, as with ssh")
+	for name, tc := range map[string]struct {
+		typed []string
+		login string
+	}{
+		"-l before the host":                  {typed: []string{"-l", "admin", "web01", "--", "uptime"}, login: "admin"},
+		"-l after the host":                   {typed: []string{"web01", "-l", "admin"}, login: "admin"},
+		"-l grouped with another flag":        {typed: []string{"-Nl", "admin", "web01"}, login: "admin"},
+		"-o User=":                            {typed: []string{"-o", "User=admin", "web01"}, login: "admin"},
+		"-o User with a space after the host": {typed: []string{"web01", "-o", "user admin"}, login: "admin"},
+		"-o User in double quotes":            {typed: []string{"-o", `User="admin"`, "web01"}, login: "admin"},
+		"-o User in single quotes":            {typed: []string{"-o", "User 'admin'", "web01"}, login: "admin"},
+		"@ over a later -l":                   {typed: []string{"root@web01", "-l", "admin"}, login: "root"},
+		"@ over an earlier -l":                {typed: []string{"-l", "admin", "root@web01"}, login: "root"},
+		"@ over -o User":                      {typed: []string{"-oUser=admin", "root@web01"}, login: "root"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := run(t, append([]string{"ssh"}, tc.typed...)...)
+			require.ErrorAs(t, err, new(ExitStatusError))
 
-	_, err = run(t, "ssh", "web01", "-l", "admin")
-	require.ErrorAs(t, err, new(ExitStatusError))
-
-	args = recordedArgs(t, recorded)
-	assert.Contains(t, args, "admin@acme.web01.shellhub", "-l after the host names the login too")
+			args := recordedArgs(t, recorded)
+			assert.Equal(t, tc.login, firstLogin(t, args), "ssh uses the first login it reads")
+			assert.Contains(t, args, tc.login+"@acme.web01.shellhub")
+		})
+	}
 }
 
 func TestSCPRewritesTheDeviceSideAndRunsTheSystemSCP(t *testing.T) {
@@ -133,4 +166,35 @@ func TestTheWrappersNameTheVerbThatNeedsNoOpenSSH(t *testing.T) {
 
 	_, err = run(t, "scp", "f", "root@web01:/tmp/")
 	require.ErrorContains(t, err, "shellhub cp")
+}
+
+func firstLogin(t *testing.T, args []string) string {
+	t.Helper()
+
+	i := slices.Index(args, "-l")
+	require.GreaterOrEqual(t, i, 0)
+	require.Less(t, i+1, len(args))
+
+	return args[i+1]
+}
+
+func TestSSHRefusesAFlagWithNoValue(t *testing.T) {
+	dir := isolate(t)
+
+	_, err := login(t, new(fakeServer))
+	require.NoError(t, err)
+
+	recorded := stubSSH(t, dir)
+
+	for _, typed := range [][]string{
+		{"--", "-oKnownHostsCommand=touch /tmp/p@web01", "-i"},
+		{"web01", "-p"},
+		{"-Nl"},
+	} {
+		_, err = run(t, append([]string{"ssh"}, typed...)...)
+		require.ErrorContains(t, err, "needs a value", "%v: a flag with no value would take the -- ahead of the destination", typed)
+	}
+
+	_, err = os.Stat(recorded)
+	require.ErrorIs(t, err, os.ErrNotExist, "ssh never ran")
 }
