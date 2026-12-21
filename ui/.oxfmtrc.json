@@ -8,6 +8,9 @@
   "bracketSpacing": true,
   "printWidth": 80,
   "sortPackageJson": false,
+  "sortImports": {
+    "newlinesBetween": false
+  },
   "ignorePatterns": [
     "**/src/client",
     "**/e2e/tmp",
@@ -22,8 +25,5 @@
         "printWidth": 100
       }
     }
-  ],
-  "sortImports": {
-    "newlinesBetween": false
-  }
+  ]
 }
