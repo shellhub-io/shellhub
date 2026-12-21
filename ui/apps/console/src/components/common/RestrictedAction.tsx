@@ -26,7 +26,7 @@ export default function RestrictedAction({
   const allowed = useHasPermission(permission);
 
   if (allowed) {
-    return <>{children}</>;
+    return children;
   }
 
   return (

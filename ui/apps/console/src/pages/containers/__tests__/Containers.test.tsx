@@ -61,7 +61,7 @@ vi.mock("../AddDockerConnectorModal", () => ({
 }));
 
 vi.mock("@/components/common/RestrictedAction", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  default: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 const mockRequestAction = vi.fn();
