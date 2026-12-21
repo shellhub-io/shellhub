@@ -23,7 +23,7 @@ function compose(
 
 /**
  * Runs args in service of the stack with input as stdin and returns the trimmed output. Throws when
- * the command fails or takes more than 30 seconds.
+ * the command fails, takes more than 30 seconds, or writes more than 1 MiB.
  */
 export function composeExec(service: string, args: string[], input?: string) {
   return compose(["exec", "-T", service, ...args], { input }).trim();
@@ -145,8 +145,8 @@ export function buildUserIdentity(prefix: string) {
 
 /**
  * Creates a user through the admin CLI with a random identity built from prefix and the shared
- * password, and returns its username and email. admin makes it an instance administrator. Throws
- * when the CLI fails.
+ * password, and returns its username and email. admin makes it an instance administrator. Throws as
+ * composeExec does.
  */
 export function createUser(prefix: string, { admin = false } = {}) {
   const user = buildUserIdentity(prefix);
@@ -199,7 +199,8 @@ export function createLegacyNamespace(
 
 /**
  * Creates the namespace name with tenant, owned by owner, through the admin CLI, or as a legacy
- * namespace when legacy is set. Throws when the CLI fails, or as createLegacyNamespace does.
+ * namespace when legacy is set. Throws as composeExec or
+ * createLegacyNamespace does.
  */
 export function createNamespace(
   owner: string,
@@ -215,8 +216,8 @@ export function createNamespace(
 }
 
 /**
- * Adds username to namespace with role through the admin CLI, without an invitation. Throws when
- * the CLI fails.
+ * Adds username to namespace with role through the admin CLI, without an invitation. Throws as
+ * composeExec does.
  */
 export function addMember(
   username: string,
@@ -275,7 +276,7 @@ export function closeSetup() {
 }
 
 /**
- * Sets the maximum number of devices in namespace through the admin CLI. Throws when the CLI fails.
+ * Sets the maximum number of devices in namespace through the admin CLI. Throws as composeExec does.
  */
 export function limitNamespaceDevices(namespace: string, maxDevices: number) {
   serverAdmin("namespace", "limit", namespace, String(maxDevices));

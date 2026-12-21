@@ -49,7 +49,8 @@ const findLatestEmail = async (to: string, path: string) => {
 
 /**
  * The body of the latest email to `to` that holds a link to path, with that link. Polls Mailpit
- * until one arrives and fails the test when none does. Mailpit runs only in the cloud stack.
+ * until one arrives, and the test fails when none arrives or Mailpit cannot be read. Mailpit runs
+ * only in the cloud stack.
  */
 export async function readLatestEmail(to: string, path: string) {
   let email: Awaited<ReturnType<typeof findLatestEmail>>;

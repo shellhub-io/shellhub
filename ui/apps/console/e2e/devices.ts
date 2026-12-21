@@ -27,8 +27,8 @@ interface SignableDeviceAuth {
 /**
  * Adds the device-auth signature to body: it asks the server for a challenge and signs it with the
  * private key that buildDeviceAuthRequest made for body.public_key. Throws when that key did not
- * come from buildDeviceAuthRequest in this process, and rejects when the server issues no
- * challenge.
+ * come from buildDeviceAuthRequest in this process, and rejects when the server refuses the request
+ * or issues no challenge.
  */
 export async function signDeviceAuth<T extends SignableDeviceAuth>(body: T) {
   const privateKey = devicePrivateKeys.get(body.public_key);
