@@ -229,9 +229,10 @@ describe("passCookieChoiceToSignUp", () => {
   let navigatedTo: string | null;
 
   const seeNavigation = (e: MouseEvent) => {
-    const link =
-      e.target instanceof Element ? e.target.closest("a[href]") : null;
-    navigatedTo = link?.getAttribute("href") ?? null;
+    navigatedTo =
+      e.target instanceof HTMLAnchorElement
+        ? e.target.getAttribute("href")
+        : null;
   };
 
   function mountSignUpLink() {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { acceptAll } from "@/test/consent";
@@ -95,9 +95,15 @@ describe("ExitOffer", () => {
       name: "Not ready for a call?",
     });
 
-    for (let i = 0; i < 4; i++) {
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    const watch = within(dialog).getByRole("link", { name: "Watch the demo" });
+    const back = within(dialog).getByRole("button", {
+      name: "Back to the form",
+    });
+
+    for (const next of [watch, back, close, watch]) {
       await user.tab();
-      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+      expect(next).toHaveFocus();
     }
     await user.keyboard("{Escape}");
 
@@ -116,11 +122,13 @@ describe("ExitOffer", () => {
     const dialog = screen.getByRole("dialog", {
       name: "Not ready for a call?",
     });
-    (document.activeElement as HTMLElement).blur();
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    expect(close).toHaveFocus();
+    close.blur();
 
     await user.tab();
 
-    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    expect(close).toHaveFocus();
   });
 
   it("never opens while disabled", () => {

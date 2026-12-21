@@ -55,6 +55,7 @@ describe("SectionHeader", () => {
     const { container } = render(
       <SectionHeader title="Left" align="left" reveal={false} />,
     );
+    // eslint-disable-next-line testing-library/no-node-access -- the header wrapper is a layout box with no role or name
     const wrapper = container.firstChild as HTMLElement;
     expect(wrapper.className).not.toContain("text-center");
     expect(wrapper.className).not.toContain("mx-auto");
@@ -77,9 +78,11 @@ describe("SectionHeader", () => {
   });
 
   it("className='mb-10' overrides default mb-14 (reveal=false)", () => {
-    render(<SectionHeader title="T" className="mb-10" reveal={false} />);
-    const wrapper = document.querySelector(".mb-10") as HTMLElement;
-    expect(wrapper).not.toBeNull();
+    const { container } = render(
+      <SectionHeader title="T" className="mb-10" reveal={false} />,
+    );
+    // eslint-disable-next-line testing-library/no-node-access -- the header wrapper is a layout box with no role or name
+    const wrapper = container.firstChild as HTMLElement;
     expect(wrapper.className).toContain("mb-10");
     expect(wrapper.className).not.toContain("mb-14");
   });
@@ -131,6 +134,7 @@ describe("SectionHeader", () => {
       const { container } = render(
         <SectionHeader variant="cta" title="CTA Title" />,
       );
+      // eslint-disable-next-line testing-library/no-node-access -- the header wrapper is a layout box with no role or name
       const wrapper = container.firstChild as HTMLElement;
       expect(wrapper.className).toContain("mb-0");
       expect(wrapper.className).not.toContain("mb-14");
