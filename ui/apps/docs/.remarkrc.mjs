@@ -7,6 +7,7 @@ import remarkLintNoEmptyUrl from "remark-lint-no-empty-url";
 import remarkMdx from "remark-mdx";
 import remarkPresetLintRecommended from "remark-preset-lint-recommended";
 import remarkLintDocsFrontmatter from "./scripts/remark-lint-docs-frontmatter.mjs";
+import remarkLintDocsNoHydration from "./scripts/remark-lint-docs-no-hydration.mjs";
 
 export default {
   plugins: [
@@ -19,5 +20,6 @@ export default {
     remarkLintMdxJsxUniqueAttributeName,
     remarkLintMdxJsxNoVoidChildren,
     remarkLintDocsFrontmatter,
+    remarkLintDocsNoHydration,
   ],
 };
