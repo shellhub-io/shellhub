@@ -377,7 +377,12 @@ func newForwardListCommand() *cobra.Command {
 					state += ": " + row.Reason
 				}
 
-				_, _ = fmt.Fprintf(table, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", row.ID, row.Device, row.Local, row.Remote, state, row.Mode, row.Since)
+				cells := []string{row.ID, row.Device, row.Local, row.Remote, state, row.Mode, row.Since}
+				for i, cell := range cells {
+					cells[i] = printableCell(cell)
+				}
+
+				_, _ = fmt.Fprintln(table, strings.Join(cells, "\t"))
 			}
 
 			return table.Flush()

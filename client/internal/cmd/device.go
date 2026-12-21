@@ -169,6 +169,10 @@ func Printable(text string) string {
 	}, text)
 }
 
+func printableCell(text string) string {
+	return strings.ReplaceAll(Printable(text), "\n", "?")
+}
+
 const exitInterrupted = 130
 
 func interrupted(ctx context.Context, err error) error {
