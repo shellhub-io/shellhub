@@ -192,34 +192,44 @@ func ClaimsFromBearerToken(publicKey *rsa.PublicKey, bearerToken string) (any, e
 	return unmarshalBearerToken(publicKey, raw)
 }
 
-func unmarshalBearerToken(publicKey *rsa.PublicKey, raw string) (any, error) {
+// ClaimsFromBearerTokenAt is ClaimsFromBearerToken with the expiry and not-before time checked at
+// now instead of the wall clock. It returns the jwt library's error when the token does not parse,
+// is not RS256-signed by publicKey, or is expired or not yet valid at now, and an error when its
+// kind is none of user, device or OAuth access. It does not check the audience.
+func ClaimsFromBearerTokenAt(publicKey *rsa.PublicKey, bearerToken string, now time.Time) (any, error) {
+	raw := strings.ReplaceAll(bearerToken, "Bearer ", "")
+
+	return unmarshalBearerToken(publicKey, raw, jwt.WithTimeFunc(func() time.Time { return now }))
+}
+
+func unmarshalBearerToken(publicKey *rsa.PublicKey, raw string, options ...jwt.ParserOption) (any, error) {
 	kindAux := struct {
 		Kind string `json:"claims"`
 		jwt.RegisteredClaims
 	}{}
 
-	if _, err := jwt.ParseWithClaims(raw, &kindAux, evalClaims(publicKey)); err != nil {
+	if _, err := jwt.ParseWithClaims(raw, &kindAux, evalClaims(publicKey), options...); err != nil {
 		return nil, err
 	}
 
 	switch claimKindFromString(kindAux.Kind) {
 	case kindUserClaims:
 		claims := new(userClaims)
-		if err := decodeClaims(publicKey, raw, claims); err != nil {
+		if err := decodeClaims(publicKey, raw, claims, options...); err != nil {
 			return nil, err
 		}
 
 		return &claims.UserClaims, nil
 	case kindDeviceClaims:
 		claims := new(deviceClaims)
-		if err := decodeClaims(publicKey, raw, claims); err != nil {
+		if err := decodeClaims(publicKey, raw, claims, options...); err != nil {
 			return nil, err
 		}
 
 		return &claims.DeviceClaims, nil
 	case kindOAuthAccessClaims:
 		claims := new(oauthAccessClaims)
-		if err := decodeClaims(publicKey, raw, claims); err != nil {
+		if err := decodeClaims(publicKey, raw, claims, options...); err != nil {
 			return nil, err
 		}
 

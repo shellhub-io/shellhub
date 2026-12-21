@@ -92,3 +92,40 @@ func TestOAuthAccessClaims(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestClaimsFromBearerTokenAtChecksTheExpiryAtTheGivenTime(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	issued := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)
+
+	token, err := jwttoken.EncodeUserClaims(authorizer.UserClaims{ID: "000000000000000000000000"}, "https://shellhub.example.com", key, issued)
+	require.NoError(t, err)
+
+	t.Run("decodes the token while it is valid at that time", func(t *testing.T) {
+		decoded, err := jwttoken.ClaimsFromBearerTokenAt(&key.PublicKey, "Bearer "+token, issued.Add(jwttoken.UserTokenTTL-time.Minute))
+		require.NoError(t, err)
+
+		claims, ok := decoded.(*authorizer.UserClaims)
+		require.True(t, ok, "decoded as %T", decoded)
+		assert.Equal(t, "000000000000000000000000", claims.ID)
+	})
+
+	t.Run("refuses the token once it has expired at that time", func(t *testing.T) {
+		_, err := jwttoken.ClaimsFromBearerTokenAt(&key.PublicKey, "Bearer "+token, issued.Add(jwttoken.UserTokenTTL+time.Minute))
+		require.ErrorIs(t, err, jwt.ErrTokenExpired)
+	})
+
+	t.Run("refuses the token before it is valid at that time", func(t *testing.T) {
+		_, err := jwttoken.ClaimsFromBearerTokenAt(&key.PublicKey, "Bearer "+token, issued.Add(-time.Minute))
+		require.ErrorIs(t, err, jwt.ErrTokenNotValidYet)
+	})
+
+	t.Run("refuses a token signed with another algorithm", func(t *testing.T) {
+		other, err := jwt.NewWithClaims(jwt.SigningMethodPS256, jwt.MapClaims{"claims": "user", "id": "x"}).SignedString(key)
+		require.NoError(t, err)
+
+		_, err = jwttoken.ClaimsFromBearerTokenAt(&key.PublicKey, "Bearer "+other, issued)
+		require.ErrorIs(t, err, jwt.ErrTokenUnverifiable)
+	})
+}
