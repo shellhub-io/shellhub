@@ -1129,7 +1129,7 @@ func TestSSHRunsTheSystemSSHThroughTheProxy(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Contains(t, args, key.Path)
-	assert.Equal(t, []string{"root@acme.web01.shellhub", "--", "uptime"}, args[len(args)-3:], "with one namespace a bare name is enough")
+	assert.Equal(t, []string{"--", "root@acme.web01.shellhub", "uptime"}, args[len(args)-3:], "with one namespace a bare name is enough")
 
 	var proxy string
 	for _, arg := range args {
@@ -1139,6 +1139,22 @@ func TestSSHRunsTheSystemSSHThroughTheProxy(t *testing.T) {
 	}
 
 	assert.True(t, strings.HasSuffix(proxy, " proxy %h"))
+}
+
+func TestSSHNeverReadsTheDestinationAsAnOption(t *testing.T) {
+	dir := isolate(t)
+
+	_, err := login(t, new(fakeServer))
+	require.NoError(t, err)
+
+	recorded := stubSSH(t, dir)
+
+	_, err = run(t, "ssh", "-A", "--", "-oProxyCommand=touch@web01", "-v", "uptime")
+	require.ErrorAs(t, err, new(ExitStatusError))
+
+	args := recordedArgs(t, recorded)
+	assert.Equal(t, []string{"-A", "-v", "--", "-oProxyCommand=touch@acme.web01.shellhub", "uptime"}, args[len(args)-5:],
+		"the flags after the device still reach ssh, ahead of the -- that ends them")
 }
 
 func TestSSHQuotesAConfigDirectoryWithASpace(t *testing.T) {
