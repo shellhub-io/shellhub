@@ -14,7 +14,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
-	"unicode"
+
+	"github.com/shellhub-io/shellhub/client/internal/origin"
 )
 
 // ClientID is the built-in client the command line signs in as.
@@ -60,56 +61,7 @@ type tokenError struct {
 	Description string `json:"error_description"`
 }
 
-var errForeignOrigin = errors.New("the server named an address off its own origin")
-
-const maxRedirects = 10
-
-var client = &http.Client{Timeout: timeout, CheckRedirect: stayOnOrigin} //nolint:exhaustruct // the remaining fields keep their defaults
-
-func origin(address *url.URL) (string, error) {
-	host := address.Hostname()
-	if strings.ContainsFunc(host, func(r rune) bool { return r > unicode.MaxASCII }) {
-		return "", fmt.Errorf("%w: the host %q is not ASCII; name it in its xn-- form", errForeignOrigin, host)
-	}
-
-	port := address.Port()
-	if port == "" {
-		port = map[string]string{"http": "80", "https": "443"}[strings.ToLower(address.Scheme)]
-	}
-
-	return strings.ToLower(address.Scheme) + "://" + strings.ToLower(host) + ":" + port, nil
-}
-
-func sameOrigin(a, b *url.URL) (bool, error) {
-	first, err := origin(a)
-	if err != nil {
-		return false, err
-	}
-
-	second, err := origin(b)
-	if err != nil {
-		return false, err
-	}
-
-	return first == second, nil
-}
-
-func stayOnOrigin(request *http.Request, via []*http.Request) error {
-	same, err := sameOrigin(request.URL, via[0].URL)
-	if err != nil {
-		return err
-	}
-
-	if !same {
-		return fmt.Errorf("%w: a redirect to %s", errForeignOrigin, request.URL.Redacted())
-	}
-
-	if len(via) >= maxRedirects {
-		return fmt.Errorf("stopped after %d redirects", maxRedirects)
-	}
-
-	return nil
-}
+var client = &http.Client{Timeout: timeout, CheckRedirect: origin.StayOn} //nolint:exhaustruct // the remaining fields keep their defaults
 
 // Discover reads the authorization server's metadata from server, an address with its scheme. It
 // returns an error when server does not parse as a request URL, when the server cannot be reached
@@ -156,20 +108,20 @@ func Discover(ctx context.Context, server string) (*Metadata, error) {
 func (m *Metadata) keepToOrigin(server *url.URL) error {
 	issuer, err := url.Parse(m.Issuer)
 	if err != nil {
-		return fmt.Errorf("%w: the issuer: %w", errForeignOrigin, err)
+		return fmt.Errorf("%w: the issuer: %w", origin.ErrForeign, err)
 	}
 
 	if issuer.User != nil || issuer.RawQuery != "" || issuer.ForceQuery || issuer.Fragment != "" {
-		return fmt.Errorf("%w: the issuer %q is not an origin and path", errForeignOrigin, m.Issuer)
+		return fmt.Errorf("%w: the issuer %q is not an origin and path", origin.ErrForeign, m.Issuer)
 	}
 
-	same, err := sameOrigin(issuer, server)
+	same, err := origin.Same(issuer, server)
 	if err != nil {
 		return err
 	}
 
 	if !same {
-		return fmt.Errorf("%w: %s signs in as %q; if that is the same server, run `shellhub login` with that address", errForeignOrigin, server.Host, m.Issuer)
+		return fmt.Errorf("%w: %s signs in as %q; if that is the same server, run `shellhub login` with that address", origin.ErrForeign, server.Host, m.Issuer)
 	}
 
 	endpoints := []struct {
@@ -189,16 +141,16 @@ func (m *Metadata) keepToOrigin(server *url.URL) error {
 
 		parsed, err := url.Parse(endpoint.address)
 		if err != nil {
-			return fmt.Errorf("%w: the %s endpoint: %w", errForeignOrigin, endpoint.name, err)
+			return fmt.Errorf("%w: the %s endpoint: %w", origin.ErrForeign, endpoint.name, err)
 		}
 
-		same, err := sameOrigin(parsed, server)
+		same, err := origin.Same(parsed, server)
 		if err != nil {
 			return fmt.Errorf("the %s endpoint: %w", endpoint.name, err)
 		}
 
 		if !same || parsed.User != nil || parsed.Fragment != "" {
-			return fmt.Errorf("%w: the %s endpoint %q is not on the origin of %s", errForeignOrigin, endpoint.name, endpoint.address, server.Host)
+			return fmt.Errorf("%w: the %s endpoint %q is not on the origin of %s", origin.ErrForeign, endpoint.name, endpoint.address, server.Host)
 		}
 	}
 
