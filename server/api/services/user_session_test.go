@@ -53,7 +53,7 @@ func newSessionService(t *testing.T, storeMock *mocks.MockStore, cacheMock *mock
 func decodeUserClaims(t *testing.T, key *rsa.PrivateKey, token string) *authorizer.UserClaims {
 	t.Helper()
 
-	decoded, err := jwttoken.ClaimsFromBearerToken(&key.PublicKey, token)
+	decoded, err := jwttoken.ClaimsFromBearerTokenAt(&key.PublicKey, token, sessionNow)
 	require.NoError(t, err)
 
 	claims, ok := decoded.(*authorizer.UserClaims)

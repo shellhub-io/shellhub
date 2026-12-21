@@ -11,8 +11,9 @@ func encodeClaims(claims jwt.Claims, privateKey *rsa.PrivateKey) (string, error)
 	return jwt.NewWithClaims(jwt.SigningMethodRS256, claims).SignedString(privateKey)
 }
 
-func decodeClaims[T jwt.Claims](publicKey *rsa.PublicKey, raw string, claims T) error {
-	_, err := jwt.ParseWithClaims(raw, claims, evalClaims(publicKey), jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}))
+func decodeClaims[T jwt.Claims](publicKey *rsa.PublicKey, raw string, claims T, options ...jwt.ParserOption) error {
+	options = append([]jwt.ParserOption{jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()})}, options...)
+	_, err := jwt.ParseWithClaims(raw, claims, evalClaims(publicKey), options...)
 
 	return err
 }
