@@ -15,26 +15,9 @@ import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import AppLayout from "../AppLayout";
 
-const viewport = vi.hoisted(() => ({ desktop: true, drawerOpen: false }));
-
-vi.mock("@/hooks/useSidebarLayout", () => ({
-  useSidebarLayout: () => ({
-    expanded: false,
-    pinned: false,
-    isOpen: false,
-    isDesktop: viewport.desktop,
-    isWide: viewport.desktop,
-    drawerOpen: viewport.drawerOpen,
-    handlers: {
-      onMouseEnter: vi.fn(),
-      onMouseLeave: vi.fn(),
-      onFocus: vi.fn(),
-      onBlur: vi.fn(),
-      openDrawer: vi.fn(),
-      closeDrawer: vi.fn(),
-    },
-  }),
-}));
+const viewport = await vi.hoisted(async () =>
+  (await import("@/tests/viewport")).installViewport(),
+);
 
 vi.mock("@/components/terminal/TerminalManager", () => ({
   default: () => null,
@@ -54,8 +37,7 @@ vi.mock("@/components/common/LicenseBanner", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  viewport.desktop = true;
-  viewport.drawerOpen = false;
+  viewport.wide = true;
   useTerminalStore.setState({ sessions: [], recordings: [] });
   setEdition("community");
   seedAuthStore();
@@ -106,7 +88,7 @@ describe("AppLayout", () => {
     ])(
       "keeps the account menu reachable in the admin console on %s window",
       async (_, desktop) => {
-        viewport.desktop = desktop;
+        viewport.wide = desktop;
         seedAuthStore({ isAdmin: true });
         setEdition("cloud");
         renderLayout("/admin/instance");
@@ -301,9 +283,12 @@ describe("AppLayout", () => {
     });
 
     it("keeps the navigation drawer usable on a narrow window", async () => {
-      viewport.desktop = false;
-      viewport.drawerOpen = true;
+      const user = userEvent.setup();
+      viewport.wide = false;
       renderLayout("/devices");
+      await user.click(
+        await screen.findByRole("button", { name: "Open navigation menu" }),
+      );
 
       const nav = await screen.findByRole("navigation", {
         name: "Main navigation",
