@@ -36,6 +36,7 @@ const recorderCreation = vi.hoisted(() => ({
   count: 0,
 }));
 
+// eslint-disable-next-line conventions/no-own-module-mock -- jsdom has no Origin Private File System, the recordings store
 vi.mock("@/utils/recordings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/recordings")>()),
   OpfsCastRecorder: {

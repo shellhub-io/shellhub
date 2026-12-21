@@ -11,6 +11,7 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { DSA_ENCRYPTED_KEY, DSA_PRIVATE_KEY } from "@/tests/sshKeyFixtures";
 import { createTestWrapper } from "@/tests/wrapper";
 
+// eslint-disable-next-line conventions/no-own-module-mock -- jsdom has no Origin Private File System, the recordings store
 vi.mock("@/utils/recordings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/recordings")>()),
   isRecordingSupported: () => true,

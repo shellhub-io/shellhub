@@ -1,3 +1,9 @@
+import path from "node:path";
+
+const OWN_MODULE_DIRS = ["stores", "hooks", "utils", "api", "client"];
+const OWN_MODULE_ALIAS = new RegExp(`^@/(${OWN_MODULE_DIRS.join("|")})(/|$)`);
+const MOCK_METHODS = new Set(["mock", "doMock"]);
+
 const SDK_HELPER = /(Options|Mutation|QueryKey)$/;
 const TAILWIND_HEX = /-\[#[0-9A-Fa-f]{3,8}\]/;
 const HEX_COLOR =
@@ -46,6 +52,23 @@ function isConditional(node) {
     node.type === "ConditionalExpression" ||
     (node.type === "LogicalExpression" && node.operator !== "??")
   );
+}
+
+function srcRoot(filename) {
+  const marker = `${path.sep}src${path.sep}`;
+  const index = filename.lastIndexOf(marker);
+  return index === -1 ? null : filename.slice(0, index + marker.length - 1);
+}
+
+function isOwnModule(specifier, filename) {
+  if (OWN_MODULE_ALIAS.test(specifier)) return true;
+  if (!specifier.startsWith(".")) return false;
+  const root = srcRoot(filename);
+  if (!root) return false;
+  const [top] = path
+    .relative(root, path.resolve(path.dirname(filename), specifier))
+    .split(path.sep);
+  return OWN_MODULE_DIRS.includes(top);
 }
 
 function hasThrowOnError(argument) {
@@ -136,6 +159,37 @@ export default {
               context.report({ node, messageId: "inline" });
             } else if (!argument || !hasThrowOnError(argument)) {
               context.report({ node, messageId: "missing" });
+            }
+          },
+        };
+      },
+    },
+    "no-own-module-mock": {
+      meta: {
+        type: "problem",
+        messages: {
+          mock: "Run the console's own stores, hooks, utils and API client for real, and fake the network with MSW. Mock one only where jsdom cannot run it, or where the test needs a failure, timing or cost the real module cannot give, and give the reason in the suppression.",
+        },
+      },
+      create(context) {
+        return {
+          CallExpression(node) {
+            const { callee } = node;
+            if (
+              callee.type !== "MemberExpression" ||
+              callee.object.type !== "Identifier" ||
+              callee.object.name !== "vi" ||
+              !MOCK_METHODS.has(callee.property.name)
+            ) {
+              return;
+            }
+            const [specifier] = node.arguments;
+            if (
+              specifier?.type === "Literal" &&
+              typeof specifier.value === "string" &&
+              isOwnModule(specifier.value, context.filename)
+            ) {
+              context.report({ node: specifier, messageId: "mock" });
             }
           },
         };

@@ -664,6 +664,7 @@
         "vitest/no-disabled-tests": "error",
         "vitest/no-commented-out-tests": "error",
         "conventions/sdk-throw-on-error": "off",
+        "conventions/no-own-module-mock": "error",
         "testing-library/prefer-user-event": "error",
         "testing-library/no-container": "error",
         "testing-library/prefer-screen-queries": "error",

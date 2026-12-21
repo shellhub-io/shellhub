@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 import { getFingerprint, validatePrivateKey } from "@/utils/sshKeys";
 import KeyModal from "../KeyModal";
 
+// eslint-disable-next-line conventions/no-own-module-mock -- no real key fails getFingerprint with an error other than KeyParseError, or validates as plain and then fails to parse
 vi.mock("@/utils/sshKeys", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/sshKeys")>()),
   validatePrivateKey: vi.fn(),
