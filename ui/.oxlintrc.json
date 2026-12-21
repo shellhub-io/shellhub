@@ -462,7 +462,17 @@
             "allowConditional": true
           }
         ],
-        "playwright/no-conditional-in-test": "error"
+        "playwright/no-conditional-in-test": "error",
+        "playwright/no-conditional-expect": "error",
+        "playwright/no-standalone-expect": "error",
+        "playwright/no-commented-out-tests": "error",
+        "playwright/no-identical-title": "error",
+        "playwright/valid-title": "error",
+        "playwright/no-wait-for-selector": "error",
+        "playwright/no-wait-for-navigation": "error",
+        "playwright/no-get-by-title": "error",
+        "playwright/no-unused-locators": "error",
+        "playwright/require-to-throw-message": "error"
       },
       "jsPlugins": [
         "./oxlint-plugins/e2e.js",
