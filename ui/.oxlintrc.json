@@ -671,7 +671,8 @@
         "testing-library/no-global-regexp-flag-in-query": "error",
         "testing-library/no-promise-in-fire-event": "error",
         "testing-library/no-render-in-lifecycle": "error",
-        "testing-library/prefer-query-by-disappearance": "error"
+        "testing-library/prefer-query-by-disappearance": "error",
+        "testing-library/no-node-access": "error"
       },
       "plugins": ["vitest"],
       "jsPlugins": [
@@ -679,25 +680,6 @@
           "name": "jsdoc-js",
           "specifier": "eslint-plugin-jsdoc"
         },
-        {
-          "name": "testing-library",
-          "specifier": "eslint-plugin-testing-library"
-        }
-      ]
-    },
-    {
-      "files": [
-        "apps/console/**/__tests__/**",
-        "apps/console/**/*.test.ts",
-        "apps/console/**/*.test.tsx",
-        "apps/website/**/__tests__/**",
-        "apps/website/**/*.test.ts",
-        "apps/website/**/*.test.tsx"
-      ],
-      "rules": {
-        "testing-library/no-node-access": "error"
-      },
-      "jsPlugins": [
         {
           "name": "testing-library",
           "specifier": "eslint-plugin-testing-library"
