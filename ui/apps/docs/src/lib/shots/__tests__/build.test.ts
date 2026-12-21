@@ -6,6 +6,10 @@ import { beforeAll, describe, expect, inject, it } from "vitest";
 import type { ShotManifest } from "@/lib/shots/manifest";
 
 declare module "vitest" {
+  /**
+   * What vitest.config.ts provides to every test: fixtures is the absolute path of test/fixtures,
+   * which holds the Astro sites the integration tests build.
+   */
   export interface ProvidedContext {
     fixtures: string;
   }

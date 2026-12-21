@@ -8,6 +8,10 @@ import type { Link } from "mdast";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 
 declare module "vitest" {
+  /**
+   * What vitest.config.ts provides to every test: fixtures is the absolute path of test/fixtures,
+   * which holds the Astro sites the integration tests build.
+   */
   export interface ProvidedContext {
     fixtures: string;
   }

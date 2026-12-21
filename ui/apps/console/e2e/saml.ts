@@ -15,15 +15,28 @@ import { required } from "./helpers";
 import { buildRandomEmail } from "./seed";
 import { buildPrivateKey } from "./vault";
 
+/**
+ * The skip reason for a SAML test, which only enterprise runs.
+ */
 export const samlReason = "only enterprise signs users in with SAML";
 
+/**
+ * The entity ID of the test identity provider. The browser never reaches this host: answerSignOn
+ * answers its requests.
+ */
 export const identityProvider = "http://idp.e2e.test";
 
+/**
+ * The sign-on URLs of the test identity provider, one per binding.
+ */
 export const signOnURLs = {
   post: `${identityProvider}/sso/post`,
   redirect: `${identityProvider}/sso/redirect`,
 };
 
+/**
+ * The SAML attribute names that carry the user's email and name.
+ */
 export type AttributeNames = { email: string; name: string };
 
 const defaultAttributes: AttributeNames = {
@@ -31,13 +44,23 @@ const defaultAttributes: AttributeNames = {
   name: "displayName",
 };
 
+/**
+ * A user of the test identity provider.
+ */
 export type SamlUser = { email: string; name: string };
 
+/**
+ * A SAML user with a random email and a name built from it.
+ */
 export function buildSamlUser(): SamlUser {
   const email = buildRandomEmail("saml");
   return { email, name: `E2E ${email}` };
 }
 
+/**
+ * A sign-on request the server sent to the test identity provider: the URL it reached, the parsed
+ * AuthnRequest and the RelayState, empty when there was none.
+ */
 export type SignOnRequest = {
   url: URL;
   document: Element;
@@ -61,13 +84,25 @@ function buildSigningKey() {
 
 const signingKey = buildSigningKey();
 
+/**
+ * The PEM certificate of the test identity provider, made when the module loads. Every assertion
+ * this module builds is signed with its key; the response around it is not.
+ */
 export const idpCertificate = signingKey.certificate;
 
+/**
+ * Request options that act as the seeded administrator, signed in through the API. Rejects when the
+ * login is refused.
+ */
 export async function adminContext() {
   const { token } = await loginAs(adminUser.username, adminUser.password);
   return buildRequestContext({ token });
 }
 
+/**
+ * The binding configuration enableSaml sends: the sign-on URL for each binding and which one the
+ * server prefers.
+ */
 export type SamlOptions = {
   binding?: {
     post?: string;
@@ -76,6 +111,11 @@ export type SamlOptions = {
   };
 };
 
+/**
+ * Turns on SAML sign-in with the test identity provider as the seeded administrator, with binding
+ * as the sign-on configuration and the redirect binding by default. Rejects when the
+ * administrator's login or the change is refused.
+ */
 export async function enableSaml({
   binding = { redirect: signOnURLs.redirect },
 }: SamlOptions = {}) {
@@ -94,6 +134,10 @@ export async function enableSaml({
   });
 }
 
+/**
+ * Turns SAML sign-in off as the seeded administrator. Rejects when the administrator's login or the
+ * change is refused.
+ */
 export async function disableSaml() {
   // eslint-disable-next-line typescript/no-deprecated -- SAML stays supported for the configurations that already use it
   await configureSamlAuthentication({
@@ -258,6 +302,12 @@ function readSignOnRequest(request: Request) {
 const consumerURL = (consumer: string) =>
   new URL(new URL(consumer).pathname, requireEnv("E2E_BASE_URL"));
 
+/**
+ * The SAML response, with a signed assertion, that answers request for user, and where to post it:
+ * the assertion consumer of the request, moved onto the stack's base URL. Throws when the request
+ * lacks an assertion consumer URL or an issuer, or an ID unless unsolicited. unsolicited leaves
+ * InResponseTo out, as an identity-provider-initiated sign-on does.
+ */
 export function answerSignOnRequest(
   request: SignOnRequest,
   user: SamlUser,
@@ -276,11 +326,22 @@ export function answerSignOnRequest(
   };
 }
 
+/**
+ * How answerSignOn answers: the attribute names to send, and a function that replaces the
+ * RelayState before the response goes back.
+ */
 export type AnswerOptions = {
   attributes?: AttributeNames;
   replaceRelayState?: (relayState: string) => string;
 };
 
+/**
+ * Makes the test identity provider answer in context: every sign-on request the browser sends to it
+ * gets a page that posts a response with a signed assertion for user back to the server. It also
+ * turns the server's 303 from /api/user/saml/request into a page that follows it, so the browser
+ * reaches the identity provider. Returns the list that collects each request answered. A request on
+ * the wrong binding gets a 405.
+ */
 export async function answerSignOn(
   context: BrowserContext,
   user: SamlUser,
@@ -330,6 +391,10 @@ export async function answerSignOn(
   return requests;
 }
 
+/**
+ * An HTML page that posts fields to action as soon as it loads, the way an identity provider sends
+ * its response back.
+ */
 export function autoSubmitSignOnResponse(
   action: URL | string,
   fields: Record<string, string>,
@@ -343,6 +408,12 @@ export function autoSubmitSignOnResponse(
   return `<form method="post" action="${action}">${inputs}</form><script>document.forms[0].submit()</script>`;
 }
 
+/**
+ * Starts a sign-in through the API and answers it for user. Returns where to post the response, the
+ * response, and the browser cookie the server set, which collectSignIn needs. unsolicited answers
+ * without InResponseTo. Rejects when the server refuses the sign-in, and throws when it sets no
+ * cookie or its redirect carries no usable SAMLRequest.
+ */
 export async function buildSignOnResponse(
   user: SamlUser,
   { unsolicited = false } = {},
@@ -364,6 +435,10 @@ export async function buildSignOnResponse(
   };
 }
 
+/**
+ * Asks the server for the session of a finished SAML sign-in, sending browserCookie when there is
+ * one. The call does not throw, so a test can assert a refusal.
+ */
 export function collectSignIn(browserCookie?: string) {
   // eslint-disable-next-line typescript/no-deprecated -- SAML stays supported for the configurations that already use it
   return redeemSamlSignIn({
@@ -373,6 +448,10 @@ export function collectSignIn(browserCookie?: string) {
   });
 }
 
+/**
+ * Posts samlResponse to the assertion consumer at action and returns the response without following
+ * its redirect.
+ */
 export function postSignOnResponse(action: URL, samlResponse: string) {
   return fetch(action, {
     method: "POST",
@@ -381,6 +460,11 @@ export function postSignOnResponse(action: URL, samlResponse: string) {
   });
 }
 
+/**
+ * Signs user in through SAML with the API only and returns the session token. Fails as
+ * buildSignOnResponse does, and throws when the assertion consumer does not redirect to a finished
+ * sign-in or no token comes back.
+ */
 export async function signInThroughApi(user: SamlUser) {
   const { action, samlResponse, browserCookie } =
     await buildSignOnResponse(user);
@@ -398,6 +482,12 @@ export async function signInThroughApi(user: SamlUser) {
   return required(data?.token, `a session token after ${location}`);
 }
 
+/**
+ * Waits until a page in context lands on /login after the assertion consumer, and returns the token
+ * the console redeems there. Throws when the server reports missing assertions or the token is
+ * missing, and rejects when no page lands there or the console redeems no token before the
+ * context's timeout. Start it before the action that begins the sign-in.
+ */
 export async function waitForSessionToken(context: BrowserContext) {
   const redeemed = context.waitForEvent(
     "response",
@@ -422,6 +512,11 @@ export async function waitForSessionToken(context: BrowserContext) {
   return required(token, "a session token from the finished sign-in");
 }
 
+/**
+ * Opens the sign-in page, continues with SAML and returns the session token, as waitForSessionToken
+ * reads it, so the returned promise fails as waitForSessionToken does. Needs answerSignOn in the
+ * page's context.
+ */
 export async function signInWithSso(page: Page) {
   await page.goto("/login");
   const token = waitForSessionToken(page.context());

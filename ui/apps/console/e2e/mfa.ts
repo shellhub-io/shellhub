@@ -14,6 +14,9 @@ import { buildRandomEmail, password } from "./seed";
 
 const base32Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
+/**
+ * The six-digit TOTP code for the base32 secret now, or stepOffset 30-second steps away from now.
+ */
 export function totp(secret: string, stepOffset = 0) {
   const bits = secret
     .split("")
@@ -32,6 +35,9 @@ export function totp(secret: string, stepOffset = 0) {
   return code.toString().padStart(6, "0");
 }
 
+/**
+ * Types code into the group named group, one digit per text box.
+ */
 export async function fillDigits(
   page: Page,
   code: string,
@@ -46,11 +52,18 @@ export async function fillDigits(
   }
 }
 
+/**
+ * Signs username in with the shared password and fails unless the page asks for the MFA code.
+ */
 export async function reachCodePrompt(page: Page, username: string) {
   await signIn(page, username, password);
   await expect(page).toHaveURL(/\/mfa-login$/);
 }
 
+/**
+ * Signs username in with the shared password and the current TOTP code for secret. Fails unless the
+ * page lands on the dashboard.
+ */
 export async function signInWithMFA(
   page: Page,
   username: string,
@@ -62,6 +75,11 @@ export async function signInWithMFA(
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
+/**
+ * Confirms an email change for address through the API, with the id and token from the latest
+ * /confirm-email link sent to it. Fails as readLatestEmail does, throws when the link lacks the id
+ * or the token, and rejects when the server refuses. Cloud only.
+ */
 export async function confirmMailedAddress(address: string) {
   const { params } = (await readLatestEmail(address, "/confirm-email")).link;
   const uid = params.get("id");
@@ -76,6 +94,11 @@ export async function confirmMailedAddress(address: string) {
   });
 }
 
+/**
+ * Sets the recovery email of the session token's user, confirming it with the shared password. On
+ * the cloud it also confirms the address from the email the server sends, and fails as
+ * confirmMailedAddress does. Rejects when the server refuses the change.
+ */
 export async function setRecoveryEmail(token: string, recoveryEmail: string) {
   await updateUser({
     ...buildRequestContext({ token }),
@@ -84,6 +107,13 @@ export async function setRecoveryEmail(token: string, recoveryEmail: string) {
   if (isCloud) await confirmMailedAddress(recoveryEmail);
 }
 
+/**
+ * Enables MFA for the session token's user, with recoveryEmail as its recovery email, and returns
+ * that address, the recovery codes and the TOTP secret. It enables with the code of the previous
+ * step, and once more when the server refuses that code, so a step boundary between the two calls
+ * does not fail the test. Fails as setRecoveryEmail does, rejects when the server refuses to
+ * generate a secret, and fails unless the server enables MFA.
+ */
 export async function enableMFA(
   token: string,
   { recoveryEmail = buildRandomEmail("recovery") } = {},

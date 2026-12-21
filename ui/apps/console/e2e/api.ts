@@ -22,6 +22,12 @@ function authHeaders(auth?: Credential): Record<string, string> {
   return { "X-API-Key": auth.apiKey };
 }
 
+/**
+ * The options every SDK call from a spec spreads first: the client that targets the stack, the
+ * headers that send auth (a session token as a Bearer header, an API key as X-API-Key, or none),
+ * and throwOnError, so a non-2xx answer rejects with an error that names the method, the URL and
+ * the status.
+ */
 export function buildRequestContext(auth?: Credential) {
   return { client, headers: authHeaders(auth), throwOnError: true as const };
 }
@@ -31,10 +37,19 @@ type StatusContext = Omit<
   "throwOnError"
 > & { throwOnError: false };
 
+/**
+ * An SDK call that expectStatus can send with throwOnError off, so a refusal comes back as a
+ * response and not as a rejection.
+ */
 export type Endpoint = (
   opts: StatusContext,
 ) => Promise<{ response?: Response }>;
 
+/**
+ * Sends endpoint with auth and fails the test unless the response status is expected. The failure
+ * names the credential kind and the URL. Use it to assert a refusal, which buildRequestContext
+ * would turn into a rejection.
+ */
 export async function expectStatus(
   endpoint: Endpoint,
   auth: Credential,
@@ -48,6 +63,10 @@ export async function expectStatus(
   expect(response?.status, `${via} on ${response?.url}`).toBe(expected);
 }
 
+/**
+ * Tries to sign in as username with attemptedPassword and fails the test unless the login status is
+ * status. For lockout and wrong-password cases, where the login is meant to fail.
+ */
 export async function expectLoginStatus(
   username: string,
   attemptedPassword: string,
@@ -61,6 +80,10 @@ export async function expectLoginStatus(
   expect(response?.status, `signing in as ${username}`).toBe(status);
 }
 
+/**
+ * Signs in as username through the API and returns the session the server issued, with its token,
+ * tenant and user id. Rejects when the login is refused.
+ */
 export async function loginAs(username: string, password: string) {
   const { data } = await login({
     ...buildRequestContext(),
@@ -69,6 +92,11 @@ export async function loginAs(username: string, password: string) {
   return data;
 }
 
+/**
+ * Invites email into tenant as an observer, acting with the session token, and returns the address
+ * with the invitation link. Rejects when the server refuses the invitation or answers without a
+ * link.
+ */
 export async function invite(token: string, tenant: string, email: string) {
   const { data } = await generateInvitationLink({
     ...buildRequestContext({ token }),
@@ -79,6 +107,10 @@ export async function invite(token: string, tenant: string, email: string) {
   return { email, link: data.link };
 }
 
+/**
+ * Creates a namespace API key that never expires, acting with the session token, and returns its
+ * random name with the key. Rejects when the server refuses.
+ */
 export async function createApiKey(token: string) {
   const name = `e2e-key-${buildShortId()}`;
   const { data } = await apiKeyCreate({

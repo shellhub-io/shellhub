@@ -2,6 +2,11 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test as base } from "@playwright/test";
 
+/**
+ * The Playwright test every spec imports. Its automatic fixture records each executed test, with
+ * whether it ended as expected, in E2E_EXECUTED_DIR, which ui/scripts/e2e.sh reads to tell a test
+ * that ran from one that was skipped.
+ */
 export const test = base.extend<{ recordExecuted: void }>({
   recordExecuted: [
     async ({}, use, testInfo) => {

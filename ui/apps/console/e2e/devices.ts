@@ -24,6 +24,12 @@ interface SignableDeviceAuth {
   provisioning_key?: string;
 }
 
+/**
+ * Adds the device-auth signature to body: it asks the server for a challenge and signs it with the
+ * private key that buildDeviceAuthRequest made for body.public_key. Throws when that key did not
+ * come from buildDeviceAuthRequest in this process, and rejects when the server issues no
+ * challenge.
+ */
 export async function signDeviceAuth<T extends SignableDeviceAuth>(body: T) {
   const privateKey = devicePrivateKeys.get(body.public_key);
   if (!privateKey) {
@@ -58,6 +64,10 @@ export async function signDeviceAuth<T extends SignableDeviceAuth>(body: T) {
   };
 }
 
+/**
+ * A device-auth request for a new device, with a random hostname and MAC address and a fresh RSA
+ * key. The private key stays in this process, so only signDeviceAuth can sign for it.
+ */
 export function buildDeviceAuthRequest() {
   const { publicKey, privateKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
@@ -84,6 +94,11 @@ export function buildDeviceAuthRequest() {
   };
 }
 
+/**
+ * Enrolls a new device through the API, with the provisioning key when the credential has one and
+ * with the tenant otherwise, and returns its uid, token and name. Fails as signDeviceAuth does, and
+ * rejects when the server refuses or does not return a uid and a token.
+ */
 export async function enrollDevice({
   tenant,
   provisioningKey,
