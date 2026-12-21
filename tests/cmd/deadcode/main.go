@@ -12,6 +12,7 @@ import (
 	"go/token"
 	"go/types"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -65,7 +66,7 @@ func parseFlags(args []string) (options, error) {
 	flags := flag.NewFlagSet("deadcode", flag.ContinueOnError)
 	workspace := flags.String("workspace", "", "directory holding the shellhub and cloud checkouts (default: this shellhub checkout, with cloud next to its main checkout)")
 	requireCloud := flags.Bool("require-cloud", true, "fail when the cloud checkout is missing; -require-cloud=false skips the analysis instead")
-	tagSets := flags.String("tags", "enterprise,docker;enterprise,native", "semicolon-separated build tag sets; code counts as dead only when it is dead under every set")
+	tagSets := flags.String("tags", "enterprise,docker;enterprise", "semicolon-separated build tag sets; code counts as dead only when it is dead under every set")
 	base := flags.String("base", "", "git ref each checkout is measured against through its merge base with HEAD, such as origin/master; report only what the change introduces")
 
 	if err := flags.Parse(args); err != nil {
@@ -112,7 +113,17 @@ func run(ctx context.Context, opts options) error {
 		return err
 	}
 
-	head, err := analyze(ctx, shellhubRoot, cloudRoot, opts.tagSets, deadcode)
+	shellhub, err := trackedModules(ctx, shellhubName, shellhubRoot)
+	if err != nil {
+		return err
+	}
+
+	cloud, err := trackedModules(ctx, cloudName, cloudRoot)
+	if err != nil {
+		return err
+	}
+
+	head, err := analyze(ctx, shellhub, cloud, opts.tagSets, deadcode)
 	if err != nil {
 		return err
 	}
@@ -133,7 +144,17 @@ func run(ctx context.Context, opts options) error {
 		}
 	}
 
-	base, err := analyze(ctx, filepath.Join(baseline, shellhubName), filepath.Join(baseline, cloudName), opts.tagSets, deadcode)
+	baseShellhub, err := exportedModules(shellhubName, filepath.Join(baseline, shellhubName))
+	if err != nil {
+		return fmt.Errorf("base: %w", err)
+	}
+
+	baseCloud, err := exportedModules(cloudName, filepath.Join(baseline, cloudName))
+	if err != nil {
+		return fmt.Errorf("base: %w", err)
+	}
+
+	base, err := analyze(ctx, baseShellhub, baseCloud, opts.tagSets, deadcode)
 	if err != nil {
 		return fmt.Errorf("base: %w", err)
 	}
@@ -157,17 +178,7 @@ func deadcodeBinary(ctx context.Context, shellhubRoot string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
-func analyze(ctx context.Context, shellhubRoot, cloudRoot string, tagSets []string, deadcode string) (problems, error) {
-	shellhub := repository{
-		name:    shellhubName,
-		root:    shellhubRoot,
-		modules: []string{".", "server", "agent", "openapi", "tests"},
-	}
-	cloud := repository{
-		name:    cloudName,
-		root:    cloudRoot,
-		modules: []string{"."},
-	}
+func analyze(ctx context.Context, shellhub, cloud repository, tagSets []string, deadcode string) (problems, error) {
 	repos := []repository{shellhub, cloud}
 
 	work, err := writeWorkspace(shellhub, repos)
@@ -205,9 +216,7 @@ func analyze(ctx context.Context, shellhubRoot, cloudRoot string, tagSets []stri
 }
 
 func exportMergeBase(ctx context.Context, root, ref, dest string) error {
-	git := func(args ...string) *exec.Cmd {
-		return exec.CommandContext(ctx, "git", append([]string{"-c", "safe.directory=" + root, "-C", root}, args...)...) //nolint:gosec // git on a checkout this tool analyses, with the ref from its own flag
-	}
+	git := func(args ...string) *exec.Cmd { return gitCommand(ctx, root, args...) }
 
 	out, err := git("merge-base", "HEAD", ref).Output()
 	if err != nil {
@@ -851,4 +860,67 @@ func report(w io.Writer, found problems, atBase int) error {
 	}
 
 	return nil
+}
+
+func trackedModules(ctx context.Context, name, root string) (repository, error) {
+	cmd := gitCommand(ctx, root, "ls-files", "-z", "--", "go.mod", "*/go.mod")
+	cmd.Stderr = os.Stderr
+
+	out, err := cmd.Output()
+	if err != nil {
+		return repository{}, fmt.Errorf("%s: listing its Go modules: %w", root, err)
+	}
+
+	var modules []string
+	for path := range strings.SplitSeq(string(out), "\x00") {
+		if filepath.Base(path) == "go.mod" {
+			modules = append(modules, filepath.Dir(path))
+		}
+	}
+
+	if len(modules) == 0 {
+		return repository{}, fmt.Errorf("%s: git tracks no go.mod", root)
+	}
+
+	slices.Sort(modules)
+
+	return repository{name: name, root: root, modules: modules}, nil
+}
+
+func gitCommand(ctx context.Context, root string, args ...string) *exec.Cmd {
+	return exec.CommandContext(ctx, "git", append([]string{"-c", "safe.directory=" + root, "-C", root}, args...)...) //nolint:gosec // git on a checkout this tool analyses, with arguments this tool builds and the ref from its own flag
+}
+
+func exportedModules(name, root string) (repository, error) {
+	var modules []string
+
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		if entry.IsDir() || entry.Name() != "go.mod" {
+			return nil
+		}
+
+		dir, err := filepath.Rel(root, filepath.Dir(path))
+		if err != nil {
+			return err
+		}
+
+		modules = append(modules, dir)
+
+		return nil
+	})
+	if err != nil {
+		return repository{}, fmt.Errorf("%s: listing its Go modules: %w", root, err)
+	}
+
+	if len(modules) == 0 {
+		return repository{}, fmt.Errorf("%s: the export holds no go.mod", root)
+	}
+
+	slices.Sort(modules)
+
+	return repository{name: name, root: root, modules: modules}, nil
 }
