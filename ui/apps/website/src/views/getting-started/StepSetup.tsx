@@ -29,7 +29,7 @@ export function StepSetup({ onBack }: StepSetupProps) {
         <ol className="mb-8 space-y-3">
           {STEPS.map((step, i) => (
             <li
-              key={i}
+              key={step({}, { locale: "en" })}
               className="flex gap-3 text-sm leading-relaxed text-text-secondary"
             >
               <span className="w-5 shrink-0 font-mono text-xs text-primary">

@@ -258,6 +258,7 @@ export function TryIt() {
             className="min-h-[260px] whitespace-pre-wrap break-all px-5 py-[18px] font-mono text-[13px] leading-[1.7] text-text-primary sm:min-h-[400px]"
           >
             {LINES.slice(0, progress.shown).map((line, i) => (
+              // eslint-disable-next-line react/no-array-index-key -- the lines are a prefix of the constant LINES, so index i is always LINES[i]
               <span key={i}>
                 <TerminalLine line={line} />
                 {line.kind !== "prompt" && "\n"}

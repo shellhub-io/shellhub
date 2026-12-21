@@ -39,6 +39,7 @@ export default function OtpCells({
       >
         {otp.code.map((char, index) => (
           <input
+            // eslint-disable-next-line react/no-array-index-key -- a cell is its position in the code, which never reorders
             key={index}
             id={`${cellId}-${index}`}
             ref={(el) => {

@@ -244,8 +244,8 @@ function SshConfig() {
   return (
     <ArtFrame>
       <p className="mb-2 text-[10.5px] text-text-muted">~/.ssh/config</p>
-      {lines.map(([k, v], i) => (
-        <p key={i} className="whitespace-pre leading-[1.9]">
+      {lines.map(([k, v]) => (
+        <p key={k} className="whitespace-pre leading-[1.9]">
           <span
             className={k === "~ $" ? "text-accent-green" : "text-text-muted"}
           >

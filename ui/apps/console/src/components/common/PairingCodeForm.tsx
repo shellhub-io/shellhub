@@ -52,6 +52,7 @@ export default function PairingCodeForm({
         onPaste={otp.handlePaste}
       >
         {otp.code.map((char, index) => (
+          // eslint-disable-next-line react/no-array-index-key -- a cell is its position in the code, which never reorders
           <Fragment key={index}>
             {index === GROUP_SPLIT && (
               <span

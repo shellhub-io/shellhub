@@ -106,6 +106,7 @@ function Line({ cells }: { cells: Cell[] }) {
     <>
       {runs.map((r, i) => (
         <span
+          // eslint-disable-next-line react/no-array-index-key -- a run is its position in the row, and two runs can share text and style
           key={i}
           className={cn(
             COLOR_CLASS[r.style.color],
@@ -229,6 +230,7 @@ export function SessionReplay() {
         className="m-0 h-[19rem] overflow-y-auto overflow-x-hidden whitespace-pre p-4 font-mono text-[11px] leading-[1.7] text-text-primary [scrollbar-color:rgb(var(--c-scrollbar))_transparent] [scrollbar-width:thin]"
       >
         {lines.map((cells, i) => (
+          // eslint-disable-next-line react/no-array-index-key -- a terminal row is its position on the screen
           <div key={i} className="min-h-[1.7em]">
             <Line cells={cells} />
             {i === lines.length - 1 && (
