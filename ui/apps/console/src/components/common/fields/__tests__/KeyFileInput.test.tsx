@@ -79,9 +79,10 @@ describe("KeyFileInput", () => {
       ["by default", [] as string[]],
       ["after switching to Text and back to File", ["Text", "File"]],
     ])("shows the drop zone %s", async (_label, clicks) => {
+      const user = userEvent.setup();
       renderComponent();
       for (const name of clicks) {
-        await userEvent.click(screen.getByRole("button", { name }));
+        await user.click(screen.getByRole("button", { name }));
       }
       expect(
         screen.getByText("Drop key file, paste, or browse"),
@@ -90,8 +91,9 @@ describe("KeyFileInput", () => {
     });
 
     it("switches to textarea when Text button is clicked", async () => {
+      const user = userEvent.setup();
       renderComponent();
-      await userEvent.click(screen.getByRole("button", { name: "Text" }));
+      await user.click(screen.getByRole("button", { name: "Text" }));
       expect(screen.getByRole("textbox")).toBeInTheDocument();
     });
   });
@@ -111,9 +113,10 @@ describe("KeyFileInput", () => {
     });
 
     it("calls onChange('') when Clear is clicked", async () => {
+      const user = userEvent.setup();
       const onChange = vi.fn();
       renderComponent({ value: "ssh-rsa AAAA", onChange });
-      await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+      await user.click(screen.getByRole("button", { name: "Clear" }));
       expect(onChange).toHaveBeenCalledWith("");
     });
 
@@ -172,13 +175,14 @@ describe("KeyFileInput", () => {
 
   describe("file input via browse", () => {
     it("clicking the browse button triggers the hidden file input", async () => {
+      const user = userEvent.setup();
       const { container } = renderComponent();
       // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the drop zone and the hidden file input sit outside the accessibility tree
       const fileInput = container.querySelector(
         'input[type="file"]',
       ) as HTMLInputElement;
       const clickSpy = vi.spyOn(fileInput, "click");
-      await userEvent.click(
+      await user.click(
         screen.getByRole("button", {
           name: /drop key file, paste, or browse/i,
         }),
@@ -187,6 +191,7 @@ describe("KeyFileInput", () => {
     });
 
     it("calls onChange after selecting a file through the file input", async () => {
+      const user = userEvent.setup();
       const restore = mockFileReader("key text");
       const onChange = vi.fn();
       const { container } = renderComponent({ onChange });
@@ -196,7 +201,7 @@ describe("KeyFileInput", () => {
       ) as HTMLInputElement;
 
       const file = new File(["key text"], "k.pem", { type: "text/plain" });
-      await userEvent.upload(fileInput, file);
+      await user.upload(fileInput, file);
 
       await waitFor(() => expect(onChange).toHaveBeenCalledWith("key text"));
       restore();
@@ -228,15 +233,17 @@ describe("KeyFileInput", () => {
 
   describe("accessibility", () => {
     it("associates the label with the textarea via id in text mode", async () => {
+      const user = userEvent.setup();
       renderComponent({ id: "pub-key" });
-      await userEvent.click(screen.getByRole("button", { name: "Text" }));
+      await user.click(screen.getByRole("button", { name: "Text" }));
       expect(screen.getByRole("textbox")).toHaveAttribute("id", "pub-key");
       expect(screen.getByLabelText("Public Key")).toBeInTheDocument();
     });
 
     it("marks the textarea invalid and links the error paragraph in text mode", async () => {
+      const user = userEvent.setup();
       renderComponent({ error: "Bad key", id: "pub-key" });
-      await userEvent.click(screen.getByRole("button", { name: "Text" }));
+      await user.click(screen.getByRole("button", { name: "Text" }));
       const textarea = screen.getByRole("textbox");
       expect(textarea).toHaveAttribute("aria-invalid", "true");
       expect(textarea).toHaveAttribute("aria-describedby", "pub-key-error");
@@ -245,16 +252,18 @@ describe("KeyFileInput", () => {
 
   describe("text mode textarea", () => {
     it("reflects the current value", async () => {
+      const user = userEvent.setup();
       renderComponent({ value: "ssh-rsa ABC" });
-      await userEvent.click(screen.getByRole("button", { name: "Text" }));
+      await user.click(screen.getByRole("button", { name: "Text" }));
       expect(screen.getByRole("textbox")).toHaveValue("ssh-rsa ABC");
     });
 
     it("calls onChange when the user types", async () => {
+      const user = userEvent.setup();
       const onChange = vi.fn();
       renderComponent({ onChange });
-      await userEvent.click(screen.getByRole("button", { name: "Text" }));
-      await userEvent.type(screen.getByRole("textbox"), "a");
+      await user.click(screen.getByRole("button", { name: "Text" }));
+      await user.type(screen.getByRole("textbox"), "a");
       expect(onChange).toHaveBeenCalled();
     });
   });

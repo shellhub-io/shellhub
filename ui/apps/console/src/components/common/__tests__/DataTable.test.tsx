@@ -169,9 +169,10 @@ describe("DataTable", () => {
 
   describe("row click", () => {
     it("calls onRowClick with the correct row when clicked", async () => {
+      const user = userEvent.setup();
       const onRowClick = vi.fn();
       renderTable({ onRowClick });
-      await userEvent.click(screen.getByRole("row", { name: /Alice/ }));
+      await user.click(screen.getByRole("row", { name: /Alice/ }));
       expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
     });
 
@@ -260,9 +261,10 @@ describe("DataTable", () => {
     ])(
       "clicking %s from page %i calls onPageChange with %i",
       async (button, page, expected) => {
+        const user = userEvent.setup();
         const onPageChange = vi.fn();
         renderTable({ page, totalPages: 3, totalCount: 25, onPageChange });
-        await userEvent.click(screen.getByText(button));
+        await user.click(screen.getByText(button));
         expect(onPageChange).toHaveBeenCalledWith(expected);
       },
     );
@@ -304,11 +306,10 @@ describe("DataTable", () => {
     });
 
     it("calls onSort with the column key when sort button is clicked", async () => {
+      const user = userEvent.setup();
       const onSort = vi.fn();
       renderTable({ columns: SORTABLE_COLUMNS, onSort });
-      await userEvent.click(
-        screen.getByRole("button", { name: /sort by id/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /sort by id/i }));
       expect(onSort).toHaveBeenCalledWith("id");
     });
 

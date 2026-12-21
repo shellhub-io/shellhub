@@ -125,11 +125,11 @@ describe("PendingDevices", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Accept" }));
-    await clickOnceEnabled("Accept device", user);
+    await clickOnceEnabled(user, "Accept device");
     await waitFor(() => expect(accepted).toEqual(["uid-waiting"]));
 
     await user.click(screen.getByRole("button", { name: "Accept instead" }));
-    await clickOnceEnabled("Accept device", user);
+    await clickOnceEnabled(user, "Accept device");
     await waitFor(() =>
       expect(accepted).toEqual(["uid-waiting", "uid-rejected"]),
     );

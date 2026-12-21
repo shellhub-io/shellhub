@@ -55,10 +55,11 @@ describe("KeyDeleteDialog", () => {
 
   describe("cancel", () => {
     it("closes without deleting when Cancel is clicked", async () => {
+      const user = userEvent.setup();
       const onClose = vi.fn();
       render(<KeyDeleteDialog open entry={entry} onClose={onClose} />);
 
-      await userEvent.click(screen.getByRole("button", { name: /cancel/i }));
+      await user.click(screen.getByRole("button", { name: /cancel/i }));
       expect(onClose).toHaveBeenCalledTimes(1);
       expect(mockRemoveKey).not.toHaveBeenCalled();
     });
@@ -66,11 +67,12 @@ describe("KeyDeleteDialog", () => {
 
   describe("confirm delete", () => {
     it("removes the entry by id and closes when Delete is confirmed", async () => {
+      const user = userEvent.setup();
       mockRemoveKey.mockResolvedValue(undefined);
       const onClose = vi.fn();
       render(<KeyDeleteDialog open entry={entry} onClose={onClose} />);
 
-      await userEvent.click(screen.getByRole("button", { name: /delete/i }));
+      await user.click(screen.getByRole("button", { name: /delete/i }));
 
       await waitFor(() => {
         expect(mockRemoveKey).toHaveBeenCalledWith("key-1");
@@ -81,10 +83,11 @@ describe("KeyDeleteDialog", () => {
     });
 
     it("shows error message when removeKey fails", async () => {
+      const user = userEvent.setup();
       mockRemoveKey.mockRejectedValue(new Error("Storage full"));
       render(<KeyDeleteDialog open entry={entry} onClose={vi.fn()} />);
 
-      await userEvent.click(screen.getByRole("button", { name: /delete/i }));
+      await user.click(screen.getByRole("button", { name: /delete/i }));
 
       await waitFor(() => {
         expect(screen.getByText("Storage full")).toBeInTheDocument();

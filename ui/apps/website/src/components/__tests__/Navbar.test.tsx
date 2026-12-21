@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect } from "vitest";
 import { Navbar } from "@/components/Navbar";
@@ -46,9 +46,10 @@ describe("Navbar", () => {
       ],
     },
   ])("shows $dropdown items when open", async ({ dropdown, items }) => {
+    const user = userEvent.setup();
     renderNavbar();
 
-    await userEvent.click(
+    await user.click(
       within(nav()).getByRole("button", { name: new RegExp(dropdown, "i") }),
     );
 
@@ -58,13 +59,14 @@ describe("Navbar", () => {
   });
 
   it("every internal href resolves to a known route", async () => {
+    const user = userEvent.setup();
     const routePaths = new Set(routes.map((r) => r.path));
     const hrefs = new Set<string>();
 
     for (const dropdown of ["Product", "Use cases"] as const) {
-      renderNavbar();
+      const { unmount } = renderNavbar();
 
-      await userEvent.click(
+      await user.click(
         within(nav()).getByRole("button", { name: new RegExp(dropdown, "i") }),
       );
 
@@ -73,7 +75,7 @@ describe("Navbar", () => {
         if (href) hrefs.add(href);
       }
 
-      cleanup();
+      unmount();
     }
 
     const deadLinks = [...hrefs]

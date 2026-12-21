@@ -92,18 +92,20 @@ describe("EditNamespaceModal", () => {
     });
 
     it("disables submit button when name is cleared", async () => {
+      const user = userEvent.setup();
       renderModal();
-      await userEvent.clear(screen.getByLabelText("Namespace Name"));
+      await user.clear(screen.getByLabelText("Namespace Name"));
       expect(
         screen.getByRole("button", { name: /save changes/i }),
       ).toBeDisabled();
     });
 
     it("re-enables submit button when name is typed back in", async () => {
+      const user = userEvent.setup();
       renderModal();
       const nameInput = screen.getByLabelText("Namespace Name");
-      await userEvent.clear(nameInput);
-      await userEvent.type(nameInput, "new-name");
+      await user.clear(nameInput);
+      await user.type(nameInput, "new-name");
       expect(
         screen.getByRole("button", { name: /save changes/i }),
       ).not.toBeDisabled();
@@ -112,15 +114,14 @@ describe("EditNamespaceModal", () => {
 
   describe("submit — success", () => {
     it("calls editNamespaceAdmin with the correct payload", async () => {
+      const user = userEvent.setup();
       renderModal();
 
       const nameInput = screen.getByLabelText("Namespace Name");
-      await userEvent.clear(nameInput);
-      await userEvent.type(nameInput, "updated-namespace");
+      await user.clear(nameInput);
+      await user.type(nameInput, "updated-namespace");
 
-      await userEvent.click(
-        screen.getByRole("button", { name: /save changes/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
 
       await waitFor(() => {
         expect(editSpy).toHaveBeenCalledWith(
@@ -139,11 +140,10 @@ describe("EditNamespaceModal", () => {
     });
 
     it("spreads the original namespace fields into the body", async () => {
+      const user = userEvent.setup();
       renderModal();
 
-      await userEvent.click(
-        screen.getByRole("button", { name: /save changes/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
 
       await waitFor(() => {
         expect(editSpy).toHaveBeenCalledWith(
@@ -158,13 +158,12 @@ describe("EditNamespaceModal", () => {
     });
 
     it("passes the updated session_record value when checkbox is toggled", async () => {
+      const user = userEvent.setup();
       renderModal();
 
-      await userEvent.click(screen.getByLabelText(/session recording/i));
+      await user.click(screen.getByLabelText(/session recording/i));
 
-      await userEvent.click(
-        screen.getByRole("button", { name: /save changes/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
 
       await waitFor(() => {
         expect(editSpy).toHaveBeenCalledWith(
@@ -196,14 +195,11 @@ describe("EditNamespaceModal", () => {
     });
 
     it("sends the requirement once it is ticked", async () => {
+      const user = userEvent.setup();
       renderModal();
 
-      await userEvent.click(
-        screen.getByLabelText(/device signature enforcement/i),
-      );
-      await userEvent.click(
-        screen.getByRole("button", { name: /save changes/i }),
-      );
+      await user.click(screen.getByLabelText(/device signature enforcement/i));
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
 
       await waitFor(() => {
         expect(editSpy).toHaveBeenCalledWith(
@@ -221,6 +217,7 @@ describe("EditNamespaceModal", () => {
 
   describe("submit — error handling", () => {
     it("shows conflict error message for 409 responses", async () => {
+      const user = userEvent.setup();
       server.use(
         http.put("*/admin/api/namespaces-update/:tenantID", () =>
           HttpResponse.json({}, { status: 409 }),
@@ -228,9 +225,7 @@ describe("EditNamespaceModal", () => {
       );
       renderModal();
 
-      await userEvent.click(
-        screen.getByRole("button", { name: /save changes/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
 
       await waitFor(() => {
         expect(
@@ -240,6 +235,7 @@ describe("EditNamespaceModal", () => {
     });
 
     it("shows generic error for non-409 SDK errors", async () => {
+      const user = userEvent.setup();
       server.use(
         http.put("*/admin/api/namespaces-update/:tenantID", () =>
           HttpResponse.json({}, { status: 500 }),
@@ -247,9 +243,7 @@ describe("EditNamespaceModal", () => {
       );
       renderModal();
 
-      await userEvent.click(
-        screen.getByRole("button", { name: /save changes/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
 
       await waitFor(() => {
         expect(
@@ -259,6 +253,7 @@ describe("EditNamespaceModal", () => {
     });
 
     it("shows generic error for non-SDK errors", async () => {
+      const user = userEvent.setup();
       server.use(
         http.put("*/admin/api/namespaces-update/:tenantID", () =>
           HttpResponse.error(),
@@ -266,9 +261,7 @@ describe("EditNamespaceModal", () => {
       );
       renderModal();
 
-      await userEvent.click(
-        screen.getByRole("button", { name: /save changes/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
 
       await waitFor(() => {
         expect(
@@ -280,11 +273,12 @@ describe("EditNamespaceModal", () => {
 
   describe("state reset on reopen", () => {
     it("reloads namespace data when modal is closed then reopened", async () => {
+      const user = userEvent.setup();
       const { rerender } = renderModal({ namespace: mockNamespace });
 
       const nameInput = screen.getByLabelText("Namespace Name");
-      await userEvent.clear(nameInput);
-      await userEvent.type(nameInput, "changed-name");
+      await user.clear(nameInput);
+      await user.type(nameInput, "changed-name");
 
       rerender(
         <EditNamespaceModal
@@ -307,6 +301,7 @@ describe("EditNamespaceModal", () => {
     });
 
     it("clears any error when closed then reopened", async () => {
+      const user = userEvent.setup();
       server.use(
         http.put("*/admin/api/namespaces-update/:tenantID", () =>
           HttpResponse.error(),
@@ -314,9 +309,7 @@ describe("EditNamespaceModal", () => {
       );
       const { rerender } = renderModal({ namespace: mockNamespace });
 
-      await userEvent.click(
-        screen.getByRole("button", { name: /save changes/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
       await screen.findByRole("alert");
 
       rerender(

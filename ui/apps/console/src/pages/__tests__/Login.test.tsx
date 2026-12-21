@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -39,9 +39,9 @@ function renderLogin(path = "/") {
 }
 
 async function fillAndSubmit(
+  user: UserEvent,
   username = "admin",
   password = "secret",
-  user = userEvent.setup(),
 ) {
   await user.type(screen.getByLabelText(/username/i), username);
   await user.tab();
@@ -130,8 +130,9 @@ describe("Login", () => {
 
   describe("successful login", () => {
     it("navigates to /dashboard on success", async () => {
+      const user = userEvent.setup();
       renderLogin();
-      await fillAndSubmit();
+      await fillAndSubmit(user);
 
       expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
     });
@@ -139,6 +140,7 @@ describe("Login", () => {
 
   describe("loading state", () => {
     it("shows Authenticating... and marks the button busy while the request is in flight", async () => {
+      const user = userEvent.setup();
       let resolveHandler!: () => void;
       server.use(
         http.post(
@@ -151,12 +153,12 @@ describe("Login", () => {
       );
 
       renderLogin();
-      await userEvent.type(screen.getByLabelText(/username/i), "admin");
-      await userEvent.tab();
-      await userEvent.type(screen.getByLabelText(/^password$/i), "secret");
-      await userEvent.tab();
+      await user.type(screen.getByLabelText(/username/i), "admin");
+      await user.tab();
+      await user.type(screen.getByLabelText(/^password$/i), "secret");
+      await user.tab();
 
-      const clickPromise = userEvent.click(
+      const clickPromise = user.click(
         screen.getByRole("button", { name: /sign in/i }),
       );
 
@@ -176,10 +178,11 @@ describe("Login", () => {
 
   describe("error handling", () => {
     it("shows invalid credentials error on 401", async () => {
+      const user = userEvent.setup();
       setLoginError(401);
 
       renderLogin();
-      await fillAndSubmit();
+      await fillAndSubmit(user);
 
       expect(
         await screen.findByText(/invalid login credentials/i),
@@ -188,10 +191,11 @@ describe("Login", () => {
     });
 
     it("redirects to confirm-account with the trimmed username on 403, asking for a fresh code", async () => {
+      const user = userEvent.setup();
       setLoginError(403);
 
       renderLogin();
-      await fillAndSubmit("  admin  ", "secret");
+      await fillAndSubmit(user, "  admin  ", "secret");
 
       expect(mockNavigate).toHaveBeenCalledWith(
         "/confirm-account?identifier=admin",
@@ -200,11 +204,12 @@ describe("Login", () => {
     });
 
     it("shows rate-limit error on 429", async () => {
+      const user = userEvent.setup();
       const epoch = Math.floor(Date.now() / 1000) + 60;
       setLoginError(429, { "x-account-lockout": String(epoch) });
 
       renderLogin();
-      await fillAndSubmit();
+      await fillAndSubmit(user);
 
       expect(
         await screen.findByText(/too many failed login attempts/i),
@@ -213,10 +218,11 @@ describe("Login", () => {
     });
 
     it("shows generic server error on unexpected status codes", async () => {
+      const user = userEvent.setup();
       setLoginError(500);
 
       renderLogin();
-      await fillAndSubmit();
+      await fillAndSubmit(user);
 
       expect(
         await screen.findByText(/something went wrong on our end/i),
@@ -225,10 +231,11 @@ describe("Login", () => {
     });
 
     it("shows generic error on network errors", async () => {
+      const user = userEvent.setup();
       server.use(http.post("*/api/login", () => HttpResponse.error()));
 
       renderLogin();
-      await fillAndSubmit();
+      await fillAndSubmit(user);
 
       expect(
         await screen.findByText(/something went wrong\./i),
@@ -251,7 +258,7 @@ describe("Login", () => {
       const user = userEvent.setup();
       renderLogin();
 
-      await fillAndSubmit("admin", "wrong", user);
+      await fillAndSubmit(user, "admin", "wrong");
       expect(
         await screen.findByText(/invalid login credentials/i),
       ).toBeInTheDocument();
@@ -265,11 +272,12 @@ describe("Login", () => {
 
   describe("429 countdown", () => {
     it("shows the remaining lockout time before the first one-second tick", async () => {
+      const user = userEvent.setup();
       const epoch = Math.floor(Date.now() / 1000) + 30;
       setLoginError(429, { "x-account-lockout": String(epoch) });
 
       renderLogin();
-      await fillAndSubmit();
+      await fillAndSubmit(user);
 
       expect(
         await screen.findByText(/too many failed login attempts/i),
@@ -280,11 +288,12 @@ describe("Login", () => {
     });
 
     it("allows a successful retry after the server deadline expires", async () => {
+      const user = userEvent.setup();
       vi.useFakeTimers({ shouldAdvanceTime: true });
       const epoch = Math.floor(Date.now() / 1000) + 60;
       setLoginError(429, { "x-account-lockout": String(epoch) });
       renderLogin();
-      await fillAndSubmit();
+      await fillAndSubmit(user);
       await screen.findByText(/too many failed login attempts/i);
 
       await act(() => vi.advanceTimersByTimeAsync(61_000));
@@ -300,16 +309,17 @@ describe("Login", () => {
           HttpResponse.json(mockUserAuth({ token: "jwt" })),
         ),
       );
-      await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+      await user.click(screen.getByRole("button", { name: /sign in/i }));
       expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
     });
 
     it("shows the lockout without a countdown when the deadline header is missing", async () => {
+      const user = userEvent.setup();
       vi.useFakeTimers({ shouldAdvanceTime: true });
       setLoginError(429);
 
       renderLogin();
-      await fillAndSubmit();
+      await fillAndSubmit(user);
 
       await screen.findByText(/too many failed login attempts/i);
       await act(() => vi.advanceTimersByTimeAsync(3000));
@@ -322,11 +332,12 @@ describe("Login", () => {
 
   describe("under a browser-translated DOM", () => {
     it("keeps updating the lockout countdown", async () => {
+      const user = userEvent.setup();
       const epoch = Math.floor(Date.now() / 1000) + 30;
       setLoginError(429, { "x-account-lockout": String(epoch) });
 
       const { container } = renderLogin();
-      await fillAndSubmit();
+      await fillAndSubmit(user);
       await screen.findByText(/too many failed login attempts/i);
       simulateBrowserTranslation(container);
 
@@ -423,6 +434,7 @@ describe("Login", () => {
     });
 
     it("starts the sign-in at the provider when its button is clicked", async () => {
+      const user = userEvent.setup();
       const restoreLocation = stubLocation({ assign: vi.fn() });
 
       try {
@@ -431,7 +443,7 @@ describe("Login", () => {
 
         renderLogin();
 
-        await userEvent.click(
+        await user.click(
           await screen.findByRole("button", {
             name: /Continue with Acme Okta/i,
           }),
@@ -446,6 +458,7 @@ describe("Login", () => {
     });
 
     it("keeps the page to return to for the sign-in the provider brings back", async () => {
+      const user = userEvent.setup();
       const restoreLocation = stubLocation({ assign: vi.fn() });
 
       try {
@@ -457,7 +470,7 @@ describe("Login", () => {
           `/login?redirect=${encodeURIComponent("/accept-device?code=ABC")}`,
         );
 
-        await userEvent.click(
+        await user.click(
           await screen.findByRole("button", {
             name: /Continue with Acme Okta/i,
           }),
@@ -490,6 +503,7 @@ describe("Login", () => {
     });
 
     it("offers whoever a provider link does not belong to another account", async () => {
+      const user = userEvent.setup();
       const restoreLocation = stubLocation({ assign: vi.fn() });
 
       try {
@@ -497,7 +511,7 @@ describe("Login", () => {
 
         renderLogin("/?sso=link&via=provider");
 
-        await userEvent.click(
+        await user.click(
           await screen.findByRole("button", {
             name: /not you\? use another account/i,
           }),
@@ -682,6 +696,7 @@ describe("Login", () => {
     });
 
     it("redirects to SSO URL when SSO button is clicked", async () => {
+      const user = userEvent.setup();
       const restoreLocation = stubLocation({ replace: vi.fn() });
 
       try {
@@ -691,7 +706,7 @@ describe("Login", () => {
         renderLogin();
 
         const ssoBtn = await screen.findByTestId("sso-btn");
-        await userEvent.click(ssoBtn);
+        await user.click(ssoBtn);
 
         await waitFor(() =>
           expect(window.location.replace).toHaveBeenCalledWith(
@@ -704,6 +719,7 @@ describe("Login", () => {
     });
 
     it("keeps the page the sign-in was asked from across the round trip to the IdP", async () => {
+      const user = userEvent.setup();
       const restoreLocation = stubLocation({ replace: vi.fn() });
 
       try {
@@ -715,7 +731,7 @@ describe("Login", () => {
           `/login?redirect=${encodeURIComponent("/authorize/req-1")}`,
         );
 
-        await userEvent.click(await screen.findByTestId("sso-btn"));
+        await user.click(await screen.findByTestId("sso-btn"));
 
         await waitFor(() => expect(window.location.replace).toHaveBeenCalled());
         expect(sessionStorage.getItem(SAML_SIGN_IN_RETURN_KEY)).toBe(
@@ -749,6 +765,7 @@ describe("Login", () => {
     });
 
     it("shows error when SSO URL fetch fails", async () => {
+      const user = userEvent.setup();
       setEdition("enterprise");
       setInfo({ local: true, saml: true });
       server.use(
@@ -760,7 +777,7 @@ describe("Login", () => {
       renderLogin();
 
       const ssoBtn = await screen.findByTestId("sso-btn");
-      await userEvent.click(ssoBtn);
+      await user.click(ssoBtn);
 
       expect(
         await screen.findByText(/failed to retrieve sso login url/i),
@@ -819,6 +836,7 @@ describe("Login", () => {
       });
 
       it("shows who a provider sign-in is for and collects it once confirmed", async () => {
+        const user = userEvent.setup();
         const redeemed = vi.fn();
         server.use(
           http.get("*/api/auth/pending", () =>
@@ -846,7 +864,7 @@ describe("Login", () => {
         ).toBeInTheDocument();
         expect(redeemed).not.toHaveBeenCalled();
 
-        await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+        await user.click(screen.getByRole("button", { name: "Continue" }));
 
         await waitFor(() =>
           expect(mockNavigate).toHaveBeenCalledWith("/dashboard", {
@@ -858,6 +876,7 @@ describe("Login", () => {
       });
 
       it("lands a provider sign-in on the page the sign-in page kept", async () => {
+        const user = userEvent.setup();
         sessionStorage.setItem(SIGN_IN_RETURN_KEY, "/accept-device?code=ABC");
         server.use(
           http.get("*/api/auth/pending", () =>
@@ -876,7 +895,7 @@ describe("Login", () => {
         );
         renderLogin("/login?sso=complete&via=provider");
 
-        await userEvent.click(
+        await user.click(
           await screen.findByRole("button", { name: "Continue" }),
         );
 
@@ -889,6 +908,7 @@ describe("Login", () => {
       });
 
       it("asks a local account with MFA for its code after the provider", async () => {
+        const user = userEvent.setup();
         server.use(
           http.get("*/api/auth/pending", () =>
             HttpResponse.json({
@@ -906,7 +926,7 @@ describe("Login", () => {
         );
         renderLogin("/login?sso=complete&via=provider");
 
-        await userEvent.click(
+        await user.click(
           await screen.findByRole("button", { name: "Continue" }),
         );
 
@@ -915,15 +935,20 @@ describe("Login", () => {
             replace: true,
           }),
         );
-        const { mfaToken, providerSignIn, token, user } =
-          useAuthStore.getState();
+        const {
+          mfaToken,
+          providerSignIn,
+          token,
+          user: signedInAs,
+        } = useAuthStore.getState();
         expect(mfaToken).toBe("mfa-token");
         expect(providerSignIn).toBe(true);
-        expect(user).toBe("alice@acme.test");
+        expect(signedInAs).toBe("alice@acme.test");
         expect(token).toBeNull();
       });
 
       it("lets whoever a provider sign-in is not for use another account", async () => {
+        const user = userEvent.setup();
         const restoreLocation = stubLocation({ assign: vi.fn() });
 
         try {
@@ -943,7 +968,7 @@ describe("Login", () => {
           );
           renderLogin("/login?sso=complete&via=provider");
 
-          await userEvent.click(
+          await user.click(
             await screen.findByRole("button", {
               name: /not you\? use another account/i,
             }),
@@ -1042,6 +1067,7 @@ describe("Login", () => {
       });
 
       it("ends the tab's session and sends the account's own sign-in on to confirm the link", async () => {
+        const user = userEvent.setup();
         useAuthStore.setState({
           token: jwtExpiringAt(9999999999, { sub: "someone-else" }),
         });
@@ -1055,7 +1081,7 @@ describe("Login", () => {
         expect(useAuthStore.getState().token).toBeNull();
 
         expect(await screen.findByLabelText(/username/i)).toBeInTheDocument();
-        await fillAndSubmit();
+        await fillAndSubmit(user);
 
         await waitFor(() =>
           expect(mockNavigate).toHaveBeenCalledWith("/sso-link"),
@@ -1259,16 +1285,18 @@ describe("Login", () => {
 
   describe("pending device code", () => {
     it("redirects to /accept-device when a pending code exists and no explicit redirect", async () => {
+      const user = userEvent.setup();
       setPendingDeviceCode("WXYZ2K7Q");
 
       renderLogin();
-      await fillAndSubmit();
+      await fillAndSubmit(user);
 
       expect(mockNavigate).toHaveBeenCalledWith("/accept-device?code=WXYZ2K7Q");
       expect(localStorage.getItem(PENDING_DEVICE_CODE_KEY)).toBeNull();
     });
 
     it("prefers an explicit redirect over the pending code", async () => {
+      const user = userEvent.setup();
       setPendingDeviceCode("WXYZ2K7Q");
 
       render(
@@ -1277,13 +1305,14 @@ describe("Login", () => {
         </MemoryRouter>,
         { wrapper: createTestWrapper() },
       );
-      await fillAndSubmit();
+      await fillAndSubmit(user);
 
       expect(mockNavigate).toHaveBeenCalledWith("/devices");
       expect(hasPendingDeviceCode()).toBe(true);
     });
 
     it("does not consume the code when MFA is required", async () => {
+      const user = userEvent.setup();
       server.use(
         http.post("*/api/login", () =>
           HttpResponse.json(mockUserAuth({ token: "jwt" }), {
@@ -1295,7 +1324,7 @@ describe("Login", () => {
       setPendingDeviceCode("WXYZ2K7Q");
 
       renderLogin();
-      await fillAndSubmit();
+      await fillAndSubmit(user);
 
       expect(mockNavigate).toHaveBeenCalledWith("/mfa-login");
       expect(hasPendingDeviceCode()).toBe(true);
@@ -1331,12 +1360,11 @@ describe("Login", () => {
     }
 
     it("counts the sign-up a provider sign-in made", async () => {
+      const user = userEvent.setup();
       redeemAs(true);
       renderLogin("/login?sso=complete&via=provider");
 
-      await userEvent.click(
-        await screen.findByRole("button", { name: "Continue" }),
-      );
+      await user.click(await screen.findByRole("button", { name: "Continue" }));
 
       await waitFor(() =>
         expect(signUpsPushed()).toEqual([
@@ -1351,12 +1379,11 @@ describe("Login", () => {
     });
 
     it("counts nothing for a provider sign-in to an existing account", async () => {
+      const user = userEvent.setup();
       redeemAs(false);
       renderLogin("/login?sso=complete&via=provider");
 
-      await userEvent.click(
-        await screen.findByRole("button", { name: "Continue" }),
-      );
+      await user.click(await screen.findByRole("button", { name: "Continue" }));
 
       await waitFor(() =>
         expect(mockNavigate).toHaveBeenCalledWith("/dashboard", {

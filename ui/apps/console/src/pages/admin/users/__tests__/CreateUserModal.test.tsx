@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { server } from "@/tests/msw";
@@ -24,23 +24,24 @@ function renderModal(
   };
 }
 
-async function fillForm({
-  name = "Alice",
-  username = "alice",
-  email = "alice@example.com",
-  password = "pass123",
-}: Partial<{
-  name: string;
-  username: string;
-  email: string;
-  password: string;
-}> = {}) {
-  if (name) await userEvent.type(screen.getByLabelText(/^name$/i), name);
-  if (username)
-    await userEvent.type(screen.getByLabelText(/^username$/i), username);
-  if (email) await userEvent.type(screen.getByLabelText(/^email$/i), email);
-  if (password)
-    await userEvent.type(screen.getByLabelText(/^password$/i), password);
+async function fillForm(
+  user: UserEvent,
+  {
+    name = "Alice",
+    username = "alice",
+    email = "alice@example.com",
+    password = "pass123",
+  }: Partial<{
+    name: string;
+    username: string;
+    email: string;
+    password: string;
+  }> = {},
+) {
+  if (name) await user.type(screen.getByLabelText(/^name$/i), name);
+  if (username) await user.type(screen.getByLabelText(/^username$/i), username);
+  if (email) await user.type(screen.getByLabelText(/^email$/i), email);
+  if (password) await user.type(screen.getByLabelText(/^password$/i), password);
 }
 
 function submitButton() {
@@ -67,16 +68,18 @@ describe("CreateUserModal", () => {
 
   describe("form enabling", () => {
     it("enables submit when all required fields are filled", async () => {
+      const user = userEvent.setup();
       renderModal();
-      await fillForm();
+      await fillForm(user);
       expect(submitButton()).not.toBeDisabled();
     });
 
     it.each(["name", "username", "email", "password"] as const)(
       "keeps submit disabled when %s is missing",
       async (field) => {
+        const user = userEvent.setup();
         renderModal();
-        await fillForm({ [field]: "" });
+        await fillForm(user, { [field]: "" });
         expect(submitButton()).toBeDisabled();
       },
     );
@@ -84,10 +87,9 @@ describe("CreateUserModal", () => {
 
   describe("namespace limit controls", () => {
     it("shows the disable toggle and the max namespaces input once the limit is enabled", async () => {
+      const user = userEvent.setup();
       renderModal();
-      await userEvent.click(
-        screen.getByLabelText(/set namespace creation limit/i),
-      );
+      await user.click(screen.getByLabelText(/set namespace creation limit/i));
       expect(
         screen.getByLabelText(/disable namespace creation/i),
       ).toBeInTheDocument();
@@ -95,13 +97,10 @@ describe("CreateUserModal", () => {
     });
 
     it("hides max namespaces input when 'Disable namespace creation' is checked", async () => {
+      const user = userEvent.setup();
       renderModal();
-      await userEvent.click(
-        screen.getByLabelText(/set namespace creation limit/i),
-      );
-      await userEvent.click(
-        screen.getByLabelText(/disable namespace creation/i),
-      );
+      await user.click(screen.getByLabelText(/set namespace creation limit/i));
+      await user.click(screen.getByLabelText(/disable namespace creation/i));
       expect(
         screen.queryByLabelText(/max namespaces/i),
       ).not.toBeInTheDocument();
@@ -110,10 +109,11 @@ describe("CreateUserModal", () => {
 
   describe("submit — success", () => {
     it("posts the form values and closes the modal", async () => {
+      const user = userEvent.setup();
       const { onClose } = renderModal();
-      await fillForm();
+      await fillForm(user);
 
-      await userEvent.click(submitButton());
+      await user.click(submitButton());
 
       await waitFor(() => {
         expect(createSpy).toHaveBeenCalledWith(
@@ -132,10 +132,11 @@ describe("CreateUserModal", () => {
     });
 
     it("sends max_namespaces as -1 when the limit is not enabled", async () => {
+      const user = userEvent.setup();
       renderModal();
-      await fillForm();
+      await fillForm(user);
 
-      await userEvent.click(submitButton());
+      await user.click(submitButton());
 
       await waitFor(() => {
         expect(createSpy).toHaveBeenCalledWith(
@@ -147,16 +148,13 @@ describe("CreateUserModal", () => {
     });
 
     it("sends max_namespaces as 0 when namespace creation is disabled", async () => {
+      const user = userEvent.setup();
       renderModal();
-      await fillForm();
+      await fillForm(user);
 
-      await userEvent.click(
-        screen.getByLabelText(/set namespace creation limit/i),
-      );
-      await userEvent.click(
-        screen.getByLabelText(/disable namespace creation/i),
-      );
-      await userEvent.click(submitButton());
+      await user.click(screen.getByLabelText(/set namespace creation limit/i));
+      await user.click(screen.getByLabelText(/disable namespace creation/i));
+      await user.click(submitButton());
 
       await waitFor(() => {
         expect(createSpy).toHaveBeenCalledWith(
@@ -173,21 +171,23 @@ describe("CreateUserModal", () => {
       [409, /already exists/i],
       [400, /failed to create user/i],
     ])("a %i response reports '%s'", async (status, message) => {
+      const user = userEvent.setup();
       setCreateError(status);
       renderModal();
-      await fillForm();
+      await fillForm(user);
 
-      await userEvent.click(submitButton());
+      await user.click(submitButton());
 
       expect(await screen.findByText(message)).toBeInTheDocument();
     });
 
     it("shows generic error for unexpected failures", async () => {
+      const user = userEvent.setup();
       server.use(http.post("*/admin/api/users", () => HttpResponse.error()));
       renderModal();
-      await fillForm();
+      await fillForm(user);
 
-      await userEvent.click(submitButton());
+      await user.click(submitButton());
 
       expect(
         await screen.findByText(/failed to create user/i),
@@ -203,10 +203,11 @@ describe("CreateUserModal", () => {
     ] as const)(
       "marks %s invalid on blur and reports %s",
       async (label, value, message) => {
+        const user = userEvent.setup();
         renderModal();
         const input = screen.getByLabelText(label);
-        await userEvent.type(input, value);
-        await userEvent.tab();
+        await user.type(input, value);
+        await user.tab();
         expect(input).toHaveAttribute("aria-invalid", "true");
         if (message)
           expect(await screen.findByText(message)).toBeInTheDocument();
@@ -214,12 +215,17 @@ describe("CreateUserModal", () => {
     );
 
     it("blocks submit when fields are non-empty but format is invalid", async () => {
+      const user = userEvent.setup();
       renderModal();
-      await fillForm({ username: "Alice", email: "bad", password: "abc" });
+      await fillForm(user, {
+        username: "Alice",
+        email: "bad",
+        password: "abc",
+      });
 
       const submit = submitButton();
       expect(submit).toBeDisabled();
-      await userEvent.click(submit);
+      await user.click(submit);
 
       expect(createSpy).not.toHaveBeenCalled();
       expect(screen.getByLabelText(/^username$/i)).toHaveAttribute(
@@ -237,22 +243,24 @@ describe("CreateUserModal", () => {
     });
 
     it("clears the invalid state when the user edits the field to a valid value", async () => {
+      const user = userEvent.setup();
       renderModal();
       const usernameInput = screen.getByLabelText(/^username$/i);
-      await userEvent.type(usernameInput, "Alice");
-      await userEvent.tab();
+      await user.type(usernameInput, "Alice");
+      await user.tab();
       expect(usernameInput).toHaveAttribute("aria-invalid", "true");
 
-      await userEvent.clear(usernameInput);
-      await userEvent.type(usernameInput, "alice");
+      await user.clear(usernameInput);
+      await user.type(usernameInput, "alice");
       expect(usernameInput).not.toHaveAttribute("aria-invalid");
     });
   });
 
   describe("state reset on reopen", () => {
     it("clears the name field when closed then reopened", async () => {
+      const user = userEvent.setup();
       const { rerender } = renderModal();
-      await userEvent.type(screen.getByLabelText(/^name$/i), "Alice");
+      await user.type(screen.getByLabelText(/^name$/i), "Alice");
 
       rerender(<CreateUserModal open={false} onClose={vi.fn()} />);
       rerender(<CreateUserModal open={true} onClose={vi.fn()} />);
@@ -261,10 +269,11 @@ describe("CreateUserModal", () => {
     });
 
     it("clears any error when closed then reopened", async () => {
+      const user = userEvent.setup();
       server.use(http.post("*/admin/api/users", () => HttpResponse.error()));
       const { rerender } = renderModal();
-      await fillForm();
-      await userEvent.click(submitButton());
+      await fillForm(user);
+      await user.click(submitButton());
       await screen.findByRole("alert");
 
       rerender(<CreateUserModal open={false} onClose={vi.fn()} />);

@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useVaultStore, DuplicateKeyError } from "@/stores/vaultStore";
 import type { VaultKeyEntry } from "@/types/vault";
@@ -113,12 +113,12 @@ function renderModal(
   return { onClose: props.onClose, ...render(<KeyModal {...props} />) };
 }
 
-async function fillName(name: string) {
-  await userEvent.type(screen.getByLabelText(/^name$/i), name);
+async function fillName(user: UserEvent, name: string) {
+  await user.type(screen.getByLabelText(/^name$/i), name);
 }
 
-async function fillKey(pem: string) {
-  await userEvent.type(screen.getByLabelText(/^private key$/i), pem);
+async function fillKey(user: UserEvent, pem: string) {
+  await user.type(screen.getByLabelText(/^private key$/i), pem);
 }
 
 describe("KeyModal", () => {
@@ -154,10 +154,11 @@ describe("KeyModal", () => {
 
   describe("name field validation", () => {
     it("enables submit when both name and key are valid", async () => {
+      const user = userEvent.setup();
       renderModal();
 
-      await fillKey(VALID_KEY);
-      await fillName("My Key");
+      await fillKey(user, VALID_KEY);
+      await fillName(user, "My Key");
 
       expect(
         screen.getByRole("button", { name: /add key/i }),
@@ -165,18 +166,19 @@ describe("KeyModal", () => {
     });
 
     it("clears name error when the user starts typing again", async () => {
+      const user = userEvent.setup();
       mockAddKey.mockRejectedValue(new DuplicateKeyError("name"));
       renderModal();
 
-      await fillKey(VALID_KEY);
-      await fillName("My Key");
-      await userEvent.click(screen.getByRole("button", { name: /add key/i }));
+      await fillKey(user, VALID_KEY);
+      await fillName(user, "My Key");
+      await user.click(screen.getByRole("button", { name: /add key/i }));
 
       await waitFor(() => {
         expect(screen.getByText(/name is already used/i)).toBeInTheDocument();
       });
 
-      await userEvent.type(screen.getByLabelText(/^name$/i), "X");
+      await user.type(screen.getByLabelText(/^name$/i), "X");
       expect(
         screen.queryByText(/name is already used/i),
       ).not.toBeInTheDocument();
@@ -185,13 +187,14 @@ describe("KeyModal", () => {
 
   describe("key validation", () => {
     it("shows key error when key is invalid", async () => {
+      const user = userEvent.setup();
       vi.mocked(validatePrivateKey).mockReturnValue({
         valid: false,
         error: "Invalid private key format.",
       });
 
       renderModal();
-      await fillKey("not-a-key");
+      await fillKey(user, "not-a-key");
 
       expect(
         screen.getByText(/invalid private key format/i),
@@ -199,40 +202,43 @@ describe("KeyModal", () => {
     });
 
     it("shows passphrase field when key is encrypted", async () => {
+      const user = userEvent.setup();
       vi.mocked(validatePrivateKey).mockReturnValue({
         valid: true,
         encrypted: true,
       });
 
       renderModal();
-      await fillKey(VALID_KEY);
+      await fillKey(user, VALID_KEY);
 
       expect(screen.getByLabelText(/passphrase/i)).toBeInTheDocument();
     });
 
     it("requires passphrase to be filled before enabling submit", async () => {
+      const user = userEvent.setup();
       vi.mocked(validatePrivateKey).mockReturnValue({
         valid: true,
         encrypted: true,
       });
 
       renderModal();
-      await fillKey(VALID_KEY);
-      await fillName("My Key");
+      await fillKey(user, VALID_KEY);
+      await fillName(user, "My Key");
 
       expect(screen.getByRole("button", { name: /add key/i })).toBeDisabled();
     });
 
     it("enables submit after providing passphrase for encrypted key", async () => {
+      const user = userEvent.setup();
       vi.mocked(validatePrivateKey).mockReturnValue({
         valid: true,
         encrypted: true,
       });
 
       renderModal();
-      await fillKey(VALID_KEY);
-      await fillName("My Key");
-      await userEvent.type(screen.getByLabelText(/passphrase/i), "secret");
+      await fillKey(user, VALID_KEY);
+      await fillName(user, "My Key");
+      await user.type(screen.getByLabelText(/passphrase/i), "secret");
 
       expect(
         screen.getByRole("button", { name: /add key/i }),
@@ -242,12 +248,13 @@ describe("KeyModal", () => {
 
   describe("add flow", () => {
     it("calls addKey with correct payload on submit", async () => {
+      const user = userEvent.setup();
       mockAddKey.mockResolvedValue(undefined);
       renderModal();
 
-      await fillKey(VALID_KEY);
-      await fillName("My Key");
-      await userEvent.click(screen.getByRole("button", { name: /add key/i }));
+      await fillKey(user, VALID_KEY);
+      await fillName(user, "My Key");
+      await user.click(screen.getByRole("button", { name: /add key/i }));
 
       await waitFor(() => {
         expect(mockAddKey).toHaveBeenCalledWith({
@@ -261,12 +268,13 @@ describe("KeyModal", () => {
     });
 
     it("calls onClose after successful add", async () => {
+      const user = userEvent.setup();
       mockAddKey.mockResolvedValue(undefined);
       const { onClose } = renderModal();
 
-      await fillKey(VALID_KEY);
-      await fillName("My Key");
-      await userEvent.click(screen.getByRole("button", { name: /add key/i }));
+      await fillKey(user, VALID_KEY);
+      await fillName(user, "My Key");
+      await user.click(screen.getByRole("button", { name: /add key/i }));
 
       await waitFor(() => {
         expect(onClose).toHaveBeenCalledTimes(1);
@@ -274,6 +282,7 @@ describe("KeyModal", () => {
     });
 
     it("calls addKey with passphrase fingerprint for encrypted key", async () => {
+      const user = userEvent.setup();
       vi.mocked(validatePrivateKey).mockReturnValue({
         valid: true,
         encrypted: true,
@@ -282,10 +291,10 @@ describe("KeyModal", () => {
       mockAddKey.mockResolvedValue(undefined);
       renderModal();
 
-      await fillKey(VALID_KEY);
-      await fillName("My Key");
-      await userEvent.type(screen.getByLabelText(/passphrase/i), "secret");
-      await userEvent.click(screen.getByRole("button", { name: /add key/i }));
+      await fillKey(user, VALID_KEY);
+      await fillName(user, "My Key");
+      await user.type(screen.getByLabelText(/passphrase/i), "secret");
+      await user.click(screen.getByRole("button", { name: /add key/i }));
 
       await waitFor(() => {
         expect(getFingerprint).toHaveBeenCalledWith(VALID_KEY, "secret");
@@ -301,16 +310,15 @@ describe("KeyModal", () => {
 
   describe("edit flow", () => {
     it("calls updateKey with the entry id and updated name on submit", async () => {
+      const user = userEvent.setup();
       mockUpdateKey.mockResolvedValue(undefined);
       renderModal({ editKey: mockEntry });
 
       const nameInput = screen.getByLabelText(/^name$/i);
-      await userEvent.clear(nameInput);
-      await userEvent.type(nameInput, "Updated Name");
+      await user.clear(nameInput);
+      await user.type(nameInput, "Updated Name");
 
-      await userEvent.click(
-        screen.getByRole("button", { name: /save changes/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
 
       await waitFor(() => {
         expect(mockUpdateKey).toHaveBeenCalledWith(
@@ -321,12 +329,11 @@ describe("KeyModal", () => {
     });
 
     it("calls onClose after successful update", async () => {
+      const user = userEvent.setup();
       mockUpdateKey.mockResolvedValue(undefined);
       const { onClose } = renderModal({ editKey: mockEntry });
 
-      await userEvent.click(
-        screen.getByRole("button", { name: /save changes/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
 
       await waitFor(() => {
         expect(onClose).toHaveBeenCalledTimes(1);
@@ -345,12 +352,13 @@ describe("KeyModal", () => {
     ] as const)(
       "DuplicateKeyError on '%s' marks the matching field",
       async (field, messages) => {
+        const user = userEvent.setup();
         mockAddKey.mockRejectedValue(new DuplicateKeyError(field));
         renderModal();
 
-        await fillKey(VALID_KEY);
-        await fillName("My Key");
-        await userEvent.click(screen.getByRole("button", { name: /add key/i }));
+        await fillKey(user, VALID_KEY);
+        await fillName(user, "My Key");
+        await user.click(screen.getByRole("button", { name: /add key/i }));
 
         await waitFor(() => {
           messages.forEach((message) => {
@@ -363,12 +371,13 @@ describe("KeyModal", () => {
 
   describe("error states — generic error", () => {
     it("shows a generic error message on unexpected failure", async () => {
+      const user = userEvent.setup();
       mockAddKey.mockRejectedValue(new Error("Network error"));
       renderModal();
 
-      await fillKey(VALID_KEY);
-      await fillName("My Key");
-      await userEvent.click(screen.getByRole("button", { name: /add key/i }));
+      await fillKey(user, VALID_KEY);
+      await fillName(user, "My Key");
+      await user.click(screen.getByRole("button", { name: /add key/i }));
 
       await waitFor(() => {
         expect(screen.getByText(/network error/i)).toBeInTheDocument();
@@ -382,6 +391,7 @@ describe("KeyModal", () => {
     ] as const)(
       "encrypted=%s with a %s from getFingerprint reports '%s'",
       async (encrypted, errorName, message) => {
+        const user = userEvent.setup();
         vi.mocked(validatePrivateKey).mockReturnValue({
           valid: true,
           encrypted,
@@ -391,15 +401,12 @@ describe("KeyModal", () => {
         });
 
         renderModal();
-        await fillKey(VALID_KEY);
-        await fillName("My Key");
+        await fillKey(user, VALID_KEY);
+        await fillName(user, "My Key");
         if (encrypted) {
-          await userEvent.type(
-            screen.getByLabelText(/passphrase/i),
-            "wrongpass",
-          );
+          await user.type(screen.getByLabelText(/passphrase/i), "wrongpass");
         }
-        await userEvent.click(screen.getByRole("button", { name: /add key/i }));
+        await user.click(screen.getByRole("button", { name: /add key/i }));
 
         await waitFor(() => {
           expect(screen.getByText(message)).toBeInTheDocument();
@@ -410,9 +417,10 @@ describe("KeyModal", () => {
 
   describe("cancel", () => {
     it("calls onClose when Cancel is clicked", async () => {
+      const user = userEvent.setup();
       const { onClose } = renderModal();
 
-      await userEvent.click(screen.getByRole("button", { name: /cancel/i }));
+      await user.click(screen.getByRole("button", { name: /cancel/i }));
       expect(onClose).toHaveBeenCalledTimes(1);
     });
   });

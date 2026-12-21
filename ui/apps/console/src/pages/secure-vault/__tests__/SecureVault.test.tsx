@@ -361,11 +361,12 @@ describe("SecureVault", () => {
     });
 
     it("opens the Delete dialog with the correct entry when Delete is clicked", async () => {
+      const user = userEvent.setup();
       setupStore("unlocked", keys);
       renderSecureVault();
 
       const deleteButtons = screen.getAllByTitle(/delete/i);
-      await userEvent.click(deleteButtons[0]);
+      await user.click(deleteButtons[0]);
 
       const dialog = screen.getByRole("dialog", { name: /delete key dialog/i });
       expect(dialog).toBeInTheDocument();
@@ -388,10 +389,11 @@ describe("SecureVault", () => {
     ];
 
     it("filters rows by name", async () => {
+      const user = userEvent.setup();
       setupStore("unlocked", keys);
       renderSecureVault();
 
-      await userEvent.type(
+      await user.type(
         screen.getByPlaceholderText(/search by name or fingerprint/i),
         "Production",
       );
@@ -401,10 +403,11 @@ describe("SecureVault", () => {
     });
 
     it("filters rows by fingerprint", async () => {
+      const user = userEvent.setup();
       setupStore("unlocked", keys);
       renderSecureVault();
 
-      await userEvent.type(
+      await user.type(
         screen.getByPlaceholderText(/search by name or fingerprint/i),
         "11:22",
       );
@@ -414,10 +417,11 @@ describe("SecureVault", () => {
     });
 
     it("shows no-match message when search yields no results", async () => {
+      const user = userEvent.setup();
       setupStore("unlocked", keys);
       renderSecureVault();
 
-      await userEvent.type(
+      await user.type(
         screen.getByPlaceholderText(/search by name or fingerprint/i),
         "nonexistent",
       );
@@ -426,10 +430,11 @@ describe("SecureVault", () => {
     });
 
     it("search is case-insensitive", async () => {
+      const user = userEvent.setup();
       setupStore("unlocked", keys);
       renderSecureVault();
 
-      await userEvent.type(
+      await user.type(
         screen.getByPlaceholderText(/search by name or fingerprint/i),
         "production",
       );

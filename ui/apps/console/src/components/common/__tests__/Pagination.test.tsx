@@ -92,6 +92,7 @@ describe("Pagination", () => {
     ["Previous page", 1],
     ["Next page", 3],
   ])("%s calls onPageChange with %i", async (name, expected) => {
+    const user = userEvent.setup();
     const onPageChange = vi.fn();
     render(
       <Pagination
@@ -101,7 +102,7 @@ describe("Pagination", () => {
         onPageChange={onPageChange}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name }));
+    await user.click(screen.getByRole("button", { name }));
     expect(onPageChange).toHaveBeenCalledOnce();
     expect(onPageChange).toHaveBeenCalledWith(expected);
   });

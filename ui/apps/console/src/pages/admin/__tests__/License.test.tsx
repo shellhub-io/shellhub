@@ -272,30 +272,31 @@ describe("AdminLicense", () => {
     });
 
     it("re-disables upload after the selected file is removed", async () => {
+      const user = userEvent.setup();
       const { fileInput } = renderPage();
       await screen.findByText("You do not have an installed license");
-      await userEvent.upload(fileInput(), datFile());
-      await userEvent.click(
-        screen.getByRole("button", { name: /remove file/i }),
-      );
+      await user.upload(fileInput(), datFile());
+      await user.click(screen.getByRole("button", { name: /remove file/i }));
       expect(
         screen.getByRole("button", { name: /upload license/i }),
       ).toBeDisabled();
     });
 
     it("uploads license when upload button is clicked with valid file", async () => {
+      const user = userEvent.setup();
       const { fileInput } = renderPage();
       await screen.findByText("You do not have an installed license");
-      await userEvent.upload(fileInput(), datFile());
+      await user.upload(fileInput(), datFile());
       const uploadBtn = screen.getByRole("button", { name: /upload license/i });
       expect(uploadBtn).not.toBeDisabled();
-      await userEvent.click(uploadBtn);
+      await user.click(uploadBtn);
       expect(
         await screen.findByText("License uploaded successfully."),
       ).toBeInTheDocument();
     });
 
     it("shows error message on failed upload", async () => {
+      const user = userEvent.setup();
       server.use(
         http.post("*/admin/api/license", () =>
           HttpResponse.json({}, { status: 500 }),
@@ -303,10 +304,8 @@ describe("AdminLicense", () => {
       );
       const { fileInput } = renderPage();
       await screen.findByText("You do not have an installed license");
-      await userEvent.upload(fileInput(), datFile());
-      await userEvent.click(
-        screen.getByRole("button", { name: /upload license/i }),
-      );
+      await user.upload(fileInput(), datFile());
+      await user.click(screen.getByRole("button", { name: /upload license/i }));
       expect(
         await screen.findByText("Failed to upload the license."),
       ).toBeInTheDocument();

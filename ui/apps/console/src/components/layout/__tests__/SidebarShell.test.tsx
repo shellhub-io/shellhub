@@ -48,6 +48,7 @@ describe("SidebarShell", () => {
 
 describe("SidebarMobileDrawer", () => {
   it("closes on Escape from inside the drawer while open", async () => {
+    const user = userEvent.setup();
     const onClose = vi.fn();
     render(
       <SidebarMobileDrawer open onClose={onClose}>
@@ -56,7 +57,7 @@ describe("SidebarMobileDrawer", () => {
     );
 
     screen.getByRole("button", { name: "Devices" }).focus();
-    await userEvent.keyboard("{Escape}");
+    await user.keyboard("{Escape}");
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -107,6 +108,7 @@ describe("SidebarMobileDrawer", () => {
   });
 
   it("ignores Escape while closed", async () => {
+    const user = userEvent.setup();
     const onClose = vi.fn();
     render(
       <SidebarMobileDrawer open={false} onClose={onClose}>
@@ -114,7 +116,7 @@ describe("SidebarMobileDrawer", () => {
       </SidebarMobileDrawer>,
     );
 
-    await userEvent.keyboard("{Escape}");
+    await user.keyboard("{Escape}");
 
     expect(onClose).not.toHaveBeenCalled();
   });
