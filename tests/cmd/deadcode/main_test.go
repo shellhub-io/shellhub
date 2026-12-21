@@ -434,3 +434,65 @@ func TestUnusedDeclarationsRefusesARepositoryWithNoPackages(t *testing.T) {
 	_, _, err := unusedDeclarations(t.Context(), root, repos, "off", "")
 	require.ErrorContains(t, err, "cloud: no package loaded")
 }
+
+func gitRepository(t *testing.T) (string, func(args ...string)) {
+	t.Helper()
+
+	root := t.TempDir()
+	git := func(args ...string) {
+		t.Helper()
+
+		cmd := exec.CommandContext(t.Context(), "git", append([]string{"-C", root}, args...)...) //nolint:gosec // git on the test's own temporary repository
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, string(out))
+	}
+
+	git("init", "-q")
+
+	return root, git
+}
+
+func TestTrackedModulesAreEveryGoModGitTracks(t *testing.T) {
+	root, git := gitRepository(t)
+	write := func(name string) {
+		t.Helper()
+
+		require.NoError(t, os.MkdirAll(filepath.Join(root, filepath.Dir(name)), 0o750))
+		require.NoError(t, os.WriteFile(filepath.Join(root, name), []byte("module x\n"), 0o600))
+	}
+
+	write("go.mod")
+	write("client/go.mod")
+	write("server/go.mod")
+	write("tools/xgo.mod")
+	write("scratch/go.mod")
+	git("add", "go.mod", "client/go.mod", "server/go.mod", "tools/xgo.mod")
+
+	repo, err := trackedModules(t.Context(), "shellhub", root)
+	require.NoError(t, err)
+	assert.Equal(t, []string{".", "client", "server"}, repo.modules, "an untracked module and a file merely ending in go.mod are not modules")
+}
+
+func TestTrackedModulesRefusesACheckoutWithNoModule(t *testing.T) {
+	root, _ := gitRepository(t)
+
+	_, err := trackedModules(t.Context(), "shellhub", root)
+	require.ErrorContains(t, err, "git tracks no go.mod")
+}
+
+func TestExportedModulesAreTheBasesOwn(t *testing.T) {
+	base := t.TempDir()
+	for _, name := range []string{"go.mod", "client/go.mod", "server/go.mod", "server/main.go"} {
+		require.NoError(t, os.MkdirAll(filepath.Join(base, filepath.Dir(name)), 0o750))
+		require.NoError(t, os.WriteFile(filepath.Join(base, name), []byte("module x\n"), 0o600))
+	}
+
+	repo, err := exportedModules("shellhub", base)
+	require.NoError(t, err)
+	assert.Equal(t, []string{".", "client", "server"}, repo.modules, "a module the change deletes is still analysed at the base, so the dead code its deletion leaves is reported")
+}
+
+func TestExportedModulesRefusesAnExportWithNoModule(t *testing.T) {
+	_, err := exportedModules("shellhub", t.TempDir())
+	require.ErrorContains(t, err, "the export holds no go.mod")
+}
