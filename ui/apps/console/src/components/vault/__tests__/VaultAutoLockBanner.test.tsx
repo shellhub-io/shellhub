@@ -31,12 +31,6 @@ vi.mock("@/utils/vault-backend-factory", () => ({
   })),
 }));
 
-vi.mock("@/stores/authStore", () => ({
-  useAuthStore: {
-    getState: vi.fn(() => ({ user: "testuser", tenant: "test-tenant" })),
-  },
-}));
-
 vi.mock("@/utils/vault-activity-tracker", () => ({
   start: vi.fn(),
   stop: vi.fn(),

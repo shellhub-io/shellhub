@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useAuthStore } from "@/stores/authStore";
 import { useVaultStore } from "@/stores/vaultStore";
 import { setEdition } from "@/tests/edition";
 import VaultSettingsSection from "../VaultSettingsSection";
@@ -32,15 +33,6 @@ vi.mock("@/utils/vault-backend-factory", () => ({
   })),
 }));
 
-vi.mock("@/stores/authStore", () => {
-  const state = { user: "testuser", tenant: "test-tenant" };
-  const useAuthStore = Object.assign(
-    vi.fn((selector: (s: typeof state) => unknown) => selector(state)),
-    { getState: vi.fn(() => state) },
-  );
-  return { useAuthStore };
-});
-
 vi.mock("@/utils/vault-activity-tracker", () => ({
   start: vi.fn(),
   stop: vi.fn(),
@@ -68,6 +60,7 @@ function setUnlocked(
 }
 
 beforeEach(() => {
+  useAuthStore.setState({ user: "testuser", tenant: "test-tenant" });
   useVaultStore.setState({
     status: "locked",
     keys: [],
