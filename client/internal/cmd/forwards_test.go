@@ -324,3 +324,25 @@ func TestARefreshInAForwardKeepsTheDefaultNamespace(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "beta", stored.DefaultNamespace, "a forward started earlier does not save its old copy of the session over the default")
 }
+
+func TestAnEndedForwardsReasonReachesTheTableWithoutEscapes(t *testing.T) {
+	isolate(t)
+
+	dir, err := session.EnsureDir()
+	require.NoError(t, err)
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, forwardsDir), 0o700))
+
+	ended := forwardRecord{ //nolint:exhaustruct // the remaining fields keep their defaults
+		ID: "ended1", Device: "acme.web01", Mode: modeBackground, State: stateEnded, Started: now(), Ended: now(),
+		Ports:  []forwardPorts{{Local: "127.0.0.1:9999", Remote: "acme.web01:80"}},
+		Reason: "refused\x1b]52;c;b3duZWQ=\x07\nfake row",
+	}
+	data, err := json.Marshal(ended)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, forwardsDir, "ended1.json"), data, 0o600))
+
+	listed, err := run(t, "port-forward", "ls")
+	require.NoError(t, err)
+	assert.NotContains(t, listed, "\x1b")
+	assert.Contains(t, listed, "refused?]52;c;b3duZWQ=??fake row")
+}

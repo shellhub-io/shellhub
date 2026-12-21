@@ -134,7 +134,7 @@ func newListCommand() *cobra.Command {
 					status = "online"
 				}
 
-				_, _ = w.Write([]byte(device.Name + "\t" + status + "\t" + strings.Join(device.Tags, ",") + "\t" + device.Target + "\n"))
+				_, _ = w.Write([]byte(printableCell(device.Name) + "\t" + status + "\t" + printableCell(strings.Join(device.Tags, ",")) + "\t" + printableCell(device.Target) + "\n"))
 			}
 
 			return w.Flush()

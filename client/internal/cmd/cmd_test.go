@@ -975,6 +975,24 @@ func TestListFiltersAndPrintsEveryNamespace(t *testing.T) {
 	require.ErrorContains(t, err, "acme, beta")
 }
 
+func TestListPrintsNoEscapeTheServerSends(t *testing.T) {
+	isolate(t)
+	server := &fakeServer{ //nolint:exhaustruct // the remaining fields keep their defaults
+		devices: map[string][]models.Device{
+			acmeTenant: {{Name: "web\x1b]0;owned\x07\n01", UID: "uid-1", Tags: []models.Tag{{Name: "edge\x1b[2J"}}}}, //nolint:exhaustruct // the remaining fields keep their defaults
+		},
+	}
+
+	_, err := login(t, server)
+	require.NoError(t, err)
+
+	table, err := run(t, "ls")
+	require.NoError(t, err)
+	assert.NotContains(t, table, "\x1b")
+	assert.Contains(t, table, "web?]0;owned??01")
+	assert.Contains(t, table, "edge?[2J")
+}
+
 func TestListShowsTheNamespacesItStillReaches(t *testing.T) {
 	isolate(t)
 	server := &fakeServer{ //nolint:exhaustruct // the remaining fields keep their defaults
