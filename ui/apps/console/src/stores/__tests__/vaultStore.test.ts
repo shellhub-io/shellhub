@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { VaultMeta, VaultData, VaultKeyEntry } from "@/types/vault";
 import { DEFAULT_VAULT_SETTINGS } from "@/types/vault";
 
+// eslint-disable-next-line conventions/no-own-module-mock -- real PBKDF2 at 600,000 iterations would cost each of the 70 tests a derivation, and the tests make encryption fail on demand
 vi.mock("@/utils/vault-crypto", () => ({
   createVaultMeta: vi.fn(),
   verifyPassword: vi.fn(),
@@ -12,12 +13,14 @@ vi.mock("@/utils/vault-crypto", () => ({
   clearSessionKey: vi.fn(),
 }));
 
+// eslint-disable-next-line conventions/no-own-module-mock -- the store takes its backend only from this factory, and the tests stall or fail single storage calls to cover superseded and partial operations
 vi.mock("@/utils/vault-backend-factory", () => ({
   getVaultBackend: vi.fn(),
   getVaultStorageMode: vi.fn(() => "local"),
   setVaultStorageMode: vi.fn(),
 }));
 
+// eslint-disable-next-line conventions/no-own-module-mock -- the tests read the idle timeout and lock-on-hidden options the store passes, instead of driving real timers in every test that opens the vault
 vi.mock("@/utils/vault-activity-tracker", () => ({
   start: vi.fn(),
   stop: vi.fn(),

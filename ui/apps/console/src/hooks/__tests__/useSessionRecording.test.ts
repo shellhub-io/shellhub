@@ -6,6 +6,7 @@ import { server } from "@/tests/msw";
 
 const readRecording = vi.hoisted(() => vi.fn<() => Promise<string>>());
 
+// eslint-disable-next-line conventions/no-own-module-mock -- jsdom has no Origin Private File System, the recordings store
 vi.mock("@/utils/recordings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/recordings")>()),
   readRecording,

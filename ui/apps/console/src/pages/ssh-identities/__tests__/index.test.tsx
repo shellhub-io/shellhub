@@ -15,6 +15,7 @@ vi.mock("../IdentityModal", () => ({ default: () => null }));
 
 const mockBrowserKeyFingerprint = vi.fn<() => string | null>();
 
+// eslint-disable-next-line conventions/no-own-module-mock -- jsdom has no IndexedDB, where the browser key is kept
 vi.mock("@/hooks/useBrowserKey", () => ({
   useBrowserKeyFingerprint: () => mockBrowserKeyFingerprint(),
 }));
