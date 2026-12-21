@@ -23,26 +23,55 @@ import {
   type NamespaceOptions,
 } from "./seed";
 
+/**
+ * The skip reason, on enterprise, for a test of the invitation-link flow: enterprise adds an
+ * existing user directly, so it makes no link.
+ */
 export const directMembershipReason =
   "enterprise adds existing users directly, without an invitation link";
 
+/**
+ * The skip reason around the cloud holding an invited sign-up for its emailed confirmation: off the
+ * cloud for a test of that confirmation, on the cloud for a test where the sign-up joins at once.
+ */
 export const inviteConfirmationReason =
   "only the cloud holds an invited sign-up for the emailed confirmation";
 
+/**
+ * The skip reason for a test that needs a second namespace, which community does not allow.
+ */
 export const singleNamespaceReason =
   "community binds the instance to a single namespace";
 
+/**
+ * The skip reason for a test that reads an email, which only the cloud sends.
+ */
 export const emailDeliveryReason = "only the cloud sends email";
+/**
+ * The skip reason for a test of MFA, which community does not have.
+ */
 export const mfaReason = "MFA exists only in enterprise and cloud";
 
+/**
+ * The skip reason for a test of deleting an account from the console, which only the cloud offers.
+ */
 export const consoleAccountDeletionReason =
   "only the cloud deletes an account from the console";
 
+/**
+ * Returns value as a string, or throws "expected {what}" when it is null, undefined or empty. value
+ * itself stays unnarrowed, so use what it returns.
+ */
 export function required(value: string | null | undefined, what: string) {
   if (!value) throw new Error(`expected ${what}`);
   return value;
 }
 
+/**
+ * The account confirmation code and link from the latest email to address that holds a
+ * /confirm-account link. Fails as readLatestEmail does, and throws when the email shows no code.
+ * Cloud only.
+ */
 export async function readConfirmationCode(address: string) {
   const { body, link } = await readLatestEmail(address, "/confirm-account");
   const shown = body
@@ -54,6 +83,11 @@ export async function readConfirmationCode(address: string) {
   };
 }
 
+/**
+ * Confirms the account of address through the API, with the code from its confirmation email. Fails
+ * when no email arrives, throws when the email shows no code, and rejects when the server refuses
+ * the code. Cloud only.
+ */
 export async function confirmAccount(address: string) {
   const { code } = await readConfirmationCode(address);
   await confirmAccountSdk({
@@ -62,6 +96,10 @@ export async function confirmAccount(address: string) {
   });
 }
 
+/**
+ * Fills the sign-up form on page with username, email and the shared password, accepts the privacy
+ * policy and submits. Fails unless the page then asks the user to confirm the email.
+ */
 export async function submitSignUpForm(
   page: Page,
   { username, email }: { username: string; email: string },
@@ -83,6 +121,12 @@ export async function submitSignUpForm(
   ).toBeVisible();
 }
 
+/**
+ * Registers a new user through the API, with a random identity built from prefix and the shared
+ * password, and returns its username and email. With confirm true, the default, it also confirms
+ * the account from the emailed code, which only the cloud sends, and fails as confirmAccount does.
+ * Rejects when the server refuses the registration.
+ */
 export async function signUpUser(prefix: string, { confirm = true } = {}) {
   const user = buildUserIdentity(prefix);
   await registerUser({
@@ -93,6 +137,10 @@ export async function signUpUser(prefix: string, { confirm = true } = {}) {
   return user;
 }
 
+/**
+ * Creates a manual-mode provisioning key in the namespace of the session token and returns its
+ * secret. Rejects when the server refuses or returns no secret.
+ */
 export async function createManualProvisioningKey(token: string) {
   const { data } = await provisioningKeyCreate({
     ...buildRequestContext({ token }),
@@ -102,6 +150,13 @@ export async function createManualProvisioningKey(token: string) {
   return data.key;
 }
 
+/**
+ * Creates a user and a namespace it owns, signs the user in, and returns the owner with its token,
+ * the namespace name, the tenant and a manual provisioning key. admin makes the owner an instance
+ * administrator. legacy builds the namespace the way older releases stored it, and then there is no
+ * provisioning key. Throws as createUser and createNamespace do, and rejects when the owner's login
+ * is refused or the server refuses or returns no provisioning key.
+ */
 export async function createTeam({
   admin = false,
   legacy = false,
@@ -117,6 +172,12 @@ export async function createTeam({
   return { owner: { ...owner, token }, namespace, tenant, provisioningKey };
 }
 
+/**
+ * Creates a team as createTeam does, adds a new user to it with role, and returns the team with the
+ * member's token and id. Fails as createTeam does, throws as createUser and addMember do, rejects
+ * when the member's login is refused, and throws when the member does not land in the team's
+ * namespace after it signs in.
+ */
 export async function createTeamWithMember(
   role: AssignableRole,
   options: NamespaceOptions = {},
@@ -131,6 +192,11 @@ export async function createTeamWithMember(
   return { ...team, member: { ...member, token, id } };
 }
 
+/**
+ * Creates two teams and makes the first team's owner an administrator of the second, so a test can
+ * switch namespaces as one user. Returns the first team with the second as other. Fails as
+ * createTeam and addMember do.
+ */
 export async function createTeamWithOwnerInAnother(
   options: NamespaceOptions = {},
 ) {
@@ -140,6 +206,10 @@ export async function createTeamWithOwnerInAnother(
   return { ...team, other };
 }
 
+/**
+ * Checks the radio named name inside scope by clicking the label that wraps it, the way a user does
+ * because the input is visually hidden. Fails unless the radio is checked after the click.
+ */
 export async function chooseRadio(scope: Page | Locator, name: string) {
   const radio = scope.getByRole("radio", { name });
   // eslint-disable-next-line playwright/no-raw-locators -- the radio is visually hidden, so a user clicks the label that wraps it
@@ -147,10 +217,19 @@ export async function chooseRadio(scope: Page | Locator, name: string) {
   await expect(radio).toBeChecked();
 }
 
+/**
+ * The table rows on page that contain text.
+ */
 export function findRow(page: Page, text: string) {
   return page.getByRole("row").filter({ hasText: text });
 }
 
+/**
+ * Generates a key through a Generate Key dialog: it fills a random name, submits with the submit
+ * button, reads the plaintext shown under keyLabel and closes the dialog. Returns the name and the
+ * key. Fails when the plaintext stays empty or the key's row does not show in the list, and throws
+ * when the plaintext cannot be read.
+ */
 export async function generateKey(
   page: Page,
   {
@@ -173,6 +252,10 @@ export async function generateKey(
   return { name, key };
 }
 
+/**
+ * Fills the sign-in form on page and submits it. It waits for nothing after the click, so the
+ * caller asserts where the page lands.
+ */
 export async function fillLoginForm(
   page: Page,
   username: string,
@@ -183,11 +266,19 @@ export async function fillLoginForm(
   await page.getByRole("button", { name: "Sign In" }).click();
 }
 
+/**
+ * Opens the sign-in page and submits username and password, like fillLoginForm.
+ */
 export async function signIn(page: Page, username: string, password: string) {
   await page.goto("/login");
   await fillLoginForm(page, username, password);
 }
 
+/**
+ * Signs username in through the API with the shared password and opens path already signed in, so a
+ * test skips the sign-in form. The session goes into localStorage once per page, so a reload or a
+ * sign-out keeps what the app did with it. Rejects when the server refuses the login.
+ */
 export async function signInAndOpen(
   page: Page,
   username: string,
@@ -212,6 +303,9 @@ export async function signInAndOpen(
   await page.goto(path);
 }
 
+/**
+ * Signs out through the account menu of username. Fails unless the page lands on /login.
+ */
 export async function signOut(page: Page, username: string) {
   await page
     .getByRole("button", { name: `Account menu for ${username}` })
@@ -265,6 +359,10 @@ export async function holdRoute(
   };
 }
 
+/**
+ * Opens namespace in a new tab through the New tab picker. Fails unless the selected view tab then
+ * names that namespace.
+ */
 export async function switchNamespace(page: Page, namespace: string) {
   await page.getByRole("button", { name: "New tab" }).click();
   const picker = page.getByRole("dialog", { name: "New tab" });
@@ -273,6 +371,10 @@ export async function switchNamespace(page: Page, namespace: string) {
   await expect(activeViewTab(page)).toHaveText(new RegExp(`${namespace}$`));
 }
 
+/**
+ * Opens the invitation link and signs up as username with the shared password. It waits for the
+ * invitation page and submits the form, and the caller asserts where the page lands.
+ */
 export async function signUpFromInvite(
   page: Page,
   link: string,
@@ -289,6 +391,10 @@ export async function signUpFromInvite(
   await page.getByRole("button", { name: "Join Namespace" }).click();
 }
 
+/**
+ * Signs username in and deletes its account from the danger zone with the shared password. Rejects
+ * when the login is refused, and fails unless the page lands on /login. Only the cloud offers this.
+ */
 export async function deleteOwnAccount(page: Page, username: string) {
   await signInAndOpen(page, username, "/account/danger-zone");
   await page.getByRole("button", { name: "Delete account" }).click();

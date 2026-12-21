@@ -2,6 +2,9 @@ import { generateKeyPairSync } from "node:crypto";
 import { type Locator, type Page, expect } from "@playwright/test";
 import { buildShortId } from "./seed";
 
+/**
+ * The master password of every vault the e2e helpers create.
+ */
 export const masterPassword = "vault-master-password";
 
 const storageOptions = {
@@ -9,6 +12,9 @@ const storageOptions = {
   server: "Sync to the ShellHub server",
 };
 
+/**
+ * A new 2048-bit RSA private key in PKCS #1 PEM, encrypted with passphrase when one is given.
+ */
 export function buildPrivateKey({ passphrase = "" } = {}) {
   return generateKeyPairSync("rsa", {
     modulusLength: 2048,
@@ -19,14 +25,24 @@ export function buildPrivateKey({ passphrase = "" } = {}) {
   }).privateKey;
 }
 
+/**
+ * The button the secure vault shows before it is set up.
+ */
 export const uninitializedState = (page: Page) =>
   page.getByRole("button", { name: "Set Up Secure Vault" });
 
+/**
+ * Opens the secure vault setup dialog on page and returns it.
+ */
 export async function openSetUp(page: Page) {
   await uninitializedState(page).click();
   return page.getByRole("dialog", { name: "Set up secure vault" });
 }
 
+/**
+ * Creates the vault from its setup dialog with the shared master password, storing it as storage
+ * says when given. Fails unless the dialog closes.
+ */
 export async function createVault(
   dialog: Locator,
   storage?: keyof typeof storageOptions,
@@ -44,6 +60,9 @@ export async function createVault(
   await expect(dialog).toBeHidden();
 }
 
+/**
+ * Opens the setup dialog on page and creates the vault, as createVault does.
+ */
 export async function setUpVault(
   page: Page,
   storage?: keyof typeof storageOptions,
@@ -51,9 +70,17 @@ export async function setUpVault(
   await createVault(await openSetUp(page), storage);
 }
 
+/**
+ * The vault entry of the key named name, which opens the key for editing.
+ */
 export const keyEntry = (page: Page, name: string) =>
   page.getByRole("button", { name: `Edit ${name}` });
 
+/**
+ * Fills the Add private key dialog with a random name, privateKey and passphrase, and submits it.
+ * Returns the name and the dialog, which stays open when the vault refuses the key. It asserts
+ * nothing.
+ */
 export async function submitKey(
   page: Page,
   { privateKey = buildPrivateKey(), passphrase = "" } = {},
@@ -71,6 +98,9 @@ export async function submitKey(
   return { name, dialog };
 }
 
+/**
+ * Adds a key as submitKey does and returns its name. Fails unless the key shows in the vault.
+ */
 export async function addKey(
   page: Page,
   options?: Parameters<typeof submitKey>[1],
