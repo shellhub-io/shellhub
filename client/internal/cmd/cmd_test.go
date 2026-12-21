@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	osuser "os/user"
 	"path/filepath"
 	"strings"
@@ -60,10 +61,11 @@ type fakeServer struct {
 	grantEnded     bool
 	revoked        []string
 
-	refusedTenant string
-	observerIn    string
-	renamed       map[string]string
-	hostKeys      []string
+	refusedTenant  string
+	observerIn     string
+	renamed        map[string]string
+	hostKeys       []string
+	tamperMetadata func(*oauth.Metadata)
 
 	raced      bool
 	created    []created
@@ -281,10 +283,16 @@ func (f *fakeServer) handler(t *testing.T) http.Handler {
 
 	mux.HandleFunc("GET /.well-known/oauth-authorization-server", func(w http.ResponseWriter, r *http.Request) {
 		issuer := "http://" + r.Host
-		writeJSON(w, oauth.Metadata{
+		metadata := oauth.Metadata{
 			Issuer: issuer, AuthorizationEndpoint: issuer + "/oauth/authorize",
 			TokenEndpoint: issuer + "/oauth/token", RevocationEndpoint: issuer + "/oauth/revoke",
-		})
+		}
+
+		if f.tamperMetadata != nil {
+			f.tamperMetadata(&metadata)
+		}
+
+		writeJSON(w, metadata)
 	})
 
 	mux.HandleFunc("POST /oauth/token", func(w http.ResponseWriter, r *http.Request) {
@@ -529,33 +537,17 @@ func serve(t *testing.T, server *fakeServer) string {
 func browserThatSignsIn(t *testing.T, server *fakeServer) {
 	t.Helper()
 
-	previous := openBrowser
-	t.Cleanup(func() { openBrowser = previous })
+	browserAnswering(t, server, func(query url.Values, issuer string) string {
+		return "code=the-code&state=" + url.QueryEscape(query.Get("state")) + "&iss=" + url.QueryEscape(issuer)
+	})
+}
 
-	openBrowser = func(ctx context.Context, raw string) error {
-		opened, err := url.Parse(raw)
-		require.NoError(t, err)
+func browserThatDeclines(t *testing.T, server *fakeServer) {
+	t.Helper()
 
-		query := opened.Query()
-
-		server.mu.Lock()
-		server.authorizations = append(server.authorizations, query)
-		server.challenge = query.Get("code_challenge")
-		server.mu.Unlock()
-
-		issuer := opened.Scheme + "://" + opened.Host
-
-		go func() {
-			callback := query.Get("redirect_uri") + "?code=the-code&state=" + url.QueryEscape(query.Get("state")) + "&iss=" + url.QueryEscape(issuer)
-
-			request, _ := http.NewRequestWithContext(ctx, http.MethodGet, callback, nil)
-			if response, err := http.DefaultClient.Do(request); err == nil {
-				_ = response.Body.Close()
-			}
-		}()
-
-		return nil
-	}
+	browserAnswering(t, server, func(query url.Values, _ string) string {
+		return "error=access_denied&state=" + url.QueryEscape(query.Get("state"))
+	})
 }
 
 func login(t *testing.T, server *fakeServer, args ...string) (string, error) {
@@ -635,6 +627,78 @@ func TestLoginRefusesWhatWouldInjectIntoTheSSHConfig(t *testing.T) {
 			require.ErrorIs(t, err, session.ErrNoSession, "nothing the server sent is kept")
 		})
 	}
+}
+
+func TestLoginOpensNothingTheServerPointsOffItsOrigin(t *testing.T) {
+	for name, tamper := range map[string]func(m *oauth.Metadata){
+		"a file to open":        func(m *oauth.Metadata) { m.AuthorizationEndpoint = "file:///C:/Windows/System32/calc.exe" },
+		"a UNC path to open":    func(m *oauth.Metadata) { m.AuthorizationEndpoint = `\\attacker.example\share\run.exe` },
+		"tokens sent elsewhere": func(m *oauth.Metadata) { m.TokenEndpoint = "http://attacker.example/oauth/token" },
+		"another server's sign-in": func(m *oauth.Metadata) {
+			elsewhere := "https://cloud.shellhub.example"
+			m.Issuer, m.AuthorizationEndpoint = elsewhere, elsewhere+"/oauth/authorize"
+			m.TokenEndpoint, m.RevocationEndpoint = elsewhere+"/oauth/token", elsewhere+"/oauth/revoke"
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			isolate(t)
+
+			server := &fakeServer{tamperMetadata: tamper} //nolint:exhaustruct // the remaining fields keep their defaults
+			browserThatDeclines(t, server)
+
+			_, err := run(t, "login", serve(t, server))
+			require.Error(t, err)
+			assert.Empty(t, server.authorizations, "the browser opens nothing")
+
+			_, err = session.Load()
+			require.ErrorIs(t, err, session.ErrNoSession)
+		})
+	}
+}
+
+func openersStarted(t *testing.T) *[][]string {
+	t.Helper()
+
+	started := new([][]string)
+
+	previous := startOpener
+	t.Cleanup(func() { startOpener = previous })
+
+	startOpener = func(opener *exec.Cmd) error {
+		*started = append(*started, opener.Args)
+
+		return nil
+	}
+
+	return started
+}
+
+func TestTheBrowserOpensOnlyWebAddresses(t *testing.T) {
+	started := openersStarted(t)
+
+	for _, raw := range []string{
+		"file:///etc/passwd",
+		`\\attacker.example\share\run.exe`,
+		"ms-settings:",
+		"-a Terminal",
+		"https://",
+		"https://user@shellhub.example/",
+		"https://shellhub.example/\x1b[2J",
+	} {
+		require.ErrorIs(t, openURL(t.Context(), raw), errNotWebAddress, raw)
+	}
+
+	assert.Empty(t, *started)
+
+	for _, raw := range []string{
+		"https://shellhub.example/oauth/authorize?state=x",
+		"http://localhost:8080/oauth/authorize",
+	} {
+		require.NoError(t, openURL(t.Context(), raw))
+	}
+
+	require.Len(t, *started, 2)
+	assert.Equal(t, "http://localhost:8080/oauth/authorize", (*started)[1][len((*started)[1])-1], "the address is the opener's last argument")
 }
 
 func TestLoginRegistersAKeyAgainWhenAConcurrentLoginRegisteredItFirst(t *testing.T) {
@@ -1359,6 +1423,13 @@ func TestALoginRefusedInANamespaceSaysSo(t *testing.T) {
 	require.ErrorIs(t, err, client.ErrUnauthorized, "the refusal comes back instead of a wait on the session's own lock")
 }
 
+func answered(location chan<- string, value string) {
+	select {
+	case location <- value:
+	default:
+	}
+}
+
 func browserAnswering(t *testing.T, server *fakeServer, answer func(query url.Values, issuer string) string) <-chan string {
 	t.Helper()
 
@@ -1375,6 +1446,7 @@ func browserAnswering(t *testing.T, server *fakeServer, answer func(query url.Va
 		query := opened.Query()
 
 		server.mu.Lock()
+		server.authorizations = append(server.authorizations, query)
 		server.challenge = query.Get("code_challenge")
 		server.mu.Unlock()
 
@@ -1385,13 +1457,13 @@ func browserAnswering(t *testing.T, server *fakeServer, answer func(query url.Va
 
 			response, err := noFollow.Do(request)
 			if err != nil {
-				location <- err.Error()
+				answered(location, err.Error())
 
 				return
 			}
 
 			_ = response.Body.Close()
-			location <- response.Header.Get("Location")
+			answered(location, response.Header.Get("Location"))
 		}()
 
 		return nil
