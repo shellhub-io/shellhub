@@ -108,16 +108,19 @@ function NewTabList() {
       <div ref={listRef} className="max-h-80 overflow-y-auto py-1">
         {filtered.length === 0 ? (
           <p
+            // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
             role="status"
             className="px-4 py-6 text-center text-sm text-text-muted"
           >
             Nothing matches
           </p>
         ) : (
+          // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the listbox holds rich rows, which a <select> cannot render
           <div id={LISTBOX_ID} role="listbox" aria-label="New tab options">
             {groups.map((group, g) => (
               <div
                 key={group[0].section}
+                // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- a group of options inside a listbox, where a <fieldset> is not allowed
                 role="group"
                 aria-label={group[0].section}
                 className={cn(g > 0 && "mt-1 pt-1 border-t border-border")}

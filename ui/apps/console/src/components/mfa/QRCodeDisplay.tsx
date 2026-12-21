@@ -31,6 +31,7 @@ export function QRCodeDisplay({ otpauthUrl, size = 200 }: QRCodeDisplayProps) {
   return (
     <canvas
       ref={canvasRef}
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the code is drawn on a canvas, which an <img> cannot be
       role="img"
       aria-label="MFA QR code"
       className="mx-auto rounded-lg"

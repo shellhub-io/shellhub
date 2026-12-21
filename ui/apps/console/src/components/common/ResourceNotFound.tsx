@@ -16,6 +16,7 @@ export default function ResourceNotFound({
   backTo,
 }: ResourceNotFoundProps) {
   return (
+    // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
     <div className="text-center py-24" role="status">
       <Icon
         className="w-10 h-10 text-text-muted/30 mx-auto mb-3"

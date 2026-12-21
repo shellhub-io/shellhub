@@ -23,6 +23,7 @@ export default function RecordingSnackbar() {
 
   return (
     <div
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
       role="status"
       aria-live="polite"
       className="fixed bottom-16 right-4 z-toast w-80 max-w-[calc(100vw-2rem)] bg-card border border-accent-green/30 rounded-lg shadow-lg shadow-black/30 px-4 py-3 flex items-start gap-3 animate-slide-up"

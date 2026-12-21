@@ -70,6 +70,7 @@ function Stat({
 }) {
   const labelId = useId();
   return (
+    // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- this groups related content, not form controls, so a <fieldset> does not fit
     <div role="group" aria-labelledby={labelId}>
       <p
         id={labelId}

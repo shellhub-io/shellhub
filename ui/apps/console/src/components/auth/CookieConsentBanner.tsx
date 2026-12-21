@@ -50,6 +50,7 @@ export default function CookieConsentBanner() {
   return (
     <div
       ref={banner}
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- a non-modal banner pinned with fixed insets, which the <dialog> user-agent position, inset and margin would override
       role="dialog"
       aria-label="Cookie consent"
       className="fixed inset-x-4 bottom-4 z-banner rounded-xl border border-border bg-surface p-5 text-sm shadow-lg sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[380px]"

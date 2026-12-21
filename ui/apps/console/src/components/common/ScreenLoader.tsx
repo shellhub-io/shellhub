@@ -7,6 +7,7 @@ import { Spinner } from "@shellhub/design-system/primitives";
 export default function ScreenLoader({ label }: { label: string }) {
   return (
     <div
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
       role="status"
       className="min-h-screen flex items-center justify-center bg-background"
     >

@@ -40,6 +40,7 @@ export function StatusDot({
           className,
         )}
         aria-label="Offline"
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the image is a styled span, not a file an <img> could load
         role="img"
       />
     );
@@ -49,6 +50,7 @@ export function StatusDot({
     <span
       className={cn("relative flex", sizeClass, className)}
       aria-label="Online"
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the image is a styled span, not a file an <img> could load
       role="img"
     >
       <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-40 bg-accent-green" />

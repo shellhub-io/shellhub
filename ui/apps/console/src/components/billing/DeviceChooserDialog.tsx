@@ -493,6 +493,7 @@ function SelectionStatus({ count, max }: { count: number; max: number }) {
         : "text-text-muted";
   return (
     <p
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
       role="status"
       aria-live="polite"
       className={cn("text-2xs font-mono tabular-nums", tone)}

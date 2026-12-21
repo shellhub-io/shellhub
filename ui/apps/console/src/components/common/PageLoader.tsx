@@ -33,6 +33,7 @@ export default function PageLoader({
 
   if (showLabel) {
     return (
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
       <div role="status" aria-label={label} className={cn(wrapper, "gap-3")}>
         <Spinner size="md" />
         <span className="text-xs text-text-muted">{label}</span>

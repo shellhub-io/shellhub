@@ -155,8 +155,10 @@ function KeptTerminals() {
         Could not load the terminals the server keeps.
       </Notice>
     );
+  // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
   if (!kept) return <Notice role="status">Loading…</Notice>;
   if (kept.length === 0)
+    // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
     return <Notice role="status">No terminal to resume</Notice>;
 
   const tenants = [...new Set(kept.map((t) => t.tenant_id))];
@@ -172,6 +174,7 @@ function KeptTerminals() {
         {tenants.map((tenant) => (
           <div
             key={tenant}
+            // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- this groups related content, not form controls, so a <fieldset> does not fit
             role="group"
             aria-label={namespaceName(tenant)}
             className="py-1"

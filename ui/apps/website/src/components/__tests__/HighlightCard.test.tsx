@@ -7,6 +7,7 @@ describe("HighlightCard", () => {
     render(
       <HighlightCard
         color="primary"
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the test passes a role through to check HighlightCard forwards it
         role="region"
         aria-label="Feature"
         className="p-8"

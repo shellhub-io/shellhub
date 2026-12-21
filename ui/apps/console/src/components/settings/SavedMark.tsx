@@ -7,6 +7,7 @@ import { CheckIcon } from "@heroicons/react/24/outline";
 export default function SavedMark() {
   return (
     <span
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays
       role="status"
       className="inline-flex items-center gap-1 text-2xs font-normal text-accent-green animate-fade-in"
     >

@@ -29,6 +29,7 @@ export default function CommandRow({
   return (
     <div
       id={optionId(item.id)}
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the listbox holds rich rows, which a <select> cannot render
       role="option"
       tabIndex={-1}
       aria-selected={isActive}

@@ -92,6 +92,7 @@ export default function BillingDialog({
       size="md"
       aria-label="Subscribe to ShellHub Cloud"
     >
+      {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <output> is not reliably announced as a live region, so the status role stays */}
       <span role="status" aria-live="polite" className="sr-only">
         {`Step ${step} of ${TOTAL_STEPS}: ${STEPS[step - 1]}`}
       </span>
@@ -128,6 +129,7 @@ export default function BillingDialog({
       </header>
 
       <div
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- a <progress> cannot be styled into this bar the same way in every browser
         role="progressbar"
         aria-valuenow={step}
         aria-valuemin={1}

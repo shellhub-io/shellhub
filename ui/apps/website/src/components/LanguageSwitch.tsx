@@ -56,6 +56,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
 
   return (
     <div
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- this groups related content, not form controls, so a <fieldset> does not fit
       role="group"
       aria-label={m.nav_language({}, { locale })}
       className={cn("flex items-center gap-1", className)}

@@ -242,6 +242,7 @@ export default function ModeField({
             >
               <button
                 type="button"
+                // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the option builds the radio keyboard model by hand (roving tabIndex, arrow keys), so a native radio means rewriting that, not swapping a tag
                 role="radio"
                 aria-checked={selected}
                 tabIndex={selected ? 0 : -1}

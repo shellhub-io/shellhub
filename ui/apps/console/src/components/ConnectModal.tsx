@@ -238,6 +238,7 @@ function IdentityCard({
     <div>
       <FieldLabel id={labelId}>Identity</FieldLabel>
       <div
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- this groups related content, not form controls, so a <fieldset> does not fit
         role="group"
         aria-labelledby={labelId}
         aria-describedby={fingerprint ? undefined : hintId}
