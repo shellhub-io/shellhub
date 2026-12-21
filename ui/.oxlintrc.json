@@ -547,7 +547,7 @@
       }
     },
     {
-      "files": ["apps/*/src/**/*.{ts,tsx}", "packages/*/**/*.{ts,tsx}"],
+      "files": ["**/*.{ts,tsx}"],
       "jsPlugins": [
         {
           "name": "jsdoc-js",
@@ -629,8 +629,6 @@
     {
       "files": ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx"],
       "rules": {
-        "jsdoc-js/require-description": "off",
-        "jsdoc-js/require-jsdoc": "off",
         "vitest/no-focused-tests": "error",
         "typescript/unbound-method": "off",
         "typescript/no-unsafe-call": "off",
