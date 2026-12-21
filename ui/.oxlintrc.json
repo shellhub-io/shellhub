@@ -682,7 +682,9 @@
         "testing-library/no-promise-in-fire-event": "error",
         "testing-library/no-render-in-lifecycle": "error",
         "testing-library/prefer-query-by-disappearance": "error",
-        "testing-library/no-node-access": "error"
+        "testing-library/no-node-access": "error",
+        "testing-library/no-manual-cleanup": "error",
+        "testing-library/prefer-user-event-setup": "error"
       },
       "plugins": ["vitest"],
       "jsPlugins": [
