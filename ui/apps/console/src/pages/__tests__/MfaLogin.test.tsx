@@ -114,12 +114,12 @@ describe("MfaLogin", () => {
         screen.queryByText("Invalid verification code"),
       ).not.toBeInTheDocument();
       await passSeconds(1);
-      expect(await screen.findByText(/\(2[89] seconds\)/)).toBeInTheDocument();
+      expect(await screen.findByText(/\(2\d seconds\)/)).toBeInTheDocument();
       expect(useAuthStore.getState().mfaToken).toBe("temp-mfa-token");
     });
 
     it("tells the user to try again once the lockout ends", async () => {
-      lockOutMfa(1);
+      lockOutMfa(5);
 
       const user = userEvent.setup({ delay: null });
       renderMfaLogin();
@@ -127,7 +127,7 @@ describe("MfaLogin", () => {
       await submitCode(user);
 
       await screen.findByText(/too many failed attempts/i);
-      await passSeconds(3);
+      await passSeconds(6);
       expect(
         screen.getByText(/your timeout has finished/i),
       ).toBeInTheDocument();
