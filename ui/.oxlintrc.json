@@ -687,7 +687,10 @@
       "files": [
         "apps/console/**/__tests__/**",
         "apps/console/**/*.test.ts",
-        "apps/console/**/*.test.tsx"
+        "apps/console/**/*.test.tsx",
+        "apps/website/**/__tests__/**",
+        "apps/website/**/*.test.ts",
+        "apps/website/**/*.test.tsx"
       ],
       "rules": {
         "testing-library/no-node-access": "error"
