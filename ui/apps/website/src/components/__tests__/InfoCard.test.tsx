@@ -7,7 +7,7 @@ const color = C.primary;
 
 function StarIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
-    <svg data-testid="star-icon" {...props}>
+    <svg role="img" aria-label="Star" {...props}>
       <path d="M0 0" />
     </svg>
   );
@@ -35,7 +35,7 @@ describe("InfoCard", () => {
     it("renders icon with w-5 h-5 and color, plus title and description", () => {
       renderCard();
 
-      const icon = screen.getByTestId("star-icon");
+      const icon = screen.getByRole("img", { name: "Star" });
       expect(icon).toHaveClass("w-5", "h-5");
       expect(icon).toHaveStyle({ color });
       expect(
@@ -66,8 +66,8 @@ describe("InfoCard", () => {
     });
 
     it("renders children after description", () => {
-      renderCard({}, <span data-testid="extra">Extra</span>);
-      expect(screen.getByTestId("extra")).toBeInTheDocument();
+      renderCard({}, <span>Extra</span>);
+      expect(screen.getByText("Extra")).toBeInTheDocument();
     });
   });
 
@@ -99,8 +99,8 @@ describe("InfoCard", () => {
     });
 
     it("renders children after description", () => {
-      renderCard({ layout: "dot" }, <div data-testid="mockup">Mockup</div>);
-      expect(screen.getByTestId("mockup")).toBeInTheDocument();
+      renderCard({ layout: "dot" }, <div>Mockup</div>);
+      expect(screen.getByText("Mockup")).toBeInTheDocument();
     });
   });
 

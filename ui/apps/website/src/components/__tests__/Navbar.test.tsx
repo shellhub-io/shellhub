@@ -9,7 +9,7 @@ function renderNavbar() {
 }
 
 function nav() {
-  return screen.getByTestId("desktop-nav");
+  return screen.getByRole("navigation", { name: "Main" });
 }
 
 describe("Navbar", () => {

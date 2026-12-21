@@ -11,7 +11,7 @@ describe("SiteHeader", () => {
   it("opening one dropdown closes the other", async () => {
     const user = userEvent.setup();
     renderSiteHeader();
-    const nav = screen.getByTestId("desktop-nav");
+    const nav = screen.getByRole("navigation", { name: "Main" });
     const solutions = within(nav).getByRole("button", {
       name: /use cases/i,
     });
@@ -30,7 +30,7 @@ describe("SiteHeader", () => {
   it("Escape closes an open dropdown", async () => {
     const user = userEvent.setup();
     renderSiteHeader();
-    const nav = screen.getByTestId("desktop-nav");
+    const nav = screen.getByRole("navigation", { name: "Main" });
     const solutions = within(nav).getByRole("button", {
       name: /use cases/i,
     });
@@ -45,23 +45,29 @@ describe("SiteHeader", () => {
   it("hamburger opens and closes the mobile nav", async () => {
     const user = userEvent.setup();
     renderSiteHeader();
-    const toggle = screen.getByTestId("mobile-nav-toggle");
+    const toggle = screen.getByRole("button", { name: "Open menu" });
 
-    expect(screen.queryByTestId("mobile-nav")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Menu" }),
+    ).not.toBeInTheDocument();
 
     await user.click(toggle);
-    expect(screen.getByTestId("mobile-nav")).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Menu" }),
+    ).toBeInTheDocument();
 
     await user.click(toggle);
-    expect(screen.queryByTestId("mobile-nav")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Menu" }),
+    ).not.toBeInTheDocument();
   });
 
   it("mobile accordion expands and collapses", async () => {
     const user = userEvent.setup();
     renderSiteHeader();
-    await user.click(screen.getByTestId("mobile-nav-toggle"));
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
 
-    const mobileNav = screen.getByTestId("mobile-nav");
+    const mobileNav = screen.getByRole("navigation", { name: "Menu" });
     const solutionsBtn = within(mobileNav).getByRole("button", {
       name: /^use cases$/i,
     });

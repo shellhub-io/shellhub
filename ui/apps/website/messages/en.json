@@ -32,6 +32,8 @@
   "nav_open_menu": "Open menu",
   "nav_close_menu": "Close menu",
   "nav_language": "Language",
+  "nav_main": "Main",
+  "nav_menu": "Menu",
   "footer_tagline": "An SSH gateway for devices you cannot reach directly.",
   "footer_resources": "Resources",
   "footer_getting_started": "Getting started",
