@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/shellhub-io/shellhub/client/internal/session"
+	"github.com/shellhub-io/shellhub/client/internal/user"
 	"github.com/shellhub-io/shellhub/pkg/api/client"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/spf13/cobra"
@@ -107,7 +108,7 @@ func installerEnvironment(parent []string, server string) []string {
 }
 
 func runInstaller(ctx context.Context, cmd *cobra.Command, s *session.Session) (models.DevicePairReport, error) {
-	cli, err := s.Client("")
+	cli, err := user.New(s.Server)
 	if err != nil {
 		return noReport, err
 	}

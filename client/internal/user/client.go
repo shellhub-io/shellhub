@@ -15,6 +15,7 @@ import (
 	"time"
 
 	resty "github.com/go-resty/resty/v2"
+	"github.com/shellhub-io/shellhub/client/internal/origin"
 	"github.com/shellhub-io/shellhub/pkg/api/client"
 	"github.com/shellhub-io/shellhub/pkg/api/responses"
 )
@@ -45,9 +46,13 @@ type DeviceFilter struct {
 // errors.Is tells a cancelled request by [context.Canceled], the error [Credentials.Renew] returns
 // when the server refused the access token and it could not be renewed, and the error
 // [client.ErrorFromResponse] maps the status to otherwise, wrapped in an [APIError] when the server
-// explained the refusal in its body.
+// explained the refusal in its body. A redirect off the origin of the server address fails the
+// request with [origin.ErrForeign] wrapped in [ErrConnectionFailed], and no access token leaves
+// that origin. With [WithCredentials], a server address whose host is not ASCII is on no origin, so
+// every request fails the same way.
 type Client struct {
-	http *resty.Client
+	http   *resty.Client
+	server *url.URL
 }
 
 // New creates a client for address, which must carry a scheme, as in
@@ -58,8 +63,9 @@ func New(address string, opts ...Opt) (*Client, error) {
 		return nil, client.ErrParseAddress
 	}
 
-	c := &Client{http: resty.New()}
+	c := &Client{http: resty.New(), server: uri}
 	c.http.SetBaseURL(uri.String())
+	c.http.SetRedirectPolicy(resty.RedirectPolicyFunc(origin.StayOn))
 	c.http.SetTimeout(Timeout)
 	c.http.SetRetryCount(RetryCount)
 	c.http.SetContentLength(true)
@@ -111,7 +117,7 @@ type Credentials interface {
 // fails the request with its error.
 func WithCredentials(credentials Credentials) Opt {
 	return func(c *Client) {
-		c.http.SetTransport(&bearer{base: http.DefaultTransport, credentials: credentials})
+		c.http.SetTransport(&bearer{base: http.DefaultTransport, credentials: credentials, server: c.server})
 	}
 }
 
@@ -126,9 +132,19 @@ func (e *renewalError) Unwrap() error { return e.err }
 type bearer struct {
 	base        http.RoundTripper
 	credentials Credentials
+	server      *url.URL
 }
 
 func (b *bearer) send(request *http.Request, token string) (*http.Response, error) {
+	same, err := origin.Same(request.URL, b.server)
+	if err != nil {
+		return nil, err
+	}
+
+	if !same {
+		return nil, fmt.Errorf("%w: a request to %s", origin.ErrForeign, request.URL.Redacted())
+	}
+
 	authorized := request.Clone(request.Context())
 	authorized.Header.Set("Authorization", "Bearer "+token)
 
