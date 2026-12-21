@@ -16,7 +16,7 @@ vi.mock("@/components/common/CopyButton", async () => ({
 }));
 
 vi.mock("@/components/layout/SessionMenu", () => ({
-  default: () => <div data-testid="session-menu" />,
+  default: () => <button type="button">Account menu</button>,
 }));
 
 afterEach(() => {
@@ -91,7 +91,9 @@ describe("NamespaceGuard", () => {
     expect(
       await screen.findByRole("heading", { name: /join a namespace/i }),
     ).toBeInTheDocument();
-    expect(screen.getByTestId("session-menu")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Account menu" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("dashboard content")).not.toBeInTheDocument();
   });
 
@@ -228,6 +230,8 @@ describe("NamespaceGuard", () => {
   it("lets the account pages through without namespaces", async () => {
     renderGuard("/account/security");
     expect(await screen.findByText("account content")).toBeInTheDocument();
-    expect(screen.queryByTestId("session-menu")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Account menu" }),
+    ).not.toBeInTheDocument();
   });
 });

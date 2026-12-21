@@ -1,7 +1,6 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { useLocation } from "react-router-dom";
 import { describe, it, expect, beforeEach, onTestFinished, vi } from "vitest";
 import type { Device } from "@/client";
 import CommandPalette from "@/components/commandPalette/CommandPalette";
@@ -12,6 +11,7 @@ import { useRecentDevicesStore } from "@/stores/recentDevicesStore";
 import { useSignOutStore } from "@/stores/signOutStore";
 import type { TerminalSession } from "@/stores/terminalStore";
 import { useTerminalStore } from "@/stores/terminalStore";
+import { CurrentUrl } from "@/tests/CurrentUrl";
 import { setEdition } from "@/tests/edition";
 import {
   mockDevice as mockDeviceFactory,
@@ -51,11 +51,6 @@ const session = {
 
 const HOUR_AGO = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
-function LocationProbe() {
-  const location = useLocation();
-  return <div data-testid="location">{location.pathname}</div>;
-}
-
 const logoutSpy = vi.fn();
 
 function setDevices(devices: Device[]) {
@@ -66,7 +61,7 @@ function renderPalette(queryClient = createTestQueryClient(), path = "/") {
   return render(
     <>
       <CommandPalette />
-      <LocationProbe />
+      <CurrentUrl />
       <NamespaceModeProbe />
     </>,
     { wrapper: createTestWrapper({ initialEntries: [path], queryClient }) },
@@ -683,7 +678,9 @@ describe("CommandPalette", () => {
     await user.type(await screen.findByRole("combobox"), "{ArrowRight}");
     await user.click(screen.getByText("View details"));
 
-    expect(screen.getByTestId("location")).toHaveTextContent("/devices/dev-1");
+    expect(screen.getByRole("status", { name: "URL" })).toHaveTextContent(
+      "/devices/dev-1",
+    );
     expect(useCommandPaletteStore.getState().view).toBeNull();
   });
 

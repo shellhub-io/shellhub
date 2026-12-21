@@ -39,9 +39,7 @@ export function ClipboardProvider({ children }: { children: ReactNode }) {
         />
 
         <div className="flex justify-end px-6 py-4 border-t border-border">
-          <Button data-testid="copy-warning-ok-btn" onClick={handleClose}>
-            OK
-          </Button>
+          <Button onClick={handleClose}>OK</Button>
         </div>
       </BaseDialog>
     </ClipboardContext.Provider>

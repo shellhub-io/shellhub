@@ -44,11 +44,7 @@ vi.mock("../KeyDataInput", () => ({
         />
         {error?.message && <p role="alert">{error.message}</p>}
         {onFileName && (
-          <button
-            type="button"
-            data-testid="trigger-filename"
-            onClick={() => onFileName("my-key-file")}
-          >
+          <button type="button" onClick={() => onFileName("my-key-file")}>
             Trigger filename
           </button>
         )}
@@ -365,7 +361,9 @@ describe("KeyModal", () => {
       const user = userEvent.setup();
       renderModal();
 
-      await user.click(screen.getByTestId("trigger-filename"));
+      await user.click(
+        screen.getByRole("button", { name: "Trigger filename" }),
+      );
 
       expect(screen.getByPlaceholderText(/name used to identify/i)).toHaveValue(
         "my-key-file",
@@ -377,7 +375,9 @@ describe("KeyModal", () => {
       renderModal();
 
       await fillName(user, "existing-name");
-      await user.click(screen.getByTestId("trigger-filename"));
+      await user.click(
+        screen.getByRole("button", { name: "Trigger filename" }),
+      );
 
       expect(screen.getByPlaceholderText(/name used to identify/i)).toHaveValue(
         "existing-name",

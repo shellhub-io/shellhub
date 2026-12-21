@@ -48,7 +48,6 @@ export default function AuthConnectorButtons({
               <ArrowRightEndOnRectangleIcon className="w-4 h-4" />
             )
           }
-          data-testid={`sso-connector-${connector.id}`}
           onClick={() => {
             if (returnTo) setSignInReturn(returnTo, "provider");
             else clearSignInReturn("provider");

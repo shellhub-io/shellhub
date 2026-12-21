@@ -425,7 +425,9 @@ export default function SessionPlayer({
             if (!e.currentTarget.contains(e.relatedTarget))
               setKeyboardInBar(false);
           }}
-          data-testid="player-controls"
+          // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the bar holds media controls, not form fields, so a <fieldset> would misname it
+          role="group"
+          aria-label="Player controls"
           data-state={barShown ? "shown" : "hidden"}
           {...idle.barProps}
         >

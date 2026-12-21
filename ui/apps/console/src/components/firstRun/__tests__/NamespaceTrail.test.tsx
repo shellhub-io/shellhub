@@ -11,7 +11,7 @@ import { createTestWrapper } from "@/tests/wrapper";
 import NamespaceTrail from "../NamespaceTrail";
 
 vi.mock("@/components/layout/SessionMenu", () => ({
-  default: () => <div data-testid="session-menu" />,
+  default: () => <div />,
 }));
 
 const SURVEY_API = "https://forms.example.test/api/v1/client/ws1";

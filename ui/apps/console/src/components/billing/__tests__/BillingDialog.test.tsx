@@ -16,14 +16,13 @@ vi.mock("../BillingPayment", () => ({
     onNoPaymentMethods: () => void;
   }) =>
     React.createElement(
-      "div",
-      { "data-testid": "billing-payment" },
+      "section",
+      { "aria-label": "Billing payment" },
       React.createElement(
         "button",
         {
           type: "button",
           onClick: onHasDefault,
-          "data-testid": "trigger-has-default",
         },
         "Set default",
       ),
@@ -32,7 +31,6 @@ vi.mock("../BillingPayment", () => ({
         {
           type: "button",
           onClick: onNoPaymentMethods,
-          "data-testid": "trigger-no-payment-methods",
         },
         "Clear default",
       ),
@@ -41,17 +39,17 @@ vi.mock("../BillingPayment", () => ({
 
 vi.mock("../BillingLetter", () => ({
   default: () =>
-    React.createElement("div", { "data-testid": "billing-letter" }),
+    React.createElement("section", { "aria-label": "Billing letter" }),
 }));
 
 vi.mock("../BillingCheckout", () => ({
   default: () =>
-    React.createElement("div", { "data-testid": "billing-checkout" }),
+    React.createElement("section", { "aria-label": "Billing checkout" }),
 }));
 
 vi.mock("../BillingSuccessful", () => ({
   default: () =>
-    React.createElement("div", { "data-testid": "billing-successful" }),
+    React.createElement("section", { "aria-label": "Billing successful" }),
 }));
 
 vi.mock("@/components/common/BaseDialog", async () => ({
@@ -91,7 +89,7 @@ async function goToStep2(user: ReturnType<typeof userEvent.setup>) {
 
 async function goToStep3(user: ReturnType<typeof userEvent.setup>) {
   await goToStep2(user);
-  await user.click(screen.getByTestId("trigger-has-default"));
+  await user.click(screen.getByRole("button", { name: "Set default" }));
   await user.click(screen.getByRole("button", { name: /^next$/i }));
 }
 
@@ -106,7 +104,9 @@ describe("BillingDialog", () => {
 
       await goToStep2(user);
 
-      expect(screen.getByTestId("billing-payment")).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Billing payment" }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -122,7 +122,7 @@ describe("BillingDialog", () => {
       const user = userEvent.setup();
       renderDialog();
       await goToStep2(user);
-      await user.click(screen.getByTestId("trigger-has-default"));
+      await user.click(screen.getByRole("button", { name: "Set default" }));
       expect(
         screen.getByRole("button", { name: /^next$/i }),
       ).not.toBeDisabled();
@@ -132,8 +132,8 @@ describe("BillingDialog", () => {
       const user = userEvent.setup();
       renderDialog();
       await goToStep2(user);
-      await user.click(screen.getByTestId("trigger-has-default"));
-      await user.click(screen.getByTestId("trigger-no-payment-methods"));
+      await user.click(screen.getByRole("button", { name: "Set default" }));
+      await user.click(screen.getByRole("button", { name: "Clear default" }));
       expect(screen.getByRole("button", { name: /^next$/i })).toBeDisabled();
     });
 
@@ -146,10 +146,12 @@ describe("BillingDialog", () => {
         /step 2 of 4.*payment method/i,
       );
 
-      await user.click(screen.getByTestId("trigger-has-default"));
+      await user.click(screen.getByRole("button", { name: "Set default" }));
       await user.click(screen.getByRole("button", { name: /^next$/i }));
 
-      expect(screen.getByTestId("billing-checkout")).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Billing checkout" }),
+      ).toBeInTheDocument();
       expect(screen.getByRole("status")).toHaveTextContent(
         /step 3 of 4.*review/i,
       );
@@ -165,7 +167,7 @@ describe("BillingDialog", () => {
         screen.getByRole("button", { name: /confirm subscription/i }),
       );
       expect(
-        await screen.findByTestId("billing-successful"),
+        await screen.findByRole("region", { name: "Billing successful" }),
       ).toBeInTheDocument();
     });
 
@@ -182,7 +184,7 @@ describe("BillingDialog", () => {
         screen.getByRole("button", { name: /confirm subscription/i }),
       );
       expect(
-        await screen.findByTestId("billing-successful"),
+        await screen.findByRole("region", { name: "Billing successful" }),
       ).toBeInTheDocument();
     });
 
@@ -203,7 +205,9 @@ describe("BillingDialog", () => {
           /additional confirmation/i,
         ),
       );
-      expect(screen.getByTestId("billing-checkout")).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Billing checkout" }),
+      ).toBeInTheDocument();
     });
 
     it("shows 'wasn't fully activated' error for non-active non-incomplete statuses", async () => {
@@ -286,7 +290,7 @@ describe("BillingDialog", () => {
         screen.getByRole("button", { name: /confirm subscription/i }),
       );
       expect(
-        await screen.findByTestId("billing-successful"),
+        await screen.findByRole("region", { name: "Billing successful" }),
       ).toBeInTheDocument();
     }
 
@@ -311,7 +315,9 @@ describe("BillingDialog", () => {
       renderDialog();
       await goToStep2(user);
       await user.click(screen.getByRole("button", { name: /back/i }));
-      expect(screen.getByTestId("billing-letter")).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Billing letter" }),
+      ).toBeInTheDocument();
     });
 
     it("'Back' on step 3 returns to step 2", async () => {
@@ -319,7 +325,9 @@ describe("BillingDialog", () => {
       renderDialog();
       await goToStep3(user);
       await user.click(screen.getByRole("button", { name: /back/i }));
-      expect(screen.getByTestId("billing-payment")).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Billing payment" }),
+      ).toBeInTheDocument();
     });
 
     it("'Back' clears any existing error message", async () => {

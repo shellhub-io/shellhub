@@ -46,13 +46,13 @@ describe("ConfirmDialog", () => {
       renderDialog(true, {
         title: "Confirm deletion",
         description: "This cannot be undone.",
-        children: <span data-testid="extra-content">extra</span>,
+        children: <span>extra</span>,
       });
       expect(
         screen.getByRole("heading", { name: "Confirm deletion" }),
       ).toBeInTheDocument();
       expect(screen.getByText("This cannot be undone.")).toBeInTheDocument();
-      expect(screen.getByTestId("extra-content")).toBeInTheDocument();
+      expect(screen.getByText("extra")).toBeInTheDocument();
     });
   });
 

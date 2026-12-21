@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import ProtectedRoute from "@/components/common/ProtectedRoute";
 import SignOutHost from "@/components/layout/SignOutHost";
@@ -19,13 +19,12 @@ const RETURN_TO = "/accept-invite?invite=abc&tenant-id=t1";
 
 function SwitchAccount() {
   const { signOut } = useSignOut(RETURN_TO);
-  const location = useLocation();
   return (
     <>
       <button type="button" onClick={signOut}>
         Switch account
       </button>
-      <div data-testid="location">{location.pathname + location.search}</div>
+      <CurrentUrl />
     </>
   );
 }
@@ -54,7 +53,7 @@ describe("useSignOut with a page to return to", () => {
     await user.click(screen.getByRole("button", { name: "Switch account" }));
 
     await waitFor(() =>
-      expect(screen.getByTestId("location")).toHaveTextContent(
+      expect(screen.getByRole("status", { name: "URL" })).toHaveTextContent(
         `/login?redirect=${encodeURIComponent(RETURN_TO)}`,
       ),
     );

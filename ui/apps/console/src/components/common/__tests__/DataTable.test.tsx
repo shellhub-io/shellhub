@@ -153,9 +153,9 @@ describe("DataTable", () => {
       renderTable({
         data: [],
         emptyMessage: "Should not appear",
-        emptyState: <span data-testid="node-wins">Node wins</span>,
+        emptyState: <span>Node wins</span>,
       });
-      expect(screen.getByTestId("node-wins")).toBeInTheDocument();
+      expect(screen.getByText("Node wins")).toBeInTheDocument();
       expect(screen.queryByText("Should not appear")).not.toBeInTheDocument();
     });
 

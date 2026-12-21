@@ -42,7 +42,6 @@ export default function SessionMenu({
         <Dropdown.Trigger>
           <button
             type="button"
-            data-testid="session-menu"
             aria-label={`Account menu for ${display}`}
             title={expanded || named ? undefined : display}
             className={cn(

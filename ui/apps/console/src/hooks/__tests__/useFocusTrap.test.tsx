@@ -17,7 +17,7 @@ function Trap({
   return (
     <div>
       <button type="button">Outside</button>
-      <div ref={ref} data-testid="container">
+      <div ref={ref}>
         {buttons.map((label) => (
           <button type="button" key={label}>
             {label}
@@ -61,14 +61,10 @@ function ToggleTrap() {
 
   return (
     <div>
-      <button
-        type="button"
-        data-testid="trigger"
-        onClick={() => setActive((v) => !v)}
-      >
+      <button type="button" onClick={() => setActive((v) => !v)}>
         Toggle
       </button>
-      <div ref={ref} data-testid="container">
+      <div ref={ref}>
         <button type="button">Inside</button>
       </div>
     </div>
@@ -165,7 +161,7 @@ describe("useFocusTrap", () => {
       const user = userEvent.setup({ document });
       render(<ToggleTrap />);
 
-      const trigger = screen.getByTestId("trigger");
+      const trigger = screen.getByRole("button", { name: "Toggle" });
       trigger.focus();
       expect(trigger).toHaveFocus();
 
@@ -201,7 +197,7 @@ describe("useFocusTrap", () => {
         const ref = useRef<HTMLDivElement>(null);
         useFocusTrap(ref, true);
         return (
-          <div ref={ref} data-testid="container">
+          <div ref={ref}>
             <span>Not focusable</span>
           </div>
         );

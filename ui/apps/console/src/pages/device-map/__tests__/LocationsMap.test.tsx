@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import LocationsMap from "../LocationsMap";
 
 vi.mock("@/pages/device-map/MapLibreMap", () => ({
-  default: () => <div data-testid="maplibre-map" />,
+  default: () => <section aria-label="Map" />,
 }));
 
 function renderMap() {
@@ -23,7 +23,9 @@ describe("LocationsMap", () => {
     expect(
       await screen.findByText(/this browser cannot draw the map/i),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("maplibre-map")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Map" }),
+    ).not.toBeInTheDocument();
   });
 
   it("draws the map when the browser has WebGL 2", async () => {
@@ -33,7 +35,9 @@ describe("LocationsMap", () => {
 
     renderMap();
 
-    expect(await screen.findByTestId("maplibre-map")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("region", { name: "Map" }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText(/this browser cannot draw the map/i),
     ).not.toBeInTheDocument();
