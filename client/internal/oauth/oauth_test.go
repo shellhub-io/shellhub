@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/shellhub-io/shellhub/client/internal/origin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -115,7 +116,7 @@ func TestDiscoverRefusesAnAddressOffTheServersOrigin(t *testing.T) {
 			})
 
 			_, err := Discover(t.Context(), server)
-			require.ErrorIs(t, err, errForeignOrigin)
+			require.ErrorIs(t, err, origin.ErrForeign)
 		})
 	}
 }
@@ -126,7 +127,7 @@ func TestDiscoverKeepsAnHTTPSServerOnHTTPS(t *testing.T) {
 	})
 
 	_, err := Discover(t.Context(), server)
-	require.ErrorIs(t, err, errForeignOrigin)
+	require.ErrorIs(t, err, origin.ErrForeign)
 }
 
 func TestDiscoverAcceptsAnHTTPSServer(t *testing.T) {
@@ -155,7 +156,7 @@ func TestDiscoverRefusesARedirectOffTheServersOrigin(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	_, err := Discover(t.Context(), server.URL)
-	require.ErrorIs(t, err, errForeignOrigin)
+	require.ErrorIs(t, err, origin.ErrForeign)
 	assert.Zero(t, hits.Load(), "the other origin is never asked")
 }
 
@@ -168,7 +169,7 @@ func TestExchangeSendsTheCodeNowhereARedirectPoints(t *testing.T) {
 	metadata := shellhubMetadata(server.URL)
 
 	_, err := metadata.Exchange(t.Context(), "the-code", "the-verifier", "http://127.0.0.1:1234/callback")
-	require.ErrorIs(t, err, errForeignOrigin)
+	require.ErrorIs(t, err, origin.ErrForeign)
 	assert.Zero(t, hits.Load(), "the code and verifier never leave the server's origin")
 }
 
@@ -222,7 +223,7 @@ func TestDiscoverRefusesAHostThatOnlyFoldsToTheServers(t *testing.T) {
 	})
 
 	_, err := Discover(t.Context(), server)
-	require.ErrorIs(t, err, errForeignOrigin, "the Kelvin sign lowercases to k but IDNA maps it elsewhere")
+	require.ErrorIs(t, err, origin.ErrForeign, "the Kelvin sign lowercases to k but IDNA maps it elsewhere")
 }
 
 func TestDiscoverAcceptsTheServerReachedByName(t *testing.T) {
