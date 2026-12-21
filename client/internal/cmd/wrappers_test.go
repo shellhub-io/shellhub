@@ -66,7 +66,7 @@ func TestSSHEndsItsOptionsBeforeTheDestination(t *testing.T) {
 		tail  []string
 	}{
 		"a command after the person's --": {
-			typed: []string{"web01", "--", "-oKnownHostsCommand=touch pwned"},
+			typed: []string{"root@web01", "--", "-oKnownHostsCommand=touch pwned"},
 			tail:  []string{"--", "root@acme.web01.shellhub", "-oKnownHostsCommand=touch pwned"},
 		},
 		"options after the host stay options": {
