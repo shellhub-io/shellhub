@@ -3,9 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useAuthStore } from "@/stores/authStore";
 import { setEdition } from "@/tests/edition";
+import { mockUserAuth } from "@/tests/factories";
 import { server } from "@/tests/msw";
 import { mockSurveyPayload, surveyEnvironment } from "@/tests/onboardingSurvey";
+import { VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import { USERNAME_HINT } from "@/utils/validation";
 import Setup from "../Setup";
@@ -17,21 +20,6 @@ vi.mock("react-router-dom", async (importOriginal) => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
-const mockLoginWithToken = vi.hoisted(() => vi.fn());
-
-vi.mock("@/stores/authStore", () => ({
-  useAuthStore: Object.assign(
-    (selector: (s: { loginWithToken: typeof mockLoginWithToken }) => unknown) =>
-      selector({ loginWithToken: mockLoginWithToken }),
-    {
-      getState: () => ({
-        token: null,
-        logout: vi.fn(),
-        setMfaToken: vi.fn(),
-      }),
-    },
-  ),
-}));
 import { getConfig, defaultConfig } from "@/env";
 
 const mockGetConfig = vi.mocked(getConfig);
@@ -54,10 +42,13 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
-  mockLoginWithToken.mockResolvedValue(undefined);
+  useAuthStore.setState(useAuthStore.getInitialState(), true);
   setEdition("community");
   server.use(
-    http.post("*/api/setup", () => HttpResponse.json({ token: "jwt-token" })),
+    http.post("*/api/setup", () => HttpResponse.json({ token: VALID_JWT })),
+    http.get("*/api/auth/user", () =>
+      HttpResponse.json(mockUserAuth({ user: "alice" })),
+    ),
   );
 });
 
@@ -164,7 +155,10 @@ describe("Setup", () => {
           state: { firstRun: { fromSetup: true } },
         }),
       );
-      expect(mockLoginWithToken).toHaveBeenCalledWith("jwt-token");
+      expect(useAuthStore.getState()).toMatchObject({
+        token: VALID_JWT,
+        user: "alice",
+      });
     });
 
     it("lays out what comes after setup as the rest of the trail", () => {
@@ -181,7 +175,12 @@ describe("Setup", () => {
     });
 
     it("routes to login with a notice when auto-login fails after setup", async () => {
-      mockLoginWithToken.mockRejectedValue(new Error("token login failed"));
+      server.use(
+        http.get(
+          "*/api/auth/user",
+          () => new HttpResponse(null, { status: 500 }),
+        ),
+      );
       const user = userEvent.setup();
       renderSetup();
 
@@ -196,6 +195,7 @@ describe("Setup", () => {
           state: { notice: "Setup complete. Please sign in." },
         }),
       );
+      expect(useAuthStore.getState().token).toBeNull();
       expect(screen.queryByText(/an error occurred/i)).not.toBeInTheDocument();
     });
 
@@ -217,7 +217,7 @@ describe("Setup", () => {
           state: { notice: "Setup complete. Please sign in." },
         }),
       );
-      expect(mockLoginWithToken).not.toHaveBeenCalled();
+      expect(useAuthStore.getState().token).toBeNull();
     });
   });
 

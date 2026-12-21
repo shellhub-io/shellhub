@@ -1,15 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
-
-const { tenantRef } = vi.hoisted(() => ({
-  tenantRef: { current: null as string | null },
-}));
-
-vi.mock("@/stores/authStore", () => ({
-  useAuthStore: {
-    getState: () => ({ tenant: tenantRef.current }),
-  },
-}));
-
+import { describe, it, expect, beforeEach } from "vitest";
+import { useAuthStore } from "@/stores/authStore";
 import { useRecentDevicesStore } from "@/stores/recentDevicesStore";
 import { useTerminalStore } from "@/stores/terminalStore";
 
@@ -20,7 +10,7 @@ const recentsFor = (tenant: string) =>
 
 describe("recentDevicesStore", () => {
   beforeEach(() => {
-    tenantRef.current = TENANT;
+    useAuthStore.setState({ tenant: TENANT });
     useRecentDevicesStore.setState({ byTenant: {} });
     useTerminalStore.setState({ sessions: [], reconnectTarget: null });
     localStorage.clear();
@@ -61,7 +51,7 @@ describe("recentDevicesStore", () => {
   it("keeps each tenant's list isolated", () => {
     const { record } = useRecentDevicesStore.getState();
     record("dev-1", "web-01");
-    tenantRef.current = "tenant-b";
+    useAuthStore.setState({ tenant: "tenant-b" });
     record("dev-2", "db-01");
 
     expect(recentsFor("tenant-a").map((d) => d.uid)).toEqual(["dev-1"]);
@@ -80,7 +70,7 @@ describe("recentDevicesStore", () => {
 
   it("clears the history of every namespace", () => {
     useRecentDevicesStore.getState().record("dev-1", "web-01");
-    tenantRef.current = "tenant-b";
+    useAuthStore.setState({ tenant: "tenant-b" });
     useRecentDevicesStore.getState().record("dev-2", "db-01");
 
     useRecentDevicesStore.getState().clear();
@@ -89,7 +79,7 @@ describe("recentDevicesStore", () => {
   });
 
   it("no-ops when there is no active tenant", () => {
-    tenantRef.current = null;
+    useAuthStore.setState({ tenant: null });
     useRecentDevicesStore.getState().record("dev-1", "web-01");
     expect(useRecentDevicesStore.getState().byTenant).toEqual({});
   });
