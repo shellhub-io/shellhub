@@ -25,7 +25,7 @@ const (
 )
 
 type mcpPolicyReader interface {
-	Authorize(ctx context.Context, tenantID string, principal models.Principal, deviceUID, login, sourceIP string) (*models.Decision, error)
+	Authorize(ctx context.Context, tenantID string, principal models.Principal, deviceUID, login, sourceIP string, origin models.SessionOrigin) (*models.Decision, error)
 }
 
 type mcpStepUp struct {
@@ -104,7 +104,7 @@ func (g mcpStepUp) needsReauth(ctx context.Context, caller identity.Identity, ar
 	from, _ := origin.FromContext(ctx)
 	principal := models.Principal{Kind: models.PrincipalUser, ID: caller.ID}
 
-	dec, err := g.policies.Authorize(ctx, namespace.TenantID, principal, uid, username, from.IP)
+	dec, err := g.policies.Authorize(ctx, namespace.TenantID, principal, uid, username, from.IP, models.SessionOriginAI)
 	if err != nil {
 		log.WithError(err).WithField("grant_id", caller.MCPGrantID).
 			Debug("the MCP step-up gate could not read the access policies; the handshake decides")

@@ -109,8 +109,8 @@ func NewBridge(handoff *webhandoff.Store, hostKey gossh.HostKeyCallback, addr st
 // open session. The session outlives ctx; its life is the caller's to end with [Session.Close].
 //
 // An error means no session opened, and it is one of the package's errors naming why:
-// [ErrNoPolicy], [ErrReauthRequired], [ErrDeviceRefused] or [ErrUnreachable] when the handshake
-// was refused, or the key generation's own error.
+// [ErrNoPolicy], [ErrReauthRequired], [ErrSandboxRequired], [ErrDeviceRefused] or
+// [ErrUnreachable] when the handshake was refused, or the key generation's own error.
 func (b *Bridge) Open(ctx context.Context, req OpenRequest) (Session, error) {
 	signer, err := ephemeralSigner()
 	if err != nil {

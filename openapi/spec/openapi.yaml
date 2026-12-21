@@ -106,6 +106,8 @@ tags:
     description: Routes related to license resource.
   - name: firewall
     description: Routes related to firewall rules resource.
+  - name: sandboxes
+    description: Manage the sandboxes access policies put sessions under.
   - name: tunnels
     description: Routes related to tunnels resource.
   - name: web-endpoints
@@ -266,6 +268,12 @@ paths:
     $ref: paths/api@firewall@rules.yaml
   /api/firewall/rules/{id}:
     $ref: paths/api@firewall@rules@{id}.yaml
+  /api/sandboxes:
+    $ref: paths/api@sandboxes.yaml
+  /api/sandboxes/{id}:
+    $ref: paths/api@sandboxes@{id}.yaml
+  /api/sessions/{uid}/sandbox:
+    $ref: paths/api@sessions@{uid}@sandbox.yaml
   /api/vault:
     $ref: paths/api@vault.yaml
   /api/vault/meta:

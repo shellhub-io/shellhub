@@ -8933,6 +8933,445 @@ func (_c *MockStore_SSHIdentityUpdate_Call) RunAndReturn(run func(ctx context.Co
 	return _c
 }
 
+// SandboxCreate provides a mock function for the type MockStore
+func (_mock *MockStore) SandboxCreate(ctx context.Context, sc scope.Scope, sandbox *models.Sandbox) (string, error) {
+	ret := _mock.Called(ctx, sc, sandbox)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SandboxCreate")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, *models.Sandbox) (string, error)); ok {
+		return returnFunc(ctx, sc, sandbox)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, *models.Sandbox) string); ok {
+		r0 = returnFunc(ctx, sc, sandbox)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, *models.Sandbox) error); ok {
+		r1 = returnFunc(ctx, sc, sandbox)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_SandboxCreate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SandboxCreate'
+type MockStore_SandboxCreate_Call struct {
+	*mock.Call
+}
+
+// SandboxCreate is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - sandbox *models.Sandbox
+func (_e *MockStore_Expecter) SandboxCreate(ctx any, sc any, sandbox any) *MockStore_SandboxCreate_Call {
+	return &MockStore_SandboxCreate_Call{Call: _e.mock.On("SandboxCreate", ctx, sc, sandbox)}
+}
+
+func (_c *MockStore_SandboxCreate_Call) Run(run func(ctx context.Context, sc scope.Scope, sandbox *models.Sandbox)) *MockStore_SandboxCreate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 *models.Sandbox
+		if args[2] != nil {
+			arg2 = args[2].(*models.Sandbox)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SandboxCreate_Call) Return(s string, err error) *MockStore_SandboxCreate_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockStore_SandboxCreate_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, sandbox *models.Sandbox) (string, error)) *MockStore_SandboxCreate_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SandboxDelete provides a mock function for the type MockStore
+func (_mock *MockStore) SandboxDelete(ctx context.Context, sc scope.Scope, id string) error {
+	ret := _mock.Called(ctx, sc, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SandboxDelete")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string) error); ok {
+		r0 = returnFunc(ctx, sc, id)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_SandboxDelete_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SandboxDelete'
+type MockStore_SandboxDelete_Call struct {
+	*mock.Call
+}
+
+// SandboxDelete is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - id string
+func (_e *MockStore_Expecter) SandboxDelete(ctx any, sc any, id any) *MockStore_SandboxDelete_Call {
+	return &MockStore_SandboxDelete_Call{Call: _e.mock.On("SandboxDelete", ctx, sc, id)}
+}
+
+func (_c *MockStore_SandboxDelete_Call) Run(run func(ctx context.Context, sc scope.Scope, id string)) *MockStore_SandboxDelete_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SandboxDelete_Call) Return(err error) *MockStore_SandboxDelete_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_SandboxDelete_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, id string) error) *MockStore_SandboxDelete_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SandboxEnsureFactory provides a mock function for the type MockStore
+func (_mock *MockStore) SandboxEnsureFactory(ctx context.Context, sc scope.Scope) error {
+	ret := _mock.Called(ctx, sc)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SandboxEnsureFactory")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) error); ok {
+		r0 = returnFunc(ctx, sc)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_SandboxEnsureFactory_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SandboxEnsureFactory'
+type MockStore_SandboxEnsureFactory_Call struct {
+	*mock.Call
+}
+
+// SandboxEnsureFactory is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+func (_e *MockStore_Expecter) SandboxEnsureFactory(ctx any, sc any) *MockStore_SandboxEnsureFactory_Call {
+	return &MockStore_SandboxEnsureFactory_Call{Call: _e.mock.On("SandboxEnsureFactory", ctx, sc)}
+}
+
+func (_c *MockStore_SandboxEnsureFactory_Call) Run(run func(ctx context.Context, sc scope.Scope)) *MockStore_SandboxEnsureFactory_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SandboxEnsureFactory_Call) Return(err error) *MockStore_SandboxEnsureFactory_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_SandboxEnsureFactory_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope) error) *MockStore_SandboxEnsureFactory_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SandboxList provides a mock function for the type MockStore
+func (_mock *MockStore) SandboxList(ctx context.Context, sc scope.Scope, opts ...store.QueryOption) ([]models.Sandbox, int64, error) {
+	var tmpRet mock.Arguments
+	if len(opts) > 0 {
+		tmpRet = _mock.Called(ctx, sc, opts)
+	} else {
+		tmpRet = _mock.Called(ctx, sc)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for SandboxList")
+	}
+
+	var r0 []models.Sandbox
+	var r1 int64
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, ...store.QueryOption) ([]models.Sandbox, int64, error)); ok {
+		return returnFunc(ctx, sc, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, ...store.QueryOption) []models.Sandbox); ok {
+		r0 = returnFunc(ctx, sc, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]models.Sandbox)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, ...store.QueryOption) int64); ok {
+		r1 = returnFunc(ctx, sc, opts...)
+	} else {
+		r1 = ret.Get(1).(int64)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, scope.Scope, ...store.QueryOption) error); ok {
+		r2 = returnFunc(ctx, sc, opts...)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockStore_SandboxList_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SandboxList'
+type MockStore_SandboxList_Call struct {
+	*mock.Call
+}
+
+// SandboxList is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - opts ...store.QueryOption
+func (_e *MockStore_Expecter) SandboxList(ctx any, sc any, opts ...any) *MockStore_SandboxList_Call {
+	return &MockStore_SandboxList_Call{Call: _e.mock.On("SandboxList",
+		append([]any{ctx, sc}, opts...)...)}
+}
+
+func (_c *MockStore_SandboxList_Call) Run(run func(ctx context.Context, sc scope.Scope, opts ...store.QueryOption)) *MockStore_SandboxList_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 []store.QueryOption
+		var variadicArgs []store.QueryOption
+		if len(args) > 2 {
+			variadicArgs = args[2].([]store.QueryOption)
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SandboxList_Call) Return(sandboxs []models.Sandbox, n int64, err error) *MockStore_SandboxList_Call {
+	_c.Call.Return(sandboxs, n, err)
+	return _c
+}
+
+func (_c *MockStore_SandboxList_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, opts ...store.QueryOption) ([]models.Sandbox, int64, error)) *MockStore_SandboxList_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SandboxResolve provides a mock function for the type MockStore
+func (_mock *MockStore) SandboxResolve(ctx context.Context, sc scope.Scope, resolver store.SandboxResolver, value string, opts ...store.QueryOption) (*models.Sandbox, error) {
+	var tmpRet mock.Arguments
+	if len(opts) > 0 {
+		tmpRet = _mock.Called(ctx, sc, resolver, value, opts)
+	} else {
+		tmpRet = _mock.Called(ctx, sc, resolver, value)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for SandboxResolve")
+	}
+
+	var r0 *models.Sandbox
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, store.SandboxResolver, string, ...store.QueryOption) (*models.Sandbox, error)); ok {
+		return returnFunc(ctx, sc, resolver, value, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, store.SandboxResolver, string, ...store.QueryOption) *models.Sandbox); ok {
+		r0 = returnFunc(ctx, sc, resolver, value, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.Sandbox)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, store.SandboxResolver, string, ...store.QueryOption) error); ok {
+		r1 = returnFunc(ctx, sc, resolver, value, opts...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_SandboxResolve_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SandboxResolve'
+type MockStore_SandboxResolve_Call struct {
+	*mock.Call
+}
+
+// SandboxResolve is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - resolver store.SandboxResolver
+//   - value string
+//   - opts ...store.QueryOption
+func (_e *MockStore_Expecter) SandboxResolve(ctx any, sc any, resolver any, value any, opts ...any) *MockStore_SandboxResolve_Call {
+	return &MockStore_SandboxResolve_Call{Call: _e.mock.On("SandboxResolve",
+		append([]any{ctx, sc, resolver, value}, opts...)...)}
+}
+
+func (_c *MockStore_SandboxResolve_Call) Run(run func(ctx context.Context, sc scope.Scope, resolver store.SandboxResolver, value string, opts ...store.QueryOption)) *MockStore_SandboxResolve_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 store.SandboxResolver
+		if args[2] != nil {
+			arg2 = args[2].(store.SandboxResolver)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		var arg4 []store.QueryOption
+		var variadicArgs []store.QueryOption
+		if len(args) > 4 {
+			variadicArgs = args[4].([]store.QueryOption)
+		}
+		arg4 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SandboxResolve_Call) Return(sandbox *models.Sandbox, err error) *MockStore_SandboxResolve_Call {
+	_c.Call.Return(sandbox, err)
+	return _c
+}
+
+func (_c *MockStore_SandboxResolve_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, resolver store.SandboxResolver, value string, opts ...store.QueryOption) (*models.Sandbox, error)) *MockStore_SandboxResolve_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SandboxUpdate provides a mock function for the type MockStore
+func (_mock *MockStore) SandboxUpdate(ctx context.Context, sc scope.Scope, sandbox *models.Sandbox) error {
+	ret := _mock.Called(ctx, sc, sandbox)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SandboxUpdate")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, *models.Sandbox) error); ok {
+		r0 = returnFunc(ctx, sc, sandbox)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_SandboxUpdate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SandboxUpdate'
+type MockStore_SandboxUpdate_Call struct {
+	*mock.Call
+}
+
+// SandboxUpdate is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - sandbox *models.Sandbox
+func (_e *MockStore_Expecter) SandboxUpdate(ctx any, sc any, sandbox any) *MockStore_SandboxUpdate_Call {
+	return &MockStore_SandboxUpdate_Call{Call: _e.mock.On("SandboxUpdate", ctx, sc, sandbox)}
+}
+
+func (_c *MockStore_SandboxUpdate_Call) Run(run func(ctx context.Context, sc scope.Scope, sandbox *models.Sandbox)) *MockStore_SandboxUpdate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 *models.Sandbox
+		if args[2] != nil {
+			arg2 = args[2].(*models.Sandbox)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SandboxUpdate_Call) Return(err error) *MockStore_SandboxUpdate_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_SandboxUpdate_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, sandbox *models.Sandbox) error) *MockStore_SandboxUpdate_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SessionCreate provides a mock function for the type MockStore
 func (_mock *MockStore) SessionCreate(ctx context.Context, session models.Session) (string, error) {
 	ret := _mock.Called(ctx, session)

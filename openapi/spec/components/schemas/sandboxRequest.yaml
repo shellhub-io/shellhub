@@ -1,0 +1,15 @@
+description: |
+  A sandbox as sent to create or update one: its name and its settings, whole.
+  An update replaces every setting with the ones sent.
+allOf:
+  - $ref: sandboxSettings.yaml
+  - type: object
+    properties:
+      name:
+        description: The sandbox's name, unique in the namespace.
+        type: string
+        minLength: 1
+        maxLength: 64
+        example: Build
+    required:
+      - name

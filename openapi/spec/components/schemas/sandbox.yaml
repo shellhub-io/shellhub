@@ -1,0 +1,22 @@
+description: |
+  A named set of restrictions an access policy puts the sessions it grants
+  under. The agent on the device builds it with the kernel's isolation. Every
+  namespace starts with three: `Read only`, `Local diagnostics` and `Service
+  operation`.
+allOf:
+  - $ref: sandboxRequest.yaml
+  - type: object
+    properties:
+      id:
+        description: The sandbox's ID.
+        type: string
+        format: uuid
+        example: 7c6d2f1e-9b3a-4c8d-8e2f-1a2b3c4d5e6f
+      created_at:
+        description: When the sandbox was created.
+        type: string
+        format: date-time
+      updated_at:
+        description: When the sandbox's settings last changed.
+        type: string
+        format: date-time

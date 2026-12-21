@@ -54,6 +54,28 @@ properties:
     minimum: 0
     maximum: 31536000
     example: 43200
+  origin:
+    description: |
+      Which sessions the policy covers: every session, or only the sessions an
+      AI client opens, through the embedded exec tools or with an MCP
+      connection's key. Defaults to `any`. `ai` is an Enterprise and Cloud
+      feature, and an allow policy covering only AI sessions must name a
+      sandbox.
+    type: string
+    enum:
+      - any
+      - ai
+    default: any
+    example: any
+  sandbox_id:
+    description: |
+      The sandbox of the namespace the sessions this policy grants run in, or
+      empty for none. Only an allow policy names one. Sandboxes are an
+      Enterprise and Cloud feature.
+    type: string
+    format: uuid
+    nullable: true
+    example: 7c6d2f1e-9b3a-4c8d-8e2f-1a2b3c4d5e6f
 required:
   - name
   - subject

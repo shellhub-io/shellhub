@@ -29,8 +29,10 @@ type fakeSession struct {
 	newSeatErr    error
 	newForwardErr error
 	agentChanErr  error
-	clientChanErr error
-	recordedErr   error
+
+	forwardingRefused bool
+	clientChanErr     error
+	recordedErr       error
 
 	calls     []string
 	released  []int
@@ -82,6 +84,8 @@ func (f *fakeSession) NewForward() error {
 }
 
 func (f *fakeSession) ReleaseForward() { f.record("ReleaseForward") }
+
+func (f *fakeSession) PortForwardingAllowed() bool { return !f.forwardingRefused }
 
 func (f *fakeSession) FirstForwardTo(dest string) bool {
 	f.mu.Lock()
@@ -1177,4 +1181,19 @@ func TestSessionChannelRecordsAnUnknownDeviceRequestByItsTypeAlone(t *testing.T)
 	require.EventuallyWithT(t, func(tt *assert.CollectT) {
 		assert.Equal(tt, []recordedEvent{{Type: unknown, Data: nil, Seat: 0}}, sess.recordedEvents(), "an unknown device request must be recorded with no payload")
 	}, 5*time.Second, 10*time.Millisecond)
+}
+
+func TestDirectTCPIPChannelRejectsWhenTheSandboxForbidsForwarding(t *testing.T) {
+	newChan := &rejectingNewChannel{extraData: forwardPayload(t)}
+	sess := &fakeSession{forwardingRefused: true}
+
+	allow := func(gliderssh.Context, string, uint32) bool { return true }
+	directTCPIPChannel(newStubContext(), sess, newChan, allow)
+
+	assert.True(t, newChan.rejected, "the channel must be rejected")
+	assert.Equal(t, gossh.Prohibited, newChan.reason)
+	assert.Contains(t, newChan.message, "sandbox")
+	assert.False(t, newChan.accepted, "the client channel must not be accepted")
+	assert.False(t, sess.called("DialAgent"), "a forward the sandbox forbids must not reach the agent")
+	assert.Empty(t, sess.events, "a rejected forward records nothing")
 }

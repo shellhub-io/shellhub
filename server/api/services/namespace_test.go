@@ -1393,6 +1393,10 @@ func TestUpgradeNamespace(t *testing.T) {
 					On("AccessPolicyCreate", ctx, models.NewOwnerAccessPolicy(tenantID, ownerID)).
 					Return("policy-id", nil).
 					Once()
+				storeMock.
+					On("SandboxEnsureFactory", ctx, mock.Anything).
+					Return(nil).
+					Once()
 			},
 			expected: nil,
 		},
@@ -1411,6 +1415,10 @@ func TestUpgradeNamespace(t *testing.T) {
 				storeMock.
 					On("AccessPolicyList", ctx, mock.Anything, mock.AnythingOfType("[]store.QueryOption")).
 					Return([]models.AccessPolicy{{ID: "existing"}}, int64(1), nil).
+					Once()
+				storeMock.
+					On("SandboxEnsureFactory", ctx, mock.Anything).
+					Return(nil).
 					Once()
 			},
 			expected: nil,

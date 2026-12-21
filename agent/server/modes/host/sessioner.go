@@ -14,6 +14,7 @@ import (
 
 	gliderssh "github.com/gliderlabs/ssh"
 	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
+	"github.com/shellhub-io/shellhub/agent/pkg/sandbox"
 	"github.com/shellhub-io/shellhub/agent/server/modes"
 	"github.com/shellhub-io/shellhub/agent/server/modes/host/command"
 	"github.com/shellhub-io/shellhub/agent/server/utmp"
@@ -44,13 +45,29 @@ func refuseIfCredentialSwitchDenied(session gliderssh.Session) error {
 }
 
 func ptyStartOptions(uid uint32) []gliderssh.PtyStartOption {
-	opts := []gliderssh.PtyStartOption{gliderssh.WithJobControl()}
+	return append([]gliderssh.PtyStartOption{gliderssh.WithJobControl()}, ptyOwnerOptions(uid)...)
+}
 
+func ptyOwnerOptions(uid uint32) []gliderssh.PtyStartOption {
 	if geteuidFn() == 0 && uid <= math.MaxInt32 {
-		opts = append(opts, gliderssh.WithOwner(int(uid)))
+		return []gliderssh.PtyStartOption{gliderssh.WithOwner(int(uid))}
 	}
 
-	return opts
+	return nil
+}
+
+func ptyStartsDetached(session gliderssh.Session) bool {
+	return command.StartConfinedPtyDetached && sandbox.From(session.Context()) != nil
+}
+
+func sessionPtyStartOptions(session gliderssh.Session, cmd *exec.Cmd, uid uint32) []gliderssh.PtyStartOption {
+	if ptyStartsDetached(session) {
+		startInOwnSession(cmd)
+
+		return ptyOwnerOptions(uid)
+	}
+
+	return ptyStartOptions(uid)
 }
 
 // PtyFailureHint returns a diagnostic hint string when err indicates that PTY
@@ -71,7 +88,14 @@ func reapOnDisconnect(session gliderssh.Session, cmd *exec.Cmd, pipes ...io.Clos
 		return nil, err
 	}
 
-	return func() error { return waitThenStopReap(cmd, stop) }, nil
+	return func() error {
+		err := waitThenStopReap(cmd, stop)
+		if releaseErr := command.Release(cmd); releaseErr != nil {
+			log.WithError(releaseErr).Warn("failed to remove the sandboxed session's cgroup")
+		}
+
+		return err
+	}, nil
 }
 
 func armReap(session gliderssh.Session, cmd *exec.Cmd, pipes ...io.Closer) (stop func(), err error) {
@@ -168,7 +192,7 @@ func (s *Sessioner) Shell(session gliderssh.Session) error {
 		return err
 	}
 
-	if err := sspty.Start(scmd, ptyStartOptions(u.UID)...); err != nil {
+	if err := sspty.Start(scmd, sessionPtyStartOptions(session, scmd, u.UID)...); err != nil {
 		entry := log.WithError(err)
 		if hint := PtyFailureHint(err); hint != "" {
 			entry = entry.WithField("hint", hint)
@@ -202,7 +226,7 @@ func (s *Sessioner) Shell(session gliderssh.Session) error {
 		return err
 	}
 
-	stopSignals := forwardSignals(session, foregroundGroup(sspty, scmd))
+	stopSignals := forwardSignals(session, foregroundGroup(sspty, scmd, ptyStartsDetached(session)))
 
 	if err := waitCommand(); err != nil {
 		log.Warn(err)
@@ -399,6 +423,7 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 	}
 
 	cmd := command.NewCmd(user, shell, term, *s.deviceName, sessionEnv(session.Environ()), shell, "-c", session.RawCommand())
+	confine(cmd, session, user)
 
 	var pipes []io.Closer
 
@@ -434,7 +459,7 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 	}).Info("Command started")
 
 	if sIsPty {
-		if err := sPty.Start(cmd, ptyStartOptions(user.UID)...); err != nil {
+		if err := sPty.Start(cmd, sessionPtyStartOptions(session, cmd, user.UID)...); err != nil {
 			entry := log.WithError(err)
 			if hint := PtyFailureHint(err); hint != "" {
 				entry = entry.WithField("hint", hint)
@@ -462,7 +487,7 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 
 	group := processGroup(cmd)
 	if sIsPty {
-		group = foregroundGroup(sPty, cmd)
+		group = foregroundGroup(sPty, cmd, ptyStartsDetached(session))
 	}
 
 	stopSignals := forwardSignals(session, group)
@@ -542,6 +567,7 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 
 	cmd := command.NewCmd(looked, shell, "", *s.deviceName, sessionEnv(session.Environ()), shell, "-c", subsystem)
 	cmd.ExtraFiles = files
+	confine(cmd, session, looked)
 
 	input, output, erro, err := commandPipesFn(cmd)
 	if err != nil {
@@ -665,4 +691,10 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 	}).Info("SFTP session closed")
 
 	return nil
+}
+
+func confine(cmd *exec.Cmd, session gliderssh.Session, user *osauth.User) {
+	if profile := sandbox.From(session.Context()); profile != nil {
+		command.Confine(cmd, profile, user)
+	}
 }

@@ -41,6 +41,8 @@ type Opened struct {
 	Intent      string    `json:"intent"`
 	ExpiresAt   time.Time `json:"expires_at"`
 	IdleTimeout int       `json:"idle_timeout_seconds"`
+	// Sandbox is what the session runs under, when its access policies granted one.
+	Sandbox *models.SessionSandbox `json:"sandbox,omitempty"`
 }
 
 type entry struct {

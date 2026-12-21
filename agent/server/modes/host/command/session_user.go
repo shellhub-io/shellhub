@@ -1,5 +1,3 @@
-//go:build !docker
-
 package command
 
 import (
