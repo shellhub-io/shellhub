@@ -2,6 +2,7 @@ import { cn } from "@shellhub/design-system/cn";
 import { useRef, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import LogoMark from "./LogoMark";
 import type { NavItem } from "./navSections";
 
@@ -84,8 +85,9 @@ interface SidebarMobileDrawerProps {
 }
 
 /**
- * The sidebar as a drawer, for viewports too narrow to hold it open. Traps focus while open, so
- * the page behind cannot be tabbed into.
+ * The sidebar as a drawer, for viewports too narrow to hold it open. While open it takes focus and
+ * keeps Tab inside it, so the page behind cannot be tabbed into. Escape and a click on the backdrop
+ * call onClose; on close it gives focus back to the element that held it.
  */
 export function SidebarMobileDrawer({
   open,
@@ -94,6 +96,7 @@ export function SidebarMobileDrawer({
 }: SidebarMobileDrawerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   useEscapeKey(onClose, open, containerRef);
+  useFocusTrap(containerRef, open);
 
   return (
     <div

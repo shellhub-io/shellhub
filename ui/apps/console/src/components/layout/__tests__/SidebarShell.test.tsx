@@ -1,3 +1,5 @@
+vi.unmock("@/hooks/useFocusTrap");
+
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
@@ -57,6 +59,51 @@ describe("SidebarMobileDrawer", () => {
     await userEvent.keyboard("{Escape}");
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps Tab inside the drawer while open", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Page</button>
+        <SidebarMobileDrawer open onClose={vi.fn()}>
+          <button type="button">Devices</button>
+          <button type="button">Sessions</button>
+        </SidebarMobileDrawer>
+      </>,
+    );
+    const devices = screen.getByRole("button", { name: "Devices" });
+    const sessions = screen.getByRole("button", { name: "Sessions" });
+
+    await vi.waitFor(() => expect(devices).toHaveFocus());
+    await user.tab();
+    expect(sessions).toHaveFocus();
+    await user.tab();
+    expect(devices).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(sessions).toHaveFocus();
+  });
+
+  it("gives focus back to what held it when the drawer closes", async () => {
+    const drawer = (open: boolean) => (
+      <>
+        <button type="button">Menu</button>
+        <SidebarMobileDrawer open={open} onClose={vi.fn()}>
+          <button type="button">Devices</button>
+        </SidebarMobileDrawer>
+      </>
+    );
+    const { rerender } = render(drawer(false));
+    const menu = screen.getByRole("button", { name: "Menu" });
+    menu.focus();
+
+    rerender(drawer(true));
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "Devices" })).toHaveFocus(),
+    );
+    rerender(drawer(false));
+
+    expect(menu).toHaveFocus();
   });
 
   it("ignores Escape while closed", async () => {
