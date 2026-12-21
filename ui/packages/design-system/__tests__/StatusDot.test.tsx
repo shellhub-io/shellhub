@@ -13,6 +13,7 @@ describe("StatusDot", () => {
     it("contains animate-ping child (halo)", () => {
       render(<StatusDot data-testid="dot" />);
       const outer = screen.getByRole("img", { name: "Online" });
+      // eslint-disable-next-line testing-library/no-node-access -- the halo is a span with no role, name or text, so no query reaches it
       const halo = outer.querySelector(".animate-ping");
       expect(halo).not.toBeNull();
     });
@@ -84,6 +85,7 @@ describe("StatusDot", () => {
     it("does NOT contain animate-ping", () => {
       render(<StatusDot online={false} />);
       const el = screen.getByRole("img", { name: "Offline" });
+      // eslint-disable-next-line testing-library/no-node-access -- the halo is a span with no role, name or text, so no query reaches it
       const halo = el.querySelector(".animate-ping");
       expect(halo).toBeNull();
     });
@@ -111,7 +113,7 @@ describe("StatusDot", () => {
     it("is a single span (no children)", () => {
       render(<StatusDot online={false} />);
       const el = screen.getByRole("img", { name: "Offline" });
-      expect(el.children).toHaveLength(0);
+      expect(el).toBeEmptyDOMElement();
     });
   });
 });

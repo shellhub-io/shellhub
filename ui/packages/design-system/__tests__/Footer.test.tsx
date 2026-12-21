@@ -111,7 +111,7 @@ describe("Footer", () => {
       name: "O.S. Systems Software LTDA",
     });
     expect(company).toHaveAttribute("href", "https://ossystems.tech");
-    expect(company.parentElement).toHaveTextContent(
+    expect(screen.getByRole("contentinfo")).toHaveTextContent(
       `© ${new Date().getFullYear()} O.S. Systems Software LTDA. All rights reserved.`,
     );
   });

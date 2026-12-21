@@ -40,18 +40,21 @@ describe("CopyButton — copy lifecycle (secure context)", () => {
     render(<CopyButton text="hello" />);
 
     const btn = screen.getByTitle("Copy");
+    // eslint-disable-next-line testing-library/no-node-access -- the icon is an svg with no role or name, so no query reaches it
     const clipboardPath = btn.querySelector("path[d*='M15.666']");
     expect(clipboardPath).not.toBeNull();
 
     await user.click(btn);
     expect(writeText).toHaveBeenCalledWith("hello");
 
+    // eslint-disable-next-line testing-library/no-node-access -- the icon is an svg with no role or name, so no query reaches it
     const checkPath = btn.querySelector("path[d*='m4.5 12.75']");
     expect(checkPath).not.toBeNull();
 
     act(() => {
       vi.advanceTimersByTime(1500);
     });
+    // eslint-disable-next-line testing-library/no-node-access -- the icon is an svg with no role or name, so no query reaches it
     const revertedClipboardPath = btn.querySelector("path[d*='M15.666']");
     expect(revertedClipboardPath).not.toBeNull();
   });

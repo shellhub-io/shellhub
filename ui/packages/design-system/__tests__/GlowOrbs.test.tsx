@@ -20,6 +20,7 @@ describe("GlowOrbs", () => {
     },
   ])("renders an aria-hidden, roleless root div for $name", ({ element }) => {
     const { container } = render(element);
+    // eslint-disable-next-line testing-library/no-node-access -- the glow is a decorative aria-hidden box, so no query reaches it
     const root = container.firstElementChild;
 
     expect(root).not.toBeNull();

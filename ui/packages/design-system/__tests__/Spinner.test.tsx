@@ -6,6 +6,7 @@ import { Spinner } from "../primitives/Spinner";
 describe("Spinner", () => {
   it("renders with default md size and onSurface tone", () => {
     const { container } = render(<Spinner />);
+    // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
     const el = container.firstChild as HTMLElement;
     expect(el.className).toContain("w-4 h-4");
     expect(el.className).toContain("border-primary/30 border-t-primary");
@@ -16,6 +17,7 @@ describe("Spinner", () => {
 
   it("is decorative by default (aria-hidden=true, no role)", () => {
     const { container } = render(<Spinner />);
+    // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
     const el = container.firstChild as HTMLElement;
     expect(el).toHaveAttribute("aria-hidden", "true");
     expect(el).not.toHaveAttribute("role");
@@ -38,6 +40,7 @@ describe("Spinner", () => {
     ["2xl", "w-10 h-10"],
   ])("emits the correct classes for size=%s", (size, expected) => {
     const { container } = render(<Spinner size={size} />);
+    // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
     expect((container.firstChild as HTMLElement).className).toContain(expected);
   });
 
@@ -48,11 +51,13 @@ describe("Spinner", () => {
     ["onBackground", "border-background/30 border-t-background"],
   ])("emits the correct classes for tone=%s", (tone, expected) => {
     const { container } = render(<Spinner tone={tone} />);
+    // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
     expect((container.firstChild as HTMLElement).className).toContain(expected);
   });
 
   it("appends extra className after built-in classes", () => {
     const { container } = render(<Spinner className="mb-4" />);
+    // eslint-disable-next-line testing-library/no-node-access -- the spinner is aria-hidden, so no query reaches it
     const cls = (container.firstChild as HTMLElement).className;
     expect(cls).toContain("mb-4");
     expect(cls.indexOf("mb-4")).toBeGreaterThan(cls.indexOf("animate-spin"));
