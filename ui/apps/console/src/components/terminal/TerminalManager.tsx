@@ -95,9 +95,8 @@ export default function TerminalManager() {
         const isVisible = s.state !== "minimized";
 
         return (
-          <div
+          <section
             key={s.id}
-            role="region"
             aria-label={`Terminal for ${s.deviceName}`}
             aria-hidden={!isVisible}
             inert={!isVisible}
@@ -110,14 +109,13 @@ export default function TerminalManager() {
             )}
           >
             <TerminalInstance session={s} visible={isVisible} />
-          </div>
+          </section>
         );
       })}
 
       {recordings.map((r) => (
-        <div
+        <section
           key={r.id}
-          role="region"
           aria-label={`Recording of ${r.title}`}
           hidden={!r.shown}
           className="absolute inset-0 z-terminal"
@@ -137,7 +135,7 @@ export default function TerminalManager() {
               />
             }
           />
-        </div>
+        </section>
       ))}
 
       <RecordingSnackbar />

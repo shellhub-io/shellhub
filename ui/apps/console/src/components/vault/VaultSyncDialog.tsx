@@ -110,9 +110,8 @@ function SyncForm({
               The ShellHub server already has a synced vault, created on another
               machine. Pick the vault to keep. The other one is deleted.
             </Callout>
-            <div
-              className="space-y-2"
-              role="group"
+            <fieldset
+              className="min-w-0 space-y-2"
               aria-label="Choose which vault to keep"
             >
               <Button
@@ -143,7 +142,7 @@ function SyncForm({
                   Replaces the synced vault on the server.
                 </span>
               </Button>
-            </div>
+            </fieldset>
           </>
         ) : (
           <div className="text-sm text-text-secondary space-y-3 mb-1">

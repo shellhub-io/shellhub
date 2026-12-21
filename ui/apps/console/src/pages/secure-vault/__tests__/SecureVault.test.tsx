@@ -193,22 +193,22 @@ vi.mock("@/components/common/fields/RadioSegment", () => ({
 vi.mock("@/components/vault/VaultSetupDialog", () => ({
   default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
     open ? (
-      <div role="dialog" aria-label="Setup Vault">
+      <dialog open aria-label="Setup Vault">
         <button type="button" onClick={onClose}>
           Close Setup
         </button>
-      </div>
+      </dialog>
     ) : null,
 }));
 
 vi.mock("@/components/vault/VaultUnlockDialog", () => ({
   default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
     open ? (
-      <div role="dialog" aria-label="Unlock Vault">
+      <dialog open aria-label="Unlock Vault">
         <button type="button" onClick={onClose}>
           Close Unlock
         </button>
-      </div>
+      </dialog>
     ) : null,
 }));
 
@@ -227,14 +227,14 @@ vi.mock("../KeyModal", () => ({
     onClose: () => void;
   }) =>
     open ? (
-      <div
-        role="dialog"
+      <dialog
+        open
         aria-label={editKey ? "Edit Private Key" : "Add Private Key"}
       >
         <button type="button" onClick={onClose}>
           Close Modal
         </button>
-      </div>
+      </dialog>
     ) : null,
 }));
 
@@ -249,12 +249,12 @@ vi.mock("../KeyDeleteDialog", () => ({
     onClose: () => void;
   }) =>
     open ? (
-      <div role="dialog" aria-label="Delete Key Dialog">
+      <dialog open aria-label="Delete Key Dialog">
         {entry && <span>{entry.name}</span>}
         <button type="button" onClick={onClose}>
           Close Delete
         </button>
-      </div>
+      </dialog>
     ) : null,
 }));
 

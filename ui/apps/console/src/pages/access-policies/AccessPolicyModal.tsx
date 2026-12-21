@@ -593,10 +593,9 @@ function AccessPolicyModal({
           <Label hint="Allow grants the access below; deny blocks it and wins over any allow.">
             Action
           </Label>
-          <div
-            role="group"
+          <fieldset
             aria-label="Policy action"
-            className="inline-flex bg-card border border-border rounded-lg p-0.5 gap-0.5"
+            className="min-w-0 inline-flex bg-card border border-border rounded-lg p-0.5 gap-0.5"
           >
             {(["allow", "deny"] as const).map((e) => (
               <button
@@ -622,7 +621,7 @@ function AccessPolicyModal({
                 {e === "allow" ? "Allow" : "Deny"}
               </button>
             ))}
-          </div>
+          </fieldset>
           {action === "deny" && (
             <p className="mt-1.5 text-xs text-accent-red flex items-center gap-1.5">
               <ShieldCheckIcon className="w-3.5 h-3.5" strokeWidth={2} />

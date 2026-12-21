@@ -216,10 +216,9 @@ function NamespaceCard({
         <Stat label="Members" value={ns.members.length} />
       </div>
 
-      <div
-        role="group"
+      <fieldset
         aria-label="Tenant ID"
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-5 pr-2 py-2 border-t border-border bg-surface/50"
+        className="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1 pl-5 pr-2 py-2 border-t border-border bg-surface/50"
       >
         <span className="text-2xs font-mono uppercase tracking-label text-text-muted">
           Tenant ID
@@ -230,7 +229,7 @@ function NamespaceCard({
           </code>
           <CopyButton text={ns.tenant_id} size="md" />
         </span>
-      </div>
+      </fieldset>
     </div>
   );
 }

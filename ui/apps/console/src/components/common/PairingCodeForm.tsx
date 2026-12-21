@@ -45,9 +45,8 @@ export default function PairingCodeForm({
       }}
       className="space-y-6"
     >
-      <div
-        className="flex w-full items-center justify-center gap-1.5 sm:gap-2"
-        role="group"
+      <fieldset
+        className="min-w-0 flex w-full items-center justify-center gap-1.5 sm:gap-2"
         aria-label="Pairing code"
         onPaste={otp.handlePaste}
       >
@@ -79,7 +78,7 @@ export default function PairingCodeForm({
             />
           </Fragment>
         ))}
-      </div>
+      </fieldset>
 
       <Button
         type="submit"

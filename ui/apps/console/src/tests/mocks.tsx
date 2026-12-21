@@ -21,7 +21,7 @@ export function MockModal({
 }) {
   if (!open) return null;
   return (
-    <div role="dialog" aria-label={title}>
+    <dialog open aria-label={title}>
       <h2>{title}</h2>
       {description && <div>{description}</div>}
       <button type="button" onClick={onClose}>
@@ -29,7 +29,7 @@ export function MockModal({
       </button>
       <div>{children}</div>
       {footer && <div>{footer}</div>}
-    </div>
+    </dialog>
   );
 }
 
@@ -61,7 +61,7 @@ export function MockConfirmDialog({
 }) {
   if (!open) return null;
   return (
-    <div role="dialog" aria-label={title}>
+    <dialog open aria-label={title}>
       <h2>{title}</h2>
       {description && <div>{description}</div>}
       {errorMessage && <div role="alert">{errorMessage}</div>}
@@ -76,7 +76,7 @@ export function MockConfirmDialog({
       >
         {confirmLabel}
       </button>
-    </div>
+    </dialog>
   );
 }
 
@@ -111,8 +111,8 @@ export function MockBaseDialog({
 }) {
   if (!open) return null;
   return (
-    <div
-      role="dialog"
+    <dialog
+      open
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       aria-describedby={ariaDescribedBy}
@@ -122,6 +122,6 @@ export function MockBaseDialog({
         Close Dialog
       </button>
       {children}
-    </div>
+    </dialog>
   );
 }
