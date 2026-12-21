@@ -237,6 +237,8 @@
     "react/no-danger": "warn",
     "react/jsx-no-target-blank": "error",
     "react/self-closing-comp": "warn",
+    "react/no-array-index-key": "error",
+    "react/jsx-no-useless-fragment": "error",
     "no-var": "error",
     "unused-imports/no-unused-imports": "error",
     "unused-imports/no-unused-vars": [
