@@ -199,6 +199,34 @@ EOF
     assert_kept
 }
 
+@test "a doc comment on an export inside a module augmentation is kept" {
+    scan_ts <<'EOF'
+declare module "vitest" {
+  /**
+   * What the config provides to every test.
+   */
+  export interface ProvidedContext {
+    fixtures: string;
+  }
+}
+EOF
+    assert_kept
+}
+
+@test "narration above indented text that starts with export is still rejected" {
+    scan_ts <<'EOF'
+function A() {
+  return (
+    <p>
+      {/* we show this because users kept missing the button */}
+      export your keys before rotating
+    </p>
+  );
+}
+EOF
+    assert_rejected "users kept missing the button"
+}
+
 @test "a local const is not exported, so its doc goes" {
     scan <<'EOF'
 package pkg

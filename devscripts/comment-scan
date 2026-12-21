@@ -137,6 +137,7 @@ scan_slash() {
       if (s ~ /^(type|const|var)[[:space:]]+[A-Z]/) return 1
       if (s ~ /^(type|const|var)[[:space:]]*\(/) return 1
       if (ts && s ~ /^export[[:space:]]/) return 1
+      if (ts && s ~ /^[[:space:]]+export[[:space:]]+(declare[[:space:]]+)?(default[[:space:]]+)?(abstract[[:space:]]+)?(async[[:space:]]+)?(function|class|const|let|var|interface|type|enum|namespace)[[:space:]]/) return 1
       if (ts && s ~ /^(function|class|const|let|var|interface|type|enum)[[:space:]]/) {
         name = s
         sub(/^(function|class|const|let|var|interface|type|enum)[[:space:]]+/, "", name)
