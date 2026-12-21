@@ -1,4 +1,5 @@
 const PLAYWRIGHT_TEST_MODULE = /^@?playwright.test$/;
+const DATA_STORE_SERVICES = new Set(["postgres", "redis"]);
 
 export default {
   meta: { name: "e2e" },
@@ -21,6 +22,34 @@ export default {
               PLAYWRIGHT_TEST_MODULE.test(source.value)
             ) {
               context.report({ node, messageId: "useFixture" });
+            }
+          },
+        };
+      },
+    },
+    "no-data-store-exec": {
+      meta: {
+        type: "problem",
+        messages: {
+          useOperatorPath:
+            "Reach the {{service}} service through the API, the admin CLI or a named helper in seed.ts, so no spec knows a table or a cache key.",
+        },
+      },
+      create(context) {
+        return {
+          CallExpression(node) {
+            const [service] = node.arguments;
+            if (
+              node.callee.type === "Identifier" &&
+              node.callee.name === "composeExec" &&
+              service?.type === "Literal" &&
+              DATA_STORE_SERVICES.has(service.value)
+            ) {
+              context.report({
+                node,
+                messageId: "useOperatorPath",
+                data: { service: service.value },
+              });
             }
           },
         };
