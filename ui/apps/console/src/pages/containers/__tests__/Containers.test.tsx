@@ -1,7 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import TerminalManager from "@/components/terminal/TerminalManager";
 import { useTerminalStore } from "@/stores/terminalStore";
@@ -11,43 +10,6 @@ import { connectDialogHandlers } from "@/tests/handlers";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
-
-vi.mock("@/components/common/PageHeader", () => ({
-  default: ({
-    title,
-    children,
-  }: {
-    title: string;
-    children?: React.ReactNode;
-  }) => (
-    <div>
-      <h1>{title}</h1>
-      {children}
-    </div>
-  ),
-}));
-
-vi.mock("@/components/common/TagFilterDropdown", () => ({
-  default: () => <div />,
-}));
-
-vi.mock("@/components/ManageTagsModal", () => ({
-  default: () => <div />,
-}));
-
-vi.mock("@/components/common/TagsPopover", () => ({
-  default: ({ tags }: { tags: string[] }) => (
-    <span>{tags.length > 0 ? tags.join(", ") : "No tags"}</span>
-  ),
-}));
-
-vi.mock("../AddDockerConnectorModal", () => ({
-  default: () => <div />,
-}));
-
-vi.mock("@/components/common/RestrictedAction", () => ({
-  default: ({ children }: { children: React.ReactNode }) => children,
-}));
 
 const mockNavigate = vi.fn();
 vi.mock("react-router-dom", async (importOriginal) => {

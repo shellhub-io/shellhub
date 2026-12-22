@@ -9,26 +9,6 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import AdminNamespaces from "../index";
 
-vi.mock("../EditNamespaceModal", () => ({
-  default: ({
-    open,
-  }: {
-    open: boolean;
-    namespace: unknown;
-    onClose: () => void;
-  }) => (open ? <div /> : null),
-}));
-
-vi.mock("../DeleteNamespaceDialog", () => ({
-  default: ({
-    open,
-  }: {
-    open: boolean;
-    namespace: unknown;
-    onClose: () => void;
-  }) => (open ? <div /> : null),
-}));
-
 const mockNavigate = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router-dom", async (importOriginal) => {
