@@ -33,13 +33,17 @@ func (s *Session) mintSigner(ctx context.Context) (gossh.Signer, error) { //noli
 	return gossh.NewSignerFromKey(key)
 }
 
-func (s *Session) authMethods(ctx context.Context, cred credential) []gossh.AuthMethod {
+func (s *Session) authMethods(ctx context.Context, cred credential, granted func(context.Context) error) []gossh.AuthMethod {
 	if !cred.gateway {
 		return []gossh.AuthMethod{gossh.Password(cred.password)}
 	}
 
 	return []gossh.AuthMethod{
 		gossh.PublicKeysCallback(sync.OnceValues(func() ([]gossh.Signer, error) {
+			if err := granted(ctx); err != nil {
+				return nil, err
+			}
+
 			signer, err := s.mintSigner(ctx)
 			if err != nil {
 				return nil, err
@@ -52,18 +56,22 @@ func (s *Session) authMethods(ctx context.Context, cred credential) []gossh.Auth
 
 // Auth is one authentication attempt on a session. The grant a session registers and
 // joins the device with comes only from an Auth's Evaluate, or from approving an Auth
-// that Evaluate parked, so a session never reaches the device on an attempt nobody
-// evaluated. The package's own constructors are its only implementations.
+// that Evaluate parked, so a session never uses a login to the device on an attempt
+// nobody evaluated. The package's own constructors are its only implementations.
 //
 // The two checks are split by what the client has proven. The SSH protocol lets
 // a client ask whether a key would be acceptable without signing anything, and
-// x/crypto runs the publickey callback for that query, so anything reachable
-// before a signature must stay cheap and free of side effects.
+// x/crypto runs the publickey callback for that query, so it decides by reading
+// alone. Its one side effect is the login to the device that accepting a known key
+// starts, which generates no key and gives the client nothing before a grant.
 type Auth interface {
 	// Offer decides whether the credential is acceptable at all. It may run before
 	// the client has proven it holds the key, even for a key it does not hold, so
-	// it must only read. Every read uses ctx, the client connection's context.
-	// Only the public key auth reads anything; the others accept.
+	// it must decide by reading alone. Every read uses ctx, the client connection's context.
+	// Only the public key auth reads anything; the others accept. Accepting a key the
+	// gateway knows also starts logging in to the device under ctx, which gives the client
+	// nothing: the session takes that login only with a grant from Evaluate, and the
+	// gateway mints the key an agent may ask for only after it.
 	//
 	// Unless the instance allows agents below 0.6.0, the public key auth returns
 	// ErrInvalidVersion for an agent version it cannot parse and
@@ -153,6 +161,8 @@ func (p *publicKeyAuth) Offer(ctx context.Context, session *Session) error {
 	if !usernameOK || !filterOK {
 		return ErrEvaluatePublicKey
 	}
+
+	session.loginEarly(ctx)
 
 	return nil
 }
@@ -299,7 +309,9 @@ type identityAuth struct {
 	identity *models.SSHIdentity
 }
 
-func (*identityAuth) Offer(context.Context, *Session) error {
+func (*identityAuth) Offer(ctx context.Context, session *Session) error {
+	session.loginEarly(ctx)
+
 	return nil
 }
 
@@ -384,7 +396,9 @@ type execAuth struct {
 	ctx gliderssh.Context
 }
 
-func (*execAuth) Offer(context.Context, *Session) error {
+func (*execAuth) Offer(ctx context.Context, session *Session) error {
+	session.loginEarly(ctx)
+
 	return nil
 }
 

@@ -46,6 +46,7 @@ func (a *AgentChannel) ClosedByGateway() bool {
 
 // Agent holds the tunnel stream during the handshake and the SSH client after it succeeds.
 type Agent struct {
+	spare    <-chan *AgentChannel
 	conn     net.Conn
 	connMu   sync.Mutex
 	finished bool
@@ -93,19 +94,33 @@ func (s *Session) NewAgentChannel(seat int) (*AgentChannel, error) {
 		return nil, ErrSeatAlreadySet
 	}
 
-	channel, requests, err := s.agent.client.OpenChannel(sessionChannelType, nil)
+	a, err := s.openAgentChannel()
 	if err != nil {
 		return nil, err
-	}
-
-	a := &AgentChannel{
-		Channel:  channel,
-		Requests: requests,
 	}
 
 	s.agent.channels[seat] = a
 
 	return a, nil
+}
+
+func (s *Session) openAgentChannel() (*AgentChannel, error) {
+	if s.agent.spare != nil {
+		if a, ok := <-s.agent.spare; ok {
+			return a, nil
+		}
+	}
+
+	return openSessionChannel(s.agent.client)
+}
+
+func openSessionChannel(client *gossh.Client) (*AgentChannel, error) {
+	channel, requests, err := client.OpenChannel(sessionChannelType, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return &AgentChannel{Channel: channel, Requests: requests}, nil //nolint:exhaustruct // it starts open
 }
 
 func (s *Session) clientConfig() (*gossh.ClientConfig, error) {
@@ -129,10 +144,101 @@ func (s *Session) clientConfig() (*gossh.ClientConfig, error) {
 type deviceLogin struct {
 	client   *gossh.Client
 	requests <-chan *gossh.Request
+	spare    <-chan *AgentChannel
+}
+
+const earlyGrantTimeout = 5 * time.Second
+
+var errNotGranted = errors.New("the login was not granted while the device waited for a key")
+
+type earlyLogin struct {
+	abandon context.CancelFunc
+	granted chan struct{}
+	settled chan struct{}
+	login   *deviceLogin
+	err     error
+}
+
+func (e *earlyLogin) awaitGrant(ctx context.Context) error {
+	wait := earlyGrantTimeout
+	if sshconf.ConnectTimeout > 0 {
+		wait = min(wait, sshconf.ConnectTimeout/2) //nolint:mnd // the other half is left for the key exchange and the key
+	}
+
+	select {
+	case <-e.granted:
+		return nil
+	case <-ctx.Done():
+		return errNotGranted
+	case <-time.After(wait):
+		return errNotGranted
+	}
+}
+
+func alreadyGranted(context.Context) error { return nil }
+
+func (s *Session) loginEarly(ctx context.Context) {
+	if s.early != nil || !s.Online() {
+		return
+	}
+
+	ctx, abandon := context.WithCancel(ctx)
+
+	early := &earlyLogin{abandon: abandon, granted: make(chan struct{}), settled: make(chan struct{})} //nolint:exhaustruct // the login arrives when it settles
+	s.early = early
+
+	go func() {
+		defer abandon()
+
+		early.login, early.err = s.login(ctx, gatewayCredential, early.awaitGrant)
+		if early.err != nil {
+			close(early.settled)
+
+			return
+		}
+
+		spare := make(chan *AgentChannel, 1)
+		defer close(spare)
+
+		early.login.spare = spare
+		close(early.settled)
+
+		if channel, err := openSessionChannel(early.login.client); err == nil {
+			spare <- channel
+		}
+	}()
+}
+
+func (s *Session) takeLogin(ctx context.Context, cred credential) (*deviceLogin, error) {
+	early := s.early
+	s.early = nil
+
+	if early == nil {
+		return s.login(ctx, cred, alreadyGranted)
+	}
+
+	if !cred.gateway {
+		early.abandon()
+		<-early.settled
+		s.dropAgentConn()
+
+		return s.login(ctx, cred, alreadyGranted)
+	}
+
+	close(early.granted)
+	<-early.settled
+
+	if errors.Is(early.err, errNotGranted) {
+		return s.login(ctx, cred, alreadyGranted)
+	}
+
+	return early.login, early.err
 }
 
 func (s *Session) attachAgent(ctx gliderssh.Context, login *deviceLogin) error {
 	client := login.client
+
+	s.agent.spare = login.spare
 
 	s.agent.connMu.Lock()
 	s.agent.client = client
@@ -157,7 +263,7 @@ func (s *Session) attachAgent(ctx gliderssh.Context, login *deviceLogin) error {
 }
 
 func (s *Session) connect(ctx gliderssh.Context, cred credential) error {
-	login, err := s.login(ctx, cred)
+	login, err := s.takeLogin(ctx, cred)
 	if err != nil {
 		return err
 	}
@@ -165,7 +271,7 @@ func (s *Session) connect(ctx gliderssh.Context, cred credential) error {
 	return s.attachAgent(ctx, login)
 }
 
-func (s *Session) login(ctx context.Context, cred credential) (*deviceLogin, error) {
+func (s *Session) login(ctx context.Context, cred credential, granted func(context.Context) error) (*deviceLogin, error) {
 	const Addr = "tcp"
 
 	config, err := s.clientConfig()
@@ -179,6 +285,9 @@ func (s *Session) login(ctx context.Context, cred credential) (*deviceLogin, err
 			return nil, err
 		}
 	}
+
+	keepOpen := context.AfterFunc(ctx, func() { _ = stream.Close() })
+	defer keepOpen()
 
 	if config.Timeout > 0 {
 		if err := stream.SetDeadline(time.Now().Add(config.Timeout)); err != nil { //nolint:forbidigo // a network deadline needs the wall clock
@@ -201,13 +310,18 @@ func (s *Session) login(ctx context.Context, cred credential) (*deviceLogin, err
 		return nil, err
 	}
 
-	config.Auth = s.authMethods(ctx, cred)
+	config.Auth = s.authMethods(ctx, cred, granted)
 
 	conn, chans, reqs, err := gossh.NewClientConn(greeted, Addr, config)
 	if err != nil {
+		level := log.ErrorLevel
+		if errors.Is(err, errNotGranted) {
+			level = log.DebugLevel
+		}
+
 		log.WithError(err).
 			WithFields(log.Fields{"session": s.UID}).
-			Error("Error when trying to create the client's connection")
+			Log(level, "Error when trying to create the client's connection")
 
 		s.dropAgentConn()
 
@@ -235,7 +349,7 @@ func (s *Session) login(ctx context.Context, cred credential) (*deviceLogin, err
 	requests := make(chan *gossh.Request)
 	close(requests)
 
-	return &deviceLogin{client: gossh.NewClient(conn, chans, requests), requests: reqs}, nil
+	return &deviceLogin{client: gossh.NewClient(conn, chans, requests), requests: reqs, spare: nil}, nil
 }
 
 func (s *Session) agentConn() net.Conn { //nolint:ireturn // net.Conn is what the tunnel hands out
@@ -309,7 +423,7 @@ func (s *Session) dropAgentConn() {
 	if err := conn.Close(); err != nil {
 		log.WithError(err).
 			WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
-			Debug("failed to close the tunnel stream of a handshake that did not finish")
+			Debug("failed to close the tunnel stream of a login the session does not use")
 	}
 }
 
