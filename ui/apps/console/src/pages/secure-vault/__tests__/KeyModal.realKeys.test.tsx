@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useVaultStore } from "@/stores/vaultStore";
+import { dropFile } from "@/tests/dropFile";
 import { DSA_ENCRYPTED_KEY, DSA_PRIVATE_KEY } from "@/tests/sshKeyFixtures";
 import KeyModal from "../KeyModal";
 
@@ -9,11 +10,11 @@ const UNSUPPORTED_DSA =
   "DSA keys are not supported. Use an RSA, ECDSA or Ed25519 key.";
 
 function dropKeyFile(pem: string) {
-  fireEvent.drop(screen.getByText("Drop private key file, paste, or browse"), {
-    dataTransfer: {
-      files: [new File([pem], "id_dsa", { type: "text/plain" })],
-    },
-  });
+  dropFile(
+    screen.getByText("Drop private key file, paste, or browse"),
+    "id_dsa",
+    pem,
+  );
 }
 
 describe("KeyModal with real keys", () => {
