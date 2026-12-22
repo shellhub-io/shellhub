@@ -11,6 +11,7 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 import Dashboard from "../Dashboard";
 
+// eslint-disable-next-line conventions/no-own-module-mock -- areas are picked on a canvas that MapLibre draws with WebGL, so jsdom has nothing to click
 vi.mock("@/pages/device-map/MapLibreMap", () => ({
   default: ({ onSelect }: LocationsMapProps) =>
     onSelect ? (
