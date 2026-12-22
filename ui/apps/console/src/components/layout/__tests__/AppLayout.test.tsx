@@ -4,36 +4,32 @@ import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { getLicenseQueryKey, getStatsQueryKey } from "@/client";
 import { useAuthStore } from "@/stores/authStore";
 import { useTerminalStore } from "@/stores/terminalStore";
 import { setEdition } from "@/tests/edition";
-import { mockNamespace } from "@/tests/factories";
+import { mockLicense, mockNamespace, mockStats } from "@/tests/factories";
 import { defaultHandlers } from "@/tests/handlers";
 import { isInert } from "@/tests/inert";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
-import { createTestWrapper } from "@/tests/wrapper";
+import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 import AppLayout from "../AppLayout";
+
+vi.mock("asciinema-player", () => ({
+  create: () => ({
+    play: () => {},
+    pause: () => {},
+    dispose: () => {},
+    getCurrentTime: () => 0,
+    getDuration: () => 0,
+    addEventListener: () => {},
+  }),
+}));
 
 const viewport = await vi.hoisted(async () =>
   (await import("@/tests/viewport")).installViewport(),
 );
-
-vi.mock("@/components/terminal/TerminalManager", () => ({
-  default: () => null,
-}));
-
-vi.mock("@/components/common/ConnectivityBanner", () => ({
-  default: () => null,
-}));
-
-vi.mock("@/components/common/DeviceLimitBanner", () => ({
-  default: () => <section aria-label="Device limit banner" />,
-}));
-
-vi.mock("@/components/common/LicenseBanner", () => ({
-  default: () => <section aria-label="License banner" />,
-}));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -349,29 +345,43 @@ describe("AppLayout", () => {
   });
 
   describe("enterprise banners", () => {
-    it("mounts LicenseBanner and DeviceLimitBanner in an enterprise instance", async () => {
+    const LICENSE_EXPIRED = /your license has expired/i;
+    const OVER_DEVICE_LIMIT = /reached your licensed device limit/i;
+
+    function renderOverLicense() {
+      const license = mockLicense({
+        expired: true,
+        features: { ...mockLicense().features, devices: 1 },
+      });
+      const stats = mockStats({ registered_devices: 2 });
+      server.use(
+        http.get("*/admin/api/license", () => HttpResponse.json(license)),
+        http.get("*/api/stats", () => HttpResponse.json(stats)),
+      );
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(getLicenseQueryKey(), license);
+      queryClient.setQueryData(getStatsQueryKey(), stats);
+      seedAuthStore({ isAdmin: true });
+      render(<AppLayout />, {
+        wrapper: createTestWrapper({ queryClient, initialEntries: ["/"] }),
+      });
+    }
+
+    it("warns about the license and the device limit in an enterprise instance", async () => {
       setEdition("enterprise");
-      renderLayout();
-      expect(
-        await screen.findByRole("region", { name: "Device limit banner" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("region", { name: "License banner" }),
-      ).toBeInTheDocument();
+      renderOverLicense();
+      expect(await screen.findByText(LICENSE_EXPIRED)).toBeInTheDocument();
+      expect(screen.getByText(OVER_DEVICE_LIMIT)).toBeInTheDocument();
     });
 
     it.each(["community", "cloud"] as const)(
       "does not mount the enterprise banners on a %s instance",
       async (edition) => {
         setEdition(edition);
-        renderLayout();
+        renderOverLicense();
         await screen.findByRole("tablist", { name: "Open views" });
-        expect(
-          screen.queryByRole("region", { name: "Device limit banner" }),
-        ).not.toBeInTheDocument();
-        expect(
-          screen.queryByRole("region", { name: "License banner" }),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByText(LICENSE_EXPIRED)).not.toBeInTheDocument();
+        expect(screen.queryByText(OVER_DEVICE_LIMIT)).not.toBeInTheDocument();
       },
     );
   });

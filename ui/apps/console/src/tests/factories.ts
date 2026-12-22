@@ -23,6 +23,8 @@ import type {
   UserAuth,
   UserSession,
   Webendpoint,
+  Customer,
+  PaymentMethod,
 } from "@/client";
 import type { MapPalette } from "@/pages/device-map/mapModel";
 import type { RecordingMeta } from "@/utils/recordings";
@@ -636,6 +638,37 @@ export function mockUserSession(
     current: false,
     created_at: "2026-12-15T10:00:00Z",
     last_seen_at: "2026-12-15T11:00:00Z",
+    ...overrides,
+  };
+}
+
+/**
+ * Builds a saved card for a test: a Visa that is not the default.
+ */
+export function mockPaymentMethod(
+  overrides: Partial<PaymentMethod> = {},
+): PaymentMethod {
+  return {
+    id: "pm_123",
+    number: "xxxxxxxxxxxx4242",
+    brand: "visa",
+    exp_month: 12,
+    exp_year: 2030,
+    cvc: "***",
+    default: false,
+    ...overrides,
+  };
+}
+
+/**
+ * Builds a billing customer for a test, with one saved card that is not the default.
+ */
+export function mockCustomer(overrides: Partial<Customer> = {}): Customer {
+  return {
+    id: "cus_123",
+    name: "Alice",
+    email: "alice@example.com",
+    payment_methods: [mockPaymentMethod()],
     ...overrides,
   };
 }

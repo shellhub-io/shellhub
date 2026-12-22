@@ -18,18 +18,6 @@ vi.mock("react-router-dom", async () => {
   return { ...actual, useLocation: () => mockLocation };
 });
 
-vi.mock("@/components/billing/BillingLetter", () => ({
-  default: () =>
-    React.createElement("section", { "aria-label": "Billing letter" }),
-}));
-vi.mock("@/components/billing/BillingPayment", () => ({ default: () => null }));
-vi.mock("@/components/billing/BillingCheckout", () => ({
-  default: () => null,
-}));
-vi.mock("@/components/billing/BillingSuccessful", () => ({
-  default: () => null,
-}));
-
 import BillingSection from "../BillingSection";
 
 function renderSection() {
@@ -182,7 +170,7 @@ describe("BillingSection — Subscribe button interaction", () => {
     renderSection();
     await user.click(await screen.findByRole("button", { name: SUBSCRIBE }));
     expect(
-      await screen.findByRole("region", { name: "Billing letter" }),
+      await screen.findByRole("heading", { name: "Premium subscription" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("dialog", { name: /subscribe to shellhub cloud/i }),

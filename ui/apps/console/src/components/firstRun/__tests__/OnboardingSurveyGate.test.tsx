@@ -16,10 +16,6 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import OnboardingSurveyGate from "../OnboardingSurveyGate";
 
-vi.mock("@/components/layout/SessionMenu", () => ({
-  default: () => <div />,
-}));
-
 const SURVEY_API = "https://forms.example.test/api/v1/client/ws1";
 
 const survey = mockSurveyPayload({

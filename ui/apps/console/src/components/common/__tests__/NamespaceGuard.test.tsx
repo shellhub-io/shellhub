@@ -11,10 +11,6 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import NamespaceGuard from "../NamespaceGuard";
 
-vi.mock("@/components/layout/SessionMenu", () => ({
-  default: () => <button type="button">Account menu</button>,
-}));
-
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -88,7 +84,7 @@ describe("NamespaceGuard", () => {
       await screen.findByRole("heading", { name: /join a namespace/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Account menu" }),
+      screen.getByRole("button", { name: /account menu for/i }),
     ).toBeInTheDocument();
     expect(screen.queryByText("dashboard content")).not.toBeInTheDocument();
   });
@@ -227,7 +223,7 @@ describe("NamespaceGuard", () => {
     renderGuard("/account/security");
     expect(await screen.findByText("account content")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Account menu" }),
+      screen.queryByRole("button", { name: /account menu for/i }),
     ).not.toBeInTheDocument();
   });
 });
