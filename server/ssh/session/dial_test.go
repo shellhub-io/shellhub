@@ -14,7 +14,7 @@ import (
 func dialStream(t *testing.T, sess *Session) {
 	t.Helper()
 
-	_, err := sess.Dial(t.Context())
+	_, err := sess.Dial(t.Context(), false)
 	require.NoError(t, err)
 }
 
@@ -41,7 +41,7 @@ func TestDialReportsAFailedTunnelAsErrDial(t *testing.T) {
 	stub := &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct
 	sess := newTestSession(nil, stub)
 
-	_, err := sess.Dial(t.Context())
+	_, err := sess.Dial(t.Context(), false)
 
 	require.ErrorIs(t, err, ErrDial)
 	require.ErrorIs(t, err, dialer.ErrNoConnection)
@@ -56,7 +56,7 @@ func TestDialClosesAStreamThatArrivesAfterTheSessionFinished(t *testing.T) {
 
 	require.NoError(t, sess.Finish())
 
-	_, err := sess.Dial(t.Context())
+	_, err := sess.Dial(t.Context(), false)
 	require.ErrorIs(t, err, ErrClientClosing)
 
 	closed := make(chan error, 1)

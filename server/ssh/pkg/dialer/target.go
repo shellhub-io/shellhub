@@ -31,6 +31,10 @@ type Target interface {
 // refuses or never answers the selection surfaces there rather than from [TunnelDialer.DialTo].
 type SSHOpenTarget struct {
 	SessionID string
+	// Vouched tells a V2 agent that the server answers for the login: it lets nobody use the stream
+	// before it has authorized them. An agent that knows the field admits the user on SSH's "none"
+	// method. Older agents, and V1, ignore it.
+	Vouched bool
 }
 
 func (t SSHOpenTarget) prepare(ctx context.Context, conn net.Conn, version TransportVersion) (net.Conn, error) { //nolint:ireturn
@@ -48,7 +52,7 @@ func (t SSHOpenTarget) prepare(ctx context.Context, conn net.Conn, version Trans
 		log.Debug("preparing SSH open target for transport version 2")
 
 		selected := &lazySelection{Conn: conn, lazy: multistream.NewMSSelect(conn, tunnelproto.ProtoSSHOpen)}
-		if err := json.NewEncoder(selected).Encode(tunnelproto.Header{ID: t.SessionID}); err != nil {
+		if err := json.NewEncoder(selected).Encode(tunnelproto.Header{ID: t.SessionID, Vouched: tunnelproto.Flag(t.Vouched)}); err != nil {
 			return nil, err
 		}
 
