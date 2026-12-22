@@ -39,13 +39,15 @@ const (
 	scpValueFlags = "cDFiJloPSX"
 )
 
-func splitFlags(args []string, valueFlags string) ([]string, []string, error) {
+func splitFlags(args []string, valueFlags string) ([]string, []string, bool, error) {
 	flags := make([]string, 0, len(args))
+	stopped := false
 
 	i := 0
 	for i < len(args) {
 		arg := args[i]
 		if arg == "--" {
+			stopped = true
 			i++
 
 			break
@@ -57,14 +59,14 @@ func splitFlags(args []string, valueFlags string) ([]string, []string, error) {
 
 		value := flagValue(args, i, valueFlags)
 		if value.missing {
-			return nil, nil, fmt.Errorf("%s needs a value", arg)
+			return nil, nil, false, fmt.Errorf("%s needs a value", arg)
 		}
 
 		flags = append(flags, args[i:i+1+value.consumed]...)
 		i += 1 + value.consumed
 	}
 
-	return flags, args[i:], nil
+	return flags, args[i:], stopped, nil
 }
 
 func loginFlag(flags []string) string {
@@ -233,7 +235,7 @@ func newSSHCommand() *cobra.Command {
 				return cmd.Help()
 			}
 
-			flags, rest, err := splitFlags(args, sshValueFlags)
+			flags, rest, stopped, err := splitFlags(args, sshValueFlags)
 			if err != nil {
 				return err
 			}
@@ -242,9 +244,12 @@ func newSSHCommand() *cobra.Command {
 				return errors.New("name the device, as in `shellhub ssh root@web01`")
 			}
 
-			trailing, command, err := splitFlags(rest[1:], sshValueFlags)
-			if err != nil {
-				return err
+			trailing, command := []string(nil), rest[1:]
+			if !stopped {
+				trailing, command, _, err = splitFlags(command, sshValueFlags)
+				if err != nil {
+					return err
+				}
 			}
 
 			verb := "terminal"
@@ -297,7 +302,7 @@ func newSCPCommand() *cobra.Command {
 				return cmd.Help()
 			}
 
-			flags, operands, err := splitFlags(args, scpValueFlags)
+			flags, operands, _, err := splitFlags(args, scpValueFlags)
 			if err != nil {
 				return err
 			}
