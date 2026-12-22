@@ -80,6 +80,52 @@ function hasThrowOnError(argument) {
   );
 }
 
+function isFunction(node) {
+  return (
+    node?.type === "ArrowFunctionExpression" ||
+    node?.type === "FunctionExpression"
+  );
+}
+
+function onlyCall(fn) {
+  if (fn.body.type === "CallExpression") return fn.body;
+  if (fn.body.type !== "BlockStatement" || fn.body.body.length !== 1) {
+    return null;
+  }
+  const [statement] = fn.body.body;
+  const expression =
+    statement.type === "ExpressionStatement"
+      ? statement.expression
+      : statement.type === "ReturnStatement"
+        ? statement.argument
+        : null;
+  return expression?.type === "CallExpression" ? expression : null;
+}
+
+function isSetTimeout(callee) {
+  const name =
+    callee.type === "MemberExpression" ? callee.property.name : callee.name;
+  return name === "setTimeout";
+}
+
+function isCallTo(node, name) {
+  return node?.callee.type === "Identifier" && node.callee.name === name;
+}
+
+function isFixedWait(executor) {
+  if (!isFunction(executor)) return false;
+  const [resolve] = executor.params;
+  const timer = onlyCall(executor);
+  if (resolve?.type !== "Identifier" || !timer || !isSetTimeout(timer.callee)) {
+    return false;
+  }
+  const [callback] = timer.arguments;
+  return (
+    (callback?.type === "Identifier" && callback.name === resolve.name) ||
+    (isFunction(callback) && isCallTo(onlyCall(callback), resolve.name))
+  );
+}
+
 export default {
   meta: { name: "conventions" },
   rules: {
@@ -190,6 +236,27 @@ export default {
               isOwnModule(specifier.value, context.filename)
             ) {
               context.report({ node: specifier, messageId: "mock" });
+            }
+          },
+        };
+      },
+    },
+    "no-fixed-wait": {
+      meta: {
+        type: "problem",
+        messages: {
+          wait: "Wait for what the test expects, with findBy or waitFor, or drive the clock with fake timers. A fixed wait is slow, and too short on a busy runner.",
+        },
+      },
+      create(context) {
+        return {
+          NewExpression(node) {
+            if (
+              node.callee.type === "Identifier" &&
+              node.callee.name === "Promise" &&
+              isFixedWait(node.arguments[0])
+            ) {
+              context.report({ node, messageId: "wait" });
             }
           },
         };
