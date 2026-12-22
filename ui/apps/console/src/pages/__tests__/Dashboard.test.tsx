@@ -34,10 +34,6 @@ vi.mock("@/pages/device-map/MapLibreMap", () => ({
     ) : null,
 }));
 
-vi.mock("@/components/common/CopyButton", async () => ({
-  default: (await import("@/tests/mocks")).MockCopyButton,
-}));
-
 const zurich: DeviceLocation = {
   latitude: 47.38,
   longitude: 8.54,

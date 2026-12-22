@@ -15,10 +15,6 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import McpConnectionsList from "../McpConnectionsList";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 const connection = mockApiKey();
 
 function serve(

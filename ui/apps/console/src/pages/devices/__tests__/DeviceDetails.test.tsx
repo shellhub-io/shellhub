@@ -14,10 +14,6 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 
-vi.mock("@/components/common/CopyButton", async () => ({
-  default: (await import("@/tests/mocks")).MockCopyButton,
-}));
-
 vi.mock("@/components/common/PlatformBadge", () => ({
   default: ({ platform }: { platform: string }) => <span>{platform}</span>,
 }));

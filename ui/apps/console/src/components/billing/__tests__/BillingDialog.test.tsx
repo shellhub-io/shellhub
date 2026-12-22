@@ -52,10 +52,6 @@ vi.mock("../BillingSuccessful", () => ({
     React.createElement("section", { "aria-label": "Billing successful" }),
 }));
 
-vi.mock("@/components/common/BaseDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockBaseDialog,
-}));
-
 import BillingDialog from "../BillingDialog";
 
 beforeEach(() => {

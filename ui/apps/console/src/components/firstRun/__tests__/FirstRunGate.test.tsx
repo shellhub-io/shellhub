@@ -19,10 +19,6 @@ vi.mock("@/components/layout/SessionMenu", () => ({
   default: () => <div />,
 }));
 
-vi.mock("@/components/common/CopyButton", async () => ({
-  default: (await import("@/tests/mocks")).MockCopyButton,
-}));
-
 const TENANT = "tenant-1";
 
 function serveDashboard({
@@ -495,7 +491,24 @@ function serveLinkedDevice(sshEndpoint: string) {
   );
 }
 
+async function copyCommandFor(
+  user: ReturnType<typeof userEvent.setup>,
+  address: string,
+) {
+  await screen.findByText(address, { exact: false });
+  await user.click(screen.getByRole("button", { name: "Copy" }));
+  return navigator.clipboard.readText();
+}
+
 describe("FirstRunGate shell step", () => {
+  beforeEach(() => {
+    vi.stubGlobal("isSecureContext", true);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("shows the paired device online once its agent connects", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     serveDashboard();
@@ -524,13 +537,12 @@ describe("FirstRunGate shell step", () => {
   it("gives the ssh command for the paired device, with the SSH port", async () => {
     serveDashboard();
     serveLinkedDevice("shellhub.local:2202");
+    const user = userEvent.setup();
     renderAt("/dashboard");
 
-    expect(
-      await screen.findByRole("button", {
-        name: "Copy ssh -p 2202 root@dev.box@shellhub.local",
-      }),
-    ).toBeInTheDocument();
+    expect(await copyCommandFor(user, "dev.box@shellhub.local")).toBe(
+      "ssh -p 2202 root@dev.box@shellhub.local",
+    );
   });
 
   it("addresses the device by its stored name, not the one the code previewed", async () => {
@@ -547,25 +559,23 @@ describe("FirstRunGate shell step", () => {
         ),
       ),
     );
+    const user = userEvent.setup();
     renderAt("/dashboard");
 
-    expect(
-      await screen.findByRole("button", {
-        name: "Copy ssh root@dev.renamed@shellhub.local",
-      }),
-    ).toBeInTheDocument();
+    expect(await copyCommandFor(user, "dev.renamed@shellhub.local")).toBe(
+      "ssh root@dev.renamed@shellhub.local",
+    );
   });
 
   it("leaves the port out when it is the default one", async () => {
     serveDashboard();
     serveLinkedDevice("shellhub.local:22");
+    const user = userEvent.setup();
     renderAt("/dashboard");
 
-    expect(
-      await screen.findByRole("button", {
-        name: "Copy ssh root@dev.box@shellhub.local",
-      }),
-    ).toBeInTheDocument();
+    expect(await copyCommandFor(user, "dev.box@shellhub.local")).toBe(
+      "ssh root@dev.box@shellhub.local",
+    );
   });
 
   it("lets the user change the login in the command", async () => {
@@ -578,11 +588,9 @@ describe("FirstRunGate shell step", () => {
     await user.clear(login);
     await user.type(login, "pi");
 
-    expect(
-      screen.getByRole("button", {
-        name: "Copy ssh pi@dev.box@shellhub.local",
-      }),
-    ).toBeInTheDocument();
+    expect(await copyCommandFor(user, "dev.box@shellhub.local")).toBe(
+      "ssh pi@dev.box@shellhub.local",
+    );
   });
 
   it.each([

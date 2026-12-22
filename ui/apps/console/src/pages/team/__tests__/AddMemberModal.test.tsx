@@ -7,14 +7,6 @@ import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import AddMemberModal from "../AddMemberModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
-vi.mock("@/components/common/CopyButton", async () => ({
-  default: (await import("@/tests/mocks")).MockCopyButton,
-}));
-
 const INVITE_LINK = "https://shellhub.example.com/invite/abc123";
 
 function renderModal(open = true, onClose = vi.fn(), tenantId = "t1") {

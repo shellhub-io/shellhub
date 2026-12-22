@@ -4,10 +4,6 @@ import { mockApiKey } from "@/tests/factories";
 import { createTestWrapper } from "@/tests/wrapper";
 import EditKeyModal from "../EditKeyModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 function renderModal(type: "api" | "mcp") {
   render(
     <EditKeyModal open onClose={vi.fn()} apiKey={mockApiKey({ type })} />,

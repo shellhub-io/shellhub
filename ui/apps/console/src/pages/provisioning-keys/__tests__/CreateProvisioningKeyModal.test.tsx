@@ -7,10 +7,6 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import CreateProvisioningKeyModal from "../CreateProvisioningKeyModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 const GENERATED_KEY = "da5132eb-3422-4aca-bb7f-07988e04a636";
 
 async function createKey(

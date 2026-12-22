@@ -9,10 +9,6 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 import EditProvisioningKeyModal from "../EditProvisioningKeyModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 function captureUpdateBody() {
   const captured: { body?: Record<string, unknown> } = {};
   server.use(

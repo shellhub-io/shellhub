@@ -1,16 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { mockLegacyNamespace, mockNamespace } from "@/tests/factories";
 import { server } from "@/tests/msw";
 import { NamespaceModeProbe } from "@/tests/NamespaceModeProbe";
 import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import AddDockerConnectorModal from "../AddDockerConnectorModal";
-
-vi.mock("@/components/common/CopyButton", async () => ({
-  default: (await import("@/tests/mocks")).MockCopyButton,
-}));
 
 function serveNamespace(legacy: boolean) {
   server.use(

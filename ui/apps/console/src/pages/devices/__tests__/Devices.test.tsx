@@ -21,10 +21,6 @@ import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 import Devices from "../index";
 
-vi.mock("@/components/common/CopyButton", async () => ({
-  default: (await import("@/tests/mocks")).MockCopyButton,
-}));
-
 vi.mock("@/components/common/PageHeader", () => ({
   default: ({
     title,

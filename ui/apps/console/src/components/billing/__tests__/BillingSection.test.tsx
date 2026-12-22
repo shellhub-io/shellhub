@@ -18,10 +18,6 @@ vi.mock("react-router-dom", async () => {
   return { ...actual, useLocation: () => mockLocation };
 });
 
-vi.mock("@/components/common/BaseDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockBaseDialog,
-}));
-
 vi.mock("@/components/billing/BillingLetter", () => ({
   default: () =>
     React.createElement("section", { "aria-label": "Billing letter" }),

@@ -19,14 +19,6 @@ function makeSdkError(status: number): Error & SdkHttpError {
   });
 }
 
-vi.mock("../ConfirmDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockConfirmDialog,
-}));
-
-vi.mock("../BaseDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockBaseDialog,
-}));
-
 const mockNavigate = vi.fn();
 vi.mock("react-router-dom", async () => {
   const actual =

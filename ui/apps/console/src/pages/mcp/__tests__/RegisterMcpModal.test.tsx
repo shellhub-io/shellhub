@@ -11,10 +11,6 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
 import RegisterMcpModal from "../RegisterMcpModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 const KEY_ID = "c629572a-b643-4301-90fe-4572b00d007e";
 const CREDENTIAL = "2f6a1d8e-5b0c-4e77-9a3f-0c1d2e3f4a5b";
 

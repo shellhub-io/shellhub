@@ -11,10 +11,6 @@ import { createTestWrapper } from "@/tests/wrapper";
 import KeyModal from "../KeyModal";
 import type { KeyFormValues } from "../keySchema";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 vi.mock("../KeyDataInput", () => ({
   default: function MockKeyDataInput({
     name,

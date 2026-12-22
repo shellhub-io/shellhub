@@ -3,16 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { setEdition } from "@/tests/edition";
 import { mockNamespace } from "@/tests/factories";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
-
-vi.mock("@/components/common/CopyButton", async () => ({
-  default: (await import("@/tests/mocks")).MockCopyButton,
-}));
-
-import { setEdition } from "@/tests/edition";
 import GeneralSettings from "../GeneralSettings";
 
 function defaultNs(settings: Partial<{ legacy: boolean }> = {}) {

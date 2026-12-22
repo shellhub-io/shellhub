@@ -14,14 +14,6 @@ vi.mock("../KeyModal", () => ({
   default: () => null,
 }));
 
-vi.mock("@/components/common/CopyButton", async () => ({
-  default: (await import("@/tests/mocks")).MockCopyButton,
-}));
-
-vi.mock("@/components/common/ConfirmDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockConfirmDialog,
-}));
-
 function setKeys(keys: ReturnType<typeof mockPublicKey>[], total?: number) {
   server.use(
     http.get("*/api/sshkeys/public-keys", () =>
