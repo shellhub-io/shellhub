@@ -1,7 +1,6 @@
 import { render, screen, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import React from "react";
 import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import ConnectModal from "@/components/ConnectModal";
 import { useVaultStore } from "@/stores/vaultStore";
@@ -14,224 +13,6 @@ import { openVault } from "@/tests/vault";
 import { createTestWrapper } from "@/tests/wrapper";
 import { DEFAULT_VAULT_SETTINGS, type VaultKeyEntry } from "@/types/vault";
 import SecureVault from "../index";
-
-vi.mock("@/components/common/PageHeader", () => ({
-  default: ({
-    title,
-    children,
-  }: {
-    title: string;
-    children?: React.ReactNode;
-  }) => (
-    <div>
-      <h1>{title}</h1>
-      {children}
-    </div>
-  ),
-}));
-
-vi.mock("@/components/vault/VaultLockedBanner", () => ({
-  default: ({ onUnlock }: { onUnlock: () => void }) => (
-    <div>
-      <button type="button" onClick={onUnlock}>
-        Unlock Vault
-      </button>
-    </div>
-  ),
-}));
-
-vi.mock("@/components/common/fields/InputField", () => ({
-  default: ({
-    id,
-    label,
-    value,
-    onChange,
-    placeholder,
-  }: {
-    id: string;
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    placeholder?: string;
-    autoFocus?: boolean;
-  }) => (
-    <div>
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-      />
-    </div>
-  ),
-}));
-
-vi.mock("@/components/common/fields/PasswordField", () => ({
-  default: ({
-    id,
-    label,
-    value,
-    onChange,
-    placeholder,
-  }: {
-    id: string;
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    placeholder?: string;
-    autoComplete?: string;
-    suppressPasswordManager?: boolean;
-    hint?: string;
-  }) => (
-    <div>
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type="password"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-      />
-    </div>
-  ),
-}));
-
-vi.mock("@/components/common/fields/FieldLabel", () => ({
-  default: ({
-    children,
-    htmlFor,
-  }: {
-    children: React.ReactNode;
-    htmlFor?: string;
-  }) => <label htmlFor={htmlFor}>{children}</label>,
-}));
-
-vi.mock("@/components/common/fields/RadioCard", () => ({
-  default: ({
-    label,
-  }: {
-    value: string;
-    label: string;
-    icon?: React.ReactNode;
-    description?: string;
-  }) => <div>{label}</div>,
-}));
-
-vi.mock("@/components/common/fields/RadioSegment", () => ({
-  default: ({
-    value,
-    label,
-  }: {
-    value: string;
-    label: string;
-    icon?: React.ReactNode;
-  }) => (
-    <label>
-      <input type="radio" value={value} />
-      {label}
-    </label>
-  ),
-}));
-
-vi.mock("@/components/common/fields/RadioGroupField", () => ({
-  default: ({
-    label,
-    value,
-    onChange,
-    children,
-    containerClassName,
-  }: {
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    children: React.ReactNode;
-    containerClassName?: string;
-  }) => (
-    <div>
-      <span>{label}</span>
-      <div className={containerClassName}>{children}</div>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        <option value="password">Password</option>
-        <option value="key">Private Key</option>
-        <option value="vault">Vault</option>
-        <option value="manual">Manual</option>
-      </select>
-    </div>
-  ),
-}));
-
-vi.mock("@/components/vault/VaultSetupDialog", () => ({
-  default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
-    open ? (
-      <dialog open aria-label="Setup Vault">
-        <button type="button" onClick={onClose}>
-          Close Setup
-        </button>
-      </dialog>
-    ) : null,
-}));
-
-vi.mock("@/components/vault/VaultUnlockDialog", () => ({
-  default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
-    open ? (
-      <dialog open aria-label="Unlock Vault">
-        <button type="button" onClick={onClose}>
-          Close Unlock
-        </button>
-      </dialog>
-    ) : null,
-}));
-
-vi.mock("@/components/vault/VaultSettingsSection", () => ({
-  default: () => <div />,
-}));
-
-vi.mock("../KeyModal", () => ({
-  default: ({
-    open,
-    editKey,
-    onClose,
-  }: {
-    open: boolean;
-    editKey: VaultKeyEntry | null;
-    onClose: () => void;
-  }) =>
-    open ? (
-      <dialog
-        open
-        aria-label={editKey ? "Edit Private Key" : "Add Private Key"}
-      >
-        <button type="button" onClick={onClose}>
-          Close Modal
-        </button>
-      </dialog>
-    ) : null,
-}));
-
-vi.mock("../KeyDeleteDialog", () => ({
-  default: ({
-    open,
-    entry,
-    onClose,
-  }: {
-    open: boolean;
-    entry: VaultKeyEntry | null;
-    onClose: () => void;
-  }) =>
-    open ? (
-      <dialog open aria-label="Delete Key Dialog">
-        {entry && <span>{entry.name}</span>}
-        <button type="button" onClick={onClose}>
-          Close Delete
-        </button>
-      </dialog>
-    ) : null,
-}));
 
 const makeKey = (overrides: Partial<VaultKeyEntry> = {}): VaultKeyEntry => ({
   id: "key-1",
@@ -335,7 +116,7 @@ describe("SecureVault", () => {
       const deleteButtons = screen.getAllByTitle(/delete/i);
       await user.click(deleteButtons[0]);
 
-      const dialog = screen.getByRole("dialog", { name: /delete key dialog/i });
+      const dialog = screen.getByRole("dialog", { name: "Delete private key" });
       expect(dialog).toBeInTheDocument();
       expect(dialog).toHaveTextContent("Production Server");
     });
@@ -512,9 +293,8 @@ describe("SecureVault", () => {
     }
 
     async function chooseKeyAuth(user: ReturnType<typeof userEvent.setup>) {
-      await user.selectOptions(
-        await screen.findByRole("combobox", { name: "Authentication" }),
-        "key",
+      await user.click(
+        await screen.findByRole("radio", { name: "Private key" }),
       );
     }
 
