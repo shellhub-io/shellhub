@@ -36,7 +36,7 @@ func localUsername() string {
 
 const (
 	sshValueFlags = "BbcDEeFIiJLlmOoPpQRSWw"
-	scpValueFlags = "cDFiJloPSX"
+	scpValueFlags = "cDFiJlMoPSX"
 )
 
 func splitFlags(args []string, valueFlags string) ([]string, []string, bool, error) {
@@ -109,7 +109,7 @@ func flagValue(flags []string, i int, valueFlags string) optionValue {
 			return optionValue{letter: letter, text: inline, consumed: 0, missing: false}
 		}
 
-		if i+1 < len(flags) {
+		if i+1 < len(flags) && flags[i+1] != "--" {
 			return optionValue{letter: letter, text: flags[i+1], consumed: 1, missing: false}
 		}
 
