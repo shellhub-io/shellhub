@@ -158,7 +158,7 @@ describe("KeyFileInput", () => {
       restore();
     });
 
-    it("does not call onChange for files over 512 KB", async () => {
+    it("rejects a file over 512 KB with an error", () => {
       const onChange = vi.fn();
       const { container } = renderComponent({ onChange });
       // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- the drop zone and the hidden file input sit outside the accessibility tree
@@ -168,7 +168,9 @@ describe("KeyFileInput", () => {
       const bigFile = new File([bigContent], "big.pem", { type: "text/plain" });
       fireEvent.drop(dropZone, { dataTransfer: { files: [bigFile] } });
 
-      await new Promise((r) => setTimeout(r, 20));
+      expect(
+        screen.getByText("File is too large (max 512 KB)."),
+      ).toBeInTheDocument();
       expect(onChange).not.toHaveBeenCalled();
     });
   });
