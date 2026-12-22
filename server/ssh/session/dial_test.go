@@ -11,13 +11,20 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func dialStream(t *testing.T, sess *Session) {
+	t.Helper()
+
+	_, err := sess.Dial(t.Context())
+	require.NoError(t, err)
+}
+
 // TestDialAsksTheTunnelToOpenTheSession pins what the session states at the call site: the
 // device it wants, and that the connection is for opening this session and not for closing it.
 func TestDialAsksTheTunnelToOpenTheSession(t *testing.T) {
 	agent := dialertest.NewAgent(t)
 	sess := newTestSession(nil, agent)
 
-	require.NoError(t, sess.Dial(newStubContext()))
+	dialStream(t, sess)
 
 	assert.Equal(t, []dialertest.Dial{{
 		Tenant: "tenant-id",
@@ -34,7 +41,7 @@ func TestDialReportsAFailedTunnelAsErrDial(t *testing.T) {
 	stub := &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct
 	sess := newTestSession(nil, stub)
 
-	err := sess.Dial(newStubContext())
+	_, err := sess.Dial(t.Context())
 
 	require.ErrorIs(t, err, ErrDial)
 	require.ErrorIs(t, err, dialer.ErrNoConnection)
@@ -49,7 +56,8 @@ func TestDialClosesAStreamThatArrivesAfterTheSessionFinished(t *testing.T) {
 
 	require.NoError(t, sess.Finish())
 
-	require.ErrorIs(t, sess.Dial(newStubContext()), ErrClientClosing)
+	_, err := sess.Dial(t.Context())
+	require.ErrorIs(t, err, ErrClientClosing)
 
 	closed := make(chan error, 1)
 

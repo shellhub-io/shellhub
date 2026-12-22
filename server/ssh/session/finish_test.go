@@ -102,7 +102,7 @@ func TestHandshakeAfterFinishHangsUp(t *testing.T) {
 	sess := newTestSession(service, agent)
 	sess.Events = NewEvents(sess.UID, tenantScope, service)
 
-	require.NoError(t, sess.Dial(newStubContext()))
+	dialStream(t, sess)
 
 	sess.agent.connMu.Lock()
 	sess.agent.finished = true

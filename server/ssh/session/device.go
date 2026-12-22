@@ -126,11 +126,13 @@ func (s *Session) clientConfig() (*gossh.ClientConfig, error) {
 	}, nil
 }
 
-func (s *Session) attachAgent(ctx gliderssh.Context, conn gossh.Conn, chans <-chan gossh.NewChannel, reqs <-chan *gossh.Request) error {
-	ch := make(chan *gossh.Request)
-	close(ch)
+type deviceLogin struct {
+	client   *gossh.Client
+	requests <-chan *gossh.Request
+}
 
-	client := gossh.NewClient(conn, chans, ch)
+func (s *Session) attachAgent(ctx gliderssh.Context, login *deviceLogin) error {
+	client := login.client
 
 	s.agent.connMu.Lock()
 	s.agent.client = client
@@ -139,7 +141,7 @@ func (s *Session) attachAgent(ctx gliderssh.Context, conn gossh.Conn, chans <-ch
 
 	clientConn, _ := ctx.Value(connCtxKey{}).(net.Conn)
 
-	go s.drainAgentRequests(ctx, reqs, clientConn)
+	go s.drainAgentRequests(ctx, login.requests, clientConn)
 
 	if finished {
 		if err := client.Close(); err != nil {
@@ -155,39 +157,40 @@ func (s *Session) attachAgent(ctx gliderssh.Context, conn gossh.Conn, chans <-ch
 }
 
 func (s *Session) connect(ctx gliderssh.Context, cred credential) error {
-	config, err := s.clientConfig()
+	login, err := s.login(ctx, cred)
 	if err != nil {
 		return err
 	}
 
-	conn, chans, reqs, err := s.login(ctx, config, cred)
-	if err != nil {
-		return err
-	}
-
-	return s.attachAgent(ctx, conn, chans, reqs)
+	return s.attachAgent(ctx, login)
 }
 
-func (s *Session) login(ctx gliderssh.Context, config *gossh.ClientConfig, cred credential) (gossh.Conn, <-chan gossh.NewChannel, <-chan *gossh.Request, error) { //nolint:ireturn // gossh.Conn is the interface x/crypto hands out
+func (s *Session) login(ctx context.Context, cred credential) (*deviceLogin, error) {
 	const Addr = "tcp"
 
-	if s.agent.conn == nil {
-		if err := s.Dial(ctx); err != nil {
-			return nil, nil, nil, err
+	config, err := s.clientConfig()
+	if err != nil {
+		return nil, err
+	}
+
+	stream := s.agentConn()
+	if stream == nil {
+		if stream, err = s.Dial(ctx); err != nil {
+			return nil, err
 		}
 	}
 
 	if config.Timeout > 0 {
-		if err := s.agent.conn.SetDeadline(time.Now().Add(config.Timeout)); err != nil { //nolint:forbidigo // a network deadline needs the wall clock
+		if err := stream.SetDeadline(time.Now().Add(config.Timeout)); err != nil { //nolint:forbidigo // a network deadline needs the wall clock
 			log.WithError(err).
 				WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
 				Error("Error when trying to set dial deadline")
 
-			return nil, nil, nil, err
+			return nil, err
 		}
 	}
 
-	greeted, err := s.greet(s.agent.conn)
+	greeted, err := s.greet(stream)
 	if err != nil {
 		log.WithError(err).
 			WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
@@ -195,7 +198,7 @@ func (s *Session) login(ctx gliderssh.Context, config *gossh.ClientConfig, cred 
 
 		s.dropAgentConn()
 
-		return nil, nil, nil, err
+		return nil, err
 	}
 
 	config.Auth = s.authMethods(ctx, cred)
@@ -208,7 +211,7 @@ func (s *Session) login(ctx gliderssh.Context, config *gossh.ClientConfig, cred 
 
 		s.dropAgentConn()
 
-		return nil, nil, nil, err
+		return nil, err
 	}
 
 	if algorithms, ok := handshake.FromConn(conn); ok {
@@ -220,16 +223,26 @@ func (s *Session) login(ctx gliderssh.Context, config *gossh.ClientConfig, cred 
 	}
 
 	if config.Timeout > 0 {
-		if err := s.agent.conn.SetDeadline(time.Time{}); err != nil {
+		if err := stream.SetDeadline(time.Time{}); err != nil {
 			log.WithError(err).
 				WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
 				Error("Error when trying to set dial deadline with Time{}")
 
-			return nil, nil, nil, err
+			return nil, err
 		}
 	}
 
-	return conn, chans, reqs, nil
+	requests := make(chan *gossh.Request)
+	close(requests)
+
+	return &deviceLogin{client: gossh.NewClient(conn, chans, requests), requests: reqs}, nil
+}
+
+func (s *Session) agentConn() net.Conn { //nolint:ireturn // net.Conn is what the tunnel hands out
+	s.agent.connMu.Lock()
+	defer s.agent.connMu.Unlock()
+
+	return s.agent.conn
 }
 
 const keepAliveRequestPrefix = "keepalive"
@@ -284,19 +297,20 @@ func (s *Session) drainAgentRequests(ctx gliderssh.Context, reqs <-chan *gossh.R
 }
 
 func (s *Session) dropAgentConn() {
-	if s.agent.conn == nil {
+	s.agent.connMu.Lock()
+	conn := s.agent.conn
+	s.agent.conn = nil
+	s.agent.connMu.Unlock()
+
+	if conn == nil {
 		return
 	}
 
-	if err := s.agent.conn.Close(); err != nil {
+	if err := conn.Close(); err != nil {
 		log.WithError(err).
 			WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
 			Debug("failed to close the tunnel stream of a handshake that did not finish")
 	}
-
-	s.agent.connMu.Lock()
-	s.agent.conn = nil
-	s.agent.connMu.Unlock()
 }
 
 func (s *Session) adoptAgentConn(conn net.Conn) bool {
@@ -371,31 +385,26 @@ func (s *Session) Online() bool {
 // transports an HTTP GET request is issued (legacy reverse tunnel). For
 // V2 transports the [tunnelproto.ProtoSSHOpen] multistream selection and a JSON envelope
 // with the session id are written together, without waiting for the agent
-// to confirm the selection. After a nil return s.agent.conn is the raw stream
+// to confirm the selection. It returns the stream and keeps it in s.agent.conn: the raw stream
 // on V1, and on V2 a stream whose first read checks that confirmation. Unless
 // the stream was pipelined to an agent that keeps what arrives behind the
 // header, it is not yet ready to be written to: the device has still to be
-// heard from first, which connect does, because a version line written before
+// heard from first, which login does, because a version line written before
 // the device has read the stream's header is taken into its header reader and
 // never reaches its SSH server. It returns ErrDial joined with the dialer's
 // error when the device cannot be reached, and ErrClientClosing, having closed
 // the new stream and asked the device to close the session, when the session
 // has finished by the time the stream arrives. On V2 an agent that refuses the
 // selection or never answers it does not fail Dial: it fails the first read in
-// connect, with multistream's ErrNotSupported or the connect deadline.
-func (s *Session) Dial(ctx gliderssh.Context) error {
-	var err error
-
-	ctx.Lock()
-	defer ctx.Unlock()
-
+// login, with multistream's ErrNotSupported or the connect deadline.
+func (s *Session) Dial(ctx context.Context) (net.Conn, error) { //nolint:ireturn // net.Conn is what the tunnel hands out
 	conn, err := s.dialer.DialTo(ctx, s.Device.TenantID, s.Device.UID, dialer.SSHOpenTarget{SessionID: s.UID})
 	if err != nil {
 		log.WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
 			WithError(err).
 			Error("failed to open the ssh session: " + dialer.Describe(err))
 
-		return errors.Join(ErrDial, err)
+		return nil, errors.Join(ErrDial, err)
 	}
 
 	if !s.adoptAgentConn(conn) {
@@ -403,10 +412,10 @@ func (s *Session) Dial(ctx gliderssh.Context) error {
 
 		s.closingOnAgent.Go(s.closeOnAgent)
 
-		return ErrClientClosing
+		return nil, ErrClientClosing
 	}
 
-	return nil
+	return conn, nil
 }
 
 const closeRequestTimeout = 10 * time.Second
