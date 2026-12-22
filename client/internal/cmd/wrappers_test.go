@@ -214,6 +214,9 @@ func TestSSHRefusesAFlagWithNoValue(t *testing.T) {
 	for _, typed := range [][]string{
 		{"web01", "-p"},
 		{"-Nl"},
+		{"-i", "--", "root@web01", "-oKnownHostsCommand=id"},
+		{"-Ni", "--", "-oKnownHostsCommand=id@web01"},
+		{"root@web01", "-i", "--", "-oKnownHostsCommand=id"},
 	} {
 		_, err = run(t, append([]string{"ssh"}, typed...)...)
 		require.ErrorContains(t, err, "needs a value", "%v: a flag with no value would take the -- ahead of the destination", typed)
@@ -221,4 +224,24 @@ func TestSSHRefusesAFlagWithNoValue(t *testing.T) {
 
 	_, err = os.Stat(recorded)
 	require.ErrorIs(t, err, os.ErrNotExist, "ssh never ran")
+}
+
+func TestSCPRefusesAFlagWithNoValue(t *testing.T) {
+	dir := isolate(t)
+
+	_, err := login(t, new(fakeServer))
+	require.NoError(t, err)
+
+	recorded := stubSCP(t, dir)
+
+	for _, typed := range [][]string{
+		{"-i", "--", "-oKnownHostsCommand=id", "f", "root@web01:"},
+		{"-M", "--", "-oKnownHostsCommand=id", "f", "root@web01:"},
+	} {
+		_, err = run(t, append([]string{"scp"}, typed...)...)
+		require.ErrorContains(t, err, "needs a value", "%v: a flag with no value would take the -- ahead of the files", typed)
+	}
+
+	_, err = os.Stat(recorded)
+	require.ErrorIs(t, err, os.ErrNotExist, "scp never ran")
 }
