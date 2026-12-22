@@ -15,10 +15,6 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import FirstRunGate from "../FirstRunGate";
 
-vi.mock("@/components/layout/SessionMenu", () => ({
-  default: () => <div />,
-}));
-
 const TENANT = "tenant-1";
 
 function serveDashboard({

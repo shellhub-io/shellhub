@@ -1,63 +1,47 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Customer } from "@/client";
+import {
+  mockCustomer,
+  mockNamespace,
+  mockPaymentMethod,
+} from "@/tests/factories";
 import { server } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
-
-vi.mock("../BillingPayment", () => ({
-  default: ({
-    onHasDefault,
-    onNoPaymentMethods,
-  }: {
-    onHasDefault: () => void;
-    onNoPaymentMethods: () => void;
-  }) =>
-    React.createElement(
-      "section",
-      { "aria-label": "Billing payment" },
-      React.createElement(
-        "button",
-        {
-          type: "button",
-          onClick: onHasDefault,
-        },
-        "Set default",
-      ),
-      React.createElement(
-        "button",
-        {
-          type: "button",
-          onClick: onNoPaymentMethods,
-        },
-        "Clear default",
-      ),
-    ),
-}));
-
-vi.mock("../BillingLetter", () => ({
-  default: () =>
-    React.createElement("section", { "aria-label": "Billing letter" }),
-}));
-
-vi.mock("../BillingCheckout", () => ({
-  default: () =>
-    React.createElement("section", { "aria-label": "Billing checkout" }),
-}));
-
-vi.mock("../BillingSuccessful", () => ({
-  default: () =>
-    React.createElement("section", { "aria-label": "Billing successful" }),
-}));
-
 import BillingDialog from "../BillingDialog";
+
+let customer: Customer;
+
+function setDefaultCard(isDefault: boolean) {
+  customer = mockCustomer({
+    payment_methods: [mockPaymentMethod({ default: isDefault })],
+  });
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
   seedAuthStore();
+  setDefaultCard(false);
   server.use(
+    http.get("*/api/namespaces/:tenant", () =>
+      HttpResponse.json(
+        mockNamespace({
+          billing: {
+            customer_id: "cus_123",
+            created_at: "2024-01-01T00:00:00Z",
+            updated_at: "2024-01-01T00:00:00Z",
+          },
+        }),
+      ),
+    ),
+    http.get("*/api/billing/customer", () => HttpResponse.json(customer)),
+    http.post("*/api/billing/paymentmethod/default", () => {
+      setDefaultCard(true);
+      return new HttpResponse(null, { status: 204 });
+    }),
     http.post(
       "*/api/billing/subscription",
       () => new HttpResponse(null, { status: 204 }),
@@ -79,19 +63,36 @@ function renderDialog(onClose = vi.fn(), onSuccess = vi.fn()) {
   };
 }
 
+function heading(name: string) {
+  return screen.findByRole("heading", { name });
+}
+
+function nextButton() {
+  return screen.getByRole("button", { name: /^next$/i });
+}
+
+async function chooseDefaultCard(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    screen.getByRole("button", { name: "Set visa ending 4242 as default" }),
+  );
+  await waitFor(() => expect(nextButton()).toBeEnabled());
+}
+
 async function goToStep2(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: /next/i }));
+  await user.click(nextButton());
+  await heading("Payment method");
 }
 
 async function goToStep3(user: ReturnType<typeof userEvent.setup>) {
   await goToStep2(user);
-  await user.click(screen.getByRole("button", { name: "Set default" }));
-  await user.click(screen.getByRole("button", { name: /^next$/i }));
+  await chooseDefaultCard(user);
+  await user.click(nextButton());
+  await heading("Review and confirm");
 }
 
 describe("BillingDialog", () => {
   describe("Step 1 — Overview", () => {
-    it("clicking 'Next' advances to step 2 (BillingPayment)", async () => {
+    it("clicking 'Next' advances to the payment method", async () => {
       const user = userEvent.setup();
       renderDialog();
       expect(screen.getByRole("status")).toHaveTextContent(
@@ -100,57 +101,48 @@ describe("BillingDialog", () => {
 
       await goToStep2(user);
 
-      expect(
-        screen.getByRole("region", { name: "Billing payment" }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /step 2 of 4.*payment method/i,
+      );
     });
   });
 
   describe("Step 2 — Payment method", () => {
-    it("'Next' button is disabled until onHasDefault fires", async () => {
+    it("keeps 'Next' disabled until a card is the default", async () => {
       const user = userEvent.setup();
       renderDialog();
       await goToStep2(user);
-      expect(screen.getByRole("button", { name: /^next$/i })).toBeDisabled();
+      expect(nextButton()).toBeDisabled();
+
+      await chooseDefaultCard(user);
+
+      expect(nextButton()).toBeEnabled();
     });
 
-    it("'Next' button is enabled after onHasDefault fires", async () => {
+    it("disables 'Next' again when the default card is gone on return", async () => {
       const user = userEvent.setup();
       renderDialog();
       await goToStep2(user);
-      await user.click(screen.getByRole("button", { name: "Set default" }));
-      expect(
-        screen.getByRole("button", { name: /^next$/i }),
-      ).not.toBeDisabled();
+      await chooseDefaultCard(user);
+      await user.click(screen.getByRole("button", { name: /back/i }));
+      await heading("Premium subscription");
+
+      setDefaultCard(false);
+      await goToStep2(user);
+
+      await waitFor(() => expect(nextButton()).toBeDisabled());
     });
 
-    it("'Next' becomes disabled again when onNoPaymentMethods fires", async () => {
-      const user = userEvent.setup();
-      renderDialog();
-      await goToStep2(user);
-      await user.click(screen.getByRole("button", { name: "Set default" }));
-      await user.click(screen.getByRole("button", { name: "Clear default" }));
-      expect(screen.getByRole("button", { name: /^next$/i })).toBeDisabled();
-    });
-
-    it("clicking 'Next' after onHasDefault advances to step 3 (BillingCheckout)", async () => {
+    it("clicking 'Next' with a default card advances to the review", async () => {
       const user = userEvent.setup();
       renderDialog();
 
-      await goToStep2(user);
-      expect(screen.getByRole("status")).toHaveTextContent(
-        /step 2 of 4.*payment method/i,
-      );
+      await goToStep3(user);
 
-      await user.click(screen.getByRole("button", { name: "Set default" }));
-      await user.click(screen.getByRole("button", { name: /^next$/i }));
-
-      expect(
-        screen.getByRole("region", { name: "Billing checkout" }),
-      ).toBeInTheDocument();
       expect(screen.getByRole("status")).toHaveTextContent(
         /step 3 of 4.*review/i,
       );
+      expect(screen.getByText("Visa • 4242")).toBeInTheDocument();
     });
   });
 
@@ -162,9 +154,7 @@ describe("BillingDialog", () => {
       await user.click(
         screen.getByRole("button", { name: /confirm subscription/i }),
       );
-      expect(
-        await screen.findByRole("region", { name: "Billing successful" }),
-      ).toBeInTheDocument();
+      expect(await heading("Subscription activated")).toBeInTheDocument();
     });
 
     it("advances to step 4 when subscription status is 'trialing'", async () => {
@@ -179,9 +169,7 @@ describe("BillingDialog", () => {
       await user.click(
         screen.getByRole("button", { name: /confirm subscription/i }),
       );
-      expect(
-        await screen.findByRole("region", { name: "Billing successful" }),
-      ).toBeInTheDocument();
+      expect(await heading("Subscription activated")).toBeInTheDocument();
     });
 
     it("shows error and stays on step 3 when status is 'incomplete'", async () => {
@@ -201,9 +189,7 @@ describe("BillingDialog", () => {
           /additional confirmation/i,
         ),
       );
-      expect(
-        screen.getByRole("region", { name: "Billing checkout" }),
-      ).toBeInTheDocument();
+      expect(await heading("Review and confirm")).toBeInTheDocument();
     });
 
     it("shows 'wasn't fully activated' error for non-active non-incomplete statuses", async () => {
@@ -285,9 +271,7 @@ describe("BillingDialog", () => {
       await user.click(
         screen.getByRole("button", { name: /confirm subscription/i }),
       );
-      expect(
-        await screen.findByRole("region", { name: "Billing successful" }),
-      ).toBeInTheDocument();
+      expect(await heading("Subscription activated")).toBeInTheDocument();
     }
 
     it("clicking 'Done' calls onSuccess and onClose", async () => {
@@ -311,9 +295,7 @@ describe("BillingDialog", () => {
       renderDialog();
       await goToStep2(user);
       await user.click(screen.getByRole("button", { name: /back/i }));
-      expect(
-        screen.getByRole("region", { name: "Billing letter" }),
-      ).toBeInTheDocument();
+      expect(await heading("Premium subscription")).toBeInTheDocument();
     });
 
     it("'Back' on step 3 returns to step 2", async () => {
@@ -321,9 +303,7 @@ describe("BillingDialog", () => {
       renderDialog();
       await goToStep3(user);
       await user.click(screen.getByRole("button", { name: /back/i }));
-      expect(
-        screen.getByRole("region", { name: "Billing payment" }),
-      ).toBeInTheDocument();
+      expect(await heading("Payment method")).toBeInTheDocument();
     });
 
     it("'Back' clears any existing error message", async () => {
