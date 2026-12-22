@@ -93,7 +93,7 @@
     "jsx-a11y/aria-role": "error",
     "jsx-a11y/aria-unsupported-elements": "error",
     "jsx-a11y/autocomplete-valid": "error",
-    "jsx-a11y/click-events-have-key-events": "warn",
+    "jsx-a11y/click-events-have-key-events": "error",
     "jsx-a11y/control-has-associated-label": [
       "error",
       {
@@ -125,7 +125,7 @@
     "jsx-a11y/iframe-has-title": "error",
     "jsx-a11y/img-redundant-alt": "error",
     "jsx-a11y/interactive-supports-focus": [
-      "warn",
+      "error",
       {
         "tabbable": [
           "button",
@@ -216,7 +216,7 @@
     ],
     "jsx-a11y/no-redundant-roles": "error",
     "jsx-a11y/no-static-element-interactions": [
-      "warn",
+      "error",
       {
         "allowExpressionValues": true,
         "handlers": [
@@ -234,9 +234,9 @@
     "jsx-a11y/scope": "error",
     "jsx-a11y/tabindex-no-positive": "error",
     "react/button-has-type": "error",
-    "react/no-danger": "warn",
+    "react/no-danger": "error",
     "react/jsx-no-target-blank": "error",
-    "react/self-closing-comp": "warn",
+    "react/self-closing-comp": "error",
     "react/no-array-index-key": "error",
     "react/jsx-no-useless-fragment": "error",
     "jsx-a11y/prefer-tag-over-role": "error",
@@ -251,11 +251,11 @@
       }
     ],
     "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": "warn",
+    "react/exhaustive-deps": "error",
     "react/static-components": "error",
     "react/use-memo": "error",
     "react/preserve-manual-memoization": "error",
-    "react/incompatible-library": "warn",
+    "react/incompatible-library": "error",
     "react/immutability": "error",
     "react/globals": "error",
     "react/refs": "error",
@@ -263,9 +263,9 @@
     "react/error-boundaries": "error",
     "react/purity": "error",
     "react/set-state-in-render": "error",
-    "react/unsupported-syntax": "warn",
+    "react/unsupported-syntax": "error",
     "react/only-export-components": [
-      "warn",
+      "error",
       {
         "allowConstantExport": true
       }
