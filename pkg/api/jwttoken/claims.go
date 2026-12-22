@@ -106,10 +106,12 @@ func EncodeDeviceClaims(claims authorizer.DeviceClaims, issuer string, privateKe
 	jwtClaims := deviceClaims{
 		Kind:         kindDeviceClaims,
 		DeviceClaims: claims,
-		ID:           uuid.Generate(),
-		Issuer:       issuer,
-		IssuedAt:     jwt.NewNumericDate(now),
-		NotBefore:    jwt.NewNumericDate(now),
+		RegisteredClaims: jwt.RegisteredClaims{
+			ID:        uuid.Generate(),
+			Issuer:    issuer,
+			IssuedAt:  jwt.NewNumericDate(now),
+			NotBefore: jwt.NewNumericDate(now),
+		},
 	}
 
 	token, err := encodeClaims(jwtClaims, privateKey)
@@ -224,6 +226,10 @@ func unmarshalBearerToken(publicKey *rsa.PublicKey, raw string, options ...jwt.P
 		claims := new(deviceClaims)
 		if err := decodeClaims(publicKey, raw, claims, options...); err != nil {
 			return nil, err
+		}
+
+		if issuedAt := claims.RegisteredClaims.IssuedAt; issuedAt != nil {
+			claims.DeviceClaims.IssuedAt = issuedAt.Time
 		}
 
 		return &claims.DeviceClaims, nil

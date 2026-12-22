@@ -1,5 +1,7 @@
 package authorizer
 
+import "time"
+
 // UserClaims represents the attributes needed to authenticate a user.
 type UserClaims struct {
 	ID     string `json:"id"`
@@ -29,6 +31,9 @@ type DeviceClaims struct {
 	UID         string `json:"uid"`
 	TenantID    string `json:"tenant"`
 	KeyVerified bool   `json:"key_verified,omitempty"`
+	// IssuedAt is when the token was issued, to the second. It is zero for a token that does not say
+	// and is ignored when a token is encoded.
+	IssuedAt time.Time `json:"-"`
 }
 
 // OAuthAccessClaims are what an OAuth access token carries: the grant a person allowed a client, and

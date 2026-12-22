@@ -432,12 +432,14 @@ func TestAuthDeviceToken(t *testing.T) {
 	)
 
 	verifiedAt := time.Date(2025, 1, 15, 12, 0, 0, 0, time.UTC)
+	enrolledAt := time.Date(2025, 1, 15, 12, 0, 0, 700_000_000, time.UTC)
 
 	cases := []struct {
 		description string
 		device      *models.Device
 		resolveErr  error
 		keyVerified bool
+		issuedAt    time.Time
 		namespace   *models.Namespace
 		resolveNs   error
 		expected    error
@@ -476,6 +478,30 @@ func TestAuthDeviceToken(t *testing.T) {
 			expected:    errors.New("error", "store", 0),
 		},
 		{
+			description: "refuses a token of a removed device",
+			device:      &models.Device{UID: uid, TenantID: tenantID, Status: models.DeviceStatusRemoved, RemovedAt: &verifiedAt},
+			expected:    NewErrAuthUnathorized(nil),
+		},
+		{
+			description: "refuses a token issued before the device's latest enrollment",
+			device:      &models.Device{UID: uid, TenantID: tenantID, KeyVerifiedAt: &verifiedAt, EnrolledAt: &enrolledAt},
+			keyVerified: true,
+			issuedAt:    enrolledAt.Truncate(time.Second).Add(-time.Second),
+			expected:    NewErrAuthUnathorized(nil),
+		},
+		{
+			description: "refuses a token that does not say when it was issued once the device's enrollment is recorded",
+			device:      &models.Device{UID: uid, TenantID: tenantID, KeyVerifiedAt: &verifiedAt, EnrolledAt: &enrolledAt},
+			keyVerified: true,
+			expected:    NewErrAuthUnathorized(nil),
+		},
+		{
+			description: "honours a token issued in the second the device enrolled, which the token rounds down",
+			device:      &models.Device{UID: uid, TenantID: tenantID, KeyVerifiedAt: &verifiedAt, EnrolledAt: &enrolledAt},
+			keyVerified: true,
+			issuedAt:    enrolledAt.Truncate(time.Second),
+		},
+		{
 			description: "refuses a token of a device the store no longer has",
 			resolveErr:  store.ErrNoDocuments,
 			expected:    NewErrAuthUnathorized(nil),
@@ -499,7 +525,7 @@ func TestAuthDeviceToken(t *testing.T) {
 
 			service := NewService(storeMock, privateKey, &privateKey.PublicKey, mockcache.NewMockCache(t))
 
-			err := service.AuthDeviceToken(ctx, &authorizer.DeviceClaims{UID: uid, TenantID: tenantID, KeyVerified: tc.keyVerified}, "")
+			err := service.AuthDeviceToken(ctx, &authorizer.DeviceClaims{UID: uid, TenantID: tenantID, KeyVerified: tc.keyVerified, IssuedAt: tc.issuedAt}, "")
 			assert.Equal(t, tc.expected, err)
 		})
 	}

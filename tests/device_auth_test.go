@@ -50,9 +50,14 @@ func TestDeviceAuth(t *testing.T) {
 		assert.Equal(t, ShellHubNamespaceName, res.Namespace)
 		assert.Equal(t, models.DeviceStatusPending, res.Status)
 
-		claims, err := jwttoken.ClaimsFromBearerToken(compose.APIPublicKey(t), res.Token)
+		decoded, err := jwttoken.ClaimsFromBearerToken(compose.APIPublicKey(t), res.Token)
 		require.NoError(t, err)
-		assert.Equal(t, &authorizer.DeviceClaims{UID: res.UID, TenantID: ShellHubNamespace, KeyVerified: true}, claims)
+
+		claims, ok := decoded.(*authorizer.DeviceClaims)
+		require.True(t, ok, "decoded as %T", decoded)
+		assert.Equal(t, res.UID, claims.UID)
+		assert.Equal(t, ShellHubNamespace, claims.TenantID)
+		assert.True(t, claims.KeyVerified)
 	})
 
 	t.Run("authenticating alone leaves the device offline", func(t *testing.T) {

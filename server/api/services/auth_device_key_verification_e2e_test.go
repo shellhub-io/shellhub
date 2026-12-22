@@ -40,6 +40,18 @@ func TestDeviceKeyVerificationE2E(t *testing.T) { //nolint:tparallel // the subt
 		return device
 	}
 
+	deviceClaims := func(t *testing.T, token string) *authorizer.DeviceClaims {
+		t.Helper()
+
+		claims, err := jwttoken.ClaimsFromBearerTokenAt(publicKey, token, e.clock.Now())
+		require.NoError(t, err)
+
+		device, ok := claims.(*authorizer.DeviceClaims)
+		require.True(t, ok)
+
+		return device
+	}
+
 	t.Run("a legacy device is verified by its first signature and refuses unsigned requests after it", func(t *testing.T) {
 		key, err := rsa.GenerateKey(rand.Reader, 2048)
 		require.NoError(t, err)
@@ -96,6 +108,62 @@ func TestDeviceKeyVerificationE2E(t *testing.T) { //nolint:tparallel // the subt
 		assert.Equal(t, models.DeviceStatusPending, stored(t, again.UID).Status, "the operator accepts it again")
 	})
 
+	for _, tc := range []struct {
+		name   string
+		mac    string
+		signed bool
+	}{
+		{name: "an unsigned agent", mac: "aa:00:00:00:00:07"},
+		{name: "a signing agent", mac: "aa:00:00:00:00:08", signed: true},
+	} {
+		t.Run("a token issued before a removal is refused, and stays refused once the device is accepted again: "+tc.name, func(t *testing.T) {
+			key, err := rsa.GenerateKey(rand.Reader, 2048)
+			require.NoError(t, err)
+
+			accept := func(uid string) {
+				require.NoError(t, e.svc.UpdateDeviceStatus(ctx, &requests.DeviceUpdateStatus{
+					TenantID: e.tenantID, UID: uid, Status: string(models.DeviceStatusAccepted),
+				}))
+			}
+
+			before, err := e.svc.AuthDevice(ctx, request(t, key, tc.mac, tc.signed), "", "")
+			require.NoError(t, err)
+			accept(before.UID)
+			require.NoError(t, e.svc.AuthDeviceToken(ctx, deviceClaims(t, before.Token), ""))
+
+			require.NoError(t, e.svc.DeleteDevice(ctx, models.UID(before.UID), e.tenantID))
+			require.ErrorIs(t, e.svc.AuthDeviceToken(ctx, deviceClaims(t, before.Token), ""), ErrAuthUnathorized)
+
+			e.clock.Advance(time.Minute)
+
+			after, err := e.svc.AuthDevice(ctx, request(t, key, tc.mac, tc.signed), "", "")
+			require.NoError(t, err)
+			require.Equal(t, before.UID, after.UID)
+			accept(after.UID)
+
+			require.ErrorIs(t, e.svc.AuthDeviceToken(ctx, deviceClaims(t, before.Token), ""), ErrAuthUnathorized)
+			require.NoError(t, e.svc.AuthDeviceToken(ctx, deviceClaims(t, after.Token), ""))
+		})
+	}
+
+	t.Run("a token of a pending device that was deleted stays refused once the device enrolls again", func(t *testing.T) {
+		key, err := rsa.GenerateKey(rand.Reader, 2048)
+		require.NoError(t, err)
+
+		before, err := e.svc.AuthDevice(ctx, request(t, key, "aa:00:00:00:00:09", true), "", "")
+		require.NoError(t, err)
+		require.NoError(t, e.svc.DeleteDevice(ctx, models.UID(before.UID), e.tenantID))
+
+		e.clock.Advance(time.Minute)
+
+		after, err := e.svc.AuthDevice(ctx, request(t, key, "aa:00:00:00:00:09", true), "", "")
+		require.NoError(t, err)
+		require.Equal(t, before.UID, after.UID)
+
+		require.ErrorIs(t, e.svc.AuthDeviceToken(ctx, deviceClaims(t, before.Token), ""), ErrAuthUnathorized)
+		require.NoError(t, e.svc.AuthDeviceToken(ctx, deviceClaims(t, after.Token), ""))
+	})
+
 	t.Run("a tenant-less token of a device that never verified its key is honoured", func(t *testing.T) {
 		key, err := rsa.GenerateKey(rand.Reader, 2048)
 		require.NoError(t, err)
@@ -103,21 +171,12 @@ func TestDeviceKeyVerificationE2E(t *testing.T) { //nolint:tparallel // the subt
 		res, err := e.svc.AuthDevice(ctx, request(t, key, "aa:00:00:00:00:06", false), "", "")
 		require.NoError(t, err)
 
-		assert.NoError(t, e.svc.AuthDeviceToken(ctx, &authorizer.DeviceClaims{UID: res.UID}, ""))
+		tenantless := deviceClaims(t, res.Token)
+		tenantless.TenantID = ""
+
+		require.NoError(t, e.svc.AuthDeviceToken(ctx, tenantless, ""))
 		assert.ErrorIs(t, e.svc.AuthDeviceToken(ctx, &authorizer.DeviceClaims{UID: "unknown"}, ""), ErrAuthUnathorized)
 	})
-
-	deviceClaims := func(t *testing.T, token string) *authorizer.DeviceClaims {
-		t.Helper()
-
-		claims, err := jwttoken.ClaimsFromBearerToken(publicKey, token)
-		require.NoError(t, err)
-
-		device, ok := claims.(*authorizer.DeviceClaims)
-		require.True(t, ok)
-
-		return device
-	}
 
 	for _, tc := range []struct {
 		name        string

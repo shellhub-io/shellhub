@@ -642,6 +642,9 @@ func (s *Suite) TestDeviceRevive(t *testing.T) {
 		sc := s.scopeOf(t, uid)
 		keyID := s.createProvisioningKey(t, sc.TenantID())
 
+		s.Clock().Advance(time.Hour)
+		enrolledAgainAt := s.Clock().Now()
+
 		statusUpdatedAt := removedAt.Add(time.Minute)
 		require.NoError(t, st.DeviceRevive(ctx, sc, string(uid), &models.DeviceRevival{
 			StatusUpdatedAt:   statusUpdatedAt,
@@ -655,6 +658,8 @@ func (s *Suite) TestDeviceRevive(t *testing.T) {
 		assert.Equal(t, models.DeviceStatusPending, revived.Status)
 		assert.Nil(t, revived.RemovedAt)
 		assert.WithinDuration(t, statusUpdatedAt, revived.StatusUpdatedAt, time.Second)
+		require.NotNil(t, revived.EnrolledAt)
+		assert.WithinDuration(t, enrolledAgainAt, *revived.EnrolledAt, time.Millisecond)
 		assert.Equal(t, keyID, revived.ProvisioningKeyID)
 		assert.True(t, revived.Ephemeral)
 		assert.Equal(t, 60, revived.EphemeralTimeout)

@@ -25,7 +25,9 @@ func (pg *Pg) DeviceCreate(ctx context.Context, sc scope.Scope, device *models.D
 
 	db := pg.GetConnection(ctx)
 
-	device.CreatedAt = pg.clock.Now()
+	now := pg.clock.Now()
+	device.CreatedAt = now
+	device.EnrolledAt = &now
 
 	e := entity.DeviceFromModel(device)
 	if _, err := db.NewInsert().Model(e).Exec(ctx); err != nil {
@@ -803,16 +805,19 @@ func (pg *Pg) DeviceRefresh(ctx context.Context, sc scope.Scope, uid string, ref
 
 // DeviceRevive implements [store.DeviceStore].
 func (pg *Pg) DeviceRevive(ctx context.Context, sc scope.Scope, uid string, revival *models.DeviceRevival) error {
+	now := pg.clock.Now()
+
 	query, err := whereBounded(pg.GetConnection(ctx).NewUpdate().
 		Model((*entity.Device)(nil)).
 		Set("removed_at = NULL").
+		Set("enrolled_at = ?", now).
 		Set("status = ?", models.DeviceStatusPending).
 		Set("status_updated_at = ?", revival.StatusUpdatedAt).
 		Set("provisioning_key_id = ?", nullIfEmpty(revival.ProvisioningKeyID)).
 		Set("ephemeral = ?", revival.Ephemeral).
 		Set("ephemeral_timeout = ?", revival.EphemeralTimeout).
 		Set("key_verified_at = ?", revival.KeyVerifiedAt).
-		Set("updated_at = ?", pg.clock.Now()).
+		Set("updated_at = ?", now).
 		Where("id = ?", uid).
 		Where("removed_at IS NOT NULL"), sc, "namespace_id")
 	if err != nil {

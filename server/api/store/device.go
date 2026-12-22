@@ -49,9 +49,9 @@ type DeviceBeat struct {
 
 // DeviceStore persists devices and the counters a namespace's device limit is enforced from.
 type DeviceStore interface {
-	// DeviceCreate creates device in the namespace sc is bounded to and returns its UID. It returns
-	// ErrInvalidScope, writing nothing, when sc is not bounded or device's TenantID is not sc's
-	// tenant, and the store's error when the insert fails.
+	// DeviceCreate creates device in the namespace sc is bounded to, stamping its CreatedAt and
+	// EnrolledAt, and returns its UID. It returns ErrInvalidScope, writing nothing, when sc is not
+	// bounded or device's TenantID is not sc's tenant, and the store's error when the insert fails.
 	DeviceCreate(ctx context.Context, sc scope.Scope, device *models.Device) (insertedUID string, err error)
 
 	DeviceList(ctx context.Context, sc scope.Scope, acceptable DeviceAcceptable, opts ...QueryOption) ([]models.Device, int64, error)
@@ -112,10 +112,10 @@ type DeviceStore interface {
 	// fails.
 	DeviceRefresh(ctx context.Context, sc scope.Scope, uid string, refresh *models.DeviceRefresh) error
 	// DeviceRevive brings the removed device uid in the namespace sc is bounded to back as pending: it
-	// clears removed_at and writes the status and the fields of revival, and no other column but
-	// updated_at. It returns ErrInvalidScope when sc is not bounded, [ErrNoDocuments] when sc holds no
-	// such device or the device is not removed, as when a concurrent request revived it first, and the
-	// store's error when the update fails.
+	// clears removed_at, stamps enrolled_at and writes the status and the fields of revival, and no
+	// other column but updated_at. It returns ErrInvalidScope when sc is not bounded,
+	// [ErrNoDocuments] when sc holds no such device or the device is not removed, as when a
+	// concurrent request revived it first, and the store's error when the update fails.
 	DeviceRevive(ctx context.Context, sc scope.Scope, uid string, revival *models.DeviceRevival) error
 	// DeviceAdoptProvisioningKey attributes the pending device uid in the namespace sc is bounded to
 	// to key, writing its provisioning key and ephemeral settings and no other column but updated_at;

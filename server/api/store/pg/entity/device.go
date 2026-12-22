@@ -46,6 +46,7 @@ type Device struct {
 
 	LastEnrollmentAttemptAt *time.Time `bun:"last_enrollment_attempt_at,nullzero"`
 	KeyVerifiedAt           *time.Time `bun:"key_verified_at,nullzero,skipupdate"`
+	EnrolledAt              *time.Time `bun:"enrolled_at,nullzero,skipupdate"`
 
 	ReplacedDeviceUID  string     `bun:"replaced_device_uid,scanonly"`
 	ReplacedDeviceName string     `bun:"replaced_device_name,scanonly"`
@@ -83,6 +84,7 @@ func DeviceFromModel(model *models.Device) *Device {
 
 		LastEnrollmentAttemptAt: model.LastEnrollmentAttemptAt,
 		KeyVerifiedAt:           model.KeyVerifiedAt,
+		EnrolledAt:              model.EnrolledAt,
 
 		Tags: []*Tag{},
 	}
@@ -148,6 +150,7 @@ func DeviceToModel(entity *Device) *models.Device {
 
 		LastEnrollmentAttemptAt: entity.LastEnrollmentAttemptAt,
 		KeyVerifiedAt:           entity.KeyVerifiedAt,
+		EnrolledAt:              entity.EnrolledAt,
 
 		Tags: []models.Tag{},
 		Position: &models.DevicePosition{

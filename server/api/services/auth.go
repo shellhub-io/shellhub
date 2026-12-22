@@ -68,7 +68,7 @@ type AuthService interface {
 	// its key before. When the namespace refuses an unsigned request from a device it does not know
 	// or has removed, and has a tenant-only key, the refusal is recorded on that key, one event per
 	// device that each retry refreshes; failing to record it is only logged. That namespace refusal
-	// comes before the token is signed and the device is looked up or enrolled, so an unsigned
+	// comes before the device is looked up or enrolled and the token is signed, so an unsigned
 	// request there gets it rather than [ErrAuthUnathorized], [ErrAuthInvalid] for an enrollment
 	// key, [ErrAuthNamespaceLegacy], [ErrTokenSigned] or [ErrDeviceCreate]. It also returns
 	// [ErrAuthUnathorized] for a removed device that was paired, [ErrAuthInvalid] for a provisioning
@@ -90,7 +90,9 @@ type AuthService interface {
 	// which servers before 0.15 minted and agents of that era reuse for the life of their process,
 	// resolve the device by UID across namespaces and read its namespace off the device. It returns
 	// [ErrAuthUnathorized] for a token of a device the store no longer has, since device tokens
-	// never expire and a purged device's token would otherwise outlive it, for a token issued
+	// never expire and a purged device's token would otherwise outlive it, for a token of a removed
+	// device, for a token issued in an earlier second than the device's latest enrollment, so that
+	// one from before a removal stays refused once the device is back, for a token issued
 	// without a signature to a device that has verified its key, and for any token of a device that
 	// never verified it while its namespace requires verification, or whose namespace is gone. ctx
 	// bounds the store reads, and the store's error is returned when the device or its namespace
@@ -334,6 +336,10 @@ func (s *service) AuthDeviceToken(ctx context.Context, claims *authorizer.Device
 		return err
 	}
 
+	if device.RemovedAt != nil || issuedBeforeEnrollment(claims, device) {
+		return NewErrAuthUnathorized(nil)
+	}
+
 	if device.KeyVerifiedAt == nil {
 		namespace, err := s.store.NamespaceResolve(ctx, store.NamespaceTenantIDResolver, device.TenantID)
 		switch {
@@ -355,6 +361,10 @@ func (s *service) AuthDeviceToken(ctx context.Context, claims *authorizer.Device
 	}
 
 	return nil
+}
+
+func issuedBeforeEnrollment(claims *authorizer.DeviceClaims, device *models.Device) bool {
+	return device.EnrolledAt != nil && claims.IssuedAt.Before(device.EnrolledAt.Truncate(time.Second))
 }
 
 const (
@@ -575,11 +585,6 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 
 	keyVerifiedAt := s.clock.Now()
 
-	token, err := jwttoken.EncodeDeviceClaims(authorizer.DeviceClaims{UID: uid, TenantID: req.TenantID, KeyVerified: enrollment.verification == keyVerified}, s.issuer, s.privKey, s.clock.Now())
-	if err != nil {
-		return nil, NewErrTokenSigned(err)
-	}
-
 	cachedData := make(map[string]string)
 	cached := s.cache.Get(ctx, deviceAuthCacheKey(uid), &cachedData) == nil && cachedData["device_name"] != ""
 	cachedVerified := cachedData[deviceAuthCacheKeyVerified] != ""
@@ -588,6 +593,11 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 	}
 
 	if cached && (enrollment.verification != keyVerified || cachedVerified) {
+		token, err := s.signDeviceToken(uid, req.TenantID, enrollment.verification)
+		if err != nil {
+			return nil, err
+		}
+
 		resp := &models.DeviceAuthResponse{
 			UID:       uid,
 			Token:     token,
@@ -748,6 +758,11 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 		}
 	}
 
+	token, err := s.signDeviceToken(uid, req.TenantID, enrollment.verification)
+	if err != nil {
+		return nil, err
+	}
+
 	if len(req.Sessions) > 0 {
 		sessions := make([]models.UID, len(req.Sessions))
 		for i, session := range req.Sessions {
@@ -778,6 +793,15 @@ func (s *service) authDevice(ctx context.Context, req deviceAuth, enrollment enr
 	}
 
 	return resp, nil
+}
+
+func (s *service) signDeviceToken(uid, tenantID string, verification keyVerification) (string, error) {
+	token, err := jwttoken.EncodeDeviceClaims(authorizer.DeviceClaims{UID: uid, TenantID: tenantID, KeyVerified: verification == keyVerified}, s.issuer, s.privKey, s.clock.Now())
+	if err != nil {
+		return "", NewErrTokenSigned(err)
+	}
+
+	return token, nil
 }
 
 func (s *service) locate(req deviceAuth, ip net.IP) (models.DevicePosition, bool) {

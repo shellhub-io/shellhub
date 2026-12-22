@@ -85,6 +85,7 @@ type Device struct { //nolint:recvcheck // MarshalJSON takes a value so a Device
 	// until the first re-evaluation.
 	LastEnrollmentAttemptAt *time.Time         `json:"last_enrollment_attempt_at,omitempty"`
 	KeyVerifiedAt           *time.Time         `json:"-"`
+	EnrolledAt              *time.Time         `json:"-"`
 	Replaced                *DeviceReplacement `json:"replaced,omitempty"`
 
 	Taggable `json:",inline"`
