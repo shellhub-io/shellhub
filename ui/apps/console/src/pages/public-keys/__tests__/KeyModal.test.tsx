@@ -1,53 +1,15 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { useController, type Control, type Path } from "react-hook-form";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { PublicKeyResponse } from "@/client";
+import { dropFile } from "@/tests/dropFile";
 import { mockPublicKey, mockTag } from "@/tests/factories";
 import { server, setTags } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
+import { ED25519_PUBLIC_KEY } from "@/tests/sshKeyFixtures";
 import { createTestWrapper } from "@/tests/wrapper";
 import KeyModal from "../KeyModal";
-import type { KeyFormValues } from "../keySchema";
-
-vi.mock("../KeyDataInput", () => ({
-  default: function MockKeyDataInput({
-    name,
-    control,
-    disabled,
-    onFileName,
-  }: {
-    name: Path<KeyFormValues>;
-    control: Control<KeyFormValues>;
-    disabled?: boolean;
-    onFileName?: (name: string) => void;
-  }) {
-    const {
-      field,
-      fieldState: { error },
-    } = useController({ name, control });
-    return (
-      <div>
-        <label htmlFor="key-data">Public key data</label>
-        <textarea
-          id="key-data"
-          value={String(field.value ?? "")}
-          onChange={(e) => {
-            field.onChange(e.target.value);
-          }}
-          disabled={disabled}
-        />
-        {error?.message && <p role="alert">{error.message}</p>}
-        {onFileName && (
-          <button type="button" onClick={() => onFileName("my-key-file")}>
-            Trigger filename
-          </button>
-        )}
-      </div>
-    );
-  },
-}));
 
 const Wrapper = createTestWrapper();
 
@@ -83,9 +45,19 @@ async function fillKeyData(
   user: ReturnType<typeof userEvent.setup>,
   key: string,
 ) {
+  await user.click(screen.getByRole("button", { name: "Text" }));
   const ta = screen.getByLabelText(/public key data/i);
   await user.clear(ta);
   if (key) await user.type(ta, key);
+}
+
+async function dropKeyFile(name: string) {
+  dropFile(
+    screen.getByText("Drop key file, paste, or browse"),
+    name,
+    ED25519_PUBLIC_KEY,
+  );
+  await screen.findByText("Key loaded");
 }
 
 const VALID_KEY = "ssh-rsa AAAAB3NzaC1yc2E test@host";
@@ -215,7 +187,7 @@ describe("KeyModal", () => {
   });
 
   describe("409 error handling", () => {
-    it("shows a 409 conflict alert on the key data field", async () => {
+    it("marks the key data field when the key already exists", async () => {
       const user = userEvent.setup();
       server.use(
         http.post("*/api/sshkeys/public-keys", () =>
@@ -229,9 +201,9 @@ describe("KeyModal", () => {
       await user.click(getSubmitButton());
 
       await waitFor(() =>
-        expect(screen.getByRole("alert")).toHaveTextContent(
-          /this public key already exists/i,
-        ),
+        expect(
+          screen.getByLabelText(/public key data/i),
+        ).toHaveAccessibleDescription(/this public key already exists/i),
       );
     });
   });
@@ -354,12 +326,9 @@ describe("KeyModal", () => {
 
   describe("onFileName auto-fill", () => {
     it("auto-fills the name field when it is empty and a filename is provided", async () => {
-      const user = userEvent.setup();
       renderModal();
 
-      await user.click(
-        screen.getByRole("button", { name: "Trigger filename" }),
-      );
+      await dropKeyFile("my-key-file.pub");
 
       expect(screen.getByPlaceholderText(/name used to identify/i)).toHaveValue(
         "my-key-file",
@@ -371,9 +340,7 @@ describe("KeyModal", () => {
       renderModal();
 
       await fillName(user, "existing-name");
-      await user.click(
-        screen.getByRole("button", { name: "Trigger filename" }),
-      );
+      await dropKeyFile("my-key-file.pub");
 
       expect(screen.getByPlaceholderText(/name used to identify/i)).toHaveValue(
         "existing-name",

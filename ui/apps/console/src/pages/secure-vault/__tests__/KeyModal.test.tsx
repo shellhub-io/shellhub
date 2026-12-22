@@ -16,36 +16,6 @@ import { openVault } from "@/tests/vault";
 import type { VaultKeyEntry } from "@/types/vault";
 import KeyModal from "../KeyModal";
 
-vi.mock("@/components/common/fields/KeyFileInput", () => ({
-  default: ({
-    label,
-    id,
-    value,
-    onChange,
-    disabled,
-    error,
-  }: {
-    label: string;
-    id: string;
-    value: string;
-    onChange: (v: string) => void;
-    disabled?: boolean;
-    error?: string | null;
-  }) => (
-    <div>
-      <label htmlFor={id}>{label}</label>
-      <textarea
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        aria-invalid={!!error}
-      />
-      {error && <p role="alert">{error}</p>}
-    </div>
-  ),
-}));
-
 const storedEntry: VaultKeyEntry = {
   id: "key-1",
   name: "Production Server",
@@ -79,6 +49,7 @@ async function fillName(user: UserEvent, name: string) {
 }
 
 async function fillKey(user: UserEvent, pem: string) {
+  await user.click(screen.getByRole("button", { name: "Text" }));
   await user.click(screen.getByLabelText(/^private key$/i));
   await user.paste(pem);
 }

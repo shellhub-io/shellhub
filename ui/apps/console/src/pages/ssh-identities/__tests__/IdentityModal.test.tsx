@@ -3,39 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
+import { dropFile } from "@/tests/dropFile";
 import { server } from "@/tests/msw";
 import { ED25519_PUBLIC_KEY } from "@/tests/sshKeyFixtures";
 import { createTestWrapper } from "@/tests/wrapper";
 import IdentityModal from "../IdentityModal";
 
-const { LONG_FILE_NAME } = vi.hoisted(() => ({
-  LONG_FILE_NAME: "deploy-key-".repeat(7),
-}));
-
-vi.mock("@/components/common/fields/KeyFileInput", () => ({
-  default: ({
-    label,
-    value,
-    onChange,
-    onFileName,
-  }: {
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    onFileName: (name: string) => void;
-  }) => (
-    <>
-      <textarea
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <button type="button" onClick={() => onFileName(LONG_FILE_NAME)}>
-        import file
-      </button>
-    </>
-  ),
-}));
+const LONG_FILE_NAME = `${"deploy-key-".repeat(7)}.pub`;
 
 function renderModal() {
   return render(<IdentityModal open editIdentity={null} onClose={vi.fn()} />, {
@@ -48,6 +22,7 @@ const KEY = ED25519_PUBLIC_KEY;
 async function submitNewKey() {
   const user = userEvent.setup();
   await user.type(screen.getByLabelText(/name/i), "laptop");
+  await user.click(screen.getByRole("button", { name: "Text" }));
   await user.type(screen.getByLabelText(/public key data/i), KEY);
   await user.click(screen.getByRole("button", { name: /add key/i }));
 }
@@ -80,10 +55,14 @@ describe("IdentityModal", () => {
   });
 
   it("cuts an imported file's name to the server's name limit", async () => {
-    const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole("button", { name: /import file/i }));
+    dropFile(
+      screen.getByText("Drop key file, paste, or browse"),
+      LONG_FILE_NAME,
+      KEY,
+    );
+    await screen.findByText("Key loaded");
 
     expect(screen.getByLabelText(/name/i)).toHaveValue(
       "deploy-key-deploy-key-deploy-key-deploy-key-deploy-key-deploy-ke",
