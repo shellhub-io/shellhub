@@ -10,10 +10,6 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import PublicKeys from "../index";
 
-vi.mock("../KeyModal", () => ({
-  default: () => null,
-}));
-
 function setKeys(keys: ReturnType<typeof mockPublicKey>[], total?: number) {
   server.use(
     http.get("*/api/sshkeys/public-keys", () =>

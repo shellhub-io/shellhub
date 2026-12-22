@@ -10,14 +10,6 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import ApiKeysTab from "../ApiKeysTab";
 
-vi.mock("../GenerateKeyModal", () => ({
-  default: () => null,
-}));
-
-vi.mock("../EditKeyModal", () => ({
-  default: () => null,
-}));
-
 function teamKey(overrides: Partial<ApiKey> = {}): ApiKey {
   return mockApiKey({
     id: "key-1",

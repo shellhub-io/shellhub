@@ -2,7 +2,6 @@ import type { QueryClient } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Device } from "@/client";
 import {
@@ -13,14 +12,6 @@ import {
 import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestQueryClient, createTestWrapper } from "@/tests/wrapper";
-
-vi.mock("@/components/common/PlatformBadge", () => ({
-  default: ({ platform }: { platform: string }) => <span>{platform}</span>,
-}));
-
-vi.mock("@/components/common/RestrictedAction", () => ({
-  default: ({ children }: { children: React.ReactNode }) => children,
-}));
 
 const mockNavigate = vi.fn();
 

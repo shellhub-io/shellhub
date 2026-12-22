@@ -9,11 +9,6 @@ import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import AccessPolicies from "../index";
 
-vi.mock("../AccessPolicyModal", () => ({
-  default: ({ open }: { open: boolean }) =>
-    open ? <dialog open aria-label="Policy" /> : null,
-}));
-
 function renderPage() {
   return render(<AccessPolicies />, {
     wrapper: createTestWrapper({ initialEntries: ["/"] }),
@@ -88,14 +83,12 @@ describe("AccessPolicies", () => {
       within(menu).getByRole("menuitem", { name: /delete/i }),
     ).toBeInTheDocument();
 
-    expect(
-      screen.queryByRole("dialog", { name: "Policy" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await user.keyboard("{Escape}");
     await user.click(screen.getByText("all"));
     expect(
-      await screen.findByRole("dialog", { name: "Policy" }),
+      await screen.findByRole("dialog", { name: "Edit access policy" }),
     ).toBeInTheDocument();
   });
 });

@@ -11,8 +11,6 @@ import { jsonWithTotal, server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import SSHIdentities from "../index";
 
-vi.mock("../IdentityModal", () => ({ default: () => null }));
-
 const mockBrowserKeyFingerprint = vi.fn<() => string | null>();
 
 // eslint-disable-next-line conventions/no-own-module-mock -- jsdom has no IndexedDB, where the browser key is kept

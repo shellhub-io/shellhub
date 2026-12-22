@@ -1,7 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Device } from "@/client";
 import {
@@ -12,10 +11,6 @@ import { connectDialogHandlers } from "@/tests/handlers";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
-
-vi.mock("@/components/common/RestrictedAction", () => ({
-  default: ({ children }: { children: React.ReactNode }) => children,
-}));
 
 const mockNavigate = vi.fn();
 

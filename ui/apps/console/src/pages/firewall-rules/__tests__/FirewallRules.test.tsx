@@ -9,10 +9,6 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import FirewallRules from "../index";
 
-vi.mock("../RuleModal", () => ({
-  default: () => null,
-}));
-
 function renderPage(initialEntries: string[] = ["/"]) {
   return render(
     <MemoryRouter initialEntries={initialEntries}>

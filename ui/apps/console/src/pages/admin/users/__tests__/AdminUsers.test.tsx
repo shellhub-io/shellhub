@@ -12,20 +12,6 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import AdminUsers from "../index";
 
-vi.mock("../CreateUserModal", () => ({
-  default: ({ open }: { open: boolean }) => (open ? <div /> : null),
-}));
-
-vi.mock("../EditUserModal", () => ({
-  default: ({ open }: { open: boolean; user: unknown; onClose: () => void }) =>
-    open ? <div /> : null,
-}));
-
-vi.mock("../DeleteUserDialog", () => ({
-  default: ({ open }: { open: boolean; user: unknown; onClose: () => void }) =>
-    open ? <dialog open aria-label="Delete user" /> : null,
-}));
-
 const mockNavigate = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router-dom", async (importOriginal) => {
