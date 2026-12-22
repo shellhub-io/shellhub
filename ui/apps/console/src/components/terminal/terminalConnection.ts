@@ -141,6 +141,19 @@ function parseMessage(
   }
 }
 
+function terminalSocket(
+  token: string,
+  { cols, rows }: { cols: number; rows: number },
+  offset: number,
+): WebSocket {
+  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const socket = new WebSocket(
+    `${proto}//${window.location.host}/ws/ssh?token=${token}&offset=${offset}&cols=${cols}&rows=${rows}`,
+  );
+  socket.binaryType = "arraybuffer";
+  return socket;
+}
+
 /**
  * Opens a web terminal on the device and keeps it: it starts the session, answers the server's
  * key challenge, and resumes the terminal from the output already received when the socket
@@ -276,18 +289,17 @@ export function openTerminalConnection(
   }
 
   function openSocket(token: string, resuming: boolean) {
-    const { cols, rows } = size();
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const socket = new WebSocket(
-      `${proto}//${window.location.host}/ws/ssh?token=${token}&offset=${receivedBytes}&cols=${cols}&rows=${rows}`,
-    );
-    socket.binaryType = "arraybuffer";
-    ws = socket;
-    let failed = false;
-
+    const socket = terminalSocket(token, size(), receivedBytes);
     socket.onopen = () => {
       if (!resuming && !stopped()) attach();
     };
+    listen(socket, resuming);
+  }
+
+  function listen(socket: WebSocket, resuming: boolean) {
+    ws = socket;
+    let failed = false;
+
     socket.onmessage = (event: MessageEvent<string | ArrayBuffer>) => {
       if (!stopped()) receive(socket, event.data, resuming);
     };
