@@ -33,6 +33,22 @@ type Header struct {
 	ID   string `json:"id"`
 	Host string `json:"host,omitempty"`
 	Port string `json:"port,omitempty"`
+	// Vouched is [FlagSet] on an SSH stream whose login the server answers for: it lets nobody use
+	// the stream before it has authorized them.
+	Vouched string `json:"vouched,omitempty"`
+}
+
+// FlagSet is what a true flag of a [Header] holds. Released agents decode the header into a map of
+// strings, which a JSON boolean would break.
+const FlagSet = "true"
+
+// Flag returns the [Header] form of on: [FlagSet], or empty, which the encoder leaves out.
+func Flag(on bool) string {
+	if on {
+		return FlagSet
+	}
+
+	return ""
 }
 
 // StatusOK is the [Reply.Status] of a proxy stream whose target the agent reached.

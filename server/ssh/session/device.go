@@ -175,7 +175,7 @@ func (s *Session) login(ctx context.Context, cred credential) (*deviceLogin, err
 
 	stream := s.agentConn()
 	if stream == nil {
-		if stream, err = s.Dial(ctx); err != nil {
+		if stream, err = s.Dial(ctx, cred.gateway); err != nil {
 			return nil, err
 		}
 	}
@@ -385,7 +385,8 @@ func (s *Session) Online() bool {
 // transports an HTTP GET request is issued (legacy reverse tunnel). For
 // V2 transports the [tunnelproto.ProtoSSHOpen] multistream selection and a JSON envelope
 // with the session id are written together, without waiting for the agent
-// to confirm the selection. It returns the stream and keeps it in s.agent.conn: the raw stream
+// to confirm the selection, and vouched tells the agent the server answers for the
+// login. It returns the stream and keeps it in s.agent.conn: the raw stream
 // on V1, and on V2 a stream whose first read checks that confirmation. Unless
 // the stream was pipelined to an agent that keeps what arrives behind the
 // header, it is not yet ready to be written to: the device has still to be
@@ -397,8 +398,8 @@ func (s *Session) Online() bool {
 // has finished by the time the stream arrives. On V2 an agent that refuses the
 // selection or never answers it does not fail Dial: it fails the first read in
 // login, with multistream's ErrNotSupported or the connect deadline.
-func (s *Session) Dial(ctx context.Context) (net.Conn, error) { //nolint:ireturn // net.Conn is what the tunnel hands out
-	conn, err := s.dialer.DialTo(ctx, s.Device.TenantID, s.Device.UID, dialer.SSHOpenTarget{SessionID: s.UID})
+func (s *Session) Dial(ctx context.Context, vouched bool) (net.Conn, error) { //nolint:ireturn // net.Conn is what the tunnel hands out
+	conn, err := s.dialer.DialTo(ctx, s.Device.TenantID, s.Device.UID, dialer.SSHOpenTarget{SessionID: s.UID, Vouched: vouched})
 	if err != nil {
 		log.WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
 			WithError(err).
