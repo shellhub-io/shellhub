@@ -1171,8 +1171,8 @@ func TestSSHNeverReadsTheDestinationAsAnOption(t *testing.T) {
 	require.ErrorAs(t, err, new(ExitStatusError))
 
 	args := recordedArgs(t, recorded)
-	assert.Equal(t, []string{"-A", "-v", "--", "-oProxyCommand=touch@acme.web01.shellhub", "uptime"}, args[len(args)-5:],
-		"the flags after the device still reach ssh, ahead of the -- that ends them")
+	assert.Equal(t, []string{"-A", "--", "-oProxyCommand=touch@acme.web01.shellhub", "-v", "uptime"}, args[len(args)-5:],
+		"what follows the device behind the person's -- is the command")
 }
 
 func TestSSHQuotesAConfigDirectoryWithASpace(t *testing.T) {

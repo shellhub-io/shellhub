@@ -4,6 +4,7 @@ package cmd
 
 import (
 	"os"
+	osuser "os/user"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -56,6 +57,10 @@ func TestSSHEndsItsOptionsBeforeTheDestination(t *testing.T) {
 	dir := isolate(t)
 	t.Setenv(namespaceEnv, "")
 
+	previous := currentUser
+	currentUser = func() (*osuser.User, error) { return &osuser.User{Username: "alice"}, nil } //nolint:exhaustruct // only the name is read
+	t.Cleanup(func() { currentUser = previous })
+
 	_, err := login(t, new(fakeServer))
 	require.NoError(t, err)
 
@@ -72,6 +77,26 @@ func TestSSHEndsItsOptionsBeforeTheDestination(t *testing.T) {
 		"options after the host stay options": {
 			typed: []string{"root@web01", "-N", "-L", "8080:127.0.0.1:80"},
 			tail:  []string{"-N", "-L", "8080:127.0.0.1:80", "--", "root@acme.web01.shellhub"},
+		},
+		"an option after the host, behind the person's --": {
+			typed: []string{"--", "root@web01", "-oKnownHostsCommand=id"},
+			tail:  []string{"-l", "root", "--", "root@acme.web01.shellhub", "-oKnownHostsCommand=id"},
+		},
+		"a flag after the host, behind the person's --": {
+			typed: []string{"--", "root@web01", "-v"},
+			tail:  []string{"-l", "root", "--", "root@acme.web01.shellhub", "-v"},
+		},
+		"a login flag after the host, behind the person's --": {
+			typed: []string{"--", "web01", "-l", "admin"},
+			tail:  []string{"-l", "alice", "--", "alice@acme.web01.shellhub", "-l", "admin"},
+		},
+		"a value flag with no value, behind the person's --": {
+			typed: []string{"--", "-oKnownHostsCommand=touch /tmp/p@web01", "-i"},
+			tail:  []string{"--", "-oKnownHostsCommand=touch /tmp/p@acme.web01.shellhub", "-i"},
+		},
+		"a second -- belongs to the command": {
+			typed: []string{"--", "root@web01", "--", "id"},
+			tail:  []string{"-l", "root", "--", "root@acme.web01.shellhub", "--", "id"},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -187,7 +212,6 @@ func TestSSHRefusesAFlagWithNoValue(t *testing.T) {
 	recorded := stubSSH(t, dir)
 
 	for _, typed := range [][]string{
-		{"--", "-oKnownHostsCommand=touch /tmp/p@web01", "-i"},
 		{"web01", "-p"},
 		{"-Nl"},
 	} {
