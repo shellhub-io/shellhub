@@ -7,7 +7,6 @@ import (
 	"os/exec"
 	osuser "os/user"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -34,20 +33,28 @@ func localUsername() string {
 	return name
 }
 
+type valueFlags string
+
 const (
-	sshValueFlags = "BbcDEeFIiJLlmOoPpQRSWw"
-	scpValueFlags = "cDFiJlMoPSX"
+	sshValueFlags valueFlags = "BbcDEeFIiJLlmOoPpQRSWw"
+	scpValueFlags valueFlags = "cDFiJlMoPSX"
 )
 
-func splitFlags(args []string, valueFlags string) ([]string, []string, bool, error) {
+type splitArgs struct {
+	flags []string
+	rest  []string
+	ended bool
+}
+
+func splitFlags(args []string, takesValue valueFlags) (splitArgs, error) {
 	flags := make([]string, 0, len(args))
-	stopped := false
+	ended := false
 
 	i := 0
 	for i < len(args) {
 		arg := args[i]
 		if arg == "--" {
-			stopped = true
+			ended = true
 			i++
 
 			break
@@ -57,16 +64,48 @@ func splitFlags(args []string, valueFlags string) ([]string, []string, bool, err
 			break
 		}
 
-		value := flagValue(args, i, valueFlags)
+		value := flagValue(args, i, takesValue)
 		if value.missing {
-			return nil, nil, false, fmt.Errorf("%s needs a value", arg)
+			return splitArgs{}, fmt.Errorf("%s needs a value", arg)
 		}
 
 		flags = append(flags, args[i:i+1+value.consumed]...)
 		i += 1 + value.consumed
 	}
 
-	return flags, args[i:], stopped, nil
+	return splitArgs{flags: flags, rest: args[i:], ended: ended}, nil
+}
+
+type sshLine struct {
+	flags       []string
+	destination string
+	command     []string
+}
+
+func parseSSHLine(args []string) (sshLine, error) {
+	before, err := splitFlags(args, sshValueFlags)
+	if err != nil {
+		return sshLine{}, err
+	}
+
+	if len(before.rest) == 0 {
+		return sshLine{}, errors.New("name the device, as in `shellhub ssh root@web01`")
+	}
+
+	line := sshLine{flags: before.flags, destination: before.rest[0], command: before.rest[1:]}
+	if before.ended {
+		return line, nil
+	}
+
+	after, err := splitFlags(line.command, sshValueFlags)
+	if err != nil {
+		return sshLine{}, err
+	}
+
+	line.flags = append(line.flags, after.flags...)
+	line.command = after.rest
+
+	return line, nil
 }
 
 func loginFlag(flags []string) string {
@@ -94,14 +133,14 @@ type optionValue struct {
 	missing  bool
 }
 
-func flagValue(flags []string, i int, valueFlags string) optionValue {
+func flagValue(flags []string, i int, takesValue valueFlags) optionValue {
 	flag := flags[i]
 	if !strings.HasPrefix(flag, "-") {
 		return optionValue{letter: 0, text: "", consumed: 0, missing: false}
 	}
 
 	for j, letter := range flag[1:] {
-		if !strings.ContainsRune(valueFlags, letter) {
+		if !strings.ContainsRune(string(takesValue), letter) {
 			continue
 		}
 
@@ -235,25 +274,13 @@ func newSSHCommand() *cobra.Command {
 				return cmd.Help()
 			}
 
-			flags, rest, stopped, err := splitFlags(args, sshValueFlags)
+			line, err := parseSSHLine(args)
 			if err != nil {
 				return err
 			}
 
-			if len(rest) == 0 {
-				return errors.New("name the device, as in `shellhub ssh root@web01`")
-			}
-
-			trailing, command := []string(nil), rest[1:]
-			if !stopped {
-				trailing, command, _, err = splitFlags(command, sshValueFlags)
-				if err != nil {
-					return err
-				}
-			}
-
 			verb := "terminal"
-			if len(command) > 0 {
+			if len(line.command) > 0 {
 				verb = "exec"
 			}
 
@@ -266,8 +293,8 @@ func newSSHCommand() *cobra.Command {
 				return err
 			}
 
-			login, device := splitLogin(rest[0])
-			if named := loginFlag(slices.Concat(flags, trailing)); !strings.Contains(rest[0], "@") && named != "" {
+			login, device := splitLogin(line.destination)
+			if named := loginFlag(line.flags); !strings.Contains(line.destination, "@") && named != "" {
 				login = named
 			}
 
@@ -282,10 +309,10 @@ func newSSHCommand() *cobra.Command {
 			}
 
 			gateway = append(gateway, "-l", login)
-			gateway = append(append(gateway, flags...), trailing...)
+			gateway = append(gateway, line.flags...)
 			gateway = append(gateway, "--", login+"@"+resolved.Name()+hostSuffix)
 
-			return runOpenSSH(cmd, sshProgram, append(gateway, command...))
+			return runOpenSSH(cmd, sshProgram, append(gateway, line.command...))
 		},
 	}
 }
@@ -302,12 +329,12 @@ func newSCPCommand() *cobra.Command {
 				return cmd.Help()
 			}
 
-			flags, operands, _, err := splitFlags(args, scpValueFlags)
+			split, err := splitFlags(args, scpValueFlags)
 			if err != nil {
 				return err
 			}
 
-			if len(operands) < 2 { //nolint:mnd // a source and a destination
+			if len(split.rest) < 2 { //nolint:mnd // a source and a destination
 				return errors.New("name a source and a destination, one of them a device, as in `shellhub scp app.tar root@web01:/tmp/`")
 			}
 
@@ -321,9 +348,9 @@ func newSCPCommand() *cobra.Command {
 			}
 
 			keyed, legacy := false, false
-			rewritten := make([]string, 0, len(operands))
+			rewritten := make([]string, 0, len(split.rest))
 
-			for _, operand := range operands {
+			for _, operand := range split.rest {
 				remote, ok := parseRemote(operand)
 				if !ok {
 					rewritten = append(rewritten, operand)
@@ -345,7 +372,7 @@ func newSCPCommand() *cobra.Command {
 				return err
 			}
 
-			gateway = append(append(gateway, flags...), "--")
+			gateway = append(append(gateway, split.flags...), "--")
 
 			return runOpenSSH(cmd, scpProgram, append(gateway, rewritten...))
 		},
