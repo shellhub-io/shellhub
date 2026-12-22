@@ -9,10 +9,6 @@ import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import AccessPolicyModal from "../AccessPolicyModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 let createBody: unknown = null;
 let updateBody: unknown = null;
 

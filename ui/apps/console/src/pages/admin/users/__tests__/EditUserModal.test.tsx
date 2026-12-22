@@ -11,10 +11,6 @@ import { renderWithSignInPage } from "@/tests/renderWithSignInPage";
 import { createTestWrapper } from "@/tests/wrapper";
 import EditUserModal from "../EditUserModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 const Wrapper = createTestWrapper({ initialEntries: ["/admin/users"] });
 
 const mockUser: UserAdminResponse = {

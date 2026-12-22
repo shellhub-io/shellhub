@@ -3,10 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import BrowserEnrollDialog from "../BrowserEnrollDialog";
 
-vi.mock("@/components/common/BaseDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockBaseDialog,
-}));
-
 const DEFAULT_NAME = "Chrome 149 on Linux";
 
 function renderDialog(

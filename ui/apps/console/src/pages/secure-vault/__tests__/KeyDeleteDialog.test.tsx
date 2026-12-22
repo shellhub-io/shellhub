@@ -7,10 +7,6 @@ import { openVault } from "@/tests/vault";
 import type { VaultKeyEntry } from "@/types/vault";
 import KeyDeleteDialog from "../KeyDeleteDialog";
 
-vi.mock("@/components/common/ConfirmDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockConfirmDialog,
-}));
-
 const entry: VaultKeyEntry = {
   id: "key-1",
   name: "Production Server",

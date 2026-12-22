@@ -12,10 +12,6 @@ const { LONG_FILE_NAME } = vi.hoisted(() => ({
   LONG_FILE_NAME: "deploy-key-".repeat(7),
 }));
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 vi.mock("@/components/common/fields/KeyFileInput", () => ({
   default: ({
     label,

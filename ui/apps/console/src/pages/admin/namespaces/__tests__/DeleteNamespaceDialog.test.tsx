@@ -7,10 +7,6 @@ import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import DeleteNamespaceDialog from "../DeleteNamespaceDialog";
 
-vi.mock("@/components/common/ConfirmDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockConfirmDialog,
-}));
-
 const mockNamespace = {
   tenant_id: "tenant-xyz",
   name: "test-namespace",

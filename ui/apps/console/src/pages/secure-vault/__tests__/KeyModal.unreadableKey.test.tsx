@@ -11,10 +11,6 @@ vi.mock("@/utils/sshKeys", async (importOriginal) => ({
   getFingerprint: vi.fn(),
 }));
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 function throwOnRead(encrypted: boolean) {
   vi.mocked(validatePrivateKey).mockReturnValue({ valid: true, encrypted });
   vi.mocked(getFingerprint).mockImplementation(() => {

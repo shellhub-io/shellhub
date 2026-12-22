@@ -16,10 +16,6 @@ import { openVault } from "@/tests/vault";
 import type { VaultKeyEntry } from "@/types/vault";
 import KeyModal from "../KeyModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 vi.mock("@/components/common/fields/KeyFileInput", () => ({
   default: ({
     label,

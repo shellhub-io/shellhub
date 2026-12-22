@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -6,10 +6,6 @@ import type { Device } from "@/client";
 import { mockDevice as mockDeviceFactory } from "@/tests/factories";
 import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
-
-vi.mock("@/components/common/BaseDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockBaseDialog,
-}));
 
 const mockNavigate = vi.fn();
 vi.mock("react-router-dom", async () => {
@@ -64,6 +60,13 @@ function setupHandlers({
       "*/api/billing/device-choice",
       () => new HttpResponse(null, { status: 204 }),
     ),
+  );
+}
+
+function pressEscape() {
+  fireEvent(
+    screen.getByRole("dialog"),
+    new Event("cancel", { cancelable: true }),
   );
 }
 
@@ -436,25 +439,28 @@ describe("DeviceChooserDialog", () => {
       });
     });
 
-    it("blocks close (canClose=false) while mutation is in flight", async () => {
+    it("stays open on Escape while the choice is being saved", async () => {
       server.use(
         http.post("*/api/billing/device-choice", () => new Promise(() => {})),
       );
       const user = userEvent.setup();
-      renderDialog();
+      const { onClose } = renderDialog();
       await screen.findByText("hostname-1");
       await user.click(screen.getByRole("button", { name: /accept/i }));
-      await waitFor(() => {
-        const dialog = screen.getByRole("dialog");
-        expect(dialog.getAttribute("data-can-close")).toBe("false");
-      });
+      await screen.findByRole("button", { name: /saving/i });
+
+      pressEscape();
+
+      expect(onClose).not.toHaveBeenCalled();
     });
 
-    it("allows close (canClose=true) when mutation is idle", async () => {
-      renderDialog();
+    it("closes on Escape while no choice is being saved", async () => {
+      const { onClose } = renderDialog();
       await screen.findByText("hostname-1");
-      const dialog = screen.getByRole("dialog");
-      expect(dialog.getAttribute("data-can-close")).toBe("true");
+
+      pressEscape();
+
+      expect(onClose).toHaveBeenCalledOnce();
     });
   });
 

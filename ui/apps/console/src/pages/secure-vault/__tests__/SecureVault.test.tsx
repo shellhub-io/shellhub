@@ -30,10 +30,6 @@ vi.mock("@/components/common/PageHeader", () => ({
   ),
 }));
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 vi.mock("@/components/vault/VaultLockedBanner", () => ({
   default: ({ onUnlock }: { onUnlock: () => void }) => (
     <div>
@@ -42,10 +38,6 @@ vi.mock("@/components/vault/VaultLockedBanner", () => ({
       </button>
     </div>
   ),
-}));
-
-vi.mock("@/components/common/CopyButton", async () => ({
-  default: (await import("@/tests/mocks")).MockCopyButton,
 }));
 
 vi.mock("@/components/common/fields/InputField", () => ({

@@ -6,10 +6,6 @@ import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import UserDeletionDialog from "../UserDeletionDialog";
 
-vi.mock("@/components/common/BaseDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockBaseDialog,
-}));
-
 const Wrapper = createTestWrapper();
 
 const deleteSpy = vi.fn();

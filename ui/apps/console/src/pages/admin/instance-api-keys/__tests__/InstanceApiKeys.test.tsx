@@ -8,10 +8,6 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import InstanceApiKeys from "../InstanceApiKeys";
 
-vi.mock("@/components/common/ConfirmDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockConfirmDialog,
-}));
-
 function mockInstanceApiKey(
   overrides: Partial<InstanceApiKey> = {},
 ): InstanceApiKey {

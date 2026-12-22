@@ -8,10 +8,6 @@ import { server, setTags } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import RuleModal from "../RuleModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 function renderModal(
   props: Partial<{
     open: boolean;

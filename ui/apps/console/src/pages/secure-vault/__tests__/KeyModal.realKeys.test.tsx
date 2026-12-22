@@ -5,10 +5,6 @@ import { useVaultStore } from "@/stores/vaultStore";
 import { DSA_ENCRYPTED_KEY, DSA_PRIVATE_KEY } from "@/tests/sshKeyFixtures";
 import KeyModal from "../KeyModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 const UNSUPPORTED_DSA =
   "DSA keys are not supported. Use an RSA, ECDSA or Ed25519 key.";
 

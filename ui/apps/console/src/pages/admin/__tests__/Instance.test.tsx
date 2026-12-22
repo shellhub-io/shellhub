@@ -17,10 +17,6 @@ import { server, jsonWithTotal } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import AdminInstance from "../Instance";
 
-vi.mock("@/components/common/CopyButton", async () => ({
-  default: (await import("@/tests/mocks")).MockCopyButton,
-}));
-
 const maria = mockAdminUser({
   id: "user-maria",
   name: "Maria",

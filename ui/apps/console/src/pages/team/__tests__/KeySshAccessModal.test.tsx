@@ -8,10 +8,6 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import KeySshAccessModal from "../KeySshAccessModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 function renderModal(type: "api" | "mcp") {
   render(
     <KeySshAccessModal open apiKey={mockApiKey({ type })} onClose={vi.fn()} />,

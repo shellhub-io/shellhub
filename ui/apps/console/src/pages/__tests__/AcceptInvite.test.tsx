@@ -12,10 +12,6 @@ import { simulateBrowserTranslation } from "@/tests/simulateBrowserTranslation";
 import { createTestWrapper } from "@/tests/wrapper";
 import AcceptInvite from "../AcceptInvite";
 
-vi.mock("@/components/common/ConfirmDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockConfirmDialog,
-}));
-
 const mockNavigate = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router-dom", async (importOriginal) => {

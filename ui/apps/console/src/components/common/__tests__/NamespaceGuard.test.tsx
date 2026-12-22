@@ -11,10 +11,6 @@ import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
 import NamespaceGuard from "../NamespaceGuard";
 
-vi.mock("@/components/common/CopyButton", async () => ({
-  default: (await import("@/tests/mocks")).MockCopyButton,
-}));
-
 vi.mock("@/components/layout/SessionMenu", () => ({
   default: () => <button type="button">Account menu</button>,
 }));

@@ -18,10 +18,6 @@ vi.mock("../EditKeyModal", () => ({
   default: () => null,
 }));
 
-vi.mock("@/components/common/ConfirmDialog", async () => ({
-  default: (await import("@/tests/mocks")).MockConfirmDialog,
-}));
-
 function teamKey(overrides: Partial<ApiKey> = {}): ApiKey {
   return mockApiKey({
     id: "key-1",

@@ -6,10 +6,6 @@ import { server } from "@/tests/msw";
 import { createTestWrapper } from "@/tests/wrapper";
 import CreateUserModal from "../CreateUserModal";
 
-vi.mock("@/components/common/Modal", async () => ({
-  default: (await import("@/tests/mocks")).MockModal,
-}));
-
 const Wrapper = createTestWrapper();
 const createSpy = vi.fn();
 
