@@ -19,6 +19,7 @@ import PasswordField from "@/components/common/fields/PasswordField";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
 import RadioSegment from "@/components/common/fields/RadioSegment";
 import RecBadge from "@/components/sessions/RecBadge";
+import type { PreparedTerminal } from "@/components/terminal/preparedTerminal";
 import { features } from "@/edition";
 import {
   BROWSER_KEY_QUERY_KEY,
@@ -27,6 +28,7 @@ import {
 import { useDevice } from "@/hooks/useDeviceRequests";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
+import { usePreparedTerminal } from "@/hooks/usePreparedTerminal";
 import {
   useCreateSSHIdentity,
   useSSHIdentities,
@@ -336,6 +338,13 @@ export default function ConnectModal({
 
   const username = state.username.trim() || DEFAULT_LOGIN;
   const externalUrl = sshUrl(sshid, username);
+  const scope = userId && tenant ? `${userId}:${tenant}` : null;
+  const takePrepared = usePreparedTerminal({
+    enabled: open && newNamespace && !!browserIdentity,
+    deviceUid,
+    username,
+    scope,
+  });
 
   const hasVaultKeys = vaultStatus === "unlocked" && vaultKeys.length > 0;
   const effectiveKeySource = hasVaultKeys ? state.keySource : "manual";
@@ -413,6 +422,43 @@ export default function ConnectModal({
     finalizeConnect(attachKey(params, key));
   };
 
+  const connectWithBrowserKey = async (
+    params: ConnectParams,
+    prepared: PreparedTerminal | undefined,
+  ): Promise<boolean> => {
+    const key = scope ? await ensureBrowserKey(scope) : null;
+
+    if (!key || !scope) {
+      dispatch({
+        type: "setKeyUnavailable",
+        value:
+          "This browser can't hold an SSH key, so it can't open the shell here. It needs Ed25519 in WebCrypto and IndexedDB, which private windows and older browsers often block. Open in external terminal still works.",
+      });
+      return false;
+    }
+
+    let registered: boolean;
+    try {
+      const identities = await queryClient.query(listSshIdentitiesOptions({}));
+      registered = identities.some((i) => i.fingerprint === key.fingerprint);
+    } catch {
+      dispatch({
+        type: "setKeyUnavailable",
+        value:
+          "Couldn't check your SSH identities, so we can't tell whether this browser's key is still valid. Try again in a moment.",
+      });
+      return false;
+    }
+
+    if (registered) {
+      finalizeConnect({ ...attachKey(params, key), prepared });
+      return true;
+    }
+
+    setPendingEnroll({ key, scope, params });
+    return false;
+  };
+
   const connect = async () => {
     if (newNamespace) {
       const params: ConnectParams = {
@@ -422,39 +468,18 @@ export default function ConnectModal({
         password: "",
       };
 
-      const scope = userId && tenant ? `${userId}:${tenant}` : null;
-      const key = scope ? await ensureBrowserKey(scope) : null;
-
-      if (!key || !scope) {
-        dispatch({
-          type: "setKeyUnavailable",
-          value:
-            "This browser can't hold an SSH key, so it can't open the shell here. It needs Ed25519 in WebCrypto and IndexedDB, which private windows and older browsers often block. Open in external terminal still works.",
-        });
+      const prepared = takePrepared();
+      if (prepared?.asked()) {
+        finalizeConnect({ ...attachKey(params, prepared.key), prepared });
         return;
       }
 
-      let registered: boolean;
+      let handedOver = false;
       try {
-        const identities = await queryClient.query(
-          listSshIdentitiesOptions({}),
-        );
-        registered = identities.some((i) => i.fingerprint === key.fingerprint);
-      } catch {
-        dispatch({
-          type: "setKeyUnavailable",
-          value:
-            "Couldn't check your SSH identities, so we can't tell whether this browser's key is still valid. Try again in a moment.",
-        });
-        return;
+        handedOver = await connectWithBrowserKey(params, prepared);
+      } finally {
+        if (!handedOver) prepared?.discard();
       }
-
-      if (registered) {
-        finalizeConnect(attachKey(params, key));
-        return;
-      }
-
-      setPendingEnroll({ key, scope, params });
       return;
     }
 
