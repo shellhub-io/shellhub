@@ -20,7 +20,7 @@ require (
 	github.com/hashicorp/yamux v0.1.2
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/labstack/echo-contrib/v5 v5.0.1
-	github.com/labstack/echo/v5 v5.4.7
+	github.com/labstack/echo/v5 v5.5.0
 	github.com/mark3labs/mcp-go v1.9.0
 	github.com/mileusna/useragent v1.3.5
 	github.com/multiformats/go-multistream v0.6.1
