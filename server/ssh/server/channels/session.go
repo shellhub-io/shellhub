@@ -200,6 +200,7 @@ type sessionRelay struct {
 	pipeClaimed  sync.Once
 	forwarding   sync.Mutex
 	ptyRequested *models.SSHPty
+	ptyDecided   bool
 }
 
 func (r *sessionRelay) startPipe() {
@@ -386,10 +387,14 @@ func (r *sessionRelay) disconnectClient() {
 func (r *sessionRelay) handleClientRequest(req *gossh.Request) {
 	switch req.Type {
 	case ShellRequestType:
+		r.ptyDecided = true
+
 		r.announceShell()
 
 		r.sess.Event(req.Type, req.Payload, r.seat)
 	case ExecRequestType, SubsystemRequestType:
+		r.ptyDecided = true
+
 		session.Event[models.SSHCommand](r.sess, req.Type, req.Payload, r.seat)
 
 		r.sess.SetSeatType(r.seat, session.SeatTypeExec)
@@ -435,7 +440,21 @@ func (r *sessionRelay) notePty(req *gossh.Request) (forward bool) {
 		return false
 	}
 
-	r.ptyRequested = &pty
+	if r.ptyDecided {
+		denyRequest(r.logger, req)
+
+		return false
+	}
+
+	r.ptyRequested, r.ptyDecided = &pty, true
+
+	if req.WantReply {
+		if err := req.Reply(true, nil); err != nil {
+			r.logger.WithError(err).Debug("failed to answer the client's pty request")
+		}
+
+		req.WantReply = false
+	}
 
 	return true
 }
@@ -500,24 +519,20 @@ func (r *sessionRelay) forwardToAgent(req *gossh.Request) {
 		}
 	}
 
-	r.recordRequestedPty(req, ok)
+	r.recordRequestedPty()
 
 	if startsDataPipe(req.Type) {
 		r.startPipe()
 	}
 }
 
-func (r *sessionRelay) recordRequestedPty(req *gossh.Request, accepted bool) {
+func (r *sessionRelay) recordRequestedPty() {
 	if r.ptyRequested == nil {
 		return
 	}
 
-	if accepted || !req.WantReply {
-		r.sess.SetSeatPty(r.seat, true)
-		r.sess.Event(PtyRequestType, *r.ptyRequested, r.seat)
-	} else {
-		r.logger.Warn("the device refused the pty; the session continues without one")
-	}
+	r.sess.SetSeatPty(r.seat, true)
+	r.sess.Event(PtyRequestType, *r.ptyRequested, r.seat)
 
 	r.ptyRequested = nil
 }
