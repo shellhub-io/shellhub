@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { useIsFetching } from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -92,13 +93,29 @@ function renderTrigger() {
   });
 }
 
+function RequestsLoading() {
+  return <p>{useIsFetching()} requests loading</p>;
+}
+
+async function renderUntilSettled({ stillLoading = 0 } = {}) {
+  render(
+    <>
+      <DeviceChooserTrigger />
+      <RequestsLoading />
+    </>,
+    { wrapper: createTestWrapper({ initialEntries: ["/"] }) },
+  );
+  await screen.findByText(`${stillLoading} requests loading`);
+  await act(() => import("../DeviceChooserDialog"));
+}
+
 describe("DeviceChooserTrigger", () => {
   describe("when edition isn't cloud", () => {
     it.each(["community", "enterprise"] as const)(
       "renders nothing without mounting the inner component for edition=%s",
-      (edition) => {
+      async (edition) => {
         setupMocks({ edition });
-        renderTrigger();
+        await renderUntilSettled();
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       },
     );
@@ -107,30 +124,24 @@ describe("DeviceChooserTrigger", () => {
   describe("when edition=cloud but user lacks device:choose permission", () => {
     it("renders nothing", async () => {
       setupMocks({ role: "observer" });
-      renderTrigger();
-      await waitFor(() =>
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-      );
+      await renderUntilSettled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
   describe("when edition=cloud, owner, billing is active", () => {
     it("renders nothing", async () => {
       setupMocks({ billingActive: true });
-      renderTrigger();
-      await waitFor(() =>
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-      );
+      await renderUntilSettled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
   describe("when edition=cloud, owner, billing inactive, registered_devices=3 (boundary)", () => {
     it("renders nothing — limit is strictly greater than 3", async () => {
       setupMocks({ registeredDevices: 3 });
-      renderTrigger();
-      await waitFor(() =>
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-      );
+      await renderUntilSettled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
@@ -144,17 +155,17 @@ describe("DeviceChooserTrigger", () => {
   });
 
   describe("when namespace is still loading", () => {
-    it("renders nothing even if stats indicate over-limit", () => {
+    it("renders nothing even if stats indicate over-limit", async () => {
       setupMocks({ nsLoading: true, registeredDevices: 4 });
-      renderTrigger();
+      await renderUntilSettled({ stillLoading: 1 });
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
   describe("when stats are still loading", () => {
-    it("renders nothing", () => {
+    it("renders nothing", async () => {
       setupMocks({ statsLoading: true });
-      renderTrigger();
+      await renderUntilSettled({ stillLoading: 1 });
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
@@ -162,10 +173,8 @@ describe("DeviceChooserTrigger", () => {
   describe("when namespace returned is undefined", () => {
     it("renders nothing — billing is unknown until namespace resolves", async () => {
       setupMocks({ namespaceNull: true, registeredDevices: 4 });
-      renderTrigger();
-      await waitFor(() =>
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-      );
+      await renderUntilSettled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
@@ -174,10 +183,8 @@ describe("DeviceChooserTrigger", () => {
       server.use(
         http.get("*/api/stats", () => HttpResponse.json({}, { status: 500 })),
       );
-      renderTrigger();
-      await waitFor(() =>
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-      );
+      await renderUntilSettled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
