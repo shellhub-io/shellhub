@@ -14,17 +14,17 @@
   },
   "dependencies": {
     "@astrojs/react": "^6.0.6",
-    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/sitemap": "^3.7.8",
     "@shellhub/agents": "*",
     "@shellhub/design-system": "*",
     "astro": "^7.4.14",
     "vanilla-cookieconsent": "3.3.1"
   },
   "devDependencies": {
-    "@iconify/json": "^2.2.567",
+    "@iconify/json": "^2.2.569",
     "@inlang/paraglide-js": "^3.5.1",
     "@svgr/core": "^8.1.0",
     "@svgr/plugin-jsx": "^8.1.0",
-    "unplugin-icons": "^24.0.0"
+    "unplugin-icons": "^24.0.1"
   }
 }
