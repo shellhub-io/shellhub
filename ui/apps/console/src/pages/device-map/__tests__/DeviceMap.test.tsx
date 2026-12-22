@@ -18,6 +18,7 @@ const drawnMap = vi.hoisted(() => ({
   props: undefined as LocationsMapProps | undefined,
 }));
 
+// eslint-disable-next-line conventions/no-own-module-mock -- areas are picked on a canvas that MapLibre draws with WebGL, so jsdom has nothing to click
 vi.mock("@/pages/device-map/MapLibreMap", () => ({
   default: (props: LocationsMapProps) => {
     drawnMap.props = props;

@@ -1,6 +1,14 @@
 import path from "node:path";
 
-const OWN_MODULE_DIRS = ["stores", "hooks", "utils", "api", "client"];
+const OWN_MODULE_DIRS = [
+  "stores",
+  "hooks",
+  "utils",
+  "api",
+  "client",
+  "components",
+  "pages",
+];
 const OWN_MODULE_ALIAS = new RegExp(`^@/(${OWN_MODULE_DIRS.join("|")})(/|$)`);
 const MOCK_METHODS = new Set(["mock", "doMock"]);
 
@@ -214,7 +222,7 @@ export default {
       meta: {
         type: "problem",
         messages: {
-          mock: "Run the console's own stores, hooks, utils and API client for real, and fake the network with MSW. Mock one only where jsdom cannot run it, or where the test needs a failure, timing or cost the real module cannot give, and give the reason in the suppression.",
+          mock: "Run the console's own components, pages, stores, hooks, utils and API client for real, and fake the network with MSW. Mock one only where jsdom cannot run it, or where the test needs a failure, timing or cost the real module cannot give, and give the reason in the suppression.",
         },
       },
       create(context) {

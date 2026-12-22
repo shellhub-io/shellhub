@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LocationsMap from "../LocationsMap";
 
+// eslint-disable-next-line conventions/no-own-module-mock -- the map is a canvas that MapLibre draws with WebGL, so jsdom has nothing to find
 vi.mock("@/pages/device-map/MapLibreMap", () => ({
   default: () => <section aria-label="Map" />,
 }));
