@@ -237,7 +237,7 @@ func TestKeyAuthMintsTheDeviceKeyForTheSessionDeviceOnTheClientContext(t *testin
 
 	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{
 		User:            "user",
-		Auth:            sess.authMethods(ctx, g.login),
+		Auth:            sess.authMethods(ctx, g.login, alreadyGranted),
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.ErrorIs(t, err, context.Canceled)
@@ -264,7 +264,7 @@ func TestKeyAuthMintsNoKeyForADeviceThatOffersNoKeyLogin(t *testing.T) {
 
 	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{
 		User:            "user",
-		Auth:            sess.authMethods(t.Context(), g.login),
+		Auth:            sess.authMethods(t.Context(), g.login, alreadyGranted),
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.ErrorContains(t, err, "no supported methods remain")
@@ -302,7 +302,7 @@ func TestKeyAuthMintsOneKeyForADeviceThatKeepsAnsweringPartialSuccess(t *testing
 
 	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{
 		User:            "user",
-		Auth:            sess.authMethods(t.Context(), g.login),
+		Auth:            sess.authMethods(t.Context(), g.login, alreadyGranted),
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.ErrorContains(t, err, "too many authentication attempts")

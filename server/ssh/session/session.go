@@ -136,6 +136,7 @@ type Session struct {
 	client *Client
 
 	handshakes *handshake.Meter
+	early      *earlyLogin
 
 	service  services.Service
 	dialer   dialer.TunnelDialer
