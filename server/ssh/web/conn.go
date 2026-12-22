@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -29,6 +30,8 @@ type Conn struct {
 	closed    chan struct{}
 	closing   sync.Once
 	closeErr  error
+
+	size atomic.Pointer[Dimensions]
 }
 
 var aLongTimeAgo = time.Unix(1, 0)
