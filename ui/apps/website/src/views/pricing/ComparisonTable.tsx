@@ -161,7 +161,7 @@ const categoriesIn = (locale: Locale): Category[] => [
       {
         name: m.pricing_row_chat({}, { locale }),
         community: false,
-        cloud: false,
+        cloud: m.pricing_row_chat_cloud({}, { locale }),
         enterprise: true,
       },
       {

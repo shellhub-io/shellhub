@@ -136,7 +136,7 @@ const fleetShell = {
 export const useCasesFaq: { q: string; a: string }[] = [
   {
     q: "What does the device hold of my credentials?",
-    a: "Nothing of your team's. The device holds its own key pair. Your SSH keys, your sign-in and your API keys stay on ShellHub.",
+    a: "The device holds none of your team's credentials, only its own key pair. ShellHub stores your team's public SSH keys. Your private SSH keys stay with your SSH client.",
   },
   {
     q: "Can I add devices that are already in the field?",

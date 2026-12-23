@@ -8,3 +8,6 @@
 /free-trial/         /getting-started                          301
 /community           https://github.com/shellhub-io/shellhub   301
 /community/          https://github.com/shellhub-io/shellhub   301
+/products/cloud      /pricing                                  301
+/products/cloud/     /pricing                                  301
+/products/*          /product                                  301
