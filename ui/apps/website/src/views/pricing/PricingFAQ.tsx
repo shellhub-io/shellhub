@@ -1,6 +1,7 @@
 import { FAQ } from "@/components/FAQ";
 import { useLocale } from "@/components/useLocale";
 import { m } from "@/paraglide/messages";
+import { rateSummary } from "./cloudPrice";
 
 const faqs = [
   [m.pricing_faq_device_q, m.pricing_faq_device_a],
@@ -19,11 +20,12 @@ const faqs = [
  */
 export function PricingFAQ() {
   const locale = useLocale();
+  const rates = rateSummary(locale);
   return (
     <FAQ
       items={faqs.map(([q, a]) => ({
         q: q({}, { locale }),
-        a: a({}, { locale }),
+        a: a(rates, { locale }),
       }))}
     />
   );

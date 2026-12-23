@@ -1,3 +1,4 @@
+import { cn } from "@shellhub/design-system/cn";
 import { Button } from "@shellhub/design-system/primitives";
 import { useState } from "react";
 import { FeatureListItem, Segmented } from "@/components";
@@ -30,16 +31,14 @@ const features = [
 
 /**
  * The Enterprise plan card. A switch at the top picks between the two ways to run it, managed by
- * us or on premises, and swaps the description; the price, the list and the call to action are
- * the same for both.
+ * us or on premises, and swaps the description. The page always holds both descriptions, so its
+ * Markdown copy names both ways. The price, the list and the call to action are the same for both.
  */
 export function EnterpriseCard() {
   const locale = useLocale();
   const sales = talkToSales("pricing-enterprise", locale);
   const [deployment, setDeployment] =
     useState<(typeof DEPLOYMENTS)[number]["value"]>("managed");
-  const current =
-    DEPLOYMENTS.find((d) => d.value === deployment) ?? DEPLOYMENTS[0];
 
   return (
     <div className="flex flex-col rounded-xl border border-border bg-card p-8 md:row-span-5 md:grid md:grid-rows-subgrid md:gap-y-0">
@@ -62,9 +61,19 @@ export function EnterpriseCard() {
         <p className="mt-2 text-sm text-text-secondary">
           {m.pricing_enterprise_price_note({}, { locale })}
         </p>
-        <p className="mt-6 text-sm leading-relaxed text-text-secondary">
-          {current.body({}, { locale })}
-        </p>
+        <div className="mt-6 grid text-sm leading-relaxed text-text-secondary">
+          {DEPLOYMENTS.map((d) => (
+            <p
+              key={d.value}
+              className={cn(
+                "col-start-1 row-start-1",
+                d.value !== deployment && "invisible",
+              )}
+            >
+              {d.body({}, { locale })}
+            </p>
+          ))}
+        </div>
       </div>
       <p className="mt-8 border-t border-border pt-8 text-sm text-text-secondary">
         {m.pricing_enterprise_plus({}, { locale })}

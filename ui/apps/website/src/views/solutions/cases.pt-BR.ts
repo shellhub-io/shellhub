@@ -35,7 +35,7 @@ export const casesText: {
   faq: [
     {
       q: "O que o dispositivo guarda das minhas credenciais?",
-      a: "Nada do seu time. O dispositivo tem o seu próprio par de chaves. As suas chaves SSH, o seu login e as suas API keys ficam no ShellHub.",
+      a: "O dispositivo não guarda nenhuma credencial do seu time, só o próprio par de chaves. O ShellHub guarda as chaves SSH públicas do seu time. As suas chaves SSH privadas ficam no seu cliente SSH.",
     },
     {
       q: "Posso adicionar dispositivos que já estão em campo?",
