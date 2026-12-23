@@ -32,8 +32,8 @@ provisioner "remote-exec" {
 
 The host is always the ShellHub server; the device is identified by `user`.
 
-**The key must already be enrolled.** If it is not, the connection parks waiting for a browser
-approval and Terraform hangs until it times out. Enroll it ahead of time through the API key's
+**The key must already be enrolled.** If it is not, ShellHub asks for an approval that Terraform
+cannot answer, and refuses the connection. Enroll it ahead of time through the API key's
 [SSH access](/api/ssh-access).
 
 <Callout variant="warning">
@@ -49,16 +49,16 @@ An API key cannot create a namespace or manage API keys, so those stay a person'
 console. See [What a key cannot do](/api#what-a-key-cannot-do).
 
 There is no official ShellHub Terraform provider. The options are the generic HTTP provider for
-simple cases, or `null_resource` with a `local-exec` calling the API:
+simple cases, or `null_resource` with a `local-exec` calling the API. This one puts the tag
+`production` on a device. The tag must already exist, so create it in the console first, or with
+`POST /api/tags` and the body `{"name": "production"}`:
 
 ```hcl
 resource "null_resource" "shellhub_tag" {
   provisioner "local-exec" {
     command = <<-EOT
-      curl -sf -X POST https://cloud.shellhub.io/api/... \
-        -H "X-API-Key: ${var.shellhub_api_key}" \
-        -H "Content-Type: application/json" \
-        -d '{ ... }'
+      curl -sf -X POST https://cloud.shellhub.io/api/devices/${var.device_uid}/tags/production \
+        -H "X-API-Key: ${var.shellhub_api_key}"
     EOT
   }
 }

@@ -135,8 +135,9 @@ SSHID, which you can also run by hand:
 $ ssh <login>@<namespace>.<device>@cloud.shellhub.io
 ```
 
-The namespace and the device are part of the hostname, so an ordinary client reaches the right
-machine through the one server that is listening.
+An SSH client sends everything before the last `@` as the username. ShellHub reads the login, the
+namespace and the device from it, so an ordinary client reaches the right machine through one
+server.
 
 The first connection with a key stops rather than opening. The server has never seen the key and
 has no signed-in session to tell it whose key it is, so it prints a link and waits:

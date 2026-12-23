@@ -59,10 +59,10 @@ waiting for somebody, on the activity of the key it enrolled with — see
 Separate from status. A device is online while its agent holds a connection to the server, and
 offline when it does not.
 
-The agent sends a keepalive every 30 seconds by default and reconnects on its own, waiting a
-random 5 to 65 seconds before each attempt, so a brief network problem resolves itself without anybody doing anything. A device
-that stays offline has a real cause — see
-[Device Not Appearing](/manage/devices/device-not-appearing).
+The agent sends a keepalive every 30 seconds by default and reconnects on its own, waiting a random
+time before each attempt: up to 10 seconds at first, and up to 2 minutes after repeated failures. A
+brief network problem resolves itself. A device that stays offline has a real cause. See [Device
+Not Appearing](/manage/devices/device-not-appearing).
 
 ## What identifies a device
 
@@ -88,17 +88,16 @@ Most confusing device lists are the result of that last one.
 A device also reports an identity, which is its MAC address, or the value of
 `SHELLHUB_PREFERRED_IDENTITY` when the agent sets it. The server does not verify it.
 
-When a pending device is accepted and an accepted device in the namespace reports the same
-identity and is offline, the new device replaces the old one. When no device reports the same
-identity, an offline accepted device with the same device key is replaced the same way, as long as it
-is the only accepted device in the namespace with that key. That covers a machine that kept its key
-and came back with another MAC address. The new device takes the old
-device's name and session history, and the server deletes the old entry with its tags and custom fields. This is how
-a reflashed machine keeps its name and history. It also means a device that claims another device's
-identity takes over its name, and `ssh user@namespace.name` reaches the new machine from then on.
-A device that reports another device's key takes over its name the same way, but an SSH session to
-it fails, because the server checks the session against the key and only the real holder has the
-private half.
+When a pending device is accepted and an accepted device in the namespace reports the same identity
+and is offline, the new device replaces the old one. When no device reports the same identity, an
+offline accepted device with the same device key is replaced the same way, as long as it is the only
+accepted device in the namespace with that key. That covers a machine that kept its key and came
+back with another MAC address. The new device takes the old device's name and session history, and
+the server deletes the old entry with its tags and custom fields. This is how a reflashed machine
+keeps its name and history. It also means a device that claims another device's identity takes over
+its name, and `ssh user@namespace.name` reaches the new machine from then on. A device that reports
+another device's key takes over its name the same way, but an SSH session to it fails, because the
+server checks the session against the key and only the real holder has the private half.
 
 Who can make that happen:
 

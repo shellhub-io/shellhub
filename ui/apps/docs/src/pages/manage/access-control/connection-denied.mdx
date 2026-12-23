@@ -1,22 +1,38 @@
 ---
 layout: ../../../layouts/DocsLayout.astro
 title: Connection Denied
-description: Work out which of the four reasons refused your connection, and fix it.
+description: Work out why ShellHub refused your SSH connection, and fix it.
 ---
 
 import Callout from "../../../components/Callout.astro";
 
 # Connection Denied
 
-Authorization runs before ShellHub contacts the device, so a refused connection fails at the
-server and never reaches the agent. In the web terminal you get an access-denied banner; a native
-client sees the raw error.
+ShellHub refuses an SSH connection when you are not a member of the namespace, when your role cannot
+connect to devices, when the API key has expired, when a deny policy matches or cannot be evaluated,
+or when no access policy allows the login. It decides before it contacts the device, so a refused
+connection never reaches the agent.
 
 <Callout variant="info">
-  The connecting client is **not** told which of the four reasons applied — it receives a generic
-  refusal. This page is the substitute for that, worked through in the order the server evaluates
-  them.
+  ShellHub does **not** tell the client which policy refused it. On a self-hosted server, search the
+  server log for `ssh access denied by the access policies`; its `detail` field has the reason.
+  Without the log, work through this page in the order the server evaluates.
 </Callout>
+
+## What your client shows
+
+| Message                                                                 | What it means                                                                                                                                                                        |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `An access policy does not allow this login.`                           | Steps 1 to 4 below                                                                                                                                                                   |
+| `This namespace signs you in by SSH key, and your client offered none.` | Your client sent no key, or its key is an [SSH identity](/manage/access-control/ssh-identities) that expired or was already used. Otherwise, check steps 1 to 4                      |
+| `This login was rejected in the console.`                               | Somebody rejected the approval request                                                                                                                                               |
+| `This request expired. Connect again to get a new one.`                 | Nobody approved the login in time                                                                                                                                                    |
+| `This prompt was dismissed, or this client cannot answer it.`           | The key is unknown and the client has nobody to ask, as in a script or a CI job. [Add the key first](/api/ssh-access)                                                                |
+| `Access to the device has been denied.`                                 | In an SSH client: the namespace has [no access policies](#the-namespace-has-no-policies-at-all), a firewall rule in a legacy namespace refused it, or a license or billing limit did |
+| `You do not have permission to access this device.`                     | In the web terminal: an access policy refused it, or one of the causes in the row above                                                                                              |
+| `The target device is offline or cannot be reached.`                    | Not a denial. The device is offline, or the address is not `login@namespace.device@server`. See [Device Not Appearing](/manage/devices/device-not-appearing)                         |
+
+OpenSSH prints `Permission denied` after a refused login, so read the line above it for the cause.
 
 ## First: is it actually a denial?
 
@@ -31,21 +47,26 @@ pending approval before assuming a denial. See
 connect to and the failure is not about authorization. See
 [Device Not Appearing](/manage/devices/device-not-appearing).
 
-## 1. Are you a member of the namespace?
+## 1. Can this account or key connect at all?
 
-Checked before any policy is consulted. If the account is not a member, nothing else matters.
+ShellHub checks this before any policy, so no policy can fix a refusal here.
 
-Check the namespace in the SSHID is the one you mean — `root@**mycompany**.device@server` — and
-that the account was actually invited and accepted.
+Check the namespace in the SSHID is the one you mean, `mycompany` in
+`root@mycompany.device@server`, and that the account was actually invited and accepted.
+
+Then check the member's role. An **observer** cannot connect to devices. Give the member another
+role. See [User Roles](/manage/team/user-roles).
+
+For a script or a CI job, check that its API key still exists and has not expired. See
+[SSH Access](/api/ssh-access).
 
 ## 2. Is a deny policy matching?
 
 Deny is evaluated before allow and beats it, however specific your allow is.
 
-The denial reason names the responsible policy internally, but you will not see it, so look at
-your denies directly. They are usually few, and usually broad — a namespace-wide "no root
-anywhere" is a common shape and it catches cases nobody was thinking about when the allow was
-written.
+The server log names the policy. Without the log, look at your denies directly. They are usually
+few, and usually broad. A namespace-wide "no root anywhere" is a common shape and it catches cases
+nobody was thinking about when the allow was written.
 
 **Fix it by narrowing the deny, not by adding allows.** No allow can win against a deny.
 
@@ -102,14 +123,16 @@ key's device ACL and by firewall rules — see
 [Public Keys](/manage/access-control/public-keys) and
 [Firewall Rules](/manage/access-control/firewall-rules).
 
-## The four reasons, for reference
+## The reasons in the server log
 
-| Reason                                           | What it means                                                   |
-| ------------------------------------------------ | --------------------------------------------------------------- |
-| `user is not a member of the namespace`          | Step 1 above                                                    |
-| `denied by policy "<name>"`                      | Step 2 — a deny matched                                         |
-| `denied: policy "<name>" could not be evaluated` | Step 2 — a deny failed closed on a source IP it could not parse |
-| `no policy grants "<login>" on this device`      | Step 3 — nothing allowed it                                     |
+| Reason                                                                | What it means                                                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `user is not a member of the namespace`                               | Step 1: the account is not a member                            |
+| `the member's namespace role has no permission to connect to devices` | Step 1: the role is observer                                   |
+| `denied by the access policies`                                       | Step 1: the API key expired or was deleted                     |
+| `denied by policy "<name>"`                                           | Step 2: a deny matched                                         |
+| `denied: policy "<name>" could not be evaluated`                      | Step 2: a deny failed closed on a source IP it could not parse |
+| `no policy grants "<login>" on this device`                           | Steps 3 and 4: nothing allowed it                              |
 
 ## Where to go next
 

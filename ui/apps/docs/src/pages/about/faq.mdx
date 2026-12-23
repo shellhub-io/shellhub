@@ -7,6 +7,17 @@ schema: faq
 
 # Frequently Asked Questions
 
+## Is ShellHub open source?
+
+Yes. ShellHub Community is open source under the Apache License 2.0. It needs no license key and has
+no device limit. The code is [on GitHub](https://github.com/shellhub-io/shellhub).
+
+## How do I SSH to a device behind CGNAT?
+
+Install the ShellHub agent on the device. The agent opens an outbound connection to the ShellHub
+server, so the device needs no public IP address, no open port and no VPN. Then connect from any SSH
+client with `ssh <login>@<namespace>.<device>@<server>`.
+
 ## Does the device need a public IP?
 
 No. The agent connects outbound and holds that connection open. Nothing about the device's
@@ -47,8 +58,19 @@ No. There is no path between two devices.
 
 ## What happens when the device loses its connection?
 
-The agent retries on its own, waiting a random 5 to 65 seconds before each attempt. The device shows as offline
-until it reconnects, and reconnects on its own once the network is back.
+The agent reconnects on its own, waiting a random time before each attempt: up to 10 seconds at
+first, and up to 2 minutes after repeated failures. The device shows as offline until then.
+
+## What happens when the ShellHub server is down?
+
+You cannot open a session through ShellHub until the server is back. The devices keep running, and
+each agent keeps retrying and reconnects on its own.
+
+## How is ShellHub different from a reverse SSH tunnel with autossh?
+
+With autossh, you assign a port to each device and keep one tunnel per device running. The ShellHub
+agent holds one outbound connection, and you address the device by name. ShellHub also decides who
+may connect, through access policies, and attributes each session to a person or an API key.
 
 ## What happens if I delete the agent's private key?
 
@@ -62,12 +84,11 @@ stored centrally, is Cloud and Enterprise. See [Sessions](/manage/sessions#recor
 
 ## Can I have more than one namespace?
 
-Not on Community, which is single-namespace by design. Cloud and Enterprise allow many. See
-[Editions](/about/editions).
+Yes, on Cloud and Enterprise. Community holds one namespace. See [Editions](/about/editions).
 
 ## Is SAML SSO available on Cloud?
 
-No — SAML is Enterprise only. It is the one capability Cloud does not include.
+No. SAML single sign-on is in ShellHub Enterprise only.
 
 ## How many devices can I connect?
 
@@ -80,8 +101,10 @@ until it is closed. See [How Authorization Works](/manage/access-control).
 
 ## Why was my connection refused?
 
-There are four distinct reasons and they point at different fixes. See
-[Connection Denied](/manage/access-control/connection-denied).
+ShellHub refuses a connection when you are not a member of the namespace, when your role cannot
+connect to devices, when the API key has expired, when a deny policy matches or cannot be evaluated,
+or when no access policy allows that login on that device from your address. A connection to an
+offline device also fails, but that is not a refusal. See [Connection Denied](/manage/access-control/connection-denied).
 
 ## Can an API key do everything a user can?
 

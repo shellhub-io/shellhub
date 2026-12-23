@@ -56,7 +56,9 @@ namespace's policies against that identity, the target device, and the requested
 
 The order:
 
-1. **Membership.** Not a member of the namespace → refused, before policies are consulted.
+1. **The account or key.** ShellHub refuses an account that is not a member of the namespace, a
+   member whose role cannot connect to devices, and an API key that has expired. No policy is
+   consulted.
 2. **Every deny.** A matching deny refuses, and nothing later overrides it. A deny that cannot be
    evaluated also refuses.
 3. **Every allow.** One match is enough. The strictest re-authentication requirement across all
@@ -105,7 +107,7 @@ until it is closed.
 
 **The reason is not surfaced.** A refusal carries a specific reason internally, but the connecting
 client receives a generic access-denied. [Connection Denied](/manage/access-control/connection-denied) works
-through the four possibilities.
+through the possible reasons.
 
 ## Where to go next
 

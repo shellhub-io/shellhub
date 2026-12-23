@@ -28,13 +28,13 @@ bet that names stay consistent — a tag is a decision recorded at enrollment.
 
 Three ways:
 
-**In the console** — on a device, or to a selection of devices at once.
+**In the console.** Tag one device, or select several and tag them at once.
 
-**Through a provisioning key** — the key applies its tags to everything that enrolls with it. This is
-the one that scales: a device arrives already tagged, without anyone touching it. See
+**Through a provisioning key.** The key applies its tags to everything that enrolls with it. This
+is the one that scales: a device arrives already tagged, without anyone touching it. See
 [Provisioning Keys](/manage/devices/provisioning-keys).
 
-**Through the API** — for reconciling tags from your own inventory. See
+**Through the API.** Use it to sync tags with your own inventory. See
 [API Authentication](/api).
 
 ## A scheme that works
@@ -60,8 +60,7 @@ The device list filters by tag, which is how you find things in a fleet of any s
 ## Renaming and deleting
 
 Tags are namespace-scoped, so renaming one changes it everywhere at once — including inside
-policies that select on it. Check what selects a tag before renaming it; a policy pointing at a
-tag that no longer exists grants nothing, silently.
+policies that select on it.
 
 Deleting a tag detaches it from every device carrying it, then removes it. No device is deleted
 with it.

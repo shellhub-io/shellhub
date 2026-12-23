@@ -8,9 +8,10 @@ import EditionBanner from "../../components/EditionBanner.astro";
 
 # Self-Hosted vs. Cloud-Hosted ShellHub
 
-ShellHub can be used in two ways: self-hosted and cloud-hosted. The self-hosted version runs on
-your own servers, from the same source that is on GitHub. The cloud-hosted version is hosted by
-us at [cloud.shellhub.io](https://cloud.shellhub.io).
+You can run ShellHub on your own servers, or use the service we run at
+[cloud.shellhub.io](https://cloud.shellhub.io). Self-hosted on this page means ShellHub Community,
+the open-source edition. ShellHub Enterprise also runs on your own servers, under a license; see
+[Editions](/about/editions).
 
 This page is the short answer to what differs.
 
@@ -27,9 +28,9 @@ PostgreSQL database holding everything that matters, and a cache and task queue.
 responsible for keeping those running, for the certificates, for the backups, and for being the
 person who gets paged when a fleet cannot connect.
 
-Two things make that easier than it sounds. It is a small stack — four services plus the
-database — brought up with a single `make start`, and every variable it reads is documented in
-[Environment Variables](/selfhosted/environment-variables).
+Two things make that easier than it sounds. It is a small stack of three services plus the
+database, brought up with a single `make start`, and every variable it reads is documented in [Environment
+Variables](/selfhosted/environment-variables).
 
 Two things make it harder. The _server_ has to be reachable, unlike your devices, so you need
 somewhere with a stable public address. And you inherit the database: PostgreSQL holds your
@@ -74,17 +75,23 @@ for an organization paying for a service:
 - Password recovery and email confirmation, which need mail infrastructure.
 
 <EditionBanner>
-  SAML single sign-on is **Enterprise only**, which is the one place Cloud is not a superset of
-  self-hosted. See [Single Sign-On](/manage/team/single-sign-on).
+  SAML single sign-on is **Enterprise only**. Neither Cloud nor Community includes it. See [Single
+  Sign-On](/manage/team/single-sign-on).
 </EditionBanner>
 
 The Cloud free plan is limited to **3 devices**. Self-hosted Community has no device limit.
 
 ## Where Your Data Lives
 
-Self-hosted, everything is in your PostgreSQL instance. Nothing leaves your infrastructure.
+A self-hosted ShellHub server keeps devices, identities, policies and session records in your own
+PostgreSQL database.
 
-Cloud-hosted, it is on ours.
+By default it also makes two kinds of outbound request. It sends anonymous usage counts to
+`telemetry.shellhub.io`, which [Telemetry](/selfhosted/telemetry) lists in full, and it downloads a
+GeoIP database each month. Set `SHELLHUB_TELEMETRY=false` and `SHELLHUB_GEOIP_UPDATE=false` to stop
+them.
+
+On Cloud, the same data is on our servers.
 
 This is usually the deciding factor for regulated environments, and it is a legitimate one.
 
@@ -99,8 +106,6 @@ nobody is opening a terminal in the meantime.
 
 ## Quick Comparison
 
-Self-hosting means running Community, so that is the column.
-
 | Aspect                                        | Self-Hosted (Community)                                                   | Cloud-Hosted                                               |
 | --------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | **Setup time**                                | A few commands, plus a host and a domain                                  | Instant                                                    |
@@ -111,7 +116,7 @@ Self-hosting means running Community, so that is the column.
 | **Namespaces**                                | One                                                                       | Many                                                       |
 | **Device limit**                              | None                                                                      | 3 on the free plan                                         |
 | **MFA, web endpoints, server-side recording** | Not in Community                                                          | Included                                                   |
-| **SAML SSO**                                  | Not in Community                                                          | Enterprise                                                 |
+| **SAML SSO**                                  | Enterprise only                                                           | Enterprise only                                            |
 | **Upgrades**                                  | You choose when                                                           | Continuous                                                 |
 | **Cost**                                      | Your infrastructure                                                       | Subscription                                               |
 | **Best for**                                  | Homelabs, air-gapped networks, data residency and compliance requirements | Teams who want to reach devices without operating a server |

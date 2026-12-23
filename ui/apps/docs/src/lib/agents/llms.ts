@@ -12,7 +12,8 @@ const SUMMARY = `# ShellHub
 
 - Connect with the device's SSHID as the SSH username: \`ssh <username>@<namespace>.<device>@<server>\`.
 - Editions: Community (open source, self-hosted), Cloud (hosted at cloud.shellhub.io) and
-  Enterprise (a dedicated hosted instance). Pages say when a feature needs Cloud or Enterprise.
+  Enterprise (a dedicated instance, on your own servers or run by ShellHub). Pages say when a
+  feature needs Cloud or Enterprise.
 - Every docs page has a Markdown copy at its address plus \`.md\`, which is what the links below
   point to.
 `;

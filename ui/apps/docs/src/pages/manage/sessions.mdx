@@ -94,10 +94,11 @@ it in, which is the point.
 
 **Server-side recording is Cloud and Enterprise, and it is the namespace's.** The server makes it,
 so it covers every session from every client — native `ssh` included, not only the web terminal —
-and keeps it where the people responsible for the fleet can replay it. That is the one that
-answers "who touched this device, and what did they do". It is on from the moment the namespace
-exists, and [Settings](/manage/settings) turns it off; either way the change applies to new
-sessions, and sessions already running are unaffected.
+and keeps it where the people responsible for the fleet can replay it. That is the one that answers
+"who touched this device, and what did they do". A new namespace starts with it on, except the one
+that the setup page creates on a self-hosted server, which starts with it off.
+[Settings](/manage/settings) turns it on or off. The change applies to new sessions, and sessions
+already running are unaffected.
 
 ### Playing one
 
@@ -133,10 +134,9 @@ a namespace to record, and a namespace that does not need an audit trail should 
 
 **Some things are kept either way.** With recording off, the server still keeps each session's
 metadata: who connected, to which device, when and from which address. It also keeps the commands
-exec ran and the subsystems such as SFTP a client opened, as the audit trail of what ran on a device.
-It does not keep what
-happened inside an SFTP transfer. It keeps nothing about the environment variables a client
-sends, and no body of a request it does not recognize.
+exec ran and the subsystems such as SFTP a client opened, as the audit trail of what ran on a
+device. It does not keep what happened inside an SFTP transfer. It keeps nothing about the
+environment variables a client sends, and no body of a request it does not recognize.
 
 **Playback is administrator and owner only.** An operator can open a session and read the session
 list, and still cannot replay one. A recording is not something everybody in the namespace can

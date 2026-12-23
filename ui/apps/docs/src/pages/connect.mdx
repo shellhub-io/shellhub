@@ -8,7 +8,8 @@ import Shot from "../components/Shot.astro";
 
 # Connecting to a Device
 
-Two ways in. The browser needs nothing installed; a native client works with no plugin.
+You can open a session on a ShellHub device from the browser or from any SSH client. The browser
+needs nothing installed, and a native client needs no plugin.
 
 ## From the browser
 
@@ -78,9 +79,10 @@ Which unix user you connect as is the `username` part of the SSHID, and whether 
 decided by access policies — not by anything on the device. A policy can grant `deploy` and not
 `root` on the same machine.
 
-The device still has to accept the credential for that unix user, exactly as it would for a
-direct SSH connection. ShellHub decides _whether the connection is allowed_; the device decides
-_whether the login succeeds_.
+ShellHub checks your SSH identity and the access policies before it contacts the device. The agent
+then accepts the server's decision, so the device's own `authorized_keys` files play no part. The
+unix user must exist on the device. Only a [legacy
+namespace](/manage/access-control/migrating-from-legacy) accepts the unix user's password.
 
 ## What else you can do over the same connection
 
