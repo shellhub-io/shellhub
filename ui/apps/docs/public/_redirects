@@ -201,6 +201,44 @@
 /user-manual                                     /manage/devices                        301
 /user-manual/*                                   /manage/devices                        301
 
+/admin-manual/installing           /selfhosted/quickstart                 301
+/admin-manual/installing/          /selfhosted/quickstart                 301
+/admin-manual/configuring          /selfhosted/environment-variables      301
+/admin-manual/configuring/         /selfhosted/environment-variables      301
+/admin-manual/updating             /selfhosted/upgrade                    301
+/admin-manual/updating/            /selfhosted/upgrade                    301
+/admin-manual                      /selfhosted/administration             301
+/admin-manual/*                    /selfhosted/administration             301
+
+/guides/managing-firewall-rules    /manage/access-control/firewall-rules  301
+/guides/managing-firewall-rules/   /manage/access-control/firewall-rules  301
+/cloud/managing-firewall-rules     /manage/access-control/firewall-rules  301
+/cloud/managing-firewall-rules/    /manage/access-control/firewall-rules  301
+/guides                            /get-started                           301
+/guides/*                          /get-started                           301
+/cloud                             /about/self-hosted-vs-cloud            301
+/cloud/*                           /about/self-hosted-vs-cloud            301
+
+/reference/agent/configuring       /get-started/agent-configuration       301
+/reference/agent/configuring/      /get-started/agent-configuration       301
+/reference/agent/installing        /get-started/install                   301
+/reference/agent/installing/       /get-started/install                   301
+/reference                         /api/reference                         301
+/reference/*                       /api/reference                         301
+
+/installing                        /get-started/install                   301
+/installing/                       /get-started/install                   301
+/faq                               /about/faq                             301
+/faq/                              /about/faq                             301
+/troubleshooting                   /help/troubleshooting                  301
+/troubleshooting/                  /help/troubleshooting                  301
+/support/faq                       /about/faq                             301
+/support/faq/                      /about/faq                             301
+/support/troubleshooting           /help/troubleshooting                  301
+/support/troubleshooting/          /help/troubleshooting                  301
+/support                           /help/support                          301
+/support/*                         /help/support                          301
+
 /editions   /about/editions  301
 /editions/  /about/editions  301
 
