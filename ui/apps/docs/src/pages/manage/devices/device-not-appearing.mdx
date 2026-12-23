@@ -27,11 +27,11 @@ Accept it and it comes online. To stop needing to, use a
 
 ## Was it refused for not proving its key?
 
-In a namespace that has [Device signature enforcement](/manage/settings#device-signature-enforcement)
-on, an agent older than 0.27 is refused: it cannot sign the server's challenge with its device
-key. The refusal shows up in **Pending devices** as one line per device, with the hostname,
-address, agent version, last attempt and how many times it tried. The agent keeps retrying and
-the line stays one line.
+In a namespace that has [Device signature
+enforcement](/manage/settings#device-signature-enforcement) on, an agent older than 0.27 is refused:
+it cannot sign the server's challenge with its device key. The refusal shows up in **Pending
+devices** as one line per device, with the hostname, address, agent version, last attempt and how
+many times it tried. The agent keeps retrying and the line stays one line.
 
 There is nothing to accept on that line. Two ways out:
 
@@ -120,7 +120,7 @@ consequences:
   accepting it replaces the old entry instead. See [Replacing an offline
   device](/manage/devices#replacing-an-offline-device).
 
-The second is by far the most common cause of a device list that does not match reality. Put the
+A lost key is by far the most common cause of a device list that does not match reality. Put the
 key on persistent storage.
 
 If you are building images, be sure the key is _not_ baked in — every unit flashed from an image
@@ -130,7 +130,9 @@ offline. See
 
 ## It appeared, then went offline
 
-Normal, if brief. The agent keepalives every 30 seconds and reconnects on its own, waiting a random 5 to 65 seconds before each attempt, so a short network problem resolves itself.
+Normal, if brief. The agent keepalives every 30 seconds and reconnects on its own, waiting a random
+time before each attempt: up to 10 seconds at first, and up to 2 minutes after repeated failures. A
+short network problem resolves itself.
 
 Staying offline has a real cause. Check the agent is still running, then the network.
 

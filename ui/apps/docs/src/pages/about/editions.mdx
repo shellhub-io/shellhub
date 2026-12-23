@@ -12,20 +12,22 @@ API are in all three.
 
 ## Who runs it
 
-| Edition    | Runs on                | Operated by |
-| ---------- | ---------------------- | ----------- |
-| Community  | Your infrastructure    | You         |
-| Cloud      | Ours, shared           | ShellHub    |
-| Enterprise | Ours, dedicated to you | ShellHub    |
+| Edition    | Runs on                                                 | Operated by     |
+| ---------- | ------------------------------------------------------- | --------------- |
+| Community  | Your infrastructure                                     | You             |
+| Cloud      | Ours, shared                                            | ShellHub        |
+| Enterprise | An instance of your own, on your infrastructure or ours | You or ShellHub |
 
-Community is what you install and run. Cloud and Enterprise both run on ours: Cloud shared with
-other customers, Enterprise on an instance of its own.
+You install and run Community. ShellHub runs Cloud, one service shared by every customer. ShellHub
+Enterprise is a dedicated instance: you run it on your own servers under a license, or ShellHub runs
+it for you.
 
 Deciding whether to run it yourself is [Self-Hosted vs. Cloud](/about/self-hosted-vs-cloud).
 
 ## What every edition has
 
-Everything below is in Community, unmodified, with no license and no limit:
+ShellHub Community is open source under the Apache License 2.0. It needs no license key and has no
+device limit. It includes:
 
 - The web terminal and native SSH from any client
 - File transfer over SCP and SFTP
@@ -53,14 +55,15 @@ whoever's browser it was.
 | [Firewall rules](/manage/access-control/firewall-rules) (legacy) |      —       |         ✅         |     ✅     |
 | Multiple namespaces                                              |      —       |         ✅         |     ✅     |
 | SAML single sign-on                                              |      —       |         —          |     ✅     |
+| Instance admin console                                           |      —       |         —          |     ✅     |
 | Password recovery, email confirmation                            |      —       |         ✅         |     —      |
 | Support                                                          |  Community   |    Best effort     | Dedicated  |
 | Device limit                                                     | Not enforced | 3 on the free plan |    None    |
 
 Two rows deserve a sentence.
 
-**SAML is Enterprise only.** It is not in Cloud. This is the one place where Cloud is not a
-superset, and if SSO is the reason you are reading this page, Enterprise is the answer.
+**SAML is Enterprise only.** ShellHub Cloud and Community do not include it. To connect your identity
+provider, see [Single Sign-On](/manage/team/single-sign-on).
 
 **Password recovery is Cloud only.** It depends on mail and Redis, which the Enterprise
 deployment does not carry. On Enterprise, an administrator resets a password.
@@ -75,9 +78,9 @@ Inside it you can segment: [tags](/manage/devices/tags) group devices, and an
 nothing else. But that is segmentation within one namespace, not isolated tenants — everyone who
 is a member sees the same device list, and a policy governs who may connect, not who may look.
 
-Two ways out. Cloud and Enterprise both hold as many namespaces as you create, one shared with
-other customers and one on an instance of its own. Or run a Community deployment per customer,
-which is the same isolation bought with your own operations instead.
+Two ways out. Cloud and Enterprise both support multiple namespaces, one for each customer. Or run a
+Community deployment per customer, which is the same isolation bought with your own operations
+instead.
 
 ## Where to go next
 

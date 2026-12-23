@@ -8,7 +8,8 @@ import Callout from "../../components/Callout.astro";
 
 # Ports and Connectivity
 
-This page exists so you can answer the network team's questions in one go.
+A device needs one thing to use ShellHub: outbound access to the ShellHub server. The server needs
+its HTTP or HTTPS port and its SSH port open to inbound connections.
 
 ## On the device
 
@@ -22,11 +23,11 @@ That means all of the following are fine, with no configuration:
 
 - Behind NAT, including carrier-grade NAT with no public address at all
 - Behind a corporate firewall that only permits outbound web traffic
-- Behind an HTTP proxy
 - On a mobile or satellite link
 - On a network you do not administer, such as a customer's
 
-If a browser on that device could load a web page from your server, the agent can connect.
+A device that reaches the internet only through an HTTP proxy also works, once you set `HTTPS_PROXY`
+for the agent. See [Agent Configuration](/get-started/agent-configuration#proxy).
 
 <Callout variant="info">
   ShellHub does not require the device to be reachable, but the **server** does have to be. That is
@@ -43,11 +44,12 @@ If a browser on that device could load a web page from your server, the agent ca
 
 Two details that surprise people:
 
-**The HTTPS port is not bound unless auto-SSL is on.** The port mapping lives in an overlay that
-is only applied when `SHELLHUB_AUTO_SSL=true`. If you terminate TLS somewhere else, you are
-publishing HTTP and your proxy is doing the rest. List that proxy in `SHELLHUB_PROXY_TRUSTED_IPS`,
-as [Behind a load balancer or reverse proxy](/about/ports-and-connectivity#behind-a-load-balancer-or-reverse-proxy) explains, or
-every client appears at its address.
+**The HTTPS port is not bound unless auto-SSL is on.** The port mapping lives in an overlay that is
+only applied when `SHELLHUB_AUTO_SSL=true`. If you terminate TLS somewhere else, you are publishing
+HTTP and your proxy is doing the rest. List that proxy in `SHELLHUB_PROXY_TRUSTED_IPS`, as [Behind a
+load balancer or reverse
+proxy](/about/ports-and-connectivity#behind-a-load-balancer-or-reverse-proxy) explains, or every
+client appears at its address.
 
 **SSH does not go through the gateway.** The SSH port is published by the server process
 directly. The gateway handles web traffic only. If you are putting a load balancer in front of
@@ -62,13 +64,13 @@ For web traffic, set `SHELLHUB_PROXY=true` on the gateway and list your balancer
 `SHELLHUB_PROXY_TRUSTED_IPS`. The server refuses to start with one and not the other. Only those
 ranges may declare a client address.
 
-An HTTP reverse proxy such as nginx, Caddy or Traefik names the client in `X-Forwarded-For`
-instead. Leave `SHELLHUB_PROXY` off and list the proxy's ranges in `SHELLHUB_PROXY_TRUSTED_IPS`.
-ShellHub reads `X-Forwarded-For` from right to left, skips every address in those ranges, and takes
-the first address outside them as the client. A client outside the ranges can add entries on the
-left, but it cannot change the ones your proxies append. A peer outside the ranges is its own client, whatever its
-headers say. ShellHub does not read `X-Real-IP`, so a proxy that sets only `X-Real-IP` makes every
-client appear at the proxy's address. Configure it to append to `X-Forwarded-For`.
+An HTTP reverse proxy such as nginx, Caddy or Traefik names the client in `X-Forwarded-For` instead.
+Leave `SHELLHUB_PROXY` off and list the proxy's ranges in `SHELLHUB_PROXY_TRUSTED_IPS`. ShellHub
+reads `X-Forwarded-For` from right to left, skips every address in those ranges, and takes the first
+address outside them as the client. A client outside the ranges can add entries on the left, but it
+cannot change the ones your proxies append. A peer outside the ranges is its own client, whatever
+its headers say. ShellHub does not read `X-Real-IP`, so a proxy that sets only `X-Real-IP` makes
+every client appear at the proxy's address. Configure it to append to `X-Forwarded-For`.
 
 List only your proxies. ShellHub treats every address in a listed range as a proxy, so a host inside
 one can name any client address it likes in `X-Forwarded-For`. A broad range such as `10.0.0.0/8`
@@ -96,12 +98,15 @@ Three ways to get a certificate:
 server. Certificates are obtained from Let's Encrypt and renewed for you. This requires the
 server to be reachable for the challenge.
 
-**Your own certificate.** Set `SHELLHUB_TLS_CERT_FILE` and `SHELLHUB_TLS_KEY_FILE` to paths
-inside the server container. Set **both**: with only one, the server will not start.
+**Your own certificate.** Set `SHELLHUB_AUTO_SSL=true` and `SHELLHUB_DOMAIN`, then set
+`SHELLHUB_TLS_CERT_FILE` and `SHELLHUB_TLS_KEY_FILE` to paths inside the server container. ShellHub
+then serves your certificate and does not contact Let's Encrypt for that domain. Without
+`SHELLHUB_AUTO_SSL=true` it ignores both files and serves plain HTTP. Set **both** files: with only
+one, the server will not start.
 
 **Terminate elsewhere.** Leave auto-SSL off, publish HTTP, and let your existing proxy or load
-balancer hold the certificate. List it in `SHELLHUB_PROXY_TRUSTED_IPS` as
-[Behind a load balancer or reverse proxy](/about/ports-and-connectivity#behind-a-load-balancer-or-reverse-proxy) explains.
+balancer hold the certificate. List it in `SHELLHUB_PROXY_TRUSTED_IPS` as [Behind a load balancer or
+reverse proxy](/about/ports-and-connectivity#behind-a-load-balancer-or-reverse-proxy) explains.
 
 `SHELLHUB_ACME_CA_SERVER` points at a different ACME directory if you are using an internal CA.
 Empty means Let's Encrypt production.

@@ -38,8 +38,9 @@ on the VPN usually means being able to reach a lot more than the one machine you
 grant is network-shaped, not access-shaped.
 
 What ShellHub does differently: nothing joins a network. A device is a destination, not a
-participant, so reaching one device grants nothing about any other. Access is per device and per
-unix login, not per subnet.
+participant, so an access policy grants a unix login on a device, not a subnet. [Port
+forwarding](/connect/port-forwarding) still reaches whatever that device can reach on its own
+network, so a login on a device in a sensitive network also gives access to the hosts there.
 
 What a VPN still does better: arbitrary protocols to arbitrary hosts, including things ShellHub
 does not carry, and access to devices that cannot run an agent at all.
@@ -54,8 +55,8 @@ everything else on it. Containing that is what posture checks and network polici
 those are real work to configure and keep correct.
 
 What ShellHub does differently: there is no overlay and no peer-to-peer. Devices connect to the
-server and nowhere else, so devices cannot reach each other through ShellHub at all. There is no
-lateral movement to contain because there is no path between two devices to move along.
+server and nowhere else, so devices cannot reach each other through ShellHub at all. ShellHub
+adds no path from one device to another.
 
 What a mesh still does better: machine-to-machine traffic, low latency by going direct, and
 anything that genuinely needs an IP-level network rather than access to a specific device.

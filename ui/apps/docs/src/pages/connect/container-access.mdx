@@ -75,11 +75,12 @@ $ ssh root@mycompany.mycontainer@cloud.shellhub.io
 
 Containers usually have no real user accounts, and this is where it gets awkward.
 
-With the Connector enabled, password authentication is refused for a user with no password set in
-the container's `/etc/shadow` — which is most container users. Two ways forward: set one with
-`passwd` inside the container, or use public-key authentication, which works regardless.
+Connect with an SSH key. ShellHub checks the key and the access policies, so the container user
+needs no password.
 
-Public keys are the better answer in every case where you have a choice.
+Only a [legacy namespace](/manage/access-control/migrating-from-legacy) accepts a password at all.
+There, a user with no password in the container's `/etc/shadow`, which is most container users, is
+refused until you set one with `passwd` inside the container.
 
 ## Availability
 

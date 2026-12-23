@@ -40,8 +40,8 @@ keyed_groups:
     prefix: tag
 ```
 
-The plugin authenticates with a namespace [API key](/api#creating-a-key), which also tells the server
-which namespace to list. Pass it in the environment rather than the file:
+The plugin authenticates with a namespace [API key](/api#creating-a-key), which also tells the
+server which namespace to list. Pass it in the environment rather than the file:
 
 ```bash
 $ export SHELLHUB_API_KEY=...
@@ -85,9 +85,9 @@ with no inventory to edit. See [Tags](/manage/devices/tags).
 Ansible presents an SSH key like any client, and that key must be an
 [SSH identity](/manage/access-control/ssh-identities).
 
-**Add the key ahead of time.** If it is not already an identity, the first connection parks
-waiting for somebody to approve it in the console — which for a playbook run means it hangs.
-Nobody is watching for that prompt at 3am.
+**Add the key ahead of time.** ShellHub asks a person to approve a key it does not know, and Ansible
+cannot answer that prompt, so ShellHub refuses the connection and the playbook fails to
+authenticate.
 
 For scheduled runs, connect as an API key with [its own SSH access](/api/ssh-access) rather than as
 a person. The run is then attributed to `ansible-runner` in the session list, and it does not

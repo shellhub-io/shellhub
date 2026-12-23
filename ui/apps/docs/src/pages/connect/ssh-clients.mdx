@@ -28,16 +28,7 @@ The whole SSHID goes in `User`, and `HostName` is just the server. That split is
 rest of the OpenSSH ecosystem work — `scp`, `sftp`, `rsync` and anything reading `ssh_config` all
 honor the alias.
 
-For a fleet, a wildcard saves writing one block per device:
-
-```
-Host *.shellhub
-  HostName cloud.shellhub.io
-  User root@mycompany.%h
-```
-
-That is imperfect — `%h` includes the `.shellhub` suffix — so most people end up with explicit
-blocks for the devices they touch often and the full SSHID for the rest.
+Write one block for each device you use often, and type the full SSHID for the rest.
 
 ## Keys
 
@@ -57,8 +48,8 @@ the one you meant.
 
 ## PuTTY
 
-Put the SSHID in **Host Name** as `user@namespace.device@server`, or set the server as the host
-and the SSHID's user part under **Connection → Data → Auto-login username**.
+Put the whole address in **Host Name**, as `user@namespace.device@server`. Or set the server as the
+host, and put `user@namespace.device` under **Connection → Data → Auto-login username**.
 
 Save it as a session so you do not retype it.
 
@@ -120,4 +111,4 @@ A multiplexed connection held open for ten minutes was authorized once, at the s
 ## Where to go next
 
 - [File Transfer](/connect/file-transfer) — Moving files over the same path.
-- [Port Forwarding](/connect/port-forwarding) — `-L` and `-R` through ShellHub.
+- [Port Forwarding](/connect/port-forwarding) — `-L` through ShellHub.

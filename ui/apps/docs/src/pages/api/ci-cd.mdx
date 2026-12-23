@@ -19,8 +19,9 @@ Two things this buys you: the session list attributes deploys to `ci-deploy` rat
 whoever set it up, and the pipeline does not break the week that person leaves. See
 [SSH Access](/api/ssh-access).
 
-**2. Add the key ahead of time.** A key that is not yet an identity parks the login waiting for a
-browser approval. In a pipeline that is a hang, then a timeout, on a job nobody is watching.
+**2. Add the key ahead of time.** ShellHub asks a person to approve a key it does not know. A
+pipeline cannot answer that prompt, so ShellHub refuses the connection and the job fails to
+authenticate.
 
 **3. Write a policy for it.** An `all-members` allow does **not** cover an automation, which is
 not a member:
@@ -69,13 +70,17 @@ Do not enumerate devices in the pipeline. Query them by tag and iterate, so a de
 month is included without an edit:
 
 ```bash
-$ curl -s -H "X-API-Key: $SHELLHUB_API_KEY" \
-    "https://cloud.shellhub.io/api/devices" | \
-  jq -r '.[] | select(.tags[]?.name == "production") | .name' | \
+$ curl -sf -H "X-API-Key: $SHELLHUB_API_KEY" \
+    "https://cloud.shellhub.io/api/devices?status=accepted&per_page=100&page=1" | \
+  jq -r '.[] | select(any(.tags[]?; .name == "production")) | .name' | \
   while read -r device; do
-    ssh "deploy@mycompany.$device@cloud.shellhub.io" 'systemctl restart myservice'
+    ssh -n "deploy@mycompany.$device@cloud.shellhub.io" 'systemctl restart myservice'
   done
 ```
+
+The API returns at most 100 devices per page. For a larger fleet, repeat the request with the next
+`page` until you have read the number of devices in the `X-Total-Count` response header. `ssh -n`
+keeps `ssh` from reading the rest of the device list as its own input.
 
 That needs both credentials, and they are different things: an
 [API key](/api#creating-a-key) to list devices over HTTP, and the SSH key that key owns to
