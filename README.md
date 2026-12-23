@@ -40,23 +40,29 @@ server, a cloud instance or an embedded Linux device in the field.
 **ShellHub Cloud.** Create a free account at [cloud.shellhub.io](https://cloud.shellhub.io). The
 console walks you through your first device.
 
-**Self-hosted.** You need Docker with Compose, and ports 80 and 22 free on the host:
+**Self-hosted.** You need Docker with Compose, a domain that points at the host, and ports 80,
+443 and 22 free on it:
 
 ```sh
-git clone -b v0.27.0 https://github.com/shellhub-io/shellhub.git
+git clone -b v0.33.0 https://github.com/shellhub-io/shellhub.git
 cd shellhub
+echo 'SHELLHUB_DOMAIN=<your-server>' >> .env.override
+echo 'SHELLHUB_AUTO_SSL=true' >> .env.override
 make start
 ```
 
-Open `http://<your-server>/setup` to create the admin account and its namespace, the group that
+ShellHub gets the certificate from Let's Encrypt. Devices need HTTPS, because the installer and the
+agent refuse a server on plain `http://`.
+
+Open `https://<your-server>/setup` to create the admin account and its namespace, the group that
 holds your devices and the people who can reach them. The
-[deployment guide](https://docs.shellhub.io/self-hosted/deploying) covers HTTPS and production
-settings.
+[self-hosting quickstart](https://docs.shellhub.io/selfhosted/quickstart) covers other ways to serve
+HTTPS and the settings for production.
 
 **Add a device.** Run the installer on the device:
 
 ```sh
-curl -sSf http://<your-server>/install.sh | sh
+curl -sSf https://<your-server>/install.sh | sh
 ```
 
 The agent prints a pairing code. Enter it in the console to pair the device, then open a shell
@@ -79,22 +85,22 @@ To enroll many devices without pairing each one, create a provisioning key under
 - **Access Policies.** Default-deny rules for who reaches which devices and as which Linux user,
   managed in one place. A policy can also require a fresh sign-in before each session.
 - **Sessions.** ShellHub logs every connection with the user, the source IP and the device.
-- **Tags.** [Group devices](https://docs.shellhub.io/user-guides/devices/tagging%20devices) and
+- **Tags.** [Group devices](https://docs.shellhub.io/manage/devices/tags) and
   filter by tag.
-- **Platforms.** Packages for [Yocto](https://docs.shellhub.io/overview/supported-platforms/yocto),
-  [Buildroot](https://docs.shellhub.io/overview/supported-platforms/buildroot),
-  [FreeBSD](https://docs.shellhub.io/overview/supported-platforms/freebsd) and
-  [Snap](https://docs.shellhub.io/overview/supported-platforms/snap).
+- **Platforms.** Linux through Docker, Podman, [Snap](https://docs.shellhub.io/get-started/install) or a
+  native binary, packages for [Yocto](https://docs.shellhub.io/get-started/install/yocto) and
+  [Buildroot](https://docs.shellhub.io/get-started/install/buildroot), and a
+  [FreeBSD](https://docs.shellhub.io/get-started/install/freebsd) port.
 
 ## Editions
 
 | Edition | Runs on | Adds |
 |---------|---------|------|
 | Community | Your servers | This repository, Apache 2.0 |
-| Cloud | Ours, shared | MFA, server-side recording, web endpoints, more namespaces, free to start |
-| Enterprise | Ours, dedicated to you | MFA, server-side recording, web endpoints, more namespaces, SAML SSO |
+| Cloud | Ours, shared | MFA, server-side recording, web endpoints, free for three devices |
+| Enterprise | An instance of your own, on your servers or run by us | MFA, server-side recording, web endpoints, no namespace limit, SAML SSO, admin console |
 
-See [editions](https://docs.shellhub.io/overview/editions) for the full comparison.
+See [editions](https://docs.shellhub.io/about/editions) for the full comparison.
 
 ## Contributing
 
