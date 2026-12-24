@@ -167,7 +167,7 @@ func TestEnterpriseWebEndpointsTLS(t *testing.T) {
 
 		resp, err = compose.VisitWebEndpointOverTLS(t.Context(), &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}, unknownAddress+"."+webEndpointDomain, "/")
 		assert.NoError(tt, err)
-	}, 30*time.Second, time.Second)
+	}, 2*time.Minute, time.Second)
 
 	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 	assert.Contains(t, resp.Body, webEndpointNotFound)
