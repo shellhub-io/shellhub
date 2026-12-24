@@ -87,14 +87,15 @@ func logrusLevel(level slog.Level) logrus.Level {
 
 const redacted = "REDACTED"
 
-var redactedQueryParams = []string{"token", "invite", "approval_code", "email"}
+var redactedQueryParams = []string{"token", "invite", "approval_code", "email", "code", "state"}
 
 // RedactQuery returns rawQuery with "REDACTED" as the value of every parameter that carries a
-// credential or personal data to a route: token, invite, approval_code and email. Names are compared
-// after percent-decoding and case-insensitively, as echo's binder also binds a name sent in another
-// case. Everything else keeps its original form and order. A query that cannot be parsed comes back
-// as "REDACTED" whole. The list is matched by name, so a route that starts reading a secret from a
-// new parameter leaks it until the parameter is added.
+// credential or personal data to a route: token, invite, approval_code, email, and the code and state
+// an identity provider sends to the SSO callback. Names are compared after percent-decoding and
+// case-insensitively, as echo's binder also binds a name sent in another case. Everything else keeps
+// its original form and order. A query that cannot be parsed comes back as "REDACTED" whole. The list
+// is matched by name, so a route that starts reading a secret from a new parameter leaks it until the
+// parameter is added.
 func RedactQuery(rawQuery string) string {
 	if rawQuery == "" {
 		return ""
