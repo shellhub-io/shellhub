@@ -10,6 +10,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/iotest"
@@ -1221,6 +1222,62 @@ func TestResumeReplacesTheAttachedBrowser(t *testing.T) {
 
 	require.NoError(t, websocket.JSON.Send(resumed, Message{Kind: messageKindInput, Data: "still here"}))
 	awaitOutput(t, resumedOutput, "still here")
+}
+
+type heldClock struct {
+	clock.Timers
+
+	read    func()
+	release chan struct{}
+}
+
+func (c *heldClock) Now() time.Time {
+	c.read()
+	<-c.release
+
+	return c.Timers.Now()
+}
+
+func TestServeSessionSendsNoOutputBeforeTheTerminalIsKept(t *testing.T) {
+	read := make(chan struct{})
+	held := &heldClock{Timers: clock.New(), read: sync.OnceFunc(func() { close(read) }), release: make(chan struct{})}
+	release := sync.OnceFunc(func() { close(held.release) })
+
+	open := newTerminals(time.Minute)
+	open.clock = held
+
+	_, output, _ := serveBrowser(t, dialShell(t, func(s gliderssh.Session) {
+		io.WriteString(s, "one") //nolint:errcheck // a lost write fails awaitOutput instead
+		<-s.Context().Done()
+	}), open)
+	t.Cleanup(release)
+
+	select {
+	case <-read:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the terminal never recorded when it opened")
+	}
+
+	early := time.After(200 * time.Millisecond)
+
+	for waiting := true; waiting; {
+		select {
+		case frame, ok := <-output:
+			require.True(t, ok, "the terminal closed before it was kept")
+			require.NotEqual(t, byte(websocket.BinaryFrame), frame.payloadType, "the browser received output from a terminal it cannot resume yet")
+		case <-early:
+			waiting = false
+		}
+	}
+
+	_, kept := open.get(sessionUID)
+	require.False(t, kept, "the terminal was kept before its opening time was recorded")
+
+	release()
+	awaitOutput(t, output, "one")
+
+	_, kept = open.get(sessionUID)
+	assert.True(t, kept, "the browser received output from a terminal it cannot resume")
 }
 
 func TestResumeTellsTheReplacedBrowserWhyItWasClosed(t *testing.T) {

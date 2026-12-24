@@ -418,6 +418,8 @@ func serveSession(ctx context.Context, conn *Conn, connection *ssh.Client, dim D
 		return ErrTerminalLimit
 	}
 
+	term.startRelays()
+
 	go func() {
 		if err := term.session.Wait(); err != nil {
 			logger.WithError(err).Warning("client remote command returned a error")
@@ -581,6 +583,8 @@ type terminal struct {
 	client     *ssh.Client
 	session    *ssh.Session
 	stdin      io.Writer
+	stdout     io.Reader
+	stderr     io.Reader
 	input      chan []byte
 	owner      owner
 	device     string
@@ -793,14 +797,18 @@ func startTerminal(client *ssh.Client, session *ssh.Session, by owner, conn *Con
 		input:   make(chan []byte),
 		owner:   by,
 		output:  &outputLog{size: recentOutputSize},
+		stdout:  stdout,
+		stderr:  stderr,
 		done:    make(chan struct{}),
 	}
 	term.conn.Store(conn)
 
-	term.relays.Go(func() { term.relayOutput(stdout) })
-	term.relays.Go(func() { term.relayOutput(stderr) })
-
 	return term, nil
+}
+
+func (t *terminal) startRelays() {
+	t.relays.Go(func() { t.relayOutput(t.stdout) })
+	t.relays.Go(func() { t.relayOutput(t.stderr) })
 }
 
 func (t *terminal) writeInput(logger *log.Entry) {
