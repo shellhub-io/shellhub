@@ -33,7 +33,7 @@ properties:
   client_host:
     type: string
     maxLength: 253
-    description: The host a person knows the client by, its metadata document's or else its redirect URI's.
+    description: The host that receives the authorization code, or the host that published the client's metadata document when the code returns to the person's own machine.
   client_kind:
     type: string
     enum: [command_line, ai_client]
