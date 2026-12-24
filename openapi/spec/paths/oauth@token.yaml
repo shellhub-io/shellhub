@@ -8,10 +8,12 @@ post:
     comes first; past that end a refresh is refused, and the grant is deleted within the hour. A
     refresh is also refused, with `invalid_grant`, once the person allows the client again: that
     ends the refresh tokens issued before it, and the client goes on with the tokens of the new
-    code. A code redeemed a second time ends the grant it started and answers `invalid_grant`. Each
-    refresh token is used once: used again within 60 seconds it returns the same successor, and
-    used later it revokes the client's grant, unless a later allow already ended the token. It
-    answers CORS for any origin.
+    code. A code or refresh token of a person who may no longer sign in, because the account is not
+    confirmed or approved or no sign-in method of theirs is left, ends the grant and answers
+    `invalid_grant`. A code redeemed a second time ends the grant it started and answers
+    `invalid_grant`. Each refresh token is used once: used again within 60 seconds it returns the
+    same successor, and used later it revokes the client's grant, unless a later allow already
+    ended the token. It answers CORS for any origin.
   tags:
     - community
   security: []

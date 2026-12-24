@@ -16,11 +16,14 @@ import (
 	"github.com/shellhub-io/shellhub/server/api/store"
 )
 
-// Core is what the server needs from the core API's service: a signer for access tokens, and a key
-// to derive refresh token successors from.
+// Core is what the server needs from the core API's service: a signer for access tokens, a key to
+// derive refresh token successors from, and whether a person may still sign in, which
+// MaySignIn answers with nil, with an error that wraps the core's ErrAuthUnathorized when the
+// person may not, and with any other error when it could not tell; ctx bounds what it reads.
 type Core interface {
 	IssueOAuthAccessToken(claims authorizer.OAuthAccessClaims, resource string) (string, error)
 	DeriveKey(purpose string) []byte
+	MaySignIn(ctx context.Context, user *models.User) error
 }
 
 const (

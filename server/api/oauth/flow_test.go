@@ -18,6 +18,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/pkg/authctx"
+	shservices "github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	storemock "github.com/shellhub-io/shellhub/server/api/store/mocks"
 	"github.com/stretchr/testify/assert"
@@ -105,6 +106,7 @@ func (c *memCache) SetNX(_ context.Context, key string, value any, _ time.Durati
 type fakeCore struct {
 	issued      []authorizer.OAuthAccessClaims
 	failSigning bool
+	signInCheck error
 }
 
 func (f *fakeCore) IssueOAuthAccessToken(claims authorizer.OAuthAccessClaims, resource string) (string, error) {
@@ -115,6 +117,10 @@ func (f *fakeCore) IssueOAuthAccessToken(claims authorizer.OAuthAccessClaims, re
 	f.issued = append(f.issued, claims)
 
 	return "access:" + claims.GrantID + ":" + resource, nil
+}
+
+func (f *fakeCore) MaySignIn(context.Context, *models.User) error {
+	return f.signInCheck
 }
 
 func (f *fakeCore) DeriveKey(purpose string) []byte {
@@ -355,6 +361,52 @@ func TestAuthorizationCodeFlow(t *testing.T) {
 		require.ErrorIs(t, err, ErrInvalidGrant)
 
 		f.grantReadable()
+		f.store.On("OAuthRefreshTokenCreate", mock.Anything, testGrantID, mock.Anything, f.clock.Now()).Return(nil).Once()
+
+		_, err = f.exchange(code)
+		require.NoError(t, err)
+	})
+
+	t.Run("a code of a person who may no longer sign in ends the grant and stays spent", func(t *testing.T) {
+		f := newFlow(t)
+		f.knownClient()
+		f.member()
+
+		id := f.authorize("mcp")
+		f.grantStored(false)
+		code := codeFrom(t, f.allow(id, f.clock.Now()))
+
+		f.core.signInCheck = shservices.NewErrAuthUnathorized(shservices.NewErrUserNotConfirmed(nil))
+		f.grantReadable()
+		f.store.On("OAuthGrantDelete", mock.Anything, testGrantID).Return(nil).Once()
+
+		_, err := f.exchange(code)
+		require.ErrorIs(t, err, ErrInvalidGrant)
+
+		f.core.signInCheck = nil
+
+		_, err = f.exchange(code)
+		require.ErrorIs(t, err, ErrInvalidGrant, "the code does not come back when the person may sign in again")
+	})
+
+	t.Run("a code redeemed while the sign-in check fails is left to its client for a retry", func(t *testing.T) {
+		f := newFlow(t)
+		f.knownClient()
+		f.member()
+
+		id := f.authorize("mcp")
+		f.grantStored(false)
+		code := codeFrom(t, f.allow(id, f.clock.Now()))
+
+		outage := errors.New("the system settings are unreadable")
+		f.core.signInCheck = outage
+		f.grantReadable()
+
+		_, err := f.exchange(code)
+		require.ErrorIs(t, err, outage)
+		require.NotErrorIs(t, err, ErrInvalidGrant)
+
+		f.core.signInCheck = nil
 		f.store.On("OAuthRefreshTokenCreate", mock.Anything, testGrantID, mock.Anything, f.clock.Now()).Return(nil).Once()
 
 		_, err = f.exchange(code)
@@ -748,6 +800,52 @@ func TestRefreshTokenRotation(t *testing.T) {
 
 		_, err := refresh(f, "token")
 		require.ErrorIs(t, err, ErrInvalidGrant)
+	})
+
+	t.Run("refuses a refresh after the person may no longer sign in, and ends the grant", func(t *testing.T) {
+		f := newFlow(t)
+		f.member()
+		f.store.On("OAuthRefreshTokenGet", mock.Anything, digest("token")).
+			Return(&models.OAuthRefreshToken{Digest: digest("token"), GrantID: testGrantID, CreatedAt: f.clock.Now()}, nil).Once()
+		f.store.On("OAuthGrantGet", mock.Anything, testGrantID).
+			Return(&models.OAuthGrant{
+				ExpiresAt: testGrantEnds, ID: testGrantID, UserID: testUserID, ClientID: testClientID, ClientResource: "/mcp",
+				TenantIDs: []string{testTenantID}, TokenVersion: 2,
+			}, nil).Twice()
+		f.store.On("UserResolve", mock.Anything, store.UserIDResolver, testUserID).
+			Return(&models.User{ID: testUserID, TokenVersion: 2}, nil)
+		f.store.On("OAuthGrantDelete", mock.Anything, testGrantID).Return(nil).Once()
+
+		live, err := f.s.GrantLive(context.Background(), testGrantID, testUserID, testTenantID)
+		require.NoError(t, err)
+		require.True(t, live, "the grant is cached as live before the refresh")
+
+		f.core.signInCheck = shservices.NewErrAuthUnathorized(shservices.NewErrUserNotConfirmed(nil))
+
+		_, err = refresh(f, "token")
+		require.ErrorIs(t, err, ErrInvalidGrant)
+
+		f.store.On("OAuthGrantGet", mock.Anything, testGrantID).Return(nil, store.ErrNoDocuments).Once()
+
+		live, err = f.s.GrantLive(context.Background(), testGrantID, testUserID, testTenantID)
+		require.NoError(t, err)
+		assert.False(t, live, "the cached grant is forgotten, so its access tokens stop with it")
+	})
+
+	t.Run("fails a refresh that cannot tell whether the person may still sign in, and keeps the grant", func(t *testing.T) {
+		f := newFlow(t)
+		outage := errors.New("the system settings are unreadable")
+		f.core.signInCheck = outage
+		f.store.On("OAuthRefreshTokenGet", mock.Anything, digest("token")).
+			Return(&models.OAuthRefreshToken{Digest: digest("token"), GrantID: testGrantID, CreatedAt: f.clock.Now()}, nil).Once()
+		f.store.On("OAuthGrantGet", mock.Anything, testGrantID).
+			Return(&models.OAuthGrant{ExpiresAt: testGrantEnds, ID: testGrantID, UserID: testUserID, ClientID: testClientID, ClientResource: "/mcp", TokenVersion: 2}, nil).Once()
+		f.store.On("UserResolve", mock.Anything, store.UserIDResolver, testUserID).
+			Return(&models.User{ID: testUserID, TokenVersion: 2}, nil).Once()
+
+		_, err := refresh(f, "token")
+		require.ErrorIs(t, err, outage)
+		require.NotErrorIs(t, err, ErrInvalidGrant)
 	})
 
 	t.Run("refuses a refresh after the person was deleted, and ends the grant", func(t *testing.T) {

@@ -6506,6 +6506,63 @@ func (_c *MockService_MakeTeamDevice_Call) RunAndReturn(run func(ctx context.Con
 	return _c
 }
 
+// MaySignIn provides a mock function for the type MockService
+func (_mock *MockService) MaySignIn(ctx context.Context, user *models.User) error {
+	ret := _mock.Called(ctx, user)
+
+	if len(ret) == 0 {
+		panic("no return value specified for MaySignIn")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.User) error); ok {
+		r0 = returnFunc(ctx, user)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockService_MaySignIn_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MaySignIn'
+type MockService_MaySignIn_Call struct {
+	*mock.Call
+}
+
+// MaySignIn is a helper method to define mock.On call
+//   - ctx context.Context
+//   - user *models.User
+func (_e *MockService_Expecter) MaySignIn(ctx any, user any) *MockService_MaySignIn_Call {
+	return &MockService_MaySignIn_Call{Call: _e.mock.On("MaySignIn", ctx, user)}
+}
+
+func (_c *MockService_MaySignIn_Call) Run(run func(ctx context.Context, user *models.User)) *MockService_MaySignIn_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *models.User
+		if args[1] != nil {
+			arg1 = args[1].(*models.User)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_MaySignIn_Call) Return(err error) *MockService_MaySignIn_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockService_MaySignIn_Call) RunAndReturn(run func(ctx context.Context, user *models.User) error) *MockService_MaySignIn_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // MintDeviceSigner provides a mock function for the type MockService
 func (_mock *MockService) MintDeviceSigner(ctx context.Context, device models.UID) (*rsa.PrivateKey, error) {
 	ret := _mock.Called(ctx, device)
