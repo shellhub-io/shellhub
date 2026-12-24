@@ -27,7 +27,8 @@ function Outcome({ ok }: { ok: boolean }) {
 /**
  * Where the shellhub command line client sends the browser once it took over: after `shellhub
  * login` signed it in, with `declined` when the person denied the sign-in on the consent page, or
- * with `refused` when the browser came back carrying another login's state or another server's.
+ * with `refused` when the browser came back from another server than the one the command signs
+ * in to.
  * Nothing here is a secret, so it needs no session.
  */
 export default function CliDone() {
@@ -52,8 +53,8 @@ export default function CliDone() {
         <Outcome ok={false} />
         <ScreenIntro
           eyebrow="Command line"
-          title="This sign-in is not the one the command started"
-          lead="The terminal refused it. Run the command again and use the link it opens."
+          title="This sign-in came back from another server"
+          lead="The terminal refused it. Run shellhub login again and check the server address you gave it."
         />
       </>
     );

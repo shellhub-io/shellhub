@@ -29,7 +29,7 @@ import (
 const loginTimeout = 5 * time.Minute
 
 var (
-	errLoginState   = errors.New("the browser came back with another login's state; run shellhub login again")
+	errLoginIssuer  = errors.New("the browser came back from another server; run shellhub login again")
 	errLoginTimeout = errors.New("the browser did not finish the login in time; run shellhub login again")
 	errKeyTaken     = errors.New("this machine's key is registered to another member of the namespace; run `shellhub login --new-key`")
 )
@@ -69,6 +69,8 @@ type callback struct {
 
 const callbackDrain = 3 * time.Second
 
+const strayCallback = "This sign-in is not the one the shellhub login in the terminal waits for. Use the link that command printed."
+
 var errLoginRefused = errors.New("the sign-in was refused in the browser")
 
 func waitForCode(ctx context.Context, listener net.Listener, state, issuer, landing string) (string, error) {
@@ -87,11 +89,10 @@ func waitForCode(ctx context.Context, listener net.Listener, state, issuer, land
 
 			switch {
 			case query.Get("state") != state:
-				http.Redirect(w, r, landing+"?refused=1", http.StatusFound)
-				done <- callback{err: errLoginState}
+				http.Error(w, strayCallback, http.StatusBadRequest)
 			case query.Get("iss") != "" && query.Get("iss") != issuer:
 				http.Redirect(w, r, landing+"?refused=1", http.StatusFound)
-				done <- callback{err: errLoginState}
+				done <- callback{err: errLoginIssuer}
 			case query.Get("error") != "":
 				http.Redirect(w, r, landing+"?declined=1", http.StatusFound)
 				done <- callback{err: fmt.Errorf("%w: %s", errLoginRefused, query.Get("error"))}
