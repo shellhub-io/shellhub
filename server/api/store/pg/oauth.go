@@ -103,6 +103,10 @@ func (pg *Pg) OAuthGrantAllow(ctx context.Context, grant *models.OAuthGrant) (*m
 			return fromSQLError(err)
 		}
 
+		if _, err := db.NewDelete().Model((*entity.OAuthRefreshToken)(nil)).Where("grant_id = ?", id).Exec(ctx); err != nil {
+			return fromSQLError(err)
+		}
+
 		if _, err := db.NewUpdate().Model((*entity.OAuthClient)(nil)).Set("allowed = true").Where("id = ?", grant.ClientID).Exec(ctx); err != nil {
 			return fromSQLError(err)
 		}
@@ -275,6 +279,13 @@ func (pg *Pg) OAuthRefreshTokenRotate(ctx context.Context, digest, successorDige
 
 	err := pg.WithTransaction(ctx, func(ctx context.Context) error {
 		db := pg.GetConnection(ctx)
+
+		if _, err := db.NewRaw(
+			"SELECT 1 FROM oauth_grants WHERE id = (SELECT grant_id FROM oauth_refresh_tokens WHERE digest = ?) FOR NO KEY UPDATE",
+			digest,
+		).Exec(ctx); err != nil {
+			return fromSQLError(err)
+		}
 
 		var grantID string
 		if err := db.NewUpdate().

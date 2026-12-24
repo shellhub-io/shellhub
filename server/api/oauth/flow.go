@@ -367,9 +367,11 @@ type Consent struct {
 // Allow records that consent's person lets the client of the pending request id act as them in the
 // namespaces they ticked, from the host the consent page showed, and returns the client's redirect
 // URI carrying a single-use code, the state and the issuer. The grant ends 30 days later, whether
-// or not the client keeps using it, and allowing the client again starts another 30 days. A request
-// that asks for a fresh sign-in stamps the grant as signed in now. It returns ErrImpersonated for
-// an impersonation session, ErrRequestNotFound for an unknown, lapsed or decided request,
+// or not the client keeps using it, and allowing the client again starts another 30 days and ends
+// the refresh tokens the grant issued before, so the client goes on with the tokens this code
+// buys. A request that asks for a fresh sign-in stamps the grant as signed in now. It returns
+// ErrImpersonated for an impersonation session, ErrRequestNotFound for an unknown, lapsed or decided
+// request,
 // ErrNamespaceNotAllowed for no namespace, more than 50, the same one twice, or one that does not
 // exist or the person is not a member of, ErrReauthRequired when the request asks for a fresh
 // sign-in and the person's session started before it, the store's or the cache's error, and the
@@ -529,8 +531,9 @@ type TokenResponse struct {
 // a second time after it issued tokens ends the grant the first redemption started. A redemption
 // that hits an outage releases the code for a retry; when the release fails too, or the grant
 // ended, the code answers ErrInvalidGrant from then on and the grant is left as it is. A refresh
-// token works until its grant ends, 30 days after the person allowed the client, and expires_in
-// never runs past that end. It returns ErrInvalidRequest for an unsupported grant type or a missing
+// token works until its grant ends, 30 days after the person allowed the client, or until the
+// person allows the client again, which ends the refresh tokens from before. expires_in never runs
+// past the grant's end. It returns ErrInvalidRequest for an unsupported grant type or a missing
 // parameter, ErrInvalidGrant for a code or refresh token it does not honour, a code redeemed
 // before, or a grant that ended, ErrInvalidTarget for a resource other than the client's, which
 // leaves the code or refresh token unspent, the store's, the cache's, the signer's or the random

@@ -145,6 +145,7 @@ var Groups = []Group{
 		(*Suite).TestOAuthGrantEndTakesItsIdentities,
 		(*Suite).TestOAuthGrantRebindsAKeyToTheGrantThatRegisteredItLast,
 		(*Suite).TestOAuthRefreshTokenRotate,
+		(*Suite).TestOAuthGrantAllowEndsATokenRotatedWhileItRuns,
 	}},
 	{Name: "UserSessionStore", Tests: []TestFunc{
 		(*Suite).TestUserSession,
