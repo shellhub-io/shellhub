@@ -57,6 +57,29 @@ func parseNegotiation(output string) negotiation {
 	return negotiation{keyExchange: match(kexLine), hostKey: match(hostKeyLine), cipher: match(cipherLine), mac: match(macLine)}
 }
 
+func retried(install string) string {
+	return "{ for wait in 5 15 30; do { " + install + "; } && break; sleep $wait; done; command -v ssh; }"
+}
+
+func containerOutput(c testcontainers.Container) string {
+	if c == nil {
+		return "the container was not created"
+	}
+
+	logs, err := c.Logs(context.Background())
+	if err != nil {
+		return err.Error()
+	}
+	defer logs.Close() //nolint:errcheck // the output is already read
+
+	output, err := io.ReadAll(logs)
+	if err != nil {
+		return err.Error()
+	}
+
+	return string(output)
+}
+
 func startOpenSSHClient(t *testing.T, compose *environment.DockerCompose, client opensshClient) testcontainers.Container {
 	t.Helper()
 
@@ -65,7 +88,7 @@ func startOpenSSHClient(t *testing.T, compose *environment.DockerCompose, client
 	c, err := testcontainers.GenericContainer(t.Context(), testcontainers.GenericContainerRequest{
 		Image:  testimage.DockerHub(client.image),
 		Labels: run.Labels(),
-		Cmd:    []string{"sh", "-c", client.install + " && echo ready && exec sleep infinity"},
+		Cmd:    []string{"sh", "-c", retried(client.install) + " && echo ready && exec sleep infinity"},
 		HostConfigModifier: func(hc *container.HostConfig) {
 			hc.NetworkMode = container.NetworkMode("container:" + server)
 		},
@@ -73,9 +96,11 @@ func startOpenSSHClient(t *testing.T, compose *environment.DockerCompose, client
 		Started:    true,
 		Logger:     log.New(io.Discard, "", log.LstdFlags),
 	})
-	require.NoError(t, err)
+	testcontainers.CleanupContainer(t, c)
 
-	t.Cleanup(func() { _ = c.Terminate(context.Background()) })
+	if err != nil {
+		require.NoError(t, err, "installing the client in %s: %s", client.image, containerOutput(c))
+	}
 
 	return c
 }
