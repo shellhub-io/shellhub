@@ -64,6 +64,7 @@
     "js-yaml": "^4.3.2",
     "@hookform/resolvers": {
       "react-hook-form": "$react-hook-form"
-    }
+    },
+    "css-select": "^7.0.0"
   }
 }
