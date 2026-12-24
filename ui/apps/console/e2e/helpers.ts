@@ -303,7 +303,23 @@ export async function signInAndOpen(
 }
 
 /**
- * Signs out through the account menu of username. Fails unless the page lands on /login.
+ * The token of the session the browser of page has stored, or null when it stores no session or one
+ * without a token.
+ */
+export async function storedToken(page: Page): Promise<string | null> {
+  const stored = await page.evaluate(
+    (key) => localStorage.getItem(key),
+    authSessionKey,
+  );
+  const session = JSON.parse(stored ?? "null") as {
+    state: { token: string | null };
+  } | null;
+  return session?.state.token ?? null;
+}
+
+/**
+ * Signs out through the account menu of username. Fails unless the page lands on /login and the
+ * browser drops the token.
  */
 export async function signOut(page: Page, username: string) {
   await page
@@ -311,6 +327,7 @@ export async function signOut(page: Page, username: string) {
     .click();
   await page.getByRole("button", { name: "Logout" }).click();
   await expect(page).toHaveURL(/\/login$/);
+  await expect.poll(() => storedToken(page)).toBeNull();
 }
 
 /**

@@ -310,7 +310,9 @@ describe("Login", () => {
         ),
       );
       await user.click(screen.getByRole("button", { name: /sign in/i }));
-      expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenCalledWith("/dashboard"),
+      );
     });
 
     it("shows the lockout without a countdown when the deadline header is missing", async () => {
