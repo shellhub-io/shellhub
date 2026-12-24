@@ -1481,7 +1481,7 @@ func answered(location chan<- string, value string) {
 	}
 }
 
-func browserAnswering(t *testing.T, server *fakeServer, answer func(query url.Values, issuer string) string) <-chan string {
+func browserAnswering(t *testing.T, server *fakeServer, answer func(query url.Values, issuer string) string, strays ...func(issuer string) string) <-chan string {
 	t.Helper()
 
 	location := make(chan string, 1)
@@ -1502,7 +1502,26 @@ func browserAnswering(t *testing.T, server *fakeServer, answer func(query url.Va
 		server.mu.Unlock()
 
 		go func() {
-			callback := query.Get("redirect_uri") + "?" + answer(query, opened.Scheme+"://"+opened.Host)
+			issuer := opened.Scheme + "://" + opened.Host
+
+			for _, stray := range strays {
+				request, _ := http.NewRequestWithContext(ctx, http.MethodGet, query.Get("redirect_uri")+"?"+stray(issuer), nil)
+
+				response, err := noFollow.Do(request)
+				if err != nil {
+					answered(location, "the stray callback failed: "+err.Error())
+
+					continue
+				}
+
+				_ = response.Body.Close()
+
+				if response.StatusCode != http.StatusBadRequest || response.Header.Get("Location") != "" {
+					answered(location, "the stray callback was answered "+response.Status+" "+response.Header.Get("Location"))
+				}
+			}
+
+			callback := query.Get("redirect_uri") + "?" + answer(query, issuer)
 
 			request, _ := http.NewRequestWithContext(ctx, http.MethodGet, callback, nil)
 
@@ -1526,6 +1545,7 @@ func browserAnswering(t *testing.T, server *fakeServer, answer func(query url.Va
 func TestTheCallbackSendsTheBrowserBackToTheServer(t *testing.T) {
 	for name, tc := range map[string]struct {
 		answer  func(query url.Values, issuer string) string
+		strays  []func(issuer string) string
 		refused string
 		err     error
 	}{
@@ -1534,17 +1554,19 @@ func TestTheCallbackSendsTheBrowserBackToTheServer(t *testing.T) {
 				return "code=the-code&state=" + url.QueryEscape(q.Get("state")) + "&iss=" + url.QueryEscape(issuer)
 			},
 		},
-		"another login": {
-			answer: func(_ url.Values, issuer string) string {
-				return "code=the-code&state=another&iss=" + url.QueryEscape(issuer)
+		"the login the command started, after a callback that does not know its state": {
+			strays: []func(issuer string) string{
+				func(issuer string) string { return "code=another-code&state=another&iss=" + url.QueryEscape(issuer) },
 			},
-			refused: "?refused=1", err: errLoginState,
+			answer: func(q url.Values, issuer string) string {
+				return "code=the-code&state=" + url.QueryEscape(q.Get("state")) + "&iss=" + url.QueryEscape(issuer)
+			},
 		},
 		"another server": {
 			answer: func(q url.Values, _ string) string {
 				return "code=the-code&state=" + url.QueryEscape(q.Get("state")) + "&iss=https://evil.example"
 			},
-			refused: "?refused=1", err: errLoginState,
+			refused: "?refused=1", err: errLoginIssuer,
 		},
 		"a refusal": {
 			answer: func(q url.Values, issuer string) string {
@@ -1557,7 +1579,7 @@ func TestTheCallbackSendsTheBrowserBackToTheServer(t *testing.T) {
 			isolate(t)
 			server := new(fakeServer)
 			address := serve(t, server)
-			location := browserAnswering(t, server, tc.answer)
+			location := browserAnswering(t, server, tc.answer, tc.strays...)
 
 			_, err := run(t, "login", address)
 

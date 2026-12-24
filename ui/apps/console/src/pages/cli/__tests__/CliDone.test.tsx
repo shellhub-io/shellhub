@@ -16,7 +16,7 @@ function renderPage(query: string) {
 describe("CliDone", () => {
   it.each([
     ["", /signed in/i],
-    ["refused=1", /not the one/i],
+    ["refused=1", /another server/i],
     ["declined=1", /you declined/i],
   ])("tells the person where the command stands for %j", (query, heading) => {
     renderPage(query);
