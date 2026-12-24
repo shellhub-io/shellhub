@@ -13,6 +13,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/compose-spec/compose-go/v2/cli"
 	"github.com/docker/cli/cli/command"
@@ -29,15 +31,16 @@ import (
 // server and UI, and the enterprise server that the enterprise and cloud stacks share. An
 // Up after it builds nothing. Without the cloud source in cloudDir (a go.mod) it builds the
 // community images only, and an enterprise or cloud Up still fails for the missing source; an
-// empty cloudDir is the one Up defaults to. It reuses and publishes the server image as
-// [BuildEditionImages] does. It returns an error when run is nil, and otherwise the first error
-// among: checking cloudDir, resolving it to an absolute path, encoding the run issuer's key into
-// the enterprise build, reading the edition's env files, resolving the Docker host, setting up the
-// Docker CLI, creating the compose service, loading the compose project, computing an image's
-// key, the build itself, and a push; a failed build writes its output to
-// .stack/build-<edition>.log and names the file in the error, or joins the failure to write that
-// file to the build's error. The first failure, or ctx ending, cancels the other build. After an
-// error it marks no edition built, so every Up builds as if BuildStackImages had not run.
+// empty cloudDir is the one Up defaults to. It reuses and publishes the server image,
+// and first pulls the images the stacks do not build, as [BuildEditionImages] does. It returns an
+// error when run is nil, and otherwise the first error among: checking cloudDir, resolving it to
+// an absolute path, encoding the run issuer's key into the enterprise build, reading the edition's
+// env files, resolving the Docker host, setting up the Docker CLI, creating the compose service,
+// loading the compose project, computing an image's key, the build itself, and a push that ctx
+// ending stops; a failed build writes its output to .stack/build-<edition>.log and names the file
+// in the error, or joins the failure to write that file to the build's error. The first failure, or
+// ctx ending, cancels the other build. After an error it marks no edition built, so every Up builds
+// as if BuildStackImages had not run.
 func BuildStackImages(ctx context.Context, run *Run, cloudDir string) error {
 	if run == nil {
 		return errors.New("building the stack images needs a run to own them")
@@ -92,14 +95,17 @@ func BuildStackImages(ctx context.Context, run *Run, cloudDir string) error {
 // image it built there under its tag. With the repository set, the builds also read their layer
 // cache from it, tagged cache-<image> and cache-server-<edition> for the server, and with the push
 // enabled write it back there, so a build that misses its image still skips the layers its change
-// leaves alone; a layer cache it cannot read is a slower build, not an error. It returns an error
+// leaves alone; a layer cache it cannot read is a slower build, not an error. An image it cannot
+// push is logged, and a layer cache it cannot push is skipped, leaving its error in the build
+// output only. Neither is an error. It first pulls the images the stack does not build and the
+// daemon lacks, up to four times each, and leaves one it cannot pull to Up. It returns an error
 // when run is nil, and otherwise the first error among: checking and resolving cloudDir, encoding
-// the run issuer's key into the build, reading the edition's env files, resolving the Docker host,
-// setting up the Docker CLI, creating the compose service, loading the compose project, computing
-// an image's key, the build, which writes its output to .stack/build-<edition>.log as
-// [BuildStackImages] does, and a push. ctx ending stops the pull, build or push in progress: a pull
-// it stops counts as a miss, and the build or push then returns the error. After an error it marks
-// nothing built, so Up builds as if BuildEditionImages had not run.
+// the run issuer's key into the build, reading the edition's env files, resolving the Docker
+// host, setting up the Docker CLI, creating the compose service, loading the compose project,
+// computing an image's key, and the build, which writes its output to .stack/build-<edition>.log as
+// [BuildStackImages] does. ctx ending stops the pull, build or push in progress: a pull it stops
+// counts as a miss, and the build or push then returns the error. After an error it marks nothing
+// built, so Up builds as if BuildEditionImages had not run.
 func BuildEditionImages(ctx context.Context, run *Run, edition Edition, cloudDir string) error {
 	if run == nil {
 		return errors.New("building the stack images needs a run to own them")
@@ -173,6 +179,16 @@ func buildEditionImages(ctx context.Context, run *Run, edition Edition, cloudDir
 	if err != nil {
 		return err
 	}
+
+	var unbuilt []string
+
+	for _, svc := range project.Services {
+		if svc.Build == nil {
+			unbuilt = append(unbuilt, svc.Image)
+		}
+	}
+
+	run.pullMissingImages(ctx, unbuilt)
 
 	cache := imageCacheFromEnv()
 
@@ -272,7 +288,11 @@ func (c imageCache) pullOrBuild(ctx context.Context, run *Run, images []stackIma
 		}
 
 		if err := run.publishImage(ctx, image); err != nil {
-			return err
+			if ctx.Err() != nil {
+				return err
+			}
+
+			log.WithError(err).WithField("image", image.remote).Warn("could not publish the image, so other runs build it again")
 		}
 	}
 
@@ -280,21 +300,65 @@ func (c imageCache) pullOrBuild(ctx context.Context, run *Run, images []stackIma
 }
 
 func (r *Run) adoptImage(ctx context.Context, image stackImage) error {
-	auth, err := registryAuth(image.remote)
-	if err != nil {
-		return err
-	}
-
-	pulled, err := r.client.ImagePull(ctx, image.remote, client.ImagePullOptions{RegistryAuth: auth})
-	if err != nil {
-		return err
-	}
-
-	if err := pulled.Wait(ctx); err != nil {
+	if err := r.pullImage(ctx, image.remote); err != nil {
 		return err
 	}
 
 	return r.relabel(ctx, image.remote, image.local, r.ID())
+}
+
+func (r *Run) pullImage(ctx context.Context, reference string) error {
+	auth, err := registryAuth(reference)
+	if err != nil {
+		return err
+	}
+
+	pulled, err := r.client.ImagePull(ctx, reference, client.ImagePullOptions{RegistryAuth: auth})
+	if err != nil {
+		return err
+	}
+
+	return pulled.Wait(ctx)
+}
+
+func (r *Run) pullMissingImages(ctx context.Context, references []string) {
+	var group sync.WaitGroup
+
+	for _, reference := range references {
+		if _, err := r.client.ImageInspect(ctx, reference); err == nil {
+			continue
+		}
+
+		group.Go(func() {
+			if err := retry(ctx, pullWaits, func() error { return r.pullImage(ctx, reference) }); err != nil {
+				log.WithError(err).WithField("image", reference).Warn("could not pull the image, leaving it to the stack that needs it")
+			}
+		})
+	}
+
+	group.Wait()
+}
+
+var pullWaits = []time.Duration{5 * time.Second, 15 * time.Second, 30 * time.Second}
+
+func retry(ctx context.Context, waits []time.Duration, attempt func() error) error {
+	err := attempt()
+
+	for _, wait := range waits {
+		if err == nil {
+			return nil
+		}
+
+		select {
+		case <-ctx.Done():
+			return errors.Join(ctx.Err(), err)
+		case <-time.After(wait):
+		}
+
+		err = attempt()
+	}
+
+	return err
 }
 
 func (r *Run) publishImage(ctx context.Context, image stackImage) error {
