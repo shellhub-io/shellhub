@@ -6,14 +6,16 @@ ARG SHELLHUB_VERSION
 ARG USERNAME
 ARG PASSWORD
 
-RUN apk add --no-cache ca-certificates \
+RUN retry() { for wait in 5 15 30; do "$@" && return; sleep "$wait"; done; "$@"; } \
+    && retry apk add --no-cache ca-certificates \
     && case "$(uname -m)" in \
         x86_64) arch=amd64 ;; \
         aarch64) arch=arm64 ;; \
         *) echo "no released agent for $(uname -m)" >&2 && exit 1 ;; \
     esac \
-    && wget -qO- "https://github.com/shellhub-io/shellhub/releases/download/${SHELLHUB_VERSION}/shellhub-agent-linux-${arch}.gz" \
-        | gunzip > /usr/local/bin/agent \
+    && retry wget -qO /tmp/agent.gz "https://github.com/shellhub-io/shellhub/releases/download/${SHELLHUB_VERSION}/shellhub-agent-linux-${arch}.gz" \
+    && gunzip -c /tmp/agent.gz > /usr/local/bin/agent \
+    && rm /tmp/agent.gz \
     && chmod +x /usr/local/bin/agent \
     && echo "${USERNAME}:${PASSWORD}" | chpasswd
 
