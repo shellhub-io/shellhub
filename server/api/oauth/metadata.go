@@ -110,7 +110,8 @@ func (s *Server) Grants(ctx context.Context, userID string) ([]models.OAuthGrant
 
 // RevokeGrant ends the grant id of userID with its refresh tokens and the SSH identities it
 // registered. It returns ErrGrantNotFound for a grant that is gone or belongs to someone else, the
-// store's error, and the cache's error when it ended the grant but could not forget it.
+// cache's error when it could not forget the cached grant, which leaves the grant listed to revoke
+// again, and the store's error.
 func (s *Server) RevokeGrant(ctx context.Context, userID, id string) error {
 	grant, err := s.store.OAuthGrantGet(ctx, id)
 	if errors.Is(err, store.ErrNoDocuments) {
@@ -127,15 +128,11 @@ func (s *Server) RevokeGrant(ctx context.Context, userID, id string) error {
 
 	id = grant.ID
 
-	if err := s.store.OAuthGrantDelete(ctx, id); err != nil {
+	if err := s.revoke(ctx, id); err != nil {
 		if errors.Is(err, store.ErrNoDocuments) {
 			return ErrGrantNotFound
 		}
 
-		return err
-	}
-
-	if err := s.forgetGrant(ctx, id); err != nil {
 		return err
 	}
 

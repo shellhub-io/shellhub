@@ -735,17 +735,25 @@ func (s *Server) touchAndIssue(ctx context.Context, grant *models.OAuthGrant, re
 	return s.tokens(grant, refresh)
 }
 
-func (s *Server) deleteGrant(ctx context.Context, grantID string) error {
+func (s *Server) revoke(ctx context.Context, grantID string) error {
+	if err := s.forgetGrant(ctx, grantID); err != nil {
+		return err
+	}
+
+	return s.store.OAuthGrantDelete(ctx, grantID)
+}
+
+func (s *Server) endGrantAsInvalid(ctx context.Context, grantID string) error {
+	forgetErr := s.forgetGrant(ctx, grantID)
+
 	if err := s.store.OAuthGrantDelete(ctx, grantID); err != nil && !errors.Is(err, store.ErrNoDocuments) {
 		return err
 	}
 
-	return s.forgetGrant(ctx, grantID)
-}
-
-func (s *Server) endGrantAsInvalid(ctx context.Context, grantID string) error {
-	if err := s.deleteGrant(ctx, grantID); err != nil {
-		return err
+	if forgetErr != nil {
+		if err := s.forgetGrant(ctx, grantID); err != nil {
+			return err
+		}
 	}
 
 	return ErrInvalidGrant
@@ -825,8 +833,10 @@ func (s *Server) tokens(grant *models.OAuthGrant, refresh string) (*TokenRespons
 }
 
 // Revoke ends the grant a refresh token belongs to, with its refresh tokens and the SSH identities
-// it registered, per RFC 7009: an unknown token is not an error. It returns the store's error when it could not look the token up or end the grant, and
-// the cache's error when it ended the grant but could not forget it.
+// it registered, per RFC 7009: an unknown token is not an error. It forgets the cached grant before
+// it deletes the grant, so a revoke that fails leaves the token to name the grant again. It returns
+// the cache's error when it could not forget the grant, and the store's error when it could not
+// look the token up or end the grant.
 func (s *Server) Revoke(ctx context.Context, token string) error {
 	found, err := s.store.OAuthRefreshTokenGet(ctx, digest(token))
 	if errors.Is(err, store.ErrNoDocuments) {
@@ -837,7 +847,11 @@ func (s *Server) Revoke(ctx context.Context, token string) error {
 		return err
 	}
 
-	return s.deleteGrant(ctx, found.GrantID)
+	if err := s.revoke(ctx, found.GrantID); err != nil && !errors.Is(err, store.ErrNoDocuments) {
+		return err
+	}
+
+	return nil
 }
 
 var errGrantRefused = errors.New("the grant does not let its person act")
