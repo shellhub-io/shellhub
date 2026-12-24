@@ -428,9 +428,11 @@ describe("AcceptDeviceFlow standalone", () => {
       await screen.findByRole("button", { name: /not you\? switch account/i }),
     );
 
-    expect(
-      await screen.findByRole("status", { name: "Sign-out handed over" }),
-    ).toHaveTextContent("true");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("status", { name: "Sign-out handed over" }),
+      ).toHaveTextContent("true"),
+    );
     const location = new URL(
       screen.getByRole("status", { name: "URL" }).textContent ?? "",
       "http://x",

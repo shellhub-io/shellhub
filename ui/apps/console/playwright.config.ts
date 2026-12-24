@@ -16,7 +16,7 @@ export default defineConfig({
   ],
   use: {
     baseURL: requireEnv("E2E_BASE_URL"),
-    trace: process.env.CI ? "on-first-retry" : "retain-on-failure",
+    trace: process.env.CI ? "retain-on-first-failure" : "retain-on-failure",
     screenshot: "only-on-failure",
   },
   projects: [

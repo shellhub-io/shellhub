@@ -1,4 +1,4 @@
-import { type Page, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   deleteUserSession,
   getNamespaceToken,
@@ -6,23 +6,11 @@ import {
   getUserTokenAdmin,
   listUserSessions,
 } from "@/client";
-import { authSessionKey } from "@/stores/authSession";
 import { buildRequestContext, expectStatus, loginAs } from "./api";
 import { isEnterpriseOrCloud } from "./env";
-import { createTeam, required, signIn, signOut } from "./helpers";
+import { createTeam, required, signIn, signOut, storedToken } from "./helpers";
 import { password } from "./seed";
 import { test } from "./test";
-
-async function storedToken(page: Page) {
-  const stored = await page.evaluate(
-    (key) => localStorage.getItem(key),
-    authSessionKey,
-  );
-  const session = JSON.parse(required(stored, "a stored session")) as {
-    state: { token: string | null };
-  };
-  return required(session.state.token, "a session token");
-}
 
 async function sessionsOf(token: string) {
   const { data } = await listUserSessions(buildRequestContext({ token }));
@@ -85,7 +73,7 @@ test.describe("browsers on Connected apps", () => {
     const { owner } = await createTeam();
     await signIn(page, owner.username, password);
     await expect(page).toHaveURL(/\/dashboard$/);
-    const token = await storedToken(page);
+    const token = required(await storedToken(page), "a session token");
 
     await signOut(page, owner.username);
 

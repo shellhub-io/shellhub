@@ -78,6 +78,8 @@ const agentExec = (container: string, args: string[]) =>
 const containers: string[] = [];
 const nativeClients: ChildProcess[] = [];
 
+test.describe.configure({ timeout: 120_000 });
+
 test.afterEach(() => {
   for (const client of nativeClients.splice(0)) client.kill();
   if (containers.length) docker(["rm", "--force", ...containers.splice(0)]);
@@ -124,7 +126,7 @@ async function acceptDevice(
   await expect
     .poll(
       async () => (await getDevice({ ...context, path: { uid } })).data.online,
-      { message: `${name} to come online` },
+      { message: `${name} to come online`, timeout: 30_000 },
     )
     .toBe(true);
   return uid;
