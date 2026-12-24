@@ -149,6 +149,11 @@ func TestLogRedactsCredentialsInTheQuery(t *testing.T) {
 			expected:    "/api/user/saml/reauth?approval_code=REDACTED&fingerprint=SHA256:abc",
 		},
 		{
+			description: "redacts the code and state of an SSO callback",
+			target:      "/api/sso/callback?code=secret&state=secret&session_state=abc",
+			expected:    "/api/sso/callback?code=REDACTED&state=REDACTED&session_state=abc",
+		},
+		{
 			description: "hides a percent-encoded value",
 			target:      "/ws/ssh?token=%73ecret",
 			expected:    "/ws/ssh?token=REDACTED",
