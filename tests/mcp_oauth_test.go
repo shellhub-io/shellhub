@@ -31,6 +31,7 @@ const (
 	oauthTestRegisteredReturn = "http://127.0.0.1/callback"
 	oauthTestIntent           = "check the device answers"
 	oauthCustomSchemeName     = "custom scheme client"
+	oauthRotatingClientName   = "rotating client"
 	oauthCustomSchemeReturn   = "cursor://anysphere.cursor-mcp/oauth/callback"
 	oauthSecondNamespace      = "secondspace"
 	oauthSecondTenant         = "00000000-0000-4000-0000-000000000002"
@@ -450,6 +451,26 @@ func listedGrants(t *testing.T, compose *environment.DockerCompose) []listedGran
 	return grants
 }
 
+func disconnectOAuthClient(t *testing.T, compose *environment.DockerCompose, clientName string) int {
+	t.Helper()
+
+	disconnected := 0
+
+	for _, g := range listedGrants(t, compose) {
+		if g.ClientName != clientName {
+			continue
+		}
+
+		resp, err := compose.R(t.Context()).Delete("/api/oauth/grants/" + g.ID)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusNoContent, resp.StatusCode(), resp.String())
+
+		disconnected++
+	}
+
+	return disconnected
+}
+
 func TestMCPOAuth(t *testing.T) {
 	t.Parallel()
 
@@ -612,15 +633,17 @@ func TestMCPOAuth(t *testing.T) {
 
 	var lateReuse, successor string
 
+	rotating := registerOAuthClient(t, compose, oauth.resource, oauthRotatingClientName, oauthTestRegisteredReturn)
+
 	t.Run("a refresh token rotates, and refreshes racing with it get the same successor", func(t *testing.T) {
-		tokens := oauth.connect(t, ShellHubNamespace)
+		tokens := rotating.connect(t, ShellHubNamespace)
 
 		results := make([]oauthTokens, 4)
 		statuses := make([]int, 4)
 
 		var wg sync.WaitGroup
 		for i := range results {
-			wg.Go(func() { statuses[i], results[i] = oauth.refresh(t, tokens.RefreshToken) })
+			wg.Go(func() { statuses[i], results[i] = rotating.refresh(t, tokens.RefreshToken) })
 		}
 		wg.Wait()
 
@@ -669,15 +692,17 @@ func TestMCPOAuth(t *testing.T) {
 	})
 
 	t.Run("a refresh token used again after the grace ends the grant", func(t *testing.T) {
+		defer disconnectOAuthClient(t, compose, oauthRotatingClientName)
+
 		require.NotEmpty(t, lateReuse)
 
-		status, _ := oauth.refresh(t, lateReuse)
+		status, _ := rotating.refresh(t, lateReuse)
 		assert.Equal(t, http.StatusBadRequest, status)
 
-		status, _ = oauth.refresh(t, successor)
+		status, _ = rotating.refresh(t, successor)
 		assert.Equal(t, http.StatusBadRequest, status, "the reuse revoked the grant the successor belongs to")
 
-		tokens := oauth.connect(t, ShellHubNamespace)
+		tokens := rotating.connect(t, ShellHubNamespace)
 		newPersonMCP(t, compose, tokens.AccessToken)
 	})
 
@@ -776,17 +801,7 @@ func TestMCPOAuth(t *testing.T) {
 		client := newPersonMCP(t, compose, oauth.connect(t, ShellHubNamespace).AccessToken)
 		session := client.open(t, device.UID)
 
-		registered := ""
-		for _, g := range listedGrants(t, compose) {
-			if g.ClientName == oauthTestClientName {
-				registered = g.ID
-			}
-		}
-		require.NotEmpty(t, registered)
-
-		resp, err := compose.R(t.Context()).Delete("/api/oauth/grants/" + registered)
-		require.NoError(t, err)
-		require.Equal(t, http.StatusNoContent, resp.StatusCode(), resp.String())
+		require.Equal(t, 1, disconnectOAuthClient(t, compose, oauthTestClientName))
 
 		status, _ := client.post(t, "tools/list", map[string]any{})
 		assert.Equal(t, http.StatusUnauthorized, status, "the next call is refused")

@@ -4,7 +4,8 @@ post:
   description: |
     Allows the AI client behind the pending request to act for the caller in the namespaces
     named, and returns where the browser goes to hand the authorization code back to it. Allowing
-    a client the caller allowed before updates that grant's namespaces and sign-in time.
+    a client the caller allowed before updates that grant's namespaces and sign-in time, and ends the
+    refresh tokens it issued before: the client goes on with the tokens the new code buys.
 
     Answers 428 when the request asks for a fresh sign-in and the caller's console session was
     signed in before the request was made; the console signs the caller in again and retries.

@@ -27,11 +27,12 @@ type OAuthStore interface {
 	// OAuthGrantAllow stores what grant's person allowed grant's client on grant's machine and marks
 	// the client as once allowed, replacing the client host, namespaces, sign-in time,
 	// reauthentication proof, last use and end of a grant the person already gave that client on that
-	// machine under the same token version, which keeps its ID, creation time and refresh tokens, and
-	// the SSH identities it registered in the namespaces still ticked; those in a namespace no longer
-	// ticked are deleted. The person's grants of that client given under another token version, on any
-	// machine, are deleted first with their refresh tokens and identities, so tokens the person
-	// revoked do not come back. It returns the stored grant.
+	// machine under the same token version, which keeps its ID, its creation time and the SSH
+	// identities it registered in the namespaces still ticked; those in a namespace no longer ticked
+	// are deleted, and so are the refresh tokens the grant issued before, so a refresh token from an
+	// earlier sign-in gains nothing from this one. The person's grants of that client given under
+	// another token version, on any machine, are deleted first with their refresh tokens and
+	// identities, so tokens the person revoked do not come back. It returns the stored grant.
 	OAuthGrantAllow(ctx context.Context, grant *models.OAuthGrant) (*models.OAuthGrant, error)
 	// OAuthGrantGet returns the grant with id, with its client's name, URI, resource and built-in
 	// mark and its namespaces.
@@ -59,6 +60,8 @@ type OAuthStore interface {
 	OAuthRefreshTokenGet(ctx context.Context, digest string) (*models.OAuthRefreshToken, error)
 	// OAuthRefreshTokenRotate marks the refresh token with digest as replaced by successorDigest at
 	// at, and stores the successor for the same grant, in one transaction. It reports false, storing
-	// nothing, when the token was already replaced or no token has digest.
+	// nothing, when the token was already replaced or no token has digest. The transaction and an
+	// OAuthGrantAllow of the same grant wait for each other, so an allow ends a successor stored
+	// while it ran.
 	OAuthRefreshTokenRotate(ctx context.Context, digest, successorDigest string, at time.Time) (bool, error)
 }

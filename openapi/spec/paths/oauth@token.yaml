@@ -6,9 +6,12 @@ post:
     for an access token accepted only on the MCP endpoint and a new refresh token. The access token
     lives one hour or until the grant ends, 30 days after the person allowed the client, whichever
     comes first; past that end a refresh is refused, and the grant is deleted within the hour. A
-    code redeemed a second time ends the grant it started and answers `invalid_grant`. Each refresh
-    token is used once: used again within 60 seconds it returns the same successor, used later it
-    revokes the client's grant. It answers CORS for any origin.
+    refresh is also refused, with `invalid_grant`, once the person allows the client again: that
+    ends the refresh tokens issued before it, and the client goes on with the tokens of the new
+    code. A code redeemed a second time ends the grant it started and answers `invalid_grant`. Each
+    refresh token is used once: used again within 60 seconds it returns the same successor, and
+    used later it revokes the client's grant, unless a later allow already ended the token. It
+    answers CORS for any origin.
   tags:
     - community
   security: []

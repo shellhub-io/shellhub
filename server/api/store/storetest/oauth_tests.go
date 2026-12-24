@@ -2,6 +2,7 @@ package storetest
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -185,9 +186,8 @@ func (s *Suite) TestOAuthGrant(t *testing.T) {
 		assert.Equal(t, "claude.com", got.ClientHost)
 		assert.Equal(t, later.Add(grantTTL), got.ExpiresAt.UTC(), "a repeat allow starts the session's 30 days again")
 
-		token, err := st.OAuthRefreshTokenGet(ctx, "issued-before-reallow")
-		require.NoError(t, err, "a repeat allow under the same token version keeps its refresh tokens")
-		assert.Equal(t, allowed.ID, token.GrantID)
+		_, err = st.OAuthRefreshTokenGet(ctx, "issued-before-reallow")
+		require.ErrorIs(t, err, store.ErrNoDocuments, "a repeat allow ends the refresh tokens the grant issued before it")
 	})
 
 	t.Run("spends a reauthentication proof once", func(t *testing.T) {
@@ -352,6 +352,56 @@ func (s *Suite) TestOAuthRefreshTokenRotate(t *testing.T) {
 	require.ErrorIs(t, err, store.ErrNoDocuments)
 }
 
+// TestOAuthGrantAllowEndsATokenRotatedWhileItRuns is part of the store conformance suite: it is
+// exported so every store implementation can run it against itself.
+func (s *Suite) TestOAuthGrantAllowEndsATokenRotatedWhileItRuns(t *testing.T) {
+	ctx := context.Background()
+	st := s.provider.Store()
+	require.NoError(t, s.provider.CleanDatabase(t))
+
+	now := s.Clock().Now().UTC().Truncate(time.Second)
+	s.saveOAuthClient(t, "client", true, now)
+
+	userID := s.CreateUser(t)
+	consent := &models.OAuthGrant{
+		UserID: userID, ClientID: "client", SignedInAt: now, CreatedAt: now, LastUsedAt: now, ExpiresAt: now.Add(time.Hour),
+	}
+
+	grant, err := st.OAuthGrantAllow(ctx, consent)
+	require.NoError(t, err)
+	require.NoError(t, st.OAuthRefreshTokenCreate(ctx, grant.ID, "before", now))
+
+	allowedAgain := make(chan error, 1)
+
+	require.NoError(t, st.WithTransaction(ctx, func(rotating context.Context) error {
+		rotated, err := st.OAuthRefreshTokenRotate(rotating, "before", "successor", now)
+		if err != nil || !rotated {
+			return errors.Join(err, errors.New("the token was not rotated"))
+		}
+
+		go func() {
+			_, err := st.OAuthGrantAllow(ctx, consent)
+			allowedAgain <- err
+		}()
+
+		select {
+		case err := <-allowedAgain:
+			allowedAgain <- err
+		case <-time.After(500 * time.Millisecond):
+		}
+
+		return nil
+	}))
+
+	require.NoError(t, <-allowedAgain)
+
+	_, err = st.OAuthRefreshTokenGet(ctx, "before")
+	require.ErrorIs(t, err, store.ErrNoDocuments)
+
+	_, err = st.OAuthRefreshTokenGet(ctx, "successor")
+	require.ErrorIs(t, err, store.ErrNoDocuments, "a successor issued while the client was allowed again ends with the tokens before it")
+}
+
 // TestOAuthGrantAllowAfterRevokedTokens is part of the store conformance suite: it is exported so
 // every store implementation can run it against itself.
 func (s *Suite) TestOAuthGrantAllowAfterRevokedTokens(t *testing.T) {
@@ -413,6 +463,9 @@ func (s *Suite) TestOAuthGrantPerMachine(t *testing.T) {
 	desktop := allow("desktop", 3)
 	assert.NotEqual(t, laptop.ID, desktop.ID, "each machine holds its own grant")
 
+	require.NoError(t, st.OAuthRefreshTokenCreate(ctx, laptop.ID, "laptop-token", now))
+	require.NoError(t, st.OAuthRefreshTokenCreate(ctx, desktop.ID, "desktop-token", now))
+
 	got, err := st.OAuthGrantGet(ctx, laptop.ID)
 	require.NoError(t, err)
 	assert.Equal(t, "laptop", got.Machine)
@@ -424,6 +477,12 @@ func (s *Suite) TestOAuthGrantPerMachine(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, laptop.ID, renamed.ID, "a new name on the same installation keeps its grant")
+
+	_, err = st.OAuthRefreshTokenGet(ctx, "laptop-token")
+	require.ErrorIs(t, err, store.ErrNoDocuments, "signing in again on a machine ends the refresh tokens of its grant")
+
+	_, err = st.OAuthRefreshTokenGet(ctx, "desktop-token")
+	require.NoError(t, err, "and leaves the refresh tokens of the person's grant on another machine")
 
 	got, err = st.OAuthGrantGet(ctx, laptop.ID)
 	require.NoError(t, err)
