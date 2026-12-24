@@ -70,6 +70,10 @@ jobs:
               - '.github/scripts/run-go-tests.sh'
               - 'tests/scripts/run-go-tests.bats'
               - '.github/workflows/checks.yml'
+            retry:
+              - '.github/scripts/retry.sh'
+              - 'tests/scripts/retry.bats'
+              - '.github/workflows/checks.yml'
             commit-guard:
               - '.github/scripts/ensure-checker-sees-every-commit.sh'
               - 'tests/scripts/ensure-checker-sees-every-commit.bats'
@@ -275,6 +279,12 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Pull the Alpine image
+        if: ${{ !cancelled() && steps.alpine.outcome == 'success' }}
+        env:
+          ALPINE_VERSION: ${{ steps.alpine.outputs.version }}
+        run: .github/scripts/retry.sh docker pull --quiet "${DOCKERHUB_MIRROR}alpine:$ALPINE_VERSION"
+
       - name: Lint install.sh
         if: ${{ !cancelled() && steps.shellcheck.outcome == 'success' }}
         run: shellcheck -s sh -S warning install.sh
@@ -306,6 +316,14 @@ jobs:
       - name: Run run-go-tests tests
         if: ${{ !cancelled() && steps.bats.outcome == 'success' && steps.changes.outputs.run-go-tests == 'true' }}
         run: bats tests/scripts/run-go-tests.bats
+
+      - name: Lint retry
+        if: ${{ !cancelled() && steps.shellcheck.outcome == 'success' && steps.changes.outputs.retry == 'true' }}
+        run: shellcheck .github/scripts/retry.sh
+
+      - name: Run retry tests
+        if: ${{ !cancelled() && steps.bats.outcome == 'success' && steps.changes.outputs.retry == 'true' }}
+        run: bats tests/scripts/retry.bats
 
       - name: Lint ensure-checker-sees-every-commit
         if: ${{ !cancelled() && steps.shellcheck.outcome == 'success' && steps.changes.outputs.commit-guard == 'true' }}
