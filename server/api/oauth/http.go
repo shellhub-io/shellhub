@@ -81,9 +81,9 @@ func (s *Server) Mount(router *echo.Echo, authn *middleware.Authenticator, accou
 	public := []routetable.Route{
 		{Method: http.MethodGet, Path: ProtectedResourcePath, Endpoint: gateway.Raw(s.handleProtectedResource), Access: routetable.Anonymous, Middleware: open},
 		{Method: http.MethodGet, Path: AuthorizationServerPath, Endpoint: gateway.Raw(s.handleAuthorizationServer), Access: routetable.Anonymous, Middleware: open},
-		{Method: http.MethodGet, Path: AuthorizePath, Endpoint: gateway.Raw(s.handleAuthorize), Access: routetable.Anonymous, Middleware: open},
+		{Method: http.MethodGet, Path: AuthorizePath, Endpoint: gateway.Raw(s.handleAuthorize), Access: routetable.Anonymous, Middleware: []echo.MiddlewareFunc{cors(), s.limitedAuthorize}},
 		{Method: http.MethodPost, Path: TokenPath, Endpoint: gateway.Raw(s.handleToken), Access: routetable.Anonymous, Middleware: open},
-		{Method: http.MethodPost, Path: RegisterPath, Endpoint: gateway.Raw(s.handleRegister), Access: routetable.Anonymous, Middleware: open},
+		{Method: http.MethodPost, Path: RegisterPath, Endpoint: gateway.Raw(s.handleRegister), Access: routetable.Anonymous, Middleware: []echo.MiddlewareFunc{cors(), s.limitedRegister}},
 		{Method: http.MethodPost, Path: RevokePath, Endpoint: gateway.Raw(s.handleRevoke), Access: routetable.Anonymous, Middleware: open},
 	}
 

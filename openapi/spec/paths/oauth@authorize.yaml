@@ -48,5 +48,19 @@ get:
         text/plain:
           schema:
             type: string
+    '429':
+      description: More than 120 authorization requests came from the caller's address in ten minutes. The body is a line of text for the person.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 600
+          description: The seconds until the address is served again.
+      content:
+        text/plain:
+          schema:
+            type: string
+            maxLength: 200
     '503':
       $ref: ../components/responses/oauthUnavailable.yaml

@@ -100,5 +100,18 @@ post:
         application/json:
           schema:
             $ref: ../components/schemas/oauthError.yaml
+    '429':
+      description: "`too_many_requests`: more than 60 registrations came from the caller's address in an hour."
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 3600
+          description: The seconds until the address is served again.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/oauthError.yaml
     '503':
       $ref: ../components/responses/oauthUnavailable.yaml
