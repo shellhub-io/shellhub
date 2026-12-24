@@ -2,6 +2,7 @@ package environment
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"os"
 	"os/exec"
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/moby/moby/client"
 	"github.com/shellhub-io/shellhub/pkg/testimage"
@@ -129,6 +131,28 @@ func TestPullOrBuild(t *testing.T) {
 		assert.True(t, pullable(t, remote), "did not push %s", remote)
 	})
 
+	t.Run("an image it cannot push is built all the same", func(t *testing.T) {
+		remote := "127.0.0.1:1/shellhub-e2e-cache:server-" + newRunID()
+		t.Cleanup(func() { _, _ = cli.ImageRemove(context.Background(), remote, client.ImageRemoveOptions{}) })
+
+		var built []string
+
+		require.NoError(t, imageCache{push: true}.pullOrBuild(ctx, pushing, images(pushing, remote), build(pushing, &built)))
+
+		assert.Equal(t, []string{"server", "ui"}, built)
+	})
+
+	t.Run("a push that ctx stops is an error", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(ctx)
+
+		err := imageCache{push: true}.pullOrBuild(ctx, pushing, images(pushing, newRemote(t)), func(context.Context, []string) error {
+			cancel()
+
+			return nil
+		})
+		require.ErrorIs(t, err, context.Canceled)
+	})
+
 	t.Run("a hit takes the run's tag and label and skips the build", func(t *testing.T) {
 		remote := newRemote(t)
 
@@ -147,6 +171,98 @@ func TestPullOrBuild(t *testing.T) {
 		inspected, err := cli.ImageInspect(ctx, images(reusing, remote)[0].local)
 		require.NoError(t, err)
 		assert.Equal(t, reusing.ID(), inspected.Config.Labels[runLabel])
+	})
+}
+
+func TestPullMissingImages(t *testing.T) {
+	ctx := t.Context()
+	cli := dockerClient(t)
+	run := liveRun(t)
+
+	registry, err := StartRegistry(ctx, run)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = registry.Close(context.Background()) })
+
+	source := "shellhub-e2e/pull-test:" + run.ID()
+	_, err = commitRunImage(ctx, cli, source, run.ID())
+	require.NoError(t, err)
+
+	publish := func(name string) string {
+		remote := registry.Address + "/shellhub-e2e-cache:" + name + "-" + newRunID()
+		require.NoError(t, run.publishImage(ctx, stackImage{service: "server", local: source, remote: remote}))
+
+		t.Cleanup(func() { _, _ = cli.ImageRemove(context.Background(), remote, client.ImageRemoveOptions{}) })
+
+		return remote
+	}
+
+	missing, present := publish("missing"), publish("present")
+
+	_, err = cli.ImageRemove(ctx, missing, client.ImageRemoveOptions{})
+	require.NoError(t, err)
+
+	_, err = commitRunImage(ctx, cli, present, run.ID())
+	require.NoError(t, err)
+
+	before, err := cli.ImageInspect(ctx, present)
+	require.NoError(t, err)
+
+	run.pullMissingImages(ctx, []string{missing, present})
+
+	_, err = cli.ImageInspect(ctx, missing)
+	require.NoError(t, err, "did not pull %s", missing)
+
+	after, err := cli.ImageInspect(ctx, present)
+	require.NoError(t, err)
+	assert.Equal(t, before.ID, after.ID, "pulled %s over the image the daemon already had", present)
+}
+
+func TestRetry(t *testing.T) {
+	errFailed := errors.New("failed")
+	waits := []time.Duration{0, 0}
+
+	cases := []struct {
+		description string
+		failures    int
+		attempts    int
+		expected    error
+	}{
+		{description: "a success runs once", failures: 0, attempts: 1},
+		{description: "a failure runs again until it succeeds", failures: 2, attempts: 3},
+		{description: "the last failure is returned", failures: 9, attempts: 3, expected: errFailed},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			attempts := 0
+
+			err := retry(t.Context(), waits, func() error {
+				attempts++
+
+				if attempts <= tc.failures {
+					return errFailed
+				}
+
+				return nil
+			})
+
+			require.ErrorIs(t, err, tc.expected)
+			assert.Equal(t, tc.attempts, attempts)
+		})
+	}
+
+	t.Run("a cancelled context stops the wait", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+
+		err := retry(ctx, []time.Duration{time.Hour}, func() error {
+			cancel()
+
+			return errFailed
+		})
+
+		require.ErrorIs(t, err, context.Canceled)
+		require.ErrorIs(t, err, errFailed)
 	})
 }
 

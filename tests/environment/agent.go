@@ -50,13 +50,14 @@ type AgentBuild struct {
 // from there under a key covering its sources and build, and built only when no image carries
 // that key, reading its layer cache from the repository's cache-agent tag; with
 // SHELLHUB_E2E_IMAGE_PUSH=true as well, the agent it built and its layer cache are pushed there. A
-// pull that fails counts as a miss, and a layer cache it cannot read makes the build slower without
-// failing it. It returns the image reference, repository:tag, or an error when the working
-// directory or the build context cannot be resolved, no versions.env is found at or above the
-// working directory, the file cannot be read or has a line that is not KEY=VALUE, the Docker host
-// cannot be resolved, the Docker CLI cannot be set up, the compose service cannot be created, a
-// build step fails, carrying the builder's message, git cannot read the agent's sources, or the
-// push fails. Cancelling ctx aborts the build and returns an error.
+// pull that fails counts as a miss, a layer cache it cannot read makes the build slower without
+// failing it, an image it cannot push is logged unless ctx ended, and a layer cache it cannot
+// push is skipped, leaving its error in the build output only. It returns the image reference,
+// repository:tag, or an error when the working directory or the build context cannot be resolved,
+// no versions.env is found at or above the working directory, the file cannot be read or has a
+// line that is not KEY=VALUE, the Docker host cannot be resolved, the Docker CLI cannot be set up,
+// the compose service cannot be created, a build step fails, carrying the builder's message, or git
+// cannot read the agent's sources. Cancelling ctx aborts the build or push and returns an error.
 func BuildAgentImage(ctx context.Context, run *Run, build AgentBuild) (string, error) {
 	if build.Repository == "" {
 		build.Repository = defaultAgentRepository
@@ -188,7 +189,7 @@ func composeBuildAgent(ctx context.Context, run *Run, build AgentBuild, image st
 	if cacheRef != "" {
 		config.CacheFrom = types.StringList{"type=registry,ref=" + cacheRef}
 		if push {
-			config.CacheTo = types.StringList{"type=registry,ref=" + cacheRef + ",mode=max"}
+			config.CacheTo = types.StringList{"type=registry,ref=" + cacheRef + ",mode=max,ignore-error=true"}
 		}
 	}
 

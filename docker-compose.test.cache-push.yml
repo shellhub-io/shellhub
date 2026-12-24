@@ -2,8 +2,8 @@ services:
   server:
     build:
       cache_to:
-        - type=registry,ref=${SHELLHUB_E2E_LAYER_CACHE:?}:cache-server-${SHELLHUB_BUILD_EDITION:-community},mode=max
+        - type=registry,ref=${SHELLHUB_E2E_LAYER_CACHE:?}:cache-server-${SHELLHUB_BUILD_EDITION:-community},mode=max,ignore-error=true
   ui:
     build:
       cache_to:
-        - type=registry,ref=${SHELLHUB_E2E_LAYER_CACHE:?}:cache-ui,mode=max
+        - type=registry,ref=${SHELLHUB_E2E_LAYER_CACHE:?}:cache-ui,mode=max,ignore-error=true
