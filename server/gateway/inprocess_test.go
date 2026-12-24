@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/clock"
+	"github.com/shellhub-io/shellhub/pkg/testport"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -206,8 +207,7 @@ func startServing(t *testing.T, cfg *GatewayConfig, handler http.Handler) string
 	cfg.upstreams = taggedUpstreams(t)
 	cfg.dataDir = t.TempDir()
 
-	ports := freePorts(t, 2)
-	cfg.httpPort, cfg.httpsPort = ports[0], ports[1]
+	cfg.httpPort, cfg.httpsPort = reservePort(t), reservePort(t)
 
 	require.NoError(t, Start(cfg, handler))
 	t.Cleanup(func() { _ = Stop() })
@@ -215,23 +215,15 @@ func startServing(t *testing.T, cfg *GatewayConfig, handler http.Handler) string
 	return net.JoinHostPort("127.0.0.1", strconv.Itoa(cfg.httpPort))
 }
 
-func freePorts(t *testing.T, count int) []int {
+func reservePort(t *testing.T) int {
 	t.Helper()
 
-	ports := make([]int, 0, count)
-	listeners := make([]net.Listener, 0, count)
+	reservation, err := testport.Reserve()
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = reservation.Release() })
 
-	for range count {
-		listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
-		require.NoError(t, err)
+	port, err := strconv.Atoi(reservation.Port())
+	require.NoError(t, err)
 
-		listeners = append(listeners, listener)
-		ports = append(ports, listener.Addr().(*net.TCPAddr).Port) //nolint:forcetypeassert // a tcp listener's address is a *net.TCPAddr
-	}
-
-	for _, listener := range listeners {
-		require.NoError(t, listener.Close())
-	}
-
-	return ports
+	return port
 }
