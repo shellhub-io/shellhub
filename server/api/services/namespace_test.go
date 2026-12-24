@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/getsentry/sentry-go"
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/query"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
@@ -1706,6 +1707,7 @@ func TestDeleteNamespacePurgesItsRecordingsAfterDeletingIt(t *testing.T) {
 		requiredMocks func(storeMock *storemock.MockStore, pruner *mockSessionRecordingPruner, purged chan struct{})
 		waitForPurge  bool
 		loggedLeft    []string
+		reportedPanic string
 		logsNoErrors  bool
 		expected      error
 	}{
@@ -1803,9 +1805,10 @@ func TestDeleteNamespacePurgesItsRecordingsAfterDeletingIt(t *testing.T) {
 						panic("pruner panicked")
 					})
 			},
-			waitForPurge: true,
-			loggedLeft:   sessionUIDs,
-			expected:     nil,
+			waitForPurge:  true,
+			loggedLeft:    sessionUIDs,
+			reportedPanic: "pruner panicked",
+			expected:      nil,
 		},
 		{
 			description: "keeps the namespace and its recordings when its sessions cannot be listed",
@@ -1854,6 +1857,8 @@ func TestDeleteNamespacePurgesItsRecordingsAfterDeletingIt(t *testing.T) {
 		t.Run(tc.description, func(t *testing.T) {
 			t.Cleanup(hook.Reset)
 
+			reports := captureReports(t)
+
 			storeMock := storemock.NewMockStore(t)
 			storeMock.
 				On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
@@ -1892,8 +1897,34 @@ func TestDeleteNamespacePurgesItsRecordingsAfterDeletingIt(t *testing.T) {
 					return loggedAnError(hook.AllEntries())
 				}, 200*time.Millisecond, 10*time.Millisecond)
 			}
+
+			if tc.reportedPanic == "" {
+				assert.Empty(t, reports.Events())
+
+				return
+			}
+
+			require.Eventually(t, func() bool { return len(reports.Events()) == 1 }, 5*time.Second, 10*time.Millisecond)
+			assert.Equal(t, tc.reportedPanic, reports.Events()[0].Message)
 		})
 	}
+}
+
+func captureReports(t *testing.T) *sentry.MockTransport {
+	t.Helper()
+
+	transport := &sentry.MockTransport{}
+	client, err := sentry.NewClient(sentry.ClientOptions{
+		Dsn:       "https://public@sentry.example.com/1",
+		Transport: transport,
+	})
+	require.NoError(t, err)
+
+	previous := sentry.CurrentHub().Client()
+	sentry.CurrentHub().BindClient(client)
+	t.Cleanup(func() { sentry.CurrentHub().BindClient(previous) })
+
+	return transport
 }
 
 func TestDeleteNamespacePurgesItsRecordingsAfterTheRequestEnds(t *testing.T) {

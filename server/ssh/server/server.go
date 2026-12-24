@@ -7,6 +7,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"github.com/getsentry/sentry-go"
 	gliderssh "github.com/gliderlabs/ssh"
 	"github.com/pires/go-proxyproto"
 	"github.com/prometheus/client_golang/prometheus"
@@ -145,6 +146,7 @@ func newBannerHandlerWithDeps(d dialer.TunnelDialer, service services.Service, h
 		defer func() {
 			if r := recover(); r != nil {
 				logger.WithField("panic", r).Error("recovered from panic while establishing the session")
+				sentry.CurrentHub().Recover(r)
 
 				message = banner.Message(banner.KindConnectionFailed)
 			}
@@ -365,6 +367,7 @@ func recoverChannel(name string, next gliderssh.ChannelHandler) gliderssh.Channe
 					"panic":   r,
 					"stack":   string(debug.Stack()),
 				}).Error("recovered from a panic on an ssh channel")
+				sentry.CurrentHub().Recover(r)
 			}
 		}()
 

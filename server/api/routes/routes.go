@@ -60,10 +60,12 @@ func DefaultHTTPHandler() http.Handler {
 // so a misconfigured option fails the process rather than serving without it.
 type Option func(e *echo.Echo, handler *Handler) error
 
-// WithReporter sends unhandled errors to Sentry through reporter.
+// WithReporter sends the errors answered with a 500 or a 503 and the handlers' panics to Sentry through
+// reporter. [handlers.NewErrors] and [handlers.ReportPanics] name the ones left out.
 func WithReporter(reporter *sentry.Client) Option {
 	return func(e *echo.Echo, _ *Handler) error {
 		e.HTTPErrorHandler = handlers.NewErrors(reporter)
+		e.Use(handlers.KeepClientContext, handlers.ReportPanics(reporter))
 
 		return nil
 	}
