@@ -533,12 +533,15 @@ type TokenResponse struct {
 // ended, the code answers ErrInvalidGrant from then on and the grant is left as it is. A refresh
 // token works until its grant ends, 30 days after the person allowed the client, or until the
 // person allows the client again, which ends the refresh tokens from before. expires_in never runs
-// past the grant's end. It returns ErrInvalidRequest for an unsupported grant type or a missing
-// parameter, ErrInvalidGrant for a code or refresh token it does not honour, a code redeemed
-// before, or a grant that ended, ErrInvalidTarget for a resource other than the client's, which
-// leaves the code or refresh token unspent, the store's, the cache's, the signer's or the random
-// source's error, and an error when the grant's client names a resource this server no longer
-// serves; the token endpoint answers the last three with 500 and the others with 503.
+// past the grant's end. A code or refresh token of a person who may no longer sign in, as the
+// core's MaySignIn tells it, ends the grant, so its access tokens stop too. It returns
+// ErrInvalidRequest for an unsupported grant type or a missing parameter, ErrInvalidGrant for a
+// code or refresh token it does not honour, a code redeemed before, a grant that ended or a person
+// who may no longer sign in, ErrInvalidTarget for a resource other than the client's, which leaves
+// the code or refresh token unspent, the store's, the cache's, the signer's or the random source's
+// error, the core's error when it could not tell whether the person may sign in, and an error when
+// the grant's client names a resource this server no longer serves; the token endpoint answers the
+// signer's, the random source's and the unserved resource's with 500 and the others with 503.
 func (s *Server) Token(ctx context.Context, req *TokenRequest) (*TokenResponse, error) {
 	switch req.GrantType {
 	case grantAuthorizationCode:
@@ -773,13 +776,29 @@ func (s *Server) liveGrant(ctx context.Context, id string) (*models.OAuthGrant, 
 		return nil, ErrInvalidGrant
 	}
 
-	if _, err := s.liveHolder(ctx, grant); errors.Is(err, errGrantRefused) {
+	user, err := s.liveHolder(ctx, grant)
+	if err == nil {
+		err = s.maySignIn(ctx, user)
+	}
+
+	if errors.Is(err, errGrantRefused) {
 		return nil, s.endGrantAsInvalid(ctx, id)
-	} else if err != nil {
+	}
+
+	if err != nil {
 		return nil, err
 	}
 
 	return grant, nil
+}
+
+func (s *Server) maySignIn(ctx context.Context, user *models.User) error {
+	err := s.core.MaySignIn(ctx, user)
+	if errors.Is(err, shservices.ErrAuthUnathorized) {
+		return errGrantRefused
+	}
+
+	return err
 }
 
 func (s *Server) liveHolder(ctx context.Context, grant *models.OAuthGrant) (*models.User, error) {

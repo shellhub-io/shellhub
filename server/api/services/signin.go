@@ -89,6 +89,21 @@ type SignInService interface {
 	// for a token issued before sessions existed, it stores a session for the renewed token to
 	// name and returns [ErrUserSessionCreate] when it cannot.
 	RenewUserToken(ctx context.Context, req *requests.RenewUserToken) (*models.UserAuthResponse, error)
+	// MaySignIn checks that user may still sign in, as [SignInService.RenewUserToken] checks it for
+	// a session that is not impersonated: the account is confirmed and approved, at least one of the
+	// user's methods is on for the instance, and that method's [WithSignInAccount] check passes when
+	// one was registered. It is what a credential other than a console session, such as an OAuth
+	// grant, asks before it renews. It returns [ErrAuthUnathorized], wrapping the reason, when the
+	// user may not: [ErrUserNotConfirmed], [ErrUserAwaitingApproval], or [ErrAuthMethodNotAllowed]
+	// when none of the user's methods is left on, because the user has none, this edition registers
+	// none of them, the system settings turn it off, or an edition's check refuses it. It returns
+	// the store's error as is when the system settings cannot be read, and any other error of an
+	// edition's check as is; neither is a refusal. It returns nil as soon as one method passes.
+	// When none does, such an error is returned ahead of a method's refusal, so
+	// [ErrAuthMethodNotAllowed] means every method was refused. An account that is not confirmed or
+	// not approved is refused before any method is checked. ctx bounds the store calls and is handed
+	// to the edition's checks.
+	MaySignIn(ctx context.Context, user *models.User) error
 	// Impersonate issues the token an instance administrator acts as the user userID names with.
 	// The token is marked impersonated, and every token renewed from it stays so. It names a
 	// session of its own, marked impersonated by the administrator the context carries, which the
@@ -103,7 +118,11 @@ const pendingMFASignInTTL = 30 * time.Minute
 
 // WithSignInMethod lets [SignInService.SignIn] sign users in by method, a method other than local
 // that an edition implements, while enabled returns nil. enabled is called with the caller's ctx
-// on each sign-in and each renewal it gates. A method no option allowed is refused.
+// on each sign-in, each renewal it gates and each [SignInService.MaySignIn] that reaches the
+// method: a refused account or an earlier method that passed ends the check first. A method no
+// option allowed is refused. To refuse the method, enabled returns an error that wraps
+// [ErrAuthMethodNotAllowed]: a renewal and [SignInService.MaySignIn] then count the method as off
+// and end what renews on it. Any other error fails them without refusing, as an outage does.
 func WithSignInMethod(method models.UserAuthMethod, enabled func(ctx context.Context) error) Option {
 	return func(service *APIService) {
 		if service.signInMethods == nil {
@@ -114,11 +133,12 @@ func WithSignInMethod(method models.UserAuthMethod, enabled func(ctx context.Con
 	}
 }
 
-// WithSignInAccount lets a renewal check, besides the instance allowing method, that user can
-// still sign in with it, as when the identity the account is bound to may have been removed.
-// admitted returns nil to keep the session, an error [ErrAuthMethodNotAllowed] wraps to refuse
-// it, or any other error, which fails the renewal without refusing. It is called with the
-// caller's ctx on each renewal of an account with method.
+// WithSignInAccount lets a renewal and [SignInService.MaySignIn] check, besides the instance
+// allowing method, that user can still sign in with it, as when the identity the account is bound
+// to may have been removed. admitted returns nil to keep the session, an error that wraps
+// [ErrAuthMethodNotAllowed] to refuse it and end what renews on it, or any other error, which
+// fails the call without refusing. It is called with the caller's ctx on each renewal and each
+// [SignInService.MaySignIn] of an account with method, once the instance allows the method.
 func WithSignInAccount(method models.UserAuthMethod, admitted func(ctx context.Context, user *models.User) error) Option {
 	return func(service *APIService) {
 		if service.signInAccounts == nil {
@@ -282,6 +302,15 @@ func (s *service) signInMethodEnabled(ctx context.Context, method models.UserAut
 	return enabled(ctx)
 }
 
+func (s *service) MaySignIn(ctx context.Context, user *models.User) error {
+	err := s.stillAdmitted(ctx, user)
+	if signInRefused(err) {
+		return NewErrAuthUnathorized(err)
+	}
+
+	return err
+}
+
 func (s *service) stillAdmitted(ctx context.Context, user *models.User) error {
 	if err := accountAdmitted(user); err != nil {
 		return err
@@ -395,11 +424,7 @@ func (s *service) RenewUserToken(ctx context.Context, req *requests.RenewUserTok
 	}
 
 	if !req.Impersonated {
-		if err := s.stillAdmitted(ctx, user); err != nil {
-			if signInRefused(err) {
-				return nil, NewErrAuthUnathorized(err)
-			}
-
+		if err := s.MaySignIn(ctx, user); err != nil {
 			return nil, err
 		}
 	}
