@@ -29,11 +29,12 @@ import (
 type memCache struct {
 	cache.Cache
 
-	mu         sync.Mutex
-	entries    map[string][]byte
-	failDelete string
-	failGet    string
-	failSet    string
+	mu          sync.Mutex
+	entries     map[string][]byte
+	failDelete  string
+	failGet     string
+	failSet     string
+	failSetOnce string
 }
 
 func newMemCache() *memCache { return &memCache{entries: map[string][]byte{}} }
@@ -55,6 +56,12 @@ func (c *memCache) Get(_ context.Context, key string, value any) error {
 }
 
 func (c *memCache) Set(_ context.Context, key string, value any, _ time.Duration) error {
+	if key == c.failSetOnce {
+		c.failSetOnce = ""
+
+		return errors.New("cache unavailable")
+	}
+
 	if key == c.failSet {
 		return errors.New("cache unavailable")
 	}
@@ -735,6 +742,40 @@ func TestRefreshTokenRotation(t *testing.T) {
 		require.ErrorIs(t, err, ErrInvalidGrant)
 	})
 
+	t.Run("ends the grant of a replaced token used again later even when the cache refuses writes", func(t *testing.T) {
+		f, first := setup(t)
+		f.cache.failSet = grantKey(testGrantID)
+
+		rotatedAt := f.clock.Now().Add(-2 * time.Minute)
+		f.store.On("OAuthRefreshTokenGet", mock.Anything, digest(first)).
+			Return(&models.OAuthRefreshToken{Digest: digest(first), GrantID: testGrantID, SuccessorDigest: "x", RotatedAt: &rotatedAt, CreatedAt: f.clock.Now()}, nil).Once()
+		f.store.On("OAuthGrantDelete", mock.Anything, testGrantID).Return(nil).Once()
+
+		_, err := refresh(f, first)
+		require.Error(t, err, "nobody retries a reuse, so the grant ends on the request that found it")
+		require.NotErrorIs(t, err, ErrInvalidGrant, "the cached grant may still validate, so the request does not claim the grant is over")
+	})
+
+	t.Run("forgets the grant of a reused token after its delete when the first cache write failed", func(t *testing.T) {
+		f, first := setup(t)
+		f.cache.failSetOnce = grantKey(testGrantID)
+
+		rotatedAt := f.clock.Now().Add(-2 * time.Minute)
+		f.store.On("OAuthRefreshTokenGet", mock.Anything, digest(first)).
+			Return(&models.OAuthRefreshToken{Digest: digest(first), GrantID: testGrantID, SuccessorDigest: "x", RotatedAt: &rotatedAt, CreatedAt: f.clock.Now()}, nil).Once()
+		f.store.On("OAuthGrantDelete", mock.Anything, testGrantID).Return(nil).Once()
+
+		_, err := refresh(f, first)
+		require.ErrorIs(t, err, ErrInvalidGrant)
+
+		entry, kept := f.cache.entries[grantKey(testGrantID)]
+		require.True(t, kept, "the second write left the entry that sends the next read to the store")
+
+		var cached cachedGrant
+		require.NoError(t, json.Unmarshal(entry, &cached))
+		assert.Empty(t, cached.ID)
+	})
+
 	t.Run("refuses a replaced token used again later even when its grant is already gone", func(t *testing.T) {
 		f, first := setup(t)
 
@@ -1355,4 +1396,32 @@ func TestTheConsentNamesTheHostThatReceivesTheCode(t *testing.T) {
 			assert.Equal(t, tc.want, shown.ClientHost)
 		})
 	}
+}
+
+func TestARevokeThatCannotForgetTheGrantLeavesItForARetry(t *testing.T) {
+	t.Run("by its refresh token", func(t *testing.T) {
+		f := newFlow(t)
+		f.store.On("OAuthRefreshTokenGet", mock.Anything, digest("token")).
+			Return(&models.OAuthRefreshToken{Digest: digest("token"), GrantID: testGrantID, CreatedAt: f.clock.Now()}, nil).Twice()
+
+		f.cache.failSet = grantKey(testGrantID)
+		require.Error(t, f.s.Revoke(context.Background(), "token"))
+
+		f.cache.failSet = ""
+		f.store.On("OAuthGrantDelete", mock.Anything, testGrantID).Return(nil).Once()
+		require.NoError(t, f.s.Revoke(context.Background(), "token"), "the token is still there to name the grant")
+	})
+
+	t.Run("from Connected apps", func(t *testing.T) {
+		f := newFlow(t)
+		f.store.On("OAuthGrantGet", mock.Anything, testGrantID).
+			Return(&models.OAuthGrant{ExpiresAt: testGrantEnds, ID: testGrantID, UserID: testUserID, ClientID: testClientID}, nil).Twice()
+
+		f.cache.failSet = grantKey(testGrantID)
+		require.Error(t, f.s.RevokeGrant(context.Background(), testUserID, testGrantID))
+
+		f.cache.failSet = ""
+		f.store.On("OAuthGrantDelete", mock.Anything, testGrantID).Return(nil).Once()
+		require.NoError(t, f.s.RevokeGrant(context.Background(), testUserID, testGrantID), "the grant is still listed to revoke again")
+	})
 }
