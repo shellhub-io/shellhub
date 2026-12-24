@@ -3,11 +3,13 @@ package cmd
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/big"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -16,6 +18,7 @@ import (
 	"os/exec"
 	osuser "os/user"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -1246,13 +1249,27 @@ func openStdin(t *testing.T) io.Reader {
 func closedPort(t *testing.T) string {
 	t.Helper()
 
-	listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
-	require.NoError(t, err)
+	const first, count = 10000, 20000
 
-	address := listener.Addr().String()
-	require.NoError(t, listener.Close())
+	for range 100 {
+		offset, err := rand.Int(rand.Reader, big.NewInt(count))
+		require.NoError(t, err)
 
-	return address
+		address := net.JoinHostPort("127.0.0.1", strconv.FormatInt(first+offset.Int64(), 10))
+
+		listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", address)
+		if err != nil {
+			continue
+		}
+
+		require.NoError(t, listener.Close())
+
+		return address
+	}
+
+	t.Fatal("no port below the ephemeral range is free")
+
+	return ""
 }
 
 func openPort(t *testing.T) string {
