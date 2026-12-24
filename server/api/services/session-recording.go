@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/getsentry/sentry-go"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/server/api/store"
 	log "github.com/sirupsen/logrus"
@@ -110,6 +111,7 @@ func (s *service) purgeNamespaceRecordingsInBackground(ctx context.Context, tena
 			if r := recover(); r != nil {
 				logger.WithField("panic", r).WithField("session_uids", sessionUIDs).
 					Error("recovered from a panic while deleting the session recordings of a deleted namespace")
+				sentry.CurrentHub().Recover(r)
 			}
 		}()
 

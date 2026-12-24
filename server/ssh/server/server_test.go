@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/getsentry/sentry-go"
 	gliderssh "github.com/gliderlabs/ssh"
 	"github.com/pires/go-proxyproto"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
@@ -24,6 +25,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+	gossh "golang.org/x/crypto/ssh"
 )
 
 type stubContext struct {
@@ -159,7 +161,38 @@ func TestBannerHandlerSuccess(t *testing.T) {
 		"the tunnel to the device must not be opened before the client has authenticated")
 }
 
+func captureReports(t *testing.T) *sentry.MockTransport {
+	t.Helper()
+
+	transport := &sentry.MockTransport{}
+	client, err := sentry.NewClient(sentry.ClientOptions{
+		Dsn:       "https://public@sentry.example.com/1",
+		Transport: transport,
+	})
+	require.NoError(t, err)
+
+	previous := sentry.CurrentHub().Client()
+	sentry.CurrentHub().BindClient(client)
+	t.Cleanup(func() { sentry.CurrentHub().BindClient(previous) })
+
+	return transport
+}
+
+func TestRecoverChannelReportsThePanic(t *testing.T) {
+	reports := captureReports(t)
+
+	handler := recoverChannel("session", func(*gliderssh.Server, *gossh.ServerConn, gossh.NewChannel, gliderssh.Context) {
+		panic("boom")
+	})
+
+	require.NotPanics(t, func() { handler(nil, nil, nil, newStubCtx(validSSHID)) })
+	require.Len(t, reports.Events(), 1)
+	assert.Equal(t, "boom", reports.Events()[0].Message)
+}
+
 func TestBannerHandlerRecoversFromPanic(t *testing.T) {
+	reports := captureReports(t)
+
 	deps := stubDeps()
 	deps.newSession = func(_ gliderssh.Context, _ dialer.TunnelDialer, _ services.Service, _ *webhandoff.Store, _ *session.Registry, _ envs.Edition) (*session.Session, error) {
 		panic("boom")
@@ -174,6 +207,8 @@ func TestBannerHandlerRecoversFromPanic(t *testing.T) {
 
 	assert.Equal(t, banner.KindConnectionFailed, bannerKind(result),
 		"BannerHandler must recover from a panic and fail only the connection")
+	require.Len(t, reports.Events(), 1)
+	assert.Equal(t, "boom", reports.Events()[0].Message)
 }
 
 func TestProxyPolicy(t *testing.T) {

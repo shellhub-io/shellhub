@@ -289,6 +289,8 @@ const (
 
 	heartbeaterDrainTimeout = 10 * time.Second
 
+	sentryFlushTimeout = 2 * time.Second
+
 	execSessionSweepInterval = 30 * time.Second
 )
 
@@ -671,9 +673,9 @@ func (s *Server) stopGateway() {
 // Shutdown stops the worker, the in-process gateway when it runs, and the HTTP and SSH servers,
 // then closes every device tunnel without reporting the devices offline. It waits up to
 // heartbeaterDrainTimeout for pending heartbeats, flushes telemetry, closes the task queue client,
-// and logs each failure instead of returning it. Call it only after [Server.Start] has returned: it
-// reads the servers Start creates, and while Start runs those are being written on another
-// goroutine.
+// and logs each failure instead of returning it. Last, it waits up to sentryFlushTimeout for the
+// pending error reports. Call it only after [Server.Start] has returned: it reads the servers Start
+// creates, and while Start runs those are being written on another goroutine.
 func (s *Server) Shutdown() {
 	log.Info("Gracefully shutting down server")
 
@@ -715,6 +717,8 @@ func (s *Server) Shutdown() {
 			log.WithError(err).Warn("the task queue client did not close cleanly")
 		}
 	}
+
+	sentry.Flush(sentryFlushTimeout)
 
 	log.Info("Server shutdown complete")
 }
@@ -825,6 +829,7 @@ func (s *Server) routerOptions(ctx context.Context, geoipSource string) ([]route
 		sentryOpts := sentry.ClientOptions{ //nolint:exhaustruct
 			Dsn:              s.env.SentryDSN,
 			Release:          s.env.Version,
+			AttachStacktrace: true,
 			Tags:             map[string]string{"domain": s.env.Domain},
 			EnableTracing:    true,
 			TracesSampleRate: 1,
@@ -834,6 +839,8 @@ func (s *Server) routerOptions(ctx context.Context, geoipSource string) ([]route
 		if err != nil {
 			return nil, err
 		}
+
+		sentry.CurrentHub().BindClient(reporter)
 
 		log.Info("Sentry error reporting initialized successfully")
 

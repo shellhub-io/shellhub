@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/getsentry/sentry-go"
 	"github.com/shellhub-io/shellhub/pkg/cache"
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	"github.com/shellhub-io/shellhub/pkg/telemetry"
@@ -125,6 +126,20 @@ func TestRouterOptionsRefuseAMalformedTrustedProxyList(t *testing.T) {
 
 	_, err := s.routerOptions(t.Context(), "")
 	require.ErrorIs(t, err, origin.ErrInvalidTrust)
+}
+
+func TestRouterOptionsBindTheSentryClientToTheGlobalHub(t *testing.T) {
+	previous := sentry.CurrentHub().Client()
+	t.Cleanup(func() { sentry.CurrentHub().BindClient(previous) })
+
+	const dsn = "https://public@sentry.example.com/1"
+
+	s := &Server{env: &Env{SentryDSN: dsn}}
+
+	_, err := s.routerOptions(t.Context(), "")
+	require.NoError(t, err)
+	require.NotNil(t, sentry.CurrentHub().Client())
+	assert.Equal(t, dsn, sentry.CurrentHub().Client().Options().Dsn)
 }
 
 func TestLegacyAlgorithmsDefaultsToOn(t *testing.T) {
