@@ -183,14 +183,22 @@ func digest(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func clientHost(clientID, redirectURI string) string {
-	for _, candidate := range []string{clientID, redirectURI} {
-		if u, err := url.Parse(candidate); err == nil && u.Hostname() != "" {
-			return u.Hostname()
-		}
+func hostOf(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
 	}
 
-	return ""
+	return u.Hostname()
+}
+
+func clientHost(clientID, redirectURI string) string {
+	receiver := hostOf(redirectURI)
+	if publisher := hostOf(clientID); publisher != "" && loopbackHost(receiver) {
+		return publisher
+	}
+
+	return receiver
 }
 
 const maxMachineLength = 253

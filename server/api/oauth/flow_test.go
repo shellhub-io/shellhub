@@ -1184,3 +1184,77 @@ func TestRevokeAnswersForAGrantAlreadyGone(t *testing.T) {
 
 	require.NoError(t, f.s.Revoke(context.Background(), "token"))
 }
+
+func TestTheConsentNamesTheHostThatReceivesTheCode(t *testing.T) {
+	const registeredClientID = "33333333-3333-4333-8333-333333333333"
+
+	cases := []struct {
+		name       string
+		clientID   string
+		metadata   bool
+		registered string
+		redirect   string
+		want       string
+	}{
+		{
+			name:       "a document returning the code to its own host is named by that host",
+			clientID:   testClientID,
+			metadata:   true,
+			registered: testRedirect,
+			redirect:   testRedirect,
+			want:       "claude.ai",
+		},
+		{
+			name:       "a document returning the code to another host is named by the host the code goes to",
+			clientID:   "https://files.example.org/someone/client.json",
+			metadata:   true,
+			registered: "https://elsewhere.example.net/callback",
+			redirect:   "https://elsewhere.example.net/callback",
+			want:       "elsewhere.example.net",
+		},
+		{
+			name:       "a document returning the code to the person's own machine is named by the host that published it",
+			clientID:   "https://vscode.example.dev/client.json",
+			metadata:   true,
+			registered: "http://127.0.0.1/callback",
+			redirect:   "http://127.0.0.1:33418/callback",
+			want:       "vscode.example.dev",
+		},
+		{
+			name:       "a registered client returning the code to the person's own machine is named by that address",
+			clientID:   registeredClientID,
+			registered: "http://127.0.0.1/callback",
+			redirect:   "http://127.0.0.1:33418/callback",
+			want:       "127.0.0.1",
+		},
+		{
+			name:       "a registered client returning the code to a host is named by that host",
+			clientID:   registeredClientID,
+			registered: "https://app.example.com/callback",
+			redirect:   "https://app.example.com/callback",
+			want:       "app.example.com",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFlow(t)
+
+			f.store.On("OAuthClientGet", mock.Anything, tc.clientID).
+				Return(&models.OAuthClient{
+					ID: tc.clientID, Resource: "/mcp", Name: "Claude", RedirectURIs: []string{tc.registered},
+					Registered: !tc.metadata, ExpiresAt: f.clock.Now().Add(time.Hour),
+				}, nil)
+
+			id, err := f.s.Authorize(context.Background(), &AuthorizeRequest{
+				ClientID: tc.clientID, RedirectURI: tc.redirect, ResponseType: "code", State: "xyz", Scope: "mcp",
+				Resource: testResource, CodeChallenge: challengeOf(testVerifier), CodeChallengeMethod: "S256",
+			})
+			require.NoError(t, err)
+
+			shown, err := f.s.Request(context.Background(), id, "")
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, shown.ClientHost)
+		})
+	}
+}
