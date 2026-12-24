@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 ARG DOCKERHUB_MIRROR=
 ARG GOLANG_VERSION
 ARG ALPINE_VERSION

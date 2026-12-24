@@ -7,7 +7,7 @@ x-e2e-labels: &e2e-labels
 
 services:
   client-metadata:
-    image: caddy:2.8.4-alpine
+    image: ${DOCKERHUB_MIRROR:-}caddy:2.8.4-alpine
     labels: *e2e-labels
     command: caddy run --config /etc/client-metadata/Caddyfile --adapter caddyfile
     volumes:
