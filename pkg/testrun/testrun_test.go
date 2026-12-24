@@ -118,6 +118,26 @@ func newRunObjects(ctx context.Context, cli *client.Client, id string, labels ma
 	return runObjects{run: id, image: image, container: created.ID, network: network.ID}, nil
 }
 
+func leaseWhileCreating(t *testing.T, cli *client.Client, id string) (release func()) {
+	t.Helper()
+
+	image, err := alpineImage()
+	require.NoError(t, err)
+
+	lease, err := cli.ContainerCreate(t.Context(), client.ContainerCreateOptions{
+		Image: image,
+		Config: &container.Config{Labels: map[string]string{
+			testrun.LeaseLabel: id,
+			testrun.KindLabel:  testrun.KindProcess,
+		}},
+	})
+	require.NoError(t, err)
+
+	return func() {
+		_, _ = cli.ContainerRemove(context.Background(), lease.ID, client.ContainerRemoveOptions{Force: true})
+	}
+}
+
 func newLeasedObjects(t *testing.T, leaseLabels map[string]string) runObjects {
 	t.Helper()
 
@@ -127,6 +147,9 @@ func newLeasedObjects(t *testing.T, leaseLabels map[string]string) runObjects {
 
 	labels := map[string]string{testrun.RunLabel: id, testrun.LeaseLabel: id}
 	maps.Copy(labels, leaseLabels)
+
+	release := leaseWhileCreating(t, cli, id)
+	defer release()
 
 	objects, err := newRunObjects(ctx, cli, id, labels)
 	require.NoError(t, err)
