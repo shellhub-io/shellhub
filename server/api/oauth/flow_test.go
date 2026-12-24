@@ -35,6 +35,7 @@ type memCache struct {
 	failGet     string
 	failSet     string
 	failSetOnce string
+	failIncr    bool
 }
 
 func newMemCache() *memCache { return &memCache{entries: map[string][]byte{}} }
@@ -1424,4 +1425,31 @@ func TestARevokeThatCannotForgetTheGrantLeavesItForARetry(t *testing.T) {
 		f.store.On("OAuthGrantDelete", mock.Anything, testGrantID).Return(nil).Once()
 		require.NoError(t, f.s.RevokeGrant(context.Background(), testUserID, testGrantID), "the grant is still listed to revoke again")
 	})
+}
+
+func (c *memCache) IncrBy(_ context.Context, key string, delta int64, _ time.Duration) (int64, error) {
+	if c.failIncr {
+		return 0, errors.New("cache unavailable")
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	var count int64
+	if raw, ok := c.entries[key]; ok {
+		if err := json.Unmarshal(raw, &count); err != nil {
+			return 0, err
+		}
+	}
+
+	count += delta
+
+	raw, err := json.Marshal(count)
+	if err != nil {
+		return 0, err
+	}
+
+	c.entries[key] = raw
+
+	return count, nil
 }

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -578,4 +579,93 @@ func TestHTTPAnswersAnOutageWithRetryLater(t *testing.T) {
 		rec = do(router, form(TokenPath, redeem))
 		require.Equal(t, http.StatusOK, rec.Code, "the retry the 503 asked for redeems the code instead of ending the grant: %s", rec.Body.String())
 	})
+}
+
+func TestHTTPAnonymousEndpointsLimitEachAddress(t *testing.T) {
+	from := func(req *http.Request, address string) *http.Request {
+		req.RemoteAddr = address + ":40000"
+
+		return req
+	}
+
+	cases := []struct {
+		name       string
+		limit      addressLimit
+		prepare    func(f *flow)
+		request    func(t *testing.T) *http.Request
+		passes     int
+		retryAfter string
+	}{
+		{
+			name:    "authorize",
+			limit:   authorizeLimit,
+			prepare: func(f *flow) { f.knownClient() },
+			request: func(t *testing.T) *http.Request {
+				t.Helper()
+
+				return httptest.NewRequestWithContext(t.Context(), http.MethodGet, authorizeURL("mcp"), nil)
+			},
+			passes:     http.StatusFound,
+			retryAfter: "600",
+		},
+		{
+			name:    "register",
+			limit:   registerLimit,
+			prepare: func(f *flow) { f.store.On("OAuthClientSave", mock.Anything, mock.Anything).Return(nil) },
+			request: func(t *testing.T) *http.Request {
+				t.Helper()
+
+				req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, RegisterPath,
+					strings.NewReader(`{"client_name":"Codex","redirect_uris":["http://127.0.0.1/callback"]}`))
+				req.Header.Set("Content-Type", "application/json")
+
+				return req
+			},
+			passes:     http.StatusCreated,
+			retryAfter: "3600",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFlow(t)
+			tc.prepare(f)
+			router := mounted(t, f)
+
+			for range tc.limit.count {
+				rec := do(router, from(tc.request(t), "203.0.113.7"))
+				require.Equal(t, tc.passes, rec.Code, rec.Body.String())
+			}
+
+			rec := do(router, from(tc.request(t), "203.0.113.7"))
+			require.Equal(t, http.StatusTooManyRequests, rec.Code, "one request past the limit of its address is refused")
+			assert.Equal(t, tc.retryAfter, rec.Header().Get("Retry-After"), "the whole window is left at its first instant")
+
+			f.clock.Advance(1500 * time.Millisecond)
+
+			rec = do(router, from(tc.request(t), "203.0.113.7"))
+			require.Equal(t, http.StatusTooManyRequests, rec.Code)
+
+			left, err := strconv.Atoi(rec.Header().Get("Retry-After"))
+			require.NoError(t, err)
+			assert.Equal(t, int(tc.limit.window/time.Second)-1, left, "a part of a second counts as a whole one")
+
+			rec = do(router, from(tc.request(t), "203.0.113.8"))
+			assert.Equal(t, tc.passes, rec.Code, "another address is not held to it")
+
+			f.clock.Advance(tc.limit.window - 1500*time.Millisecond)
+
+			rec = do(router, from(tc.request(t), "203.0.113.7"))
+			assert.Equal(t, tc.passes, rec.Code, "the address is served again in the next window")
+		})
+	}
+}
+
+func TestHTTPAnonymousEndpointsServeARequestTheyCannotCount(t *testing.T) {
+	f := newFlow(t)
+	f.knownClient()
+	f.cache.failIncr = true
+
+	rec := do(mounted(t, f), httptest.NewRequestWithContext(t.Context(), http.MethodGet, authorizeURL("mcp"), nil))
+	require.Equal(t, http.StatusFound, rec.Code, rec.Body.String())
 }
