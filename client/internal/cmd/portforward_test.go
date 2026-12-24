@@ -100,7 +100,10 @@ func (r *runningCommand) line(t *testing.T) string {
 
 	select {
 	case line, ok := <-r.lines:
-		require.True(t, ok, "the command ended before printing: %s", r.stderr.String())
+		if !ok {
+			<-r.ended
+			require.Fail(t, "the command ended before printing", "error: %v; stderr: %s", r.err, r.stderr.String())
+		}
 
 		return line
 	case <-time.After(10 * time.Second):
