@@ -114,11 +114,24 @@ type Credentials = Pick<
   | "passphrase"
   | "browserKey"
   | "sessionUid"
+  | "prepared"
 >;
 
-function parseMessage(
+/**
+ * What the server asks the browser to sign: the bytes in base64, and the SSH signature algorithm
+ * when the key has more than one.
+ */
+export interface SignatureChallenge {
+  data: string;
+  algorithm?: string;
+}
+
+/**
+ * Reads a text frame as a protocol message, or null when it is not one.
+ */
+export function parseMessage(
   data: string,
-): { kind: number; data: string; algorithm?: string } | null {
+): (SignatureChallenge & { kind: number }) | null {
   try {
     const msg: unknown = JSON.parse(data);
     if (
@@ -142,6 +155,23 @@ function parseMessage(
 }
 
 /**
+ * Opens the terminal socket a token was minted for, sized to the terminal. offset is how much of the
+ * output a resumed terminal already has.
+ */
+export function terminalSocket(
+  token: string,
+  { cols, rows }: { cols: number; rows: number },
+  offset = 0,
+): WebSocket {
+  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const socket = new WebSocket(
+    `${proto}//${window.location.host}/ws/ssh?token=${token}&offset=${offset}&cols=${cols}&rows=${rows}`,
+  );
+  socket.binaryType = "arraybuffer";
+  return socket;
+}
+
+/**
  * Opens a web terminal on the device and keeps it: it starts the session, answers the server's
  * key challenge, and resumes the terminal from the output already received when the socket
  * drops after the session started, backing off up to 30s between tries for as long as it is
@@ -149,7 +179,8 @@ function parseMessage(
  * not signed in (401). A 403 keeps it retrying, as any other failure does. size is read each time a
  * socket is created and when it redraws. Given a sessionUid, it starts no session and resumes that
  * one from the first output the server kept, as after a page reload, then resizes the terminal one
- * column narrower and back so full-screen programs redraw.
+ * column narrower and back so full-screen programs redraw. Given a prepared terminal, it
+ * answers the challenge that one holds, and starts a session as usual when it is gone.
  */
 export function openTerminalConnection(
   credentials: Credentials,
@@ -276,18 +307,17 @@ export function openTerminalConnection(
   }
 
   function openSocket(token: string, resuming: boolean) {
-    const { cols, rows } = size();
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const socket = new WebSocket(
-      `${proto}//${window.location.host}/ws/ssh?token=${token}&offset=${receivedBytes}&cols=${cols}&rows=${rows}`,
-    );
-    socket.binaryType = "arraybuffer";
-    ws = socket;
-    let failed = false;
-
+    const socket = terminalSocket(token, size(), receivedBytes);
     socket.onopen = () => {
       if (!resuming && !stopped()) attach();
     };
+    listen(socket, resuming);
+  }
+
+  function listen(socket: WebSocket, resuming: boolean) {
+    ws = socket;
+    let failed = false;
+
     socket.onmessage = (event: MessageEvent<string | ArrayBuffer>) => {
       if (!stopped()) receive(socket, event.data, resuming);
     };
@@ -330,8 +360,26 @@ export function openTerminalConnection(
     }
   }
 
+  async function claimPrepared() {
+    await Promise.resolve();
+    if (stopped()) return true;
+    const claimed = await credentials.prepared?.claim();
+    if (!claimed) return false;
+    const { socket, challenge } = claimed;
+    if (stopped()) {
+      socket.close();
+      return true;
+    }
+    listen(socket, false);
+    attach();
+    send({ kind: WS_KIND.RESIZE, data: size() });
+    void sign(socket, challenge.data, challenge.algorithm);
+    return true;
+  }
+
   async function start() {
     on.status("connecting");
+    if (credentials.prepared && ((await claimPrepared()) || stopped())) return;
     const shared = {
       device: credentials.deviceUid,
       username: credentials.username,
@@ -375,6 +423,7 @@ export function openTerminalConnection(
     },
     answerApproval: (code) => send({ kind: WS_KIND.REAUTH_DONE, data: code }),
     close: (onPurpose) => {
+      if (onPurpose) credentials.prepared?.discard();
       if (onPurpose && ws?.readyState === WebSocket.OPEN)
         send({ kind: WS_KIND.CLOSE });
       else if (onPurpose && sessionUid && !ended)

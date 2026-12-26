@@ -546,6 +546,37 @@ func TestServeSessionRelaysTheShell(t *testing.T) {
 	awaitServed(t, served)
 }
 
+func TestServeSessionOpensTheTerminalAtTheSizeSentAheadOfTheSignature(t *testing.T) {
+	client := dialShell(t, echoShell)
+
+	browser, frames, served := browse(t, func(conn *Conn) error {
+		_, key, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			return err
+		}
+
+		held, err := gossh.NewSignerFromKey(key)
+		if err != nil {
+			return err
+		}
+
+		public := held.PublicKey()
+		if _, err := (&Signer{conn: conn, publicKey: &public}).Sign(rand.Reader, []byte("challenge")); err != nil {
+			return err
+		}
+
+		return serveSession(t.Context(), conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), newTerminals(time.Minute), theCredentials)
+	})
+
+	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindResize, Data: Dimensions{Cols: 132, Rows: 43}}))
+	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindSignature, Data: "c2lnbmVk"}))
+
+	assert.Equal(t, "[132x43]", awaitOutput(t, frames, "]"), "the shell must open at the size the browser sent")
+
+	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindClose}))
+	awaitServed(t, served)
+}
+
 func TestServeSessionEndsTheShellWhenTheBrowserClosesIt(t *testing.T) {
 	ended := make(chan struct{})
 

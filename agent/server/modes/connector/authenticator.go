@@ -177,8 +177,9 @@ func (a *Authenticator) Password(ctx gliderssh.Context, username string, passwor
 	return true
 }
 
-// PublicKey handles the server's SSH public key authentication when server is running in connector mode.
-func (a *Authenticator) PublicKey(ctx gliderssh.Context, username string, key gliderssh.PublicKey) bool {
+// Admits reports whether username is an account of the container that has not expired, and leaves
+// the account on ctx for the session handlers when it is.
+func (a *Authenticator) Admits(ctx gliderssh.Context, username string) bool {
 	passwd, err := getPasswd(ctx, a.docker, *a.container)
 	if err != nil {
 		log.WithFields(
@@ -205,6 +206,17 @@ func (a *Authenticator) PublicKey(ctx gliderssh.Context, username string, key gl
 	}
 
 	if accountExpiredInContainer(ctx, a.docker, *a.container, username) {
+		return false
+	}
+
+	ctx.SetValue("user", user)
+
+	return true
+}
+
+// PublicKey handles the server's SSH public key authentication when server is running in connector mode.
+func (a *Authenticator) PublicKey(ctx gliderssh.Context, username string, key gliderssh.PublicKey) bool {
+	if !a.Admits(ctx, username) {
 		return false
 	}
 
@@ -305,8 +317,6 @@ func (a *Authenticator) PublicKey(ctx gliderssh.Context, username string, key gl
 
 		return false
 	}
-
-	ctx.SetValue("user", user)
 
 	log.WithFields(
 		log.Fields{

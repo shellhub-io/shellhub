@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
+import type { PreparedTerminal } from "@/components/terminal/preparedTerminal";
 import { moveById } from "@/utils/moveById";
 import { generateRandomUUID } from "@/utils/random-uuid";
 import { storedUserId } from "./authSession";
@@ -22,7 +23,8 @@ export type ConnectionStatus = "connecting" | "connected" | "disconnected";
  * password are cleared once the server's key challenge has been answered or failed, or when the
  * terminal's TerminalInstance unmounts; browserKey stays until the terminal closes. sessionUid is
  * the server's session, set once it starts. A terminal brought back by a reload of the tab has
- * its sessionUid and no credentials, and resumes that session.
+ * its sessionUid and no credentials, and resumes that session. prepared is the login its connect
+ * dialog had already taken to the key challenge, when there was one.
  */
 export interface TerminalSession {
   id: string;
@@ -41,6 +43,7 @@ export interface TerminalSession {
   tenant?: string;
   sessionUid?: string;
   owner?: string | null;
+  prepared?: PreparedTerminal;
 }
 
 /**

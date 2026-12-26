@@ -81,6 +81,8 @@ func NewServer(mode modes.Mode, cfg *Config) *Server {
 	}
 
 	server.sshd = &gliderssh.Server{
+		ConnCallback:           markVouched,
+		ServerConfigCallback:   server.serverConfig,
 		PasswordHandler:        server.passwordHandler,
 		PublicKeyHandler:       server.publicKeyHandler,
 		Handler:                server.sessionHandler,
@@ -191,6 +193,14 @@ func (s *Server) startKeepAliveOnce(connCtx gliderssh.Context) {
 // HandleConn serves conn as an SSH connection. It is how the tunnel hands a session over.
 func (s *Server) HandleConn(conn net.Conn) {
 	s.sshd.HandleConn(conn)
+}
+
+// HandleVouchedConn is [Server.HandleConn] for a connection whose login the ShellHub server answers
+// for, letting nobody use it before it has authorized them. Only the header of a tunnel stream can
+// say so. The user is admitted without a credential when the account exists on the device and has not
+// expired; otherwise the login goes on to the methods HandleConn offers.
+func (s *Server) HandleVouchedConn(conn net.Conn) {
+	s.sshd.HandleConn(vouchedConn{conn})
 }
 
 // SetContainerID records the container sessions should target in connector mode.

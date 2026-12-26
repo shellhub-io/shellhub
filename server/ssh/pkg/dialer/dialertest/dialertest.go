@@ -43,6 +43,7 @@ type Agent struct {
 	publicKey string
 	signer    gossh.Signer
 	speaks    bool
+	wantsKey  bool
 
 	broken     chan struct{}
 	brokenOnce sync.Once
@@ -62,6 +63,17 @@ func NewAgent(t *testing.T) *Agent {
 	t.Helper()
 
 	return newAgent(t, true)
+}
+
+// NewKeyAgent returns an [Agent] that logs nobody in without a key, and accepts any key, which is
+// how a released agent answers a gateway that vouches for a login.
+func NewKeyAgent(t *testing.T) *Agent {
+	t.Helper()
+
+	agent := newAgent(t, true)
+	agent.wantsKey = true
+
+	return agent
 }
 
 // NewSilentAgent returns an [Agent] that accepts the dial and then never speaks, which is how
@@ -126,7 +138,14 @@ func isMessage(target dialer.Target) bool {
 }
 
 func (a *Agent) serve(device net.Conn) {
-	config := &gossh.ServerConfig{NoClientAuth: true} //nolint:exhaustruct // a fake agent authenticates nobody; the host key is added below
+	config := &gossh.ServerConfig{NoClientAuth: !a.wantsKey} //nolint:exhaustruct // the host key is added below
+
+	if a.wantsKey {
+		config.PublicKeyCallback = func(gossh.ConnMetadata, gossh.PublicKey) (*gossh.Permissions, error) {
+			return new(gossh.Permissions), nil
+		}
+	}
+
 	config.AddHostKey(a.signer)
 
 	conn, chans, reqs, err := gossh.NewServerConn(device, config)

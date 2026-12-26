@@ -249,7 +249,8 @@ func (s *Signer) Sign(rand io.Reader, data []byte) (*ssh.Signature, error) {
 // SignWithAlgorithm asks the browser to sign data with algorithm and waits for the answer,
 // implementing [ssh.AlgorithmSigner]. For an RSA key the browser hashes with the SHA-2 function
 // that rsa-sha2-256 or rsa-sha2-512 names, so the login works when the server refuses ssh-rsa.
-// It returns an error when the browser cannot be asked or its answer is not a base64 string.
+// A resize the browser sends ahead of its answer sets the size the terminal opens with. It returns
+// an error when the browser cannot be asked or its answer is not a base64 string.
 func (s *Signer) SignWithAlgorithm(_ io.Reader, data []byte, algorithm string) (*ssh.Signature, error) {
 	if algorithm == "" {
 		algorithm = s.PublicKey().Type()
@@ -261,8 +262,18 @@ func (s *Signer) SignWithAlgorithm(_ io.Reader, data []byte, algorithm string) (
 	}
 
 	var msg Message
-	if _, err := s.conn.ReadMessage(&msg); err != nil {
-		return nil, errors.New("invalid signature response")
+
+	for {
+		if _, err := s.conn.ReadMessage(&msg); err != nil {
+			return nil, errors.New("invalid signature response")
+		}
+
+		size, ok := msg.Data.(Dimensions)
+		if !ok {
+			break
+		}
+
+		s.conn.size.Store(&size)
 	}
 
 	signed, ok := msg.Data.(string)
@@ -372,6 +383,10 @@ func dialDevice(ctx context.Context, service services.Service, handoff *webhando
 
 func serveSession(ctx context.Context, conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry, open *terminals, creds *Credentials) error {
 	by := creds.owner()
+
+	if size := conn.size.Load(); size != nil {
+		dim = *size
+	}
 
 	stopClosingOnCancel := context.AfterFunc(ctx, func() { _ = connection.Close() })
 	defer stopClosingOnCancel()

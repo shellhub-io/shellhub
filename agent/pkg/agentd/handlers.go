@@ -217,8 +217,13 @@ func sshHandlerV2(agent *Agent) tunnel.HandlerFunc {
 			return errors.New("failed to cast the ReadWriteCloser to net.Conn")
 		}
 
+		serve := agent.server.HandleConn
+		if header.Vouched == tunnelproto.FlagSet {
+			serve = agent.server.HandleVouchedConn
+		}
+
 		agent.server.Sessions.Store(id, conn)
-		agent.server.HandleConn(conn)
+		serve(conn)
 		agent.server.Sessions.CompareAndDelete(id, conn)
 
 		return nil

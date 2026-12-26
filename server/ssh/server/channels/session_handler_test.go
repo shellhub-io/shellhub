@@ -1151,6 +1151,51 @@ func TestSessionChannelRecordsTheCommandAnExecRuns(t *testing.T) {
 	assert.Equal(t, []recordedEvent{{Type: models.SessionEventTypeExec, Data: &models.SSHCommand{Command: "uptime"}, Seat: 0}}, sess.recordedEvents())
 }
 
+func serveDeviceAnsweringNothing(chans <-chan gossh.NewChannel, received chan<- string) {
+	newChannel, ok := <-chans
+	if !ok {
+		return
+	}
+
+	_, requests, err := newChannel.Accept()
+	if err != nil {
+		return
+	}
+
+	for req := range requests {
+		received <- req.Type
+	}
+}
+
+func TestSessionChannelAnswersAPtyRequestWithoutWaitingForTheDevice(t *testing.T) {
+	received := make(chan string, 1)
+
+	client, sess := relayToDevice(t, func(chans <-chan gossh.NewChannel) { serveDeviceAnsweringNothing(chans, received) })
+
+	require.NoError(t, client.RequestPty("xterm", 24, 80, nil))
+	assert.Equal(t, PtyRequestType, <-received, "the pty request must still reach the device")
+
+	require.EventuallyWithT(t, func(tt *assert.CollectT) {
+		assert.True(tt, sess.called("SetSeatPty"))
+		assert.Len(tt, sess.recordedEvents(), 1)
+	}, 5*time.Second, 10*time.Millisecond)
+
+	require.Error(t, client.RequestPty("xterm", 24, 80, nil), "a device refuses a second pty, so the client must be refused too")
+	assert.Len(t, sess.recordedEvents(), 1, "a refused pty is not recorded")
+}
+
+func TestSessionChannelRefusesAPtyOnceTheCommandStarted(t *testing.T) {
+	received := make(chan string, 1)
+
+	client, _ := relayToDevice(t, func(chans <-chan gossh.NewChannel) { serveDeviceAnsweringNothing(chans, received) })
+
+	_, err := client.SendRequest(ExecRequestType, false, gossh.Marshal(models.SSHCommand{Command: "uptime"}))
+	require.NoError(t, err)
+	assert.Equal(t, ExecRequestType, <-received)
+
+	require.Error(t, client.RequestPty("xterm", 24, 80, nil))
+}
+
 func serveDeviceSendingARequest(chans <-chan gossh.NewChannel, requestType string, payload []byte) {
 	newChannel, ok := <-chans
 	if !ok {
