@@ -86,24 +86,31 @@ func openPty(t *testing.T) gliderssh.Pty {
 	return gliderssh.Pty{Term: "xterm", Master: master, Slave: slave}
 }
 
-func shellOverSSH(t *testing.T, s *Sessioner, input string) error {
+func shellOverSSH(t *testing.T, handler gliderssh.Handler, input string) error {
 	t.Helper()
 
 	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 
 	server := &gliderssh.Server{
-		Handler:    func(session gliderssh.Session) { _ = s.Shell(session) },
+		Handler:    handler,
 		PtyHandler: gliderssh.AllocatePtyHandler,
 	}
 	go func() { _ = server.Serve(listener) }()
 	t.Cleanup(func() { _ = server.Close() })
 
-	client, err := gossh.Dial("tcp", listener.Addr().String(), &gossh.ClientConfig{
+	address := listener.Addr().String()
+
+	conn, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", address)
+	require.NoError(t, err)
+
+	sshConn, channels, requests, err := gossh.NewClientConn(conn, address, &gossh.ClientConfig{
 		User:            "nobody",
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a server the test started
 	})
 	require.NoError(t, err)
+
+	client := gossh.NewClient(sshConn, channels, requests)
 	t.Cleanup(func() { _ = client.Close() })
 
 	session, err := client.NewSession()
@@ -172,7 +179,7 @@ func TestSessionsStartInAKeyringOfTheirUsersOwn(t *testing.T) {
 		{name: "shell", run: func(t *testing.T, s *Sessioner, _ *fakeSession, report string) error {
 			t.Helper()
 
-			return shellOverSSH(t, s, helperCommand(report)+"; exit\n")
+			return shellOverSSH(t, func(session gliderssh.Session) { _ = s.Shell(session) }, helperCommand(report)+"; exit\n")
 		}},
 	}
 
