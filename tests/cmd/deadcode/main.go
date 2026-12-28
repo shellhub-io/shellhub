@@ -224,6 +224,7 @@ func exportMergeBase(ctx context.Context, root, ref, dest string) error {
 	}
 
 	archive := git("archive", "--format=tar", strings.TrimSpace(string(out)))
+	archive.Stderr = os.Stderr
 
 	tree, err := archive.StdoutPipe()
 	if err != nil {
@@ -234,16 +235,24 @@ func exportMergeBase(ctx context.Context, root, ref, dest string) error {
 		return err
 	}
 
-	if err := untar(tree, dest); err != nil {
-		_ = archive.Wait()
+	untarErr := untar(tree, dest)
 
-		return err
+	archiveErr := archive.Wait()
+	if archiveErr != nil {
+		archiveErr = fmt.Errorf("%s: git archive: %w", root, archiveErr)
 	}
 
-	return archive.Wait()
+	return errors.Join(untarErr, archiveErr)
 }
 
 func untar(r io.Reader, dest string) error {
+	extractErr := extract(r, dest)
+	_, drainErr := io.Copy(io.Discard, r)
+
+	return errors.Join(extractErr, drainErr)
+}
+
+func extract(r io.Reader, dest string) error {
 	if err := os.MkdirAll(dest, 0o750); err != nil {
 		return err
 	}
