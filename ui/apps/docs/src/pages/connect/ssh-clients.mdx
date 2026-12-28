@@ -46,6 +46,31 @@ Host pi
 _first_ one ShellHub recognizes is the identity your session is attributed to — which may not be
 the one you meant.
 
+## Verify the server's host key
+
+The first time you connect, your client shows the server's host key fingerprint and asks whether to
+trust it. For ShellHub Cloud, `cloud.shellhub.io` on port 22, it must be one of these:
+
+| Key type | SHA-256 fingerprint                                  |
+| -------- | ---------------------------------------------------- |
+| Ed25519  | `SHA256:FDc4IJp6TeTYBEu07Oqccg09cMe67M09Z/luS4AP94Y` |
+| RSA      | `SHA256:eLkQlN7ZfZ00MbfXKeg04Wy7I9vxy6Rzdw6r40uhzF8` |
+
+The Ed25519 key was added on December 14, 2026. A client that trusted the server before that date
+knows only an RSA key, and some clients may report the new key type as a changed host key.
+
+If your client warns about the host key, compare the fingerprint in the warning with the table. If
+it matches, you can accept the key. If it does not, do not connect, and
+[ask for support](/help/support).
+
+To see the fingerprints your OpenSSH client already trusts:
+
+```bash
+$ ssh-keygen -lF cloud.shellhub.io
+```
+
+A self-hosted server has its own host keys, so these fingerprints do not apply to it.
+
 ## PuTTY
 
 Put the whole address in **Host Name**, as `user@namespace.device@server`. Or set the server as the

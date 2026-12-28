@@ -62,7 +62,8 @@ deploy:
 
 `StrictHostKeyChecking=accept-new` accepts the ShellHub server's host key on first use. Pinning it
 properly is better if your runner has persistent state — and be aware that regenerating the
-server's SSH host key changes it.
+server's SSH host key changes it. For ShellHub Cloud, check the key against the
+[published fingerprints](/connect/ssh-clients#verify-the-servers-host-key).
 
 ## Deploying to a fleet
 
