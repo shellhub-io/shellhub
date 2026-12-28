@@ -65,13 +65,21 @@ func PtyFailureHint(err error) string {
 	return ""
 }
 
-func reapOnDisconnect(session gliderssh.Session, cmd *exec.Cmd, pipes ...io.Closer) (wait func() error, err error) {
+func reapOnDisconnect(session gliderssh.Session, cmd *exec.Cmd, pipes ...io.Closer) (wait func(disarm ...func()) error, err error) {
 	stop, err := armReap(session, cmd, pipes...)
 	if err != nil {
 		return nil, err
 	}
 
-	return func() error { return waitThenStopReap(cmd, stop) }, nil
+	return func(disarm ...func()) error {
+		return waitThenStopReap(cmd, func() {
+			stop()
+
+			for _, fn := range disarm {
+				fn()
+			}
+		})
+	}, nil
 }
 
 func armReap(session gliderssh.Session, cmd *exec.Cmd, pipes ...io.Closer) (stop func(), err error) {
@@ -204,11 +212,9 @@ func (s *Sessioner) Shell(session gliderssh.Session) error {
 
 	stopSignals := forwardSignals(session, foregroundGroup(sspty, scmd))
 
-	if err := waitCommand(); err != nil {
+	if err := waitCommand(stopSignals); err != nil {
 		log.Warn(err)
 	}
-
-	stopSignals()
 
 	log.WithFields(log.Fields{
 		"user":       session.User(),
@@ -348,11 +354,9 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 
 	wg.Wait()
 
-	if err := waitCommand(); err != nil {
+	if err := waitCommand(stopSignals); err != nil {
 		log.Warn(err)
 	}
-
-	stopSignals()
 
 	_ = session.Exit(cmd.ProcessState.ExitCode())
 
@@ -471,11 +475,9 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 		wg.Wait()
 	}
 
-	if err := waitCommand(); err != nil {
+	if err := waitCommand(stopSignals); err != nil {
 		log.Warn(err)
 	}
-
-	stopSignals()
 
 	log.WithFields(log.Fields{
 		"user":        session.User(),
