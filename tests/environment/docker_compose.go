@@ -221,23 +221,6 @@ func AwaitLogContains(t *testing.T, source LogSource, substr string) {
 	})
 }
 
-// AwaitLogLine waits until a single line of source's log holds every one of parts, failing t if
-// none ever does. It tells apart a message logged for one device from the same message logged for
-// another, which [AwaitLogContains] cannot.
-func AwaitLogLine(t *testing.T, source LogSource, parts ...string) {
-	t.Helper()
-
-	awaitLog(t, source, func(tt *assert.CollectT, logs string) {
-		for line := range strings.SplitSeq(logs, "\n") {
-			if containsAll(line, parts) {
-				return
-			}
-		}
-
-		assert.Fail(tt, "no log line holds all of the parts", "%q", parts)
-	})
-}
-
 func awaitLog(t *testing.T, source LogSource, match func(tt *assert.CollectT, logs string)) {
 	t.Helper()
 
@@ -256,16 +239,6 @@ func awaitLog(t *testing.T, source LogSource, match func(tt *assert.CollectT, lo
 
 		match(tt, string(logs))
 	}, 30*time.Second, 500*time.Millisecond)
-}
-
-func containsAll(line string, parts []string) bool {
-	for _, part := range parts {
-		if !strings.Contains(line, part) {
-			return false
-		}
-	}
-
-	return true
 }
 
 // AwaitServerLog waits until the server's log holds substr. It is how a test reads a decision the
@@ -694,8 +667,8 @@ func (dc *DockerCompose) AwaitDeviceOnline(t *testing.T, uid string) models.Devi
 	return *device
 }
 
-// ListDevices returns the namespace's devices whose platform is not connector, with the given
-// status, every status when it is [models.DeviceStatusEmpty]. It reads a single page of the maximum
+// ListDevices returns the namespace's devices with the given status,
+// every status when it is [models.DeviceStatusEmpty]. It reads a single page of the maximum
 // size, so a namespace holding more devices than that is listed only in part. It fails t unless the
 // server answers 200.
 func (dc *DockerCompose) ListDevices(t *testing.T, status models.DeviceStatus) []models.Device {
@@ -704,33 +677,13 @@ func (dc *DockerCompose) ListDevices(t *testing.T, status models.DeviceStatus) [
 	return dc.listDevicesAt(t, "/api/devices", map[string]string{"status": string(status)})
 }
 
-// ListDevicesMatching returns the namespace's devices whose platform is not connector and that
-// match filters, sent as the list's filter parameter, whatever their status. It reads one page as
+// ListDevicesMatching returns the namespace's devices that match filters,
+// sent as the list's filter parameter, whatever their status. It reads one page as
 // [DockerCompose.ListDevices] does, and fails t unless the server answers 200.
 func (dc *DockerCompose) ListDevicesMatching(t *testing.T, filters []query.Filter) []models.Device {
 	t.Helper()
 
 	return dc.listDevicesAt(t, "/api/devices", map[string]string{"filter": encodeFilters(t, filters)})
-}
-
-// ListContainers returns, through /api/containers, the namespace's devices whose platform is
-// connector, with the given status, every status when it is [models.DeviceStatusEmpty]. It reads a
-// single page of the maximum size, so a namespace holding more containers than that is listed only
-// in part. It fails t unless the server answers 200.
-func (dc *DockerCompose) ListContainers(t *testing.T, status models.DeviceStatus) []models.Device {
-	t.Helper()
-
-	return dc.listDevicesAt(t, "/api/containers", map[string]string{"status": string(status)})
-}
-
-// ListContainersMatching returns, through /api/containers, the namespace's devices whose platform
-// is connector and that match filters, sent as the list's filter parameter, whatever their status.
-// It reads one page as [DockerCompose.ListContainers] does, and fails t unless the server answers
-// 200.
-func (dc *DockerCompose) ListContainersMatching(t *testing.T, filters []query.Filter) []models.Device {
-	t.Helper()
-
-	return dc.listDevicesAt(t, "/api/containers", map[string]string{"filter": encodeFilters(t, filters)})
 }
 
 func encodeFilters(t *testing.T, filters []query.Filter) string {

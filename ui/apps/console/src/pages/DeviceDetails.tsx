@@ -278,7 +278,6 @@ export default function DeviceDetails() {
           action={actionsController.action}
           onClose={actionsController.close}
           onSuccess={actionsController.handleSuccess}
-          entityType="device"
           runAction={runDeviceAction}
         />
       )}

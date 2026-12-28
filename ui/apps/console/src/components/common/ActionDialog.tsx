@@ -66,8 +66,8 @@ const OPERATION: Record<
 /**
  * The confirmation for an accept, reject or remove. It takes the action rather than a flag, so
  * the wording, the icon, the button and the danger follow from one value and cannot disagree,
- * except an accept that would replace an offline device or container with the same identity: that
- * one confirms the replacement as a danger, disabled without DeviceRemove. Every accept is held
+ * except an accept that would replace an offline device with the same identity: that one
+ * confirms the replacement as a danger, disabled without DeviceRemove. Every accept is held
  * while that lookup runs, refused once it fails, and refused while the device with the same
  * identity is online. An accept the server refuses with a 409 naming a device to replace, which
  * the lookup cannot find when the two share a device key rather than an identity, turns into the
@@ -77,13 +77,11 @@ export default function ActionDialog({
   action,
   onClose,
   onSuccess,
-  entityType,
   runAction,
 }: {
   action: Action;
   onClose: () => void;
   onSuccess: (operation: EntityOperation) => void;
-  entityType: "device" | "container";
   runAction: (
     entity: EntityBase,
     operation: EntityOperation,
@@ -105,7 +103,6 @@ export default function ActionDialog({
   );
   const canRemove = useHasPermission("DeviceRemove");
   const operationLabel = capitalize(operation);
-  const entityLabel = capitalize(entityType);
 
   const handleConfirm = async () => {
     setError(null);
@@ -132,10 +129,8 @@ export default function ActionDialog({
       }
 
       if (operation === "accept")
-        setError(
-          getAcceptErrorMessage(err, hasSubscription, canSubscribe, entityType),
-        );
-      else setError(`Failed to ${operation} ${entityType}.`);
+        setError(getAcceptErrorMessage(err, hasSubscription, canSubscribe));
+      else setError(`Failed to ${operation} device.`);
 
       return;
     }
@@ -146,12 +141,11 @@ export default function ActionDialog({
   if (billingError) {
     const billingTitle = hasSubscription
       ? "Subscription issue"
-      : `${entityLabel} limit reached`;
+      : "Device limit reached";
     const billingMessage = getAcceptErrorMessage(
       billingError,
       hasSubscription,
       canSubscribe,
-      entityType,
     );
 
     if (canSubscribe) {
@@ -213,7 +207,7 @@ export default function ActionDialog({
         onClose={onClose}
         onConfirm={handleConfirm}
         icon={<ExclamationTriangleIcon />}
-        title={`${operationLabel} ${entityType}`}
+        title={`${operationLabel} device`}
         description={
           canRemove ? (
             <>
@@ -243,9 +237,9 @@ export default function ActionDialog({
       onClose={onClose}
       onConfirm={handleConfirm}
       icon={icon}
-      title={`${operationLabel} ${entityType}`}
+      title={`${operationLabel} device`}
       description={outcome(<ObjectName>{entity.name}</ObjectName>)}
-      confirmLabel={`${operationLabel} ${entityType}`}
+      confirmLabel={`${operationLabel} device`}
       confirmDisabled={acceptBlocked}
       variant={variant}
       errorMessage={error ?? blockedMessage}

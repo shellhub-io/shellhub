@@ -94,7 +94,6 @@ beforeEach(() => {
     ),
     http.get("*/api/tags", () => HttpResponse.json([])),
     http.get("*/api/devices", () => jsonWithTotal([])),
-    http.get("*/api/containers", () => jsonWithTotal([])),
     http.patch(
       "*/api/devices/:uid/:status",
       () => new HttpResponse(null, { status: 200 }),

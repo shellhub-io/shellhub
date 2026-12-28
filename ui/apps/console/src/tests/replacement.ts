@@ -6,11 +6,10 @@ import { jsonWithTotal } from "./msw";
 
 /**
  * The handlers under which the console's lookup for an offline device that an accept would
- * replace finds none, among devices or containers.
+ * replace finds none.
  */
 export const noReplacedDevice = [
   http.get("*/api/devices", () => jsonWithTotal([])),
-  http.get("*/api/containers", () => jsonWithTotal([])),
 ];
 
 /**

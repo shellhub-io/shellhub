@@ -3,15 +3,13 @@ package agentd
 import (
 	"context"
 
-	dockerclient "github.com/docker/docker/client"
 	"github.com/shellhub-io/shellhub/agent/pkg/sysinfo"
 	"github.com/shellhub-io/shellhub/agent/server"
-	"github.com/shellhub-io/shellhub/agent/server/modes/connector"
 	"github.com/shellhub-io/shellhub/agent/server/modes/host"
 	log "github.com/sirupsen/logrus"
 )
 
-// Info identifies the operating system, or the container image, the agent runs on.
+// Info identifies the operating system the agent runs on.
 // It is reported to the server so the device can be shown with the right platform.
 type Info struct {
 	ID   string
@@ -22,8 +20,8 @@ type Info struct {
 type Mode interface {
 	// Serve configures the agent's SSH server before it accepts connections.
 	Serve(agent *Agent)
-	// GetInfo reports the host distribution in [HostMode] or the Docker image
-	// in [ConnectorMode]. ctx bounds the inspection of that container, whose error it returns.
+	// GetInfo reports the distribution the agent runs on, or the error that kept it from reading one.
+	// An implementation may ignore ctx.
 	GetInfo(ctx context.Context) (*Info, error)
 }
 
@@ -59,54 +57,5 @@ func (m *HostMode) GetInfo(_ context.Context) (*Info, error) {
 	return &Info{
 		ID:   osrelease.ID,
 		Name: osrelease.Name,
-	}, nil
-}
-
-// ConnectorMode exposes a container as a device. The host runs the SSH server
-// and uses the container's user database or the ShellHub API for authentication.
-type ConnectorMode struct {
-	cli      dockerclient.APIClient
-	identity string
-}
-
-// NewConnectorMode returns a [Mode] that exposes the Docker container named by identity as a
-// device, using cli to inspect and exec into it.
-func NewConnectorMode(cli dockerclient.APIClient, identity string) (Mode, error) {
-	return &ConnectorMode{
-		cli:      cli,
-		identity: identity,
-	}, nil
-}
-
-var _ Mode = new(ConnectorMode)
-
-// Serve attaches an SSH server whose sessions exec into the container rather than the host.
-func (m *ConnectorMode) Serve(agent *Agent) {
-	agent.server = server.NewServer(
-		&connector.Mode{
-			Authenticator: *connector.NewAuthenticator(agent.cli, m.cli, agent.authData, &agent.Identity.MAC),
-			Sessioner:     *connector.NewSessioner(&agent.Identity.MAC, m.cli),
-		},
-		&server.Config{
-			PrivateKey:        agent.config.PrivateKey,
-			KeepAliveInterval: agent.config.KeepAliveInterval,
-			Features:          server.NoFeature,
-		},
-	)
-
-	agent.server.SetContainerID(agent.Identity.MAC)
-}
-
-// GetInfo reports the container's image, which stands in for the device's platform.
-// It returns the inspection's error, which is ctx's once ctx is done.
-func (m *ConnectorMode) GetInfo(ctx context.Context) (*Info, error) {
-	info, err := m.cli.ContainerInspect(ctx, m.identity)
-	if err != nil {
-		return nil, err
-	}
-
-	return &Info{
-		ID:   "docker",
-		Name: info.Config.Image,
 	}, nil
 }

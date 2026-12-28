@@ -180,7 +180,6 @@ func TestGetDeviceListCursorModeHeaders(t *testing.T) {
 		values := url.Values{}
 		values.Set("page[size]", "5000")
 		values.Set("status", "accepted")
-		values.Set("connector", "true")
 		values.Set("filter", filter)
 
 		rec := httptest.NewRecorder()
@@ -206,7 +205,6 @@ func TestGetDeviceListCursorModeHeaders(t *testing.T) {
 			"page[size]":  {"1000"},
 			"page[after]": {next.String()},
 			"status":      {"accepted"},
-			"connector":   {"true"},
 			"filter":      {filter},
 		}, linked.Query())
 	})

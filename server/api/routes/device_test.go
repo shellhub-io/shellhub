@@ -344,14 +344,6 @@ func TestUpdateDeviceStatus(t *testing.T) {
 			expectedCode:   http.StatusOK,
 		},
 		{
-			title:          "the container route sets the device accepted",
-			role:           authorizer.RoleOwner,
-			path:           "/api/containers/uid/accept",
-			expectedStatus: models.DeviceStatusAccepted,
-			expectedPolicy: requests.DeviceReplaceUnconfirmed,
-			expectedCode:   http.StatusOK,
-		},
-		{
 			title:        "unused is rejected",
 			role:         authorizer.RoleOwner,
 			path:         "/api/devices/uid/unused",
@@ -579,94 +571,37 @@ func TestGetDeviceListBadFilter(t *testing.T) {
 	}
 }
 
-func TestGetDeviceListConnectorParameter(t *testing.T) {
-	cases := []struct {
-		description       string
-		target            string
-		expectedConnector bool
-	}{
-		{
-			description:       "lists devices other than containers without the parameter",
-			target:            "/api/devices",
-			expectedConnector: false,
-		},
-		{
-			description:       "lists containers with connector=true",
-			target:            "/api/devices?connector=true",
-			expectedConnector: true,
-		},
-		{
-			description:       "lists devices other than containers with connector=false",
-			target:            "/api/devices?connector=false",
-			expectedConnector: false,
-		},
-		{
-			description:       "lists containers through /api/containers",
-			target:            "/api/containers",
-			expectedConnector: true,
-		},
-		{
-			description:       "lists containers through /api/containers with connector=false",
-			target:            "/api/containers?connector=false",
-			expectedConnector: true,
-		},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.description, func(t *testing.T) {
-			mock := mocks.NewMockService(t)
-
-			var captured *requests.DeviceList
-			mock.
-				On("ListDevices", gomock.Anything, gomock.Anything, gomock.AnythingOfType("*requests.DeviceList")).
-				Run(func(args gomock.Arguments) {
-					list, ok := args.Get(2).(*requests.DeviceList)
-					require.True(t, ok)
-					captured = list
-				}).
-				Return([]models.Device{}, int64(0), nil).
-				Once()
-
-			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tc.target, nil)
+func TestContainerRoutesAreGone(t *testing.T) {
+	for _, target := range []string{
+		"/api/containers",
+		"/api/containers?status=accepted",
+		"/api/containers/1234",
+		"/api/containers/1234/tags/production",
+	} {
+		t.Run(target, func(t *testing.T) {
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil)
 			req = identitytest.As(req, identity.Identity{Role: authorizer.RoleOwner, ID: "000000000000000000000000", TenantID: "00000000-0000-4000-0000-000000000000"})
 
 			rec := httptest.NewRecorder()
-			newTestRouter(t, mock).ServeHTTP(rec, req)
+			newTestRouter(t, mocks.NewMockService(t)).ServeHTTP(rec, req)
 
-			require.Equal(t, http.StatusOK, rec.Result().StatusCode)
-			require.NotNil(t, captured)
-			assert.Equal(t, tc.expectedConnector, captured.Connector)
+			assert.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
 		})
 	}
+}
 
-	t.Run("refuses a body naming the connector", func(t *testing.T) {
-		for _, target := range []string{"/api/containers", "/api/devices?connector=false"} {
-			mock := mocks.NewMockService(t)
+func TestConnectorDevicesAreRefused(t *testing.T) {
+	info := &requests.DeviceInfo{ID: "docker", PrettyName: "nginx:alpine", Version: "v0.33.0", Arch: "amd64", Platform: "connector"}
+	mac := &requests.DeviceIdentity{MAC: "0123456789ab"}
 
-			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, strings.NewReader(`{"connector":false}`))
-			req = identitytest.As(req, identity.Identity{Role: authorizer.RoleOwner, ID: "000000000000000000000000", TenantID: "00000000-0000-4000-0000-000000000000"})
-			req.Header.Set("Content-Type", "application/json")
-
-			rec := httptest.NewRecorder()
-			newTestRouter(t, mock).ServeHTTP(rec, req)
-
-			assert.Equal(t, http.StatusUnprocessableEntity, rec.Result().StatusCode, target)
-			mock.AssertNotCalled(t, "ListDevices")
-		}
-	})
-
-	t.Run("refuses a connector value that is not a boolean", func(t *testing.T) {
-		mock := mocks.NewMockService(t)
-
-		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/devices?connector=yes", nil)
-		req = identitytest.As(req, identity.Identity{Role: authorizer.RoleOwner, ID: "000000000000000000000000", TenantID: "00000000-0000-4000-0000-000000000000"})
-
-		rec := httptest.NewRecorder()
-		newTestRouter(t, mock).ServeHTTP(rec, req)
-
-		assert.Equal(t, http.StatusUnprocessableEntity, rec.Result().StatusCode)
-		mock.AssertNotCalled(t, "ListDevices")
-	})
+	for target, body := range map[string]any{
+		"/api/devices/auth":    &requests.DeviceAuth{Info: info, Identity: mac, PublicKey: "key", TenantID: "00000000-0000-4000-0000-000000000000"},
+		"/api/devices/pairing": &requests.DevicePairingCreate{Info: info, Identity: mac, PublicKey: "key"},
+	} {
+		t.Run(target, func(t *testing.T) {
+			assert.Equal(t, http.StatusBadRequest, postDeviceJSON(t, mocks.NewMockService(t), target, body))
+		})
+	}
 }
 
 func TestUpdateDevice(t *testing.T) {

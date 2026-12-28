@@ -6,15 +6,12 @@ import (
 )
 
 // DeviceList is the request to page through a namespace's devices. An empty DeviceStatus means
-// every status, not none. A true Connector selects the devices whose platform is connector, and
-// false selects those whose platform is not; no Filters widen the selection past it. Connector
-// binds only from the query, never the body. Paginator and Sorter serve page mode and
-// CursorPaginator serves cursor mode; which one a request is in is decided by which query
-// parameters it carries, since a zero value cannot tell an absent parameter from a zero one.
+// every status, not none. Paginator and Sorter serve page mode and CursorPaginator serves cursor
+// mode; which one a request is in is decided by which query parameters it carries, since a zero
+// value cannot tell an absent parameter from a zero one.
 type DeviceList struct {
 	TenantID     string              `identity:"tenant" json:"-"`
 	DeviceStatus models.DeviceStatus `query:"status" json:"-" validate:"omitempty,oneof=accepted pending rejected removed unused"`
-	Connector    bool                `query:"connector" json:"-" xml:"-"`
 	query.Paginator
 	query.CursorPaginator
 	query.Sorter
@@ -161,13 +158,14 @@ type DeviceIdentity struct {
 }
 
 // DeviceInfo is the operating-system description an agent sends when authenticating. It mirrors
-// models.DeviceInfo, kept apart so the wire shape can change without moving the stored one.
+// models.DeviceInfo, kept apart so the wire shape can change without moving the stored one. The
+// platform "connector" fails validation.
 type DeviceInfo struct {
 	ID         string `json:"id" validate:"max=64"`
 	PrettyName string `json:"pretty_name" validate:"max=256"`
 	Version    string `json:"version" validate:"max=32"`
 	Arch       string `json:"arch" validate:"max=16"`
-	Platform   string `json:"platform" validate:"max=32"`
+	Platform   string `json:"platform" validate:"max=32,ne=connector"`
 }
 
 // DeviceAuth is the structure to represent the request data for device auth endpoint.

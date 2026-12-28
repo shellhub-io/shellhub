@@ -1,10 +1,5 @@
 import { PlusIcon } from "@heroicons/react/24/outline";
-import {
-  Button,
-  Callout,
-  Spinner,
-  WindowChrome,
-} from "@shellhub/design-system/primitives";
+import { Button, Callout, Spinner } from "@shellhub/design-system/primitives";
 import { useState } from "react";
 import { paginatedQueryOptions } from "@/api/pagination";
 import {
@@ -13,7 +8,6 @@ import {
   type ProvisioningKey,
 } from "@/client";
 import ApiErrorCallout from "@/components/common/ApiErrorCallout";
-import CopyButton from "@/components/common/CopyButton";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
 import RadioPill from "@/components/common/fields/RadioPill";
 import RestrictedAction from "@/components/common/RestrictedAction";
@@ -32,7 +26,6 @@ import {
 import ProvisioningKeysTable from "@/pages/provisioning-keys/ProvisioningKeysTable";
 import RevokeProvisioningKeyDialog from "@/pages/provisioning-keys/RevokeProvisioningKeyDialog";
 import { useToggleProvisioningKey } from "@/pages/provisioning-keys/useToggleProvisioningKey";
-import { buildConnectorCommand } from "@/utils/installCommand";
 import { PER_PAGE } from "@/utils/pagination";
 import InstallCommand from "./InstallCommand";
 
@@ -40,39 +33,12 @@ type ProvisioningKeyListParams = {
   page: number;
 };
 
-type FleetMethod = Method | "connector";
-
-function ConnectorCommand({ provisioningKey }: { provisioningKey: string }) {
-  const command = buildConnectorCommand(
-    `PROVISIONING_KEY=${provisioningKey}`,
-    window.location.origin,
-  );
-
-  return (
-    <div className="space-y-3">
-      <WindowChrome
-        title="Run on the Docker host"
-        titleBarSlot={<CopyButton text={command} showLabel />}
-      >
-        <pre className="text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-          <span className="text-text-muted select-none">$ </span>
-          <span className="text-accent-cyan">{command}</span>
-        </pre>
-      </WindowChrome>
-      <p className="text-xs text-text-muted leading-relaxed">
-        The connector enrolls every container on the host with this key, and
-        each one is decided the way the key says.
-      </p>
-    </div>
-  );
-}
-
 const PROVISIONING_KEY_LIST_DEFAULTS: ProvisioningKeyListParams = { page: 1 };
 
 /**
  * Provisioning many devices unattended: the namespace's provisioning keys, all folded until one is
- * clicked, which opens its install command, or the Docker connector command, under its row and
- * folds again on a second click. The legacy key is listed only while it has pending devices. When
+ * clicked, which opens its install command under its row and folds
+ * again on a second click. The legacy key is listed only while it has pending devices. When
  * the key's secret cannot be loaded, or the viewer's role may not read it, the row says so instead
  * of showing a command without it; the secret is only requested for a role that may read it.
  */
@@ -100,7 +66,7 @@ export default function Fleet() {
   });
 
   const [openName, setOpenName] = useState<string | null>(null);
-  const [method, setMethod] = useState<FleetMethod>("auto");
+  const [method, setMethod] = useState<Method>("auto");
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<ProvisioningKey | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<ProvisioningKey | null>(
@@ -175,7 +141,6 @@ export default function Fleet() {
                     {methodsForNewNamespace().map((m) => (
                       <RadioPill key={m.id} value={m.id} label={m.label} />
                     ))}
-                    <RadioPill value="connector" label="Docker connector" />
                   </RadioGroupField>
                   {!canRevealKey ? (
                     <Callout variant="info">
@@ -188,8 +153,6 @@ export default function Fleet() {
                       Reopen it to try again, or create a new key if it keeps
                       failing.
                     </Callout>
-                  ) : method === "connector" ? (
-                    <ConnectorCommand provisioningKey={revealedKey || "…"} />
                   ) : (
                     <InstallCommand
                       method={method}

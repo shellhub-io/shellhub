@@ -7,7 +7,7 @@ import type { RenameSectionProps } from "@/components/common/RenameSection";
 import { renameErrorMessage, renameFieldLabel } from "@/utils/rename";
 
 /**
- * Props of RenameDialog. rename is passed in, so the same dialog serves devices and containers.
+ * Props of RenameDialog. rename is passed in, so any resource with a name can use the dialog.
  * preview shows what the new name turns into as it is typed, such as the SSHID.
  */
 export interface RenameDialogProps {
@@ -20,7 +20,7 @@ export interface RenameDialogProps {
 }
 
 /**
- * Renames a device or container from its row in a list, through a ContextualDialog anchored to a
+ * Renames a device from its row in a list, through a ContextualDialog anchored to a
  * pencil button. An empty or unchanged name closes without a request.
  */
 export default function RenameDialog({

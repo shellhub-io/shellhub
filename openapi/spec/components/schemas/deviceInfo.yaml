@@ -30,7 +30,6 @@ properties:
       - native
       - bundle
       - snap
-      - connector
     example: docker
 required:
   - id

@@ -15,19 +15,23 @@ import (
 
 	"github.com/Masterminds/semver/v3"
 	"github.com/shellhub-io/shellhub/agent/pkg/agentd"
-	"github.com/shellhub-io/shellhub/agent/pkg/connector"
 	"github.com/shellhub-io/shellhub/agent/pkg/selfupdater"
 	"github.com/shellhub-io/shellhub/agent/server/modes/host"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	"github.com/shellhub-io/shellhub/pkg/loglevel"
 	"github.com/shellhub-io/shellhub/pkg/models"
-	"github.com/shellhub-io/shellhub/pkg/proxy"
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 )
 
 func main() {
+	if err := newRootCommand().Execute(); err != nil {
+		os.Exit(1)
+	}
+}
+
+func newRootCommand() *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use: "agent",
 		Run: func(cmd *cobra.Command, _ []string) {
@@ -181,74 +185,6 @@ func main() {
 	}
 
 	rootCmd.AddCommand(&cobra.Command{
-		Use:   "connector",
-		Short: "Starts the ShellHub Agent in Connector mode",
-		Run: func(cmd *cobra.Command, _ []string) {
-			updater, err := selfupdater.NewUpdater(cmd.Context(), AgentVersion)
-			if err != nil {
-				log.Panic(err)
-			}
-
-			err = updater.CompleteUpdate()
-			if err != nil {
-				log.Warning(err)
-				os.Exit(0)
-			}
-
-			currentVersion := new(semver.Version)
-
-			if AgentVersion != "latest" {
-				currentVersion, err = updater.CurrentVersion()
-				if err != nil {
-					log.Panic(err)
-				}
-			}
-
-			cfg, fields, err := LoadConfigConnectorFromEnv(envs.OS())
-			if err != nil {
-				agentd.FatalInvalidConfig[ConfigConnector](fields, err)
-			}
-
-			if err := agentd.ValidateServerAddress(cfg.ServerAddress, agentd.InsecureServerAllowed()); err != nil {
-				log.WithError(err).WithField("server_address", cfg.ServerAddress).
-					Fatal("Failed to create ShellHub Agent Connector")
-			}
-
-			if _, err := proxy.FromEnvironment(); err != nil {
-				log.WithError(err).Fatal("Failed to create ShellHub Agent Connector")
-			}
-
-			logger := log.WithFields(
-				log.Fields{
-					"address":      cfg.ServerAddress,
-					"tenant_id":    cfg.TenantID,
-					"private_keys": cfg.PrivateKeys,
-					"version":      AgentVersion,
-				},
-			)
-
-			logger.Info("Starting ShellHub Agent Connector")
-
-			connector.ConnectorVersion = AgentVersion
-			connector, err := NewDockerConnector(cfg)
-			if err != nil {
-				logger.Fatal("Failed to create ShellHub Agent Connector")
-			}
-
-			updateTicker := time.NewTicker(24 * time.Hour)
-			defer updateTicker.Stop()
-
-			go selfupdater.Watch(cmd.Context(), log.NewEntry(log.StandardLogger()), AgentVersion, currentVersion, connector.CheckUpdate, updater, updateTicker.C)
-
-			if err := connector.Listen(cmd.Context()); err != nil {
-				logger.WithError(err).Fatal("Failed to listen for connections")
-			}
-
-			logger.Info("ShellHub Agent Connector stopped")
-		},
-	})
-
-	rootCmd.AddCommand(&cobra.Command{
 		Use:   "info",
 		Short: "Show information about the agent",
 		Run: func(cmd *cobra.Command, _ []string) {
@@ -289,6 +225,7 @@ func main() {
 	})
 
 	rootCmd.AddCommand(newPairCommand())
+	rootCmd.AddCommand(newConnectorCommand())
 
 	registerInstallerCommands(rootCmd)
 
@@ -312,9 +249,7 @@ It is initialized by the agent when a new SFTP session is created.`,
 		runtime.Version(),
 	))
 
-	if err := rootCmd.Execute(); err != nil {
-		os.Exit(1)
-	}
+	return rootCmd
 }
 
 func printPairReport(cmd *cobra.Command, report models.DevicePairReport) {

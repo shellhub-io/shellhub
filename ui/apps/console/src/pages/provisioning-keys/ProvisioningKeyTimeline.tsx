@@ -551,7 +551,6 @@ function RegistrationActivity({
           action={deviceActions.action}
           onClose={deviceActions.close}
           onSuccess={deviceActions.handleSuccess}
-          entityType="device"
           runAction={runDeviceAction}
         />
       )}

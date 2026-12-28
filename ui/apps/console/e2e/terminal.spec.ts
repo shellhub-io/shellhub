@@ -9,7 +9,6 @@ import {
   createSshIdentity,
   deleteAccessPolicy,
   editNamespace,
-  getContainers,
   getDevice,
   getDevices,
   getSession,
@@ -46,7 +45,7 @@ import {
   signInWithSso,
   signOnURLs,
 } from "./saml";
-import { buildShortId, password, runInServer, startAgent } from "./seed";
+import { buildShortId, password, startAgent } from "./seed";
 import { test } from "./test";
 import { addKey, buildPrivateKey, setUpVault } from "./vault";
 
@@ -88,18 +87,12 @@ test.afterEach(() => {
 const ownerContext = (team: Team) =>
   buildRequestContext({ token: team.owner.token });
 
-type DeviceList = typeof getDevices | typeof getContainers;
-
-async function waitForPendingDevice(
-  team: Team,
-  name: string,
-  list: DeviceList,
-) {
+async function waitForPendingDevice(team: Team, name: string) {
   let uid: string | undefined;
   await expect
     .poll(
       async () => {
-        const { data } = await list({
+        const { data } = await getDevices({
           ...ownerContext(team),
           query: { status: "pending" },
         });
@@ -115,12 +108,8 @@ async function waitForPendingDevice(
   return uid;
 }
 
-async function acceptDevice(
-  team: Team,
-  name: string,
-  list: DeviceList = getDevices,
-) {
-  const uid = await waitForPendingDevice(team, name, list);
+async function acceptDevice(team: Team, name: string) {
+  const uid = await waitForPendingDevice(team, name);
   const context = ownerContext(team);
   await updateDeviceStatus({ ...context, path: { uid, status: "accept" } });
   await expect
@@ -137,41 +126,6 @@ async function createDevice(team: Team) {
   const container = startAgent(team, name);
   containers.push(container);
   return { uid: await acceptDevice(team, name), name, container };
-}
-
-function startConnector(team: Team, label: string) {
-  const socket = process.env.E2E_DOCKER_SOCKET ?? "/var/run/docker.sock";
-  return runInServer(
-    [
-      `--volume=${socket}:/var/run/docker.sock`,
-      "--env=SHELLHUB_SERVER_ADDRESS=http://localhost",
-      team.provisioningKey
-        ? `--env=SHELLHUB_PROVISIONING_KEY=${team.provisioningKey}`
-        : `--env=SHELLHUB_TENANT_ID=${team.tenant}`,
-      "--env=SHELLHUB_PRIVATE_KEYS=/tmp/keys",
-      `--env=SHELLHUB_CONNECTOR_LABEL=${label}`,
-    ],
-    ["connector"],
-  );
-}
-
-function startContainer(name: string, label: string) {
-  return runInServer(
-    [`--name=${name}`, `--label=${label}`, "--entrypoint=sleep"],
-    ["infinity"],
-  );
-}
-
-async function createContainer(team: Team) {
-  const name = `e2e-container-${buildShortId()}`;
-  const label = `io.shellhub.e2e.connector=${name}`;
-  containers.push(startContainer(name, label));
-  containers.push(startConnector(team, label));
-  return {
-    uid: await acceptDevice(team, name, getContainers),
-    name,
-    container: name,
-  };
 }
 
 async function createDeviceAndSignIn(page: Page, team: LocalTeam) {
@@ -250,13 +204,9 @@ async function typeInTerminal(page: Page, device: string, line: string) {
 
 const buildMarker = () => `x${buildShortId()}`;
 
-async function expectShell(
-  page: Page,
-  device: string,
-  prompt: string | RegExp = ":~#",
-) {
+async function expectShell(page: Page, device: string) {
   const marker = buildMarker();
-  await expect(terminalOutput(page, device)).toContainText(prompt, {
+  await expect(terminalOutput(page, device)).toContainText(":~#", {
     timeout: 15_000,
   });
   await typeInTerminal(page, device, `echo ${marker} | tr a-z A-Z`);
@@ -267,8 +217,8 @@ async function expectShell(
   return marker;
 }
 
-async function openConnect(page: Page, device: string, list = "Devices") {
-  await page.getByRole("link", { name: list, exact: true }).click();
+async function openConnect(page: Page, device: string) {
+  await page.getByRole("link", { name: "Devices", exact: true }).click();
   await findRow(page, device).getByRole("button", { name: "Connect" }).click();
   const dialog = page.getByRole("dialog", { name: "Connect" });
   await dialog.getByLabel("Login").fill(deviceLogin);
@@ -855,40 +805,6 @@ test.describe("Firewall Rules", () => {
     await expect
       .poll(() => ssh.read(), { message: "the ssh client to be refused" })
       .toContain("Access to the device has been denied.");
-  });
-});
-
-test.describe("Containers", () => {
-  test("a password opens a shell in a container", async ({ page }) => {
-    const team = await createTeam({ legacy: true });
-    const container = await createContainer(team);
-    await signInAndOpen(page, team.owner.username, "/containers");
-
-    const dialog = await openConnect(page, container.name, "Containers");
-    await choosePassword(dialog);
-    await openInBrowser(dialog);
-
-    await expectShell(page, container.name, /sh-[\d.]+#/);
-    await expectAuthenticatedWebSession(team, container.uid);
-  });
-
-  test("a registered key lets the ssh client into a container", async () => {
-    const team = await createTeam({ legacy: true });
-    const container = await createContainer(team);
-    const publicKey = createNativeClientKey(container.container);
-    await createPublicKey({
-      ...ownerContext(team),
-      body: {
-        name: `e2e-native-${buildShortId()}`,
-        data: Buffer.from(publicKey).toString("base64"),
-        username: ".*",
-        filter: { hostname: ".*" },
-      },
-    });
-
-    await expectNativeShell(
-      openNativeSSH(container.container, sshidOf(team, container)),
-    );
   });
 });
 

@@ -12,7 +12,7 @@ interface SshidCardProps {
 }
 
 /**
- * The SSHID of a device or container in the active namespace, with a copy button. Shows the uid
+ * The SSHID of a device in the active namespace, with a copy button. Shows the uid
  * until the namespace's name has loaded.
  */
 export default function SshidCard({ uid, name, className }: SshidCardProps) {

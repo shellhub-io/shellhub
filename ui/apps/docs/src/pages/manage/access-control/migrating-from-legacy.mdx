@@ -63,7 +63,7 @@ candidates. Off is the default and the right choice nearly everywhere else.
 **6. Plan how new devices will enroll.** A device presenting only `TENANT_ID` still enrolls, and
 lands pending for somebody to accept. Images and scripts that bake the tenant in keep working, but
 a [provisioning key](/manage/devices/provisioning-keys) accepts and tags a fleet without that
-queue, and a Docker connector takes it as `SHELLHUB_PROVISIONING_KEY`.
+queue.
 
 **7. Check the agent versions.** The upgrade does not change which agents may connect. That is
 the separate [Device signature enforcement](/manage/settings#device-signature-enforcement)

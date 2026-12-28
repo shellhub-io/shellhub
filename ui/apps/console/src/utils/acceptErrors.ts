@@ -1,8 +1,6 @@
 import { apiErrorFields, isSdkError } from "@/api/errors";
 import { features } from "@/edition";
 
-type EntityType = "device" | "container";
-
 const NAMESPACE_DEVICE_LIMIT_MESSAGE =
   "maximum number of accepted devices reached";
 
@@ -39,9 +37,8 @@ export function replacementToConfirm(err: unknown): string {
   return apiErrorFields(err).replace ?? "";
 }
 
-function fallback(entityType: EntityType): string {
-  return `An error occurred while accepting the ${entityType}. Please try again.`;
-}
+const FALLBACK =
+  "An error occurred while accepting the device. Please try again.";
 
 /**
  * Turns a failed accept into the sentence shown to the user. A 402 is the interesting case: on
@@ -54,50 +51,49 @@ function fallback(entityType: EntityType): string {
  * the accept would replace that device, offline and sharing its identity or device key, without
  * having confirmed it. A 409 on identity.mac or public_key means another device with
  * that MAC address or that device key is connected. Anything the SDK did not raise falls back to a
- * generic message naming entityType.
+ * generic message.
  */
 export function getAcceptErrorMessage(
   err: unknown,
   hasSubscription: boolean,
   canSubscribe: boolean,
-  entityType: EntityType = "device",
 ): string {
-  if (!isSdkError(err)) return fallback(entityType);
+  if (!isSdkError(err)) return FALLBACK;
 
   switch (err.status) {
     case 402: {
       if (features().billing) {
         if (hasSubscription) {
           return canSubscribe
-            ? `Your subscription needs attention before this namespace can accept ${entityType}s. Open Billing to finish or repair it — your ${entityType} count is not the problem.`
-            : `Your namespace's subscription needs attention before it can accept ${entityType}s. Ask the namespace owner to check Billing.`;
+            ? "Your subscription needs attention before this namespace can accept devices. Open Billing to finish or repair it. Your device count is not the problem."
+            : "Your namespace's subscription needs attention before it can accept devices. Ask the namespace owner to check Billing.";
         }
         return canSubscribe
-          ? `Your subscription plan has reached its ${entityType} limit. Please update your billing plan to accept more ${entityType}s.`
-          : `Your namespace has reached its ${entityType} limit. Ask the namespace owner to update the billing plan.`;
+          ? "Your subscription plan has reached its device limit. Please update your billing plan to accept more devices."
+          : "Your namespace has reached its device limit. Ask the namespace owner to update the billing plan.";
       }
       if (features().instanceLicense)
-        return `Your instance has reached its ${entityType} limit. Please update your license to accept more ${entityType}s or contact the instance administrator.`;
-      return fallback(entityType);
+        return "Your instance has reached its device limit. Please update your license to accept more devices or contact the instance administrator.";
+      return FALLBACK;
     }
     case 403:
       if (isReplaceForbidden(err))
-        return `Accepting this ${entityType} replaces an offline ${entityType} with the same identity or device key, which only a member allowed to remove devices can do.`;
+        return "Accepting this device replaces an offline device with the same identity or device key, which only a member allowed to remove devices can do.";
       if (err.message === NAMESPACE_DEVICE_LIMIT_MESSAGE)
-        return `This namespace has reached its ${entityType} limit. Remove a ${entityType} or ask the instance administrator to raise the limit, then accept this ${entityType} again.`;
-      return `You do not have permission to accept ${entityType}s in this namespace.`;
+        return "This namespace has reached its device limit. Remove a device or ask the instance administrator to raise the limit, then accept this device again.";
+      return "You do not have permission to accept devices in this namespace.";
     case 409: {
       const replaced = replacementToConfirm(err);
       if (replaced)
-        return `Accepting this ${entityType} replaces ${replaced}, which went offline after the check. Reopen the accept to confirm the replacement.`;
+        return `Accepting this device replaces ${replaced}, which went offline after the check. Reopen the accept to confirm the replacement.`;
       const fields = apiErrorFields(err);
       if ("identity.mac" in fields)
-        return `Another ${entityType} with the same MAC address is connected. Stop its agent, then accept this ${entityType} again.`;
+        return "Another device with the same MAC address is connected. Stop its agent, then accept this device again.";
       if ("public_key" in fields)
-        return `Another ${entityType} with the same device key is connected. Stop its agent, then accept this ${entityType} again.`;
-      return `A ${entityType} with this name already exists in the namespace. Please rename the ${entityType} and try again.`;
+        return "Another device with the same device key is connected. Stop its agent, then accept this device again.";
+      return "A device with this name already exists in the namespace. Please rename the device and try again.";
     }
     default:
-      return fallback(entityType);
+      return FALLBACK;
   }
 }

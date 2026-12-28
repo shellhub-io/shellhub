@@ -96,7 +96,7 @@ function Stat({
  * brief of a point's one device. The area picked lives in the URL as ?area=west,south,east,north,
  * so a link or a reload opens the map on it once a read of the locations has succeeded; a value
  * that does not parse is ignored. The devices with no position are counted against the device
- * list, which leaves connector containers out as the map does. The summary card folds to its
+ * list. The summary card folds to its
  * Dashboard link, title row, online count, mode switch and any load error or no-position notice,
  * and stays folded across reloads where the browser lets the page store it. The area panel folds
  * to its header and stays folded across the areas picked. A cluster picked is framed clear of the

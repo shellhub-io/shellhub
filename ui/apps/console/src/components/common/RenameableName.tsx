@@ -4,7 +4,7 @@ import RenameDialog, {
 import { buildSshid } from "@/utils/sshid";
 
 /**
- * A device or container name in a list row, with the rename button beside it. The button shows
+ * A device name in a list row, with the rename button beside it. The button shows
  * while the row is hovered or focused, and stays while its dialog is open. nsName builds the SSHID
  * preview; when it is empty the preview is the bare name. A name wider than 220px is cut off with
  * an ellipsis, and the full name shows as its title.

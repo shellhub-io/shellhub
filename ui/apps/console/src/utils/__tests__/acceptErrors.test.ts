@@ -5,12 +5,8 @@ import { getAcceptErrorMessage, replacementToConfirm } from "../acceptErrors";
 const REPLACE_UNCONFIRMED =
   "accepting the device replaces an offline device with the same identity and deletes its record";
 
-const msg = (
-  err: unknown,
-  hasSubscription = false,
-  canSubscribe = true,
-  entityType?: "device" | "container",
-) => getAcceptErrorMessage(err, hasSubscription, canSubscribe, entityType);
+const msg = (err: unknown, hasSubscription = false, canSubscribe = true) =>
+  getAcceptErrorMessage(err, hasSubscription, canSubscribe);
 
 describe("getAcceptErrorMessage", () => {
   beforeEach(() => {
@@ -138,51 +134,6 @@ describe("getAcceptErrorMessage", () => {
       expect(msg(new Error("network failure"))).toMatch(
         /error occurred while accepting the device/i,
       );
-    });
-  });
-
-  describe("entityType parameter", () => {
-    it("interpolates 'container' into enterprise 402 copy", () => {
-      setEdition("enterprise");
-      const result = msg({ status: 402 }, false, true, "container");
-      expect(result).toMatch(/container limit/i);
-      expect(result).not.toMatch(/device/i);
-    });
-
-    it("interpolates 'container' into cloud 402 billing copy", () => {
-      setEdition("cloud");
-      const result = msg({ status: 402 }, false, true, "container");
-      expect(result).toMatch(/container limit/i);
-      expect(result).not.toMatch(/device/i);
-    });
-
-    it("interpolates 'container' into 403 copy", () => {
-      const result = msg({ status: 403 }, false, true, "container");
-      expect(result).toMatch(/containers/i);
-      expect(result).not.toMatch(/device/i);
-    });
-
-    it("interpolates 'container' into the 403 device-limit copy", () => {
-      const result = msg(
-        { status: 403, message: "maximum number of accepted devices reached" },
-        false,
-        true,
-        "container",
-      );
-      expect(result).toMatch(/container limit/i);
-      expect(result).not.toMatch(/device/i);
-    });
-
-    it("interpolates 'container' into 409 copy", () => {
-      const result = msg({ status: 409 }, false, true, "container");
-      expect(result).toMatch(/container/i);
-      expect(result).not.toMatch(/device/i);
-    });
-
-    it("interpolates 'container' into fallback copy", () => {
-      const result = msg(new Error("boom"), false, true, "container");
-      expect(result).toMatch(/container/i);
-      expect(result).not.toMatch(/device/i);
     });
   });
 

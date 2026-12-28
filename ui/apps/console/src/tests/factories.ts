@@ -275,34 +275,6 @@ export function mockStats(
 }
 
 /**
- * Builds a container, which is a device with the container platform for a test. Every field has a value, so a case names only what it is about
- * and the rest stays out of the way.
- */
-export function mockContainer(overrides: Partial<Device> = {}): Device {
-  return {
-    uid: "container-uid-1",
-    name: "my-container",
-    status: "accepted",
-    online: true,
-    namespace: "my-namespace",
-    tenant_id: "tenant-456",
-    tags: [],
-    last_seen: "2024-01-15T00:00:00Z",
-    created_at: "2024-01-01T00:00:00Z",
-    identity: { mac: "aa:bb:cc:dd:ee:ff" },
-    info: {
-      id: "docker",
-      pretty_name: "Docker Container",
-      arch: "x86_64",
-      platform: "docker",
-      version: "0.14.0",
-    },
-    remote_addr: "1.2.3.4",
-    ...overrides,
-  };
-}
-
-/**
  * Builds an access policy for a test. Every field has a value, so a case names only what it is about
  * and the rest stays out of the way.
  */

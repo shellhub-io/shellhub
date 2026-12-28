@@ -21,8 +21,8 @@ const STORE_CAP = 10;
 /**
  * Persisted most-recently-used device list, partitioned by tenant so it never
  * leaks across namespaces. Recorded at the single connect choke point
- * (`terminalStore.open`), so every entry point — palette, Devices page, device
- * details, containers — populates it.
+ * (`terminalStore.open`), so the palette, the Devices page and device details
+ * all populate it.
  */
 export const useRecentDevicesStore = create<RecentDevicesState>()(
   persist(

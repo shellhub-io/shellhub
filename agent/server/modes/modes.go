@@ -1,4 +1,4 @@
-// Package modes defines how the agent handles SSH logins on the host or in a container.
+// Package modes defines how the agent handles SSH logins.
 package modes
 
 import gliderssh "github.com/gliderlabs/ssh"

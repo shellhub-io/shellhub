@@ -516,7 +516,7 @@ func TestPortForwardRidesOutABriefJumpRefusal(t *testing.T) {
 
 func TestPortForwardEndsWhenTheDeviceAllowsNoForwarding(t *testing.T) {
 	device := newFakeDevice(t)
-	device.connector = true
+	device.noForwarding = true
 	forwarding(t, &fakeServer{device: device})
 
 	running := start(t, "port-forward", "root@web01", ":80")
@@ -525,9 +525,9 @@ func TestPortForwardEndsWhenTheDeviceAllowsNoForwarding(t *testing.T) {
 	require.Error(t, roundTrip(t, local))
 
 	err, ended := running.wait(t, 10*time.Second)
-	require.True(t, ended, "the agent's mode does not change by retrying, so the forward ends")
+	require.True(t, ended, "retrying does not change what the agent allows, so the forward ends")
 	require.ErrorAs(t, err, new(*EndedError))
-	assert.ErrorContains(t, err, "connector mode")
+	assert.ErrorContains(t, err, "does not allow port forwarding")
 }
 
 func TestAnUnattendedForwardWaitsOutAGatewayThatIsNotUpYet(t *testing.T) {

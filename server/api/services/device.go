@@ -68,8 +68,8 @@ type DeviceService interface {
 
 	// ListDevicesAfter reads up to req.Size devices in creation order, starting after the cursor
 	// after, or from the first device when after is nil. A req.Size below one reads one, and the
-	// caller bounds the maximum. It selects devices by status, filters and connector, and computes
-	// acceptable, exactly as ListDevices does. It ignores req's Paginator, Sorter and After: the
+	// caller bounds the maximum. It selects devices by status and filters, and computes acceptable,
+	// exactly as ListDevices does. It ignores req's Paginator, Sorter and After: the
 	// after argument alone sets where the read starts, so the caller parses req.After into it. It
 	// runs every read under ctx. next is nil on the last page. When sc is bounded and
 	// req.DeviceStatus is not removed, it returns ErrNamespaceNotFound when reading the
@@ -79,8 +79,7 @@ type DeviceService interface {
 	ListDevicesAfter(ctx context.Context, sc scope.Scope, req *requests.DeviceList, after *query.Cursor) (devices []models.Device, next *query.Cursor, err error)
 
 	// ListDeviceLocations counts the scope's accepted devices at each position, as
-	// [store.DeviceStore.DeviceLocations] does, keeping only the devices req.Filters matches and
-	// leaving connector containers out, as the device list does by default. It
+	// [store.DeviceStore.DeviceLocations] does, keeping only the devices req.Filters matches. It
 	// reads under ctx and returns the store's errors unchanged, ctx's own error included when ctx
 	// ends.
 	ListDeviceLocations(ctx context.Context, sc scope.Scope, req *requests.DeviceLocationList) ([]models.DeviceLocation, error)
@@ -223,7 +222,6 @@ func (s *service) ListDevices(ctx context.Context, sc scope.Scope, req *requests
 func (s *service) ListDeviceLocations(ctx context.Context, sc scope.Scope, req *requests.DeviceLocationList) ([]models.DeviceLocation, error) {
 	return s.store.DeviceLocations(ctx, sc,
 		s.store.Options().Match(&req.Filters),
-		s.store.Options().Match(platformFilter(false)),
 	)
 }
 
@@ -245,7 +243,6 @@ func (s *service) deviceListSelection(ctx context.Context, sc scope.Scope, req *
 
 	opts = append(opts,
 		s.store.Options().Match(&req.Filters),
-		s.store.Options().Match(platformFilter(req.Connector)),
 	)
 
 	if req.DeviceStatus == models.DeviceStatusRemoved {
@@ -266,18 +263,6 @@ func (s *service) deviceListSelection(ctx context.Context, sc scope.Scope, req *
 	}
 
 	return store.DeviceAcceptableIfNotAccepted, opts, nil
-}
-
-func platformFilter(connector bool) *query.Filters {
-	operator := "ne"
-	if connector {
-		operator = "eq"
-	}
-
-	return &query.Filters{Data: []query.Filter{{
-		Type:   query.FilterTypeProperty,
-		Params: &query.FilterProperty{Name: "platform", Operator: operator, Value: "connector"},
-	}}}
 }
 
 func (s *service) GetDevice(ctx context.Context, sc scope.Scope, uid models.UID) (*models.Device, error) {

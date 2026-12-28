@@ -246,7 +246,7 @@ func WithDeviceEphemeral(timeout int) DeviceOption {
 	}
 }
 
-// WithDevicePlatform sets the platform the device reports, such as "connector".
+// WithDevicePlatform sets the platform the device reports, such as "docker".
 func WithDevicePlatform(platform string) DeviceOption {
 	return func(d *models.Device) {
 		d.Info.Platform = platform

@@ -7,7 +7,6 @@ import {
   CpuChipIcon,
   CommandLineIcon,
   LockClosedIcon,
-  CubeIcon,
   GlobeAltIcon,
   ShieldExclamationIcon,
   ShieldCheckIcon,
@@ -76,11 +75,6 @@ function buildSections(
       to: "/devices",
       label: "Devices",
       icon: CpuChipIcon,
-    },
-    {
-      to: "/containers",
-      label: "Containers",
-      icon: CubeIcon,
     },
   ];
 

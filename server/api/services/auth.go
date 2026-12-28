@@ -91,9 +91,10 @@ type AuthService interface {
 	// resolve the device by UID across namespaces and read its namespace off the device. It returns
 	// [ErrAuthUnathorized] for a token of a device the store no longer has, since device tokens
 	// never expire and a purged device's token would otherwise outlive it, for a token of a removed
-	// device, for a token issued in an earlier second than the device's latest enrollment, so that
-	// one from before a removal stays refused once the device is back, for a token issued
-	// without a signature to a device that has verified its key, and for any token of a device that
+	// device or of one the retired Connector enrolled, for a token issued in an earlier second than
+	// the device's latest enrollment, so that one from before a removal stays refused once the
+	// device is back, for a token issued without a signature to a device that has verified its key,
+	// and for any token of a device that
 	// never verified it while its namespace requires verification, or whose namespace is gone. ctx
 	// bounds the store reads, and the store's error is returned when the device or its namespace
 	// cannot be read. Before any of that, it returns [ErrLicenseHostNotAllowed] when the license
@@ -318,6 +319,10 @@ type deviceAuth struct {
 	clientIP string
 }
 
+func isConnector(device *models.Device) bool {
+	return device.Info != nil && device.Info.Platform == "connector"
+}
+
 func (s *service) AuthDeviceToken(ctx context.Context, claims *authorizer.DeviceClaims, host string) error {
 	if err := s.requireLicensedDeviceHost(ctx, host); err != nil {
 		return err
@@ -336,7 +341,7 @@ func (s *service) AuthDeviceToken(ctx context.Context, claims *authorizer.Device
 		return err
 	}
 
-	if device.RemovedAt != nil || issuedBeforeEnrollment(claims, device) {
+	if device.RemovedAt != nil || issuedBeforeEnrollment(claims, device) || isConnector(device) {
 		return NewErrAuthUnathorized(nil)
 	}
 

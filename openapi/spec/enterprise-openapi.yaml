@@ -21,9 +21,6 @@ tags:
   - name: devices
     x-displayName: Devices
     description: List, inspect, accept, reject, rename, and delete devices, and manage their custom fields.
-  - name: containers
-    x-displayName: Containers
-    description: List and manage containers, which are devices running inside containers.
   - name: sessions
     x-displayName: Sessions
     description: List and inspect SSH sessions and their recordings.

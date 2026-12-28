@@ -8,7 +8,6 @@ import (
 	"encoding/pem"
 	"io"
 	"log"
-	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -82,10 +81,9 @@ type deviceSeen struct {
 // device, the deprecated tunnel API over the same endpoints, a device merge handing a device's
 // endpoints to the device it merged into, the gateway refusing an endpoint whose device is no
 // longer accepted and its deletion taking the endpoint with it, the list refusing a filter or sort
-// it does not take, the roles that may not create or delete an endpoint, and a connector carrying a
-// request for a container's loopback to the container's own address. The device's services listen
-// in the agents' network namespace, or on another host of the stack's network, and answer with the
-// name they were started with and what they received.
+// it does not take, and the roles that may not create or delete an endpoint. The device's services
+// listen in the agents' network namespace, or on another host of the stack's network, and answer
+// with the name they were started with and what they received.
 func TestEnterpriseWebEndpoints(t *testing.T) {
 	t.Parallel()
 
@@ -108,7 +106,6 @@ func TestEnterpriseWebEndpoints(t *testing.T) {
 	t.Run("device leaving", func(t *testing.T) { testWebEndpointDeviceLeaving(t, ctx, compose, first) })
 	t.Run("listing", func(t *testing.T) { testWebEndpointListing(t, compose) })
 	t.Run("roles", func(t *testing.T) { testWebEndpointRoles(t, compose, device, first) })
-	t.Run("connector", func(t *testing.T) { testWebEndpointConnector(t, ctx, compose) })
 }
 
 // TestEnterpriseWebEndpointsDisabled covers an enterprise instance that leaves web endpoints off,
@@ -312,7 +309,7 @@ func testWebEndpointProxy(t *testing.T, compose *environment.DockerCompose, devi
 
 	t.Run("a request to an endpoint for another host on the device's network reaches that host", func(t *testing.T) {
 		neighbour := deviceService{name: "neighbour", httpPort: 8003, tlsPort: 8445}
-		host := startDeviceServiceOnStackNetwork(t, compose, neighbour, nil)
+		host := startDeviceServiceOnStackNetwork(t, compose, neighbour)
 
 		endpoint := compose.CreateWebEndpoint(t, environment.WebEndpointCreate{UID: device.UID, Host: host, Port: neighbour.httpPort, TTL: -1})
 
@@ -726,25 +723,6 @@ func awaitDeviceStatus(t *testing.T, compose *environment.DockerCompose, uid str
 	}, 30*time.Second, time.Second)
 }
 
-func testWebEndpointConnector(t *testing.T, ctx context.Context, compose *environment.DockerCompose) {
-	t.Helper()
-
-	label := "web-" + randomHex(t)
-	containerService := deviceService{name: "container", httpPort: 8006, tlsPort: 8446}
-	startDeviceServiceOnStackNetwork(t, compose, containerService, map[string]string{connectorLabel: label})
-	startConnector(t, ctx, compose, connectorLabel+"="+label)
-
-	device := awaitContainerWithStatus(t, compose, models.DeviceStatusPending)
-	compose.UpdateDeviceStatus(t, device.UID, environment.DeviceActionAccept)
-	compose.AwaitDeviceOnline(t, device.UID)
-
-	t.Run("an endpoint for a container's loopback reaches the service on the container's address", func(t *testing.T) {
-		endpoint := compose.CreateWebEndpoint(t, containerService.plain(device.UID, -1))
-
-		assert.Equal(t, containerService.name, requireDeviceAnswer(t, compose, endpoint.FullAddress, "/").Name)
-	})
-}
-
 func startDeviceService(t *testing.T, compose *environment.DockerCompose, service deviceService) deviceService {
 	t.Helper()
 
@@ -759,14 +737,13 @@ func startDeviceService(t *testing.T, compose *environment.DockerCompose, servic
 	return service
 }
 
-func startDeviceServiceOnStackNetwork(t *testing.T, compose *environment.DockerCompose, service deviceService, labels map[string]string) string {
+func startDeviceServiceOnStackNetwork(t *testing.T, compose *environment.DockerCompose, service deviceService) string {
 	t.Helper()
 
 	network := stackNetwork(t, compose)
 
 	c := startDeviceHTTP(t, service, "0.0.0.0", func(req *testcontainers.ContainerRequest) {
 		req.Networks = []string{network}
-		maps.Copy(req.Labels, labels)
 	})
 
 	ip, err := c.ContainerIP(t.Context())

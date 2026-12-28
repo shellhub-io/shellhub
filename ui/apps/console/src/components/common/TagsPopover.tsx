@@ -24,7 +24,6 @@ interface TagsPopoverProps {
     path: { uid: string; name: string };
   }) => Promise<unknown>;
   onFilterTag: (tag: string) => void;
-  editLabel?: string;
 }
 
 /**
@@ -36,7 +35,6 @@ export default function TagsPopover({
   addTag,
   removeTag,
   onFilterTag,
-  editLabel = "Manage tags",
 }: TagsPopoverProps) {
   const { tags: tagObjects } = useTags();
   const allTags = tagObjects.map((t) => t.name);
@@ -129,8 +127,8 @@ export default function TagsPopover({
               <button
                 type="button"
                 className="p-0.5 rounded text-text-muted/20 group-hover/tags:text-text-muted hover:text-primary hover:bg-primary/10 transition-all shrink-0"
-                title={editLabel}
-                aria-label={editLabel}
+                title="Manage tags"
+                aria-label="Manage tags"
               >
                 <PencilIcon className="w-3 h-3" strokeWidth={2} />
               </button>
