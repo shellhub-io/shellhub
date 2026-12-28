@@ -1,16 +1,13 @@
 package agentd
 
 import (
-	"fmt"
 	"io"
 	"net"
 	"net/http"
-	"net/netip"
 	"sync"
 	"syscall"
 	"time"
 
-	dockerclient "github.com/docker/docker/client"
 	"github.com/labstack/echo/v5"
 	"github.com/pkg/errors"
 	"github.com/shellhub-io/shellhub/agent/pkg/tunnel"
@@ -57,7 +54,7 @@ func (t proxyTarget) Write(p []byte) (int, error) {
 	return t.Conn.Write(p)
 }
 
-func httpProxyHandlerV2(agent *Agent) tunnel.HandlerFunc {
+func httpProxyHandlerV2() tunnel.HandlerFunc {
 	const ProxyHandlerNetwork = "tcp"
 
 	return func(ctx tunnel.Context, rwc io.ReadWriteCloser) error {
@@ -75,69 +72,6 @@ func httpProxyHandlerV2(agent *Agent) tunnel.HandlerFunc {
 			"host": host,
 			"port": port,
 		})
-
-		if _, ok := agent.mode.(*ConnectorMode); ok {
-			cli, err := dockerclient.NewClientWithOpts(dockerclient.FromEnv, dockerclient.WithAPIVersionNegotiation())
-			if err != nil {
-				log.WithError(err).Error("failed to create the Docker client")
-
-				return ctx.Error(errors.New("failed to connect to the Docker Engine"))
-			}
-
-			container, err := cli.ContainerInspect(ctx, agent.server.ContainerID)
-			if err != nil {
-				log.WithError(err).Error("failed to inspect the container")
-
-				return ctx.Error(errors.New("failed to inspect the container"))
-			}
-
-			var target string
-
-			addr, err := netip.ParseAddr(host)
-			if err != nil {
-				log.WithError(err).Error("failed to parse the address on proxy")
-
-				return ctx.Error(errors.New("failed to parse the address on proxy"))
-			}
-
-			if addr.IsLoopback() {
-				log.Trace("host is a loopback address, using the container IP address")
-
-				for _, network := range container.NetworkSettings.Networks {
-					target = network.IPAddress
-
-					break
-				}
-			} else {
-				for _, network := range container.NetworkSettings.Networks {
-					subnet, err := netip.ParsePrefix(fmt.Sprintf("%s/%d", network.Gateway, network.IPPrefixLen))
-					if err != nil {
-						logger.WithError(err).Error("failed to parse the gateway on proxy")
-
-						continue
-					}
-
-					ip, err := netip.ParseAddr(host)
-					if err != nil {
-						logger.WithError(err).Error("failed to parse the address on proxy")
-
-						continue
-					}
-
-					if subnet.Contains(ip) {
-						target = ip.String()
-
-						break
-					}
-				}
-			}
-
-			if target == "" {
-				return ctx.Error(errors.New("address not found on the device"))
-			}
-
-			host = target
-		}
 
 		logger.Trace("proxy handler connecting to the address")
 
@@ -279,61 +213,6 @@ func httpProxyHandlerV1(agent *Agent) func(c *echo.Context) error {
 		host, port, err := net.SplitHostPort(c.Param("addr"))
 		if err != nil {
 			return errorResponse(err, "failed because address is invalid")
-		}
-
-		if _, ok := agent.mode.(*ConnectorMode); ok {
-			cli, err := dockerclient.NewClientWithOpts(dockerclient.FromEnv, dockerclient.WithAPIVersionNegotiation())
-			if err != nil {
-				return errorResponse(err, "failed to connect to the Docker Engine")
-			}
-
-			container, err := cli.ContainerInspect(c.Request().Context(), agent.server.ContainerID)
-			if err != nil {
-				return errorResponse(err, "failed to inspect the container")
-			}
-
-			var target string
-
-			addr, err := netip.ParseAddr(host)
-			if err != nil {
-				return errorResponse(err, "failed to parse the for lookback checkage")
-			}
-
-			if addr.IsLoopback() {
-				for _, network := range container.NetworkSettings.Networks {
-					target = network.IPAddress
-
-					break
-				}
-			} else {
-				for _, network := range container.NetworkSettings.Networks {
-					subnet, err := netip.ParsePrefix(fmt.Sprintf("%s/%d", network.Gateway, network.IPPrefixLen))
-					if err != nil {
-						logger.WithError(err).Trace("Failed to parse the gateway on proxy")
-
-						continue
-					}
-
-					ip, err := netip.ParseAddr(host)
-					if err != nil {
-						logger.WithError(err).Trace("Failed to parse the address on proxy")
-
-						continue
-					}
-
-					if subnet.Contains(ip) {
-						target = ip.String()
-
-						break
-					}
-				}
-			}
-
-			if target == "" {
-				return errorResponse(nil, "address not found on the device")
-			}
-
-			host = target
 		}
 
 		addr := net.JoinHostPort(host, port)

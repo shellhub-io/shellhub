@@ -1,7 +1,7 @@
 import { isSdkError } from "@/api/errors";
 
 /**
- * What to tell the user when renaming a device or container fails: a bad name and a taken name
+ * What to tell the user when renaming a device fails: a bad name and a taken name
  * get their own wording, anything else a generic one naming the entity.
  */
 export function renameErrorMessage(err: unknown, entityLabel: string): string {

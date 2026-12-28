@@ -155,7 +155,7 @@ func (s *Suite) TestDeviceListAfter(t *testing.T) {
 		assert.Equal(t, want, uids(got))
 	})
 
-	t.Run("combines status, filters and the connector filter with the cursor", func(t *testing.T) {
+	t.Run("combines status and filters with the cursor", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
 
 		tenantID := s.CreateNamespace(t)
@@ -172,7 +172,7 @@ func (s *Suite) TestDeviceListAfter(t *testing.T) {
 		create(1, "db-1", models.DeviceStatusAccepted, "docker")
 		create(2, "web-2", models.DeviceStatusPending, "docker")
 		web3 := create(3, "web-3", models.DeviceStatusAccepted, "native")
-		create(4, "web-4", models.DeviceStatusAccepted, "connector")
+		create(4, "web-4", models.DeviceStatusAccepted, "snap")
 		web5 := create(5, "web-5", models.DeviceStatusAccepted, "docker")
 
 		got := readAll(t, scope.MustBounded(tenantID), 1,
@@ -183,7 +183,7 @@ func (s *Suite) TestDeviceListAfter(t *testing.T) {
 			}}}),
 			st.Options().Match(&query.Filters{Data: []query.Filter{{
 				Type:   query.FilterTypeProperty,
-				Params: &query.FilterProperty{Name: "platform", Operator: "ne", Value: "connector"},
+				Params: &query.FilterProperty{Name: "platform", Operator: "ne", Value: "snap"},
 			}}}),
 		)
 

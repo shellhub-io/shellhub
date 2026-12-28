@@ -21,7 +21,6 @@ const (
 // serves arrive over the tunnel the agent holds open to the ShellHub server.
 type Server struct {
 	sshd              *gliderssh.Server
-	ContainerID       string
 	keepAliveInterval uint32
 
 	mode     modes.Mode
@@ -56,8 +55,7 @@ type Feature uint
 
 // The flags can be combined. A zero value disables forwarding in both directions.
 const (
-	NoFeature               Feature = 0
-	LocalPortForwardFeature Feature = iota << 1
+	LocalPortForwardFeature Feature = 1 << iota
 	ReversePortForwardFeature
 )
 
@@ -191,11 +189,6 @@ func (s *Server) startKeepAliveOnce(connCtx gliderssh.Context) {
 // HandleConn serves conn as an SSH connection. It is how the tunnel hands a session over.
 func (s *Server) HandleConn(conn net.Conn) {
 	s.sshd.HandleConn(conn)
-}
-
-// SetContainerID records the container sessions should target in connector mode.
-func (s *Server) SetContainerID(id string) {
-	s.ContainerID = id
 }
 
 // CloseSession tears down the session with the given id, if it is still open.

@@ -99,7 +99,7 @@ func TestHTTPProxyHandlerV2AnswersARefusedTargetWithItsCause(t *testing.T) {
 
 	stream := &recordedStream{in: bytes.NewReader(append(headers, '\n'))}
 
-	require.NoError(t, httpProxyHandlerV2(&Agent{})(tunnel.NewContext(t.Context(), stream), stream))
+	require.NoError(t, httpProxyHandlerV2()(tunnel.NewContext(t.Context(), stream), stream))
 
 	assert.JSONEq(t, `{"error":"connection refused"}`, stream.out.String())
 }

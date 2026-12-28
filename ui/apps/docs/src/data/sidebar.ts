@@ -42,12 +42,7 @@ export interface SidebarSection {
  * superseded pages stay on disk and are retired from navigation here instead. Their content lives
  * on, reorganized, under the journey-shaped tree the sidebar actually exposes.
  */
-export const PAGES_NOT_IN_NAV: string[] = [
-  "/",
-  "/404",
-  "/api/reference",
-  "/connect/container-access",
-];
+export const PAGES_NOT_IN_NAV: string[] = ["/", "/404", "/api/reference"];
 
 /**
  * Flattens a nested item tree to the entries that actually resolve to a page, dropping the group

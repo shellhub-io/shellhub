@@ -27,9 +27,6 @@ tags:
   - name: devices
     x-displayName: Devices
     description: List, inspect, accept, reject, rename, and delete devices, and manage their custom fields.
-  - name: containers
-    x-displayName: Containers
-    description: List and manage containers, which are devices running inside containers.
   - name: sessions
     x-displayName: Sessions
     description: List and inspect SSH sessions.
@@ -253,22 +250,12 @@ paths:
     $ref: paths/api@tags@{name}.yaml
   /api/devices/{uid}/tags/{name}:
     $ref: paths/api@devices@{uid}@tags@{name}.yaml
-  /api/containers/{uid}/tags/{name}:
-    $ref: paths/api@containers@{uid}@tags@{name}.yaml
   /api/namespaces/{tenant}/tags:
     $ref: paths/api@namespaces@{tenant}@tags.yaml
   /api/namespaces/{tenant}/tags/{name}:
     $ref: paths/api@namespaces@{tenant}@tags@{name}.yaml
   /api/namespaces/{tenant}/devices/{uid}/tags/{name}:
     $ref: paths/api@namespaces@{tenant}@devices@{uid}@tags@{name}.yaml
-  /api/namespaces/{tenant}/containers/{uid}/tags/{name}:
-    $ref: paths/api@namespaces@{tenant}@containers@{uid}@tags@{name}.yaml
-  /api/containers:
-    $ref: paths/api@containers.yaml
-  /api/containers/{uid}:
-    $ref: paths/api@containers@{uid}.yaml
-  /api/containers/{uid}/{status}:
-    $ref: paths/api@containers@{uid}@{status}.yaml
   /api/setup:
     $ref: paths/api@setup.yaml
   /ws/ssh/session:

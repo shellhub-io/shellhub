@@ -782,18 +782,13 @@ describe("CommandPalette", () => {
       {
         kind: "legacy",
         legacy: true,
-        shown: ["Containers", "Public Keys", "Firewall Rules"],
+        shown: ["Public Keys", "Firewall Rules"],
         hidden: ["Access Policies", "Claim a Device"],
       },
       {
         kind: "new",
         legacy: false,
-        shown: [
-          "Containers",
-          "Access Policies",
-          "SSH Identities",
-          "Claim a Device",
-        ],
+        shown: ["Access Policies", "SSH Identities", "Claim a Device"],
         hidden: ["Public Keys"],
       },
     ])(

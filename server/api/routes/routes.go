@@ -221,12 +221,6 @@ func NewRouter(service services.Service, opts ...Option) (*echo.Echo, error) {
 
 	SetupMCPRoutes(router, service, handler.authn, handler.clock)
 
-	router.Pre(echoMiddleware.Rewrite(map[string]string{
-		"^/api/containers":   "/api/devices?connector=true",
-		"^/api/containers?*": "/api/devices?connector=true&$1",
-		"^/api/containers/*": "/api/devices/$1",
-	}))
-
 	router.Pre(echoMiddleware.Rewrite(rootAliases))
 
 	return router, nil

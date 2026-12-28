@@ -10,7 +10,7 @@ interface StatusDecisionActionsProps {
 
 /**
  * StatusDecisionActions renders the accept, reject and remove buttons a pending or rejected device
- * or container offers on its details page, and nothing for any other status. Each status mounts
+ * offers on its details page, and nothing for any other status. Each status mounts
  * its own buttons, so a status change never moves focus onto a different action.
  */
 export default function StatusDecisionActions({

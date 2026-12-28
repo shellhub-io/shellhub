@@ -46,15 +46,6 @@ get:
     - $ref: ../components/parameters/query/perPageQuery.yaml
     - $ref: ../components/parameters/query/pageSizeQuery.yaml
     - $ref: ../components/parameters/query/pageAfterQuery.yaml
-    - name: connector
-      description: |
-        Which devices to list: with `true`, only the containers a Docker connector reports;
-        with `false` or without it, every other device.
-      schema:
-        type: boolean
-        default: false
-      required: false
-      in: query
     - name: status
       description: Device's status. Omit it to list devices of every status.
       schema:

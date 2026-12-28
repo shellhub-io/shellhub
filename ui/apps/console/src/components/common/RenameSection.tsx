@@ -9,9 +9,8 @@ import { renameErrorMessage, renameFieldLabel } from "@/utils/rename";
 
 /**
  * Props of RenameSection. rename is passed in rather than chosen here, so the same section
- * serves devices, containers and anything else with a name. canRename is whether the current
- * role may call rename; for a device or a container that is DeviceUpdate, which guards the update
- * route both renames go through.
+ * serves devices and anything else with a name. canRename is whether the current
+ * role may call rename; for a device that is DeviceUpdate, which guards the update route.
  */
 export interface RenameSectionProps {
   uid: string;

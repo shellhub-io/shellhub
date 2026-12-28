@@ -57,7 +57,7 @@ func rsa4096AgentPublicKey(t *testing.T) string {
 	return key
 }
 
-func atLimitConnectorImage(t *testing.T) string {
+func atLimitPrettyName(t *testing.T) string {
 	t.Helper()
 
 	image := "registry.example.com/platform/" + strings.Repeat("a", 150) + ":1.0@sha256:" + strings.Repeat("0", 64)

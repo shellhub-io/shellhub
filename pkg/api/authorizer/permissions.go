@@ -62,10 +62,6 @@ const (
 	ProvisioningKeyReveal
 	ProvisioningKeyList
 
-	ConnectorDelete
-	ConnectorUpdate
-	ConnectorSet
-
 	TunnelsCreate
 	TunnelsDelete
 
@@ -145,10 +141,6 @@ var adminPermissions = []Permission{
 	ProvisioningKeyReveal,
 	ProvisioningKeyList,
 
-	ConnectorDelete,
-	ConnectorUpdate,
-	ConnectorSet,
-
 	TunnelsCreate,
 	TunnelsDelete,
 
@@ -209,10 +201,6 @@ var ownerPermissions = []Permission{
 	ProvisioningKeyUpdate,
 	ProvisioningKeyReveal,
 	ProvisioningKeyList,
-
-	ConnectorDelete,
-	ConnectorUpdate,
-	ConnectorSet,
 
 	TunnelsCreate,
 	TunnelsDelete,

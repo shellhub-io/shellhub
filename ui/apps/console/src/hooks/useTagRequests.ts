@@ -18,7 +18,7 @@ export function useTags() {
 }
 
 /**
- * Creates the tag unless it already exists, so it can be pushed to a device or container next.
+ * Creates the tag unless it already exists, so it can be pushed to a device next.
  * Rethrows every other failure.
  */
 export async function ensureTag(name: string): Promise<void> {

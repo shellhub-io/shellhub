@@ -44,9 +44,6 @@ export type Permission =
   | "ProvisioningKeyUpdate"
   | "ProvisioningKeyReveal"
   | "ProvisioningKeyList"
-  | "ConnectorDelete"
-  | "ConnectorUpdate"
-  | "ConnectorSet"
   | "TunnelsCreate"
   | "TunnelsDelete"
   | "AccessPolicyManage"
@@ -98,9 +95,6 @@ export const rolePermissions = {
     "ProvisioningKeyUpdate",
     "ProvisioningKeyReveal",
     "ProvisioningKeyList",
-    "ConnectorDelete",
-    "ConnectorUpdate",
-    "ConnectorSet",
     "TunnelsCreate",
     "TunnelsDelete",
     "AccessPolicyManage",
@@ -140,9 +134,6 @@ export const rolePermissions = {
     "ProvisioningKeyUpdate",
     "ProvisioningKeyReveal",
     "ProvisioningKeyList",
-    "ConnectorDelete",
-    "ConnectorUpdate",
-    "ConnectorSet",
     "TunnelsCreate",
     "TunnelsDelete",
     "AccessPolicyManage",

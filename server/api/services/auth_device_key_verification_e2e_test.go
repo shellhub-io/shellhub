@@ -146,6 +146,19 @@ func TestDeviceKeyVerificationE2E(t *testing.T) { //nolint:tparallel // the subt
 		})
 	}
 
+	t.Run("a token of a device the Connector enrolled is refused", func(t *testing.T) {
+		key, err := rsa.GenerateKey(rand.Reader, 2048)
+		require.NoError(t, err)
+
+		req := request(t, key, "aa:00:00:00:00:0c", false)
+		enrolled, err := e.svc.AuthDevice(ctx, req, "", "")
+		require.NoError(t, err)
+		require.NoError(t, e.svc.AuthDeviceToken(ctx, deviceClaims(t, enrolled.Token), ""))
+
+		require.NoError(t, e.st.DeviceRefresh(ctx, scope.MustBounded(e.tenantID), enrolled.UID, &models.DeviceRefresh{Info: &models.DeviceInfo{Platform: "connector"}}))
+		require.ErrorIs(t, e.svc.AuthDeviceToken(ctx, deviceClaims(t, enrolled.Token), ""), ErrAuthUnathorized)
+	})
+
 	t.Run("a token of a pending device that was deleted stays refused once the device enrolls again", func(t *testing.T) {
 		key, err := rsa.GenerateKey(rand.Reader, 2048)
 		require.NoError(t, err)

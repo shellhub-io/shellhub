@@ -142,9 +142,8 @@ type Config struct {
 	// Embedders must set it explicitly.
 	Version string
 
-	// Platform identifies the platform the agent is running on (e.g. "native", "docker",
-	// "connector"). The CLI injects the value detected at build time; embedders set it
-	// explicitly.
+	// Platform identifies the platform the agent is running on, such as "native" or "docker".
+	// The CLI injects the value detected at build time; embedders set it explicitly.
 	Platform string
 
 	// SFTPServerCommand is the command line a session's login shell runs to serve SFTP, as
@@ -914,7 +913,7 @@ func (a *Agent) Listen(ctx context.Context) error {
 
 		tun.Handle(tunnelproto.ProtoSSHOpen, sshHandlerV2(a))
 		tun.Handle(tunnelproto.ProtoSSHClose, sshCloseHandlerV2(a))
-		tun.Handle(tunnelproto.ProtoHTTPProxy, httpProxyHandlerV2(a))
+		tun.Handle(tunnelproto.ProtoHTTPProxy, httpProxyHandlerV2())
 
 		return a.serveTunnel(ctx, func(ctx context.Context) (net.Listener, error) {
 			auth := a.auth()

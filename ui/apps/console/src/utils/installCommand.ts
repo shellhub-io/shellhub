@@ -13,14 +13,3 @@ export function buildInstallCommand(
     "        sh",
   ].join("\n");
 }
-
-/**
- * Builds the one-line Docker connector install command. Pass the same credential env pair as
- * {@link buildInstallCommand}: every container the connector finds enrolls with it.
- */
-export function buildConnectorCommand(
-  credential: string,
-  serverAddress: string,
-): string {
-  return `curl -sSf ${serverAddress}/install.sh | ${credential} SERVER_ADDRESS=${serverAddress} sh -s connector`;
-}

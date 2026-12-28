@@ -1,12 +1,6 @@
-import { queryOptions, useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { paginatedQueryFn, type PaginatedResult } from "@/api/pagination";
-import {
-  getContainers,
-  getContainersQueryKey,
-  getDevices,
-  getDevicesQueryKey,
-  type Device,
-} from "@/client";
+import { getDevices, getDevicesQueryKey, type Device } from "@/client";
 import { useDevice } from "@/hooks/useDeviceRequests";
 import { propertyFilter, toBase64Json } from "@/utils/encoding";
 
@@ -20,7 +14,7 @@ function onlineMessage(name: string): string {
 }
 
 /**
- * useReplacedDevice looks up the accepted device or container in the current namespace that
+ * useReplacedDevice looks up the accepted device in the current namespace that
  * reports the same identity as the device uid, an empty MAC included, since the server matches on
  * the identity alone, across platforms. replaced is that device while it is offline: the accept
  * replaces it, deleting its record and giving its name to the device accepted, and is null
@@ -51,35 +45,16 @@ export function useReplacedDevice(uid: string): {
     },
   };
   const enabled = !!uid && !!identity;
-  const recheckWhileOnline = (query: {
-    state: { data?: PaginatedResult<Device> };
-  }) => (query.state.data?.data[0]?.online ? ONLINE_RECHECK_MS : false);
-  const sameIdentity = useQueries({
-    queries: [
-      queryOptions<PaginatedResult<Device>>({
-        queryKey: getDevicesQueryKey(options),
-        queryFn: paginatedQueryFn(getDevices, options),
-        enabled,
-        refetchInterval: recheckWhileOnline,
-      }),
-      queryOptions<PaginatedResult<Device>>({
-        queryKey: getContainersQueryKey(options),
-        queryFn: paginatedQueryFn(getContainers, options),
-        enabled,
-        refetchInterval: recheckWhileOnline,
-      }),
-    ],
-    combine: (results) => ({
-      device: results.flatMap((r) => r.data?.data ?? [])[0],
-      isLoading: results.some((r) => r.isLoading),
-      isError: results.some((r) => r.isError),
-    }),
+  const sameIdentity = useQuery<PaginatedResult<Device>>({
+    queryKey: getDevicesQueryKey(options),
+    queryFn: paginatedQueryFn(getDevices, options),
+    enabled,
+    refetchInterval: (query) =>
+      query.state.data?.data[0]?.online ? ONLINE_RECHECK_MS : false,
   });
+  const match = sameIdentity.data?.data[0];
 
-  const sameIdentityDevice =
-    sameIdentity.device && sameIdentity.device.uid !== uid
-      ? sameIdentity.device
-      : null;
+  const sameIdentityDevice = match && match.uid !== uid ? match : null;
 
   const online = sameIdentityDevice?.online ? sameIdentityDevice : null;
   const failed = !!deviceError || sameIdentity.isError;

@@ -44,7 +44,7 @@ type fakeDevice struct {
 	timed  *timedFiles
 	noSFTP bool
 
-	connector bool
+	noForwarding bool
 
 	conns        []net.Conn
 	frozen       bool
@@ -156,10 +156,10 @@ func (d *fakeDevice) serve(t *testing.T, conn net.Conn) {
 			go d.session(server.Permissions.Extensions["login"], incoming)
 		case "direct-tcpip":
 			d.mu.Lock()
-			connector := d.connector
+			noForwarding := d.noForwarding
 			d.mu.Unlock()
 
-			if connector {
+			if noForwarding {
 				_ = incoming.Reject(gossh.ConnectionFailed, "failed dialing the agent to host and port: ssh: rejected: administratively prohibited (port forwarding is disabled)")
 
 				continue

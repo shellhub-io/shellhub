@@ -319,20 +319,4 @@ describe("Fleet", () => {
       screen.getByRole("row", { name: /Tenant-only registration/ }),
     ).toBeInTheDocument();
   });
-
-  it("offers the Docker connector command for a key", async () => {
-    const user = userEvent.setup();
-    renderPage();
-
-    await user.click(await screen.findByRole("row", { name: /auto-key/ }));
-    await user.click(
-      await screen.findByRole("radio", { name: "Docker connector" }),
-    );
-
-    expect(
-      await screen.findByText(
-        /PROVISIONING_KEY=secret-of-auto-key .* sh -s connector/,
-      ),
-    ).toBeInTheDocument();
-  });
 });

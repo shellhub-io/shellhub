@@ -121,9 +121,6 @@ describe("DeviceMap", () => {
     expect(
       requests.every((url) => url.searchParams.get("status") === "accepted"),
     ).toBe(true);
-    expect(
-      requests.every((url) => url.searchParams.get("connector") !== "true"),
-    ).toBe(true);
   });
 
   it("opens the area a link names, counting the devices the map places in it", async () => {

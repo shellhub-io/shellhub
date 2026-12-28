@@ -9,13 +9,6 @@ require_tenant() {
   }
 }
 
-require_namespace_credential() {
-  [ -z "$TENANT_ID" ] && [ -z "$PROVISIONING_KEY" ] && {
-    echo "ERROR: TENANT_ID or PROVISIONING_KEY is required for this installation method."
-    exit 1
-  }
-}
-
 install_agent_wrapper() {
   _RUNTIME="$1"
 
@@ -471,22 +464,9 @@ podman_install() {
     }
   fi
 
-  MODE=""
-  DEFAULT_CONTAINER_NAME="shellhub"
-
   case "$1" in
   "") ;;
   "agent")
-    shift 1
-    ;;
-  "connector")
-    require_namespace_credential
-    MODE="connector"
-    DEFAULT_CONTAINER_NAME="shellhub-connector"
-    ARGS="$ARGS -e SHELLHUB_PRIVATE_KEYS=${PRIVATE_KEYS:-/host/etc/shellhub/connector/keys}"
-    ARGS="$ARGS -e SHELLHUB_CONNECTOR_LABEL=${CONNECTOR_LABEL}"
-
-    echo "🚀 Starting ShellHub container in Docker Connector mode..."
     shift 1
     ;;
   *)
@@ -495,16 +475,11 @@ podman_install() {
     ;;
   esac
 
-  if [ -z "$MODE" ]; then
-    ARGS="$ARGS -e SHELLHUB_PRIVATE_KEY=${PRIVATE_KEY:-/host/etc/shellhub.key}"
+  ARGS="$ARGS -e SHELLHUB_PRIVATE_KEY=${PRIVATE_KEY:-/host/etc/shellhub.key}"
 
-    echo "🚀 Starting ShellHub container in Agent mode..."
-  fi
+  echo "🚀 Starting ShellHub container in Agent mode..."
 
-  CONTAINER_NAME="${CONTAINER_NAME:-$DEFAULT_CONTAINER_NAME}"
-
-  LABEL_ARGS=""
-  [ -z "$MODE" ] && LABEL_ARGS="--label shellhub.role=agent"
+  CONTAINER_NAME="${CONTAINER_NAME:-shellhub}"
 
   $SUDO podman run -d \
     --name=$CONTAINER_NAME \
@@ -523,18 +498,15 @@ podman_install() {
     -v /tmp:/tmp \
     -e SHELLHUB_SERVER_ADDRESS=$SERVER_ADDRESS \
     $ARGS \
-    $LABEL_ARGS \
-    "$AGENT_IMAGE" \
-    $MODE || {
+    --label shellhub.role=agent \
+    "$AGENT_IMAGE" || {
     echo "❌ Failed to start the ShellHub container."
     exit 1
   }
 
-  if [ -z "$MODE" ]; then
-    install_agent_wrapper "podman"
-    _CKEY="${PRIVATE_KEY:-/host/etc/shellhub.key}"
-    enroll_agent_interactively "$SUDO $WRAPPER_PATH" "${_CKEY#/host}" "$SUDO podman logs --tail 50 $CONTAINER_NAME"
-  fi
+  install_agent_wrapper "podman"
+  _CKEY="${PRIVATE_KEY:-/host/etc/shellhub.key}"
+  enroll_agent_interactively "$SUDO $WRAPPER_PATH" "${_CKEY#/host}" "$SUDO podman logs --tail 50 $CONTAINER_NAME"
 }
 
 docker_install() {
@@ -563,22 +535,9 @@ docker_install() {
     }
   fi
 
-  MODE=""
-  DEFAULT_CONTAINER_NAME="shellhub"
-
   case "$1" in
   "") ;;
   "agent")
-    shift 1
-    ;;
-  "connector")
-    require_namespace_credential
-    MODE="connector"
-    DEFAULT_CONTAINER_NAME="shellhub-connector"
-    ARGS="$ARGS -e SHELLHUB_PRIVATE_KEYS=${PRIVATE_KEYS:-/host/etc/shellhub/connector/keys}"
-    ARGS="$ARGS -e SHELLHUB_CONNECTOR_LABEL=${CONNECTOR_LABEL}"
-
-    echo "🚀 Starting ShellHub container in Docker Connector mode..."
     shift 1
     ;;
   *)
@@ -587,16 +546,11 @@ docker_install() {
     ;;
   esac
 
-  if [ -z "$MODE" ]; then
-    ARGS="$ARGS -e SHELLHUB_PRIVATE_KEY=${PRIVATE_KEY:-/host/etc/shellhub.key}"
+  ARGS="$ARGS -e SHELLHUB_PRIVATE_KEY=${PRIVATE_KEY:-/host/etc/shellhub.key}"
 
-    echo "🚀 Starting ShellHub container in Agent mode..."
-  fi
+  echo "🚀 Starting ShellHub container in Agent mode..."
 
-  CONTAINER_NAME="${CONTAINER_NAME:-$DEFAULT_CONTAINER_NAME}"
-
-  LABEL_ARGS=""
-  [ -z "$MODE" ] && LABEL_ARGS="--label shellhub.role=agent"
+  CONTAINER_NAME="${CONTAINER_NAME:-shellhub}"
 
   $SUDO docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
 
@@ -615,18 +569,15 @@ docker_install() {
     -v /tmp:/tmp \
     -e SHELLHUB_SERVER_ADDRESS=$SERVER_ADDRESS \
     $ARGS \
-    $LABEL_ARGS \
-    "$AGENT_IMAGE" \
-    $MODE || {
+    --label shellhub.role=agent \
+    "$AGENT_IMAGE" || {
     echo "❌ Failed to start the ShellHub container."
     exit 1
   }
 
-  if [ -z "$MODE" ]; then
-    install_agent_wrapper "docker"
-    _CKEY="${PRIVATE_KEY:-/host/etc/shellhub.key}"
-    enroll_agent_interactively "$SUDO $WRAPPER_PATH" "${_CKEY#/host}" "$SUDO docker logs --tail 50 $CONTAINER_NAME"
-  fi
+  install_agent_wrapper "docker"
+  _CKEY="${PRIVATE_KEY:-/host/etc/shellhub.key}"
+  enroll_agent_interactively "$SUDO $WRAPPER_PATH" "${_CKEY#/host}" "$SUDO docker logs --tail 50 $CONTAINER_NAME"
 }
 
 snap_install() {

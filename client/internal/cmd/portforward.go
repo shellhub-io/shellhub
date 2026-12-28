@@ -148,7 +148,7 @@ const ExitForwardEnded = 75
 // EndedError is a forward that ended for good: the server revoked or ended its sign-in; the
 // session, the machine key or, for a service forward, its namespace is gone here; or the gateway or
 // the device kept refusing it for longer than the refusal grace; or the device's agent refused a
-// forwarded connection because it allows no forwarding, as in connector mode. Its message says why;
+// forwarded connection because it allows no forwarding. Its message says why;
 // main exits with [ExitForwardEnded] after printing it, except for a service forward on macOS,
 // which exits 0 because launchd cannot tell that status apart.
 type EndedError struct {
@@ -276,7 +276,7 @@ func forwardingDisabled(err error) bool {
 		rejection.Reason == gossh.ConnectionFailed && strings.Contains(rejection.Message, gossh.Prohibited.String())
 }
 
-var errForwardingDisabled = errors.New("the agent there does not allow port forwarding; an agent in connector mode never does")
+var errForwardingDisabled = errors.New("the agent there does not allow port forwarding")
 
 func (f *forwarder) end(err error) error {
 	ended := &EndedError{Err: fmt.Errorf("the forward to %s ended: %w", f.target.Name(), err)}

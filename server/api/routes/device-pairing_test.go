@@ -20,7 +20,7 @@ func TestCreateDevicePairingBoundsFields(t *testing.T) {
 				PrettyName: "registry.example.com/team/app:1.0",
 				Version:    "v0.31.1",
 				Arch:       "amd64",
-				Platform:   "connector",
+				Platform:   "docker",
 			},
 			Identity:  &requests.DeviceIdentity{MAC: "00:11:22:33:44:55"},
 			PublicKey: "public-key",
@@ -36,12 +36,12 @@ func TestCreateDevicePairingBoundsFields(t *testing.T) {
 			Return(&models.DevicePairing{}, nil).Once()
 	}
 
-	t.Run("accepts a connector agent with a 4096-bit key and an image reference at the limit", func(t *testing.T) {
+	t.Run("accepts an agent with a 4096-bit key and a name at the limit", func(t *testing.T) {
 		mock := mocks.NewMockService(t)
 		expectPairing(mock)
 
 		req := newRequest()
-		req.Info.PrettyName = atLimitConnectorImage(t)
+		req.Info.PrettyName = atLimitPrettyName(t)
 		req.PublicKey = rsa4096AgentPublicKey(t)
 
 		assert.Equal(t, http.StatusOK, postDeviceJSON(t, mock, "/api/devices/pairing", req))

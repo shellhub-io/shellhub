@@ -41,11 +41,11 @@ const (
 
 var deviceListPageModeParams = []string{"page", "per_page", "sort_by", "order_by"}
 
-// GetDeviceList serves the namespace's devices, filtered by status, connector and filter. In page
+// GetDeviceList serves the namespace's devices, filtered by status and filter. In page
 // mode it serves the numbered page sorted as requested, with the total in X-Total-Count. A
 // page[size] or page[after] parameter selects cursor mode, which serves the devices in creation
 // order after the cursor and hands back the next page in Link and X-Next-Cursor, leaving both out
-// on the last page. Both modes answer 422 to a page, per_page, page[size] or connector that does
+// on the last page. Both modes answer 422 to a page, per_page or page[size] that does
 // not parse, 403 when the request carries no namespace outside the admin console, 400 to a status
 // or filter they cannot read, and 404 when the status is not removed and reading the namespace's
 // device limit fails, whether the namespace is gone or the store failed. Page mode also answers

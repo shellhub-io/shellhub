@@ -15,15 +15,12 @@ export type OperationId = {
 }[keyof typeof Generated];
 
 /**
- * Every query a device edit moves: the device and container lists and details, and the
- * namespace's device counts by status. A container is a device row on the server, so the two
- * lists move together.
+ * Every query a device edit moves: the device list and details, and the namespace's device counts
+ * by status.
  */
 export const DEVICE_ROW_QUERIES = [
   "getDevices",
   "getDevice",
-  "getContainers",
-  "getContainer",
   "getStatusDevices",
 ] as const satisfies readonly OperationId[];
 

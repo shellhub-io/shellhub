@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"regexp"
 	"testing"
 	"time"
@@ -86,4 +88,14 @@ func awaitNthAgentLog(t *testing.T, agent testcontainers.Container, line *regexp
 	t.Helper()
 
 	return awaitNthAgentLogWithin(t, agent, line, n, missing, 30*time.Second)
+}
+
+func randomHex(t *testing.T) string {
+	t.Helper()
+
+	raw := make([]byte, 6)
+	_, err := rand.Read(raw)
+	require.NoError(t, err)
+
+	return hex.EncodeToString(raw)
 }
