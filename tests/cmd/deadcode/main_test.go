@@ -1,12 +1,17 @@
 package main
 
 import (
+	"archive/tar"
+	"bytes"
 	"context"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -224,15 +229,27 @@ func TestSince(t *testing.T) {
 	assert.Contains(t, strings.Split(out.String(), "\n"), "2 already at the base, not reported here")
 }
 
-func TestExportMergeBase(t *testing.T) {
-	root := t.TempDir()
-	git := func(args ...string) {
+func gitIn(t *testing.T, root string) func(args ...string) string {
+	t.Helper()
+
+	return func(args ...string) string {
 		t.Helper()
 
 		cmd := exec.CommandContext(t.Context(), "git", append([]string{"-C", root, "-c", "user.name=test", "-c", "user.email=test@example.com"}, args...)...) //nolint:gosec // git on the test's own temporary repository
-		out, err := cmd.CombinedOutput()
-		require.NoError(t, err, string(out))
+
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+
+		out, err := cmd.Output()
+		require.NoError(t, err, stderr.String())
+
+		return strings.TrimSpace(string(out))
 	}
+}
+
+func TestExportMergeBase(t *testing.T) {
+	root := t.TempDir()
+	git := gitIn(t, root)
 	write := func(name, content string) {
 		t.Helper()
 
@@ -270,6 +287,72 @@ func TestExportMergeBase(t *testing.T) {
 	link, err := os.Readlink(filepath.Join(dest, "link.go"))
 	require.NoError(t, err)
 	assert.Equal(t, "pkg/b.go", link)
+}
+
+func TestExportMergeBaseFailures(t *testing.T) {
+	root := t.TempDir()
+	git := gitIn(t, root)
+
+	git("init", "-q", "-b", "trunk")
+	require.NoError(t, os.WriteFile(filepath.Join(root, "a"), bytes.Repeat([]byte("a"), 1<<20), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "b"), []byte("b"), 0o600))
+	git("add", ".")
+	git("commit", "-q", "-m", "base")
+
+	t.Run("invalid destination", func(t *testing.T) {
+		blocker := filepath.Join(t.TempDir(), "file")
+		require.NoError(t, os.WriteFile(blocker, nil, 0o600))
+
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+
+		require.ErrorIs(t, exportMergeBase(ctx, root, "trunk", filepath.Join(blocker, "dest")), syscall.ENOTDIR)
+		require.NoError(t, ctx.Err(), "the export returned only because the deadline killed git")
+	})
+
+	t.Run("git fails midway", func(t *testing.T) {
+		blob := git("rev-parse", "HEAD:b")
+		require.NoError(t, os.Remove(filepath.Join(root, ".git", "objects", blob[:2], blob[2:])))
+
+		err := exportMergeBase(t.Context(), root, "trunk", filepath.Join(t.TempDir(), "dest"))
+
+		require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+
+		var exit *exec.ExitError
+		require.ErrorAs(t, err, &exit, "git's own failure is reported next to the truncated archive")
+		require.ErrorContains(t, err, "git archive")
+	})
+}
+
+func TestUntarReadsToTheEnd(t *testing.T) {
+	var stream bytes.Buffer
+	archive := tar.NewWriter(&stream)
+	require.NoError(t, archive.WriteHeader(&tar.Header{Name: "a.go", Typeflag: tar.TypeReg, Mode: 0o600, Size: 7}))
+	_, err := archive.Write([]byte("content"))
+	require.NoError(t, err)
+	require.NoError(t, archive.Close())
+	stream.Write(make([]byte, 8<<10))
+
+	blocker := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
+
+	cases := []struct {
+		description string
+		dest        string
+		want        error
+	}{
+		{description: "extracted archive", dest: filepath.Join(t.TempDir(), "dest")},
+		{description: "invalid destination", dest: filepath.Join(blocker, "dest"), want: syscall.ENOTDIR},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			reader := bytes.NewReader(stream.Bytes())
+
+			require.ErrorIs(t, untar(reader, tc.dest), tc.want)
+			assert.Zero(t, reader.Len(), "bytes left unread block the process writing the archive")
+		})
+	}
 }
 
 func TestDeadUnderEvery(t *testing.T) {
@@ -435,17 +518,11 @@ func TestUnusedDeclarationsRefusesARepositoryWithNoPackages(t *testing.T) {
 	require.ErrorContains(t, err, "cloud: no package loaded")
 }
 
-func gitRepository(t *testing.T) (string, func(args ...string)) {
+func gitRepository(t *testing.T) (string, func(args ...string) string) {
 	t.Helper()
 
 	root := t.TempDir()
-	git := func(args ...string) {
-		t.Helper()
-
-		cmd := exec.CommandContext(t.Context(), "git", append([]string{"-C", root}, args...)...) //nolint:gosec // git on the test's own temporary repository
-		out, err := cmd.CombinedOutput()
-		require.NoError(t, err, string(out))
-	}
+	git := gitIn(t, root)
 
 	git("init", "-q")
 
