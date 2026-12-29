@@ -81,7 +81,7 @@ func (s *Server) sessionHandler(session gliderssh.Session) {
 			return
 		}
 
-		defer l.Close() //nolint:errcheck
+		defer l.Close() //nolint:errcheck // the session is over
 
 		authSock := l.Addr().String()
 
@@ -105,13 +105,18 @@ func (s *Server) sessionHandler(session gliderssh.Session) {
 
 	log.WithField("type", sessionType).Info("Request type got")
 
+	run := s.mode.Exec
+
 	switch sessionType {
 	case SessionTypeShell:
-		s.mode.Shell(session) //nolint:errcheck
+		run = s.mode.Shell
 	case SessionTypeHeredoc:
-		s.mode.Heredoc(session) //nolint:errcheck
+		run = s.mode.Heredoc
 	default:
-		s.mode.Exec(session) //nolint:errcheck
+	}
+
+	if err := run(session); err != nil {
+		log.WithError(err).WithField("type", sessionType).Error("the session failed")
 	}
 
 	log.Info("Session ended")

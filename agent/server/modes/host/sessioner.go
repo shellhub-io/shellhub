@@ -280,7 +280,7 @@ func relayOutput(wg *sync.WaitGroup, session gliderssh.Session, stdout, stderr i
 		defer wg.Done()
 
 		if _, err := io.Copy(session, stdout); copyFailed(err) {
-			fmt.Println(err) //nolint:forbidigo
+			log.WithError(err).Error("session I/O failed")
 		}
 	}()
 
@@ -288,7 +288,7 @@ func relayOutput(wg *sync.WaitGroup, session gliderssh.Session, stdout, stderr i
 		defer wg.Done()
 
 		if _, err := io.Copy(session.Stderr(), stderr); copyFailed(err) {
-			fmt.Println(err) //nolint:forbidigo
+			log.WithError(err).Error("session I/O failed")
 		}
 	}()
 }
@@ -343,7 +343,7 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 
 	go func() {
 		if _, err := io.Copy(stdin, session); copyFailed(err) {
-			fmt.Println(err) //nolint:forbidigo
+			log.WithError(err).Error("session I/O failed")
 		}
 
 		_ = stdin.Close()
@@ -420,7 +420,7 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 
 		go func() {
 			if _, err := io.Copy(stdin, session); copyFailed(err) {
-				fmt.Println(err) //nolint:forbidigo
+				log.WithError(err).Error("session I/O failed")
 			}
 
 			_ = stdin.Close()
@@ -514,7 +514,7 @@ func (s *Sessioner) SFTP(session gliderssh.Session) error {
 	log.WithFields(log.Fields{
 		"user": session.Context().User(),
 	}).Info("SFTP session started")
-	defer session.Close() //nolint:errcheck
+	defer session.Close() //nolint:errcheck // the client may have closed the session first
 
 	if err := refuseIfCredentialSwitchDenied(session); err != nil {
 		return err

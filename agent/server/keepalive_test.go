@@ -31,6 +31,12 @@ type keepAliveClient struct {
 func dialAgent(t *testing.T, interval uint32) keepAliveClient {
 	t.Helper()
 
+	return dialAgentWhoseExecReturns(t, interval, nil)
+}
+
+func dialAgentWhoseExecReturns(t *testing.T, interval uint32, execErr error) keepAliveClient {
+	t.Helper()
+
 	hostKey := filepath.Join(t.TempDir(), "host.key")
 	require.NoError(t, keygen.GeneratePrivateKey(hostKey))
 
@@ -38,7 +44,7 @@ func dialAgent(t *testing.T, interval uint32) keepAliveClient {
 	authenticator.EXPECT().Password(mock.Anything, "root", "secret").Return(true).Maybe()
 
 	sessioner := mocks.NewMockSessioner(t)
-	sessioner.EXPECT().Exec(mock.Anything).Return(nil).Maybe()
+	sessioner.EXPECT().Exec(mock.Anything).Return(execErr).Maybe()
 
 	agent := server.NewServer(mode{authenticator, sessioner}, &server.Config{
 		PrivateKey:        hostKey,
@@ -64,7 +70,7 @@ func dialAgent(t *testing.T, interval uint32) keepAliveClient {
 	conn, chans, reqs, err := gossh.NewClientConn(clientConn, "agent", &gossh.ClientConfig{
 		User:            "root",
 		Auth:            []gossh.AuthMethod{gossh.Password("secret")},
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test generates the host key itself
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.NoError(t, err)
 
