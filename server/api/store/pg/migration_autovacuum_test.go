@@ -16,7 +16,7 @@ func TestSessionAutovacuumThresholds(t *testing.T) { //nolint:tparallel // the s
 	t.Parallel()
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 18)
+	provider, err := pgprovider.NewStage(ctx, 18)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close(t) })
 

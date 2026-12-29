@@ -74,7 +74,7 @@ func TestMigration004Dedup(t *testing.T) { //nolint:tparallel // the subtests ru
 	t.Parallel()
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 3)
+	provider, err := pgprovider.NewStage(ctx, 3)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = provider.Close(t) })
@@ -196,7 +196,7 @@ func TestMigration004DedupTieBreak(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 3)
+	provider, err := pgprovider.NewStage(ctx, 3)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = provider.Close(t) })
@@ -264,7 +264,7 @@ func TestMigration004AtomicRollback(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 3)
+	provider, err := pgprovider.NewStage(ctx, 3)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = provider.Close(t) })

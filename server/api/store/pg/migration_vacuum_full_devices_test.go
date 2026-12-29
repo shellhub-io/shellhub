@@ -16,7 +16,7 @@ import (
 func TestMigration022SurvivesItsLockTimeout(t *testing.T) {
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 21)
+	provider, err := pgprovider.NewStage(ctx, 21)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close(t) })
 

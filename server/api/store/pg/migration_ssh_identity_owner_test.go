@@ -17,7 +17,7 @@ func TestSSHIdentityAPIKeyOwnerMigration(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 29)
+	provider, err := pgprovider.NewStage(ctx, 29)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close(t) })
 

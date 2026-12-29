@@ -16,7 +16,7 @@ func TestUsernameUniqueWhenSetMigration(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 42)
+	provider, err := pgprovider.NewStage(ctx, 42)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close(t) })
 
@@ -60,7 +60,7 @@ func TestUsernameUniqueWhenSetRollbackWithUsersWithoutUsername(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 42)
+	provider, err := pgprovider.NewStage(ctx, 42)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close(t) })
 
