@@ -88,6 +88,9 @@ jobs:
               - 'tests/ui/**'
               - 'versions.env'
               - '.github/workflows/checks.yml'
+            secret-scan:
+              - 'devscripts/secret-scan'
+              - '.github/workflows/checks.yml'
             e2e-script:
               - 'ui/scripts/e2e.sh'
               - 'tests/ui/e2e.bats'
@@ -352,6 +355,10 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/src" -w /src "${DOCKERHUB_MIRROR}alpine:$ALPINE_VERSION" \
             sh -c 'apk add --no-cache bats jq >/dev/null && bats tests/ui/gen-config.bats'
+
+      - name: Lint secret-scan
+        if: ${{ !cancelled() && steps.shellcheck.outcome == 'success' && steps.changes.outputs.secret-scan == 'true' }}
+        run: shellcheck devscripts/secret-scan
 
       - name: Run the e2e script tests
         if: ${{ !cancelled() && steps.bats.outcome == 'success' && steps.changes.outputs.e2e-script == 'true' }}
