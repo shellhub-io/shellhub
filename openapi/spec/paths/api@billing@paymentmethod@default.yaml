@@ -16,6 +16,7 @@ post:
             id:
               description: Payment method's ID.
               type: string
+              maxLength: 255
               example: 'pm_H9J5n2eZvKYlo2C7X1QX2Qg'
           required:
             - id

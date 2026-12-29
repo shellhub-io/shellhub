@@ -14,8 +14,9 @@ get:
     - name: id
       schema:
         type: string
+        maxLength: 64
         description: The provisioning key's digest (its unique id). History is keyed by digest, not name.
-        example: 469dd055c1e0f3a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293
+        example: 469dd055c1e0f3a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6071829
       required: true
       in: path
     - $ref: ../components/parameters/query/pageQuery.yaml

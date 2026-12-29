@@ -28,6 +28,7 @@ put:
       required: true
       schema:
         type: string
+        maxLength: 36
         description: |
           Either the opaque token returned by `requestResetMFA` (in-app flow) or
           the raw user ID from the emailed reset link. The server resolves a token

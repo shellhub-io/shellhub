@@ -5,4 +5,5 @@ description: |
   By default, the name is the device's MAC address when it just
   added.
 type: string
+maxLength: 64
 example: example

@@ -24,6 +24,7 @@ patch:
           properties:
             code:
               type: string
+              maxLength: 32
               example: WXYZ2K7QABCD
               description: The invite code the invitation link carries.
           required:

@@ -20,6 +20,7 @@ post:
       schema:
         description: SSH login approval code.
         type: string
+        maxLength: 32
         example: WXYZ-2K7Q
   responses:
     '200':

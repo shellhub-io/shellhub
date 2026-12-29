@@ -11,6 +11,7 @@ properties:
     example: false
   domain:
     type: string
+    maxLength: 253
     description: Domain for TLS verification
     example: 'example.com'
 required:

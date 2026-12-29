@@ -5,10 +5,13 @@ properties:
     $ref: deviceInfo.yaml
   sessions:
     type: array
+    maxItems: 4096
     items:
       type: string
+      maxLength: 128
   hostname:
     type: string
+    maxLength: 64
     pattern: ^([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])(\.([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9]))*$
     example: device-hostname
   identity:
@@ -23,6 +26,7 @@ properties:
   provisioning_key:
     description: Provisioning key that enrolls the device in place of a tenant ID.
     type: string
+    maxLength: 64
   challenge:
     description: |
       A challenge issued by the device auth challenge route. Sent with `signature`, it proves

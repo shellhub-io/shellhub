@@ -71,6 +71,7 @@ properties:
     example: 30
   usage_limit:
     type: integer
+    maximum: 2147483647
     minimum: 0
     description: |
       Set a new enrollment cap: 0 unlimited, 1 single-use, or the number of

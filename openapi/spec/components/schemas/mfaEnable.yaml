@@ -5,6 +5,7 @@ properties:
       The code the MFA app generates from the secret of the caller's last generateMFA call. MFA is
       enabled with that secret and the recovery codes generateMFA returned with it.
     type: string
+    maxLength: 32
     example: '123456'
 required:
   - code

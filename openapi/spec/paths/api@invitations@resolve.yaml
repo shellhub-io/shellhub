@@ -18,6 +18,7 @@ get:
       description: The invite code from the accept-invite link.
       schema:
         type: string
+        maxLength: 32
   responses:
     '200':
       description: Success

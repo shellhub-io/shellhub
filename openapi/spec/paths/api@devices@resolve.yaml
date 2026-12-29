@@ -21,12 +21,14 @@ get:
       description: The hostname of an accepted device
       schema:
         type: string
+        maxLength: 64
     - name: uid
       in: query
       required: false
       description: The UID of the device
       schema:
         type: string
+        maxLength: 64
   responses:
     '200':
       description: Device successfully retrieved

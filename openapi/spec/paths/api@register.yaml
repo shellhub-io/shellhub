@@ -13,6 +13,7 @@ post:
           properties:
             name:
               type: string
+              maxLength: 64
               example: John Doe
               description: The full name of the user.
             email:
@@ -27,16 +28,18 @@ post:
                 `true`, promotional emails will also be sent to this address.
             username:
               type: string
+              maxLength: 32
               example: john_doe
               description: |
                 The username, which must be unique across the system. Users can
                 log in using either their username or email.
             password:
               type: string
-              format: ^([a-zA-Z0-9_-]){1,64}$
+              minLength: 5
+              maxLength: 32
               example: mS@aZ%n267M@3&k!H46^#78s!@$F4^@7
               description: |
-                The password for the user account. Must follow the regex.
+                The password for the user account. Any character is accepted.
             email_marketing:
               type: boolean
               example: true
@@ -45,6 +48,7 @@ post:
                 promotional emails.
             sig:
               type: string
+              maxLength: 32
               example: ''
               description: |
                 **For standard registration processes, this field should be
@@ -56,6 +60,7 @@ post:
                 emailed confirmation code.
             device_code:
               type: string
+              maxLength: 32
               pattern: '^[2-9A-HJKMNP-TV-Za-hjkmnp-tv-z-]+$'
               example: WXYZ2K7Q
               description: |

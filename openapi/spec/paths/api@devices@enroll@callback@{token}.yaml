@@ -15,6 +15,7 @@ post:
       description: The signed callback token from the enrollment webhook's `callback_url`.
       schema:
         type: string
+        maxLength: 4096
       required: true
       in: path
   requestBody:
@@ -29,6 +30,7 @@ post:
               example: accept
             reason:
               type: string
+              maxLength: 4096
               example: matched inventory record
           required:
             - decision

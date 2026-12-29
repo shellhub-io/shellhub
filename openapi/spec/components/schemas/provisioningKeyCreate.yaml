@@ -68,6 +68,7 @@ properties:
     example: 30
   usage_limit:
     type: integer
+    maximum: 2147483647
     description: |
       How many devices may enroll: 1 is single-use (one-off), a higher value is that many devices,
       0 (or omitted) is unlimited. Whether the key is reusable is derived from this.

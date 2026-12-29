@@ -14,6 +14,18 @@ get:
   parameters:
     - $ref: ../components/parameters/query/pageQuery.yaml
     - $ref: ../components/parameters/query/perPageQuery.yaml
+    - name: sort_by
+      description: The property to sort by; any other value is rejected with 400.
+      schema:
+        type: string
+        enum:
+          - name
+          - created_at
+          - updated_at
+          - expires_at
+        default: created_at
+      required: false
+      in: query
     - name: order_by
       schema:
         description: Instance API keys' list order.
@@ -76,6 +88,7 @@ post:
                 The key's name, unique across the instance. Between 3 and 20 characters, letters,
                 numbers, `-` and `_`.
               type: string
+              maxLength: 20
               example: billing-export
             expires_at:
               description: |

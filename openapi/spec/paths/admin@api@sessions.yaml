@@ -1,7 +1,9 @@
 get:
   operationId: getSessionsAdmin
   summary: Get sessions admin
-  description: Get a list sessions.
+  description: |
+    Get a list of sessions. The `filter` parameter accepts the fields and operators that
+    `GET /api/sessions` lists; any other is a bad request.
   tags:
     - admin
     - enterprise
@@ -10,6 +12,7 @@ get:
     - jwt: []
     - instance-api-key: []
   parameters:
+    - $ref: ../components/parameters/query/filterQuery.yaml
     - $ref: ../components/parameters/query/pageQuery.yaml
     - $ref: ../components/parameters/query/perPageQuery.yaml
   responses:
