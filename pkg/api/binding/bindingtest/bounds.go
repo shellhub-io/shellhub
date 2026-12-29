@@ -3,13 +3,13 @@ package bindingtest
 import (
 	"fmt"
 	"go/ast"
-	"go/token"
 	"maps"
-	"path/filepath"
+	"path"
 	"slices"
 	"strings"
 
 	"github.com/shellhub-io/shellhub/pkg/api/binding"
+	"github.com/shellhub-io/shellhub/pkg/sourcetest"
 	"github.com/shellhub-io/shellhub/pkg/validator"
 )
 
@@ -24,62 +24,52 @@ type Exemptions map[string]string
 // handler, needs none.
 //
 // It checks each struct type that names a source of [binding.Sources] on any field, in the
-// directories [CheckTree] visits, and every struct type of a directory named requests, whose fields
+// directories [CheckTree] visits, and every struct type of a package named requests, whose fields
 // a body may fill without any of them naming another source.
 //
 // A type of another package other than time.Time counts as a string, since its declaration is out of
 // sight. A type with an UnmarshalJSON method, and an interface, cannot be bounded by a tag, so each
 // needs an entry in exempt. An entry with no reason, or for a field that is missing or bounded, is
-// reported too. It returns an error when a directory cannot be read or parsed.
+// reported too. It returns the errors of [sourcetest.Tree].
 func CheckBounds(root string, exempt Exemptions) ([]string, error) {
-	dirs, err := packageDirs(root)
+	files, err := sourcetest.Tree(root)
 	if err != nil {
 		return nil, err
 	}
 
 	var problems []string
 
+	types := typesByPackage(files)
 	used := map[string]bool{}
 
-	for _, dir := range dirs {
-		fset := token.NewFileSet()
-
-		files, err := parseDir(fset, dir)
-		if err != nil {
-			return nil, err
+	eachStruct(files, true, func(file sourcetest.File, name string, st *ast.StructType) {
+		dir := path.Dir(file.Path)
+		if file.Name.Name != "requests" && !namesASource(st) {
+			return
 		}
 
-		types := typesOf(files)
-		isRequests := filepath.Base(dir) == "requests"
-
-		eachStruct(files, true, func(name string, st *ast.StructType) {
-			if !isRequests && !namesASource(st) {
-				return
+		for _, field := range st.Fields.List {
+			problem := types[dir].unbounded(field)
+			if problem == "" {
+				continue
 			}
 
-			for _, field := range st.Fields.List {
-				problem := types.unbounded(field)
-				if problem == "" {
+			for _, fieldName := range fieldNames(field) {
+				key := name + "." + fieldName
+				if exempt[key] != "" {
+					used[key] = true
+
 					continue
 				}
 
-				for _, fieldName := range fieldNames(field) {
-					path := name + "." + fieldName
-					if exempt[path] != "" {
-						used[path] = true
-
-						continue
-					}
-
-					problems = append(problems, fmt.Sprintf("%s: %s: %s", fset.Position(field.Pos()), path, problem))
-				}
+				problems = append(problems, fmt.Sprintf("%s: %s: %s", file.Fset.Position(field.Pos()), key, problem))
 			}
-		})
-	}
+		}
+	})
 
-	for _, path := range slices.Sorted(maps.Keys(exempt)) {
-		if !used[path] {
-			problems = append(problems, path+": exempt without a reason, or without need")
+	for _, key := range slices.Sorted(maps.Keys(exempt)) {
+		if !used[key] {
+			problems = append(problems, key+": exempt without a reason, or without need")
 		}
 	}
 
@@ -91,10 +81,16 @@ type packageTypes struct {
 	decoders map[string]bool
 }
 
-func typesOf(files []*ast.File) packageTypes {
-	types := packageTypes{specs: map[string]ast.Expr{}, decoders: map[string]bool{}}
+func typesByPackage(files []sourcetest.File) map[string]packageTypes {
+	packages := map[string]packageTypes{}
 
 	for _, file := range files {
+		types, known := packages[path.Dir(file.Path)]
+		if !known {
+			types = packageTypes{specs: map[string]ast.Expr{}, decoders: map[string]bool{}}
+			packages[path.Dir(file.Path)] = types
+		}
+
 		for _, decl := range file.Decls {
 			switch d := decl.(type) {
 			case *ast.GenDecl:
@@ -111,7 +107,7 @@ func typesOf(files []*ast.File) packageTypes {
 		}
 	}
 
-	return types
+	return packages
 }
 
 func (p packageTypes) unbounded(field *ast.Field) string {
