@@ -10,7 +10,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
@@ -126,30 +125,7 @@ func Load(sqlFS fs.FS, goMigrations ...Migration) ([]Migration, error) {
 }
 
 func holdsStatement(chunk string) bool {
-	depth := 0
-
-	for i := 0; i < len(chunk); i++ {
-		switch rest := chunk[i:]; {
-		case strings.HasPrefix(rest, "/*"):
-			depth++
-			i++
-		case depth > 0 && strings.HasPrefix(rest, "*/"):
-			depth--
-			i++
-		case depth > 0, chunk[i] == ';', unicode.IsSpace(rune(chunk[i])):
-		case strings.HasPrefix(rest, "--"):
-			end := strings.IndexByte(rest, '\n')
-			if end < 0 {
-				return false
-			}
-
-			i += end
-		default:
-			return true
-		}
-	}
-
-	return false
+	return countStatements(stripCommentsAndLiterals(chunk)) > 0
 }
 
 func checkAllTransactionality(sqlFS fs.FS) error {
