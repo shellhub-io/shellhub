@@ -77,12 +77,15 @@ post:
     '404':
       $ref: ../components/responses/404.yaml
     '429':
-      description: Too Many Requests
+      description: |
+        Too many wrong passwords, or another password for the same account and source is being
+        checked. In the second case the password was neither checked nor counted, and
+        `X-Account-Lockout` is 0.
       headers:
         X-Account-Lockout:
           schema:
             type: integer
-            description: Indicates the Unix timestamp in seconds of when the account lockout period ends.
+            description: The Unix timestamp in seconds at which the lockout ends, or 0.
             example: 1711575401
         X-MFA-Token:
           schema:

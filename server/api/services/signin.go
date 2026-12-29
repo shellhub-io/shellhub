@@ -10,6 +10,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/jwttoken"
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
+	"github.com/shellhub-io/shellhub/pkg/cache"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/uuid"
 	"github.com/shellhub-io/shellhub/server/api/store"
@@ -38,8 +39,11 @@ type SignInService interface {
 	// [ErrUserAwaitingApproval] for a user an admin has not approved yet, both only once the
 	// password matched. It returns the store's error unchanged when resolving the identifier fails
 	// for any reason other than no user matching it. It returns [ErrSignInCheckUnavailable],
-	// wrapping the cache's error and without checking the password, when the lockout for sourceIP
-	// and the user cannot be read.
+	// wrapping the cache's error and without checking the password, when the cache cannot admit the
+	// check or the lockout for sourceIP and the user cannot be read. It returns
+	// [ErrFactorLockedOut], carrying an [ErrDataLockout] with no end and a lockout of 0, when
+	// another password for sourceIP and the user is being checked; the one refused is neither
+	// checked nor counted.
 	// It returns [ErrUserSessionCreate] when the sign-in's session cannot be stored,
 	// [ErrTokenSigned] when the token cannot be signed, and [ErrUserUpdate] when the upgrade of a
 	// legacy password hash, the user's last login or preferred namespace cannot be saved.
@@ -116,6 +120,10 @@ type SignInService interface {
 
 const pendingMFASignInTTL = 30 * time.Minute
 
+func signInGuessInFlightKey(sourceIP, userID string) string {
+	return "sign-in-guess-in-flight={" + sourceIP + ":" + userID + "}"
+}
+
 // WithSignInMethod lets [SignInService.SignIn] sign users in by method, a method other than local
 // that an edition implements, while enabled returns nil. enabled is called with the caller's ctx
 // on each sign-in, each renewal it gates and each [SignInService.MaySignIn] that reaches the
@@ -167,46 +175,8 @@ func (s *service) AuthLocalUser(ctx context.Context, req *requests.AuthLocalUser
 		return nil, 0, "", NewErrAuthUnathorized(nil)
 	}
 
-	lockout, attempt, err := s.cache.HasAccountLockout(ctx, sourceIP, user.ID)
-	if err != nil {
-		log.WithError(err).
-			WithField("source_ip", sourceIP).
-			WithField("user_id", user.ID).
-			Warn("unable to check the sign-in lockout")
-
-		return nil, 0, "", NewErrSignInCheckUnavailable(err)
-	}
-
-	if lockout > 0 {
-		log.
-			WithFields(log.Fields{
-				"lockout":   lockout,
-				"attempt":   attempt,
-				"source_ip": sourceIP,
-				"user_id":   user.ID,
-			}).
-			Warn("attempt to login blocked")
-
-		return nil, lockout, "", NewErrAuthUnathorized(nil)
-	}
-
-	if !user.Password.Compare(req.Password) {
-		lockout, _, err := s.cache.StoreLoginAttempt(ctx, sourceIP, user.ID)
-		if err != nil {
-			log.WithError(err).
-				WithField("source_ip", sourceIP).
-				WithField("user_id", user.ID).
-				Warn("unable to store login attempt")
-		}
-
-		return nil, lockout, "", NewErrAuthUnathorized(nil)
-	}
-
-	if err := s.cache.ResetLoginAttempts(ctx, sourceIP, user.ID); err != nil {
-		log.WithError(err).
-			WithField("source_ip", sourceIP).
-			WithField("user_id", user.ID).
-			Warn("unable to reset authentication attempts")
+	if lockout, err := s.checkSignInPassword(ctx, user, req.Password, sourceIP); err != nil {
+		return nil, lockout, "", err
 	}
 
 	if err := accountAdmitted(user); err != nil {
@@ -240,6 +210,51 @@ func (s *service) AuthLocalUser(ctx context.Context, req *requests.AuthLocalUser
 	}
 
 	return res, 0, "", nil
+}
+
+func (s *service) checkSignInPassword(ctx context.Context, user *models.User, password, sourceIP string) (int64, error) {
+	logger := log.WithFields(log.Fields{"source_ip": sourceIP, "user_id": user.ID})
+
+	release, admitted, err := cache.AdmitOne(ctx, s.cache, signInGuessInFlightKey(sourceIP, user.ID), passwordGuessInFlightTTL)
+	if err != nil {
+		logger.WithError(err).Warn("unable to admit the sign-in password check")
+
+		return 0, NewErrSignInCheckUnavailable(err)
+	}
+
+	if !admitted {
+		return 0, NewErrFactorLockedOut(0)
+	}
+
+	defer release()
+
+	lockout, attempt, err := s.cache.HasAccountLockout(ctx, sourceIP, user.ID)
+	if err != nil {
+		logger.WithError(err).Warn("unable to check the sign-in lockout")
+
+		return 0, NewErrSignInCheckUnavailable(err)
+	}
+
+	if lockout > 0 {
+		logger.WithFields(log.Fields{"lockout": lockout, "attempt": attempt}).Warn("attempt to login blocked")
+
+		return lockout, NewErrAuthUnathorized(nil)
+	}
+
+	if !user.Password.Compare(password) {
+		lockout, _, err := s.cache.StoreLoginAttempt(ctx, sourceIP, user.ID)
+		if err != nil {
+			logger.WithError(err).Warn("unable to store login attempt")
+		}
+
+		return lockout, NewErrAuthUnathorized(nil)
+	}
+
+	if err := s.cache.ResetLoginAttempts(ctx, sourceIP, user.ID); err != nil {
+		logger.WithError(err).Warn("unable to reset authentication attempts")
+	}
+
+	return 0, nil
 }
 
 func (s *service) SignIn(ctx context.Context, userID string, method models.UserAuthMethod) (*models.UserAuthResponse, error) {

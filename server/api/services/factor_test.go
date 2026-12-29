@@ -353,3 +353,98 @@ func TestUpdateUserAdmitsOneConcurrentCurrentPasswordGuess(t *testing.T) {
 	}
 	assert.True(t, fake.releasedEveryGuard())
 }
+
+type unreachableGuardCache struct {
+	cache.Cache
+}
+
+func (unreachableGuardCache) SetNX(context.Context, string, any, time.Duration) (bool, error) {
+	return false, errors.New("connection refused", "cache", 0)
+}
+
+func TestAuthLocalUserAdmitsOneConcurrentGuess(t *testing.T) {
+	ctx := context.Background()
+
+	const (
+		userID  = "000000000000000000000000"
+		digest  = "$2a$10$V/6N1wsjheBVvWosVVVV2uf4WAOb9lmp8YWQCIa2UYuFV4OJby7Yi"
+		source  = "10.0.0.1"
+		guesses = 8
+	)
+
+	setup := func(t *testing.T, c cache.Cache) (*hashmock.MockHasher, func(source string) (int64, error)) {
+		t.Helper()
+
+		hashMock := hashmock.NewMockHasher(t)
+		hash.Set(t, hashMock)
+
+		storeMock := storemock.NewMockStore(t)
+		storeMock.On("SystemGet", ctx).Return(localSignInOn(), nil)
+		storeMock.On("UserResolve", ctx, store.UserUsernameResolver, "john_doe").
+			Return(func(context.Context, store.UserResolver, string, ...store.QueryOption) (*models.User, error) {
+				return &models.User{
+					ID:          userID,
+					Password:    models.UserPassword{Hash: digest},
+					Preferences: models.UserPreferences{AuthMethods: []models.UserAuthMethod{models.UserAuthMethodLocal}},
+				}, nil
+			})
+
+		service := NewService(store.Store(storeMock), privateKey, publicKey, c, WithClock(clock.NewFixed(now)))
+
+		return hashMock, func(source string) (int64, error) {
+			_, lockout, _, err := service.AuthLocalUser(ctx, &requests.AuthLocalUser{Identifier: "john_doe", Password: "wrong"}, source)
+
+			return lockout, err
+		}
+	}
+
+	t.Run("the rest are refused unchecked and uncounted", func(t *testing.T) {
+		fake := newFakeLockoutCache(now)
+		hashMock, signIn := setup(t, fake)
+
+		errs := guessConcurrently(t, hashMock, digest, guesses, func() error {
+			_, err := signIn(source)
+
+			return err
+		})
+
+		require.ErrorIs(t, errs[0], ErrAuthUnathorized)
+		for _, err := range errs[1:] {
+			requireLockedOutUntil(t, err, 0)
+		}
+		assert.True(t, fake.releasedEveryGuard())
+
+		hashMock.On("CompareWith", "wrong", digest).Return(false).Twice()
+
+		lockout, err := signIn(source)
+		require.ErrorIs(t, err, ErrAuthUnathorized)
+		assert.Zero(t, lockout)
+
+		lockout, err = signIn(source)
+		require.ErrorIs(t, err, ErrAuthUnathorized)
+		assert.Equal(t, now.Unix()+fakeLockoutDuration, lockout)
+	})
+
+	t.Run("a guess in flight does not refuse another source", func(t *testing.T) {
+		fake := newFakeLockoutCache(now)
+		hashMock, signIn := setup(t, fake)
+
+		_, admitted, err := cache.AdmitOne(ctx, fake, signInGuessInFlightKey(source, userID), passwordGuessInFlightTTL)
+		require.NoError(t, err)
+		require.True(t, admitted)
+
+		_, err = signIn(source)
+		requireLockedOutUntil(t, err, 0)
+
+		hashMock.On("CompareWith", "wrong", digest).Return(false).Once()
+		_, err = signIn("10.0.0.2")
+		require.ErrorIs(t, err, ErrAuthUnathorized)
+	})
+
+	t.Run("a cache that cannot admit the guess fails closed", func(t *testing.T) {
+		_, signIn := setup(t, unreachableGuardCache{Cache: cache.NewNullCache()})
+
+		_, err := signIn(source)
+		require.ErrorIs(t, err, ErrSignInCheckUnavailable)
+	})
+}

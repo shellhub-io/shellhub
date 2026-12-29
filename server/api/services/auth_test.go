@@ -1068,6 +1068,10 @@ func TestService_AuthLocalUser(t *testing.T) {
 
 	ctx := context.TODO()
 
+	const guardKey = "sign-in-guess-in-flight={127.0.0.1:65fdd16b5f62f93184ec8a39}"
+	cacheMock.On("SetNX", ctx, guardKey, testifymock.Anything, passwordGuessInFlightTTL).Return(true, nil).Maybe()
+	cacheMock.On("CompareAndDelete", testifymock.Anything, guardKey, testifymock.Anything).Return(true, nil).Maybe()
+
 	type Expected struct {
 		res      *models.UserAuthResponse
 		lockout  int64
