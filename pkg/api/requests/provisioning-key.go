@@ -48,7 +48,7 @@ type CreateProvisioningKey struct {
 	ExpiresIn *int `json:"expires_in" validate:"omitempty,min=1,max=36500"`
 	// UsageLimit caps how many devices may enroll: 1 is single-use (one-off), a higher value is that
 	// many devices, 0 (or omitted) is unlimited. Whether the key is reusable is derived from this.
-	UsageLimit int  `json:"usage_limit" validate:"omitempty,min=0"`
+	UsageLimit int  `json:"usage_limit" validate:"omitempty,min=0,max=2147483647"`
 	Ephemeral  bool `json:"ephemeral"`
 	// EphemeralTimeout is how many minutes an ephemeral device may stay offline before removal
 	// (1-10). Only honored when Ephemeral is true; defaults to the maximum when omitted.
@@ -107,7 +107,7 @@ type UpdateProvisioningKey struct {
 	ExpiresIn OptionalInt `json:"expires_in"`
 	// UsageLimit sets a new enrollment cap (0 unlimited, 1 single-use, N devices). Nil leaves it
 	// untouched. Reusability is re-derived from it.
-	UsageLimit *int     `json:"usage_limit" validate:"omitempty,min=0"`
+	UsageLimit *int     `json:"usage_limit" validate:"omitempty,min=0,max=2147483647"`
 	Tags       []string `json:"tags" validate:"omitempty,max=3,dive,required,min=3,max=255,alphanum,ascii,excludes=/@&:"`
 	// Ephemeral toggles whether devices enrolled with the key are auto-removed after staying offline
 	// past the timeout; nil leaves it unchanged. EphemeralTimeout (1-10 minutes) is only honored when
@@ -132,7 +132,7 @@ type ListProvisioningKeyEvents struct {
 	TenantID string `identity:"tenant" json:"-"`
 	// ID is the provisioning key's digest. History is keyed by digest, not name: names are unique only per
 	// namespace and can be reused (the system "legacy" key) or renamed, so a name would be ambiguous.
-	ID string `param:"id" json:"-" validate:"required"`
+	ID string `param:"id" json:"-" validate:"required,max=64"`
 	query.Paginator
 	query.Sorter
 	Filters query.Filters `json:"-"`
@@ -149,7 +149,7 @@ type ListTenantRegistrations struct {
 // EnrollmentCallback is a webhook integrator's deferred decision, redeemed against the signed callback
 // token embedded in the URL. The token is the credential (no API key), so there is no tenant header.
 type EnrollmentCallback struct {
-	Token    string `param:"token" json:"-" validate:"required"`
+	Token    string `param:"token" json:"-" validate:"required,max=4096"`
 	Decision string `json:"decision" validate:"required,oneof=accept reject"`
-	Reason   string `json:"reason"`
+	Reason   string `json:"reason" validate:"max=4096"`
 }

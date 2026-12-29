@@ -68,7 +68,7 @@ type APIKeySSHIdentityList struct {
 
 // SSHIdentityIDParam represents an SSH identity id as a path param.
 type SSHIdentityIDParam struct {
-	ID string `param:"id" json:"-" validate:"required"`
+	ID string `param:"id" json:"-" validate:"required,max=36"`
 }
 
 // SSHIdentityUpdate is the request data for renaming an enrolled SSH identity.

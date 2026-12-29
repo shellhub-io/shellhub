@@ -12,10 +12,10 @@ type UpdateUser struct {
 	RecoveryEmail string `json:"recovery_email" validate:"omitempty,email,max=254"`
 	// Password is the new password. If not empty, [UserDataUpdate.CurrentPassword] must be the current user's password.
 	Password        string `json:"password" validate:"omitempty,password"`
-	CurrentPassword string `json:"current_password"`
+	CurrentPassword string `json:"current_password" validate:"max=128"`
 	// MFACode is an authenticator or recovery code, required to change the password, the email or
 	// the recovery email of an account with MFA enabled where the instance enforces MFA.
-	MFACode string `json:"mfa_code"`
+	MFACode string `json:"mfa_code" validate:"max=32"`
 }
 
 // RevokeUserTokens is the request of the endpoint that revokes every token the caller holds.

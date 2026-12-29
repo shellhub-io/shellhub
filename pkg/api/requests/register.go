@@ -16,9 +16,9 @@ type RegisterUser struct {
 	// Sig is the invitation code from the accept-invite link. It identifies the invitation and
 	// joins its namespace, but it does not prove control of the email: the inviter holds the same
 	// link. It's a human-readable pairing code, not a UUID.
-	Sig string `json:"sig" validate:"omitempty"`
+	Sig string `json:"sig" validate:"max=32"`
 
 	// DeviceCode is the pairing code of a device waiting to be accepted, when the registration
 	// started from an accept-device link. Cloud carries it into the confirmation email's link.
-	DeviceCode string `json:"device_code" validate:"omitempty,device_pairing_code"`
+	DeviceCode string `json:"device_code" validate:"omitempty,max=32,device_pairing_code"`
 }

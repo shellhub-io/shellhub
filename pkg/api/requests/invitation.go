@@ -8,7 +8,7 @@ import (
 // ResolveInvitation resolves a pending invitation from its invite code alone —
 // the only thing the accept-invite link carries. Public: the code is the credential.
 type ResolveInvitation struct {
-	Invite string `query:"invite" json:"-" validate:"required"`
+	Invite string `query:"invite" json:"-" validate:"required,max=32"`
 }
 
 // GenerateInvitationLink is the request to invite an email into a namespace and get back a link
@@ -32,7 +32,7 @@ type UserMembershipInvitationList struct {
 // NamespaceMembershipInvitationList is the request to page through one namespace's outstanding
 // invitations — the other direction from UserMembershipInvitationList.
 type NamespaceMembershipInvitationList struct {
-	TenantID string `param:"tenant" json:"-" validate:"required"`
+	TenantID string `param:"tenant" json:"-" validate:"required,max=36"`
 	UserID   string `identity:"id" json:"-" validate:"required"`
 	query.Paginator
 	query.Sorter
@@ -43,15 +43,15 @@ type NamespaceMembershipInvitationList struct {
 // authenticated caller, so the request carries no email of its own. Code is the invite code from
 // the invitation link: being the account an invitation names does not, alone, admit the caller.
 type AcceptInvite struct {
-	TenantID string `param:"tenant" json:"-" validate:"required"`
+	TenantID string `param:"tenant" json:"-" validate:"required,max=36"`
 	UserID   string `identity:"id" json:"-" validate:"required"`
-	Code     string `json:"code" validate:"required"`
+	Code     string `json:"code" validate:"required,max=32"`
 }
 
 // CancelMembershipInvitation is the request to withdraw an invitation the namespace sent. UserID
 // is the caller; InvitedUserID is whose invitation is being withdrawn.
 type CancelMembershipInvitation struct {
-	TenantID      string `param:"tenant" json:"-" validate:"required"`
+	TenantID      string `param:"tenant" json:"-" validate:"required,max=36"`
 	UserID        string `identity:"id" json:"-" validate:"required"`
-	InvitedUserID string `param:"uid" json:"-" validate:"required"`
+	InvitedUserID string `param:"uid" json:"-" validate:"required,max=36"`
 }

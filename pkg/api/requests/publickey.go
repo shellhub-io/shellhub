@@ -4,7 +4,7 @@ import "github.com/shellhub-io/shellhub/pkg/api/query"
 
 // FingerprintParam is a structure to represent and validate a public key fingerprint as path param.
 type FingerprintParam struct {
-	Fingerprint string `param:"fingerprint" json:"-" validate:"required"`
+	Fingerprint string `param:"fingerprint" json:"-" validate:"required,max=64"`
 }
 
 // ListPublicKeys is the request to page through the namespace's registered SSH keys.

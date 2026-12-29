@@ -5,7 +5,7 @@ package requests
 // refuses a filter that gives neither, or both.
 type AccessPolicyFilter struct {
 	All  bool     `json:"all"`
-	Tags []string `json:"tags" validate:"max=3"`
+	Tags []string `json:"tags" validate:"max=3,dive,max=255"`
 }
 
 // AccessPolicySubject identifies who an access policy grants access to. Validation fails on a Type
@@ -17,7 +17,7 @@ type AccessPolicySubject struct {
 
 // AccessPolicyIDParam represents an access policy id as a path param.
 type AccessPolicyIDParam struct {
-	ID string `param:"id" json:"-" validate:"required"`
+	ID string `param:"id" json:"-" validate:"required,max=36"`
 }
 
 // AccessPolicyGet is the structure to represent the request data for the get access policy endpoint.

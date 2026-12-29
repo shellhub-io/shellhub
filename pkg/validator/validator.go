@@ -19,11 +19,25 @@ var (
 	ErrVarInvalid       = errors.New("invalid var")
 )
 
-// Rule associates a tag with a handler that returns true for valid values.
+// Rule associates a tag with a handler that returns true for valid values. MaxLength is the most
+// characters the handler accepts, or zero when it sets no length.
 type Rule struct {
-	Tag     string
-	Handler func(field validator.FieldLevel) bool
-	Error   error
+	Tag       string
+	Handler   func(field validator.FieldLevel) bool
+	MaxLength int
+	Error     error
+}
+
+// MaxLength returns the most characters the rule named tag accepts. It returns false for a rule that
+// sets no length and for a tag outside [Rules].
+func MaxLength(tag string) (int, bool) {
+	for _, rule := range Rules {
+		if rule.Tag == tag && rule.MaxLength > 0 {
+			return rule.MaxLength, true
+		}
+	}
+
+	return 0, false
 }
 
 // Tag can combine multiple rules in a comma-separated list.
@@ -77,42 +91,48 @@ var Rules = []Rule{
 		Error: errors.New("the pattern is invalid or too large"),
 	},
 	{
-		Tag: NameTag,
+		Tag:       NameTag,
+		MaxLength: 64,
 		Handler: func(field validator.FieldLevel) bool {
 			return regexp.MustCompile(`^(.){1,64}$`).MatchString(field.Field().String())
 		},
 		Error: errors.New("the name must be between 1 and 64 characters"),
 	},
 	{
-		Tag: UserNameTag,
+		Tag:       UserNameTag,
+		MaxLength: 32,
 		Handler: func(field validator.FieldLevel) bool {
 			return regexp.MustCompile(`^([a-z0-9-_.@]){3,32}$`).MatchString(field.Field().String())
 		},
 		Error: errors.New("the username must be between 3 and 32 characters, and can only contain letters, numbers, and the following characters: -_.@"),
 	},
 	{
-		Tag: UserPasswordTag,
+		Tag:       UserPasswordTag,
+		MaxLength: 32,
 		Handler: func(field validator.FieldLevel) bool {
 			return regexp.MustCompile(`^(.){5,32}$`).MatchString(field.Field().String())
 		},
 		Error: errors.New("the password cannot be empty and must be between 5 and 32 characters"),
 	},
 	{
-		Tag: DeviceNameTag,
+		Tag:       DeviceNameTag,
+		MaxLength: 64,
 		Handler: func(field validator.FieldLevel) bool {
 			return regexp.MustCompile(`^([a-zA-Z0-9_-]){1,64}$`).MatchString(field.Field().String())
 		},
 		Error: errors.New("the device name can only contain `_`, `-` and alpha numeric characters"),
 	},
 	{
-		Tag: DeviceIdentityTag,
+		Tag:       DeviceIdentityTag,
+		MaxLength: 64,
 		Handler: func(field validator.FieldLevel) bool {
 			return regexp.MustCompile(`^([a-zA-Z0-9:_.-]){1,64}$`).MatchString(field.Field().String())
 		},
 		Error: errors.New("the device identity can only contain `:`, `.`, `_`, `-` and alpha numeric characters"),
 	},
 	{
-		Tag: APIKeyNameTag,
+		Tag:       APIKeyNameTag,
+		MaxLength: 20,
 		Handler: func(field validator.FieldLevel) bool {
 			return regexp.MustCompile(`^[a-zA-Z0-9_-]{3,20}$`).MatchString(field.Field().String())
 		},

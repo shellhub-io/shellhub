@@ -4,7 +4,7 @@ import "github.com/shellhub-io/shellhub/pkg/api/query"
 
 // SessionIDParam is a structure to represent and validate a session UID as path param.
 type SessionIDParam struct {
-	UID string `param:"uid" json:"-" validate:"required"`
+	UID string `param:"uid" json:"-" validate:"required,max=128"`
 }
 
 // ListSessions is the request to page through a namespace's sessions, live and finished alike.
@@ -23,21 +23,22 @@ type SessionGet struct {
 	Timeline bool `json:"-" query:"-"`
 }
 
-// SessionCreate is the structure to represent the request data for create session endpoint.
+// SessionCreate is what the SSH gateway records about a session it opens. The gateway builds it in the
+// server's own process, so no request fills it and no validator checks it.
 type SessionCreate struct {
-	UID       string `json:"uid" validate:"required"`
-	DeviceUID string `json:"device_uid" validate:"required"`
-	Username  string `json:"username" validate:"required"`
-	IPAddress string `json:"ip_address" validate:"required"`
-	Web       bool   `json:"web" validate:""`
+	UID       string `json:"-"`
+	DeviceUID string `json:"-"`
+	Username  string `json:"-"`
+	IPAddress string `json:"-"`
+	Web       bool   `json:"-"`
 	// UserID is the ShellHub account that authorized the session via browser
 	// approval. Empty for password/public-key and web-terminal sessions.
-	UserID string `json:"user_id" validate:""`
+	UserID string `json:"-"`
 	// APIKeyID is the API key the session acts as, when an automation opened it. It is
 	// separate from UserID because the two name different tables.
-	APIKeyID string `json:"api_key_id" validate:""`
+	APIKeyID string `json:"-"`
 	// Intent is what an AI client opened an exec session to do. Empty for every other session.
-	Intent string `json:"intent" validate:"max=200"`
+	Intent string `json:"-"`
 	// ClientName is the AI client an exec session was opened for. Empty for every other session.
-	ClientName string `json:"client_name" validate:"max=100"`
+	ClientName string `json:"-"`
 }

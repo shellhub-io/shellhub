@@ -32,7 +32,26 @@ func CheckDir(dir string) ([]string, error) {
 // named testdata, vendor or node_modules, or starting with a dot, are skipped. It returns an error
 // when a directory cannot be read or parsed.
 func CheckTree(root string) ([]string, error) {
+	dirs, err := packageDirs(root)
+	if err != nil {
+		return nil, err
+	}
+
 	var problems []string
+	for _, dir := range dirs {
+		found, err := checkStructs(dir, true, namesASource)
+		if err != nil {
+			return nil, err
+		}
+
+		problems = append(problems, found...)
+	}
+
+	return problems, nil
+}
+
+func packageDirs(root string) ([]string, error) {
+	var dirs []string
 
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -48,13 +67,12 @@ func CheckTree(root string) ([]string, error) {
 			return filepath.SkipDir
 		}
 
-		found, err := checkStructs(path, true, namesASource)
-		problems = append(problems, found...)
+		dirs = append(dirs, path)
 
-		return err
+		return nil
 	})
 
-	return problems, err
+	return dirs, err
 }
 
 func checkStructs(dir string, anonymous bool, want func(*ast.StructType) bool) ([]string, error) {
@@ -66,40 +84,40 @@ func checkStructs(dir string, anonymous bool, want func(*ast.StructType) bool) (
 	}
 
 	var problems []string
+
+	eachStruct(files, anonymous, func(name string, st *ast.StructType) {
+		if want(st) {
+			problems = append(problems, checkStruct(fset, name, st)...)
+		}
+	})
+
+	return problems, nil
+}
+
+func eachStruct(files []*ast.File, anonymous bool, visit func(name string, st *ast.StructType)) {
 	for _, file := range files {
 		ast.Inspect(file, func(node ast.Node) bool {
-			var (
-				name string
-				st   *ast.StructType
-			)
-
 			switch n := node.(type) {
 			case *ast.TypeSpec:
-				inner, ok := n.Type.(*ast.StructType)
+				st, ok := n.Type.(*ast.StructType)
 				if !ok {
 					return true
 				}
 
-				name, st = n.Name.Name, inner
+				visit(n.Name.Name, st)
 			case *ast.StructType:
 				if !anonymous {
 					return true
 				}
 
-				name, st = "struct", n
+				visit("struct", n)
 			default:
 				return true
-			}
-
-			if want(st) {
-				problems = append(problems, checkStruct(fset, name, st)...)
 			}
 
 			return false
 		})
 	}
-
-	return problems, nil
 }
 
 func parseDir(fset *token.FileSet, dir string) ([]*ast.File, error) {
