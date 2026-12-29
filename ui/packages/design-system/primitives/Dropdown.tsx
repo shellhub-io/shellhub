@@ -41,6 +41,7 @@ interface DropdownContextValue {
   setOpen: (open: boolean, event?: Event, reason?: OpenChangeReason) => void;
   mode: DropdownMode;
   portal: boolean;
+  fieldKeepsFocus: boolean;
   activeIndex: number | null;
   getItemProps: ReturnType<typeof useInteractions>["getItemProps"];
   getReferenceProps: ReturnType<typeof useInteractions>["getReferenceProps"];
@@ -72,6 +73,7 @@ interface DropdownProps {
   placement?: Placement;
   portal?: boolean;
   mode?: DropdownMode;
+  autoFocusItems?: boolean;
   open?: boolean;
   onOpenChange?: (
     open: boolean,
@@ -85,6 +87,7 @@ function DropdownRoot({
   placement = "bottom-start",
   portal = false,
   mode = "menu",
+  autoFocusItems = true,
   open: controlledOpen,
   onOpenChange,
 }: DropdownProps) {
@@ -125,6 +128,7 @@ function DropdownRoot({
   });
 
   const isItemMode = mode === "menu" || mode === "combobox";
+  const fieldKeepsFocus = mode === "menu" && !autoFocusItems;
 
   const click = useClick(context, {
     enabled: mode !== "combobox",
@@ -143,14 +147,15 @@ function DropdownRoot({
     enabled: isItemMode,
     loop: true,
     virtual: mode === "combobox",
-    focusItemOnOpen: mode === "content" ? false : "auto",
+    focusItemOnOpen: mode === "content" || fieldKeepsFocus ? false : "auto",
+    focusItemOnHover: !fieldKeepsFocus,
   });
 
   const typeahead = useTypeahead(context, {
     listRef: labelsRef,
     activeIndex,
     onMatch: setActiveIndex,
-    enabled: mode === "menu",
+    enabled: mode === "menu" && !fieldKeepsFocus,
   });
 
   const { getReferenceProps, getFloatingProps, getItemProps } = useInteractions(
@@ -164,6 +169,7 @@ function DropdownRoot({
         setOpen,
         mode,
         portal,
+        fieldKeepsFocus,
         activeIndex,
         getItemProps,
         getReferenceProps,
@@ -286,6 +292,8 @@ function Panel({ children, className, ...props }: PanelProps) {
     context,
     elementsRef,
     labelsRef,
+    fieldKeepsFocus,
+    setActiveIndex,
   } = useDropdownContext();
 
   if (!open) return null;
@@ -300,7 +308,14 @@ function Panel({ children, className, ...props }: PanelProps) {
         "bg-surface border border-border rounded-xl shadow-2xl animate-fade-in overflow-y-auto z-dropdown",
         className,
       )}
-      {...getFloatingProps(props)}
+      {...getFloatingProps({
+        ...props,
+        onFocus(e: React.FocusEvent<HTMLDivElement>) {
+          const onItem = e.target.closest('[role^="menuitem"]') !== null;
+          if (fieldKeepsFocus && !onItem) setActiveIndex(null);
+          props.onFocus?.(e);
+        },
+      })}
     >
       {isItemMode ? (
         <FloatingList elementsRef={elementsRef} labelsRef={labelsRef}>
@@ -342,10 +357,18 @@ function Item({
   className,
   ...props
 }: ItemProps) {
-  const { activeIndex, getItemProps, mode, setOpen, selectCallbacksRef } =
-    useDropdownContext();
+  const {
+    activeIndex,
+    getItemProps,
+    fieldKeepsFocus,
+    mode,
+    setOpen,
+    selectCallbacksRef,
+  } = useDropdownContext();
   const { ref, index } = useListItem({ label: disabled ? null : label });
   const isActive = activeIndex === index;
+
+  const tabbable = mode !== "combobox" && (isActive || fieldKeepsFocus);
 
   const itemRole = mode === "combobox" ? "option" : "menuitem";
 
@@ -363,12 +386,12 @@ function Item({
     <div
       ref={ref}
       role={itemRole}
-      tabIndex={mode === "combobox" ? -1 : isActive ? 0 : -1}
+      tabIndex={tabbable && !disabled ? 0 : -1}
       aria-disabled={disabled || undefined}
       aria-selected={mode === "combobox" ? isActive : undefined}
       className={cn(
         "flex items-center px-2.5 py-1.5 text-xs rounded-md outline-none transition-colors cursor-pointer",
-        isActive && "bg-hover-medium",
+        isActive && !fieldKeepsFocus && "bg-hover-medium",
         disabled && "opacity-dim pointer-events-none",
         variant === "danger"
           ? "text-accent-red hover:bg-accent-red/10"
@@ -408,7 +431,13 @@ function Separator() {
 /**
  * Dropdown and its parts as one compound component: Dropdown.Trigger, .Anchor, .Input, .Panel,
  * .Item and .Separator, a rule between groups of items that keyboard navigation skips. The parts
- * read the open state from the root through context, so they only work inside one.
+ * read the open state from the root through context, so they only work inside one. A menu opened
+ * from the keyboard focuses its first item, and hovering an item or typing its label focuses it. Set
+ * autoFocusItems to false for a menu with a field above its items: opening then focuses the panel's
+ * first tabbable element, and only Tab, the vertical arrows, Home and End move focus to an item. The
+ * arrows start from the first or last item each time focus returns to the field. A field that needs
+ * Home and End for its caret must stop them from reaching the panel. autoFocusItems has no effect in
+ * the other modes.
  */
 export const Dropdown = Object.assign(DropdownRoot, {
   Trigger,

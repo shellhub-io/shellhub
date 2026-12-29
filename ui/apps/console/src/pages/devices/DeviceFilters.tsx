@@ -26,7 +26,7 @@ export default function DeviceFilters({
   const active = filterTags.length;
 
   return (
-    <Dropdown portal open={open} onOpenChange={setOpen}>
+    <Dropdown portal autoFocusItems={false} open={open} onOpenChange={setOpen}>
       <Dropdown.Trigger>
         <button
           type="button"

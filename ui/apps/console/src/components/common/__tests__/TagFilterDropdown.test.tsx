@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { setTags } from "@/tests/msw";
@@ -130,19 +130,34 @@ describe("TagFilterDropdown", () => {
   });
 
   describe("keyboard", () => {
-    async function openAtSearch(user: ReturnType<typeof userEvent.setup>) {
-      await user.click(screen.getByRole("button", { name: /tags/i }));
+    async function openFromKeyboard(user: ReturnType<typeof userEvent.setup>) {
+      await user.tab();
+      await user.keyboard("{Enter}");
       const search = await screen.findByRole("textbox", {
         name: /search tags/i,
       });
-      await user.click(search);
+      await waitFor(() => expect(search).toHaveFocus());
       await screen.findByRole("menuitemcheckbox", { name: /^alpha$/i });
+      return search;
     }
+
+    it("filters by what is typed right after opening", async () => {
+      const user = userEvent.setup();
+      renderDropdown();
+
+      const search = await openFromKeyboard(user);
+      await user.keyboard("bet");
+
+      expect(search).toHaveValue("bet");
+      expect(
+        screen.queryByRole("menuitemcheckbox", { name: /^alpha$/i }),
+      ).not.toBeInTheDocument();
+    });
 
     it("moves from the search field across the tags with the arrow keys", async () => {
       const user = userEvent.setup();
       renderDropdown();
-      await openAtSearch(user);
+      await openFromKeyboard(user);
 
       await user.keyboard("{ArrowDown}");
       expect(
@@ -155,10 +170,38 @@ describe("TagFilterDropdown", () => {
       ).toHaveFocus();
     });
 
+    it("moves across the tags with Tab", async () => {
+      const user = userEvent.setup();
+      renderDropdown();
+      await openFromKeyboard(user);
+
+      await user.tab();
+      await user.tab();
+
+      expect(
+        screen.getByRole("menuitemcheckbox", { name: /^beta$/i }),
+      ).toHaveFocus();
+    });
+
+    it("starts from the first match again after going back to the search field", async () => {
+      const user = userEvent.setup();
+      renderDropdown();
+      const search = await openFromKeyboard(user);
+
+      await user.keyboard("{ArrowDown}{ArrowDown}");
+      await user.click(search);
+      await user.keyboard("a{ArrowDown}");
+
+      expect(search).toHaveValue("a");
+      expect(
+        screen.getByRole("menuitemcheckbox", { name: /^alpha$/i }),
+      ).toHaveFocus();
+    });
+
     it("toggles the focused tag with Enter and stays open", async () => {
       const user = userEvent.setup();
       const { onAdd } = renderDropdown();
-      await openAtSearch(user);
+      await openFromKeyboard(user);
 
       await user.keyboard("{ArrowDown}{Enter}");
 
@@ -166,10 +209,26 @@ describe("TagFilterDropdown", () => {
       expect(screen.getByRole("menu")).toBeInTheDocument();
     });
 
+    it("keeps typing in the search field while the mouse is over a tag", async () => {
+      const user = userEvent.setup();
+      const { onAdd } = renderDropdown();
+      const search = await openFromKeyboard(user);
+
+      await user.keyboard("al");
+      await user.hover(
+        screen.getByRole("menuitemcheckbox", { name: /^alpha$/i }),
+      );
+      await user.keyboard("p ");
+
+      expect(search).toHaveFocus();
+      expect(search).toHaveValue("alp ");
+      expect(onAdd).not.toHaveBeenCalled();
+    });
+
     it("closes on Escape from the search field", async () => {
       const user = userEvent.setup();
       renderDropdown();
-      await openAtSearch(user);
+      await openFromKeyboard(user);
 
       await user.keyboard("{Escape}");
 
