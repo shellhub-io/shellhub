@@ -183,6 +183,21 @@ func TestMigratorLoad(t *testing.T) {
 			err:   "must not carry the .tx. suffix",
 		},
 		{
+			name:  "transactional file building a unique index concurrently",
+			files: fstest.MapFS{"001_a.tx.up.sql": {Data: []byte("CREATE UNIQUE INDEX CONCURRENTLY a_idx ON a (id);")}},
+			err:   "must not carry the .tx. suffix",
+		},
+		{
+			name:  "transactional file hiding a vacuum behind a block comment",
+			files: fstest.MapFS{"001_a.tx.up.sql": {Data: []byte("/* why */ VACUUM a;")}},
+			err:   "must not carry the .tx. suffix",
+		},
+		{
+			name:  "transactional file hiding a vacuum behind a literal that opens a comment",
+			files: fstest.MapFS{"001_a.tx.up.sql": {Data: []byte("INSERT INTO a VALUES ('/api/*');\nVACUUM a;")}},
+			err:   "must not carry the .tx. suffix",
+		},
+		{
 			name:  "plain file holding only transactional statements",
 			files: fstest.MapFS{"001_a.up.sql": {Data: []byte("DELETE FROM a;\n--bun:split\nUPDATE a SET b = 1;")}},
 			err:   "must carry the .tx. suffix",
