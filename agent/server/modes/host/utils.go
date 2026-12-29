@@ -3,7 +3,6 @@
 package host
 
 import (
-	"fmt"
 	"os/exec"
 
 	gliderssh "github.com/gliderlabs/ssh"
@@ -13,7 +12,7 @@ import (
 
 func generateShellCmd(deviceName string, session gliderssh.Session, term string) *exec.Cmd {
 	username := session.User()
-	envs := sessionEnv(session.Environ())
+	envs := commandEnv(session)
 
 	user, err := osauth.LookupUser(username)
 	if err != nil {
@@ -24,10 +23,6 @@ func generateShellCmd(deviceName string, session gliderssh.Session, term string)
 
 	if term == "" {
 		term = "xterm"
-	}
-
-	if authSock, ok := session.Context().Value("SSH_AUTH_SOCK").(string); ok {
-		envs = append(envs, fmt.Sprintf("%s=%s", "SSH_AUTH_SOCK", authSock))
 	}
 
 	return command.NewLoginShell(user, shell, term, deviceName, envs)

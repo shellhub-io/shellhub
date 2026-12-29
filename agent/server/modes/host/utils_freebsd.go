@@ -12,7 +12,7 @@ import (
 
 func generateShellCmd(deviceName string, session gliderssh.Session, term string) *exec.Cmd {
 	username := session.User()
-	envs := sessionEnv(session.Environ())
+	envs := commandEnv(session)
 
 	user, err := osauth.LookupUser(username)
 	if err != nil {

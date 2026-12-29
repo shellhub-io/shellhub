@@ -15,7 +15,10 @@ import (
 
 var _ modes.AgentForwarder = (*Sessioner)(nil)
 
-const authSockName = "listener.sock"
+const (
+	authSockEnv  = "SSH_AUTH_SOCK"
+	authSockName = "listener.sock"
+)
 
 // ForwardAgent listens on a Unix socket that relays to the SSH agent of the session's client, gives
 // the socket and its directory to the session's account, and names the socket in SSH_AUTH_SOCK on
@@ -51,7 +54,7 @@ func (s *Sessioner) ForwardAgent(session gliderssh.Session) (stop func(), err er
 		return nil, fmt.Errorf("failed to hand the agent forwarding socket over to the user: %w", err)
 	}
 
-	session.Context().SetValue("SSH_AUTH_SOCK", authSock)
+	session.Context().SetValue(authSockEnv, authSock)
 
 	go gliderssh.ForwardAgentConnections(listener, session)
 
@@ -94,4 +97,14 @@ func handOverAgentSocket(lchown func(name string, uid, gid int) error, authSock 
 	}
 
 	return nil
+}
+
+func commandEnv(session gliderssh.Session) []string {
+	envs := sessionEnv(session.Environ())
+
+	if authSock, ok := session.Context().Value(authSockEnv).(string); ok {
+		envs = append(envs, authSockEnv+"="+authSock)
+	}
+
+	return envs
 }

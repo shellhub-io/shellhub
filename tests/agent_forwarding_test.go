@@ -16,9 +16,9 @@ import (
 
 const forwardingUser = "forwarded"
 
-// TestAgentSSHAgentForwarding opens a shell as an unprivileged account with agent forwarding
-// requested, so the socket's owner tells the session user apart from the root the agent runs as.
-// Only a shell session receives SSH_AUTH_SOCK.
+// TestAgentSSHAgentForwarding opens a shell and runs a command as an unprivileged account with
+// agent forwarding requested, so the socket's owner tells the session user apart from the root the
+// agent runs as.
 func TestAgentSSHAgentForwarding(t *testing.T) {
 	t.Parallel()
 
@@ -94,5 +94,18 @@ func TestAgentSSHAgentForwarding(t *testing.T) {
 		owner := forwardingUser + ":" + forwardingUser
 
 		assert.Equal(t, owner+" "+owner, lines["OWNER"], transcript)
+	})
+
+	t.Run("the forwarded agent answers a command run without a shell session", func(t *testing.T) {
+		sess, err := conn.NewSession()
+		require.NoError(t, err)
+
+		defer sess.Close()
+
+		require.NoError(t, agent.RequestAgentForwarding(sess))
+
+		output, err := sess.CombinedOutput("ssh-add -L")
+		require.NoError(t, err, string(output))
+		assert.Equal(t, strings.TrimSpace(string(ssh.MarshalAuthorizedKey(forwardedPublicKey))), strings.TrimSpace(string(output)))
 	})
 }
