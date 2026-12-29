@@ -3,12 +3,9 @@ package server
 import (
 	"errors"
 	"fmt"
-	"os"
-	"os/user"
-	"path"
-	"strconv"
 
 	gliderssh "github.com/gliderlabs/ssh"
+	"github.com/shellhub-io/shellhub/agent/server/modes/host"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -62,7 +59,7 @@ func (s *Server) sessionHandler(session gliderssh.Session) {
 
 func (s *Server) serveSession(session gliderssh.Session) error {
 	if gliderssh.AgentRequested(session) {
-		stop, err := forwardAgent(session)
+		stop, err := host.ForwardAgent(session)
 		if err != nil {
 			return err
 		}
@@ -89,54 +86,6 @@ func (s *Server) serveSession(session gliderssh.Session) error {
 
 	if err := run(session); err != nil {
 		return fmt.Errorf("%s: %w", sessionType, err)
-	}
-
-	return nil
-}
-
-func forwardAgent(session gliderssh.Session) (stop func(), err error) {
-	user, err := user.Lookup(session.User())
-	if err != nil {
-		return nil, fmt.Errorf("failed to get the user: %w", err)
-	}
-
-	uid, err := strconv.Atoi(user.Uid)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get the user ID: %w", err)
-	}
-
-	gid, err := strconv.Atoi(user.Gid)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get the group ID: %w", err)
-	}
-
-	l, err := gliderssh.NewAgentListener()
-	if err != nil {
-		return nil, fmt.Errorf("failed to create agent listener: %w", err)
-	}
-
-	authSock := l.Addr().String()
-
-	if err := handOverAgentSocket(os.Lchown, authSock, uid, gid); err != nil {
-		_ = l.Close()
-
-		return nil, fmt.Errorf("failed to hand the agent forwarding socket over to the user: %w", err)
-	}
-
-	session.Context().SetValue("SSH_AUTH_SOCK", authSock)
-
-	go gliderssh.ForwardAgentConnections(l, session)
-
-	return func() { _ = l.Close() }, nil
-}
-
-func handOverAgentSocket(lchown func(name string, uid, gid int) error, authSock string, uid, gid int) error {
-	if err := lchown(authSock, uid, gid); err != nil {
-		return fmt.Errorf("failed to change the owner of unix socket: %w", err)
-	}
-
-	if err := lchown(path.Dir(authSock), uid, gid); err != nil {
-		return fmt.Errorf("failed to change the owner of directory where unix socket was created: %w", err)
 	}
 
 	return nil
