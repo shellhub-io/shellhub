@@ -55,7 +55,7 @@ func TestConnectionAnnouncement(t *testing.T) {
 
 	t.Run("a command without a terminal gets no announcement", func(t *testing.T) {
 		conn := dialDevice(t, ctx, compose, device, signer)
-		defer conn.Close() //nolint:errcheck // the test is over once the command answered
+		defer conn.Close()
 
 		assert.Equal(t, "in", runOnDevice(t, conn, "echo -n in"))
 	})
@@ -65,7 +65,7 @@ func shellGreeting(t *testing.T, ctx context.Context, compose *environment.Docke
 	t.Helper()
 
 	conn := dialDevice(t, ctx, compose, device, signer)
-	defer conn.Close() //nolint:errcheck // the shell has exited, or the deadline closed the connection
+	defer conn.Close()
 
 	deadline := time.AfterFunc(30*time.Second, func() { _ = conn.Close() })
 	defer deadline.Stop()

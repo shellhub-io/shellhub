@@ -104,7 +104,7 @@ func containerLogs(t *testing.T, ctx context.Context, c testcontainers.Container
 	reader, err := c.Logs(ctx)
 	require.NoError(t, err)
 
-	defer reader.Close() //nolint:errcheck // the logs were read in full
+	defer reader.Close()
 
 	logs, err := io.ReadAll(reader)
 	require.NoError(t, err)

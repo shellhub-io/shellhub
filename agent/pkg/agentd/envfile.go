@@ -15,7 +15,7 @@ func loadEnvFile(path string) map[string]string {
 	if err != nil {
 		return nil
 	}
-	defer f.Close() //nolint:errcheck
+	defer f.Close() //nolint:errcheck // the file was only read
 
 	vars := make(map[string]string)
 

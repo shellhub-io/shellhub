@@ -65,7 +65,7 @@ func negotiate(t *testing.T, client gossh.Algorithms) (Algorithms, Algorithms) {
 
 	clientConfig := &gossh.ClientConfig{
 		User:              "user",
-		HostKeyCallback:   gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the negotiation, not the host
+		HostKeyCallback:   gossh.InsecureIgnoreHostKey(),
 		KeyExchanges:      client.KeyExchanges,
 		Ciphers:           client.Ciphers,
 		MACs:              client.MACs,

@@ -821,7 +821,7 @@ func gatewayAuthority(t *testing.T, compose *environment.DockerCompose) *x509.Ce
 			return
 		}
 
-		defer reader.Close() //nolint:errcheck // a failed read is retried; the close changes nothing
+		defer reader.Close()
 
 		data, err = io.ReadAll(reader)
 		assert.NoError(tt, err)

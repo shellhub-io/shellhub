@@ -18,7 +18,7 @@ var (
 func clientConfig() *gossh.ClientConfig {
 	return &gossh.ClientConfig{
 		User:            "user",
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	}
 }
 
@@ -47,7 +47,7 @@ func TestAgentReportsABrokenTransport(t *testing.T) {
 	client, _, _, err := gossh.NewClientConn(conn, "tcp", clientConfig())
 	require.NoError(t, err)
 
-	defer client.Close() //nolint:errcheck
+	defer client.Close()
 
 	require.True(t, agent.Serving(100*time.Millisecond))
 

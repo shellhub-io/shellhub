@@ -75,7 +75,7 @@ func (a *Agent) Close() error {
 
 	a.mu.Lock()
 	for _, channel := range a.channels {
-		channel.Close() //nolint:errcheck
+		channel.Close() //nolint:errcheck // the device may have closed the channel first
 	}
 	a.mu.Unlock()
 

@@ -22,7 +22,7 @@ const (
 	AuthDeviceURLV2        = "/auth/device"
 	AuthLocalUserURL       = "/login"
 	AuthLocalUserURLV2     = "/auth/user"
-	AuthUserTokenPublicURL = "/auth/token/:tenant" //nolint:gosec
+	AuthUserTokenPublicURL = "/auth/token/:tenant" //nolint:gosec // the path of a route, not a credential
 	AuthPublicKeyURL       = "/auth/ssh"
 )
 

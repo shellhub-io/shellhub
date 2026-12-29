@@ -43,7 +43,7 @@ func TestConnectorSSH(t *testing.T) {
 		skipUnlessAgentAcceptsPasswords(t)
 
 		conn := dialClient(t, ctx, compose.SSHAddress(), connectorShadowLogin(&device, connectorShadowPassword))
-		defer conn.Close() //nolint:errcheck // the test is over once the command answered
+		defer conn.Close()
 
 		assert.Equal(t, connectorShadowUser, strings.TrimSpace(runOnDevice(t, conn, "id -un")))
 	})
@@ -57,7 +57,7 @@ func TestConnectorSSH(t *testing.T) {
 
 	t.Run("a registered public key logs in", func(t *testing.T) {
 		conn := dialDevice(t, ctx, compose, &device, registerDeviceKey(t, ctx, compose))
-		defer conn.Close() //nolint:errcheck // the test is over once the command answered
+		defer conn.Close()
 
 		assert.Equal(t, ShellHubAgentUsername, strings.TrimSpace(runOnDevice(t, conn, "id -un")))
 	})
@@ -67,7 +67,7 @@ func connectorShadowLogin(device *models.Device, password string) *ssh.ClientCon
 	return &ssh.ClientConfig{
 		User:            connectorShadowUser + "@" + ShellHubNamespaceName + "." + device.Name,
 		Auth:            []ssh.AuthMethod{ssh.Password(password)},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	}
 }
 

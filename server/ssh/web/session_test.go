@@ -167,17 +167,17 @@ func dialWithBanner(t *testing.T, bannerText string) error {
 		Handler: func(s gliderssh.Session) {},
 	}
 
-	go srv.Serve(l) //nolint:errcheck
+	go srv.Serve(l) //nolint:errcheck // it returns when the test closes the server
 
 	t.Cleanup(func() {
-		srv.Close() //nolint:errcheck
-		l.Close()   //nolint:errcheck
+		srv.Close()
+		l.Close()
 	})
 
 	_, dialErr := gossh.Dial("tcp", l.Addr().String(), &gossh.ClientConfig{
 		User:            "test",
 		Auth:            []gossh.AuthMethod{gossh.Password("test")},
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 		BannerCallback:  bannerCallback(),
 	})
 
@@ -253,8 +253,8 @@ func TestApprovalChallengeCarriesTheCodeToTheBrowser(t *testing.T) {
 	browser, bridge := net.Pipe()
 
 	t.Cleanup(func() {
-		browser.Close() //nolint:errcheck
-		bridge.Close()  //nolint:errcheck
+		browser.Close()
+		bridge.Close()
 	})
 
 	conn := &Conn{Socket: bridge}
@@ -301,7 +301,7 @@ func TestApprovalChallengeCarriesTheCodeToTheBrowser(t *testing.T) {
 func TestApprovalChallengeRefusesAnEmptyCode(t *testing.T) {
 	_, bridge := net.Pipe()
 
-	t.Cleanup(func() { bridge.Close() }) //nolint:errcheck
+	t.Cleanup(func() { bridge.Close() })
 
 	_, err := approvalChallenge(&Conn{Socket: bridge}, new(refusal))(challenge.Approval, "", []string{""}, []bool{true})
 
@@ -314,7 +314,7 @@ func TestApprovalChallengeRefusesAnEmptyCode(t *testing.T) {
 func TestDeniedChallengeIsNotAnApproval(t *testing.T) {
 	_, bridge := net.Pipe()
 
-	t.Cleanup(func() { bridge.Close() }) //nolint:errcheck
+	t.Cleanup(func() { bridge.Close() })
 
 	answers, err := approvalChallenge(&Conn{Socket: bridge}, new(refusal))(challenge.Denied, "a reason", []string{""}, []bool{false})
 
@@ -330,7 +330,7 @@ func TestDeniedChallengeIsNotAnApproval(t *testing.T) {
 func TestDeniedChallengeCarriesTheReasonToTheBrowser(t *testing.T) {
 	_, bridge := net.Pipe()
 
-	t.Cleanup(func() { bridge.Close() }) //nolint:errcheck
+	t.Cleanup(func() { bridge.Close() })
 
 	refused := new(refusal)
 
@@ -377,7 +377,7 @@ func startShell(t *testing.T, handler gliderssh.Handler, options ...func(*glider
 
 	go server.Serve(listener) //nolint:errcheck // Close ends Serve, and the test does not care how
 
-	t.Cleanup(func() { server.Close() }) //nolint:errcheck // the listener is gone either way
+	t.Cleanup(func() { server.Close() })
 
 	return listener.Addr().String(), signer.PublicKey()
 }
@@ -392,7 +392,7 @@ func dialShell(t *testing.T, handler gliderssh.Handler, options ...func(*gliders
 
 	sshConn, chans, reqs, err := gossh.NewClientConn(raw, address, &gossh.ClientConfig{
 		User:            "test",
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the server is the test's own
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.NoError(t, err)
 
@@ -455,7 +455,7 @@ func browse(t *testing.T, serve func(*Conn) error) (*websocket.Conn, <-chan capt
 
 	browser := dialTerminal(t, func(socket *websocket.Conn) {
 		conn := NewConn(socket)
-		defer conn.Close() //nolint:errcheck // the test asserts on what the browser received, which a failed close cannot change
+		defer conn.Close()
 
 		served <- serve(conn)
 	})
@@ -906,7 +906,7 @@ func TestServeSessionNoticesTheBrowserDropWhileTheShellDoesNotReadItsInput(t *te
 			}, 30*time.Second, 10*time.Millisecond, "the shell never stopped taking input")
 
 			require.NoError(t, browser.SetWriteDeadline(aLongTimeAgo), "the terminal reads no close frame while it waits on the shell")
-			browser.Close() //nolint:errcheck // the close frame cannot reach a terminal that is not reading
+			browser.Close()
 
 			go (<-conns).KeepAlive()
 
@@ -940,7 +940,7 @@ func TestServeSessionKeepsTheShellWhenTheBrowserGoesSilent(t *testing.T) {
 	})
 
 	_, output, served := browse(t, func(conn *Conn) error {
-		conn.Socket.(*websocket.Conn).SetReadDeadline(time.Now().Add(200 * time.Millisecond)) //nolint:errcheck,forbidigo,forcetypeassert // a socket deadline is wall-clock time, browse serves a WebSocket, and a deadline that failed to set keeps the terminal serving, which awaitServed fails on
+		conn.Socket.(*websocket.Conn).SetReadDeadline(time.Now().Add(200 * time.Millisecond)) //nolint:errcheck,forbidigo // a socket deadline is wall-clock time, and a deadline that failed to set keeps the terminal serving, which awaitServed fails on
 
 		return serveSession(t.Context(), conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), open, theCredentials)
 	})

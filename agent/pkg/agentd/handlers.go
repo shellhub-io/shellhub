@@ -148,7 +148,7 @@ func httpProxyHandlerV2(agent *Agent) tunnel.HandlerFunc {
 			return ctx.Error(dialFailure(err))
 		}
 
-		defer in.Close() //nolint:errcheck
+		defer in.Close() //nolint:errcheck // the handler is done with the connection
 
 		logger.Trace("proxy handler dialed to the address")
 
@@ -160,8 +160,8 @@ func httpProxyHandlerV2(agent *Agent) tunnel.HandlerFunc {
 
 		wg := new(sync.WaitGroup)
 		done := sync.OnceFunc(func() {
-			defer in.Close()  //nolint:errcheck
-			defer rwc.Close() //nolint:errcheck
+			defer in.Close()  //nolint:errcheck // the handler is done with the connection
+			defer rwc.Close() //nolint:errcheck // the handler is done with the connection
 
 			logger.Trace("close called on in and out connections")
 		})
@@ -198,7 +198,7 @@ func httpProxyHandlerV2(agent *Agent) tunnel.HandlerFunc {
 
 func sshHandlerV2(agent *Agent) tunnel.HandlerFunc {
 	return func(ctx tunnel.Context, rwc io.ReadWriteCloser) error {
-		defer rwc.Close() //nolint:errcheck
+		defer rwc.Close() //nolint:errcheck // nothing uses the stream after the handler
 
 		header, err := ctx.Header()
 		if err != nil {
@@ -226,7 +226,7 @@ func sshHandlerV2(agent *Agent) tunnel.HandlerFunc {
 
 func sshCloseHandlerV2(agent *Agent) tunnel.HandlerFunc {
 	return func(ctx tunnel.Context, rwc io.ReadWriteCloser) error {
-		defer rwc.Close() //nolint:errcheck
+		defer rwc.Close() //nolint:errcheck // nothing uses the stream after the handler
 
 		header, err := ctx.Header()
 		if err != nil {
@@ -343,7 +343,7 @@ func httpProxyHandlerV1(agent *Agent) func(c *echo.Context) error {
 			return errorResponse(err, "failed to connect to the server on device")
 		}
 
-		defer in.Close() //nolint:errcheck
+		defer in.Close() //nolint:errcheck // the handler is done with the connection
 
 		if err := c.NoContent(http.StatusOK); err != nil {
 			return errorResponse(err, "failed to send the ok status code back to server")
@@ -354,12 +354,12 @@ func httpProxyHandlerV1(agent *Agent) func(c *echo.Context) error {
 			return errorResponse(err, "failed to hijack connection")
 		}
 
-		defer out.Close() //nolint:errcheck
+		defer out.Close() //nolint:errcheck // the handler is done with the connection
 
 		wg := new(sync.WaitGroup)
 		done := sync.OnceFunc(func() {
-			defer in.Close()  //nolint:errcheck
-			defer out.Close() //nolint:errcheck
+			defer in.Close()  //nolint:errcheck // the handler is done with the connection
+			defer out.Close() //nolint:errcheck // the handler is done with the connection
 
 			logger.Trace("close called on in and out connections")
 		})
@@ -377,7 +377,7 @@ func httpProxyHandlerV1(agent *Agent) func(c *echo.Context) error {
 			defer done()
 			defer wg.Done()
 
-			io.Copy(out, in) //nolint:errcheck
+			io.Copy(out, in) //nolint:errcheck // done() closes both ends whenever either copy returns
 		}()
 
 		logger.WithError(err).Trace("proxy handler waiting for data pipe")

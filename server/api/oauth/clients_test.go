@@ -178,7 +178,7 @@ func TestMetadataFetcher(t *testing.T) {
 		defer srv.Close()
 
 		f := newMetadataFetcher(publicAddress, []string{"127.0.0.1"})
-		f.client.Transport.(*http.Transport).TLSClientConfig = srv.Client().Transport.(*http.Transport).TLSClientConfig.Clone() //nolint:forcetypeassert // both transports are *http.Transport
+		f.client.Transport.(*http.Transport).TLSClientConfig = srv.Client().Transport.(*http.Transport).TLSClientConfig.Clone()
 
 		meta, _, err := f.fetch(context.Background(), srv.URL+"/client.json")
 		require.NoError(t, err)
@@ -192,7 +192,7 @@ func TestMetadataFetcher(t *testing.T) {
 
 	allowAll := func(srv *httptest.Server) *metadataFetcher {
 		f := newMetadataFetcher(func(netip.Addr) bool { return true }, nil)
-		f.client.Transport.(*http.Transport).TLSClientConfig = srv.Client().Transport.(*http.Transport).TLSClientConfig.Clone() //nolint:forcetypeassert // both transports are *http.Transport
+		f.client.Transport.(*http.Transport).TLSClientConfig = srv.Client().Transport.(*http.Transport).TLSClientConfig.Clone()
 
 		return f
 	}

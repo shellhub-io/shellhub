@@ -45,7 +45,7 @@ func newTestPair(t *testing.T) (client *Adapter, server *Adapter) {
 
 func TestConcurrentClose(t *testing.T) {
 	client, server := newTestPair(t)
-	defer server.Close() //nolint:errcheck
+	defer server.Close()
 
 	client.Ping()
 
@@ -66,7 +66,7 @@ func TestConcurrentClose(t *testing.T) {
 
 func TestCloseReturnsSameError(t *testing.T) {
 	client, server := newTestPair(t)
-	defer server.Close() //nolint:errcheck
+	defer server.Close()
 
 	err1 := client.Close()
 	err2 := client.Close()
@@ -78,8 +78,8 @@ func TestCloseReturnsSameError(t *testing.T) {
 
 func TestConcurrentPing(t *testing.T) {
 	client, server := newTestPair(t)
-	defer server.Close() //nolint:errcheck
-	defer client.Close() //nolint:errcheck
+	defer server.Close()
+	defer client.Close()
 
 	const goroutines = 50
 
@@ -105,7 +105,7 @@ func TestConcurrentPing(t *testing.T) {
 
 func TestCloseWithoutPing(t *testing.T) {
 	client, server := newTestPair(t)
-	defer server.Close() //nolint:errcheck
+	defer server.Close()
 
 	err := client.Close()
 	assert.NoError(t, err)

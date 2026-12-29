@@ -154,7 +154,7 @@ func TestRouterRefusesAnOversizedBodyTheClientWaitsToSend(t *testing.T) {
 
 	conn, err := new(net.Dialer).DialContext(t.Context(), "tcp", srv.Listener.Addr().String())
 	require.NoError(t, err)
-	t.Cleanup(func() { conn.Close() }) //nolint:errcheck // the test is over, so a failed close changes nothing
+	t.Cleanup(func() { conn.Close() })
 
 	_, err = conn.Write([]byte("POST " + bodyLimitProbe + " HTTP/1.1\r\nHost: shellhub\r\n" +
 		"Content-Type: application/json\r\nContent-Length: 2097152\r\nExpect: 100-continue\r\n\r\n"))
@@ -164,7 +164,7 @@ func TestRouterRefusesAnOversizedBodyTheClientWaitsToSend(t *testing.T) {
 
 	resp, err := http.ReadResponse(bufio.NewReader(conn), nil)
 	require.NoError(t, err)
-	t.Cleanup(func() { resp.Body.Close() }) //nolint:errcheck // the test is over, so a failed close changes nothing
+	t.Cleanup(func() { resp.Body.Close() })
 
 	assert.Equal(t, http.StatusRequestEntityTooLarge, resp.StatusCode)
 }

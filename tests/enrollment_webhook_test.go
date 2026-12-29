@@ -353,7 +353,7 @@ func (w *enrollmentWebhook) calls(ctx context.Context, uid string) ([]enrollment
 		return nil, err
 	}
 
-	defer reader.Close() //nolint:errcheck // the logs are read in full before it closes
+	defer reader.Close()
 
 	calls := []enrollmentWebhookCall{}
 

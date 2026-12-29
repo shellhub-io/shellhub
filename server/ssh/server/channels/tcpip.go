@@ -39,7 +39,7 @@ func DefaultDirectTCPIPHandler(server *gliderssh.Server, _ *gossh.ServerConn, ne
 		log.WithFields(log.Fields{"session": ctx.SessionID(), "state": state}).
 			Error("direct-tcpip channel opened without an established session")
 
-		newChan.Reject(gossh.ConnectionFailed, "session is not established") //nolint:errcheck
+		newChan.Reject(gossh.ConnectionFailed, "session is not established") //nolint:errcheck // a refused open has no one left to report a failure to
 
 		return
 	}
@@ -54,7 +54,7 @@ func directTCPIPChannel(ctx gliderssh.Context, sess Session, newChan gossh.NewCh
 
 	data := new(forwardData)
 	if err := gossh.Unmarshal(newChan.ExtraData(), data); err != nil {
-		newChan.Reject(gossh.ConnectionFailed, "failed to parse forward data: "+err.Error()) //nolint:errcheck
+		newChan.Reject(gossh.ConnectionFailed, "failed to parse forward data: "+err.Error()) //nolint:errcheck // a refused open has no one left to report a failure to
 		logger.WithError(err).WithFields(data.logFields()).Error("failed to parse forward data")
 
 		return
@@ -63,7 +63,7 @@ func directTCPIPChannel(ctx gliderssh.Context, sess Session, newChan gossh.NewCh
 	logger = logger.WithFields(data.logFields())
 
 	if allow == nil || !allow(ctx, data.DestAddr, data.DestPort) {
-		newChan.Reject(gossh.Prohibited, "port forwarding is disabled") //nolint:errcheck
+		newChan.Reject(gossh.Prohibited, "port forwarding is disabled") //nolint:errcheck // a refused open has no one left to report a failure to
 		logger.Info("port forwarding is disabled")
 
 		return
@@ -82,23 +82,23 @@ func directTCPIPChannel(ctx gliderssh.Context, sess Session, newChan gossh.NewCh
 
 	agent, err := sess.DialAgent(ctx, "tcp", dest)
 	if err != nil {
-		newChan.Reject(gossh.ConnectionFailed, "failed dialing the agent to host and port: "+err.Error()) //nolint:errcheck
+		newChan.Reject(gossh.ConnectionFailed, "failed dialing the agent to host and port: "+err.Error()) //nolint:errcheck // a refused open has no one left to report a failure to
 		logger.WithError(err).Error("failed dialing the agent to host and port")
 
 		return
 	}
 
-	defer agent.Close() //nolint:errcheck
+	defer agent.Close() //nolint:errcheck // the device may have closed the channel first
 
 	client, reqs, err := newChan.Accept()
 	if err != nil {
-		newChan.Reject(gossh.ConnectionFailed, "failed accepting the channel: "+err.Error()) //nolint:errcheck
+		newChan.Reject(gossh.ConnectionFailed, "failed accepting the channel: "+err.Error()) //nolint:errcheck // a refused open has no one left to report a failure to
 		logger.WithError(err).Error("failed accepting the channel")
 
 		return
 	}
 
-	defer client.Close() //nolint:errcheck
+	defer client.Close() //nolint:errcheck // the client may have closed the channel first
 
 	closeForward := func() {
 		_ = agent.Close()

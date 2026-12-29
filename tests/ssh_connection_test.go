@@ -40,12 +40,12 @@ func TestSSHConnectionBehaviour(t *testing.T) {
 				conn := dialClient(t, t.Context(), compose.SSHAddress(), &ssh.ClientConfig{
 					User:            deviceSSHID(device),
 					Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 					Ciphers:         []string{cipher},
 				})
-				defer conn.Close() //nolint:errcheck // the test is over once the command answered
+				defer conn.Close()
 
-				negotiated := conn.Conn.(ssh.AlgorithmsConnMetadata).Algorithms() //nolint:forcetypeassert // every x/crypto client connection carries its algorithms
+				negotiated := conn.Conn.(ssh.AlgorithmsConnMetadata).Algorithms()
 				assert.Equal(t, cipher, negotiated.Read.Cipher)
 				assert.Equal(t, cipher, negotiated.Write.Cipher)
 
@@ -58,7 +58,7 @@ func TestSSHConnectionBehaviour(t *testing.T) {
 		err := handshakeWith(t.Context(), compose.SSHAddress(), &ssh.ClientConfig{
 			User:            deviceSSHID(device),
 			Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 			Ciphers:         []string{"aes128-cbc"},
 		})
 		require.ErrorContains(t, err, "ssh: no common algorithm for client to server cipher")
@@ -68,7 +68,7 @@ func TestSSHConnectionBehaviour(t *testing.T) {
 		client, err := ssh.Dial("tcp", compose.SSHAddress(), &ssh.ClientConfig{
 			User:            "root-without-a-namespace",
 			Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the refusal, not the host
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		})
 		require.NoError(t, err, "a username without an @ is a jump, which any proven key opens")
 		t.Cleanup(func() { _ = client.Close() })
@@ -108,7 +108,7 @@ func TestSSHConnectionBehaviour(t *testing.T) {
 		})
 
 		observer := dialDevice(t, ctx, compose, device, signer)
-		defer observer.Close() //nolint:errcheck // the test is over once the device was read
+		defer observer.Close()
 
 		const isRunning = "pgrep -f '[s]leep 637' > /dev/null && echo running || echo gone"
 
@@ -146,7 +146,7 @@ func TestSSHConnectionBehaviour(t *testing.T) {
 			require.NoError(t, sess.RequestPty("xterm", 24, 80, ssh.TerminalModes{}))
 			require.NoError(t, sess.Shell())
 		})
-		defer conn.Close() //nolint:errcheck // only a failed run reaches this with the connection still open
+		defer conn.Close()
 
 		ended := make(chan error, 1)
 
@@ -209,7 +209,7 @@ func TestSSHServerRestart(t *testing.T) {
 
 	t.Run("the agent reconnects and serves new sessions", func(t *testing.T) {
 		conn := dialDeviceWithin(t, ctx, compose, device, signer, 90*time.Second)
-		defer conn.Close() //nolint:errcheck // the test is over once the command answered
+		defer conn.Close()
 
 		assert.Equal(t, "after the restart", runOnDevice(t, conn, "echo -n after the restart"))
 	})
@@ -269,7 +269,7 @@ func TestSSHUnresponsiveDevice(t *testing.T) {
 	err = handshakeWith(dialCtx, compose.SSHAddress(), &ssh.ClientConfig{
 		User:            deviceSSHID(device),
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	})
 	waited := time.Since(started)
 
@@ -298,7 +298,7 @@ func dialForBanner(t *testing.T, compose *environment.DockerCompose, sshid strin
 	err := handshakeWith(t.Context(), compose.SSHAddress(), &ssh.ClientConfig{
 		User:            sshid,
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		BannerCallback: func(message string) error {
 			banner += message
 

@@ -81,7 +81,7 @@ func (s *Server) sessionHandler(session gliderssh.Session) {
 			return
 		}
 
-		defer l.Close() //nolint:errcheck // the session is over
+		defer l.Close() //nolint:errcheck // nothing uses the socket after the handler
 
 		authSock := l.Addr().String()
 

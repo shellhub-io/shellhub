@@ -23,7 +23,7 @@ func exclusiveBind(t *testing.T, port string) error {
 
 	fd, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_STREAM, 0)
 	require.NoError(t, err)
-	defer syscall.Close(fd) //nolint:errcheck // the probe socket is discarded
+	defer syscall.Close(fd)
 
 	num, err := strconv.Atoi(port)
 	require.NoError(t, err)

@@ -243,7 +243,7 @@ func readContainerLogs(ctx context.Context, docker *client.Client, id string) (s
 		return "", err
 	}
 
-	defer reader.Close() //nolint:errcheck // the logs have been read in full
+	defer reader.Close()
 
 	var stdout, stderr bytes.Buffer
 

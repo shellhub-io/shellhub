@@ -105,7 +105,7 @@ func TestSSHPublicKeyRefusedBelowAgent060(t *testing.T) {
 		conn := dialClient(t, t.Context(), compose.SSHAddress(), &ssh.ClientConfig{
 			User:            deviceSSHID(&device),
 			Auth:            []ssh.AuthMethod{ssh.Password(ShellHubAgentPassword)},
-			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		})
 		require.NoError(t, conn.Close())
 	})
@@ -145,9 +145,9 @@ func requireKeyLogsIn(t *testing.T, compose *environment.DockerCompose, sshid st
 	conn := dialClient(t, t.Context(), compose.SSHAddress(), &ssh.ClientConfig{
 		User:            sshid,
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	})
-	defer conn.Close() //nolint:errcheck // the test is over once the command answered
+	defer conn.Close()
 
 	assert.Equal(t, "in", runOnDevice(t, conn, "echo -n in"))
 }
@@ -160,7 +160,7 @@ func requireKeyRefused(t *testing.T, compose *environment.DockerCompose, sshid s
 	err := handshakeWith(t.Context(), compose.SSHAddress(), &ssh.ClientConfig{
 		User:            sshid,
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	})
 	require.ErrorContains(t, err, "ssh: unable to authenticate, attempted methods [none publickey]")
 

@@ -32,7 +32,7 @@ func deviceOutput(conn *ssh.Client, command string) (string, error) {
 		return "", err
 	}
 
-	defer sess.Close() //nolint:errcheck // CombinedOutput already waited for the exit status
+	defer sess.Close()
 
 	output, err := sess.CombinedOutput(command)
 
@@ -52,7 +52,7 @@ func sendSCPTree(t *testing.T, conn *ssh.Client, target string, tree scpDirector
 	sess, err := conn.NewSession()
 	require.NoError(t, err)
 
-	defer sess.Close() //nolint:errcheck // Wait already reaped the remote scp
+	defer sess.Close()
 
 	stdin, err := sess.StdinPipe()
 	require.NoError(t, err)

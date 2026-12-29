@@ -211,7 +211,7 @@ func New() *Validator {
 	validate := validator.New()
 
 	for _, rule := range Rules {
-		validate.RegisterValidation(rule.Tag, rule.Handler) //nolint:errcheck
+		validate.RegisterValidation(rule.Tag, rule.Handler) //nolint:errcheck // it fails only on an empty tag or a nil handler
 	}
 
 	return &Validator{

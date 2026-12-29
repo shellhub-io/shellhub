@@ -85,7 +85,7 @@ func TestJumpWebsocketHandsTheStreamToTheGatewayBoundToTheDevice(t *testing.T) {
 	_, _, _, err = gossh.NewClientConn(conn, "acme.web01", &gossh.ClientConfig{
 		User:            "root",
 		Auth:            []gossh.AuthMethod{gossh.PublicKeys(newClientSigner(t))},
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the routing, not the host
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 		BannerCallback: func(message string) error {
 			shown = message
 

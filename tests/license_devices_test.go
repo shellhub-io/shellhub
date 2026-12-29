@@ -176,7 +176,7 @@ func testLicensedDeviceConnection(t *testing.T, ctx context.Context, compose *en
 			useLicense(t, compose, tc.license(t))
 
 			conn := dialDevice(t, ctx, compose, device, signer)
-			defer conn.Close() //nolint:errcheck // the test is over once the command answered
+			defer conn.Close()
 
 			assert.Equal(t, "licensed\n", runOnDevice(t, conn, "echo licensed"))
 		})

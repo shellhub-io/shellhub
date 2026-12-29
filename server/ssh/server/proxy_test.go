@@ -121,7 +121,7 @@ func TestProxyHeaderFromUntrustedPeerIsRefusedAndLogged(t *testing.T) {
 
 	_, _, _, err := gossh.NewClientConn(conn, lis.Addr().String(), &gossh.ClientConfig{
 		User:            "user",
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the server closes the connection before it presents a host key
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.Error(t, err)
 
@@ -150,7 +150,7 @@ func TestProxyHeaderFromTrustedPeerSetsClientAddress(t *testing.T) {
 
 			return
 		}
-		defer conn.Close() //nolint:errcheck // the test reads only the address
+		defer conn.Close()
 
 		client <- conn.RemoteAddr().String()
 	}()

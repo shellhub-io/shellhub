@@ -88,7 +88,7 @@ func newConnPair(t *testing.T, signers []gossh.Signer, hostKeyAlgorithm string) 
 	client, chans, reqs, err := gossh.NewClientConn(raw, listener.Addr().String(), &gossh.ClientConfig{
 		User:              "user",
 		HostKeyAlgorithms: []string{hostKeyAlgorithm},
-		HostKeyCallback:   gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the advert, not the first key
+		HostKeyCallback:   gossh.InsecureIgnoreHostKey(),
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = client.Close() })

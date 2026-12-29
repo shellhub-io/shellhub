@@ -12,7 +12,7 @@ func CurrentContainerID() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer fMountInfo.Close() //nolint:errcheck
+	defer fMountInfo.Close() //nolint:errcheck // the file was only read
 
 	return parseContainerIDv2(fMountInfo)
 }

@@ -29,7 +29,7 @@ func (b *backend) ListGroups(username string) ([]uint32, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer groupFile.Close() //nolint:errcheck
+	defer groupFile.Close() //nolint:errcheck // the file was only read
 
 	secondaryGroups, err := ListGroupsFromFile(username, groupFile)
 	if err != nil {
@@ -124,7 +124,7 @@ func parseGroupReader(r io.Reader) (map[string]Group, error) {
 		entries[entry.Name] = entry
 	}
 
-	return entries, nil //nolint:nilerr
+	return entries, nil //nolint:nilerr // a read error ends the file here and keeps the entries before it
 }
 
 func parseUint32(value string) (uint32, error) {

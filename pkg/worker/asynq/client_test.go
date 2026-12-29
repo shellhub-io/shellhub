@@ -44,7 +44,7 @@ func TestClient(t *testing.T) {
 
 	client, err := asynq.NewClient(redisConnStr)
 	require.NoError(t, err)
-	defer client.Close() //nolint:errcheck
+	defer client.Close()
 
 	require.NoError(t, client.Submit(ctx, "queue:kind", []byte("task was called")))
 

@@ -27,7 +27,7 @@ func TestConnectionLogAndCounterCarryTheNegotiatedAlgorithms(t *testing.T) {
 
 	_, _, _, err = gossh.NewClientConn(conn, lis.Addr().String(), &gossh.ClientConfig{
 		User:            "not-an-sshid",
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the negotiation, not the host
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 		KeyExchanges:    []string{gossh.KeyExchangeMLKEM768X25519},
 		Ciphers:         []string{gossh.CipherChaCha20Poly1305},
 	})

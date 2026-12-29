@@ -101,7 +101,7 @@ func respond(ctx *echo.Context, status int, message string, fields map[string]st
 		message, fields = genericMessage, nil
 	}
 
-	ctx.JSON(status, responses.Error{Message: message, Fields: fields}) //nolint:errcheck
+	ctx.JSON(status, responses.Error{Message: message, Fields: fields}) //nolint:errcheck // a client that is gone cannot read the error
 }
 
 func echoMessage(err error, code int) string {

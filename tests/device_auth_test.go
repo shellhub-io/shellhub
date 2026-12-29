@@ -301,7 +301,7 @@ func signDeviceAuth(ctx context.Context, compose *environment.DockerCompose, req
 		return req, err
 	}
 
-	return signDeviceAuthWith(key.(*rsa.PrivateKey), req, challenge) //nolint:forcetypeassert // devicePrivateKeys holds nothing but device keys
+	return signDeviceAuthWith(key.(*rsa.PrivateKey), req, challenge)
 }
 
 func requestDeviceAuthChallenge(ctx context.Context, compose *environment.DockerCompose) (string, error) {

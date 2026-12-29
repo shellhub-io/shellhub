@@ -390,7 +390,7 @@ func TestPortForwardCarriesAHalfClose(t *testing.T) {
 
 	_, err = io.WriteString(conn, "request")
 	require.NoError(t, err)
-	require.NoError(t, conn.(*net.TCPConn).CloseWrite()) //nolint:forcetypeassert // a TCP dial gives a TCP conn
+	require.NoError(t, conn.(*net.TCPConn).CloseWrite())
 
 	reply, err := io.ReadAll(conn)
 	require.NoError(t, err)

@@ -684,14 +684,14 @@ func (s *Server) Shutdown() {
 	s.stopGateway()
 
 	if s.http != nil {
-		s.http.Close() //nolint:errcheck
+		s.http.Close() //nolint:errcheck // the process is exiting
 	}
 
 	if s.operator != nil {
-		s.operator.Close() //nolint:errcheck
+		s.operator.Close() //nolint:errcheck // the process is exiting
 	}
 
-	s.ssh.Close() //nolint:errcheck
+	s.ssh.Close() //nolint:errcheck // the process is exiting
 
 	if s.tunnels != nil {
 		s.tunnels.Close()

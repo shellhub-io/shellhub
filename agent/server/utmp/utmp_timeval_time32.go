@@ -36,7 +36,7 @@ func utmpSetTime(u Utmpx) Utmpx {
 		logrus.Warn(err)
 	}
 
-	u.Tv.Sec, u.Tv.Usec = int32(a.Sec), int32(a.Usec) //nolint:gosec
+	u.Tv.Sec, u.Tv.Usec = int32(a.Sec), int32(a.Usec) //nolint:gosec // the record on this platform holds 32 bits, so a time after 2038 is cut
 
 	return u
 }

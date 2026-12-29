@@ -27,6 +27,17 @@ linters:
       - "node_modules/"
     rules:
       - path: _test\.go$
+        text: Error return value of `[^`]*\.Close` is not checked
+        linters:
+          - errcheck
+      - path: _test\.go$
+        text: G106
+        linters:
+          - gosec
+      - path: _test\.go$
+        linters:
+          - forcetypeassert
+      - path: _test\.go$
         linters:
           - unparam
       - path: ^tests/[^/]+_test\.go$
@@ -109,6 +120,9 @@ linters:
     - unparam
 
   settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
     forbidigo:
       forbid:
         - pattern: \.\s*ScanAndCount$

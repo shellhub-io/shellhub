@@ -17,12 +17,12 @@ func TestLockForWrite(t *testing.T) {
 	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o644) //nolint:gosec // the mode of the real file
 	require.NoError(t, err)
 
-	defer file.Close() //nolint:errcheck
+	defer file.Close()
 
 	reader, err := os.Open(path) //nolint:gosec // a file of the test's own
 	require.NoError(t, err)
 
-	defer reader.Close() //nolint:errcheck
+	defer reader.Close()
 
 	held := unix.Flock_t{Type: int16(unix.F_RDLCK)}
 	require.NoError(t, unix.FcntlFlock(reader.Fd(), unix.F_OFD_SETLK, &held))

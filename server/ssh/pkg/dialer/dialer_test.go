@@ -63,7 +63,7 @@ func unresponsivePeer(t *testing.T) *recordingConn {
 
 	server, agent := net.Pipe()
 
-	go io.Copy(io.Discard, agent) //nolint:errcheck
+	go io.Copy(io.Discard, agent) //nolint:errcheck // the copy ends when the test closes the connection
 
 	t.Cleanup(func() {
 		_ = agent.Close()

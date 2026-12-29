@@ -379,7 +379,7 @@ func TestGateway(t *testing.T) {
 			client, err := dialClientOnce(context.WithoutCancel(t.Context()), compose.SSHAddress(), &ssh.ClientConfig{
 				User:            deviceSSHID(&online),
 				Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-				HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+				HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 			})
 			if err == nil {
 				_ = client.Close()

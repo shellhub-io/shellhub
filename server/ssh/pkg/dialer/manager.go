@@ -399,7 +399,7 @@ func (s *boundSession) openStream(ctx context.Context) (net.Conn, error) {
 	case <-ctx.Done():
 		go func() {
 			if result := <-done; result.err == nil {
-				result.conn.Close() //nolint:errcheck
+				result.conn.Close() //nolint:errcheck // the caller has given up on the connection
 			}
 		}()
 

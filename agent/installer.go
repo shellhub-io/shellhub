@@ -177,7 +177,7 @@ func registerInstallerCommands(rootCmd *cobra.Command) {
 	installCmd.Flags().String("https-proxy", "", "Proxy for an https:// server, written as HTTPS_PROXY (http://, https://, socks5:// or socks5h://)")
 	installCmd.Flags().String("http-proxy", "", "Proxy for an http:// server, written as HTTP_PROXY (http://, https://, socks5:// or socks5h://)")
 	installCmd.Flags().String("no-proxy", "", "Hosts, domains and CIDRs that bypass the proxy, written as NO_PROXY")
-	installCmd.MarkFlagRequired("server-address") //nolint:errcheck
+	installCmd.MarkFlagRequired("server-address") //nolint:errcheck // the flag is defined above
 
 	rootCmd.AddCommand(installCmd)
 
@@ -216,7 +216,7 @@ func agentInstall(cfg installerConfig) error {
 		return fmt.Errorf("systemd is not available on this system")
 	}
 
-	exec.Command("systemctl", "disable", "--now", agentServiceName).Run() //nolint:errcheck
+	exec.Command("systemctl", "disable", "--now", agentServiceName).Run() //nolint:errcheck // the service may not exist yet
 
 	exe, err := os.Executable()
 	if err != nil {
@@ -315,7 +315,7 @@ func agentUninstall() error {
 		return fmt.Errorf("must be run as root")
 	}
 
-	exec.Command("systemctl", "disable", "--now", agentServiceName).Run() //nolint:errcheck
+	exec.Command("systemctl", "disable", "--now", agentServiceName).Run() //nolint:errcheck // the service may be stopped or gone already
 
 	if err := os.Remove(agentServiceFile); err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("failed to remove service file: %w", err)

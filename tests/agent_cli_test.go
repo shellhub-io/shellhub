@@ -146,7 +146,7 @@ func readStoppedAgentFile(t *testing.T, agent testcontainers.Container, path str
 	reader, err := agent.CopyFileFromContainer(t.Context(), path)
 	require.NoError(t, err)
 
-	defer reader.Close() //nolint:errcheck // the copy has been read in full
+	defer reader.Close()
 
 	content, err := io.ReadAll(reader)
 	require.NoError(t, err)

@@ -72,13 +72,13 @@ func TestAgentSingleUserMode(t *testing.T) {
 		return &ssh.ClientConfig{
 			User:            deviceSSHID(device),
 			Auth:            []ssh.AuthMethod{ssh.Password(password)},
-			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		}
 	}
 
 	t.Run("the configured password logs root in as the agent's own account", func(t *testing.T) {
 		conn := dialClientWithin(t, t.Context(), compose.SSHAddress(), passwordConfig(singleUserPassword), 30*time.Second)
-		defer conn.Close() //nolint:errcheck // the test is over once the command answered
+		defer conn.Close()
 
 		assert.Equal(t, singleUserAccount, runOnDevice(t, conn, "echo -n $(id -un)"))
 		assert.Equal(t, singleUserAccount, runOnDevice(t, conn, "echo -n $USER"))

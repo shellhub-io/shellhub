@@ -70,7 +70,7 @@ func containerOutput(c testcontainers.Container) string {
 	if err != nil {
 		return err.Error()
 	}
-	defer logs.Close() //nolint:errcheck // the output is already read
+	defer logs.Close()
 
 	output, err := io.ReadAll(logs)
 	if err != nil {
@@ -201,9 +201,9 @@ func TestSSHClientAlgorithms(t *testing.T) {
 		t.Parallel()
 
 		conn := dialDevice(t, ctx, compose, device, signer)
-		defer conn.Close() //nolint:errcheck // the test is over once the algorithms are read
+		defer conn.Close()
 
-		negotiated := conn.Conn.(ssh.AlgorithmsConnMetadata).Algorithms() //nolint:forcetypeassert // every x/crypto client connection carries its algorithms
+		negotiated := conn.Conn.(ssh.AlgorithmsConnMetadata).Algorithms()
 		assert.Equal(t, ssh.KeyExchangeMLKEM768X25519, negotiated.KeyExchange)
 		assert.Equal(t, ssh.KeyAlgoRSASHA256, negotiated.HostKey)
 		assert.Equal(t, ssh.CipherAES128GCM, negotiated.Read.Cipher)

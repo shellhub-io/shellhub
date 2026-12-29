@@ -35,7 +35,7 @@ func UtmpStartSession(line, user, remoteAddr string) Utmpx {
 	var u Utmpx
 
 	u.Type = UserProcess
-	u.Pid = int32(os.Getpid()) //nolint:gosec
+	u.Pid = int32(os.Getpid()) //nolint:gosec // the largest PID on Linux and FreeBSD fits in 32 bits
 	u = utmpSetTime(u)
 
 	host, _, err := net.SplitHostPort(remoteAddr)
@@ -128,7 +128,7 @@ func updUtmp(u Utmpx, id string) {
 		return
 	}
 
-	defer file.Close() //nolint:errcheck
+	defer file.Close() //nolint:errcheck // a local file reports a failed write at the write
 
 	if err := lockForWrite(file); err != nil {
 		logrus.WithFields(logrus.Fields{
@@ -195,7 +195,7 @@ func updWtmp(u Utmpx) {
 		return
 	}
 
-	defer file.Close() //nolint:errcheck
+	defer file.Close() //nolint:errcheck // a local file reports a failed write at the write
 
 	if err := lockForWrite(file); err != nil {
 		logrus.WithFields(logrus.Fields{

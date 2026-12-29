@@ -71,7 +71,7 @@ func writeLineFile(path, line string) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name()) //nolint:errcheck
+	defer os.Remove(tmp.Name()) //nolint:errcheck // after the rename nothing is left to remove, and after a failure the error returned is the one that matters
 
 	if err := tmp.Chmod(0o600); err != nil {
 		_ = tmp.Close()

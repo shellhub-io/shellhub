@@ -254,7 +254,7 @@ func parseMasterPasswdReader(r io.Reader) (map[string]masterPasswdEntry, error) 
 		entries[entry.Username] = entry
 	}
 
-	return entries, nil //nolint:nilerr
+	return entries, nil //nolint:nilerr // a read error ends the file here and keeps the entries before it
 }
 
 func parseMasterPasswdLine(line string) (masterPasswdEntry, error) {

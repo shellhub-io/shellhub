@@ -97,7 +97,7 @@ func NewDialer(logger *log.Entry, c net.Conn, connPath string, clk clock.Clock) 
 	}
 	d.pickupPath = connPath + join + dialerUniqParam + "=" + d.uniqID
 	d.register()
-	go d.serve() //nolint:errcheck
+	go d.serve() //nolint:errcheck // Done reports the end of the dialer
 
 	d.logger.Debug("new dialer connection")
 
@@ -270,10 +270,10 @@ func (p *pendingDial) abandon() {
 }
 
 func (d *Dialer) serve() error {
-	defer d.Close() //nolint:errcheck
+	defer d.Close() //nolint:errcheck // Close always returns nil
 
 	go func() {
-		defer d.Close() //nolint:errcheck
+		defer d.Close() //nolint:errcheck // Close always returns nil
 		defer d.logger.Debug("dialer serve done")
 
 		br := bufio.NewReader(d.conn)

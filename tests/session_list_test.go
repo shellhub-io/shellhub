@@ -55,12 +55,12 @@ func refuseLogin(t *testing.T, ctx context.Context, compose *environment.DockerC
 		conn, err := dialer.DialContext(ctx, "tcp", compose.SSHAddress())
 		require.NoError(t, err)
 
-		defer conn.Close() //nolint:errcheck // the handshake failed, so nothing is left to flush
+		defer conn.Close()
 
 		_, _, _, err = ssh.NewClientConn(conn, compose.SSHAddress(), &ssh.ClientConfig{
 			User:            loginSSHID(username, device),
 			Auth:            []ssh.AuthMethod{ssh.Password("not-the-password")},
-			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		})
 		require.Error(t, err)
 	})
