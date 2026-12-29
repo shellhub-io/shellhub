@@ -5,11 +5,10 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"os/user"
 	"path/filepath"
-	"strconv"
 
 	gliderssh "github.com/gliderlabs/ssh"
+	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
 	"github.com/shellhub-io/shellhub/agent/server/modes"
 )
 
@@ -26,19 +25,9 @@ const (
 // its directory. It returns an error, and leaves neither behind, when the account cannot be looked
 // up, the socket cannot be created or its owner cannot be changed.
 func (s *Sessioner) ForwardAgent(session gliderssh.Session) (stop func(), err error) {
-	user, err := user.Lookup(session.User())
+	user, err := osauth.LookupUser(session.User())
 	if err != nil {
 		return nil, fmt.Errorf("failed to get the user: %w", err)
-	}
-
-	uid, err := strconv.Atoi(user.Uid)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get the user ID: %w", err)
-	}
-
-	gid, err := strconv.Atoi(user.Gid)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get the group ID: %w", err)
 	}
 
 	listener, stop, err := listenForAgent()
@@ -48,7 +37,7 @@ func (s *Sessioner) ForwardAgent(session gliderssh.Session) (stop func(), err er
 
 	authSock := listener.Addr().String()
 
-	if err := handOverAgentSocket(os.Lchown, authSock, uid, gid); err != nil {
+	if err := handOverAgentSocket(os.Lchown, authSock, int(user.UID), int(user.GID)); err != nil {
 		stop()
 
 		return nil, fmt.Errorf("failed to hand the agent forwarding socket over to the user: %w", err)

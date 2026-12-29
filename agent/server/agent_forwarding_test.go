@@ -5,14 +5,16 @@ import (
 	"errors"
 	"net"
 	"os"
-	"os/user"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
 	gliderssh "github.com/gliderlabs/ssh"
+	"github.com/shellhub-io/shellhub/agent/pkg/osauth"
+	osauthMocks "github.com/shellhub-io/shellhub/agent/pkg/osauth/mocks"
 	"github.com/shellhub-io/shellhub/agent/server/modes"
 	"github.com/shellhub-io/shellhub/agent/server/modes/host"
 	"github.com/stretchr/testify/assert"
@@ -26,6 +28,14 @@ type forwardingMode struct {
 	modes.AgentForwarder
 }
 
+func stubLookup(t *testing.T, username string, account *osauth.User, err error) {
+	t.Helper()
+
+	backend := osauthMocks.NewMockBackend(t)
+	backend.EXPECT().LookupUser(username).Return(account, err)
+	osauth.Set(t, backend)
+}
+
 func dialAgentForwardingFor(t *testing.T, account string, exec func(gliderssh.Session) error) *gossh.Client {
 	t.Helper()
 
@@ -37,10 +47,11 @@ func dialAgentForwardingFor(t *testing.T, account string, exec func(gliderssh.Se
 func dialForwardingAgent(t *testing.T, exec func(gliderssh.Session) error) *gossh.Client {
 	t.Helper()
 
-	account, err := user.Current()
-	require.NoError(t, err)
+	const account = "the-agent-account"
 
-	return dialAgentForwardingFor(t, account.Username, exec)
+	stubLookup(t, account, &osauth.User{Username: account, UID: uint32(os.Geteuid()), GID: uint32(os.Getegid())}, nil) //nolint:gosec // the kernel gives IDs of 32 bits
+
+	return dialAgentForwardingFor(t, account, exec)
 }
 
 func answerAgentRequests(t *testing.T, client *gossh.Client) {
@@ -91,6 +102,39 @@ func requireRemoved(t *testing.T, name string) {
 
 		return errors.Is(err, os.ErrNotExist)
 	}, 5*time.Second, 10*time.Millisecond, "the session left %s behind", name)
+}
+
+func TestAForwardedAgentIsHandedToTheAccountOfTheHost(t *testing.T) {
+	if os.Geteuid() != 0 {
+		t.Skip("changing a file's owner to another user needs root")
+	}
+
+	const uid, gid = 65534, 65533
+
+	const account = "only-on-the-host"
+
+	stubLookup(t, account, &osauth.User{Username: account, UID: uid, GID: gid}, nil)
+
+	client := dialAgentForwardingFor(t, account, func(session gliderssh.Session) error {
+		authSock := authSockOf(session)
+
+		for _, name := range []string{authSock, filepath.Dir(authSock)} {
+			info, err := os.Lstat(name)
+			if err != nil {
+				return err
+			}
+
+			stat, ok := info.Sys().(*syscall.Stat_t)
+			if !ok || stat.Uid != uid || stat.Gid != gid {
+				return errors.New(name + " does not belong to the session's user")
+			}
+		}
+
+		return askAgent(session.Context(), authSock)
+	})
+	answerAgentRequests(t, client)
+
+	require.NoError(t, runWithAgentForwarding(client))
 }
 
 func TestASessionKeepsItsAgentWhenAnotherOfTheConnectionEnds(t *testing.T) {
@@ -212,7 +256,11 @@ func TestAnAgentSocketThatCannotBeCreatedLeavesNoDirectory(t *testing.T) {
 }
 
 func TestASessionThatCannotForwardItsAgentEndsWithStatusOne(t *testing.T) {
-	client := dialAgentForwardingFor(t, "no-such-account", func(gliderssh.Session) error { return nil })
+	const account = "no-such-account"
+
+	stubLookup(t, account, nil, osauth.ErrUserNotFound)
+
+	client := dialAgentForwardingFor(t, account, func(gliderssh.Session) error { return nil })
 
 	var exit *gossh.ExitError
 	require.ErrorAs(t, runWithAgentForwarding(client), &exit)
