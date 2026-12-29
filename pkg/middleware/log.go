@@ -72,6 +72,28 @@ func (h *slogHandler) qualify(key string) string {
 	return strings.Join(h.groups, ".") + "." + key
 }
 
+// WarnAndAbove returns a logger that writes to the handler of logger and drops every record below
+// slog.LevelWarn, for a library whose routine records would crowd out the ones of ShellHub.
+func WarnAndAbove(logger *slog.Logger) *slog.Logger {
+	return slog.New(warnAndAbove{logger.Handler()})
+}
+
+type warnAndAbove struct {
+	slog.Handler
+}
+
+func (h warnAndAbove) Enabled(ctx context.Context, level slog.Level) bool {
+	return level >= slog.LevelWarn && h.Handler.Enabled(ctx, level)
+}
+
+func (h warnAndAbove) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return warnAndAbove{h.Handler.WithAttrs(attrs)}
+}
+
+func (h warnAndAbove) WithGroup(name string) slog.Handler {
+	return warnAndAbove{h.Handler.WithGroup(name)}
+}
+
 func logrusLevel(level slog.Level) logrus.Level {
 	switch {
 	case level < slog.LevelInfo:
