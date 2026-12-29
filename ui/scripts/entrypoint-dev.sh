@@ -1,6 +1,5 @@
 #!/bin/sh
 
-# Docker creates an empty /src when the checkout behind the bind mount is gone.
 if [ ! -f package.json ]; then
   echo "entrypoint-dev: no package.json in $PWD; the checkout is missing" >&2
   exit 1
