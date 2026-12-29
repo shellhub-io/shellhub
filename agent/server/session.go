@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	gliderssh "github.com/gliderlabs/ssh"
-	"github.com/shellhub-io/shellhub/agent/server/modes/host"
+	"github.com/shellhub-io/shellhub/agent/server/modes"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -58,8 +58,8 @@ func (s *Server) sessionHandler(session gliderssh.Session) {
 }
 
 func (s *Server) serveSession(session gliderssh.Session) error {
-	if gliderssh.AgentRequested(session) {
-		stop, err := host.ForwardAgent(session)
+	if forwarder, ok := s.mode.(modes.AgentForwarder); ok && gliderssh.AgentRequested(session) {
+		stop, err := forwarder.ForwardAgent(session)
 		if err != nil {
 			return err
 		}

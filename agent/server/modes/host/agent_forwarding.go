@@ -10,7 +10,10 @@ import (
 	"strconv"
 
 	gliderssh "github.com/gliderlabs/ssh"
+	"github.com/shellhub-io/shellhub/agent/server/modes"
 )
+
+var _ modes.AgentForwarder = (*Sessioner)(nil)
 
 const authSockName = "listener.sock"
 
@@ -19,7 +22,7 @@ const authSockName = "listener.sock"
 // the session's context. The caller calls stop when the session ends, which removes the socket and
 // its directory. It returns an error, and leaves neither behind, when the account cannot be looked
 // up, the socket cannot be created or its owner cannot be changed.
-func ForwardAgent(session gliderssh.Session) (stop func(), err error) {
+func (s *Sessioner) ForwardAgent(session gliderssh.Session) (stop func(), err error) {
 	user, err := user.Lookup(session.User())
 	if err != nil {
 		return nil, fmt.Errorf("failed to get the user: %w", err)

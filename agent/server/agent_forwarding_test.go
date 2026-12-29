@@ -13,10 +13,26 @@ import (
 	"time"
 
 	gliderssh "github.com/gliderlabs/ssh"
+	"github.com/shellhub-io/shellhub/agent/server/modes"
+	"github.com/shellhub-io/shellhub/agent/server/modes/host"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	gossh "golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
 )
+
+type forwardingMode struct {
+	mode
+	modes.AgentForwarder
+}
+
+func dialAgentForwardingFor(t *testing.T, account string, exec func(gliderssh.Session) error) *gossh.Client {
+	t.Helper()
+
+	served := forwardingMode{newMode(t, account, exec), host.NewSessioner(nil, "")}
+
+	return dialAgentInMode(t, account, 0, served).Client
+}
 
 func dialForwardingAgent(t *testing.T, exec func(gliderssh.Session) error) *gossh.Client {
 	t.Helper()
@@ -24,7 +40,7 @@ func dialForwardingAgent(t *testing.T, exec func(gliderssh.Session) error) *goss
 	account, err := user.Current()
 	require.NoError(t, err)
 
-	return dialAgentAs(t, account.Username, 0, exec).Client
+	return dialAgentForwardingFor(t, account.Username, exec)
 }
 
 func answerAgentRequests(t *testing.T, client *gossh.Client) {
@@ -193,4 +209,22 @@ func TestAnAgentSocketThatCannotBeCreatedLeavesNoDirectory(t *testing.T) {
 	left, err := os.ReadDir(temp)
 	require.NoError(t, err)
 	require.Empty(t, left)
+}
+
+func TestASessionThatCannotForwardItsAgentEndsWithStatusOne(t *testing.T) {
+	client := dialAgentForwardingFor(t, "no-such-account", func(gliderssh.Session) error { return nil })
+
+	var exit *gossh.ExitError
+	require.ErrorAs(t, runWithAgentForwarding(client), &exit)
+	require.Equal(t, 1, exit.ExitStatus())
+}
+
+func TestASessionRunsWithoutTheAgentWhenTheModeCannotForwardIt(t *testing.T) {
+	client := dialAgentAs(t, "only-in-the-container", 0, func(session gliderssh.Session) error {
+		assert.Empty(t, authSockOf(session))
+
+		return nil
+	})
+
+	require.NoError(t, runWithAgentForwarding(client.Client))
 }
