@@ -26,7 +26,7 @@ export default function DeviceFilters({
   const active = filterTags.length;
 
   return (
-    <Dropdown mode="content" portal open={open} onOpenChange={setOpen}>
+    <Dropdown portal open={open} onOpenChange={setOpen}>
       <Dropdown.Trigger>
         <button
           type="button"
@@ -54,7 +54,6 @@ export default function DeviceFilters({
           onRemove={onRemove}
           onClearAll={onClearAll}
           onManageTags={onManageTags}
-          close={() => setOpen(false)}
         />
       </Dropdown.Panel>
     </Dropdown>

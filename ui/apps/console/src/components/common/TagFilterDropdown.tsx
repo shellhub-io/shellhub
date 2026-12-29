@@ -9,10 +9,14 @@ import { Dropdown } from "@shellhub/design-system/primitives";
 import { useState } from "react";
 import { useTags } from "@/hooks/useTagRequests";
 
+const MENU_KEYS = ["ArrowDown", "ArrowUp", "Escape"];
+
 /**
- * The tag filter's body: a search over the namespace's tags, each one toggled on or off, then
- * Clear all while any is active and Manage tags. close is called after Clear all and before Manage
- * tags, so a dropdown hosting it can shut.
+ * TagFilterList is the tag filter's body: a search over the namespace's tags, each one toggled on or
+ * off, then Clear all while any is active and Manage tags. Its rows are Dropdown.Items, so it must
+ * sit in the Dropdown.Panel of a Dropdown in menu mode. Toggling a tag keeps that dropdown open;
+ * Clear all and Manage tags close it. Of the keys pressed in the search field, only the vertical
+ * arrows and Escape reach the dropdown.
  */
 export function TagFilterList({
   filterTags,
@@ -20,14 +24,12 @@ export function TagFilterList({
   onRemove,
   onClearAll,
   onManageTags,
-  close,
 }: {
   filterTags: string[];
   onAdd: (tag: string) => void;
   onRemove: (tag: string) => void;
   onClearAll: () => void;
   onManageTags: () => void;
-  close: () => void;
 }) {
   const { tags: tagObjects } = useTags();
   const allTags = tagObjects.map((t) => t.name);
@@ -45,7 +47,11 @@ export function TagFilterList({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (!MENU_KEYS.includes(e.key)) e.stopPropagation();
+          }}
           placeholder="Search tags..."
+          aria-label="Search tags"
           className="w-full px-2.5 py-1.5 bg-card border border-border rounded-lg text-xs text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
         />
       </div>
@@ -59,14 +65,15 @@ export function TagFilterList({
           filtered.map((tag) => {
             const active = filterTags.includes(tag);
             return (
-              <button
-                type="button"
+              <Dropdown.Item
                 key={tag}
-                onClick={() => {
+                label={tag}
+                closeOnSelect={false}
+                onSelect={() => {
                   if (active) onRemove(tag);
                   else onAdd(tag);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md hover:bg-hover-medium transition-colors"
+                className="gap-2"
               >
                 <span
                   className={cn(
@@ -91,7 +98,7 @@ export function TagFilterList({
                 >
                   {tag}
                 </span>
-              </button>
+              </Dropdown.Item>
             );
           })
         )}
@@ -99,28 +106,22 @@ export function TagFilterList({
 
       <div className="p-2 border-t border-border space-y-1">
         {hasActive && (
-          <button
-            type="button"
-            onClick={() => {
-              onClearAll();
-              close();
-            }}
-            className="w-full text-left px-2.5 py-1.5 text-2xs text-text-muted hover:text-text-primary hover:bg-hover-medium rounded-md transition-colors"
+          <Dropdown.Item
+            label="Clear all"
+            onSelect={onClearAll}
+            className="text-2xs text-text-muted hover:text-text-primary"
           >
             Clear all
-          </button>
+          </Dropdown.Item>
         )}
-        <button
-          type="button"
-          onClick={() => {
-            close();
-            onManageTags();
-          }}
-          className="w-full text-left px-2.5 py-1.5 text-2xs text-primary hover:text-primary/80 hover:bg-hover-medium rounded-md transition-colors font-medium flex items-center gap-1"
+        <Dropdown.Item
+          label="Manage tags"
+          onSelect={onManageTags}
+          className="text-2xs text-primary hover:text-primary/80 font-medium gap-1"
         >
           <Cog6ToothIcon className="w-3 h-3" strokeWidth={2} />
           Manage tags
-        </button>
+        </Dropdown.Item>
       </div>
     </>
   );
@@ -147,7 +148,7 @@ function TagFilterDropdown({
   const hasActive = filterTags.length > 0;
 
   return (
-    <Dropdown mode="content" portal open={open} onOpenChange={setOpen}>
+    <Dropdown portal open={open} onOpenChange={setOpen}>
       <Dropdown.Trigger>
         <button
           type="button"
@@ -179,7 +180,6 @@ function TagFilterDropdown({
           onRemove={onRemove}
           onClearAll={onClearAll}
           onManageTags={onManageTags}
-          close={() => setOpen(false)}
         />
       </Dropdown.Panel>
     </Dropdown>

@@ -15,7 +15,7 @@ function renderDropdown(
   }> = {},
 ) {
   const defaults = {
-    filterTags: [],
+    filterTags: [] as string[],
     onAdd: vi.fn(),
     onRemove: vi.fn(),
     onClearAll: vi.fn(),
@@ -60,14 +60,18 @@ describe("TagFilterDropdown", () => {
       const trigger = screen.getByRole("button", { name: /tags/i });
 
       await user.click(trigger);
-      const input = await screen.findByPlaceholderText("Search tags...");
+      const input = await screen.findByRole("textbox", {
+        name: /search tags/i,
+      });
       await user.type(input, "alp");
       expect(input).toHaveValue("alp");
 
       await user.click(trigger);
       await user.click(trigger);
 
-      expect(screen.getByPlaceholderText("Search tags...")).toHaveValue("");
+      expect(screen.getByRole("textbox", { name: /search tags/i })).toHaveValue(
+        "",
+      );
     });
   });
 
@@ -76,18 +80,21 @@ describe("TagFilterDropdown", () => {
       const user = userEvent.setup();
       renderDropdown();
       await user.click(screen.getByRole("button", { name: /tags/i }));
-      await screen.findByRole("button", { name: /^alpha$/i });
+      await screen.findByRole("menuitem", { name: /^alpha$/i });
 
-      await user.type(screen.getByPlaceholderText("Search tags..."), "alp");
+      await user.type(
+        screen.getByRole("textbox", { name: /search tags/i }),
+        "alp",
+      );
 
       expect(
-        screen.getByRole("button", { name: /^alpha$/i }),
+        screen.getByRole("menuitem", { name: /^alpha$/i }),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: /^beta$/i }),
+        screen.queryByRole("menuitem", { name: /^beta$/i }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: /^gamma$/i }),
+        screen.queryByRole("menuitem", { name: /^gamma$/i }),
       ).not.toBeInTheDocument();
     });
 
@@ -95,10 +102,10 @@ describe("TagFilterDropdown", () => {
       const user = userEvent.setup();
       renderDropdown();
       await user.click(screen.getByRole("button", { name: /tags/i }));
-      await screen.findByRole("button", { name: /^alpha$/i });
+      await screen.findByRole("menuitem", { name: /^alpha$/i });
 
       await user.type(
-        screen.getByPlaceholderText("Search tags..."),
+        screen.getByRole("textbox", { name: /search tags/i }),
         "zzznomatch",
       );
 
@@ -109,13 +116,60 @@ describe("TagFilterDropdown", () => {
       const user = userEvent.setup();
       renderDropdown();
       await user.click(screen.getByRole("button", { name: /tags/i }));
-      await screen.findByRole("button", { name: /^alpha$/i });
+      await screen.findByRole("menuitem", { name: /^alpha$/i });
 
-      await user.type(screen.getByPlaceholderText("Search tags..."), "ALP");
+      await user.type(
+        screen.getByRole("textbox", { name: /search tags/i }),
+        "ALP",
+      );
 
       expect(
-        screen.getByRole("button", { name: /^alpha$/i }),
+        screen.getByRole("menuitem", { name: /^alpha$/i }),
       ).toBeInTheDocument();
+    });
+  });
+
+  describe("keyboard", () => {
+    async function openAtSearch(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(screen.getByRole("button", { name: /tags/i }));
+      const search = await screen.findByRole("textbox", {
+        name: /search tags/i,
+      });
+      await user.click(search);
+      await screen.findByRole("menuitem", { name: /^alpha$/i });
+    }
+
+    it("moves from the search field across the tags with the arrow keys", async () => {
+      const user = userEvent.setup();
+      renderDropdown();
+      await openAtSearch(user);
+
+      await user.keyboard("{ArrowDown}");
+      expect(screen.getByRole("menuitem", { name: /^alpha$/i })).toHaveFocus();
+
+      await user.keyboard("{ArrowDown}");
+      expect(screen.getByRole("menuitem", { name: /^beta$/i })).toHaveFocus();
+    });
+
+    it("toggles the focused tag with Enter and stays open", async () => {
+      const user = userEvent.setup();
+      const { onAdd } = renderDropdown();
+      await openAtSearch(user);
+
+      await user.keyboard("{ArrowDown}{Enter}");
+
+      expect(onAdd).toHaveBeenCalledWith("alpha");
+      expect(screen.getByRole("menu")).toBeInTheDocument();
+    });
+
+    it("closes on Escape from the search field", async () => {
+      const user = userEvent.setup();
+      renderDropdown();
+      await openAtSearch(user);
+
+      await user.keyboard("{Escape}");
+
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
   });
 
@@ -126,7 +180,9 @@ describe("TagFilterDropdown", () => {
       renderDropdown({ filterTags: [], onAdd });
 
       await user.click(screen.getByRole("button", { name: /tags/i }));
-      await user.click(await screen.findByRole("button", { name: /^alpha$/i }));
+      await user.click(
+        await screen.findByRole("menuitem", { name: /^alpha$/i }),
+      );
 
       expect(onAdd).toHaveBeenCalledWith("alpha");
     });
@@ -139,7 +195,9 @@ describe("TagFilterDropdown", () => {
       renderDropdown({ filterTags: ["alpha"], onRemove });
 
       await user.click(screen.getByRole("button", { name: /tags/i }));
-      await user.click(await screen.findByRole("button", { name: /^alpha$/i }));
+      await user.click(
+        await screen.findByRole("menuitem", { name: /^alpha$/i }),
+      );
 
       expect(onRemove).toHaveBeenCalledWith("alpha");
     });
@@ -152,10 +210,11 @@ describe("TagFilterDropdown", () => {
       renderDropdown({ filterTags: ["alpha"], onClearAll });
 
       await user.click(screen.getByRole("button", { name: /tags/i }));
-      await screen.findByPlaceholderText("Search tags...");
-      await user.click(screen.getByRole("button", { name: /clear all/i }));
+      await screen.findByRole("textbox", { name: /search tags/i });
+      await user.click(screen.getByRole("menuitem", { name: /clear all/i }));
 
       expect(onClearAll).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
   });
 
@@ -166,10 +225,11 @@ describe("TagFilterDropdown", () => {
       renderDropdown({ onManageTags });
 
       await user.click(screen.getByRole("button", { name: /tags/i }));
-      await screen.findByPlaceholderText("Search tags...");
-      await user.click(screen.getByRole("button", { name: /manage tags/i }));
+      await screen.findByRole("textbox", { name: /search tags/i });
+      await user.click(screen.getByRole("menuitem", { name: /manage tags/i }));
 
       expect(onManageTags).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
   });
 });

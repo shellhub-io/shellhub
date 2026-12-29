@@ -388,7 +388,7 @@ describe("Devices toolbar", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: /^filters/i }));
-    await user.click(await screen.findByRole("button", { name: "prod" }));
+    await user.click(await screen.findByRole("menuitem", { name: "prod" }));
 
     await waitFor(() => {
       expect(requestedTags()).toEqual(["prod"]);
