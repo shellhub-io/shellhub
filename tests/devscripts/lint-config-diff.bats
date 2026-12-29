@@ -218,3 +218,13 @@ assert_unreadable() {
     printf '%s\n' '    gomodguard:' '      blocked:' "  $second" >> "$OTHER"
     assert_same
 }
+
+@test "a depguard rule that names this repository's directories is ignored" {
+    replace '^        all:$' '        layout:\n          files:\n            - "${config-path}/pkg/**"\n          deny:\n            - pkg: example.com/server\n        all:'
+    assert_same
+}
+
+@test "a depguard rule for every repository is compared" {
+    replace '^        all:$' '        shared:\n          files:\n            - "$all"\n          deny:\n            - pkg: example.com/old\n        all:'
+    assert_differs '+settings.depguard.rules.shared.files=["$all"]' '+settings.depguard.rules.shared.deny.pkg=example.com/old'
+}
