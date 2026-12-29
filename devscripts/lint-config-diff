@@ -11,9 +11,10 @@ Usage: devscripts/lint-config-diff <config> [<expected>]
 
 Compares the linters, the formatters and their settings in <config> with this
 repository's .golangci.yaml, so a rule added to one ShellHub repository reaches
-the others. It ignores messages, exclusions and the order of the rules. The order
-of any other list counts, because staticcheck reads its checks in order. Needs
-Docker.
+the others. It ignores messages, exclusions, the order of the rules, and a depguard
+rule whose files name ${config-path}, because it describes one repository's
+directories. The order of any other list counts, because staticcheck reads its
+checks in order. Needs Docker.
 
 Prints one line per difference: "-<entry>" for an entry only this repository
 has, "+<entry>" for one only <config> has. <expected> is a file with the
@@ -54,7 +55,11 @@ FLATTEN='
       "\($path)=\(tostring | gsub("\n"; "\\n"))"
     end;
 
-  (.linters // {} | {default, enable, disable, settings} | with_entries(select(.value != null)) | flat("")),
+  def without_layout: if .depguard.rules then
+      .depguard.rules |= with_entries(select(.value.files // [] | any(contains("${config-path}")) | not))
+    else . end;
+
+  (.linters // {} | {default, enable, disable, settings: (.settings // {} | without_layout)} | with_entries(select(.value != null)) | flat("")),
   (.formatters // {} | {enable, settings} | with_entries(select(.value != null)) | flat("formatters"))
 '
 
