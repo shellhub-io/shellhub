@@ -66,12 +66,22 @@ func clientLeft(ctx *echo.Context, err error) bool {
 	return ok && errors.Is(client.Err(), context.Canceled)
 }
 
-func reportable(status int) bool {
-	return status == http.StatusInternalServerError || status == http.StatusServiceUnavailable
+func missingRow(err error) bool {
+	if errors.Is(err, store.ErrInternal) || echo.StatusCode(err) != 0 {
+		return false
+	}
+
+	var e errors.Error
+
+	return errors.As(err, &e) && e.Is(store.ErrNoDocuments)
+}
+
+func reportable(status int, err error) bool {
+	return status == http.StatusInternalServerError || status == http.StatusServiceUnavailable || missingRow(err)
 }
 
 func report(ctx *echo.Context, reporter *sentry.Client, status int, err error) {
-	if reporter == nil || !reportable(status) || clientLeft(ctx, err) {
+	if reporter == nil || !reportable(status, err) || clientLeft(ctx, err) {
 		return
 	}
 
@@ -169,6 +179,10 @@ func answer(err error) (int, string, map[string]string) {
 		return code, echoMessage(err, code), nil
 	}
 
+	if missingRow(err) {
+		return http.StatusNotFound, "not found", nil
+	}
+
 	var e errors.Error
 	if !errors.As(err, &e) || (e.Layer != routes.ErrLayer && e.Layer != services.ErrLayer) {
 		return http.StatusInternalServerError, "", nil
@@ -186,7 +200,9 @@ func answer(err error) (int, string, map[string]string) {
 // query through [middleware.RedactQuery]. It keeps only Host and the headers in reportedHeaders, as
 // the others carry the URL and credentials of a visitor to a web endpoint.
 //
-// An internal store error answers 500, or the 5xx status of an echo status error wrapping it, such as
+// A [store.ErrNoDocuments] no service mapped answers 404 and is reported all the same: the row can
+// have been deleted during the request, or be missing through a fault of the server. An internal
+// store error answers 500, or the 5xx status of an echo status error wrapping it, such as
 // a 503 that asks the client to retry. A service error carrying [services.ErrDataLockout] also sets
 // X-Account-Lockout to the lockout's end.
 func NewErrors(reporter *sentry.Client) echo.HTTPErrorHandler {
