@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
 import { listNamespaceMembers, removeNamespaceMember } from "@/client";
-import { buildRequestContext, expectStatus, invite, loginAs } from "./api";
-import { accountLockoutBaseMs, adminUser, isCloud, isEnterprise } from "./env";
+import { buildRequestContext, expectStatus, invite } from "./api";
+import { accountLockoutBaseMs, isCloud, isEnterprise } from "./env";
 import {
   activeViewTab,
   signIn,
@@ -10,6 +10,7 @@ import {
   directMembershipReason,
   inviteConfirmationReason,
   signUpFromInvite,
+  createTeam,
   createTeamWithMember,
   signOut,
 } from "./helpers";
@@ -25,10 +26,17 @@ test.describe("authentication", () => {
   });
 
   test("signs out", async ({ page }) => {
-    await signIn(page, adminUser.username, adminUser.password);
+    const user = createUser("sign-out");
+    createNamespace(
+      user.username,
+      `ns-sign-out-${buildShortId()}`,
+      randomUUID(),
+    );
+
+    await signIn(page, user.username, password);
     await expect(page).toHaveURL(/\/dashboard$/);
 
-    await signOut(page, adminUser.username);
+    await signOut(page, user.username);
 
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login\?redirect=%2Fdashboard$/);
@@ -104,17 +112,8 @@ test.describe("account lockout", () => {
 });
 
 test.describe("accept invitation", () => {
-  let adminToken: string;
-  let adminTenant: string;
-
-  test.beforeAll(async () => {
-    const auth = await loginAs(adminUser.username, adminUser.password);
-    if (!auth.tenant) throw new Error(`${adminUser.username} has no namespace`);
-    adminToken = auth.token;
-    adminTenant = auth.tenant;
-  });
-
   async function inviteUser() {
+    const { owner, namespace, tenant } = await createTeam();
     const user = createUser("invitee");
     createNamespace(
       user.username,
@@ -122,16 +121,16 @@ test.describe("accept invitation", () => {
       randomUUID(),
     );
 
-    const { link } = await invite(adminToken, adminTenant, user.email);
+    const { link } = await invite(owner.token, tenant, user.email);
 
-    return { user, link };
+    return { user, link, namespace };
   }
 
   test("existing user, logged in — accepts and switches namespace", async ({
     page,
   }) => {
     test.skip(isEnterprise, directMembershipReason);
-    const { user, link } = await inviteUser();
+    const { user, link, namespace } = await inviteUser();
 
     await signIn(page, user.username, password);
     await expect(page).toHaveURL(/\/dashboard$/);
@@ -145,10 +144,7 @@ test.describe("accept invitation", () => {
 
     await page.getByRole("button", { name: "Go to Dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15000 });
-    await expect(activeViewTab(page)).toHaveAttribute(
-      "title",
-      adminUser.namespace,
-    );
+    await expect(activeViewTab(page)).toHaveAttribute("title", namespace);
   });
 
   test("not logged in — redirected to login, then back", async ({ page }) => {
@@ -166,10 +162,11 @@ test.describe("accept invitation", () => {
 
   test("new user — sign-up form, create account + join", async ({ page }) => {
     test.skip(isCloud, inviteConfirmationReason);
+    const { owner, tenant } = await createTeam({ admin: true });
     const id = buildShortId();
     const { link } = await invite(
-      adminToken,
-      adminTenant,
+      owner.token,
+      tenant,
       `e2e-signup-${id}@e2e.test`,
     );
 

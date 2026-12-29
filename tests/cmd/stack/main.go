@@ -120,7 +120,6 @@ func printExports(w io.Writer, s *stateFile, expired []byte, cloudDir string) er
 		{"E2E_COMPOSE_PROJECT", s.Name},
 		{"E2E_ADMIN_USER", adminUsername},
 		{"E2E_ADMIN_PASSWORD", adminPassword},
-		{"E2E_ADMIN_NAMESPACE", adminNamespace},
 		{"E2E_AGENT_IMAGE", s.AgentImage},
 		{"E2E_ACCOUNT_LOCKOUT_BASE_MS", strconv.FormatInt(lockoutBase.Milliseconds(), 10)},
 		{"E2E_STACK_NAME", strings.TrimPrefix(s.Name, projectPrefix)},
