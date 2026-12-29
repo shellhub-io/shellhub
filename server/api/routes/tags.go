@@ -148,8 +148,6 @@ func (h *Handler) PushTagToDevice(c *gateway.Context) error {
 		return err
 	}
 
-	req.TargetID = c.Param("uid")
-
 	if err := c.Validate(req); err != nil {
 		return err
 	}
@@ -171,8 +169,6 @@ func (h *Handler) PullTagFromDevice(c *gateway.Context) error {
 	if err := c.Bind(req); err != nil {
 		return err
 	}
-
-	req.TargetID = c.Param("uid")
 
 	if err := c.Validate(req); err != nil {
 		return err

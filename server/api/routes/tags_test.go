@@ -838,6 +838,13 @@ func TestPushTagToDevice(t *testing.T) {
 			expectedStatus: http.StatusForbidden,
 		},
 		{
+			description:    "fails when the device uid is longer than one can be",
+			url:            "/api/devices/" + strings.Repeat("a", 65) + "/tags/production",
+			caller:         identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner, ID: "000000000000000000000000"},
+			requiredMocks:  func(_ *mocks.MockService) {},
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
 			description:    "fails when tag name is too short (< 3 chars)",
 			url:            "/api/devices/" + deviceUID + "/tags/ab",
 			caller:         identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner, ID: "000000000000000000000000"},
@@ -937,6 +944,13 @@ func TestPullTagFromDevice(t *testing.T) {
 			caller:         identity.Identity{Role: authorizer.RoleObserver, ID: "000000000000000000000000"},
 			requiredMocks:  func(_ *mocks.MockService) {},
 			expectedStatus: http.StatusForbidden,
+		},
+		{
+			description:    "fails when the device uid is longer than one can be",
+			url:            "/api/devices/" + strings.Repeat("a", 65) + "/tags/production",
+			caller:         identity.Identity{TenantID: "00000000-0000-4000-0000-000000000000", Role: authorizer.RoleOwner, ID: "000000000000000000000000"},
+			requiredMocks:  func(_ *mocks.MockService) {},
+			expectedStatus: http.StatusBadRequest,
 		},
 		{
 			description:    "fails when tag name is too short (< 3 chars)",

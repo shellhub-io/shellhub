@@ -12,16 +12,14 @@ type CreateTag struct {
 type PushTag struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
 	Name     string `param:"name" json:"-" validate:"required,min=3,max=255,alphanum,ascii,excludes=/@&:"`
-	// The handler sets TargetID because each target type uses a different identifier.
-	TargetID string `json:"-" validate:"required"`
+	TargetID string `param:"uid" json:"-" validate:"required,max=64"`
 }
 
 // PullTag is the request to detach a tag from one target. The tag itself survives.
 type PullTag struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required,uuid"`
 	Name     string `param:"name" json:"-" validate:"required,min=3,max=255,alphanum,ascii,excludes=/@&:"`
-	// The handler sets TargetID because each target type uses a different identifier.
-	TargetID string `json:"-" validate:"required"`
+	TargetID string `param:"uid" json:"-" validate:"required,max=64"`
 }
 
 // ListTags is the request to page through a namespace's tags.
