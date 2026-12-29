@@ -51,7 +51,7 @@ func (t *TunnelV2) Handle(protocol string, handler HandlerFunc) {
 		log.WithField("protocol", protocol).Debug("handling connection")
 		defer log.WithField("protocol", protocol).Debug("handling connection closed")
 
-		ctx := NewContext(context.TODO(), rwc)
+		ctx := NewContext(context.Background(), rwc) //nolint:forbidigo // multistream gives a handler the stream and no context
 
 		return handler(ctx, ctx.Stream())
 	})

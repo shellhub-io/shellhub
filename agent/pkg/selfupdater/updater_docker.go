@@ -20,6 +20,10 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/dockerutils"
 )
 
+func uninterrupted() context.Context {
+	return context.Background() //nolint:forbidigo // an update cancelled halfway leaves the device without an agent
+}
+
 type dockerContainer struct {
 	info *containertypes.InspectResponse
 }
@@ -142,7 +146,7 @@ func (d *dockerUpdater) CompleteUpdate() error {
 }
 
 func (d *dockerUpdater) getContainer(id string) (*dockerContainer, error) {
-	ctx := context.Background()
+	ctx := context.Background() //nolint:forbidigo // Updater takes no context
 
 	info, err := d.api.ContainerInspect(ctx, id)
 	if err != nil {
@@ -171,7 +175,7 @@ func (d *dockerUpdater) parentContainer() (*dockerContainer, error) {
 }
 
 func (d *dockerUpdater) stopContainer(container *dockerContainer) error {
-	ctx := context.Background()
+	ctx := uninterrupted()
 
 	timeout := 60 // seconds
 	if err := d.api.ContainerStop(ctx, container.info.ID, containertypes.StopOptions{Timeout: &timeout}); err != nil {
@@ -182,7 +186,7 @@ func (d *dockerUpdater) stopContainer(container *dockerContainer) error {
 }
 
 func (d *dockerUpdater) removeContainer(container *dockerContainer) error {
-	ctx := context.Background()
+	ctx := uninterrupted()
 
 	opts := containertypes.RemoveOptions{Force: true, RemoveVolumes: true}
 
@@ -190,7 +194,7 @@ func (d *dockerUpdater) removeContainer(container *dockerContainer) error {
 }
 
 func (d *dockerUpdater) updateContainer(container *dockerContainer, image, name string, parent bool) error {
-	ctx := context.Background()
+	ctx := uninterrupted()
 
 	config := container.info.Config
 	config.Image = image

@@ -32,7 +32,7 @@ const defaultBodyLimit = 1 << 20
 // capped at 1 MiB: a read past the cap returns [echo.ErrStatusRequestEntityTooLarge], which the error handler
 // answers with 413, and a route replaces the cap with [routesmiddleware.BodyLimit].
 func DefaultHTTPHandler() http.Handler {
-	server := echo.New()
+	server := echo.New() //nolint:forbidigo // this is the API's router
 
 	server.Binder = handlers.NewBinder()
 

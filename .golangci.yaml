@@ -43,6 +43,18 @@ linters:
         text: jwttoken\.EncodeUserClaims
         linters:
           - forbidigo
+      - path: (_test\.go$|(^|/)(tests|testrun|\w+test)/)
+        text: use of `(context\.|\w*ssh\.Dial|echo\.New|[\w.]+\.Allow)
+        linters:
+          - forbidigo
+      - path: (^|/)server/api/routes/routetable/routetable\.go$
+        text: \.Allow
+        linters:
+          - forbidigo
+      - path: (^|/)agent/
+        text: echo\.New
+        linters:
+          - forbidigo
   enable:
     - errcheck
     - revive
@@ -118,6 +130,17 @@ linters:
             previous one back when the test ends.
         - pattern: ^jwttoken\.EncodeUserClaims$
           msg: sign a user in through services.SignInService, which owns who may get a token.
+        - pattern: ^context\.(Background|TODO)$
+          msg: take the context from the caller. If the work must outlive it, keep
+            context.Background and add //nolint:forbidigo saying why.
+        - pattern: ^\w*ssh\.Dial$
+          msg: it takes no context. Dial with net.Dialer.DialContext and give the connection to
+            ssh.NewClientConn.
+        - pattern: ^echo\.New(WithConfig)?$
+          msg: register the routes on the API's router, which carries the binder, the validator and
+            the error handler.
+        - pattern: \.Allow(Anonymous|Device|OAuth)$
+          msg: declare the route in a route table, and let routetable.Mount open it.
     exhaustive:
       default-signifies-exhaustive: true
     gosec:
@@ -235,6 +258,41 @@ linters:
             - github.com/stretchr/testify
             - golang.org/x/crypto
             - golang.org/x/sys
+        logging-goes-through-logrus:
+          files:
+            - "$all"
+            - "!$test"
+            - "!${config-path}/tests/**"
+            - "!${config-path}/openapi/main.go"
+            - "!${config-path}/pkg/middleware/log.go"
+            - "!${config-path}/server/api/routes/mcp.go"
+          deny:
+            - pkg: log$
+              desc: "log with github.com/sirupsen/logrus"
+            - pkg: log/slog
+              desc: "log with github.com/sirupsen/logrus; a library that wants a slog.Logger takes pkg/middleware.NewSlogLogger"
+            - pkg: go.uber.org/zap
+              desc: "log with github.com/sirupsen/logrus"
+            - pkg: github.com/rs/zerolog
+              desc: "log with github.com/sirupsen/logrus"
+        environment-goes-through-pkg-envs:
+          files:
+            - "$all"
+            - "!$test"
+            - "!${config-path}/tests/**"
+            - "!${config-path}/pkg/envs/**"
+            - "!${config-path}/server/gateway/config.go"
+          deny:
+            - pkg: github.com/sethvargo/go-envconfig
+              desc: "use pkg/envs"
+            - pkg: github.com/caarlos0/env
+              desc: "use pkg/envs"
+            - pkg: github.com/kelseyhightower/envconfig
+              desc: "use pkg/envs"
+            - pkg: github.com/joho/godotenv
+              desc: "use pkg/envs"
+            - pkg: github.com/spf13/viper
+              desc: "use pkg/envs"
         all:
           deny:
             - pkg: io/ioutil

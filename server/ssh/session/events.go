@@ -152,7 +152,7 @@ func (e *Events) run() {
 			return
 		}
 
-		ctx, cancel := context.WithTimeout(context.Background(), eventWriteTimeout)
+		ctx, cancel := context.WithTimeout(context.Background(), eventWriteTimeout) //nolint:forbidigo // the events outlive the call that queued them
 		defer cancel()
 
 		if err := e.service.EventSession(ctx, e.sc, batch); err != nil {

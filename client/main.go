@@ -15,7 +15,7 @@ import (
 var ClientVersion = "latest"
 
 func run() int {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM) //nolint:forbidigo // the root of the process
 	defer stop()
 
 	if err := cmd.NewRootCommand(ClientVersion).ExecuteContext(ctx); err != nil {

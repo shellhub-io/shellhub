@@ -698,7 +698,7 @@ func (s *Server) Shutdown() {
 	}
 
 	if s.heartbeater != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), heartbeaterDrainTimeout)
+		ctx, cancel := context.WithTimeout(context.Background(), heartbeaterDrainTimeout) //nolint:forbidigo // the context the server ran under is done by now
 		defer cancel()
 
 		if err := s.heartbeater.Shutdown(ctx); err != nil {

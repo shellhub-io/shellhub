@@ -29,7 +29,7 @@ func (b *lookuperBackend) Get(key string) string {
 }
 
 func (b *lookuperBackend) Process(prefix string, spec any) error {
-	return envconfig.ProcessWith(context.Background(), &envconfig.Config{
+	return envconfig.ProcessWith(context.Background(), &envconfig.Config{ //nolint:forbidigo // reading the environment never blocks
 		Target: spec,
 		Lookuper: envconfig.MultiLookuper(
 			envconfig.PrefixLookuper(prefix, b.lookuper),
