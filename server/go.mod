@@ -24,7 +24,7 @@ require (
 	github.com/mark3labs/mcp-go v1.10.0
 	github.com/mileusna/useragent v1.3.5
 	github.com/multiformats/go-multistream v0.6.1
-	github.com/oschwald/geoip2-golang/v2 v2.5.0
+	github.com/oschwald/geoip2-golang/v2 v2.6.0
 	github.com/pires/go-proxyproto v0.16.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/sethvargo/go-envconfig v1.4.3
