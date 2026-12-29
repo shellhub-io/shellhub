@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -136,28 +135,8 @@ func newMCPHandler(router http.Handler, idleTTL time.Duration, log *logrus.Entry
 		mcpserver.WithHTTPContextFunc(httpCtxFn),
 		mcpserver.WithSessionIdleTTL(idleTTL),
 		mcpserver.WithMaxRequestBodyBytes(mcpBodyLimit),
-		mcpserver.WithStreamableHTTPLogger(newMCPLogger(log)),
+		mcpserver.WithStreamableHTTPLogger(pkgmiddleware.WarnAndAbove(pkgmiddleware.NewSlogLogger(log))),
 	)
-}
-
-func newMCPLogger(log *logrus.Entry) *slog.Logger {
-	return slog.New(warnAndAbove{pkgmiddleware.NewSlogLogger(log).Handler()})
-}
-
-type warnAndAbove struct {
-	slog.Handler
-}
-
-func (h warnAndAbove) Enabled(ctx context.Context, level slog.Level) bool {
-	return level >= slog.LevelWarn && h.Handler.Enabled(ctx, level)
-}
-
-func (h warnAndAbove) WithAttrs(attrs []slog.Attr) slog.Handler {
-	return warnAndAbove{h.Handler.WithAttrs(attrs)}
-}
-
-func (h warnAndAbove) WithGroup(name string) slog.Handler {
-	return warnAndAbove{h.Handler.WithGroup(name)}
 }
 
 const mcpInstructions = `ShellHub reaches Linux devices behind NAT through one SSH gateway. These tools read and manage

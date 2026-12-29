@@ -320,3 +320,19 @@ func TestLogLevelFollowsTheResponseStatus(t *testing.T) {
 		})
 	}
 }
+
+func TestWarnAndAboveDropsRoutineRecords(t *testing.T) {
+	backend, logs := test.NewNullLogger()
+	logger := WarnAndAbove(NewSlogLogger(logrus.NewEntry(backend))).With("component", "mcp")
+
+	logger.Info("sweeping an expired session")
+	logger.Warn("failed to terminate a session", "session", "mcp-session")
+	logger.Error("panic in the session cleanup")
+
+	entries := logs.AllEntries()
+	require.Len(t, entries, 2)
+	assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+	assert.Equal(t, "failed to terminate a session", entries[0].Message)
+	assert.Equal(t, logrus.Fields{"component": "mcp", "session": "mcp-session"}, entries[0].Data)
+	assert.Equal(t, logrus.ErrorLevel, entries[1].Level)
+}

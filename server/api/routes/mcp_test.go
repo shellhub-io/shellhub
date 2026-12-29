@@ -506,23 +506,6 @@ func TestMCPSweepsAnIdleSessionAndKeepsServingItsClient(t *testing.T) {
 	service.AssertExpectations(t)
 }
 
-func TestMCPLoggerKeepsWarningsAndErrorsOnly(t *testing.T) {
-	logger, logs := test.NewNullLogger()
-	mcpLogger := newMCPLogger(logrus.NewEntry(logger)).With("component", "mcp")
-
-	mcpLogger.Info("Sweeping expired session", "session", "mcp-session-1")
-	mcpLogger.Warn("failed to terminate session", "session", "mcp-session-2")
-	mcpLogger.Error("panic in session cleanup goroutine")
-
-	entries := logs.AllEntries()
-	require.Len(t, entries, 2)
-	assert.Equal(t, logrus.WarnLevel, entries[0].Level)
-	assert.Equal(t, "failed to terminate session", entries[0].Message)
-	assert.Equal(t, "mcp-session-2", entries[0].Data["session"])
-	assert.Equal(t, "mcp", entries[0].Data["component"])
-	assert.Equal(t, logrus.ErrorLevel, entries[1].Level)
-}
-
 func TestMCPReplaysOnlyTheAPIKey(t *testing.T) {
 	var replayed http.Header
 	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
