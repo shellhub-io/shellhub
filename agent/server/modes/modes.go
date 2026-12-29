@@ -33,3 +33,11 @@ type Sessioner interface {
 type Subsystemer interface {
 	SFTP(session gliderssh.Session) error
 }
+
+// AgentForwarder is implemented by a [Mode] whose sessions can reach the SSH agent of the client.
+// ForwardAgent runs before the session's shell or command, and stop runs when the session ends. An
+// error ends the session. A session of a mode that does not implement it runs without the client's
+// agent, as when an sshd refuses to forward it.
+type AgentForwarder interface {
+	ForwardAgent(session gliderssh.Session) (stop func(), err error)
+}

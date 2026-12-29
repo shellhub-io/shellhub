@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
+	"golang.org/x/crypto/ssh/agent"
 )
 
 // TestConnectorSessions covers the SSH sessions a connector serves inside the container it
@@ -151,6 +152,22 @@ func TestConnectorSessions(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("a session that asks for agent forwarding runs without the agent", func(t *testing.T) {
+		conn := dialDevice(t, ctx, compose, &device, signer)
+		defer conn.Close()
+
+		sess, err := conn.NewSession()
+		require.NoError(t, err)
+
+		defer sess.Close()
+
+		require.NoError(t, agent.RequestAgentForwarding(sess))
+
+		output, err := sess.CombinedOutput(`sh -c 'echo "socket=$SSH_AUTH_SOCK"'`)
+		require.NoError(t, err, string(output))
+		assert.Equal(t, "socket=", strings.TrimSpace(string(output)))
+	})
 
 	t.Run("an SFTP session is refused", func(t *testing.T) {
 		conn := dialDevice(t, ctx, compose, &device, signer)

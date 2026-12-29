@@ -10,7 +10,6 @@ import (
 	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/require"
 	gossh "golang.org/x/crypto/ssh"
-	"golang.org/x/crypto/ssh/agent"
 )
 
 func TestASessionThatFailsIsLogged(t *testing.T) {
@@ -45,21 +44,6 @@ func TestASessionThatFailsWithoutAStatusEndsWithStatusOne(t *testing.T) {
 	require.NoError(t, err)
 
 	defer session.Close()
-
-	var exit *gossh.ExitError
-	require.ErrorAs(t, session.Run("true"), &exit)
-	require.Equal(t, 1, exit.ExitStatus())
-}
-
-func TestASessionThatCannotForwardItsAgentEndsWithStatusOne(t *testing.T) {
-	client := dialAgentAs(t, "no-such-account", 0, func(gliderssh.Session) error { return nil })
-
-	session, err := client.NewSession()
-	require.NoError(t, err)
-
-	defer session.Close()
-
-	require.NoError(t, agent.RequestAgentForwarding(session))
 
 	var exit *gossh.ExitError
 	require.ErrorAs(t, session.Run("true"), &exit)
