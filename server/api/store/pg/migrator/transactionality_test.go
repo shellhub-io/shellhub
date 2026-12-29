@@ -1,6 +1,10 @@
 package migrator
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/shellhub-io/shellhub/server/api/store/pg/migrator/sqltext"
+)
 
 // TestNonTransactionalDetection covers the two things checkTransactionality has to get right: that
 // prose or a literal merely naming one of these statements does not count, and that a statement
@@ -184,14 +188,14 @@ func TestNonTransactionalDetection(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			statement := stripCommentsAndLiterals(tc.chunk)
+			statements := sqltext.Statements(tc.chunk)
 
-			if keyword := findNonTransactionalStatement(statement); keyword != tc.keyword {
+			if keyword := findNonTransactionalStatement(statements); keyword != tc.keyword {
 				t.Errorf("findNonTransactionalStatement() = %q, want %q", keyword, tc.keyword)
 			}
 
-			if count := countStatements(statement); count != tc.statements {
-				t.Errorf("countStatements() = %d, want %d", count, tc.statements)
+			if count := len(statements); count != tc.statements {
+				t.Errorf("Statements() returned %d, want %d", count, tc.statements)
 			}
 		})
 	}

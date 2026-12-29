@@ -4,6 +4,10 @@ import (
 	"io/fs"
 	"strings"
 	"testing"
+
+	"github.com/shellhub-io/shellhub/server/api/store/pg/migrator/migratortest"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // TestNoDuplicateMigrationVersions guards against two migrations sharing the same
@@ -25,4 +29,12 @@ func TestNoDuplicateMigrationVersions(t *testing.T) {
 
 		seen[version] = file
 	}
+}
+
+const lastMigrationBeforeLargeTableRules = "079"
+
+func TestNoMigrationBlocksALargeTable(t *testing.T) {
+	problems, err := migratortest.CheckLargeTables(sqlMigrations, lastMigrationBeforeLargeTableRules)
+	require.NoError(t, err)
+	assert.Empty(t, problems)
 }

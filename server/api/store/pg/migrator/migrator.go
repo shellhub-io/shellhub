@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/shellhub-io/shellhub/server/api/store/pg/migrator/sqltext"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
 )
@@ -125,7 +126,7 @@ func Load(sqlFS fs.FS, goMigrations ...Migration) ([]Migration, error) {
 }
 
 func holdsStatement(chunk string) bool {
-	return countStatements(stripCommentsAndLiterals(chunk)) > 0
+	return len(sqltext.Statements(chunk)) > 0
 }
 
 func checkAllTransactionality(sqlFS fs.FS) error {
