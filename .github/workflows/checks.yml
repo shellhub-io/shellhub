@@ -103,6 +103,11 @@ jobs:
               - 'devscripts/comment-scan'
               - 'tests/devscripts/comment-scan.bats'
               - '.github/workflows/checks.yml'
+            lint-config-diff:
+              - '.golangci.yaml'
+              - 'devscripts/lint-config-diff'
+              - 'tests/devscripts/lint-config-diff.bats'
+              - '.github/workflows/checks.yml'
             setup-script:
               - 'bin/setup'
               - 'bin/lib/env.sh'
@@ -371,6 +376,14 @@ jobs:
       - name: Run comment-scan tests
         if: ${{ !cancelled() && steps.bats.outcome == 'success' && steps.changes.outputs.comment-scan == 'true' }}
         run: bats tests/devscripts/comment-scan.bats
+
+      - name: Lint lint-config-diff
+        if: ${{ !cancelled() && steps.shellcheck.outcome == 'success' && steps.changes.outputs.lint-config-diff == 'true' }}
+        run: shellcheck devscripts/lint-config-diff
+
+      - name: Run lint-config-diff tests
+        if: ${{ !cancelled() && steps.bats.outcome == 'success' && steps.changes.outputs.lint-config-diff == 'true' }}
+        run: bats tests/devscripts/lint-config-diff.bats
 
       - name: Lint the merge-default-branch script
         if: ${{ !cancelled() && steps.shellcheck.outcome == 'success' && steps.changes.outputs.merge-default-branch == 'true' }}
