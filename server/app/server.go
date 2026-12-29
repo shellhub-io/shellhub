@@ -670,11 +670,13 @@ func (s *Server) stopGateway() {
 	}
 }
 
-// Shutdown stops the worker, the in-process gateway when it runs, and the HTTP and SSH servers,
-// then closes every device tunnel without reporting the devices offline. It waits up to
-// heartbeaterDrainTimeout for pending heartbeats, flushes telemetry, closes the task queue client,
-// and logs each failure instead of returning it. Last, it waits up to sentryFlushTimeout for the
-// pending error reports. Call it only after [Server.Start] has returned: it reads the servers Start
+// Shutdown stops the worker and the in-process gateway when it runs, closes the HTTP, operator and
+// SSH servers without waiting for the requests and sessions they hold, then closes every device
+// tunnel without reporting the devices offline. It waits up to heartbeaterDrainTimeout for pending
+// heartbeats, tries for a few seconds to flush telemetry, and closes the task queue client. Last, it
+// waits up to sentryFlushTimeout for the pending error reports. It returns no error: it logs one from
+// the gateway, the heartbeats, telemetry or the task queue client, and drops one from closing a
+// server. Call it only after [Server.Start] has returned: it reads the servers Start
 // creates, and while Start runs those are being written on another goroutine.
 func (s *Server) Shutdown() {
 	log.Info("Gracefully shutting down server")
