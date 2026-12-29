@@ -77,7 +77,7 @@ func NewDialer(m *Manager, devices DeviceStatuser, heartbeater Heartbeater) *Dia
 		tenant := parts[0]
 		uid := parts[1]
 
-		if err := devices.OfflineDevice(context.Background(), tenant, models.UID(uid)); err != nil {
+		if err := devices.OfflineDevice(context.Background(), tenant, models.UID(uid)); err != nil { //nolint:forbidigo // the tunnel is gone, and its context with it
 			log.WithError(err).
 				WithFields(log.Fields{
 					"uid":       uid,

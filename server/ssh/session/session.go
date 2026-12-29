@@ -556,7 +556,7 @@ func (s *Session) Recorded(seat int) error {
 		return ErrRecordingNoPty
 	}
 
-	return s.service.UpdateSession(context.Background(), s.namespaceScope(), models.UID(s.UID), models.SessionUpdate{ //nolint:exhaustruct
+	return s.service.UpdateSession(context.Background(), s.namespaceScope(), models.UID(s.UID), models.SessionUpdate{ //nolint:exhaustruct,forbidigo // only the mark changes, and it has to be stored even when the client leaves at once
 		Recorded: &value,
 	})
 }
@@ -1227,7 +1227,7 @@ func (s *Session) Finish() error {
 		s.sessions.Remove(s.UID)
 
 		if s.registered {
-			if err := s.service.DeactivateSession(context.Background(), s.namespaceScope(), models.UID(s.UID)); err != nil {
+			if err := s.service.DeactivateSession(context.Background(), s.namespaceScope(), models.UID(s.UID)); err != nil { //nolint:forbidigo // the client is gone, and the session still has to end
 				log.WithError(err).
 					WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
 					Error("Error when trying to finish the session")

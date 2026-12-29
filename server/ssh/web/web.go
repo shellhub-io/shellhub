@@ -162,7 +162,7 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 	resumes := newManager[string](tokenTTL)
 
 	if authn != nil {
-		authn.AllowAnonymous(http.MethodGet, WebsocketSSHBridgeRoute)
+		authn.AllowAnonymous(http.MethodGet, WebsocketSSHBridgeRoute) //nolint:forbidigo // the websocket library serves this route, which app.sshRoutes lists
 	}
 
 	router.Add(http.MethodPost, WebSessionRoute, echo.WrapHandler(

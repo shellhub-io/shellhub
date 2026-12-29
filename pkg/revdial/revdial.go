@@ -484,7 +484,7 @@ func (ln *Listener) sendMessage(m controlMsg) {
 }
 
 func (ln *Listener) grabConn(path string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second) //nolint:forbidigo // the listener has no context, and the timeout bounds the dial
 	defer cancel()
 
 	wsConn, resp, err := ln.dial(ctx, path) //nolint:bodyclose // gorilla/websocket documents that the handshake response body need not be closed.

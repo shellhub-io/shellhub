@@ -169,7 +169,7 @@ func (h *DeviceHeartbeater) flush(batch *deviceHeartbeatBatch) {
 		beats = append(beats, store.DeviceBeat{UID: uid, TenantID: latestByUID[uid].tenantID, At: latestByUID[uid].at})
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), deviceHeartbeatWriteTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), deviceHeartbeatWriteTimeout) //nolint:forbidigo // a batch holds the beats of many requests
 	defer cancel()
 
 	gone, err := h.store.DeviceHeartbeat(ctx, scope.NewUnbounded(reasonHeartbeatBatch), beats, h.skipWithin)

@@ -93,7 +93,7 @@ func Register(router *echo.Echo, authn *routesmiddleware.Authenticator, d *diale
 	}
 
 	router.GET(tunnelproto.RevdialPath, echo.WrapHandler(revdial.ConnHandler(upgrader)))
-	authn.AllowAnonymous(http.MethodGet, tunnelproto.RevdialPath)
+	authn.AllowAnonymous(http.MethodGet, tunnelproto.RevdialPath) //nolint:forbidigo // revdial's own handler serves this route, which app.sshRoutes lists
 
 	router.POST(HandleSSHClosePath, handlers.HandleSSHClose)
 

@@ -75,7 +75,7 @@ func attachToContainer(ctx context.Context, cli dockerclient.APIClient, requestT
 }
 
 func exitCodeExecFromContainer(cli dockerclient.APIClient, id string) (int, error) {
-	inspected, err := cli.ContainerExecInspect(context.Background(), id)
+	inspected, err := cli.ContainerExecInspect(context.Background(), id) //nolint:forbidigo // a program that outlives its connection still has to be killed
 	if err != nil {
 		return -1, err
 	}

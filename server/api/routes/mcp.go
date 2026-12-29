@@ -215,7 +215,7 @@ func buildMCPServer(router http.Handler, opts ...mcpserver.ServerOption) *mcpser
 func mcpAPICall(ctx context.Context, router http.Handler, method, target string, body io.Reader) *httptest.ResponseRecorder {
 	caller := callerFromCtx(ctx)
 
-	replayCtx := authctx.WithMCPReplay(context.Background())
+	replayCtx := authctx.WithMCPReplay(context.Background()) //nolint:forbidigo // the replay drops the identity of the outer request, and AfterFunc carries its cancellation
 	if caller.person {
 		replayCtx = authctx.WithMCPNamespace(replayCtx, caller.namespace)
 	}

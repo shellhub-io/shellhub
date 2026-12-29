@@ -422,7 +422,7 @@ func (s *Session) closeOnAgent() {
 }
 
 func (s *Session) askAgentToClose(logger *log.Entry) {
-	ctx, cancel := context.WithTimeout(context.Background(), closeRequestTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), closeRequestTimeout) //nolint:forbidigo // the client is gone by the time the device is told
 	defer cancel()
 
 	conn, err := s.dialer.DialTo(ctx, s.Device.TenantID, s.Device.UID, dialer.SSHCloseTarget{SessionID: s.UID})
