@@ -67,6 +67,8 @@ export function TagFilterList({
             return (
               <Dropdown.Item
                 key={tag}
+                role="menuitemcheckbox"
+                aria-checked={active}
                 label={tag}
                 closeOnSelect={false}
                 onSelect={() => {
