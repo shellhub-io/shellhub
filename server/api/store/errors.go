@@ -6,7 +6,8 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/errors"
 )
 
-// ErrLayer keeps store codes out of the HTTP status mapping. A service translates them first.
+// ErrLayer keeps store codes out of the HTTP status mapping. A service translates them first. The
+// error handler answers one alone, an [ErrNoDocuments] no service translated, which it makes a 404.
 const ErrLayer = "store"
 
 // The store's failure codes. A service maps them to its own errors, so no HTTP status is

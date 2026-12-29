@@ -141,11 +141,25 @@ func TestNewErrors(t *testing.T) {
 			wantMessage: "code=404, message=not found, err=internal store error\nsome internal detail",
 		},
 		{
-			description: "store.ErrNoDocuments yields a generic 500 body and is reported to sentry",
+			description: "store.ErrNoDocuments no service answered yields a 404 and is reported to sentry",
 			err:         store.ErrNoDocuments,
+			wantStatus:  http.StatusNotFound,
+			wantBody:    responses.Error{Message: "not found"},
+			wantMessage: "no documents",
+		},
+		{
+			description: "store.ErrNoDocuments a service answered with a 500 stays a generic 500",
+			err:         services.NewErrBillingEvaluate(store.ErrNoDocuments),
 			wantStatus:  http.StatusInternalServerError,
 			wantBody:    responses.Error{Message: "internal server error"},
-			wantMessage: "no documents",
+			wantMessage: "billing evaluate\nno documents",
+		},
+		{
+			description: "store.ErrNoDocuments beside store.ErrInternal stays a generic 500",
+			err:         errors.Wrap(store.ErrNoDocuments, store.ErrInternal),
+			wantStatus:  http.StatusInternalServerError,
+			wantBody:    responses.Error{Message: "internal server error"},
+			wantMessage: "no documents\ninternal store error",
 		},
 		{
 			description: "context.Canceled yields a generic 500 body without reporting to sentry",
