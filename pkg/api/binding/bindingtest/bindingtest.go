@@ -5,98 +5,55 @@ package bindingtest
 import (
 	"fmt"
 	"go/ast"
-	"go/parser"
 	"go/token"
-	"io/fs"
-	"os"
-	"path/filepath"
 	"reflect"
-	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/shellhub-io/shellhub/pkg/api/binding"
+	"github.com/shellhub-io/shellhub/pkg/sourcetest"
 )
 
 // CheckDir returns one message per exported field, of a struct type declared in a non-test file of
 // dir, that [binding.SourceOf] refuses, plus one per source tag inside a struct the body fills. An
-// embedded field with no json tag is left to the package that declares its type. It returns an
-// error when dir cannot be read or a file in it cannot be parsed.
+// embedded field with no json tag is left to the package that declares its type. It returns the
+// errors of [sourcetest.Package].
 func CheckDir(dir string) ([]string, error) {
-	return checkStructs(dir, false, func(*ast.StructType) bool { return true })
+	files, err := sourcetest.Package(dir)
+	if err != nil {
+		return nil, err
+	}
+
+	return checkStructs(files, false, func(*ast.StructType) bool { return true }), nil
 }
 
 // CheckTree returns, for every package under root, the messages [CheckDir] would for each struct
 // type that names a source of [binding.Sources] on any field, declared at package level or inside a
-// function. A struct that names none is not a request, so the rule does not reach it. Directories
-// named testdata, vendor or node_modules, or starting with a dot, are skipped. It returns an error
-// when a directory cannot be read or parsed.
+// function. A struct that names none is not a request, so the rule does not reach it. It visits the
+// files [sourcetest.Tree] reads, and returns its errors.
 func CheckTree(root string) ([]string, error) {
-	dirs, err := packageDirs(root)
+	files, err := sourcetest.Tree(root)
 	if err != nil {
 		return nil, err
 	}
 
-	var problems []string
-	for _, dir := range dirs {
-		found, err := checkStructs(dir, true, namesASource)
-		if err != nil {
-			return nil, err
-		}
-
-		problems = append(problems, found...)
-	}
-
-	return problems, nil
+	return checkStructs(files, true, namesASource), nil
 }
 
-func packageDirs(root string) ([]string, error) {
-	var dirs []string
-
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-
-		if !entry.IsDir() {
-			return nil
-		}
-
-		name := entry.Name()
-		if path != root && (strings.HasPrefix(name, ".") || slices.Contains([]string{"testdata", "vendor", "node_modules"}, name)) {
-			return filepath.SkipDir
-		}
-
-		dirs = append(dirs, path)
-
-		return nil
-	})
-
-	return dirs, err
-}
-
-func checkStructs(dir string, anonymous bool, want func(*ast.StructType) bool) ([]string, error) {
-	fset := token.NewFileSet()
-
-	files, err := parseDir(fset, dir)
-	if err != nil {
-		return nil, err
-	}
-
+func checkStructs(files []sourcetest.File, anonymous bool, want func(*ast.StructType) bool) []string {
 	var problems []string
 
-	eachStruct(files, anonymous, func(name string, st *ast.StructType) {
+	eachStruct(files, anonymous, func(file sourcetest.File, name string, st *ast.StructType) {
 		if want(st) {
-			problems = append(problems, checkStruct(fset, name, st)...)
+			problems = append(problems, checkStruct(file.Fset, name, st)...)
 		}
 	})
 
-	return problems, nil
+	return problems
 }
 
-func eachStruct(files []*ast.File, anonymous bool, visit func(name string, st *ast.StructType)) {
+func eachStruct(files []sourcetest.File, anonymous bool, visit func(file sourcetest.File, name string, st *ast.StructType)) {
 	for _, file := range files {
-		ast.Inspect(file, func(node ast.Node) bool {
+		ast.Inspect(file.File, func(node ast.Node) bool {
 			switch n := node.(type) {
 			case *ast.TypeSpec:
 				st, ok := n.Type.(*ast.StructType)
@@ -104,13 +61,13 @@ func eachStruct(files []*ast.File, anonymous bool, visit func(name string, st *a
 					return true
 				}
 
-				visit(n.Name.Name, st)
+				visit(file, n.Name.Name, st)
 			case *ast.StructType:
 				if !anonymous {
 					return true
 				}
 
-				visit("struct", n)
+				visit(file, "struct", n)
 			default:
 				return true
 			}
@@ -118,30 +75,6 @@ func eachStruct(files []*ast.File, anonymous bool, visit func(name string, st *a
 			return false
 		})
 	}
-}
-
-func parseDir(fset *token.FileSet, dir string) ([]*ast.File, error) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, err
-	}
-
-	var files []*ast.File
-	for _, entry := range entries {
-		name := entry.Name()
-		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-
-		file, err := parser.ParseFile(fset, filepath.Join(dir, name), nil, 0)
-		if err != nil {
-			return nil, err
-		}
-
-		files = append(files, file)
-	}
-
-	return files, nil
 }
 
 func namesASource(st *ast.StructType) bool {

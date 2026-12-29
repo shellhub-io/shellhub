@@ -2,13 +2,9 @@ package routes
 
 import (
 	"go/ast"
-	"go/parser"
-	"go/token"
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 
+	"github.com/shellhub-io/shellhub/pkg/sourcetest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -20,51 +16,16 @@ type queryEmbeds struct {
 	sorter  bool
 }
 
-func parsePackage(t *testing.T, dir string) []*ast.File {
-	t.Helper()
-
-	entries, err := os.ReadDir(dir)
-	require.NoError(t, err)
-
-	fset := token.NewFileSet()
-	files := make([]*ast.File, 0, len(entries))
-
-	for _, entry := range entries {
-		name := entry.Name()
-		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-
-		file, err := parser.ParseFile(fset, filepath.Join(dir, name), nil, 0)
-		require.NoError(t, err)
-
-		files = append(files, file)
-	}
-
-	return files
-}
-
-func selectorPath(expr ast.Expr) string {
-	sel, ok := expr.(*ast.SelectorExpr)
-	if !ok {
-		return ""
-	}
-
-	pkg, ok := sel.X.(*ast.Ident)
-	if !ok {
-		return ""
-	}
-
-	return pkg.Name + "." + sel.Sel.Name
-}
-
 func embeddedQueryTypes(t *testing.T) map[string]queryEmbeds {
 	t.Helper()
 
 	embeds := make(map[string]queryEmbeds)
 
-	for _, file := range parsePackage(t, requestsPkgDir) {
-		ast.Inspect(file, func(n ast.Node) bool {
+	files, err := sourcetest.Package(requestsPkgDir)
+	require.NoError(t, err)
+
+	for _, file := range files {
+		ast.Inspect(file.File, func(n ast.Node) bool {
 			spec, ok := n.(*ast.TypeSpec)
 			if !ok {
 				return true
@@ -81,12 +42,8 @@ func embeddedQueryTypes(t *testing.T) map[string]queryEmbeds {
 					continue
 				}
 
-				switch selectorPath(field.Type) {
-				case "query.Filters":
-					found.filters = true
-				case "query.Sorter":
-					found.sorter = true
-				}
+				found.filters = found.filters || sourcetest.IsSelector(field.Type, "query", "Filters")
+				found.sorter = found.sorter || sourcetest.IsSelector(field.Type, "query", "Sorter")
 			}
 
 			if found.filters || found.sorter {
@@ -106,7 +63,7 @@ func isHandler(fn *ast.FuncDecl) bool {
 	}
 
 	for _, param := range fn.Type.Params.List {
-		if star, ok := param.Type.(*ast.StarExpr); ok && selectorPath(star.X) == "gateway.Context" {
+		if star, ok := param.Type.(*ast.StarExpr); ok && sourcetest.IsSelector(star.X, "gateway", "Context") {
 			return true
 		}
 	}
@@ -123,8 +80,11 @@ func TestListQueryCasesCoverDeclaredRequests(t *testing.T) {
 		covered[tc.name] = queryEmbeds{filters: tc.filter, sorter: tc.sort}
 	}
 
+	files, err := sourcetest.Package(".")
+	require.NoError(t, err)
+
 	found := 0
-	for _, file := range parsePackage(t, ".") {
+	for _, file := range files {
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || !isHandler(fn) {

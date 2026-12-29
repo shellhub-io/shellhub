@@ -5,18 +5,16 @@ import (
 	"bytes"
 	"go/ast"
 	"go/importer"
-	"go/parser"
-	"go/token"
 	"go/types"
 	"io"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
 	"testing"
 
+	"github.com/shellhub-io/shellhub/pkg/sourcetest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -59,22 +57,15 @@ func typeCheckedServices(t *testing.T) ([]*ast.File, *types.Info) {
 	t.Helper()
 
 	exports := exportData(t)
-	fset := token.NewFileSet()
 
-	sources, err := filepath.Glob("*.go")
+	sources, err := sourcetest.Package(".")
 	require.NoError(t, err)
 
-	files := []*ast.File{}
+	fset := sources[0].Fset
+	files := make([]*ast.File, 0, len(sources))
 
 	for _, source := range sources {
-		if strings.HasSuffix(source, "_test.go") {
-			continue
-		}
-
-		file, err := parser.ParseFile(fset, source, nil, parser.SkipObjectResolution)
-		require.NoError(t, err)
-
-		files = append(files, file)
+		files = append(files, source.File)
 	}
 
 	lookup := func(path string) (io.ReadCloser, error) {

@@ -109,3 +109,15 @@ func TestCheckBoundsExemptions(t *testing.T) {
 		boundsOf(t, "requests", request, bindingtest.Exemptions{"Request.F": "the service caps it", "Request.G": "gone"}),
 	)
 }
+
+func TestCheckBoundsReadsARequestsPackageGivenAsTheRoot(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "requests")
+	require.NoError(t, os.Mkdir(root, 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "request.go"), []byte("package requests\n\ntype R struct {\n\tF string `json:\"f\"`\n}\n"), 0o600))
+
+	problems, err := bindingtest.CheckBounds(root, nil)
+	require.NoError(t, err)
+
+	require.Len(t, problems, 1)
+	assert.Contains(t, problems[0], "R.F: has no upper bound on its length")
+}

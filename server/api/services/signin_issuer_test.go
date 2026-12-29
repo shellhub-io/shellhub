@@ -2,60 +2,29 @@ package services
 
 import (
 	"go/ast"
-	"go/parser"
-	"go/token"
-	"io/fs"
-	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/shellhub-io/shellhub/pkg/sourcetest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestOnlyTheSignInModuleIssuesUserTokens(t *testing.T) {
-	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
+	files, err := sourcetest.Tree("../../..")
 	require.NoError(t, err)
 
-	issuer := filepath.Join(root, "server", "api", "services", "signin.go")
-	issuing := map[string]bool{"EncodeUserClaims": true, "mintUserToken": true, "issueSignIn": true}
+	issuing := []string{"EncodeUserClaims", "mintUserToken", "issueSignIn"}
 
-	var outside []string
+	sites := sourcetest.Sites(files, func(node ast.Node, _ []ast.Node) bool {
+		selector, ok := node.(*ast.SelectorExpr)
 
-	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-
-		if entry.IsDir() {
-			switch entry.Name() {
-			case "node_modules", "ui", ".git":
-				return filepath.SkipDir
-			}
-
-			return nil
-		}
-
-		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || path == issuer {
-			return nil
-		}
-
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
-		if err != nil {
-			return err
-		}
-
-		ast.Inspect(file, func(node ast.Node) bool {
-			if selector, ok := node.(*ast.SelectorExpr); ok && issuing[selector.Sel.Name] {
-				outside = append(outside, path+": "+selector.Sel.Name)
-			}
-
-			return true
-		})
-
-		return nil
+		return ok && slices.Contains(issuing, selector.Sel.Name)
 	})
-	require.NoError(t, err)
+	require.NotEmpty(t, sites)
 
-	assert.Empty(t, outside, "user tokens are issued only by server/api/services/signin.go")
+	for _, site := range sites {
+		assert.True(t, strings.HasPrefix(site, "server/api/services/signin.go:"), "%s issues a user token; only server/api/services/signin.go may", site)
+	}
 }
