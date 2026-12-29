@@ -2,24 +2,10 @@ package host
 
 import (
 	"errors"
-	"os/exec"
 
 	log "github.com/sirupsen/logrus"
 	"golang.org/x/sys/unix"
 )
-
-func waitThenStopReap(cmd *exec.Cmd, stopReap func()) error {
-	if !waitUntilExited(cmd.Process.Pid) {
-		err := cmd.Wait()
-		stopReap()
-
-		return err
-	}
-
-	stopReap()
-
-	return cmd.Wait()
-}
 
 func waitUntilExited(pid int) bool {
 	var info unix.Siginfo

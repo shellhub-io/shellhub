@@ -1,12 +1,7 @@
-//go:build !linux
+//go:build !linux && !(freebsd && (amd64 || arm64 || riscv64))
 
 package host
 
-import "os/exec"
-
-func waitThenStopReap(cmd *exec.Cmd, stopReap func()) error {
-	err := cmd.Wait()
-	stopReap()
-
-	return err
+func waitUntilExited(int) bool {
+	return false
 }

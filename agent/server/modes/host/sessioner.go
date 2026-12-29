@@ -72,7 +72,7 @@ func reapOnDisconnect(session gliderssh.Session, cmd *exec.Cmd, pipes ...io.Clos
 	}
 
 	return func(disarm ...func()) error {
-		return waitThenStopReap(cmd, func() {
+		return disarmThenReap(cmd, func() {
 			stop()
 
 			for _, fn := range disarm {
