@@ -16,7 +16,8 @@ Reports the comments the ShellHub code style does not allow. Two kinds stay:
 a doc comment on an exported declaration (what revive's exported rule and
 jsdoc/require-jsdoc ask for), and a linter suppression or tool directive with
 its reason. Name the thing in code instead, and put the reason a name cannot
-carry in the commit message, where git blame reaches it.
+carry in the commit message, where git blame reaches it. In a Go file that
+imports "C", what cgo reads also stays: the preamble and the //export lines.
 
 --diff [<base>]     Check only the lines added since the merge base with <base>
                     (default origin/master), committed or not, plus untracked
@@ -114,7 +115,7 @@ scan_hash() {
 }
 
 scan_slash() {
-  awk -v ts="$2" -v markup="$3" -v directive="$DIRECTIVE" -v licence="$LICENCE" '
+  awk -v ts="$2" -v markup="$3" -v go="$4" -v directive="$DIRECTIVE" -v licence="$LICENCE" '
     function is_comment(s) {
       return s ~ /^[[:space:]]*\/\// || s ~ /^[[:space:]]*\/\*/ ||
         (ts && s ~ /^[[:space:]]*\{\/\*/) || (markup && s ~ /^[[:space:]]*<!--/)
@@ -134,6 +135,27 @@ scan_slash() {
       sub(/[^[:space:]].*$/, "", t)
       gsub(/\t/, "  ", t)
       return length(t)
+    }
+    function find_cgo_imports(   i, group, specs, spec) {
+      for (i = 1; i <= NR; i++) {
+        if (blocked[i] || is_comment(src[i]) || src[i] ~ /^[[:space:]]*$/ || src[i] ~ /^package[[:space:]]/) continue
+        if (group && src[i] ~ /^\)/) {
+          if (spec && specs == 1 && !blocked[spec - 1] && !is_comment(src[spec - 1])) imports_c[group] = 1
+          group = 0
+        } else if (group) {
+          specs++
+          if (src[i] ~ /^[[:space:]]+"C"[[:space:]]*(\/\/.*)?$/) { spec = i; imports_c[i] = 1; cgo = 1 }
+        } else if (src[i] ~ /^import[[:space:]]*\([[:space:]]*$/) {
+          group = i; specs = 0; spec = 0
+        } else if (src[i] ~ /^import[[:space:]]+"C"[[:space:]]*(\/\/.*)?$/) {
+          imports_c[i] = 1; cgo = 1
+        } else if (src[i] !~ /^import[[:space:]]/) {
+          return
+        }
+      }
+    }
+    function exports_to_c(s) {
+      return cgo && s ~ /^\/\/export [A-Za-z_][A-Za-z0-9_]*$/
     }
     function declares(s) {
       if (s ~ /^package[[:space:]]/) return 1
@@ -179,6 +201,7 @@ scan_slash() {
     END {
       mark_blocks()
       collect_exports()
+      if (go) find_cgo_imports()
       if (markup) exported["Props"] = 1
       for (i = 1; i <= NR; i++) {
         if (group == 2) {
@@ -202,7 +225,7 @@ scan_slash() {
         for (s = i; s >= 1 && (is_comment(src[s]) || blocked[s]); s--) continue
         licensed = 0
         for (m = s + 1; m < j; m++) if (src[m] ~ licence) licensed = 1
-        if (licensed) continue
+        if (licensed || imports_c[j] || (exports_to_c(src[i]) && src[j] ~ /^func[[:space:]]/)) continue
         for (d = j; d <= NR && src[d] ~ /^[[:space:]]*$/; d++) continue
         if (d <= NR && (declares(src[d]) || (member[d] && src[d] ~ /^[[:space:]]+([A-Z]|(static|async|get|set|readonly|private|public|protected)[[:space:]]|[a-z_$][A-Za-z0-9_$]*[<(])/))) continue
         print i ":" src[i]
@@ -248,10 +271,10 @@ scan_trailing_go() {
 
 scan_file() {
   case "$(language "$1")" in
-    go) { scan_slash "$1" 0 0; scan_trailing_go "$1"; } | sort -s -t: -k1,1n -u ;;
-    css) scan_slash "$1" 0 0 ;;
-    ts) scan_slash "$1" 1 0 ;;
-    markup) scan_slash "$1" 1 1 ;;
+    go) { scan_slash "$1" 0 0 1; scan_trailing_go "$1"; } | sort -s -t: -k1,1n -u ;;
+    css) scan_slash "$1" 0 0 0 ;;
+    ts) scan_slash "$1" 1 0 0 ;;
+    markup) scan_slash "$1" 1 1 0 ;;
     yaml) scan_hash "$1" 1 ;;
     shell) scan_hash "$1" 0 ;;
   esac

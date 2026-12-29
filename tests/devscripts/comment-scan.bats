@@ -863,3 +863,175 @@ GO
     [ "${#lines[@]}" -eq 1 ]
     assert_rejected "4:"
 }
+
+@test "a cgo preamble and its export lines are kept" {
+    scan <<'GO'
+package pkg
+
+/*
+#cgo pkg-config: gtk+-3.0
+#include <stdlib.h>
+*/
+import "C"
+
+//export pressed
+func pressed(place C.int) {}
+GO
+    assert_kept
+}
+
+@test "a cgo preamble written with line comments is kept" {
+    scan <<'GO'
+package pkg
+
+// #include <stdlib.h>
+import "C"
+GO
+    assert_kept
+}
+
+@test "a cgo preamble inside an import group is kept" {
+    scan <<'GO'
+package pkg
+
+import (
+	// #include <stdlib.h>
+	"C"
+)
+
+//export pressed
+func pressed() {}
+GO
+    assert_kept
+}
+
+@test "a cgo preamble above an import group that holds only C is kept" {
+    scan <<'GO'
+package pkg
+
+// #include <stdlib.h>
+import (
+	"C"
+)
+GO
+    assert_kept
+}
+
+@test "a comment above an import group that holds more than C is rejected" {
+    scan <<'GO'
+package pkg
+
+// the packages this file needs
+import (
+	"C"
+	"fmt"
+)
+GO
+    assert_rejected "3:// the packages this file needs"
+}
+
+@test "a comment above an import group whose C has its own preamble is rejected" {
+    scan <<'GO'
+package pkg
+
+// ignored by cgo
+import (
+	// #include <stdlib.h>
+	"C"
+)
+GO
+    [ "${#lines[@]}" -eq 1 ]
+    assert_rejected "3:// ignored by cgo"
+}
+
+@test "a C outside the imports does not make a file use cgo" {
+    scan <<'GO'
+package pkg
+
+var grade = "A" +
+	// the fallback grade
+	"C"
+
+const source = `
+import "C"
+`
+
+//export pressed
+func pressed() {}
+GO
+    assert_rejected "4:	// the fallback grade"
+    assert_rejected "11://export pressed"
+}
+
+@test "an export line that is not on a function is rejected" {
+    scan <<'GO'
+package pkg
+
+import "C"
+
+//export pressed
+
+func pressed() {}
+
+//export other
+var other int
+GO
+    [ "${#lines[@]}" -eq 2 ]
+    assert_rejected "5://export pressed"
+    assert_rejected "9://export other"
+}
+
+@test "an export line inside the comment of its function is kept" {
+    scan <<'GO'
+package pkg
+
+import "C"
+
+// Pressed tells which button went down.
+//
+//export Pressed
+func Pressed() {}
+GO
+    assert_kept
+}
+
+@test "a cgo preamble is kept when a suppression follows its import" {
+    scan <<'GO'
+package pkg
+
+// #include <stdlib.h>
+import "C" //nolint:gocritic // the preamble needs an import of its own
+GO
+    assert_kept
+}
+
+@test "a comment that cgo does not read is still rejected beside it" {
+    scan <<'GO'
+package pkg
+
+/*
+detached from the import
+*/
+
+import "C"
+
+//export pressed when the button goes down
+func pressed() {}
+
+// released is not exported to C.
+func released() {}
+GO
+    assert_rejected "detached from the import"
+    assert_rejected "when the button goes down"
+    assert_rejected "released is not exported"
+}
+
+@test "an export line without cgo is rejected" {
+    scan <<'GO'
+package pkg
+
+//export pressed
+func pressed() {}
+GO
+    assert_rejected "3://export pressed"
+}
