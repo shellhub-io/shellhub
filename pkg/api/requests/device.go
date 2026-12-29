@@ -31,7 +31,7 @@ type DeviceLocationList struct {
 // alone, which is why Name is optional rather than required.
 type DeviceUpdate struct {
 	TenantID string `identity:"tenant" json:"-"`
-	UID      string `param:"uid" json:"-" validate:"required"`
+	UID      string `param:"uid" json:"-" validate:"required,max=64"`
 	Name     string `json:"name" validate:"omitempty,device_name"`
 }
 
@@ -53,7 +53,7 @@ type DeviceDeleteCustomField struct {
 
 // DeviceParam is a structure to represent and validate a device UID as path param.
 type DeviceParam struct {
-	UID string `param:"uid" json:"-" validate:"required"`
+	UID string `param:"uid" json:"-" validate:"required,max=64"`
 }
 
 // DeviceGet is the structure to represent the request data for get device endpoint.
@@ -65,8 +65,8 @@ type DeviceGet struct {
 // required, and UID wins when both are given.
 type ResolveDevice struct {
 	TenantID string `identity:"tenant" json:"-" validate:"required"`
-	UID      string `query:"uid" json:"-" validate:"required_without=Hostname"`
-	Hostname string `query:"hostname" json:"-" validate:"required_without=UID"`
+	UID      string `query:"uid" json:"-" validate:"required_without=Hostname,max=64"`
+	Hostname string `query:"hostname" json:"-" validate:"required_without=UID,max=64"`
 }
 
 // DeviceDelete is the structure to represent the request data for delete device endpoint.
@@ -78,8 +78,8 @@ type DeviceDelete struct {
 // path parameter, so the same route serves all three transitions.
 type DeviceUpdateStatus struct {
 	TenantID string `identity:"tenant" json:"-"`
-	UID      string `param:"uid" json:"-" validate:"required"`
-	Status   string `param:"status" json:"-" validate:"required"`
+	UID      string `param:"uid" json:"-" validate:"required,max=64"`
+	Status   string `param:"status" json:"-" validate:"required,oneof=accepted rejected pending"`
 	// Replace confirms that the accept replaces an offline accepted device that reports the same
 	// identity or, when none does, is the only accepted device holding the same device key. The
 	// handler folds it into ReplacePolicy.
@@ -123,7 +123,7 @@ func NewDeviceReplace(mayRemove, confirmed bool) DeviceReplace {
 
 // DeviceLoginCodeResolve is the structure to represent the request data for the device login code resolve endpoint.
 type DeviceLoginCodeResolve struct {
-	Code string `param:"code" json:"-" validate:"required"`
+	Code string `param:"code" json:"-" validate:"required,max=32"`
 }
 
 // DevicePairingCreate is the structure to represent the request data for the device pairing creation
@@ -142,7 +142,7 @@ type DevicePairingCreate struct {
 // The code is validated (normalized + checked) in the service, not here, since
 // its charset/length is the pairing-code alphabet, not hexadecimal.
 type DevicePairingAccept struct {
-	Code     string `param:"code" json:"-" validate:"required"`
+	Code     string `param:"code" json:"-" validate:"required,max=32"`
 	TenantID string `json:"tenant_id" validate:"required,uuid"`
 	// Replace confirms that the accept replaces an offline accepted device that reports the same
 	// identity, which the server otherwise refuses to do.
@@ -151,7 +151,7 @@ type DevicePairingAccept struct {
 
 // DevicePairingStatus is the structure to represent the request data for the device pairing status endpoint.
 type DevicePairingStatus struct {
-	Code string `param:"code" json:"-" validate:"required"`
+	Code string `param:"code" json:"-" validate:"required,max=32"`
 }
 
 // DeviceIdentity is the hardware identity an agent sends when authenticating. It mirrors
@@ -173,12 +173,12 @@ type DeviceInfo struct {
 // DeviceAuth is the structure to represent the request data for device auth endpoint.
 type DeviceAuth struct {
 	Info            *DeviceInfo     `json:"info" validate:"required"`
-	Sessions        []string        `json:"sessions,omitempty"`
+	Sessions        []string        `json:"sessions,omitempty" validate:"max=4096,dive,max=128"`
 	Hostname        string          `json:"hostname,omitempty" validate:"required_without=Identity,omitempty,device_name" hash:"-"`
 	Identity        *DeviceIdentity `json:"identity,omitempty" validate:"required_without=Hostname,omitempty"`
 	PublicKey       string          `json:"public_key" validate:"required,max=4096"`
-	TenantID        string          `json:"tenant_id" validate:"required_without=ProvisioningKey"`
-	ProvisioningKey string          `json:"provisioning_key,omitempty"`
+	TenantID        string          `json:"tenant_id" validate:"required_without=ProvisioningKey,max=36"`
+	ProvisioningKey string          `json:"provisioning_key,omitempty" validate:"max=64"`
 	Challenge       string          `json:"challenge,omitempty" validate:"omitempty,max=128"`
 	Signature       string          `json:"signature,omitempty" validate:"omitempty,max=4096"`
 }

@@ -298,7 +298,7 @@ func (h *Handlers) HandleConnectionV1(c *echo.Context) error {
 // the device token the agent authenticated with. They are validated here, so a request with no
 // device identity is refused.
 type HandleConnectionV2Data struct {
-	RequestID string `header:"x-request-id" json:"-" validate:"required"`
+	RequestID string `header:"x-request-id" json:"-" validate:"required,max=128"`
 	UID       string `identity:"device" json:"-" validate:"required,len=64"`
 	Tenant    string `identity:"tenant" json:"-" validate:"required,uuid"`
 }
@@ -307,8 +307,9 @@ type HandleConnectionV2Data struct {
 // binds it to a yamux session (V2). Subsequent logical streams are
 // opened without additional HTTP handshakes and are protocol-negotiated
 // via multistream-select. It returns the binding or validation error for a
-// missing request ID or a request without a device identity, the device errors
-// of HandleConnectionV1 when RequireAcceptedTunnel is set, and the tunnel's error
+// request ID that is missing or longer than 128 characters or a request without
+// a device identity, the device errors of HandleConnectionV1 when
+// RequireAcceptedTunnel is set, and the tunnel's error
 // when binding the upgraded connection fails. When the upgrade fails it logs the cause and returns nil,
 // because the upgrader has already written the response. It returns nil as well, having closed the
 // connection and bound nothing, when, once the upgrade is done, the caller's credential no longer

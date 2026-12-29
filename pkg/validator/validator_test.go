@@ -1,9 +1,11 @@
 package validator
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestUserName(t *testing.T) {
@@ -736,4 +738,25 @@ func TestDevicePairingCode(t *testing.T) {
 			assert.Equal(t, tt.want, ok)
 		})
 	}
+}
+
+func TestMaxLengthIsTheLongestValueTheRuleAccepts(t *testing.T) {
+	var checked int
+
+	for _, rule := range Rules {
+		limit, limited := MaxLength(rule.Tag)
+		if !limited {
+			continue
+		}
+
+		checked++
+
+		require.NoError(t, New().Var(strings.Repeat("a", limit), Tag(rule.Tag)), rule.Tag)
+		require.Error(t, New().Var(strings.Repeat("a", limit+1), Tag(rule.Tag)), rule.Tag)
+	}
+
+	assert.NotZero(t, checked)
+
+	_, limited := MaxLength("email")
+	assert.False(t, limited)
 }

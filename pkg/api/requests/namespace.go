@@ -67,11 +67,11 @@ type NamespaceAddMember struct {
 type NamespaceUpdateMember struct {
 	UserID     string          `identity:"id" json:"-" validate:"required"`
 	TenantID   string          `param:"tenant" json:"-" validate:"required,uuid"`
-	MemberID   string          `param:"uid" json:"-" validate:"required"`
+	MemberID   string          `param:"uid" json:"-" validate:"required,max=36"`
 	MemberRole authorizer.Role `json:"role" validate:"omitempty,member_role"`
 	// KeepDevices names devices the member owns that stay as team devices when the new role
 	// cannot accept devices.
-	KeepDevices []string `json:"keep_devices" validate:"omitempty,max=100,dive,required"`
+	KeepDevices []string `json:"keep_devices" validate:"omitempty,max=100,dive,required,max=64"`
 }
 
 // NamespaceRemoveMember is the request to remove someone else from a namespace. A member removing
@@ -79,9 +79,9 @@ type NamespaceUpdateMember struct {
 type NamespaceRemoveMember struct {
 	UserID   string `identity:"id" json:"-" validate:"required"`
 	TenantID string `param:"tenant" json:"-" validate:"required,uuid"`
-	MemberID string `param:"uid" json:"-" validate:"required"`
+	MemberID string `param:"uid" json:"-" validate:"required,max=36"`
 	// KeepDevices names devices the member owns that stay as team devices instead of leaving.
-	KeepDevices []string `query:"keep_devices" json:"-" validate:"omitempty,max=100,dive,required"`
+	KeepDevices []string `query:"keep_devices" json:"-" validate:"omitempty,max=100,dive,required,max=64"`
 }
 
 // LeaveNamespace is the request to give up one's own membership. It carries both the namespace
