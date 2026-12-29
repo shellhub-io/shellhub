@@ -10,7 +10,7 @@ import {
   redeemSamlSignIn,
 } from "@/client";
 import { buildRequestContext, loginAs } from "./api";
-import { adminUser, requireEnv } from "./env";
+import { requireEnv } from "./env";
 import { required } from "./helpers";
 import { buildRandomEmail } from "./seed";
 import { buildPrivateKey } from "./vault";
@@ -83,6 +83,11 @@ function buildSigningKey() {
 }
 
 const signingKey = buildSigningKey();
+
+const adminUser = {
+  username: requireEnv("E2E_ADMIN_USER"),
+  password: requireEnv("E2E_ADMIN_PASSWORD"),
+};
 
 /**
  * The PEM certificate of the test identity provider, made when the module loads. Every assertion

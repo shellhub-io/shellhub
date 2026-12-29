@@ -12,16 +12,6 @@ export function requireEnv(name: string): string {
 }
 
 /**
- * The administrator the stack seeds, with the namespace it owns. Every spec shares it, so a test
- * that changes or locks an account creates its own user.
- */
-export const adminUser = {
-  username: requireEnv("E2E_ADMIN_USER"),
-  password: requireEnv("E2E_ADMIN_PASSWORD"),
-  namespace: requireEnv("E2E_ADMIN_NAMESPACE"),
-};
-
-/**
  * The stack's base account lockout in milliseconds, the longest a first lockout lasts.
  */
 export const accountLockoutBaseMs = Number(
