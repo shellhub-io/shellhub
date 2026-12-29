@@ -95,10 +95,11 @@ const (
 // caller's namespace, then dials the device to end the session there, choosing the correct
 // transport version, and answers according to whether this process still owns the session.
 //
-// It returns the binding error for a malformed request, 403 when the caller's role may not close
-// sessions or the caller's tenant does not form a scope, and the lookup's error, which is 404 for
-// a session not in the caller's namespace. A session outside it is left untouched and causes no
-// dial, whether or not a gateway holds it, so the answer never reveals another tenant's session.
+// It returns the binding error for a malformed request, 400 when the session UID is missing or longer
+// than 128 characters or the device UID is missing or longer than 64, 403 when the caller's role may
+// not close sessions or the caller's tenant does not form a scope, and the lookup's error, which is
+// 404 for a session not in the caller's namespace. A session outside it is left untouched and causes
+// no dial, whether or not a gateway holds it, so the answer never reveals another tenant's session.
 //
 // It returns 202 when a gateway still holds the session, because that gateway sees the device end
 // it, closes the client's connection within five seconds and then deactivates it, and
@@ -111,11 +112,15 @@ const (
 // have, so the dial succeeding says nothing about whether the session existed.
 func (h *Handlers) HandleSSHClose(c *echo.Context) error {
 	var data struct {
-		UID    string `param:"uid" json:"-"`
-		Device string `json:"device"`
+		UID    string `param:"uid" json:"-" validate:"required,max=128"`
+		Device string `json:"device" validate:"required,max=64"`
 	}
 
 	if err := c.Bind(&data); err != nil {
+		return err
+	}
+
+	if err := c.Validate(&data); err != nil {
 		return err
 	}
 

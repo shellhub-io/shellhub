@@ -30,17 +30,24 @@ import (
 func newCloseRequest(t *testing.T, role string) (*echo.Context, *httptest.ResponseRecorder) {
 	t.Helper()
 
+	return newCloseRequestFor(t, role, "session-uid", `{"device":"device-uid"}`)
+}
+
+func newCloseRequestFor(t *testing.T, role, uid, body string) (*echo.Context, *httptest.ResponseRecorder) {
+	t.Helper()
+
 	e := echo.New()
 	e.Binder = handlers.NewBinder()
+	e.Validator = handlers.NewValidator()
 	e.HTTPErrorHandler = handlers.NewErrors(nil)
 
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/sessions/session-uid/close", strings.NewReader(`{"device":"device-uid"}`))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/sessions/"+uid+"/close", strings.NewReader(body))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	req = identitytest.As(req, identity.Identity{Role: authorizer.RoleFromString(role), TenantID: "tenant-id"})
 
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetPathValues(echo.PathValues{{Name: "uid", Value: "session-uid"}})
+	c.SetPathValues(echo.PathValues{{Name: "uid", Value: uid}})
 
 	return c, rec
 }
@@ -94,6 +101,54 @@ func TestHandleSSHCloseReportsAnUnreachableDevice(t *testing.T) {
 				UID:    "device-uid",
 				Target: dialer.SSHCloseTarget{SessionID: "session-uid"},
 			}}, stub.Dials(), "the failure path must hand the tunnel the same close target")
+		})
+	}
+}
+
+func TestHandleSSHCloseRefusesAnInvalidUID(t *testing.T) {
+	sessionUID, deviceUID := strings.Repeat("a", 128), strings.Repeat("a", 64)
+
+	cases := []struct {
+		name string
+		uid  string
+		body string
+	}{
+		{"a session UID past its bound", sessionUID + "a", `{"device":"` + deviceUID + `"}`},
+		{"a device UID past its bound", sessionUID, `{"device":"` + deviceUID + `a"}`},
+		{"no device UID", sessionUID, `{}`},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, rec := newCloseRequestFor(t, "administrator", tc.uid, tc.body)
+
+			agent := dialertest.NewAgent(t)
+			h := &Handlers{Dialer: agent, Service: servicemocks.NewMockService(t), Sessions: session.NewRegistry()} //nolint:exhaustruct // the close path reaches neither the tunnel registry nor the config
+
+			c.Echo().HTTPErrorHandler(c, h.HandleSSHClose(c))
+			assert.Equal(t, http.StatusBadRequest, rec.Code)
+			assert.Empty(t, agent.Dials(), "a request that fails validation must not cause a dial")
+		})
+	}
+}
+
+func TestHandleSSHCloseAcceptsTheUIDOfEveryKeyExchange(t *testing.T) {
+	for hash, length := range map[string]int{"SHA-1": 40, "SHA-256": 64, "SHA-384": 96, "SHA-512": 128} {
+		t.Run(hash, func(t *testing.T) {
+			uid := strings.Repeat("a", length)
+			c, rec := newCloseRequestFor(t, "administrator", uid, `{"device":"`+strings.Repeat("a", 64)+`"}`)
+
+			registry := session.NewRegistry()
+			registry.Add(uid)
+
+			service := servicemocks.NewMockService(t)
+			service.On("GetSession", mock.Anything, scope.MustBounded("tenant-id"), requests.SessionGet{UID: uid}).
+				Return(&models.Session{UID: uid, TenantID: "tenant-id"}, nil).Once()
+
+			h := &Handlers{Dialer: dialertest.NewAgent(t), Service: service, Sessions: registry} //nolint:exhaustruct // the close path reaches neither the tunnel registry nor the config
+
+			require.NoError(t, h.HandleSSHClose(c))
+			assert.Equal(t, http.StatusAccepted, rec.Code)
 		})
 	}
 }
