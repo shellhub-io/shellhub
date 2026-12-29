@@ -93,7 +93,7 @@ func NewServer(mode modes.Mode, cfg *Config) *Server {
 			return cfg.Features&ReversePortForwardFeature > 0
 		},
 		ChannelHandlers: map[string]gliderssh.ChannelHandler{
-			ChannelSession:     gliderssh.DefaultSessionHandler,
+			ChannelSession:     sessionChannelHandler,
 			ChannelDirectTcpip: gliderssh.DirectTCPIPHandler,
 		},
 	}
@@ -168,7 +168,7 @@ const (
 func (s *Server) sessionRequestCallback(session gliderssh.Session, requestType string) bool {
 	session.Context().SetValue("request_type", requestType)
 
-	s.startKeepAliveOnce(session.Context())
+	s.startKeepAliveOnce(connectionContext(session.Context()))
 
 	return true
 }
