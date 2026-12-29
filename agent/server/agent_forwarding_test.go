@@ -6,6 +6,8 @@ import (
 	"net"
 	"os"
 	"os/user"
+	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -136,4 +138,59 @@ func TestASessionThatAsksForNoAgentGetsNoneFromAnotherOfTheConnection(t *testing
 
 	require.NoError(t, session.Run("true"))
 	require.Empty(t, <-sockets)
+}
+
+func TestEndingASessionRemovesNothingThroughALinkItsUserLeft(t *testing.T) {
+	victim := filepath.Join(t.TempDir(), "listener.sock")
+	require.NoError(t, os.WriteFile(victim, nil, 0o600))
+
+	moved := filepath.Join(t.TempDir(), "moved")
+	dirs := make(chan string, 1)
+
+	client := dialForwardingAgent(t, func(session gliderssh.Session) error {
+		dir := filepath.Dir(authSockOf(session))
+		dirs <- dir
+
+		if err := os.Rename(dir, moved); err != nil {
+			return err
+		}
+
+		return os.Symlink(filepath.Dir(victim), dir)
+	})
+
+	require.NoError(t, runWithAgentForwarding(client))
+	requireRemoved(t, <-dirs)
+	require.FileExists(t, victim)
+}
+
+func TestASessionRemovesItsAgentDirectoryWhenItEnds(t *testing.T) {
+	sockets := make(chan string, 1)
+
+	client := dialForwardingAgent(t, func(session gliderssh.Session) error {
+		sockets <- authSockOf(session)
+
+		return nil
+	})
+
+	require.NoError(t, runWithAgentForwarding(client))
+	requireRemoved(t, filepath.Dir(<-sockets))
+}
+
+func TestAnAgentSocketThatCannotBeCreatedLeavesNoDirectory(t *testing.T) {
+	const longerThanASocketPathMayBe = 120
+
+	temp := filepath.Join(t.TempDir(), strings.Repeat("d", longerThanASocketPathMayBe))
+	require.NoError(t, os.Mkdir(temp, 0o700))
+
+	client := dialForwardingAgent(t, func(gliderssh.Session) error { return nil })
+
+	t.Setenv("TMPDIR", temp)
+
+	var exit *gossh.ExitError
+	require.ErrorAs(t, runWithAgentForwarding(client), &exit)
+	require.Equal(t, 1, exit.ExitStatus())
+
+	left, err := os.ReadDir(temp)
+	require.NoError(t, err)
+	require.Empty(t, left)
 }
