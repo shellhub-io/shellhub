@@ -138,7 +138,7 @@ jobs:
 
       - name: Lint pkg
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           working-directory: pkg
           version: ${{ steps.versions.outputs.golangci-lint }}
@@ -148,7 +148,7 @@ jobs:
 
       - name: Lint server
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           working-directory: server
           version: ${{ steps.versions.outputs.golangci-lint }}
@@ -158,7 +158,7 @@ jobs:
 
       - name: Lint agent
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           working-directory: agent
           version: ${{ steps.versions.outputs.golangci-lint }}
@@ -168,7 +168,7 @@ jobs:
 
       - name: Lint agent without the docker tag
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           working-directory: agent
           version: ${{ steps.versions.outputs.golangci-lint }}
@@ -178,7 +178,7 @@ jobs:
 
       - name: Lint client
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           working-directory: client
           version: ${{ steps.versions.outputs.golangci-lint }}
@@ -188,7 +188,7 @@ jobs:
 
       - name: Lint tests
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           working-directory: tests
           version: ${{ steps.versions.outputs.golangci-lint }}
@@ -198,7 +198,7 @@ jobs:
 
       - name: Lint openapi
         if: ${{ !cancelled() && steps.versions.outcome == 'success' }}
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           working-directory: openapi
           version: ${{ steps.versions.outputs.golangci-lint }}
@@ -336,7 +336,7 @@ jobs:
       - name: Generate cloud repo token
         id: cloud-token
         if: steps.cloud-access.outputs.granted == 'true'
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
         with:
           app-id: ${{ secrets.CLOUD_DISPATCH_APP_ID }}
           private-key: ${{ secrets.CLOUD_DISPATCH_APP_PRIVATE_KEY }}
