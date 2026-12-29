@@ -18,8 +18,8 @@ import (
 // anything it sends proves it is past the header.
 func TestAwaitAgentGreetingHoldsTheHandshakeUntilTheAgentSpeaks(t *testing.T) {
 	ours, device := net.Pipe()
-	defer ours.Close()   //nolint:errcheck // the assertions below report the failure, not the teardown
-	defer device.Close() //nolint:errcheck // the assertions below report the failure, not the teardown
+	defer ours.Close()
+	defer device.Close()
 
 	returned := make(chan net.Conn, 1)
 

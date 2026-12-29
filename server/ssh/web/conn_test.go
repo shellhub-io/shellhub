@@ -281,7 +281,7 @@ func TestConnConcurrentWritesDoNotRace(t *testing.T) {
 	client, err := websocket.Dial("ws"+strings.TrimPrefix(server.URL, "http"), "", server.URL)
 	require.NoError(t, err)
 
-	defer client.Close() //nolint:errcheck
+	defer client.Close()
 
 	require.NoError(t, client.SetDeadline(time.Now().Add(30*time.Second))) //nolint:forbidigo // a network deadline
 
@@ -346,7 +346,7 @@ func TestConnWritesDoNotRaceThePong(t *testing.T) {
 	client, err := websocket.Dial("ws"+strings.TrimPrefix(server.URL, "http"), "", server.URL)
 	require.NoError(t, err)
 
-	defer client.Close() //nolint:errcheck // the test is over and a close failure changes no assertion
+	defer client.Close()
 
 	require.NoError(t, client.SetDeadline(time.Now().Add(30*time.Second))) //nolint:forbidigo // a network deadline
 

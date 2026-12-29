@@ -66,7 +66,7 @@ func dialDeviceWithin(t *testing.T, ctx context.Context, compose *environment.Do
 		Auth: []ssh.AuthMethod{
 			ssh.PublicKeys(signer),
 		},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	}, timeout)
 }
 
@@ -121,7 +121,7 @@ func TestSessionCloseDelegatesToTheGatewayThatOwnsIt(t *testing.T) {
 	_, device := startAcceptedAgent(t, ctx, compose)
 
 	conn, session := openShellSession(t, ctx, compose, device)
-	defer conn.Close() //nolint:errcheck // close fails once the gateway has closed the connection, which is the expected outcome
+	defer conn.Close()
 
 	resp, err := compose.R(ctx).
 		SetBody(map[string]string{"device": device.UID}).
@@ -142,7 +142,7 @@ func TestSessionCloseRetiresASessionNoGatewayOwns(t *testing.T) {
 	_, device := startAcceptedAgent(t, ctx, compose)
 
 	conn, session := openShellSession(t, ctx, compose, device)
-	defer conn.Close() //nolint:errcheck // the connection is already dead once the server restarts
+	defer conn.Close()
 
 	compose.CrashServer(t)
 

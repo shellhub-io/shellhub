@@ -29,7 +29,7 @@ func dial(t *testing.T, handler gliderssh.Handler) *gossh.Client {
 
 	conn, chans, reqs, err := gossh.NewClientConn(raw, listener.Addr().String(), &gossh.ClientConfig{
 		User:            "test",
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the server is the test's own
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.NoError(t, err)
 
@@ -57,7 +57,7 @@ func run(t *testing.T, client *gossh.Client, command string) ([]byte, error) {
 			return
 		}
 
-		defer session.Close() //nolint:errcheck // Output has already reported what matters
+		defer session.Close()
 
 		output, err := session.Output(command)
 		done <- result{output: output, err: err}

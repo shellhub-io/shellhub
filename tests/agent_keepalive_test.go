@@ -37,7 +37,7 @@ func TestAgentKeepAlive(t *testing.T) {
 		reqs := openShellWatchingGlobalRequests(t, t.Context(), compose.SSHAddress(), &ssh.ClientConfig{
 			User:            deviceSSHID(device),
 			Auth:            []ssh.AuthMethod{ssh.PublicKeys(registerDeviceKey(t, t.Context(), compose))},
-			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		})
 
 		arrivals := make([]time.Time, 0, keepAliveIntervalCount+1)

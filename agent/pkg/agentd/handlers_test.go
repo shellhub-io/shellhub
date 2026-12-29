@@ -108,8 +108,8 @@ func TestProxyTargetGivesUpOnATargetThatDoesNotRead(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		proxy, target := net.Pipe()
 
-		defer proxy.Close()  //nolint:errcheck // closing a net.Pipe end never fails
-		defer target.Close() //nolint:errcheck // closing a net.Pipe end never fails
+		defer proxy.Close()
+		defer target.Close()
 
 		conn := proxyTarget{proxy}
 

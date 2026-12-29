@@ -32,7 +32,7 @@ func TestCloudLicensing(t *testing.T) {
 
 	t.Run("connecting under a cloud license succeeds", func(t *testing.T) {
 		conn := dialDevice(t, ctx, compose, device, signer)
-		defer conn.Close() //nolint:errcheck // the test is over once the command answered
+		defer conn.Close()
 
 		assert.Equal(t, "licensed\n", runOnDevice(t, conn, "echo licensed"))
 	})

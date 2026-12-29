@@ -41,7 +41,7 @@ const openAPITestSchema = `{
 func TestOpenAPIValidationAllowsWebSocketUpgrades(t *testing.T) {
 	schema := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(openAPITestSchema)) //nolint:errcheck
+		w.Write([]byte(openAPITestSchema)) //nolint:errcheck // a schema that did not arrive fails the test
 	}))
 	t.Cleanup(schema.Close)
 
@@ -74,7 +74,7 @@ func TestOpenAPIValidationAllowsWebSocketUpgrades(t *testing.T) {
 	}
 
 	xupgrade := echo.WrapHandler(xwebsocket.Handler(func(conn *xwebsocket.Conn) {
-		conn.Close() //nolint:errcheck
+		conn.Close()
 	}))
 
 	e.GET(web.WebsocketSSHBridgeRoute, xupgrade)
@@ -90,7 +90,7 @@ func TestOpenAPIValidationAllowsWebSocketUpgrades(t *testing.T) {
 
 		conn, res, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+path, headers)
 		if conn != nil {
-			conn.Close() //nolint:errcheck
+			conn.Close()
 		}
 
 		return res, err

@@ -556,7 +556,7 @@ func (s *Session) Recorded(seat int) error {
 		return ErrRecordingNoPty
 	}
 
-	return s.service.UpdateSession(context.Background(), s.namespaceScope(), models.UID(s.UID), models.SessionUpdate{ //nolint:forbidigo // only the mark changes, and it has to be stored even when the client leaves at once
+	return s.service.UpdateSession(context.Background(), s.namespaceScope(), models.UID(s.UID), models.SessionUpdate{ //nolint:forbidigo // the mark has to be stored even when the client leaves at once
 		Recorded: &value,
 	})
 }
@@ -1212,7 +1212,7 @@ func (s *Session) Finish() error {
 			"uid": s.UID,
 		}).Trace("session finish called")
 
-		s.Events.Close() //nolint:errcheck
+		s.Events.Close() //nolint:errcheck // Close logs what it could not write, and always returns nil
 
 		s.agent.connMu.Lock()
 		dialled := s.agent.conn != nil

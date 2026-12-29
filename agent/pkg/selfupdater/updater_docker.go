@@ -209,7 +209,7 @@ func (d *dockerUpdater) updateContainer(container *dockerContainer, image, name 
 	if err != nil {
 		return err
 	}
-	defer rd.Close() //nolint:errcheck
+	defer rd.Close() //nolint:errcheck // the body was only read, and io.Copy reports a failed read
 
 	_, err = io.Copy(io.Discard, rd)
 	if err != nil {

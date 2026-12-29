@@ -238,7 +238,7 @@ func TestKeyAuthMintsTheDeviceKeyForTheSessionDeviceOnTheClientContext(t *testin
 	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{
 		User:            "user",
 		Auth:            sess.authMethods(ctx, g.login),
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a loopback test device whose host key is never checked
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.ErrorIs(t, err, context.Canceled)
 }
@@ -265,7 +265,7 @@ func TestKeyAuthMintsNoKeyForADeviceThatOffersNoKeyLogin(t *testing.T) {
 	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{
 		User:            "user",
 		Auth:            sess.authMethods(t.Context(), g.login),
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a loopback test device whose host key is never checked
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.ErrorContains(t, err, "no supported methods remain")
 }
@@ -303,7 +303,7 @@ func TestKeyAuthMintsOneKeyForADeviceThatKeepsAnsweringPartialSuccess(t *testing
 	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{
 		User:            "user",
 		Auth:            sess.authMethods(t.Context(), g.login),
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a loopback test device whose host key is never checked
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.ErrorContains(t, err, "too many authentication attempts")
 }

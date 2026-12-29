@@ -101,7 +101,7 @@ func TestVerifyPasswordHash(t *testing.T) {
 	}
 }
 
-//nolint:gosec
+//nolint:gosec // a passwd file with no password in it
 const passwd = `root:x:0:0:root:/root:/bin/bash
 daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
 bin:x:2:2:bin:/bin:/usr/sbin/nologin

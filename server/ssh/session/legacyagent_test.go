@@ -335,7 +335,7 @@ func TestADeviceKeepsAVersionLineWrittenBeforeItReadTheHeader(t *testing.T) {
 
 			go gossh.NewClientConn(gateway, "tcp", &gossh.ClientConfig{ //nolint:errcheck // the handshake cannot finish here; the device's side is what is asserted
 				User:            "test",
-				HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a test host key is generated per run
+				HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 			})
 
 			require.True(t, held.awaitBuffered(versionLinePrefix), "the gateway never wrote its version line")
@@ -367,7 +367,7 @@ func TestHearingTheAgentFirstSurvivesSuchADevice(t *testing.T) {
 
 			client, chans, reqs, err := gossh.NewClientConn(greeted, "tcp", &gossh.ClientConfig{
 				User:            "test",
-				HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a test host key is generated per run
+				HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 			})
 			require.NoError(t, err)
 

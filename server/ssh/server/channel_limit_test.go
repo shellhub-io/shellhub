@@ -83,7 +83,7 @@ func TestTheServerDropsAClientThatLeavesTooManyChannelRefusalsUnread(t *testing.
 
 	conn, _, reqs, err := gossh.NewClientConn(clientSide, "pipe", &gossh.ClientConfig{
 		User:            "user",
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the channel opens, not the host key
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.NoError(t, err)
 	go gossh.DiscardRequests(reqs)

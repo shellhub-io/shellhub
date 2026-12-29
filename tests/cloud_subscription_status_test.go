@@ -43,7 +43,7 @@ func TestCloudSubscriptionStatus(t *testing.T) {
 			requireStripeEventAnswered(t, compose, stripeSubscriptionUpdated, subscription.inStatus(models.BillingStatusCanceled))
 
 			conn := dialDevice(t, ctx, compose, device, signer)
-			defer conn.Close() //nolint:errcheck // the test is over once the command answered
+			defer conn.Close()
 
 			assert.Equal(t, "free tier\n", runOnDevice(t, conn, "echo free tier"))
 		})

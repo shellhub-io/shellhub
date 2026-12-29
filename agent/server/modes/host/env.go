@@ -47,7 +47,7 @@ func readLocaleFile(path string, locale map[string]string) {
 		return
 	}
 
-	defer file.Close() //nolint:errcheck
+	defer file.Close() //nolint:errcheck // the file was only read
 
 	scanner := bufio.NewScanner(file)
 

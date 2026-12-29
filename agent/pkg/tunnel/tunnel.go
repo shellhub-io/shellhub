@@ -110,7 +110,7 @@ func NewTunnelV1() *TunnelV1 {
 
 	t := &TunnelV1{
 		router: e,
-		srv: &http.Server{ //nolint:gosec
+		srv: &http.Server{ //nolint:gosec // only the ShellHub server reaches it, through the tunnel
 			Handler: e,
 			ConnContext: func(ctx context.Context, c net.Conn) context.Context {
 				return context.WithValue(ctx, "http-conn", c)

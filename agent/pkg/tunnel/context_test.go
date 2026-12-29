@@ -81,7 +81,7 @@ func TestHandleServesTheStreamThatKeptThePayload(t *testing.T) {
 	})
 
 	server, client := net.Pipe()
-	defer client.Close() //nolint:errcheck // the test fails on the assertions, not on the teardown
+	defer client.Close()
 
 	go tun.mux.Handle(server) //nolint:errcheck // the assertions below read the outcome
 

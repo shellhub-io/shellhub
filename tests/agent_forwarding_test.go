@@ -39,17 +39,17 @@ func TestAgentSSHAgentForwarding(t *testing.T) {
 	conn := dialClientWithin(t, t.Context(), compose.SSHAddress(), &ssh.ClientConfig{
 		User:            forwardingUser + "@" + ShellHubNamespaceName + "." + device.Name,
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(registerDeviceKey(t, t.Context(), compose))},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	}, 30*time.Second)
 
-	defer conn.Close() //nolint:errcheck // the test is over once the shell exited
+	defer conn.Close()
 
 	require.NoError(t, agent.ForwardToAgent(conn, keyring))
 
 	sess, err := conn.NewSession()
 	require.NoError(t, err)
 
-	defer sess.Close() //nolint:errcheck // the shell already exited once stdout reached EOF
+	defer sess.Close()
 
 	require.NoError(t, agent.RequestAgentForwarding(sess))
 	require.NoError(t, sess.RequestPty("xterm", 40, 400, ssh.TerminalModes{ssh.ECHO: 0}))

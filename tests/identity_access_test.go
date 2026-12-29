@@ -53,7 +53,7 @@ func handshake(ctx context.Context, addr, sshid string, auth []ssh.AuthMethod) e
 	return handshakeWith(ctx, addr, &ssh.ClientConfig{
 		User:            sshid,
 		Auth:            auth,
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // a test dialing its own throwaway server
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	})
 }
 

@@ -40,7 +40,7 @@ func TestConnKeepAlive(t *testing.T) {
 			synctest.Wait()
 			assert.False(t, open(frames), "the terminal outlived the deadline with no pings")
 
-			browser.Close() //nolint:errcheck // the server already closed its end
+			browser.Close()
 		})
 	})
 }
@@ -66,11 +66,11 @@ func TestConnCloseUnblocksAWriteTheBrowserStoppedReading(t *testing.T) {
 
 		synctest.Wait()
 
-		conn.Close() //nolint:errcheck // the close frame cannot reach a browser that stopped reading
+		conn.Close()
 		require.Error(t, <-stalled, "the stalled write outlived the close")
 
 		close(released)
-		browser.Close() //nolint:errcheck // the server already closed its end
+		browser.Close()
 	})
 }
 
@@ -103,7 +103,7 @@ func TestConnCloseGivesUpOnACloseFrameTheBrowserNeverReads(t *testing.T) {
 		}
 
 		close(released)
-		browser.Close() //nolint:errcheck // the server already closed its end
+		browser.Close()
 	})
 }
 
@@ -147,7 +147,7 @@ func TestConnCloseWithSendsItsMessageAfterAWriteInFlight(t *testing.T) {
 		require.NoError(t, <-closed)
 
 		close(released)
-		browser.Close() //nolint:errcheck // the server already closed its end
+		browser.Close()
 	})
 }
 
@@ -178,7 +178,7 @@ func TestConnCloseWithGivesUpOnABrowserThatStoppedReading(t *testing.T) {
 	}
 
 	close(released)
-	browser.Close() //nolint:errcheck // the server already closed its end
+	browser.Close()
 }
 
 func openTerminal(t *testing.T, started func(*Conn)) (*websocket.Conn, <-chan string) {
@@ -186,7 +186,7 @@ func openTerminal(t *testing.T, started func(*Conn)) (*websocket.Conn, <-chan st
 
 	browser := dialTerminal(t, func(socket *websocket.Conn) {
 		conn := NewConn(socket)
-		defer conn.Close() //nolint:errcheck // the browser end is what the test observes
+		defer conn.Close()
 
 		go conn.KeepAlive()
 		started(conn)
@@ -240,7 +240,7 @@ func dialTerminal(t *testing.T, handler websocket.Handler) *websocket.Conn {
 }
 
 func serveTerminal(end net.Conn, handler websocket.Handler) {
-	defer end.Close() //nolint:errcheck // net.Pipe's Close always returns nil
+	defer end.Close()
 
 	reader := bufio.NewReader(end)
 
@@ -278,7 +278,7 @@ func TestWhileBrowserAnswersEndsOnceTheBrowserStopsAnswering(t *testing.T) {
 
 		browser := dialTerminal(t, func(socket *websocket.Conn) {
 			conn := NewConn(socket)
-			defer conn.Close() //nolint:errcheck // the browser end is what the test observes
+			defer conn.Close()
 
 			ctx, cancel := whileBrowserAnswers(t.Context(), conn)
 			defer cancel()
@@ -305,6 +305,6 @@ func TestWhileBrowserAnswersEndsOnceTheBrowserStopsAnswering(t *testing.T) {
 			t.Fatal("the context outlived a browser that stopped answering")
 		}
 
-		browser.Close() //nolint:errcheck // the server already closed its end
+		browser.Close()
 	})
 }

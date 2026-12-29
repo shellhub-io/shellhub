@@ -73,7 +73,7 @@ func laptopOverLoopback(t *testing.T) (*gossh.ServerConn, <-chan gossh.NewChanne
 	laptopSide, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", listener.Addr().String())
 	require.NoError(t, err)
 
-	laptopConfig := &gossh.ClientConfig{User: "user", HostKeyCallback: gossh.InsecureIgnoreHostKey()} //nolint:gosec // a loopback client to a NoClientAuth server needs only a user, and the server's host key is throwaway
+	laptopConfig := &gossh.ClientConfig{User: "user", HostKeyCallback: gossh.InsecureIgnoreHostKey()}
 	laptop, chans, requests, err := gossh.NewClientConn(laptopSide, listener.Addr().String(), laptopConfig)
 	require.NoError(t, err)
 

@@ -139,7 +139,7 @@ func (t HTTPProxyTarget) prepare(ctx context.Context, conn net.Conn, version Tra
 		limited := &io.LimitedReader{R: conn, N: Limit}
 		buffered := bufio.NewReader(limited)
 
-		resp, err := http.ReadResponse(buffered, handshakeReq) //nolint:bodyclose
+		resp, err := http.ReadResponse(buffered, handshakeReq) //nolint:bodyclose // the body is the connection itself, which the caller closes, a refusal included
 		if err != nil {
 			return nil, err
 		}

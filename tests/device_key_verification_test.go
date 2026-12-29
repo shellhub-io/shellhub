@@ -109,14 +109,14 @@ func reachDevice(ctx context.Context, addr string, device *models.Device) error 
 	client, err := dialClientOnce(ctx, addr, &ssh.ClientConfig{
 		User:            deviceSSHID(device),
 		Auth:            []ssh.AuthMethod{ssh.Password(ShellHubAgentPassword)},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the gateway's own host key is not what these tests are about
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		Timeout:         10 * time.Second,
 	})
 	if err != nil {
 		return err
 	}
 
-	defer client.Close() //nolint:errcheck // the command already ran; closing reports nothing about the device
+	defer client.Close()
 
 	_, err = deviceOutput(client, "true")
 

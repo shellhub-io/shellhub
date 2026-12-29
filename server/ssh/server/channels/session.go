@@ -118,7 +118,7 @@ func DefaultSessionHandler() gliderssh.ChannelHandler {
 			log.WithFields(log.Fields{"session": ctx.SessionID(), "state": state}).
 				Error("session channel opened without an established session")
 
-			newChan.Reject(gossh.ConnectionFailed, "session is not established") //nolint:errcheck
+			newChan.Reject(gossh.ConnectionFailed, "session is not established") //nolint:errcheck // a refused open has no one left to report a failure to
 
 			return
 		}
@@ -133,7 +133,7 @@ func sessionChannel(ctx gliderssh.Context, sess Session, newChan gossh.NewChanne
 	reject := func(err error, msg string) {
 		logger.WithError(err).Error(msg)
 
-		newChan.Reject(openFailureReason(err), msg) //nolint:errcheck
+		newChan.Reject(openFailureReason(err), msg) //nolint:errcheck // a refused open has no one left to report a failure to
 	}
 
 	logger.Info("session channel started")
@@ -155,7 +155,7 @@ func sessionChannel(ctx gliderssh.Context, sess Session, newChan gossh.NewChanne
 		return
 	}
 
-	defer agent.Close() //nolint:errcheck
+	defer agent.Close() //nolint:errcheck // the device may have closed the channel first
 
 	client, err := sess.NewClientChannel(newChan, seat)
 	if err != nil {
@@ -166,7 +166,7 @@ func sessionChannel(ctx gliderssh.Context, sess Session, newChan gossh.NewChanne
 		return
 	}
 
-	defer client.Close() //nolint:errcheck
+	defer client.Close() //nolint:errcheck // the client may have closed the channel first
 
 	relay := &sessionRelay{
 		ctx:    ctx,

@@ -251,7 +251,7 @@ func TestSSHNewNamespace(t *testing.T) {
 		config := &ssh.ClientConfig{
 			User:            sshid,
 			Auth:            []ssh.AuthMethod{ssh.Password(ShellHubAgentPassword)},
-			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		}
 
 		_, err := ssh.Dial("tcp", addr, config)
@@ -267,7 +267,7 @@ func TestSSHNewNamespace(t *testing.T) {
 		config := &ssh.ClientConfig{
 			User:            sshid,
 			Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		}
 
 		var conn *ssh.Client
@@ -328,7 +328,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 				environment.services.AwaitDeviceOnline(t, device.UID)
 
 				conn := dialDevice(t, ctx, environment.services, device, environment.signer)
-				defer conn.Close() //nolint:errcheck // the test is over once the new tunnel answered
+				defer conn.Close()
 
 				assert.Equal(t, "reconnected", runOnDevice(t, conn, "echo -n reconnected"))
 			},
@@ -346,7 +346,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.Password(ShellHubAgentPassword),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				var conn *ssh.Client
@@ -373,7 +373,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.Password("wrongpassword"),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				err := handshakeWith(t.Context(), environment.services.SSHAddress(), config)
@@ -394,7 +394,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
@@ -415,7 +415,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				err := handshakeWith(t.Context(), environment.services.SSHAddress(), config)
@@ -432,7 +432,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				var conn *ssh.Client
@@ -486,7 +486,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				var conn *ssh.Client
@@ -520,7 +520,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				var conn *ssh.Client
@@ -558,7 +558,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				var conn *ssh.Client
@@ -598,7 +598,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				var conn *ssh.Client
@@ -637,7 +637,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				var conn *ssh.Client
@@ -674,11 +674,11 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 				t.Helper()
 
 				conn := dialDevice(t, t.Context(), environment.services, device, environment.signer)
-				defer conn.Close() //nolint:errcheck // the test is over once the builtin answered
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck // Output already waited for the exit status
+				defer sess.Close()
 
 				output, err := sess.Output("cd /var/log && pwd && type -t cd")
 				require.NoError(t, err)
@@ -692,11 +692,11 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 				t.Helper()
 
 				conn := dialDevice(t, t.Context(), environment.services, device, environment.signer)
-				defer conn.Close() //nolint:errcheck // the test is over once the directory is read back
+				defer conn.Close()
 
 				client, err := sftp.NewClient(conn)
 				require.NoError(t, err)
-				defer client.Close() //nolint:errcheck // the test reads its outcome over an exec channel, so a failed close leaves nothing to assert
+				defer client.Close()
 
 				require.NoError(t, client.Mkdir("/tmp/sftp-made"))
 
@@ -709,13 +709,13 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 				t.Helper()
 
 				conn := dialDevice(t, t.Context(), environment.services, device, environment.signer)
-				defer conn.Close() //nolint:errcheck // the test is over once the listing is read
+				defer conn.Close()
 
 				runOnDevice(t, conn, "mkdir /tmp/sftp-listed && printf 12345 > /tmp/sftp-listed/file && mkdir /tmp/sftp-listed/dir")
 
 				client, err := sftp.NewClient(conn)
 				require.NoError(t, err)
-				defer client.Close() //nolint:errcheck // the listing is already read
+				defer client.Close()
 
 				entries, err := client.ReadDir("/tmp/sftp-listed")
 				require.NoError(t, err)
@@ -739,7 +739,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 				t.Helper()
 
 				conn := dialDevice(t, t.Context(), environment.services, device, environment.signer)
-				defer conn.Close() //nolint:errcheck // the test is over once the tree is read back
+				defer conn.Close()
 
 				sendSCPTree(t, conn, "/tmp", scpDirectory{
 					name: "scp-tree",
@@ -772,7 +772,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(env.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", env.services.SSHAddress(), config)
@@ -792,7 +792,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					DestAddr:   "127.0.0.1",
 					DestPort:   80,
 					OriginAddr: "127.0.0.1",
-					OriginPort: uint32(orig), //nolint:gosec
+					OriginPort: uint32(orig), //nolint:gosec // a port fits in 32 bits
 				}
 
 				ch, _, err := conn.OpenChannel("direct-tcpip", ssh.Marshal(data))
@@ -819,7 +819,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
@@ -848,16 +848,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				client, err := sftp.NewClient(conn)
 				require.NoError(t, err)
-				defer client.Close() //nolint:errcheck
+				defer client.Close()
 
 				fileSize := 10 * 1024 * 1024 // 10MB
 				randomData := make([]byte, fileSize)
@@ -865,7 +865,6 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 
 				tempFile, err := os.CreateTemp(t.TempDir(), "large-file-test-*.bin")
 				require.NoError(t, err)
-				defer os.Remove(tempFile.Name()) //nolint:errcheck
 
 				_, err = tempFile.Write(randomData)
 				require.NoError(t, err)
@@ -873,7 +872,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 
 				localFile, err := os.Open(tempFile.Name())
 				require.NoError(t, err)
-				defer localFile.Close() //nolint:errcheck
+				defer localFile.Close()
 
 				remoteFile, err := client.Create("/tmp/large-file-test.bin")
 				require.NoError(t, err)
@@ -926,16 +925,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				output, err := sess.Output("yes X | tr -d '\n' | head -c 1048576")
 				require.NoError(t, err)
@@ -956,16 +955,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				var stdout, stderr bytes.Buffer
 
@@ -1075,16 +1074,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				var stdout, stderr bytes.Buffer
 
@@ -1118,16 +1117,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				stdin, err := sess.StdinPipe()
 				require.NoError(t, err)
@@ -1163,16 +1162,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				stdin, err := sess.StdinPipe()
 				require.NoError(t, err)
@@ -1205,16 +1204,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				stdin, err := sess.StdinPipe()
 				require.NoError(t, err)
@@ -1258,7 +1257,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				})
 
 				awaitGlobalRequest(t, reqs, "keepalive", 60*time.Second)
@@ -1274,16 +1273,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				err = sess.Setenv("LC_TEST", "allowed")
 				require.NoError(t, err)
@@ -1307,16 +1306,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				err = sess.RequestPty("xterm", 24, 80, ssh.TerminalModes{
 					ssh.ECHO: 0,
@@ -1342,16 +1341,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				_, err = sess.Output("this-command-does-not-exist")
 				require.Error(t, err)
@@ -1371,16 +1370,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				specialChars := "!@#$%^&*()_+{}[]|;:,.<>/?`~"
 				output, err := sess.Output(fmt.Sprintf("echo -n '%s'", specialChars))
@@ -1391,7 +1390,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 				unicodeChars := "こんにちは世界 ñáéíóú 你好世界"
 				sess2, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess2.Close() //nolint:errcheck
+				defer sess2.Close()
 
 				output, err = sess2.Output(fmt.Sprintf("echo -n '%s'", unicodeChars))
 				require.NoError(t, err)
@@ -1409,7 +1408,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				const numConnections = 5
@@ -1427,7 +1426,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 
 							return
 						}
-						defer conn.Close() //nolint:errcheck
+						defer conn.Close()
 
 						sess, err := conn.NewSession()
 						if err != nil {
@@ -1435,7 +1434,7 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 
 							return
 						}
-						defer sess.Close() //nolint:errcheck
+						defer sess.Close()
 
 						expected := fmt.Sprintf("session-%d", id)
 						output, err := sess.Output(fmt.Sprintf("echo -n '%s'", expected))
@@ -1493,16 +1492,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				err = sess.RequestSubsystem("sftp")
 				require.NoError(t, err)
@@ -1534,16 +1533,16 @@ func testSSHWithVersion(t *testing.T, connectionVersion int) {
 					Auth: []ssh.AuthMethod{
 						ssh.PublicKeys(environment.signer),
 					},
-					HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec
+					HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 				}
 
 				conn, err := ssh.Dial("tcp", environment.services.SSHAddress(), config)
 				require.NoError(t, err)
-				defer conn.Close() //nolint:errcheck
+				defer conn.Close()
 
 				sess, err := conn.NewSession()
 				require.NoError(t, err)
-				defer sess.Close() //nolint:errcheck
+				defer sess.Close()
 
 				modes := ssh.TerminalModes{
 					ssh.ECHO:  0,
@@ -1768,7 +1767,7 @@ func harnessProvisioningKey(compose *environment.DockerCompose) (string, bool) {
 		return "", false
 	}
 
-	return key.(string), true //nolint:forcetypeassert // the map holds nothing but the keys useManualProvisioningKey stores
+	return key.(string), true
 }
 
 func requireHarnessProvisioningKey(t *testing.T, compose *environment.DockerCompose) string {

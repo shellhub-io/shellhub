@@ -142,7 +142,7 @@ func dialJump(t *testing.T, addr string, signer gossh.Signer) *gossh.Client {
 	client, err := gossh.Dial("tcp", addr, &gossh.ClientConfig{
 		User:            "anyone-local",
 		Auth:            []gossh.AuthMethod{gossh.PublicKeys(signer)},
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the jump, not the host
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 		Timeout:         5 * time.Second,
 	})
 	require.NoError(t, err)
@@ -317,7 +317,7 @@ func handshakeThroughJump(conn net.Conn, destination string, signer gossh.Signer
 	_, _, _, err := gossh.NewClientConn(conn, destination, &gossh.ClientConfig{
 		User:            "root",
 		Auth:            []gossh.AuthMethod{gossh.PublicKeys(signer)},
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the jump, not the host
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 		BannerCallback: func(message string) error {
 			shown = message
 

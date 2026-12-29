@@ -220,7 +220,7 @@ func TestWebSessionRouteRequiresTheConnectPermission(t *testing.T) {
 			res, err := http.DefaultClient.Do(req)
 			require.NoError(t, err)
 
-			defer res.Body.Close() //nolint:errcheck
+			defer res.Body.Close()
 
 			assert.Equal(t, test.expectedCode, res.StatusCode)
 
@@ -414,7 +414,7 @@ func post(t *testing.T, url, body string) (int, sessionReply) {
 	res, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
 
-	defer res.Body.Close() //nolint:errcheck // the body is decoded before the close runs, and a failed close cannot change it
+	defer res.Body.Close()
 
 	var reply sessionReply
 	require.NoError(t, json.NewDecoder(res.Body).Decode(&reply))
@@ -437,7 +437,7 @@ func openBridgeWith(t *testing.T, serverURL, query string) string {
 	conn, err := websocket.DialConfig(cfg)
 	require.NoError(t, err)
 
-	defer conn.Close() //nolint:errcheck // the bridge has already answered, and a failed close does not change it
+	defer conn.Close()
 
 	var raw []byte
 	require.NoError(t, websocket.Message.Receive(conn, &raw))
@@ -567,7 +567,7 @@ func TestWebSessionResumeTokenReattachesOnce(t *testing.T) {
 	resumed, err := websocket.DialConfig(cfg)
 	require.NoError(t, err)
 
-	t.Cleanup(func() { resumed.Close() }) //nolint:errcheck // the test is over, and a failed close cannot change what it saw
+	t.Cleanup(func() { resumed.Close() })
 
 	var frame capturedFrame
 	require.NoError(t, frameCapture.Receive(resumed, &frame))
@@ -813,7 +813,7 @@ func get(t *testing.T, url string) (int, string) {
 	res, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
 
-	defer res.Body.Close() //nolint:errcheck // the body is read before the close runs, and a failed close cannot change it
+	defer res.Body.Close()
 
 	body, err := io.ReadAll(res.Body)
 	require.NoError(t, err)

@@ -67,14 +67,14 @@ func pipe(sess Session, client gossh.Channel, agent gossh.Channel, seat int, don
 	wg := new(sync.WaitGroup)
 	wg.Add(2)
 
-	go io.Copy(io.Discard, client.Stderr()) //nolint:errcheck
+	go io.Copy(io.Discard, client.Stderr()) //nolint:errcheck // the copy only drains the channel, and ends when it closes
 
 	go func() {
 		defer wg.Done()
 		defer func() {
 			done <- true
 		}()
-		defer client.CloseWrite() //nolint:errcheck
+		defer client.CloseWrite() //nolint:errcheck // the client may have closed the channel first
 
 		writers := []io.Writer{client}
 		if sess.Edition().IsEnterpriseOrCloud() {
@@ -138,7 +138,7 @@ func pipe(sess Session, client gossh.Channel, agent gossh.Channel, seat int, don
 	go func() {
 		defer wg.Done()
 		defer func() {
-			sess.CloseAgentWrite(seat) //nolint:errcheck
+			sess.CloseAgentWrite(seat) //nolint:errcheck // the device may have closed the channel first
 		}()
 
 		if _, err := io.Copy(agent, &deadReadGuard{r: client}); err != nil && !errors.Is(err, io.EOF) {
@@ -162,7 +162,7 @@ func hose(logger *log.Entry, agent gossh.Channel, client gossh.Channel) {
 
 	go func() {
 		defer wg.Done()
-		defer agent.CloseWrite() //nolint:errcheck
+		defer agent.CloseWrite() //nolint:errcheck // the device may have closed the channel first
 
 		if _, err := io.Copy(agent, &deadReadGuard{r: client}); err != nil && !errors.Is(err, io.EOF) {
 			log.WithError(err).Error("failed on coping data from client to agent")
@@ -175,7 +175,7 @@ func hose(logger *log.Entry, agent gossh.Channel, client gossh.Channel) {
 
 	go func() {
 		defer wg.Done()
-		defer client.CloseWrite() //nolint:errcheck
+		defer client.CloseWrite() //nolint:errcheck // the client may have closed the channel first
 
 		if _, err := io.Copy(client, &deadReadGuard{r: agent}); err != nil && !errors.Is(err, io.EOF) {
 			log.WithError(err).Error("failed on coping data from agent to client")

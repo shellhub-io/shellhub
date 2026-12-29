@@ -40,7 +40,7 @@ func (b *backend) AuthUser(username, password string) bool {
 	if err != nil {
 		return false
 	}
-	defer file.Close() //nolint:errcheck
+	defer file.Close() //nolint:errcheck // the file was only read
 
 	return AuthUserFromShadow(username, password, file, time.Now()) //nolint:forbidigo // shadow aging is judged against the host's wall clock
 }
@@ -70,7 +70,7 @@ func (b *backend) LookupUser(username string) (*User, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close() //nolint:errcheck
+	defer file.Close() //nolint:errcheck // the file was only read
 
 	return LookupUserFromPasswd(username, file)
 }
@@ -431,7 +431,7 @@ func parsePasswdReader(r io.Reader) (map[string]User, error) {
 		entries[entry.Username] = entry
 	}
 
-	return entries, nil //nolint:nilerr
+	return entries, nil //nolint:nilerr // a read error ends the file here and keeps the entries before it
 }
 
 func parsePasswdLine(line string) (User, error) {

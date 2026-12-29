@@ -52,7 +52,7 @@ func (c *finishingConn) Read(p []byte) (int, error) {
 
 func (c *finishingConn) Close() error {
 	if sess, _ := session.ObtainSession(c.ctx); sess != nil {
-		sess.Finish() //nolint:errcheck
+		sess.Finish() //nolint:errcheck // Finish always returns nil
 	}
 
 	return c.Conn.Close()
@@ -447,7 +447,7 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 	}
 
 	proxy := newProxyListener(list, s.proxy)
-	defer proxy.Close() //nolint:errcheck
+	defer proxy.Close() //nolint:errcheck // Serve closes the listener first
 
 	return s.sshd.Serve(proxy)
 }

@@ -28,7 +28,7 @@ func TestRenameNamespace(t *testing.T) {
 		return &ssh.ClientConfig{
 			User:            ShellHubAgentUsername + "@" + namespace + "." + device.Name,
 			Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		}
 	}
 

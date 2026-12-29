@@ -37,12 +37,12 @@ func TestConnectorSessions(t *testing.T) {
 
 	t.Run("an exec session runs the command in the container and returns its output and exit status", func(t *testing.T) {
 		conn := dialDevice(t, ctx, compose, &device, signer)
-		defer conn.Close() //nolint:errcheck // the test is over once the command exited
+		defer conn.Close()
 
 		sess, err := conn.NewSession()
 		require.NoError(t, err)
 
-		defer sess.Close() //nolint:errcheck // Run already reaped the command
+		defer sess.Close()
 
 		var stdout, stderr bytes.Buffer
 
@@ -60,12 +60,12 @@ func TestConnectorSessions(t *testing.T) {
 
 	t.Run("a heredoc session runs the script it reads from stdin in the container", func(t *testing.T) {
 		conn := dialDevice(t, ctx, compose, &device, signer)
-		defer conn.Close() //nolint:errcheck // the test is over once the shell exited
+		defer conn.Close()
 
 		sess, err := conn.NewSession()
 		require.NoError(t, err)
 
-		defer sess.Close() //nolint:errcheck // Wait already reaped the shell
+		defer sess.Close()
 
 		var stdout bytes.Buffer
 
@@ -116,17 +116,17 @@ func TestConnectorSessions(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			conn := dialDevice(t, ctx, compose, &device, signer)
-			defer conn.Close() //nolint:errcheck // the test is over once the session ended
+			defer conn.Close()
 
 			sess, err := conn.NewSession()
 			require.NoError(t, err)
 
-			defer sess.Close() //nolint:errcheck // Wait already reaped the session
+			defer sess.Close()
 
 			stdin, err := sess.StdinPipe()
 			require.NoError(t, err)
 
-			defer stdin.Close() //nolint:errcheck // the session is gone by the time the test closes stdin
+			defer stdin.Close()
 
 			if tc.pty {
 				require.NoError(t, sess.RequestPty("xterm", 24, 80, ssh.TerminalModes{ssh.ECHO: 0}))
@@ -154,7 +154,7 @@ func TestConnectorSessions(t *testing.T) {
 
 	t.Run("an SFTP session is refused", func(t *testing.T) {
 		conn := dialDevice(t, ctx, compose, &device, signer)
-		defer conn.Close() //nolint:errcheck // the test is over once the client gave up
+		defer conn.Close()
 
 		done := make(chan error, 1)
 

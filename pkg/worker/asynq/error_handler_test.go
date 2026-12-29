@@ -53,7 +53,7 @@ func TestServerLogsFailedTasks(t *testing.T) {
 	opt, err := asynqlib.ParseRedisURI(redisConnStr)
 	require.NoError(t, err)
 	client := asynqlib.NewClient(opt)
-	t.Cleanup(func() { client.Close() }) //nolint:errcheck // a close error after the test has no reader
+	t.Cleanup(func() { client.Close() })
 
 	enqueue := func(taskType, queue string, maxRetry int) {
 		_, err := client.Enqueue(asynqlib.NewTask(taskType, []byte(payloadMarker)), asynqlib.Queue(queue), asynqlib.MaxRetry(maxRetry))

@@ -376,7 +376,7 @@ func TestSessionPrincipalNamesWhoOpenedIt(t *testing.T) {
 		conn := dialClient(t, ctx, compose.SSHAddress(), &ssh.ClientConfig{
 			User:            deviceSSHID(device),
 			Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		})
 		t.Cleanup(func() { _ = conn.Close() })
 

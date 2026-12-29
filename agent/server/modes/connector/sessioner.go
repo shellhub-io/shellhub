@@ -118,7 +118,7 @@ func (s *Sessioner) Exec(session gliderssh.Session) error {
 	defer stopWatch()
 
 	go func() {
-		defer resp.CloseWrite() //nolint:errcheck
+		defer resp.CloseWrite() //nolint:errcheck // the program may have closed its input first
 
 		copyInput(resp.Conn, session)
 	}()
@@ -172,7 +172,7 @@ func (s *Sessioner) Heredoc(session gliderssh.Session) error {
 	defer stopWatch()
 
 	go func() {
-		defer resp.CloseWrite() //nolint:errcheck
+		defer resp.CloseWrite() //nolint:errcheck // the program may have closed its input first
 
 		copyInput(resp.Conn, session)
 	}()
@@ -235,7 +235,7 @@ func (s *Sessioner) exit(session gliderssh.Session, id string) {
 		log.WithError(err).Error("connector session I/O failed")
 	}
 
-	session.Exit(code) //nolint:errcheck
+	session.Exit(code) //nolint:errcheck // the client may be gone already
 }
 
 func copyFailed(err error) bool {

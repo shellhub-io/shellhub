@@ -106,7 +106,7 @@ func shellOverSSH(t *testing.T, handler gliderssh.Handler, input string) error {
 
 	sshConn, channels, requests, err := gossh.NewClientConn(conn, address, &gossh.ClientConfig{
 		User:            "nobody",
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a server the test started
+		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.NoError(t, err)
 

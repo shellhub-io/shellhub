@@ -177,7 +177,7 @@ func buildTelemetryCollector(t *testing.T) string {
 	provider, err := testcontainers.NewDockerProvider()
 	require.NoError(t, err)
 
-	defer provider.Close() //nolint:errcheck // the image is built or the build failed; closing the provider changes neither
+	defer provider.Close()
 
 	telemetryCollectorBuild.Lock()
 	defer telemetryCollectorBuild.Unlock()
@@ -216,7 +216,7 @@ func (c *telemetryCollector) events(ctx context.Context) ([]telemetryEvent, erro
 		return nil, err
 	}
 
-	defer reader.Close() //nolint:errcheck // a failed Close of a log stream already read in full loses nothing
+	defer reader.Close()
 
 	var events []telemetryEvent
 

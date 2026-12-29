@@ -136,7 +136,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		require.NoError(t, err)
 		require.IsType(t, &identityAuth{}, auth)
 
-		identity := auth.(*identityAuth) //nolint:forcetypeassert // asserted on the line above
+		identity := auth.(*identityAuth)
 		assert.Equal(t, "user1", identity.identity.PrincipalID)
 		assert.Equal(t, fingerprint, identity.key.fingerprint)
 		assert.True(t, identity.identity.SingleUse)
@@ -396,7 +396,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		auth, err := sess.ResolveKeyAuth(ctx, otherKey)
 		require.NoError(t, err)
 		require.IsType(t, &approvalAuth{}, auth)
-		assert.Equal(t, otherFingerprint, auth.(*approvalAuth).key.fingerprint) //nolint:forcetypeassert // asserted on the line above
+		assert.Equal(t, otherFingerprint, auth.(*approvalAuth).key.fingerprint)
 	})
 }
 

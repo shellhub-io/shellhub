@@ -18,13 +18,13 @@ func runThroughJump(t *testing.T, compose *environment.DockerCompose, signer ssh
 	outer, err := ssh.Dial("tcp", compose.SSHAddress(), &ssh.ClientConfig{
 		User:            "e2e-local-user",
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the jump, not the host
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		Timeout:         30 * time.Second,
 	})
 	if err != nil {
 		return "", err
 	}
-	defer outer.Close() //nolint:errcheck // a failed close leaves nothing for this path to undo
+	defer outer.Close()
 
 	channel, err := outer.Dial("tcp", net.JoinHostPort(target+".shellhub", "22"))
 	if err != nil {
@@ -34,7 +34,7 @@ func runThroughJump(t *testing.T, compose *environment.DockerCompose, signer ssh
 	conn, chans, reqs, err := ssh.NewClientConn(channel, target, &ssh.ClientConfig{
 		User:            login,
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the session, not the host
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		Timeout:         30 * time.Second,
 	})
 	if err != nil {
@@ -42,13 +42,13 @@ func runThroughJump(t *testing.T, compose *environment.DockerCompose, signer ssh
 	}
 
 	client := ssh.NewClient(conn, chans, reqs)
-	defer client.Close() //nolint:errcheck // a failed close leaves nothing for this path to undo
+	defer client.Close()
 
 	session, err := client.NewSession()
 	if err != nil {
 		return "", err
 	}
-	defer session.Close() //nolint:errcheck // a failed close leaves nothing for this path to undo
+	defer session.Close()
 
 	output, err := session.Output(command)
 

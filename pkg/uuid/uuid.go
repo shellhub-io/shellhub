@@ -1,7 +1,7 @@
 package uuid
 
 import (
-	"github.com/google/uuid" //nolint
+	"github.com/google/uuid" //nolint:depguard // this package is the wrapper the rule asks for
 )
 
 // UUID is an interface that can provide uuid related functionality which allows us to test uuid dependent code.

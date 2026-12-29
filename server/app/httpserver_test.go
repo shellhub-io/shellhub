@@ -33,7 +33,7 @@ func TestHTTPServerReadHeaderTimeout(t *testing.T) {
 
 		conn, err := new(net.Dialer).DialContext(t.Context(), "tcp", srv.Listener.Addr().String())
 		require.NoError(t, err)
-		t.Cleanup(func() { conn.Close() }) //nolint:errcheck // the test is over, so a failed close changes nothing
+		t.Cleanup(func() { conn.Close() })
 
 		_, err = conn.Write([]byte("GET / HTTP/1.1\r\nHost: shellhub\r\n"))
 		require.NoError(t, err)
@@ -52,7 +52,7 @@ func TestHTTPServerReadHeaderTimeout(t *testing.T) {
 			if err != nil {
 				return
 			}
-			defer conn.Close() //nolint:errcheck // the peer already left, so a failed close changes nothing
+			defer conn.Close()
 
 			for {
 				kind, message, err := conn.ReadMessage()
@@ -69,7 +69,7 @@ func TestHTTPServerReadHeaderTimeout(t *testing.T) {
 		conn, res, err := websocket.DefaultDialer.DialContext(t.Context(), "ws"+strings.TrimPrefix(srv.URL, "http"), nil) //nolint:bodyclose // gorilla already consumed the 101 handshake response, which has no body
 		require.NoError(t, err)
 		require.Equal(t, http.StatusSwitchingProtocols, res.StatusCode)
-		t.Cleanup(func() { conn.Close() }) //nolint:errcheck // the test is over, so a failed close changes nothing
+		t.Cleanup(func() { conn.Close() })
 
 		time.Sleep(3 * readHeaderTimeout)
 

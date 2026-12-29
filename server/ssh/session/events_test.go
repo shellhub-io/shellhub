@@ -110,7 +110,7 @@ func TestEventsFlushesWhileTheSessionIsOpen(t *testing.T) {
 	service, written := collectEvents(t, nil)
 
 	events := NewEvents("session-uid", tenantScope, service)
-	t.Cleanup(func() { events.Close() }) //nolint:errcheck
+	t.Cleanup(func() { events.Close() })
 
 	events.Write(models.SessionEvent{Session: "session-uid", Type: models.SessionEventTypePtyOutput})
 
@@ -137,7 +137,7 @@ func TestEventsCloseIsIdempotent(t *testing.T) {
 	events := NewEvents("session-uid", tenantScope, service)
 
 	require.NoError(t, events.Close())
-	assert.NotPanics(t, func() { events.Close() }) //nolint:errcheck
+	assert.NotPanics(t, func() { events.Close() })
 }
 
 func TestEventsSurvivesAFailingStore(t *testing.T) {
@@ -150,7 +150,7 @@ func TestEventsSurvivesAFailingStore(t *testing.T) {
 			events.Write(models.SessionEvent{Session: "session-uid", Type: models.SessionEventTypePtyOutput})
 		}
 
-		events.Close() //nolint:errcheck
+		events.Close()
 	})
 }
 

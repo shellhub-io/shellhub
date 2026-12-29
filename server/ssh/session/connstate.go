@@ -128,7 +128,7 @@ func AuthenticableSessionOrDrop(ctx gliderssh.Context) (*Session, bool) {
 			Trace("dropping a connection that tried to authenticate before evaluation")
 
 		if conn, ok := ctx.Value(connCtxKey{}).(net.Conn); ok {
-			conn.Close() //nolint:errcheck
+			conn.Close() //nolint:errcheck // the connection is refused either way
 		}
 
 		return nil, false

@@ -493,7 +493,7 @@ func testBilledDeviceConnection(t *testing.T, ctx context.Context, compose *envi
 
 	t.Run("an active subscription lets SSH through past the free tier", func(t *testing.T) {
 		conn := dialDevice(t, ctx, compose, device, signer)
-		defer conn.Close() //nolint:errcheck // the test is over once the command answered
+		defer conn.Close()
 
 		assert.Equal(t, "billed\n", runOnDevice(t, conn, "echo billed"))
 	})

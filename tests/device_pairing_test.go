@@ -305,7 +305,7 @@ func startPairing(t *testing.T, compose *environment.DockerCompose, req requests
 	require.NoError(t, err)
 
 	req.Challenge = challenge
-	req.Signature, err = devicekey.Sign(key.(*rsa.PrivateKey), devicekey.Statement{Challenge: challenge, PublicKey: req.PublicKey, Pairing: true}) //nolint:forcetypeassert // devicePrivateKeys holds nothing but device keys
+	req.Signature, err = devicekey.Sign(key.(*rsa.PrivateKey), devicekey.Statement{Challenge: challenge, PublicKey: req.PublicKey, Pairing: true})
 	require.NoError(t, err)
 
 	return postPairing(t, compose, req)

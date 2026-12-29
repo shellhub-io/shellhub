@@ -868,7 +868,7 @@ func sshClientOverLoopback(t *testing.T) (*gossh.Client, <-chan gossh.NewChannel
 	clientSide, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", listener.Addr().String())
 	require.NoError(t, err)
 
-	clientConfig := &gossh.ClientConfig{User: "user", HostKeyCallback: gossh.InsecureIgnoreHostKey()} //nolint:gosec // a loopback client to a NoClientAuth server needs only a user, and the server's host key is throwaway
+	clientConfig := &gossh.ClientConfig{User: "user", HostKeyCallback: gossh.InsecureIgnoreHostKey()}
 	conn, chans, requests, err := gossh.NewClientConn(clientSide, listener.Addr().String(), clientConfig)
 	require.NoError(t, err)
 

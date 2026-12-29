@@ -180,7 +180,7 @@ func TestAClientLearnsAndVerifiesTheHostKeysOverSSH(t *testing.T) {
 	conn, chans, reqs, err := gossh.NewClientConn(raw, listener.Addr().String(), &gossh.ClientConfig{
 		User:              "user",
 		HostKeyAlgorithms: []string{gossh.KeyAlgoRSASHA256},
-		HostKeyCallback:   gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the proofs, not the first key
+		HostKeyCallback:   gossh.InsecureIgnoreHostKey(),
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close() })

@@ -129,7 +129,7 @@ func connect(t *testing.T, policy Policy, hostKey gossh.Signer, o offer) (gossh.
 		User:              "user",
 		Auth:              []gossh.AuthMethod{gossh.PublicKeys(userKey)},
 		HostKeyAlgorithms: o.hostKeys,
-		HostKeyCallback:   gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks negotiation, not the host
+		HostKeyCallback:   gossh.InsecureIgnoreHostKey(),
 	})
 }
 
@@ -232,7 +232,7 @@ func TestTheServerOffersDevicesItsKeyExchangesInOrder(t *testing.T) {
 				return &gossh.ClientConfig{
 					KeyExchanges:    policy.DeviceKeyExchanges(),
 					User:            "user",
-					HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks negotiation, not the host
+					HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 				}
 			}
 

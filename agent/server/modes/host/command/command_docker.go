@@ -48,7 +48,7 @@ func NewCmd(u *osauth.User, shell, term, host string, envs []string, command ...
 
 	nscommand, _ := nsenterCommandWrapper(u.UID, u.GID, groups, u.HomeDir, command...)
 
-	cmd := exec.Command(nscommand[0], nscommand[1:]...) //nolint:noctx,gosec
+	cmd := exec.Command(nscommand[0], nscommand[1:]...) //nolint:noctx,gosec // the session runs what its user asks for, and a signal ends it, not a context
 	cmd.Env = []string{
 		"TERM=" + term,
 		"HOME=" + u.HomeDir,

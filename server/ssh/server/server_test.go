@@ -258,7 +258,7 @@ func TestProxyListenerAcceptsWithoutProxyHeader(t *testing.T) {
 	require.NoError(t, err)
 
 	proxy := newProxyListener(raw, policy)
-	defer proxy.Close() //nolint:errcheck
+	defer proxy.Close()
 
 	deadline := time.Now().Add(5 * time.Second) //nolint:forbidigo // a deadline
 
@@ -270,9 +270,13 @@ func TestProxyListenerAcceptsWithoutProxyHeader(t *testing.T) {
 
 			return
 		}
-		defer conn.Close() //nolint:errcheck
+		defer conn.Close()
 
-		conn.SetDeadline(deadline) //nolint:errcheck
+		if err := conn.SetDeadline(deadline); err != nil {
+			done <- err
+
+			return
+		}
 
 		buf := make([]byte, 5)
 		n, err := conn.Read(buf)
@@ -289,9 +293,9 @@ func TestProxyListenerAcceptsWithoutProxyHeader(t *testing.T) {
 	conn, err := new(net.Dialer).DialContext(t.Context(), "tcp", proxy.Addr().String())
 	require.NoError(t, err)
 
-	defer conn.Close() //nolint:errcheck
+	defer conn.Close()
 
-	conn.SetDeadline(deadline) //nolint:errcheck
+	require.NoError(t, conn.SetDeadline(deadline))
 
 	_, err = conn.Write([]byte("hello"))
 	require.NoError(t, err)

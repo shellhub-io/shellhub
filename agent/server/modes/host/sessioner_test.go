@@ -83,7 +83,7 @@ func (f *fakeSession) Environ() []string { return f.environ }
 
 func (f *fakeSession) Exit(code int) error {
 	atomic.StoreInt32(&f.exitCalled, 1)
-	atomic.StoreInt32(&f.exitCode, int32(code)) //nolint:gosec
+	atomic.StoreInt32(&f.exitCode, int32(code)) //nolint:gosec // an exit code fits in 32 bits
 
 	return nil
 }
