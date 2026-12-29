@@ -99,7 +99,7 @@ linters:
   settings:
     forbidigo:
       forbid:
-        - pattern: \.ScanAndCount$
+        - pattern: \.\s*ScanAndCount$
           msg: bun runs the scan and the count in two goroutines that race on nested relation
             joins. Use pg.ScanThenCount, which runs them one after the other.
         - pattern: ^(fmt\.Print(|f|ln)|print|println)$
