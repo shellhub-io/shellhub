@@ -14,9 +14,9 @@ post:
           type: object
           properties:
             username:
-              $ref: ../components/schemas/userUsername.yaml
+              $ref: ../components/schemas/userAuthIdentifier.yaml
             password:
-              $ref: ../components/schemas/userPassword.yaml
+              $ref: ../components/schemas/userAuthPassword.yaml
           required:
             - username
             - password

@@ -464,6 +464,49 @@ func TestAuthLocalUser(t *testing.T) {
 	}
 }
 
+func TestAuthLocalUserBoundsTheCredentials(t *testing.T) {
+	const password = "Secret123!-"
+
+	cases := []struct {
+		description string
+		username    string
+		password    string
+		reaches     bool
+	}{
+		{"a 254-character address reaches the service", emailOfLength(t, 254), password, true},
+		{"a 255-character address is refused before the service", emailOfLength(t, 255), password, false},
+		{"a 128-character password reaches the service", "john_doe", strings.Repeat("a", 128), true},
+		{"a 129-character password is refused before the service", "john_doe", strings.Repeat("a", 129), false},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			svcMock := mocks.NewMockService(t)
+			if tc.reaches {
+				svcMock.On("AuthLocalUser", gomock.Anything, gomock.Anything, gomock.Anything).
+					Return(&models.UserAuthResponse{}, int64(0), "", nil).
+					Once()
+			}
+
+			data, err := json.Marshal(map[string]string{"username": tc.username, "password": tc.password})
+			require.NoError(t, err)
+
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/login", strings.NewReader(string(data)))
+			req.Header.Set("Content-Type", "application/json")
+
+			rec := httptest.NewRecorder()
+			newTestRouter(t, svcMock).ServeHTTP(rec, req)
+
+			expected := http.StatusBadRequest
+			if tc.reaches {
+				expected = http.StatusOK
+			}
+
+			require.Equal(t, expected, rec.Result().StatusCode, rec.Body.String())
+		})
+	}
+}
+
 func TestRenewUserToken(t *testing.T) {
 	svcMock := mocks.NewMockService(t)
 
