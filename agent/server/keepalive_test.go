@@ -12,6 +12,7 @@ import (
 	gliderssh "github.com/gliderlabs/ssh"
 	"github.com/shellhub-io/shellhub/agent/pkg/keygen"
 	"github.com/shellhub-io/shellhub/agent/server"
+	"github.com/shellhub-io/shellhub/agent/server/modes"
 	"github.com/shellhub-io/shellhub/agent/server/modes/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -44,8 +45,11 @@ func dialAgentWhoseExecReturns(t *testing.T, interval uint32, execErr error) kee
 func dialAgentAs(t *testing.T, user string, interval uint32, exec func(gliderssh.Session) error) keepAliveClient {
 	t.Helper()
 
-	hostKey := filepath.Join(t.TempDir(), "host.key")
-	require.NoError(t, keygen.GeneratePrivateKey(hostKey))
+	return dialAgentInMode(t, user, interval, newMode(t, user, exec))
+}
+
+func newMode(t *testing.T, user string, exec func(gliderssh.Session) error) mode {
+	t.Helper()
 
 	authenticator := mocks.NewMockAuthenticator(t)
 	authenticator.EXPECT().Password(mock.Anything, user, "secret").Return(true).Maybe()
@@ -53,7 +57,16 @@ func dialAgentAs(t *testing.T, user string, interval uint32, exec func(gliderssh
 	sessioner := mocks.NewMockSessioner(t)
 	sessioner.EXPECT().Exec(mock.Anything).RunAndReturn(exec).Maybe()
 
-	agent := server.NewServer(mode{authenticator, sessioner}, &server.Config{
+	return mode{authenticator, sessioner}
+}
+
+func dialAgentInMode(t *testing.T, user string, interval uint32, served modes.Mode) keepAliveClient {
+	t.Helper()
+
+	hostKey := filepath.Join(t.TempDir(), "host.key")
+	require.NoError(t, keygen.GeneratePrivateKey(hostKey))
+
+	agent := server.NewServer(served, &server.Config{
 		PrivateKey:        hostKey,
 		KeepAliveInterval: interval,
 	})
