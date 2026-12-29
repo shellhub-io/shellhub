@@ -20,3 +20,4 @@ They are not intented for regular use by end users.
 * `run-agent`: Runs a native agent, building if necessary, with the provided tag.
 * `update-go`: Updates the Go version of the project to <version>.
 * `comment-scan`: Reports the comments the code style does not allow; `--diff` checks only what your branch adds, as CI does.
+* `lint-config-diff`: Compares another ShellHub repository's `.golangci.yaml` with this one. CI in `cloud` and `telemetry` runs it with the differences each accepts.

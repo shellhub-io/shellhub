@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+
+YQ_IMAGE=ghcr.io/mikefarah/yq:4.54.3
+JQ_IMAGE=ghcr.io/jqlang/jq:1.8.1
+
+usage() {
+  cat <<'USAGE'
+Usage: devscripts/lint-config-diff <config> [<expected>]
+
+Compares the linters, the formatters and their settings in <config> with this
+repository's .golangci.yaml, so a rule added to one ShellHub repository reaches
+the others. It ignores messages, exclusions and the order of the rules. The order
+of any other list counts, because staticcheck reads its checks in order. Needs
+Docker.
+
+Prints one line per difference: "-<entry>" for an entry only this repository
+has, "+<entry>" for one only <config> has. <expected> is a file with the
+differences to accept, one per line in the same form.
+
+Exits 1 when a difference is not in <expected> or when <expected> lists one
+that is gone, and 2 when it cannot read a file or a config enables no linter.
+USAGE
+}
+
+# shellcheck disable=SC2016 # the $ names belong to jq
+FLATTEN='
+  def canonical: walk(if type == "object" then to_entries | sort_by(.key) | from_entries else . end) | tojson;
+
+  def flat($path):
+    if type == "object" then
+      del(.msg, .desc) | to_entries[] | .key as $key
+      | .value | flat(if $path == "" then $key else "\($path).\($key)" end)
+    elif type == "array" and any(.[]; type == "object") then
+      .[]
+      | if type == "object" then
+          del(.msg, .desc) as $item
+          | ([("name", "pattern", "pkg", "path") | select(. as $key | $item | has($key))] | first) as $id
+          | if $id then
+              "\($path).\($id)=\($item[$id])",
+              ($item | del(.[$id]) | flat("\($path)[\($item[$id])]"))
+            else
+              "\($path)=\($item | canonical)"
+            end
+        else
+          flat($path)
+        end
+    elif type == "array" and ($path | test("(^|\\.)(enable|disable)$")) then
+      .[] | flat($path)
+    elif type == "array" then
+      "\($path)=\(canonical)"
+    else
+      "\($path)=\(tostring | gsub("\n"; "\\n"))"
+    end;
+
+  (.linters // {} | {default, enable, disable, settings} | with_entries(select(.value != null)) | flat("")),
+  (.formatters // {} | {enable, settings} | with_entries(select(.value != null)) | flat("formatters"))
+'
+
+read_config() {
+  if [[ ! -r "$1" ]]; then
+    echo "lint-config-diff: cannot read $1." >&2
+    return 2
+  fi
+  local found
+  found=$(docker run --rm -i "$YQ_IMAGE" -o=json '.' <"$1" | docker run --rm -i "$JQ_IMAGE" -r "$FLATTEN" | sort -u) || {
+    echo "lint-config-diff: cannot parse $1." >&2
+    return 2
+  }
+  if ! grep -qE '^(enable=|default=(all|standard|fast)$)' <<<"$found"; then
+    echo "lint-config-diff: $1 enables no linter." >&2
+    return 2
+  fi
+  printf '%s\n' "$found"
+}
+
+compare() {
+  local config=$1 expected_file=${2:-} ours theirs actual expected="" unexpected stale status=0
+  ours=$(read_config "$(dirname "${BASH_SOURCE[0]}")/../.golangci.yaml") || exit 2
+  theirs=$(read_config "$config") || exit 2
+  if [[ -n "$expected_file" ]]; then
+    expected=$(sort -u "$expected_file") || exit 2
+  fi
+
+  actual=$(
+    {
+      comm -23 <(echo "$ours") <(echo "$theirs") | sed 's/^/-/'
+      comm -13 <(echo "$ours") <(echo "$theirs") | sed 's/^/+/'
+    } | sort -u
+  )
+  unexpected=$(comm -23 <(printf '%s\n' "$actual") <(printf '%s\n' "$expected") | sed '/^$/d')
+  stale=$(comm -13 <(printf '%s\n' "$actual") <(printf '%s\n' "$expected") | sed '/^$/d')
+
+  if [[ -n "$unexpected" ]]; then
+    printf '%s\n' "$unexpected"
+    echo "lint-config-diff: $config has the unexpected differences above from shellhub's .golangci.yaml." >&2
+    status=1
+  fi
+  if [[ -n "$stale" ]]; then
+    printf '%s\n' "$stale"
+    echo "lint-config-diff: the differences above are gone. Remove them from $expected_file." >&2
+    status=1
+  fi
+  if [[ "$status" -eq 0 ]]; then
+    echo "lint-config-diff: $(grep -c . <<<"$theirs") entries compared, $(grep -c . <<<"$expected" || true) expected differences."
+  fi
+  return "$status"
+}
+
+case "${1:-}" in
+  -h|--help) usage ;;
+  "") usage >&2; exit 2 ;;
+  *) compare "$1" "${2:-}" ;;
+esac
