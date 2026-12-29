@@ -19,4 +19,5 @@ They are not intented for regular use by end users.
 * `gen-mock`: Generate/update mock objects for testing
 * `run-agent`: Runs a native agent, building if necessary, with the provided tag.
 * `update-go`: Updates the Go version of the project to <version>.
+* `secret-scan`: Looks for secrets in each commit your branch adds, as CI does. `cloud` runs it too.
 * `comment-scan`: Reports the comments the code style does not allow; `--diff` checks only what your branch adds, as CI does.

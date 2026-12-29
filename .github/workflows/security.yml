@@ -289,6 +289,12 @@ jobs:
         with:
           sarif_file: sarif
 
+      - name: Check the pull request's commits for secrets
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: devscripts/secret-scan "origin/$BASE_REF"
+
       - name: Save the Go caches
         if: ${{ !cancelled() && steps.scans.outputs.run == 'true' }}
         uses: ./.github/actions/go-cache

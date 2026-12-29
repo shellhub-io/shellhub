@@ -1,0 +1,24 @@
+title = "ShellHub"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fixtures: a generated key or an invented token in a test"
+targetRules = ["generic-api-key", "private-key"]
+paths = [
+  '''_tests?\.go$''',
+  '''\.test\.tsx?$''',
+  '''(^|/)(__tests__|testdata)/''',
+  '''^ui/.*/src/tests/''',
+]
+
+[[allowlists]]
+description = "Example values in the API specification"
+targetRules = ["generic-api-key"]
+paths = ['''^openapi/spec/''']
+
+[[allowlists]]
+description = "The test-mode Stripe key that cloud's mocked payment tests pass around"
+targetRules = ["stripe-access-token"]
+regexes = ['''^sk_test_Ho24N7''']

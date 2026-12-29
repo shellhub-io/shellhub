@@ -20,7 +20,7 @@ This document describes the security scanning infrastructure for ShellHub.
 ## Required check — `security-gate`
 
 **`security-gate` is the single frozen required-check name** registered in branch protection.
-Security runs it as its only job, on every PR: Semgrep always, govulncheck and Trivy only when
+Security runs it as its only job, on every PR: gitleaks and Semgrep always, govulncheck and Trivy only when
 the PR changes a file the scanned images are built from other than source code:
 
 - a `go.mod`, `go.sum` or Dockerfile, `versions.env` or `.trivyignore.yaml`
@@ -47,11 +47,12 @@ schedule and release tags.
 | `.github/workflows/security.yml` | **govulncheck** | Known Go CVEs in all modules (`.`, `server`, `agent`, `openapi`, `tests`); SARIF uploaded to GitHub Security tab | PRs changing an image input (see [`security-gate`](#required-check--security-gate)) + tags + daily |
 | `.github/workflows/security.yml` | **Trivy (image)** | OS/library CVEs in service images (`server`, `ui`, `agent`) | PRs changing an image input (see [`security-gate`](#required-check--security-gate)) + tags + daily |
 | `.github/workflows/security.yml` | **Semgrep** | Static analysis via `p/golang`, `p/dockerfile`, `p/ci`; PR mode uses `--baseline-commit` so only _new_ findings block | PR + tags + daily |
+| `.github/workflows/security.yml` | **gitleaks** | Secrets in each commit the pull request adds, a removed one included; `.gitleaks.toml` lists the fixtures it skips | PR |
 | `.github/workflows/codeql.yml` | **CodeQL** | Semantic Go analysis across all modules; SARIF uploaded to GitHub Security tab | Tags + daily |
 | `.github/workflows/build-agent.yml` | **Trivy (image, amd64)** | Agent image CVEs as part of the agent build pipeline | Push to master + tags |
 | `.github/workflows/security.yml` | **Trivy (fs)** | npm CVEs in `ui/package-lock.json`, production dependencies only; the `ui` image holds only the Vite bundle, which Trivy cannot read | Same as govulncheck |
 
-All workflows upload SARIF reports to the GitHub Security tab (skipped on fork PRs because
+All workflows except gitleaks upload SARIF reports to the GitHub Security tab (skipped on fork PRs because
 those lack the necessary `security-events: write` permission).
 
 ---
