@@ -62,7 +62,7 @@ func dialOverSSH(ctx context.Context, s *session.Session, target string) (net.Co
 		return nil, nil, err
 	}
 
-	raw, err := (&net.Dialer{Timeout: probeTimeout}).DialContext(ctx, "tcp", s.SSH) //nolint:exhaustruct // the remaining fields keep their defaults
+	raw, err := (&net.Dialer{Timeout: probeTimeout}).DialContext(ctx, "tcp", s.SSH)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -72,7 +72,7 @@ func dialOverSSH(ctx context.Context, s *session.Session, target string) (net.Co
 
 	abandon := context.AfterFunc(handshake, func() { _ = raw.Close() })
 
-	conn, channels, requests, err := gossh.NewClientConn(raw, s.SSH, &gossh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+	conn, channels, requests, err := gossh.NewClientConn(raw, s.SSH, &gossh.ClientConfig{
 		User:            jumpUser,
 		Auth:            []gossh.AuthMethod{gossh.PublicKeys(signer)},
 		HostKeyCallback: verify,
@@ -215,7 +215,7 @@ func pipe(conn net.Conn, in io.Reader, out io.Writer) error {
 }
 
 func newProxyCommand() *cobra.Command {
-	return &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	return &cobra.Command{
 		Use:    "proxy <host>",
 		Short:  "Carry one SSH connection to a device over stdin and stdout, for ssh's ProxyCommand",
 		Args:   cobra.ExactArgs(1),

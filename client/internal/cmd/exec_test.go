@@ -35,7 +35,7 @@ func TestExecRunsTheCommandAndExitsWithItsStatus(t *testing.T) {
 
 	device, received := echoingDevice(t)
 
-	_, err := login(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{device: device})
 	require.NoError(t, err)
 
 	out, stderr, err := runSplitWith(t, strings.NewReader("ignored"), "exec", "root@web01", "--", "systemctl", "status", "app")
@@ -60,7 +60,7 @@ func TestExecPassesStdinWithI(t *testing.T) {
 
 	device, received := echoingDevice(t)
 
-	_, err := login(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{device: device})
 	require.NoError(t, err)
 
 	_, stderr, err := runSplitWith(t, strings.NewReader("echo fixed\n"), "exec", "-i", "root@acme.web01", "--", "sh")
@@ -75,7 +75,7 @@ func TestExecAsksForATerminalWithT(t *testing.T) {
 
 	device, _ := echoingDevice(t)
 
-	_, err := login(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{device: device})
 	require.NoError(t, err)
 
 	_, _, err = runSplitWith(t, strings.NewReader(""), "exec", "-t", "root@web01", "--", "top")
@@ -91,7 +91,7 @@ func TestExecTakesTheNamespaceFromTheFlag(t *testing.T) {
 	t.Setenv(namespaceEnv, "")
 
 	device, _ := echoingDevice(t)
-	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, device: device} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, device: device}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -133,7 +133,7 @@ func TestCtrlCOnExecExitsWithTheInterruptStatus(t *testing.T) {
 		return 0
 	}
 
-	_, err := login(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{device: device})
 	require.NoError(t, err)
 
 	running := start(t, "exec", "root@web01", "--", "sleep", "100")
@@ -160,7 +160,7 @@ func TestExecStreamsOutputBeforeTheCommandEnds(t *testing.T) {
 		return 0
 	}
 
-	_, err := login(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{device: device})
 	require.NoError(t, err)
 
 	running := start(t, "exec", "root@web01", "--", "tail", "-f", "log")

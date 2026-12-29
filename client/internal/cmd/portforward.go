@@ -52,9 +52,9 @@ func parseForwardSpec(spec string) (forwardSpec, error) {
 	switch len(parts) {
 	case 1:
 		parsed = forwardSpec{local: parts[0], host: defaultHost, port: parts[0]}
-	case 2: //nolint:mnd // LOCAL:REMOTE
+	case 2:
 		parsed = forwardSpec{local: parts[0], host: defaultHost, port: parts[1]}
-	case 3: //nolint:mnd // LOCAL:HOST:REMOTE
+	case 3:
 		parsed = forwardSpec{local: parts[0], host: parts[1], port: parts[2]}
 	default:
 		return forwardSpec{}, fmt.Errorf("%q is not a port forward; write LOCAL:REMOTE, LOCAL:HOST:REMOTE, :REMOTE or REMOTE", spec)
@@ -103,7 +103,7 @@ type forwarder struct {
 }
 
 func newForwarder(s *session.Session, resolved target, login string, notice io.Writer) *forwarder {
-	return &forwarder{ //nolint:exhaustruct // the caller sets unattended; connect and end set the client and the end error
+	return &forwarder{
 		session: s, target: resolved, login: login, notice: notice,
 		onState: func(forwardState, string) {}, changed: make(chan struct{}),
 	}
@@ -310,7 +310,7 @@ func (f *forwarder) reconnect(ctx context.Context) (bool, error) {
 			return false, nil
 		}
 
-		delay = min(delay*2, ceiling) //nolint:mnd // exponential backoff
+		delay = min(delay*2, ceiling)
 	}
 }
 
@@ -448,7 +448,7 @@ func (f *forwarder) firstConnect(ctx context.Context) error {
 			return ctx.Err()
 		}
 
-		delay = min(delay*2, reconnectCap) //nolint:mnd // exponential backoff
+		delay = min(delay*2, reconnectCap)
 	}
 }
 
@@ -609,7 +609,7 @@ func runRecordedForward(cmd *cobra.Command, f *forwarder, options forwardOptions
 		id = newForwardID()
 	}
 
-	rec := &recorder{notice: cmd.ErrOrStderr(), record: forwardRecord{ //nolint:exhaustruct // the ports and the end come later
+	rec := &recorder{notice: cmd.ErrOrStderr(), record: forwardRecord{
 		ID: id, PID: os.Getpid(), Device: f.target.Name(), Mode: mode, State: stateStarting, Started: now(),
 	}}
 
@@ -644,13 +644,13 @@ func runRecordedForward(cmd *cobra.Command, f *forwarder, options forwardOptions
 func newPortForwardCommand() *cobra.Command {
 	var options forwardOptions
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "port-forward [flags] [login@]device spec...",
 		Short: "Forward local ports to ports on a device, reconnecting when the link drops",
 		Long: "Each spec is LOCAL:REMOTE, LOCAL:HOST:REMOTE, :REMOTE (a free local port) or REMOTE (the same number). " +
 			"HOST is reached from the device and defaults to 127.0.0.1. Every port is bound before the addresses are " +
 			"printed, one line each; the forward reconnects when the connection drops and ends when the sign-in does.",
-		Args: cobra.MinimumNArgs(2), //nolint:mnd // a device and at least one spec
+		Args: cobra.MinimumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			endService := func(err error) error {
 				if _, ended := errors.AsType[*EndedError](err); ended && options.service && servicePrograms.goos == "darwin" {

@@ -74,7 +74,7 @@ var errTerminalTakesNoCommand = errors.New("terminal opens a shell; run a comman
 func newTerminalCommand() *cobra.Command {
 	var namespace string
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "terminal [flags] [login@]device",
 		Short: "Open an interactive shell on a device",
 		Args: func(cmd *cobra.Command, args []string) error {

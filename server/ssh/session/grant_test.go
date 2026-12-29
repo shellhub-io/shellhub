@@ -29,7 +29,7 @@ type grantFixture struct {
 func newGrantFixture(t *testing.T) *grantFixture {
 	t.Helper()
 
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct
+	Configure(Config{ConnectTimeout: 0})
 
 	gatewayKey, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
@@ -40,13 +40,13 @@ func newGrantFixture(t *testing.T) *grantFixture {
 		Return(gatewayKey, nil).
 		Maybe()
 
-	device := &models.Device{UID: "device-uid", TenantID: "tenant-id", Status: models.DeviceStatusAccepted} //nolint:exhaustruct // only the identity and the status are read
+	device := &models.Device{UID: "device-uid", TenantID: "tenant-id", Status: models.DeviceStatusAccepted}
 	service.EXPECT().
 		GetDevice(mock.Anything, tenantScope, models.UID("device-uid")).
 		Return(device, nil).
 		Maybe()
 
-	tunnel := &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct
+	tunnel := &dialertest.Stub{Err: dialer.ErrNoConnection}
 
 	sess := newIdentitySession(service, false)
 	sess.dialer = tunnel
@@ -74,7 +74,7 @@ func (f *grantFixture) enroll(key gliderssh.PublicKey, identity *models.SSHIdent
 func (f *grantFixture) allow(principal models.Principal) {
 	f.service.EXPECT().
 		Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1").
-		Return(&models.Decision{Allowed: true}, nil) //nolint:exhaustruct // only Allowed is read
+		Return(&models.Decision{Allowed: true}, nil)
 }
 
 func (f *grantFixture) login(t *testing.T, key gliderssh.PublicKey) error {
@@ -107,7 +107,7 @@ func TestSingleUseIdentityRedemption(t *testing.T) {
 		f := newGrantFixture(t)
 		key := newTestSSHKey(t)
 
-		f.enroll(key, &models.SSHIdentity{PrincipalID: "key-id", PrincipalType: models.PrincipalAPIKey, SingleUse: true}) //nolint:exhaustruct
+		f.enroll(key, &models.SSHIdentity{PrincipalID: "key-id", PrincipalType: models.PrincipalAPIKey, SingleUse: true})
 		f.allow(apiKeyPrincipal("key-id"))
 		f.service.EXPECT().
 			ConsumeSSHIdentity(mock.Anything, "tenant-id", gossh.FingerprintSHA256(key)).
@@ -125,7 +125,7 @@ func TestSingleUseIdentityRedemption(t *testing.T) {
 		f := newGrantFixture(t)
 		key := newTestSSHKey(t)
 
-		f.enroll(key, &models.SSHIdentity{PrincipalID: "key-id", PrincipalType: models.PrincipalAPIKey, SingleUse: true}) //nolint:exhaustruct
+		f.enroll(key, &models.SSHIdentity{PrincipalID: "key-id", PrincipalType: models.PrincipalAPIKey, SingleUse: true})
 		f.allow(apiKeyPrincipal("key-id"))
 		f.service.EXPECT().
 			ConsumeSSHIdentity(mock.Anything, "tenant-id", gossh.FingerprintSHA256(key)).
@@ -135,7 +135,7 @@ func TestSingleUseIdentityRedemption(t *testing.T) {
 			CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool {
 				return req.APIKeyID == "key-id" && req.UserID == ""
 			})).
-			Return(&models.Session{}, nil). //nolint:exhaustruct // the session is registered, not read back
+			Return(&models.Session{}, nil).
 			Once()
 
 		require.Error(t, f.login(t, key))
@@ -173,7 +173,7 @@ func TestAuthNeedsAnAcceptedDevice(t *testing.T) {
 			Return(nil, services.ErrDeviceNotFound).
 			Once()
 
-		tunnel := &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct // only the dial error matters
+		tunnel := &dialertest.Stub{Err: dialer.ErrNoConnection}
 		sess := newIdentitySession(service, false)
 		sess.dialer = tunnel
 
@@ -191,11 +191,11 @@ func TestAuthNeedsAnAcceptedDevice(t *testing.T) {
 		f := newGrantFixture(t)
 		key := newTestSSHKey(t)
 
-		f.enroll(key, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser}) //nolint:exhaustruct // only the principal matters
+		f.enroll(key, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser})
 		f.allow(userPrincipal("user1"))
 		f.service.EXPECT().
 			CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool { return req.UserID == "user1" })).
-			Return(&models.Session{}, nil). //nolint:exhaustruct // the session is registered, not read back
+			Return(&models.Session{}, nil).
 			Once()
 
 		require.Error(t, f.login(t, key))
@@ -211,14 +211,14 @@ func TestAuthNeedsAnAcceptedDevice(t *testing.T) {
 		f := newGrantFixture(t)
 		key := newTestSSHKey(t)
 
-		f.enroll(key, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser}) //nolint:exhaustruct // only the principal matters
+		f.enroll(key, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser})
 		f.service.EXPECT().
 			Authorize(mock.Anything, "tenant-id", userPrincipal("user1"), "device-uid", "user", "127.0.0.1").
-			Return(&models.Decision{Allowed: true, RequireReauth: true}, nil). //nolint:exhaustruct // the policy asks for a re-authentication
+			Return(&models.Decision{Allowed: true, RequireReauth: true}, nil).
 			Once()
 		f.service.EXPECT().
 			CreateSSHApproval(mock.Anything, mock.Anything).
-			Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil). //nolint:exhaustruct // only the code is read
+			Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil).
 			Once()
 
 		require.ErrorIs(t, f.login(t, key), ErrApprovalRequired)
@@ -240,7 +240,7 @@ func TestAuthNeedsAnAcceptedDevice(t *testing.T) {
 		f.enroll(key, nil)
 		f.service.EXPECT().
 			CreateSSHApproval(mock.Anything, mock.Anything).
-			Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil). //nolint:exhaustruct // only the code is read
+			Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil).
 			Once()
 
 		require.ErrorIs(t, f.login(t, key), ErrApprovalRequired)
@@ -261,12 +261,12 @@ func TestRegisteredSessionRejoin(t *testing.T) {
 		f := newGrantFixture(t)
 		first, second := newTestSSHKey(t), newTestSSHKey(t)
 
-		f.enroll(first, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser})  //nolint:exhaustruct
-		f.enroll(second, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser}) //nolint:exhaustruct // only the principal matters
+		f.enroll(first, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser})
+		f.enroll(second, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser})
 		f.allow(userPrincipal("user1"))
 		f.service.EXPECT().
 			CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool { return req.UserID == "user1" })).
-			Return(&models.Session{}, nil). //nolint:exhaustruct // the session is registered, not read back
+			Return(&models.Session{}, nil).
 			Once()
 
 		require.Error(t, f.login(t, first))
@@ -282,13 +282,13 @@ func TestRegisteredSessionRejoin(t *testing.T) {
 		f := newGrantFixture(t)
 		first, other := newTestSSHKey(t), newTestSSHKey(t)
 
-		f.enroll(first, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser}) //nolint:exhaustruct // only the principal matters
-		f.enroll(other, &models.SSHIdentity{PrincipalID: "user2", PrincipalType: models.PrincipalUser}) //nolint:exhaustruct // only the principal matters
+		f.enroll(first, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser})
+		f.enroll(other, &models.SSHIdentity{PrincipalID: "user2", PrincipalType: models.PrincipalUser})
 		f.allow(userPrincipal("user1"))
 		f.allow(userPrincipal("user2"))
 		f.service.EXPECT().
 			CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool { return req.UserID == "user1" })).
-			Return(&models.Session{}, nil). //nolint:exhaustruct // the session is registered, not read back
+			Return(&models.Session{}, nil).
 			Once()
 
 		require.Error(t, f.login(t, first))
@@ -302,12 +302,12 @@ func TestRegisteredSessionRejoin(t *testing.T) {
 		f := newGrantFixture(t)
 		first, unenrolled := newTestSSHKey(t), newTestSSHKey(t)
 
-		f.enroll(first, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser}) //nolint:exhaustruct // only the principal matters
+		f.enroll(first, &models.SSHIdentity{PrincipalID: "user1", PrincipalType: models.PrincipalUser})
 		f.enroll(unenrolled, nil)
 		f.allow(userPrincipal("user1"))
 		f.service.EXPECT().
 			CreateSession(mock.Anything, mock.Anything).
-			Return(&models.Session{}, nil). //nolint:exhaustruct // the session is registered, not read back
+			Return(&models.Session{}, nil).
 			Once()
 
 		require.Error(t, f.login(t, first))

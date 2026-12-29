@@ -105,7 +105,7 @@ func personalSigners(ctx context.Context) ([]gossh.Signer, []encryptedKey, func(
 }
 
 type promptedSigner struct {
-	ctx          context.Context //nolint:containedctx // the signer asks for the passphrase only when the handshake uses it, inside that handshake's context
+	ctx          context.Context
 	key          encryptedKey
 	beforePrompt func()
 
@@ -243,7 +243,7 @@ func keyboardPrompt(ctx context.Context, beforePrompt func(), login, name string
 }
 
 func deviceAuth(ctx context.Context, notice io.Writer, ns *session.Namespace, login, name string, beforePrompt func()) ([]gossh.AuthMethod, func(), error) {
-	methods := make([]gossh.AuthMethod, 0, 3) //nolint:mnd // a key, a password and keyboard-interactive
+	methods := make([]gossh.AuthMethod, 0, 3)
 	done := func() {}
 	promptable := ctx.Value(noPromptsKey{}) == nil && term.IsTerminal(int(os.Stdin.Fd()))
 
@@ -265,7 +265,7 @@ func deviceAuth(ctx context.Context, notice io.Writer, ns *session.Namespace, lo
 				continue
 			}
 
-			signers = append(signers, &promptedSigner{ctx: ctx, key: key, beforePrompt: beforePrompt}) //nolint:exhaustruct // unlocked on first use
+			signers = append(signers, &promptedSigner{ctx: ctx, key: key, beforePrompt: beforePrompt})
 		}
 
 		if len(signers) > 0 {
@@ -328,7 +328,7 @@ func connectDevice(ctx context.Context, notice io.Writer, s *session.Session, re
 	deadline.stop = abandon
 	interrupt := context.AfterFunc(ctx, func() { _ = raw.Close() })
 
-	conn, channels, requests, err := gossh.NewClientConn(raw, resolved.Name()+hostSuffix+":22", &gossh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+	conn, channels, requests, err := gossh.NewClientConn(raw, resolved.Name()+hostSuffix+":22", &gossh.ClientConfig{
 		User:            login,
 		Auth:            auth,
 		HostKeyCallback: verify,

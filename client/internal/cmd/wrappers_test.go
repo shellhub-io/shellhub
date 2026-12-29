@@ -58,7 +58,7 @@ func TestSSHEndsItsOptionsBeforeTheDestination(t *testing.T) {
 	t.Setenv(namespaceEnv, "")
 
 	previous := currentUser
-	currentUser = func() (*osuser.User, error) { return &osuser.User{Username: "alice"}, nil } //nolint:exhaustruct // only the name is read
+	currentUser = func() (*osuser.User, error) { return &osuser.User{Username: "alice"}, nil }
 	t.Cleanup(func() { currentUser = previous })
 
 	_, err := login(t, new(fakeServer))

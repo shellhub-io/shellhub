@@ -17,7 +17,7 @@ import (
 
 func defaultSSHIdentityName(fingerprint string, data []byte) string {
 	algo := "ssh key"
-	if pubKey, _, _, _, err := ssh.ParseAuthorizedKey(data); err == nil { //nolint:dogsled
+	if pubKey, _, _, _, err := ssh.ParseAuthorizedKey(data); err == nil {
 		algo = strings.TrimPrefix(pubKey.Type(), "ssh-")
 		if i := strings.IndexByte(algo, '-'); i > 0 {
 			algo = algo[:i] // "ecdsa-sha2-nistp256" -> "ecdsa"
@@ -307,7 +307,7 @@ func (s *service) ListSSHIdentities(ctx context.Context, req *requests.SSHIdenti
 }
 
 func (s *service) CreateSSHIdentity(ctx context.Context, req *requests.SSHIdentityCreate) (*models.SSHIdentity, error) {
-	pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(req.Data)) //nolint:dogsled
+	pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(req.Data))
 	if err != nil {
 		return nil, NewErrSSHIdentityInvalid(req.Data, err)
 	}
@@ -386,7 +386,7 @@ func (s *service) CreateAPIKeySSHIdentity(ctx context.Context, req *requests.API
 		return nil, NewErrForbidden(ErrForbidden, nil)
 	}
 
-	pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(req.Data)) //nolint:dogsled
+	pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(req.Data))
 	if err != nil {
 		return nil, NewErrSSHIdentityInvalid(req.Data, err)
 	}

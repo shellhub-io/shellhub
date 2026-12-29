@@ -33,7 +33,7 @@ func negotiate(t *testing.T, client gossh.Algorithms) (Algorithms, Algorithms) {
 
 	t.Cleanup(func() { _ = listener.Close() })
 
-	config := &gossh.ServerConfig{NoClientAuth: true} //nolint:exhaustruct // the server needs only a host key and no authentication
+	config := &gossh.ServerConfig{NoClientAuth: true}
 	config.AddHostKey(newSigner(t))
 
 	observed := make(chan Algorithms, 1)
@@ -63,17 +63,16 @@ func negotiate(t *testing.T, client gossh.Algorithms) (Algorithms, Algorithms) {
 		_ = conn.Wait()
 	}()
 
-	clientConfig := &gossh.ClientConfig{ //nolint:exhaustruct // the client sets only what the negotiation reads
-		User:            "user",
-		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the negotiation, not the host
-		//nolint:exhaustruct // the unset algorithm lists keep the x/crypto defaults
+	clientConfig := &gossh.ClientConfig{
+		User:              "user",
+		HostKeyCallback:   gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the negotiation, not the host
 		KeyExchanges:      client.KeyExchanges,
 		Ciphers:           client.Ciphers,
 		MACs:              client.MACs,
 		HostKeyAlgorithms: client.HostKeys,
 	}
 
-	clientSide, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", listener.Addr().String()) //nolint:exhaustruct // a zero dialer dials with no timeout or local address
+	clientSide, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", listener.Addr().String())
 	require.NoError(t, err)
 
 	conn, chans, reqs, err := gossh.NewClientConn(clientSide, listener.Addr().String(), clientConfig)
@@ -103,7 +102,7 @@ func TestFromConnReportsTheNegotiatedAlgorithms(t *testing.T) {
 	}{
 		{
 			name: "hybrid post-quantum key exchange with an AEAD cipher",
-			offer: gossh.Algorithms{ //nolint:exhaustruct // only the offered lists matter to the case
+			offer: gossh.Algorithms{
 				KeyExchanges: []string{gossh.KeyExchangeMLKEM768X25519},
 				Ciphers:      []string{gossh.CipherAES128GCM},
 			},
@@ -116,7 +115,7 @@ func TestFromConnReportsTheNegotiatedAlgorithms(t *testing.T) {
 		},
 		{
 			name: "classical key exchange with an encrypt-then-MAC cipher",
-			offer: gossh.Algorithms{ //nolint:exhaustruct // only the offered lists matter to the case
+			offer: gossh.Algorithms{
 				KeyExchanges: []string{gossh.KeyExchangeCurve25519},
 				Ciphers:      []string{gossh.CipherAES256CTR},
 				MACs:         []string{gossh.HMACSHA256ETM},

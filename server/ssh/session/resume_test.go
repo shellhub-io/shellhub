@@ -24,7 +24,7 @@ import (
 // about, which is how an enrollment names who is logging in. The mocks are
 // strict, so a repeated lookup or approval fails the test on its own.
 func TestResumeFinishesAParkedLoginWithoutEvaluatingAgain(t *testing.T) {
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the connect timeout matters to these tests
+	Configure(Config{ConnectTimeout: 0})
 
 	pubKey := newTestSSHKey(t)
 	fingerprint := gossh.FingerprintSHA256(pubKey)
@@ -36,7 +36,7 @@ func TestResumeFinishesAParkedLoginWithoutEvaluatingAgain(t *testing.T) {
 		Once()
 	serviceMock.EXPECT().
 		CreateSSHApproval(mock.Anything, mock.Anything).
-		Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil). //nolint:exhaustruct // only the code is read
+		Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil).
 		Once()
 	serviceMock.EXPECT().
 		RedeemSSHApproval(mock.Anything, &requests.SSHApprovalRedeem{Code: "AB12CD34", ConfirmationCode: "CONF1234"}).
@@ -44,14 +44,14 @@ func TestResumeFinishesAParkedLoginWithoutEvaluatingAgain(t *testing.T) {
 		Once()
 	serviceMock.EXPECT().
 		Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
-		Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct // only Allowed is read
+		Return(&models.Decision{Allowed: true}, nil).
 		Once()
 	acceptDevice(serviceMock)
 	serviceMock.EXPECT().
 		CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool {
 			return req.UserID == "user-id" && req.APIKeyID == ""
 		})).
-		Return(&models.Session{}, nil). //nolint:exhaustruct // the session is registered, not read back
+		Return(&models.Session{}, nil).
 		Once()
 	serviceMock.EXPECT().
 		UpdateSession(mock.Anything, tenantScope, models.UID("test-uid"), mock.Anything).
@@ -81,7 +81,7 @@ func TestResumeFinishesAParkedLoginWithoutEvaluatingAgain(t *testing.T) {
 }
 
 func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.T) {
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the connect timeout matters to these tests
+	Configure(Config{ConnectTimeout: 0})
 
 	pubKey := newTestSSHKey(t)
 	fingerprint := gossh.FingerprintSHA256(pubKey)
@@ -96,11 +96,11 @@ func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.
 		CreateSSHApproval(mock.Anything, mock.MatchedBy(func(req *requests.SSHApprovalCreate) bool {
 			return req.Kind == models.SSHApprovalIdentity
 		})).
-		Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil). //nolint:exhaustruct // only the code is read
+		Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil).
 		Once()
 	serviceMock.EXPECT().
 		Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
-		Return(&models.Decision{Allowed: true, RequireReauth: true}, nil). //nolint:exhaustruct // only Allowed and the re-auth fields are read
+		Return(&models.Decision{Allowed: true, RequireReauth: true}, nil).
 		Times(3)
 	serviceMock.EXPECT().
 		RedeemSSHApproval(mock.Anything, &requests.SSHApprovalRedeem{Code: "AB12CD34", ConfirmationCode: "CONF1234"}).
@@ -108,7 +108,7 @@ func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.
 		Once()
 	serviceMock.EXPECT().
 		ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
-		Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", Fingerprint: fingerprint}, true, nil). //nolint:exhaustruct // a key bound a moment ago has no re-authentication on record
+		Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", Fingerprint: fingerprint}, true, nil).
 		Once()
 	serviceMock.EXPECT().
 		TouchSSHIdentity(mock.Anything, "tenant-id", fingerprint).
@@ -116,7 +116,7 @@ func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.
 		Once()
 	serviceMock.EXPECT().
 		ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
-		Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", Fingerprint: fingerprint}, true, nil). //nolint:exhaustruct // the id and the principal are all that is read
+		Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", Fingerprint: fingerprint}, true, nil).
 		Once()
 	serviceMock.EXPECT().
 		RedeemSSHReauth(mock.Anything, &requests.SSHApprovalRedeem{Code: "EF56GH78", ConfirmationCode: "CONF5678"}).
@@ -126,7 +126,7 @@ func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.
 		CreateSSHApproval(mock.Anything, mock.MatchedBy(func(req *requests.SSHApprovalCreate) bool {
 			return req.Kind == models.SSHApprovalReauth && req.Fingerprint == fingerprint
 		})).
-		Return(&models.SSHApprovalCreated{Code: "EF56GH78"}, nil). //nolint:exhaustruct // only the code is read
+		Return(&models.SSHApprovalCreated{Code: "EF56GH78"}, nil).
 		Once()
 
 	sess := newIdentitySession(serviceMock, false)
@@ -158,7 +158,7 @@ func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.
 		CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool {
 			return req.UserID == "user-id" && req.APIKeyID == ""
 		})).
-		Return(&models.Session{}, nil). //nolint:exhaustruct // the session is registered, not read back
+		Return(&models.Session{}, nil).
 		Once()
 	serviceMock.EXPECT().
 		UpdateSession(mock.Anything, tenantScope, models.UID("test-uid"), mock.Anything).
@@ -172,7 +172,7 @@ func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.
 }
 
 func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the connect timeout matters to these tests
+	Configure(Config{ConnectTimeout: 0})
 
 	expired := identityNow.Add(-time.Second)
 	principal := models.Principal{Kind: models.PrincipalUser, ID: "user-id"}
@@ -185,7 +185,7 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
-			Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, true, nil). //nolint:exhaustruct // the id and the principal are all that is read
+			Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, true, nil).
 			Once()
 		serviceMock.EXPECT().
 			TouchSSHIdentity(mock.Anything, "tenant-id", fingerprint).
@@ -193,13 +193,13 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 			Once()
 		serviceMock.EXPECT().
 			Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1").
-			Return(&models.Decision{Allowed: true, RequireReauth: true}, nil). //nolint:exhaustruct // Allowed and the re-auth fields are all that is read
+			Return(&models.Decision{Allowed: true, RequireReauth: true}, nil).
 			Once()
 		serviceMock.EXPECT().
 			CreateSSHApproval(mock.Anything, mock.MatchedBy(func(req *requests.SSHApprovalCreate) bool {
 				return req.Kind == models.SSHApprovalReauth && req.Fingerprint == fingerprint
 			})).
-			Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil). //nolint:exhaustruct // only the code is read
+			Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil).
 			Once()
 
 		sess := newIdentitySession(serviceMock, false)
@@ -221,11 +221,11 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", sess.challengedFingerprint()).
-			Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, true, nil). //nolint:exhaustruct // the id and the principal are all that is read
+			Return(&models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, true, nil).
 			Once()
 		serviceMock.EXPECT().
 			Authorize(mock.Anything, "tenant-id", principal, "device-uid", "user", "127.0.0.1").
-			Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct // only Allowed is read
+			Return(&models.Decision{Allowed: true}, nil).
 			Once()
 		serviceMock.EXPECT().
 			RedeemSSHReauth(mock.Anything, &requests.SSHApprovalRedeem{Code: "AB12CD34", ConfirmationCode: "CONF1234"}).
@@ -235,7 +235,7 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 			CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool {
 				return req.UserID == "user-id" && req.APIKeyID == ""
 			})).
-			Return(&models.Session{}, nil). //nolint:exhaustruct // the session is registered, not read back
+			Return(&models.Session{}, nil).
 			Once()
 		serviceMock.EXPECT().
 			UpdateSession(mock.Anything, tenantScope, models.UID("test-uid"), mock.Anything).
@@ -262,14 +262,14 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 	}{
 		{
 			description: "the member left the namespace",
-			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"},    //nolint:exhaustruct // the id and the principal are all that is read
-			decision:    &models.Decision{Allowed: false, Reason: models.ReasonNotAMember}, //nolint:exhaustruct // Allowed and Reason are all that is read
+			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"},
+			decision:    &models.Decision{Allowed: false, Reason: models.ReasonNotAMember},
 			expectedErr: ErrAccessDenied,
 		},
 		{
 			description: "the member was demoted to a role that cannot connect",
-			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"},           //nolint:exhaustruct // the id and the principal are all that is read
-			decision:    &models.Decision{Allowed: false, Reason: models.ReasonRoleCannotConnect}, //nolint:exhaustruct // Allowed and Reason are all that is read
+			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"},
+			decision:    &models.Decision{Allowed: false, Reason: models.ReasonRoleCannotConnect},
 			expectedErr: ErrAccessDenied,
 		},
 		{
@@ -280,27 +280,27 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 		},
 		{
 			description: "the key was revoked and enrolled again",
-			identity:    &models.SSHIdentity{ID: "another-identity-id", PrincipalID: "another-user-id"}, //nolint:exhaustruct // the id and the principal are all that is read
+			identity:    &models.SSHIdentity{ID: "another-identity-id", PrincipalID: "another-user-id"},
 			decision:    nil,
 			expectedErr: ErrAccessDenied,
 		},
 		{
 			description: "the re-authentication was voided by a token revocation",
-			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, //nolint:exhaustruct // the id and the principal are all that is read
-			decision:    &models.Decision{Allowed: true},                                //nolint:exhaustruct // only Allowed is read
+			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"},
+			decision:    &models.Decision{Allowed: true},
 			redeemErr:   services.NewErrSSHApprovalCodeNotFound("AB12CD34", nil),
 			expectedErr: ErrApprovalExpired,
 		},
 		{
 			description: "the key is no longer an identity of the account that stepped up",
-			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"}, //nolint:exhaustruct // the id and the principal are all that is read
-			decision:    &models.Decision{Allowed: true},                                //nolint:exhaustruct // only Allowed is read
+			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id"},
+			decision:    &models.Decision{Allowed: true},
 			redeemErr:   services.NewErrSSHIdentityNotFound("fingerprint", nil),
 			expectedErr: ErrAccessDenied,
 		},
 		{
 			description: "the identity expired",
-			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", ExpiresAt: &expired}, //nolint:exhaustruct // the id, the principal and the expiry are all that is read
+			identity:    &models.SSHIdentity{ID: "identity-id", PrincipalID: "user-id", ExpiresAt: &expired},
 			decision:    nil,
 			expectedErr: ErrAccessDenied,
 		},
@@ -378,11 +378,11 @@ func TestResumeRefusesAnApprovalItCannotRedeem(t *testing.T) {
 				Once()
 			serviceMock.EXPECT().
 				CreateSSHApproval(mock.Anything, mock.Anything).
-				Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil). //nolint:exhaustruct // only the code is read
+				Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil).
 				Once()
 			serviceMock.EXPECT().
 				Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
-				Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct // only Allowed is read
+				Return(&models.Decision{Allowed: true}, nil).
 				Once()
 			serviceMock.EXPECT().
 				RedeemSSHApproval(mock.Anything, &requests.SSHApprovalRedeem{Code: "AB12CD34", ConfirmationCode: "CONF1234"}).
@@ -417,11 +417,11 @@ func TestResumeBindsNothingForALoginThePolicyRefuses(t *testing.T) {
 		Once()
 	serviceMock.EXPECT().
 		CreateSSHApproval(mock.Anything, mock.Anything).
-		Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil). //nolint:exhaustruct // only the code is read
+		Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil).
 		Once()
 	serviceMock.EXPECT().
 		Authorize(mock.Anything, "tenant-id", models.Principal{Kind: models.PrincipalUser, ID: "user-id"}, "device-uid", "user", "127.0.0.1").
-		Return(&models.Decision{Allowed: false, Reason: models.ReasonNotAMember}, nil). //nolint:exhaustruct // only Allowed and Reason are read
+		Return(&models.Decision{Allowed: false, Reason: models.ReasonNotAMember}, nil).
 		Once()
 	acceptDevice(serviceMock)
 
@@ -447,17 +447,17 @@ func TestResumeBindsNothingForALoginThePolicyRefuses(t *testing.T) {
 // invalid state. The dial is what fails here, which is an offline device; a
 // credential the device rejects lands on the same state the same way.
 func TestAuthRetriesAfterTheDialToTheDeviceFailed(t *testing.T) {
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the connect timeout matters to these tests
+	Configure(Config{ConnectTimeout: 0})
 
 	serviceMock := servicemocks.NewMockService(t)
 	acceptDevice(serviceMock)
 	serviceMock.EXPECT().
 		CreateSession(mock.Anything, mock.Anything).
-		Return(&models.Session{}, nil). //nolint:exhaustruct // the session is registered, not read back
+		Return(&models.Session{}, nil).
 		Once()
 
 	sess := newIdentitySession(serviceMock, false)
-	sess.dialer = &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct
+	sess.dialer = &dialertest.Stub{Err: dialer.ErrNoConnection}
 	sess.Events = NewEvents(sess.UID, tenantScope, serviceMock)
 
 	ctx := newStubContext()

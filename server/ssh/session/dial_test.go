@@ -31,7 +31,7 @@ func TestDialAsksTheTunnelToOpenTheSession(t *testing.T) {
 // TestDialReportsAFailedTunnelAsErrDial keeps the banner's classification working: every dial
 // failure reaches the caller under ErrDial, with the tunnel's own error still readable under it.
 func TestDialReportsAFailedTunnelAsErrDial(t *testing.T) {
-	stub := &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct
+	stub := &dialertest.Stub{Err: dialer.ErrNoConnection}
 	sess := newTestSession(nil, stub)
 
 	err := sess.Dial(newStubContext())

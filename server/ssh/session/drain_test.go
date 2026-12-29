@@ -27,7 +27,7 @@ func drained(t *testing.T, sess *Session, reqs chan *gossh.Request, send int) {
 
 	for range send {
 		select {
-		case reqs <- &gossh.Request{Type: "keepalive@shellhub.io"}: //nolint:exhaustruct
+		case reqs <- &gossh.Request{Type: "keepalive@shellhub.io"}:
 		case <-time.After(5 * time.Second):
 			t.Error("the drain stopped consuming requests")
 
@@ -74,7 +74,7 @@ func TestDrainAgentRequestsRefusesOtherRequests(t *testing.T) {
 	}()
 
 	for range 32 {
-		reqs <- &gossh.Request{Type: "tcpip-forward"} //nolint:exhaustruct
+		reqs <- &gossh.Request{Type: "tcpip-forward"}
 	}
 
 	close(reqs)
@@ -158,7 +158,7 @@ func TestDrainAgentRequestsEndsWithTheAgentConnection(t *testing.T) {
 		sess.drainAgentRequests(newStubContext(), reqs, nil)
 	}()
 
-	reqs <- &gossh.Request{Type: "keepalive"} //nolint:exhaustruct
+	reqs <- &gossh.Request{Type: "keepalive"}
 	close(reqs)
 
 	select {

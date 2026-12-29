@@ -17,7 +17,7 @@ type asyncWriter struct {
 }
 
 func newAsyncWriter(conn net.Conn) *asyncWriter {
-	w := &asyncWriter{Conn: conn, wake: make(chan struct{}, 1)} //nolint:exhaustruct
+	w := &asyncWriter{Conn: conn, wake: make(chan struct{}, 1)}
 
 	go w.pump()
 

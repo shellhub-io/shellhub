@@ -27,7 +27,7 @@ func openOnShell(t *testing.T, handler gliderssh.Handler) Session {
 	signer, err := gossh.NewSignerFromKey(private)
 	require.NoError(t, err)
 
-	server := &gliderssh.Server{ //nolint:exhaustruct // a shell that accepts any key needs only its handlers and its own key
+	server := &gliderssh.Server{
 		Handler:          handler,
 		HostSigners:      []gliderssh.Signer{signer},
 		PublicKeyHandler: func(gliderssh.Context, gliderssh.PublicKey) bool { return true },
@@ -39,7 +39,7 @@ func openOnShell(t *testing.T, handler gliderssh.Handler) Session {
 
 	bridge := NewBridge(webhandoff.NewStore(), gossh.FixedHostKey(signer.PublicKey()), listener.Addr().String())
 
-	session, err := bridge.Open(t.Context(), OpenRequest{Device: "device", Username: "root", IP: "127.0.0.1"}) //nolint:exhaustruct // the shell does not read the person the session runs as
+	session, err := bridge.Open(t.Context(), OpenRequest{Device: "device", Username: "root", IP: "127.0.0.1"})
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = session.Close() })

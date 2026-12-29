@@ -15,7 +15,7 @@ import (
 func runThroughJump(t *testing.T, compose *environment.DockerCompose, signer ssh.Signer, target, login, command string) (string, error) {
 	t.Helper()
 
-	outer, err := ssh.Dial("tcp", compose.SSHAddress(), &ssh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+	outer, err := ssh.Dial("tcp", compose.SSHAddress(), &ssh.ClientConfig{
 		User:            "e2e-local-user",
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the jump, not the host
@@ -31,7 +31,7 @@ func runThroughJump(t *testing.T, compose *environment.DockerCompose, signer ssh
 		return "", err
 	}
 
-	conn, chans, reqs, err := ssh.NewClientConn(channel, target, &ssh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+	conn, chans, reqs, err := ssh.NewClientConn(channel, target, &ssh.ClientConfig{
 		User:            login,
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the session, not the host

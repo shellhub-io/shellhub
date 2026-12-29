@@ -49,7 +49,7 @@ func TestDialDeviceStopsWhenItsContextEnds(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(t.Context())
 
-	creds := &Credentials{Username: "user", Password: "password", Device: "device"} //nolint:exhaustruct // a password login names nothing else
+	creds := &Credentials{Username: "user", Password: "password", Device: "device"}
 	hostKey := testHostKey(t)
 	done := make(chan error, 1)
 
@@ -76,7 +76,7 @@ func TestDialDeviceReportsAGatewayItCannotReach(t *testing.T) {
 	address := listener.Addr().String()
 	require.NoError(t, listener.Close())
 
-	creds := &Credentials{Username: "user", Password: "password", Device: "device"} //nolint:exhaustruct // a password login names nothing else
+	creds := &Credentials{Username: "user", Password: "password", Device: "device"}
 
 	_, err = dialDevice(t.Context(), nil, webhandoff.NewStore(), nil, creds, Info{IP: "127.0.0.1"}, testHostKey(t), address, log.NewEntry(log.StandardLogger()))
 	require.ErrorIs(t, err, ErrConnect)

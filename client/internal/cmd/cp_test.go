@@ -19,7 +19,7 @@ func loggedInWithFiles(t *testing.T) (string, *fakeDevice) {
 
 	device := newFakeDevice(t)
 
-	_, err := login(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{device: device})
 	require.NoError(t, err)
 
 	return dir, device
@@ -158,7 +158,7 @@ func TestCpOverTheSSHPort(t *testing.T) {
 	t.Setenv(namespaceEnv, "")
 
 	device := newFakeDevice(t)
-	server := &fakeServer{device: device, sshAddress: device.gateway(t)} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{device: device, sshAddress: device.gateway(t)}
 
 	_, err := login(t, server)
 	require.NoError(t, err)

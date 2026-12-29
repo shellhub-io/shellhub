@@ -73,7 +73,7 @@ func parsePairingReport(output []byte) (models.DevicePairReport, error) {
 }
 
 func installerEnvironment(parent []string, server string) []string {
-	environment := make([]string, 0, len(parent)+4) //nolint:mnd // the four variables the CLI sets
+	environment := make([]string, 0, len(parent)+4)
 
 	hasMethod := false
 
@@ -129,7 +129,7 @@ func runInstaller(ctx context.Context, cmd *cobra.Command, s *session.Session) (
 
 	var captured bytes.Buffer
 
-	terminal := &serialWriter{w: cmd.ErrOrStderr()} //nolint:exhaustruct // the lock needs no value
+	terminal := &serialWriter{w: cmd.ErrOrStderr()}
 
 	installer := exec.CommandContext(ctx, "sh", filepath.Join(dir, installScriptName)) //nolint:gosec // the installer the person's own server serves, written to the CLI's directory
 	installer.Env = installerEnvironment(os.Environ(), s.Server)
@@ -178,7 +178,7 @@ func newDeviceAddCommand() *cobra.Command {
 		output    string
 	)
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "add",
 		Short: "Make this machine a device of your namespace",
 		Long: "Installs the agent with the installer your server serves, pairs it and accepts it with your sign-in, " +
@@ -211,7 +211,7 @@ func newDeviceAddCommand() *cobra.Command {
 
 			switch report.Status {
 			case models.DeviceStatusAccepted:
-				already := acceptedDevice{Tenant: report.TenantID} //nolint:exhaustruct // the agent reports only its tenant
+				already := acceptedDevice{Tenant: report.TenantID}
 				if known, ok := s.NamespaceByTenant(report.TenantID); ok {
 					already.Namespace = known.Name
 					cmd.PrintErrf("this machine is already a device of %s\n", Printable(known.Name))

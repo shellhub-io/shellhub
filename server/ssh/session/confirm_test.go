@@ -30,7 +30,7 @@ func TestConfirmTreatsNoAnswerOnAnUndecidedLoginAsDismissed(t *testing.T) {
 		t.Run("answer "+answer, func(t *testing.T) {
 			service := servicemocks.NewMockService(t)
 			service.On("GetSSHApprovalStatus", mock.Anything, mock.Anything).
-				Return(&models.SSHApprovalStatus{State: models.SSHApprovalPending}, nil) //nolint:exhaustruct // only the state is read
+				Return(&models.SSHApprovalStatus{State: models.SSHApprovalPending}, nil)
 
 			_, err := parkedSession(service).Confirm(context.Background(), answer)
 
@@ -49,7 +49,7 @@ func TestConfirmTreatsNoAnswerOnAnUndecidedLoginAsDismissed(t *testing.T) {
 func TestConfirmReportsAnExplicitRejection(t *testing.T) {
 	service := servicemocks.NewMockService(t)
 	service.On("GetSSHApprovalStatus", mock.Anything, mock.Anything).
-		Return(&models.SSHApprovalStatus{State: models.SSHApprovalRejected}, nil) //nolint:exhaustruct // only the state is read
+		Return(&models.SSHApprovalStatus{State: models.SSHApprovalRejected}, nil)
 
 	_, err := parkedSession(service).Confirm(context.Background(), "")
 
@@ -63,7 +63,7 @@ func TestConfirmReportsAnExplicitRejection(t *testing.T) {
 func TestConfirmStillChecksAWrongCode(t *testing.T) {
 	service := servicemocks.NewMockService(t)
 	service.On("GetSSHApprovalStatus", mock.Anything, mock.Anything).
-		Return(&models.SSHApprovalStatus{State: models.SSHApprovalConfirmed, UserID: "user-id", ConfirmationCode: "REALCODE"}, nil) //nolint:exhaustruct // only the fields Confirm reads
+		Return(&models.SSHApprovalStatus{State: models.SSHApprovalConfirmed, UserID: "user-id", ConfirmationCode: "REALCODE"}, nil)
 
 	_, err := parkedSession(service).Confirm(context.Background(), "WRONGONE")
 
@@ -89,7 +89,7 @@ func TestConfirmReadsAVanishedApprovalAsExpired(t *testing.T) {
 func TestConfirmHandsOnTheCodeItAccepted(t *testing.T) {
 	service := servicemocks.NewMockService(t)
 	service.On("GetSSHApprovalStatus", mock.Anything, mock.Anything).
-		Return(&models.SSHApprovalStatus{State: models.SSHApprovalConfirmed, UserID: "user-id", ConfirmationCode: "REALCODE"}, nil) //nolint:exhaustruct // only the fields Confirm reads
+		Return(&models.SSHApprovalStatus{State: models.SSHApprovalConfirmed, UserID: "user-id", ConfirmationCode: "REALCODE"}, nil)
 
 	approval, err := parkedSession(service).Confirm(context.Background(), " real-code ")
 

@@ -86,7 +86,7 @@ func ensureInclude(sshConfig, included string) error {
 func newConfigCommand() *cobra.Command {
 	var printOnly bool
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "config",
 		Short: "Write an ssh config block so ssh, VS Code and Ansible reach your devices",
 		Long: "After it, `ssh root@<namespace>.<device>.shellhub` works with any tool that reads ~/.ssh/config. " +

@@ -59,7 +59,7 @@ type Billing struct {
 // NewBilling returns a billing record for a namespace that has a customer on the payment gateway
 // but no subscription yet. The store stamps CreatedAt and UpdatedAt when it writes the record.
 func NewBilling(customerID string) *Billing {
-	return &Billing{ //nolint:exhaustruct
+	return &Billing{
 		CustomerID: customerID,
 	}
 }

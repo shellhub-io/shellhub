@@ -73,11 +73,11 @@ type Meter struct {
 // NewMeter returns a Meter with every counter at zero.
 func NewMeter() *Meter {
 	return &Meter{
-		handshakes: prometheus.NewCounterVec(prometheus.CounterOpts{ //nolint:exhaustruct // a process-wide counter has no namespace, subsystem or constant labels
+		handshakes: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "shellhub_ssh_handshakes_total",
 			Help: "SSH key exchanges completed, by peer and by the algorithms they agreed on. " + perProcess,
 		}, []string{"peer", "key_exchange", "host_key", "cipher", "mac"}),
-		publicKeys: prometheus.NewCounterVec(prometheus.CounterOpts{ //nolint:exhaustruct // a process-wide counter has no namespace, subsystem or constant labels
+		publicKeys: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "shellhub_ssh_publickey_auths_total",
 			Help: "User public-key signatures the SSH server verified and let proceed, with or without a pending approval, by signature algorithm. " + perProcess,
 		}, []string{"algorithm"}),

@@ -441,7 +441,7 @@ func TestAuthAsksTheFirewallAgainForEveryAttempt(t *testing.T) {
 			serviceMock := servicemocks.NewMockService(t)
 			serviceMock.EXPECT().
 				GetNamespaceWithoutMembers(mock.Anything, tenantScope, "tenant-id").
-				Return(&models.Namespace{TenantID: "tenant-id", Settings: &models.NamespaceSettings{Legacy: true}}, nil). //nolint:exhaustruct // only the fields that make it a legacy namespace
+				Return(&models.Namespace{TenantID: "tenant-id", Settings: &models.NamespaceSettings{Legacy: true}}, nil).
 				Once()
 			serviceMock.EXPECT().
 				EvaluateFirewall(mock.Anything, models.FirewallConnection{
@@ -470,7 +470,7 @@ func TestAuthAsksTheFirewallAgainForEveryAttempt(t *testing.T) {
 }
 
 func TestAuthGoesOnToTheDeviceWhileALegacyLoginIsStillAllowed(t *testing.T) {
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the timeout matters to a dial that fails at once
+	Configure(Config{ConnectTimeout: 0})
 
 	cases := []struct {
 		description string
@@ -487,17 +487,17 @@ func TestAuthGoesOnToTheDeviceWhileALegacyLoginIsStillAllowed(t *testing.T) {
 			acceptDevice(serviceMock)
 			serviceMock.EXPECT().
 				GetNamespaceWithoutMembers(mock.Anything, tenantScope, "tenant-id").
-				Return(&models.Namespace{TenantID: "tenant-id", Settings: &models.NamespaceSettings{Legacy: true}}, nil). //nolint:exhaustruct // only the fields that make it a legacy namespace
+				Return(&models.Namespace{TenantID: "tenant-id", Settings: &models.NamespaceSettings{Legacy: true}}, nil).
 				Once()
 			if tt.firewall {
 				serviceMock.EXPECT().EvaluateFirewall(mock.Anything, mock.Anything).Return(nil).Once()
 			}
 			serviceMock.EXPECT().
 				CreateSession(mock.Anything, mock.Anything).
-				Return(&models.Session{}, nil). //nolint:exhaustruct // only the registration matters here
+				Return(&models.Session{}, nil).
 				Once()
 
-			stub := &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct // only the dial error matters
+			stub := &dialertest.Stub{Err: dialer.ErrNoConnection}
 
 			sess := newTestSession(serviceMock, stub)
 			sess.edition = tt.edition

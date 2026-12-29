@@ -16,7 +16,7 @@ import (
 func newConnectedSession(t *testing.T, tunnel dialer.TunnelDialer) (*Session, *servicemocks.MockService) {
 	t.Helper()
 
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct
+	Configure(Config{ConnectTimeout: 0})
 
 	service := servicemocks.NewMockService(t)
 	service.On("DeactivateSession", mock.Anything, tenantScope, models.UID("test-uid")).Return(nil).Maybe()
@@ -51,7 +51,7 @@ func TestFinishHangsUpTheSSHTransport(t *testing.T) {
 func TestFinishHangsUpWhenTheCloseCannotBeDelivered(t *testing.T) {
 	agent := dialertest.NewAgent(t)
 	sess, _ := newConnectedSession(t, agent)
-	stub := &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct // the recording field starts empty and is appended to under the mutex
+	stub := &dialertest.Stub{Err: dialer.ErrNoConnection}
 	sess.dialer = stub
 
 	require.NoError(t, sess.Finish())
@@ -66,8 +66,8 @@ func TestFinishHangsUpWhenTheCloseCannotBeDelivered(t *testing.T) {
 // still waiting for the device to answer its handshake: the stream already dialled is closed,
 // so the handshake fails at once instead of holding it until the connect deadline.
 func TestFinishDuringTheHandshakeDropsTheStream(t *testing.T) {
-	Configure(Config{ConnectTimeout: 30 * time.Second})        //nolint:exhaustruct // only the handshake timeout matters to this test
-	t.Cleanup(func() { Configure(Config{ConnectTimeout: 0}) }) //nolint:exhaustruct // only the handshake timeout matters to this test
+	Configure(Config{ConnectTimeout: 30 * time.Second})
+	t.Cleanup(func() { Configure(Config{ConnectTimeout: 0}) })
 
 	service := servicemocks.NewMockService(t)
 	agent := dialertest.NewSilentAgent(t)
@@ -95,7 +95,7 @@ func TestFinishDuringTheHandshakeDropsTheStream(t *testing.T) {
 // TestHandshakeAfterFinishHangsUp covers a handshake that completes after the session finished:
 // the client it built has no session left to serve, so it is closed and the connect fails.
 func TestHandshakeAfterFinishHangsUp(t *testing.T) {
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the handshake timeout matters to this test
+	Configure(Config{ConnectTimeout: 0})
 
 	service := servicemocks.NewMockService(t)
 	agent := dialertest.NewAgent(t)
@@ -135,7 +135,7 @@ func TestFinishAsksTheTunnelToCloseTheSession(t *testing.T) {
 // still be told the session is over.
 func TestFinishDeactivatesTheSessionWhenTheCloseCannotBeDelivered(t *testing.T) {
 	sess, service := newConnectedSession(t, dialertest.NewAgent(t))
-	sess.dialer = &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct
+	sess.dialer = &dialertest.Stub{Err: dialer.ErrNoConnection}
 
 	require.NoError(t, sess.Finish())
 
@@ -149,7 +149,7 @@ func TestFinishSkipsTheCloseWhenTheDeviceWasNeverReached(t *testing.T) {
 	service := servicemocks.NewMockService(t)
 	service.On("DeactivateSession", mock.Anything, tenantScope, models.UID("test-uid")).Return(nil).Once()
 
-	stub := &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct
+	stub := &dialertest.Stub{Err: dialer.ErrNoConnection}
 
 	sess := newTestSession(service, stub)
 	sess.Events = NewEvents(sess.UID, tenantScope, service)

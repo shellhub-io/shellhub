@@ -28,7 +28,7 @@ import (
 )
 
 func main() {
-	rootCmd := &cobra.Command{ //nolint:exhaustruct
+	rootCmd := &cobra.Command{
 		Use: "agent",
 		Run: func(cmd *cobra.Command, _ []string) {
 			loglevel.SetLogLevel(envs.OS())
@@ -248,7 +248,7 @@ func main() {
 		},
 	})
 
-	rootCmd.AddCommand(&cobra.Command{ //nolint:exhaustruct
+	rootCmd.AddCommand(&cobra.Command{
 		Use:   "info",
 		Short: "Show information about the agent",
 		Run: func(cmd *cobra.Command, _ []string) {
@@ -292,7 +292,7 @@ func main() {
 
 	registerInstallerCommands(rootCmd)
 
-	rootCmd.AddCommand(&cobra.Command{ //nolint:exhaustruct
+	rootCmd.AddCommand(&cobra.Command{
 		Use:   "sftp",
 		Short: "Starts the SFTP server",
 		Long: `Starts the SFTP server. This command is used internally by the agent and should not be used directly.
@@ -329,7 +329,7 @@ func printPairReport(cmd *cobra.Command, report models.DevicePairReport) {
 func newPairCommand() *cobra.Command {
 	var output string
 
-	command := &cobra.Command{ //nolint:exhaustruct
+	command := &cobra.Command{
 		Use:     "pair",
 		Aliases: []string{"login"},
 		Short:   "Pair this device with a namespace from your browser",
@@ -369,7 +369,7 @@ The running agent keeps waiting for the acceptance on its own.`,
 
 			if err := ag.Initialize(cmd.Context()); err != nil {
 				if output == "json" && errors.Is(err, agentd.ErrDeviceRemoved) {
-					printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusRemoved}) //nolint:exhaustruct // a removed device has no code and no tenant
+					printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusRemoved})
 
 					return
 				}
@@ -384,7 +384,7 @@ The running agent keeps waiting for the acceptance on its own.`,
 
 			if status == models.DeviceStatusAccepted {
 				if output == "json" {
-					printPairReport(cmd, models.DevicePairReport{Status: status, TenantID: cfg.TenantID}) //nolint:exhaustruct // an accepted device has no code
+					printPairReport(cmd, models.DevicePairReport{Status: status, TenantID: cfg.TenantID})
 
 					return
 				}
@@ -395,7 +395,7 @@ The running agent keeps waiting for the acceptance on its own.`,
 			}
 
 			if output == "json" && status == models.DeviceStatusRejected {
-				printPairReport(cmd, models.DevicePairReport{Status: status}) //nolint:exhaustruct // a rejected device has no code and no tenant
+				printPairReport(cmd, models.DevicePairReport{Status: status})
 
 				return
 			}
@@ -406,7 +406,7 @@ The running agent keeps waiting for the acceptance on its own.`,
 			}
 
 			if output == "json" {
-				printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusPending, Code: code.Code, ExpiresIn: code.ExpiresIn}) //nolint:exhaustruct // a pending device has no tenant to report
+				printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusPending, Code: code.Code, ExpiresIn: code.ExpiresIn})
 
 				return
 			}
@@ -550,7 +550,7 @@ func pairingLogin(cmd *cobra.Command, cfg *agentd.Config, asJSON bool) {
 		}
 
 		if asJSON {
-			printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusAccepted, TenantID: pairing.TenantID}) //nolint:exhaustruct // an accepted device has no code
+			printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusAccepted, TenantID: pairing.TenantID})
 
 			return
 		}
@@ -561,7 +561,7 @@ func pairingLogin(cmd *cobra.Command, cfg *agentd.Config, asJSON bool) {
 	}
 
 	if asJSON {
-		printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusPending, Code: pairing.Code, ExpiresIn: pairing.ExpiresIn}) //nolint:exhaustruct // a pending device has no tenant to report
+		printPairReport(cmd, models.DevicePairReport{Status: models.DeviceStatusPending, Code: pairing.Code, ExpiresIn: pairing.ExpiresIn})
 
 		return
 	}

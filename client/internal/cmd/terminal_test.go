@@ -29,7 +29,7 @@ func TestTerminalOpensAShellWithATerminal(t *testing.T) {
 		return 0
 	}
 
-	_, err := login(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{device: device})
 	require.NoError(t, err)
 
 	out, _, err := runSplitWith(t, strings.NewReader("exit\n"), "terminal", "root@web01")
@@ -50,7 +50,7 @@ func TestVerbsReachTheDeviceOverTheSSHPortWithTheMachineKey(t *testing.T) {
 	t.Setenv(namespaceEnv, "")
 
 	device, _ := echoingDevice(t)
-	server := &fakeServer{device: device, sshAddress: device.gateway(t)} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{device: device, sshAddress: device.gateway(t)}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -90,7 +90,7 @@ func TestALegacyNamespaceSignsInWithThePersonsOwnKey(t *testing.T) {
 	device, _ := echoingDevice(t)
 	device.accepted = personal.PublicKey()
 
-	_, err = login(t, &fakeServer{tenants: []string{acmeTenant}, legacy: map[string]bool{acmeTenant: true}, device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err = login(t, &fakeServer{tenants: []string{acmeTenant}, legacy: map[string]bool{acmeTenant: true}, device: device})
 	require.NoError(t, err)
 
 	out, _, err := runSplitWith(t, strings.NewReader(""), "exec", "root@web01", "--", "id")
@@ -103,7 +103,7 @@ func TestTerminalOverTheSSHPort(t *testing.T) {
 	t.Setenv(namespaceEnv, "")
 
 	device := newFakeDevice(t)
-	server := &fakeServer{device: device, sshAddress: device.gateway(t)} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{device: device, sshAddress: device.gateway(t)}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -144,7 +144,7 @@ func TestAnEncryptedKeyIsNamedWhenItCannotBeUnlocked(t *testing.T) {
 
 	device, _ := echoingDevice(t)
 
-	_, err = login(t, &fakeServer{tenants: []string{acmeTenant}, legacy: map[string]bool{acmeTenant: true}, device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err = login(t, &fakeServer{tenants: []string{acmeTenant}, legacy: map[string]bool{acmeTenant: true}, device: device})
 	require.NoError(t, err)
 
 	_, stderr, _ := runSplitWith(t, strings.NewReader(""), "exec", "root@web01", "--", "id")

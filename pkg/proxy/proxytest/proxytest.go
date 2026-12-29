@@ -48,7 +48,7 @@ type Server struct {
 	tls *tls.Config
 
 	listener net.Listener
-	ctx      context.Context //nolint:containedctx // the test's context, which bounds the dials the proxy makes for it
+	ctx      context.Context
 	user     string
 	password string
 	status   int

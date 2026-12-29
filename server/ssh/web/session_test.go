@@ -174,7 +174,7 @@ func dialWithBanner(t *testing.T, bannerText string) error {
 		l.Close()   //nolint:errcheck
 	})
 
-	_, dialErr := gossh.Dial("tcp", l.Addr().String(), &gossh.ClientConfig{ //nolint:exhaustruct
+	_, dialErr := gossh.Dial("tcp", l.Addr().String(), &gossh.ClientConfig{
 		User:            "test",
 		Auth:            []gossh.AuthMethod{gossh.Password("test")},
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec
@@ -361,7 +361,7 @@ func startShell(t *testing.T, handler gliderssh.Handler, options ...func(*glider
 	signer, err := gossh.NewSignerFromKey(private)
 	require.NoError(t, err)
 
-	server := &gliderssh.Server{ //nolint:exhaustruct // a shell that accepts any login needs only its handlers and its key
+	server := &gliderssh.Server{
 		Handler:     handler,
 		HostSigners: []gliderssh.Signer{signer},
 		RequestHandlers: map[string]gliderssh.RequestHandler{
@@ -390,7 +390,7 @@ func dialShell(t *testing.T, handler gliderssh.Handler, options ...func(*gliders
 	raw, err := new(net.Dialer).DialContext(t.Context(), "tcp", address)
 	require.NoError(t, err)
 
-	sshConn, chans, reqs, err := gossh.NewClientConn(raw, address, &gossh.ClientConfig{ //nolint:exhaustruct // a test login needs a user and a host key policy
+	sshConn, chans, reqs, err := gossh.NewClientConn(raw, address, &gossh.ClientConfig{
 		User:            "test",
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the server is the test's own
 	})
@@ -406,7 +406,7 @@ func dialShellAsTheTerminal(t *testing.T, handler gliderssh.Handler) *gossh.Clie
 		server.PasswordHandler = func(gliderssh.Context, string) bool { return true }
 	})
 
-	creds := &Credentials{Username: "user", Password: "password", Device: "device"} //nolint:exhaustruct // a password login names nothing else
+	creds := &Credentials{Username: "user", Password: "password", Device: "device"}
 
 	client, err := dialDevice(t.Context(), nil, webhandoff.NewStore(), nil, creds, Info{IP: "127.0.0.1"}, gossh.FixedHostKey(hostKey), address, log.NewEntry(log.StandardLogger()))
 	require.NoError(t, err)

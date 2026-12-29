@@ -88,7 +88,7 @@ func detachProcess(args []string, logPath string) (func(), error) {
 }
 
 func newForwardID() string {
-	id := make([]byte, 3) //nolint:mnd // six hex digits are enough to tell forwards apart
+	id := make([]byte, 3)
 	_, _ = rand.Read(id)
 
 	return hex.EncodeToString(id)
@@ -347,7 +347,7 @@ func rowsOf(records []forwardRecord) []forwardRow {
 func newForwardListCommand() *cobra.Command {
 	var output string
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:     "ls",
 		Aliases: []string{"list"},
 		Short:   "List the forwards running on this machine",
@@ -368,7 +368,7 @@ func newForwardListCommand() *cobra.Command {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(rows)
 			}
 
-			table := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 3, ' ', 0) //nolint:mnd // three spaces between columns
+			table := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 3, ' ', 0)
 			_, _ = fmt.Fprintln(table, "ID\tDEVICE\tLOCAL\tREMOTE\tSTATE\tMODE\tSINCE")
 
 			for _, row := range rows {
@@ -397,7 +397,7 @@ func newForwardListCommand() *cobra.Command {
 func newForwardStopCommand() *cobra.Command {
 	var all bool
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "stop <id>... | --all",
 		Short: "Stop forwards running on this machine",
 		RunE: func(cmd *cobra.Command, args []string) error {

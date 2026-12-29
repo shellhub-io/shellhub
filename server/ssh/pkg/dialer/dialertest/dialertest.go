@@ -85,7 +85,7 @@ func newAgent(t *testing.T, speaks bool) *Agent {
 	der, err := x509.MarshalPKIXPublicKey(pub)
 	require.NoError(t, err)
 
-	return &Agent{ //nolint:exhaustruct // the recording fields start empty and are appended to under the mutex
+	return &Agent{
 		t:         t,
 		publicKey: string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})),
 		signer:    signer,
@@ -97,7 +97,7 @@ func newAgent(t *testing.T, speaks bool) *Agent {
 
 // DialTo records the dial and returns the server's end of a pipe whose far end is the agent.
 // The target is recorded rather than prepared: the bootstrap it names lives behind the seam.
-func (a *Agent) DialTo(ctx context.Context, tenant, uid string, target dialer.Target) (net.Conn, error) { //nolint:ireturn // net.Conn is the interface TunnelDialer returns
+func (a *Agent) DialTo(ctx context.Context, tenant, uid string, target dialer.Target) (net.Conn, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -126,7 +126,7 @@ func isMessage(target dialer.Target) bool {
 }
 
 func (a *Agent) serve(device net.Conn) {
-	config := &gossh.ServerConfig{NoClientAuth: true} //nolint:exhaustruct // a fake agent authenticates nobody; the host key is added below
+	config := &gossh.ServerConfig{NoClientAuth: true}
 	config.AddHostKey(a.signer)
 
 	conn, chans, reqs, err := gossh.NewServerConn(device, config)
@@ -172,7 +172,7 @@ func (a *Agent) breakDown() {
 // served. It returns a [*gossh.OpenChannelError] when the server rejects the channel,
 // [io.ErrClosedPipe] when the transport broke before any connection was served, and the
 // connection's error when the latest one is gone.
-func (a *Agent) OpenChannel(name string) (gossh.Channel, error) { //nolint:ireturn // gossh.Channel is the interface x/crypto hands out
+func (a *Agent) OpenChannel(name string) (gossh.Channel, error) {
 	select {
 	case <-a.ready:
 	case <-a.broken:
@@ -250,7 +250,7 @@ type Stub struct {
 }
 
 // DialTo records the dial and returns the stub's Err.
-func (s *Stub) DialTo(_ context.Context, tenant, uid string, target dialer.Target) (net.Conn, error) { //nolint:ireturn // net.Conn is the interface TunnelDialer returns
+func (s *Stub) DialTo(_ context.Context, tenant, uid string, target dialer.Target) (net.Conn, error) {
 	s.mu.Lock()
 	s.dials = append(s.dials, Dial{Tenant: tenant, UID: uid, Target: target})
 	s.mu.Unlock()

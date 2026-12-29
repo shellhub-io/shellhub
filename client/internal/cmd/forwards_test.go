@@ -78,7 +78,7 @@ func (c *inProcessChildren) stopAll() {
 
 func TestABackgroundForwardKeepsRunningAndIsListedAndStopped(t *testing.T) {
 	device := newFakeDevice(t)
-	forwarding(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: device})
 	detachInProcess(t)
 
 	_, backendPort, err := net.SplitHostPort(echoBackend(t))
@@ -125,7 +125,7 @@ func TestListingDropsAForwardWhoseProcessIsGone(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, forwardsDir), 0o700))
 
-	stale := forwardRecord{ //nolint:exhaustruct // the remaining fields keep their defaults
+	stale := forwardRecord{
 		ID: "dead01", PID: 1 << 30, Device: "acme.web01", Mode: modeBackground, State: stateConnected,
 		Ports: []forwardPorts{{Local: "127.0.0.1:9999", Remote: "acme.web01:80"}}, Started: now(),
 	}
@@ -143,7 +143,7 @@ func TestListingDropsAForwardWhoseProcessIsGone(t *testing.T) {
 
 func TestAForwardEndedByTheServerStaysListedWithItsReason(t *testing.T) {
 	device := newFakeDevice(t)
-	server := &fakeServer{device: device} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{device: device}
 	forwarding(t, server)
 	detachInProcess(t)
 
@@ -166,7 +166,7 @@ func TestAForwardEndedByTheServerStaysListedWithItsReason(t *testing.T) {
 
 func TestLogoutStopsEveryForward(t *testing.T) {
 	device := newFakeDevice(t)
-	forwarding(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: device})
 	detachInProcess(t)
 
 	out, err := run(t, "port-forward", "-f", "root@web01", ":80")
@@ -195,7 +195,7 @@ func TestStopClearsRecordsWhoseProcessIsGone(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, forwardsDir), 0o700))
 
 	for _, id := range []string{"dead01", "dead02", "dead03"} {
-		data, err := json.Marshal(forwardRecord{ //nolint:exhaustruct // the remaining fields keep their defaults
+		data, err := json.Marshal(forwardRecord{
 			ID: id, PID: 1 << 30, Device: "acme.web01", Mode: modeBackground, State: stateConnected, Started: now(),
 		})
 		require.NoError(t, err)
@@ -220,7 +220,7 @@ func TestStopClearsRecordsWhoseProcessIsGone(t *testing.T) {
 }
 
 func TestCtrlCOnABackgroundForwardThatHasNotStartedStopsIt(t *testing.T) {
-	forwarding(t, &fakeServer{device: newFakeDevice(t)}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: newFakeDevice(t)})
 
 	detached, stopped := make(chan struct{}), make(chan struct{})
 	logs := make(chan string, 1)
@@ -244,7 +244,7 @@ func TestCtrlCOnABackgroundForwardThatHasNotStartedStopsIt(t *testing.T) {
 		}
 		t.Cleanup(release)
 
-		if err := writeRecord(forwardRecord{ID: id, PID: 1 << 30, Device: "acme.web01", Mode: modeBackground, State: stateStarting, Started: now()}); err != nil { //nolint:exhaustruct // a child that has not connected yet has no ports
+		if err := writeRecord(forwardRecord{ID: id, PID: 1 << 30, Device: "acme.web01", Mode: modeBackground, State: stateStarting, Started: now()}); err != nil {
 			return nil, err
 		}
 
@@ -292,7 +292,7 @@ func TestStopRefusesSomethingThatIsNotAForwardID(t *testing.T) {
 
 func TestARefreshInAForwardKeepsTheDefaultNamespace(t *testing.T) {
 	device := newFakeDevice(t)
-	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, device: device} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, device: device}
 	forwarding(t, server)
 	detachInProcess(t)
 
@@ -332,7 +332,7 @@ func TestAnEndedForwardsReasonReachesTheTableWithoutEscapes(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, forwardsDir), 0o700))
 
-	ended := forwardRecord{ //nolint:exhaustruct // the remaining fields keep their defaults
+	ended := forwardRecord{
 		ID: "ended1", Device: "acme.web01", Mode: modeBackground, State: stateEnded, Started: now(), Ended: now(),
 		Ports:  []forwardPorts{{Local: "127.0.0.1:9999", Remote: "acme.web01:80"}},
 		Reason: "refused\x1b]52;c;b3duZWQ=\x07\nfake row",

@@ -67,7 +67,7 @@ type answeringChannel struct {
 	answered func()
 }
 
-func (c *answeringChannel) Accept() (gossh.Channel, <-chan *gossh.Request, error) { //nolint:ireturn // gossh.NewChannel's signature
+func (c *answeringChannel) Accept() (gossh.Channel, <-chan *gossh.Request, error) {
 	defer c.answered()
 
 	return c.NewChannel.Accept()

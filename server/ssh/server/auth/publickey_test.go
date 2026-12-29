@@ -30,11 +30,11 @@ func evaluatedLegacySession(t *testing.T, service *servicemocks.MockService) gli
 
 	service.EXPECT().
 		LookupDevice(mock.Anything, "namespace", "device").
-		Return(&models.Device{UID: "device-uid", Name: "device", TenantID: "tenant-id", Info: &models.DeviceInfo{Version: "latest"}}, nil). //nolint:exhaustruct // only the fields a key offer looks at
+		Return(&models.Device{UID: "device-uid", Name: "device", TenantID: "tenant-id", Info: &models.DeviceInfo{Version: "latest"}}, nil).
 		Once()
 	service.EXPECT().
 		GetNamespaceWithoutMembers(mock.Anything, scope.MustBounded("tenant-id"), "tenant-id").
-		Return(&models.Namespace{Name: "namespace", TenantID: "tenant-id", Settings: &models.NamespaceSettings{Legacy: true}}, nil). //nolint:exhaustruct // only the fields that make it a legacy namespace
+		Return(&models.Namespace{Name: "namespace", TenantID: "tenant-id", Settings: &models.NamespaceSettings{Legacy: true}}, nil).
 		Once()
 
 	ctx := &remoteContext{stubContext: newStubContext()}
@@ -48,7 +48,7 @@ func evaluatedLegacySession(t *testing.T, service *servicemocks.MockService) gli
 
 func TestPublicKeyVerifiedRefusesAKeyTheOfferNoLongerAccepts(t *testing.T) {
 	key := testKey(t)
-	rule := &models.PublicKey{Fingerprint: gossh.FingerprintLegacyMD5(key)} //nolint:exhaustruct // the mocked service decides, the rule's content does not
+	rule := &models.PublicKey{Fingerprint: gossh.FingerprintLegacyMD5(key)}
 
 	service := servicemocks.NewMockService(t)
 	ctx := evaluatedLegacySession(t, service)

@@ -41,7 +41,7 @@ func newListCommand() *cobra.Command {
 		namespace string
 	)
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:     "ls [name]",
 		Aliases: []string{"list"},
 		Short:   "List the devices of the namespaces the CLI reaches",
@@ -66,7 +66,7 @@ func newListCommand() *cobra.Command {
 				namespaces = []session.Namespace{*ns}
 			}
 
-			filter := user.DeviceFilter{Online: online} //nolint:exhaustruct // the remaining fields keep their defaults
+			filter := user.DeviceFilter{Online: online}
 			if len(args) == 1 {
 				filter.Name = args[0]
 			}

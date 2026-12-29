@@ -359,7 +359,7 @@ func (f *fakeServer) handler(t *testing.T) http.Handler {
 				keys = []string{hostKey}
 			}
 
-			writeJSON(w, models.Info{Endpoints: models.Endpoints{SSH: f.sshAddress, SSHHostKeys: keys}}) //nolint:exhaustruct // the remaining fields keep their defaults
+			writeJSON(w, models.Info{Endpoints: models.Endpoints{SSH: f.sshAddress, SSHHostKeys: keys}})
 		}
 	})
 
@@ -382,7 +382,7 @@ func (f *fakeServer) handler(t *testing.T) http.Handler {
 			name = renamed
 		}
 
-		writeJSON(w, models.Namespace{Name: name, TenantID: tenant, Settings: &models.NamespaceSettings{Legacy: f.legacy[tenant]}}) //nolint:exhaustruct // the remaining fields keep their defaults
+		writeJSON(w, models.Namespace{Name: name, TenantID: tenant, Settings: &models.NamespaceSettings{Legacy: f.legacy[tenant]}})
 	})
 
 	mux.HandleFunc("POST /api/ssh-identities", func(w http.ResponseWriter, r *http.Request) {
@@ -413,7 +413,7 @@ func (f *fakeServer) handler(t *testing.T) http.Handler {
 			return
 		}
 
-		writeJSON(w, models.SSHIdentity{ID: "identity-id"}) //nolint:exhaustruct // the remaining fields keep their defaults
+		writeJSON(w, models.SSHIdentity{ID: "identity-id"})
 	})
 
 	mux.HandleFunc("GET /api/devices", func(w http.ResponseWriter, r *http.Request) {
@@ -460,7 +460,7 @@ func (f *fakeServer) handler(t *testing.T) http.Handler {
 			return
 		}
 
-		upgrader := websocket.Upgrader{Subprotocols: []string{"binary"}} //nolint:exhaustruct // the remaining fields keep their defaults
+		upgrader := websocket.Upgrader{Subprotocols: []string{"binary"}}
 
 		ws, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
@@ -563,7 +563,7 @@ func login(t *testing.T, server *fakeServer, args ...string) (string, error) {
 
 func TestLoginRegistersTheMachineKeyInEveryNamespace(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}}
 
 	out, err := login(t, server)
 	require.NoError(t, err)
@@ -613,12 +613,12 @@ func TestLoginRegistersTheMachineKeyInEveryNamespace(t *testing.T) {
 
 func TestLoginRefusesWhatWouldInjectIntoTheSSHConfig(t *testing.T) {
 	for name, server := range map[string]*fakeServer{
-		"an endpoint with a newline":     {sshAddress: "gw\nMatch exec \"touch /tmp/owned\":22"},   //nolint:exhaustruct // the remaining fields keep their defaults
-		"an endpoint with no port":       {sshAddress: "gateway.example"},                          //nolint:exhaustruct // the remaining fields keep their defaults
-		"an endpoint with a named port":  {sshAddress: "gateway.example:ssh"},                      //nolint:exhaustruct // the remaining fields keep their defaults
-		"a namespace name with a space":  {renamed: map[string]string{acmeTenant: "acme Match"}},   //nolint:exhaustruct // the remaining fields keep their defaults
-		"a namespace name with newlines": {renamed: map[string]string{acmeTenant: "acme\nHost *"}}, //nolint:exhaustruct // the remaining fields keep their defaults
-		"a host key with a newline":      {hostKeys: []string{hostKey + "\n* ssh-ed25519 AAAA"}},   //nolint:exhaustruct // the remaining fields keep their defaults
+		"an endpoint with a newline":     {sshAddress: "gw\nMatch exec \"touch /tmp/owned\":22"},
+		"an endpoint with no port":       {sshAddress: "gateway.example"},
+		"an endpoint with a named port":  {sshAddress: "gateway.example:ssh"},
+		"a namespace name with a space":  {renamed: map[string]string{acmeTenant: "acme Match"}},
+		"a namespace name with newlines": {renamed: map[string]string{acmeTenant: "acme\nHost *"}},
+		"a host key with a newline":      {hostKeys: []string{hostKey + "\n* ssh-ed25519 AAAA"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			isolate(t)
@@ -646,7 +646,7 @@ func TestLoginOpensNothingTheServerPointsOffItsOrigin(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			isolate(t)
 
-			server := &fakeServer{tamperMetadata: tamper} //nolint:exhaustruct // the remaining fields keep their defaults
+			server := &fakeServer{tamperMetadata: tamper}
 			browserThatDeclines(t, server)
 
 			_, err := run(t, "login", serve(t, server))
@@ -706,7 +706,7 @@ func TestTheBrowserOpensOnlyWebAddresses(t *testing.T) {
 
 func TestLoginRegistersAKeyAgainWhenAConcurrentLoginRegisteredItFirst(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{raced: true} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{raced: true}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -719,7 +719,7 @@ func TestLoginRefusesAKeyAnotherMemberHolds(t *testing.T) {
 	key, err := machinekey.Ensure()
 	require.NoError(t, err)
 
-	server := &fakeServer{conflict: true} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{conflict: true}
 
 	_, err = login(t, server)
 	require.ErrorIs(t, err, errKeyTaken)
@@ -737,7 +737,7 @@ func TestLoginRefusesAKeyAnotherMemberHolds(t *testing.T) {
 
 func TestLoginGoesOnPastANamespaceWhereTheRoleTakesNoKey(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, observerIn: betaTenant} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, observerIn: betaTenant}
 
 	out, err := login(t, server)
 	require.NoError(t, err, "an observer's namespace takes no key, and the login still completes")
@@ -751,7 +751,7 @@ func TestLoginGoesOnPastANamespaceWhereTheRoleTakesNoKey(t *testing.T) {
 
 func TestLoginRegistersNoKeyInALegacyNamespace(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, legacy: map[string]bool{betaTenant: true}} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, legacy: map[string]bool{betaTenant: true}}
 
 	out, err := login(t, server)
 	require.NoError(t, err)
@@ -763,7 +763,7 @@ func TestLoginRegistersNoKeyInALegacyNamespace(t *testing.T) {
 
 func TestAnInstallationOnlyInLegacyNamespacesStillHasItsKey(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{legacy: map[string]bool{acmeTenant: true}} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{legacy: map[string]bool{acmeTenant: true}}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -812,7 +812,7 @@ func TestANewKeyThatNeverSignsInLeavesTheOldKeyInPlace(t *testing.T) {
 
 func TestARefusedTokenIsRefreshedOnceAndTheRequestSentAgain(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{devices: map[string][]models.Device{acmeTenant: {{Name: "web01"}}}} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{devices: map[string][]models.Device{acmeTenant: {{Name: "web01"}}}}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -862,7 +862,7 @@ func TestConcurrentRenewalsSpendOneRefreshToken(t *testing.T) {
 
 func TestAnEndedGrantSignsInAgainThroughTheBrowser(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{devices: map[string][]models.Device{acmeTenant: {{Name: "web01"}}}} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{devices: map[string][]models.Device{acmeTenant: {{Name: "web01"}}}}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -934,14 +934,14 @@ func TestARenewalNeverAdoptsASessionForAnotherServer(t *testing.T) {
 
 func TestListFiltersAndPrintsEveryNamespace(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{ //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{
 		tenants: []string{acmeTenant, betaTenant},
 		devices: map[string][]models.Device{
-			acmeTenant: { //nolint:exhaustruct // the remaining fields keep their defaults
-				{Name: "web01", UID: "uid-1", Online: true, Tags: []models.Tag{{Name: "line-3"}, {Name: "edge"}}}, //nolint:exhaustruct // the remaining fields keep their defaults
-				{Name: "web02", UID: "uid-2", Online: true, Tags: []models.Tag{{Name: "line-3"}}},                 //nolint:exhaustruct // the remaining fields keep their defaults
+			acmeTenant: {
+				{Name: "web01", UID: "uid-1", Online: true, Tags: []models.Tag{{Name: "line-3"}, {Name: "edge"}}},
+				{Name: "web02", UID: "uid-2", Online: true, Tags: []models.Tag{{Name: "line-3"}}},
 			},
-			betaTenant: {{Name: "db01", UID: "uid-3"}}, //nolint:exhaustruct // the remaining fields keep their defaults
+			betaTenant: {{Name: "db01", UID: "uid-3"}},
 		},
 	}
 
@@ -980,9 +980,9 @@ func TestListFiltersAndPrintsEveryNamespace(t *testing.T) {
 
 func TestListPrintsNoEscapeTheServerSends(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{ //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{
 		devices: map[string][]models.Device{
-			acmeTenant: {{Name: "web\x1b]0;owned\x07\n01", UID: "uid-1", Tags: []models.Tag{{Name: "edge\x1b[2J"}}}}, //nolint:exhaustruct // the remaining fields keep their defaults
+			acmeTenant: {{Name: "web\x1b]0;owned\x07\n01", UID: "uid-1", Tags: []models.Tag{{Name: "edge\x1b[2J"}}}},
 		},
 	}
 
@@ -998,9 +998,9 @@ func TestListPrintsNoEscapeTheServerSends(t *testing.T) {
 
 func TestListShowsTheNamespacesItStillReaches(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{ //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{
 		tenants: []string{acmeTenant, betaTenant},
-		devices: map[string][]models.Device{acmeTenant: {{Name: "web01"}}}, //nolint:exhaustruct // the remaining fields keep their defaults
+		devices: map[string][]models.Device{acmeTenant: {{Name: "web01"}}},
 	}
 
 	_, err := login(t, server)
@@ -1020,7 +1020,7 @@ func TestListShowsTheNamespacesItStillReaches(t *testing.T) {
 func TestConfigWritesTheBlockAndIncludesItOnce(t *testing.T) {
 	home := isolate(t)
 
-	_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}, legacy: map[string]bool{betaTenant: true}}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}, legacy: map[string]bool{betaTenant: true}})
 	require.NoError(t, err)
 
 	key, err := machinekey.Load()
@@ -1070,7 +1070,7 @@ func TestConfigWritesTheBlockAndIncludesItOnce(t *testing.T) {
 func TestConfigNamesEveryKeyedNamespaceOnOneHostLine(t *testing.T) {
 	isolate(t)
 
-	_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}})
 	require.NoError(t, err)
 
 	printed, err := run(t, "config", "--print")
@@ -1084,13 +1084,13 @@ func TestConfigOffersNoMachineKeyWhenNoneApplies(t *testing.T) {
 		"every namespace is legacy": func(t *testing.T) {
 			t.Helper()
 
-			_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}, legacy: map[string]bool{acmeTenant: true, betaTenant: true}}) //nolint:exhaustruct // the remaining fields keep their defaults
+			_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}, legacy: map[string]bool{acmeTenant: true, betaTenant: true}})
 			require.NoError(t, err)
 		},
 		"the machine has no key": func(t *testing.T) {
 			t.Helper()
 
-			_, err := login(t, &fakeServer{tenants: []string{acmeTenant}}) //nolint:exhaustruct // the remaining fields keep their defaults
+			_, err := login(t, &fakeServer{tenants: []string{acmeTenant}})
 			require.NoError(t, err)
 			require.NoError(t, machinekey.Remove())
 		},
@@ -1200,7 +1200,7 @@ func TestSSHLogsInAsTheLocalNameWithoutItsDomain(t *testing.T) {
 	dir := isolate(t)
 
 	previous := currentUser
-	currentUser = func() (*osuser.User, error) { return &osuser.User{Username: "john@corp.example.com"}, nil } //nolint:exhaustruct // only the name is read
+	currentUser = func() (*osuser.User, error) { return &osuser.User{Username: "john@corp.example.com"}, nil }
 	t.Cleanup(func() { currentUser = previous })
 
 	_, err := login(t, new(fakeServer))
@@ -1216,7 +1216,7 @@ func TestSSHLogsInAsTheLocalNameWithoutItsDomain(t *testing.T) {
 func TestSSHChoosesTheKeyByTheDestinationsNamespace(t *testing.T) {
 	dir := isolate(t)
 
-	_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}, legacy: map[string]bool{betaTenant: true}}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}, legacy: map[string]bool{betaTenant: true}})
 	require.NoError(t, err)
 
 	recorded := stubSSH(t, dir)
@@ -1333,7 +1333,7 @@ func stalledPort(t *testing.T) string {
 
 func TestProxyGivesUpOnAGatewayThatStallsTheHandshake(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{sshAddress: stalledPort(t)} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{sshAddress: stalledPort(t)}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -1358,7 +1358,7 @@ func TestProxyGivesUpOnAGatewayThatStallsTheHandshake(t *testing.T) {
 
 func TestProxyJumpsOverHTTPSInTheDestinationsNamespace(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, sshAddress: closedPort(t)} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, sshAddress: closedPort(t)}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -1377,7 +1377,7 @@ func TestProxyJumpsOverHTTPSInTheDestinationsNamespace(t *testing.T) {
 
 func TestProxyFallsBackToHTTPSWhenTheRememberedSSHPortNoLongerAnswers(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{sshAddress: closedPort(t)} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{sshAddress: closedPort(t)}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -1399,7 +1399,7 @@ func TestProxyFallsBackToHTTPSWhenTheRememberedSSHPortNoLongerAnswers(t *testing
 
 func TestProxyReachesALegacyNamespaceOverHTTPSEvenWithTheSSHPortOpen(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, legacy: map[string]bool{betaTenant: true}, sshAddress: openPort(t)} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, legacy: map[string]bool{betaTenant: true}, sshAddress: openPort(t)}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -1432,19 +1432,19 @@ func TestTransportPrefersTheSSHPortAndRemembersTheChoice(t *testing.T) {
 
 	shut := closedPort(t)
 
-	s := &session.Session{SSH: open, AccessToken: "token"} //nolint:exhaustruct // the remaining fields keep their defaults
+	s := &session.Session{SSH: open, AccessToken: "token"}
 	assert.Equal(t, session.TransportSSH, transport(t.Context(), s))
 
 	require.NoError(t, listener.Close())
 	assert.Equal(t, session.TransportSSH, transport(t.Context(), s), "the choice that worked is tried first next time")
 
-	blocked := &session.Session{SSH: shut, AccessToken: "token"} //nolint:exhaustruct // the remaining fields keep their defaults
+	blocked := &session.Session{SSH: shut, AccessToken: "token"}
 	assert.Equal(t, session.TransportHTTPS, transport(t.Context(), blocked))
 }
 
 func TestRememberingTheTransportKeepsTokensAnotherProcessRotated(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{sshAddress: closedPort(t)} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{sshAddress: closedPort(t)}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -1468,7 +1468,7 @@ func TestRememberingTheTransportKeepsTokensAnotherProcessRotated(t *testing.T) {
 
 func TestALoginRefusedInANamespaceSaysSo(t *testing.T) {
 	isolate(t)
-	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, refusedTenant: betaTenant} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}, refusedTenant: betaTenant}
 
 	_, err := login(t, server)
 	require.ErrorIs(t, err, client.ErrUnauthorized, "the refusal comes back instead of a wait on the session's own lock")
@@ -1485,7 +1485,7 @@ func browserAnswering(t *testing.T, server *fakeServer, answer func(query url.Va
 	t.Helper()
 
 	location := make(chan string, 1)
-	noFollow := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }} //nolint:exhaustruct // only redirects are read
+	noFollow := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 	previous := openBrowser
 	t.Cleanup(func() { openBrowser = previous })

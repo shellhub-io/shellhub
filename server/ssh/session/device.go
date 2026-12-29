@@ -168,7 +168,7 @@ func (s *Session) connect(ctx gliderssh.Context, cred credential) error {
 	return s.attachAgent(ctx, conn, chans, reqs)
 }
 
-func (s *Session) login(ctx gliderssh.Context, config *gossh.ClientConfig, cred credential) (gossh.Conn, <-chan gossh.NewChannel, <-chan *gossh.Request, error) { //nolint:ireturn // gossh.Conn is the interface x/crypto hands out
+func (s *Session) login(ctx gliderssh.Context, config *gossh.ClientConfig, cred credential) (gossh.Conn, <-chan gossh.NewChannel, <-chan *gossh.Request, error) {
 	const Addr = "tcp"
 
 	if s.agent.conn == nil {
@@ -314,7 +314,7 @@ func (s *Session) adoptAgentConn(conn net.Conn) bool {
 
 var agentEarlyPayloadFloor = semver.MustParse("v0.27.0")
 
-func (s *Session) greet(conn net.Conn) (net.Conn, error) { //nolint:ireturn // net.Conn is what the handshake takes
+func (s *Session) greet(conn net.Conn) (net.Conn, error) {
 	if dialer.Pipelined(conn) && keepsEarlyPayload(s.Device) {
 		return conn, nil
 	}
@@ -339,7 +339,7 @@ func keepsEarlyPayload(device *models.Device) bool {
 	return !version.LessThan(agentEarlyPayloadFloor)
 }
 
-func awaitAgentGreeting(conn net.Conn) (net.Conn, error) { //nolint:ireturn // net.Conn is what the handshake takes
+func awaitAgentGreeting(conn net.Conn) (net.Conn, error) {
 	var greeting [1]byte
 
 	if _, err := io.ReadFull(conn, greeting[:]); err != nil {

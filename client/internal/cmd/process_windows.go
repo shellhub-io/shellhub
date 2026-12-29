@@ -10,7 +10,7 @@ import (
 )
 
 func detachAttributes() *syscall.SysProcAttr {
-	return &syscall.SysProcAttr{ //nolint:exhaustruct // the remaining fields keep their defaults
+	return &syscall.SysProcAttr{
 		CreationFlags: windows.DETACHED_PROCESS | windows.CREATE_NEW_PROCESS_GROUP,
 		HideWindow:    true,
 	}

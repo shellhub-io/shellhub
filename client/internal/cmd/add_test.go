@@ -212,7 +212,7 @@ func TestDeviceAddAcceptsADeviceCodeOfAnotherNamespaceWithoutAFlag(t *testing.T)
 	server, _ := installerThatReports(t, `{"status":"pending","code":"`+deviceCode+`"}`)
 	server.tenants = []string{acmeTenant, betaTenant}
 	server.codes[deviceCode] = devicePreview(betaTenant)
-	server.devices = map[string][]models.Device{betaTenant: {{UID: pendingUID, Name: "db01", Online: true}}} //nolint:exhaustruct // the remaining fields keep their defaults
+	server.devices = map[string][]models.Device{betaTenant: {{UID: pendingUID, Name: "db01", Online: true}}}
 
 	_, err := login(t, server)
 	require.NoError(t, err)

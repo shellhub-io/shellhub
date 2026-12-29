@@ -48,7 +48,7 @@ func TestPairReportGoesToStdoutForTheInstallerToRead(t *testing.T) {
 	cmd := &cobra.Command{Use: "pair"}
 	cmd.SetErr(stderr)
 
-	printPairReport(cmd, models.DevicePairReport{Status: "pending", Code: "Y9BD55MV", ExpiresIn: 600}) //nolint:exhaustruct // a pending device has no tenant
+	printPairReport(cmd, models.DevicePairReport{Status: "pending", Code: "Y9BD55MV", ExpiresIn: 600})
 
 	require.NoError(t, write.Close())
 

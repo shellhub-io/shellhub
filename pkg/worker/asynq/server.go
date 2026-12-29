@@ -121,7 +121,7 @@ func (s *server) setupAsynq() error {
 	s.asynqMux = asynq.NewServeMux()
 	s.asynqSrv = asynq.NewServer(
 		addr,
-		asynq.Config{ //nolint:exhaustruct
+		asynq.Config{
 			Concurrency:  runtime.NumCPU(),
 			Queues:       s.queues,
 			ErrorHandler: asynq.ErrorHandlerFunc(s.logTaskFailure),

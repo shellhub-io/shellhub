@@ -25,7 +25,7 @@ func renderRefusal(t *testing.T, c *echo.Context, err error) {
 func assertRefusalCarriesABody(t *testing.T, rec *httptest.ResponseRecorder) {
 	t.Helper()
 
-	body := responses.Error{} //nolint:exhaustruct // the decoder fills it from the response body
+	body := responses.Error{}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), "a refusal must answer a JSON error body")
 	assert.NotEmpty(t, body.Message, "a refusal's body must say why")
 }

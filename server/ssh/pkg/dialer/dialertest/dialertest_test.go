@@ -16,7 +16,7 @@ var (
 )
 
 func clientConfig() *gossh.ClientConfig {
-	return &gossh.ClientConfig{ //nolint:exhaustruct
+	return &gossh.ClientConfig{
 		User:            "user",
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec
 	}

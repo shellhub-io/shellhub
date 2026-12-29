@@ -76,7 +76,7 @@ var errLoginRefused = errors.New("the sign-in was refused in the browser")
 func waitForCode(ctx context.Context, listener net.Listener, state, issuer, landing string) (string, error) {
 	done := make(chan callback, 1)
 
-	server := &http.Server{ //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &http.Server{
 		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path != "/callback" {
@@ -163,7 +163,7 @@ func truncateRunes(s string, limit int) string {
 func newLoginCommand() *cobra.Command {
 	var newKey bool
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "login [server]",
 		Short: "Sign in through the browser and register this machine's key",
 		Long: "Opens the server in the browser to sign in, so MFA and single sign-on work as they do there, and to tick the namespaces the CLI may reach. " +
@@ -293,7 +293,7 @@ func finishLogin(ctx context.Context, errOut io.Writer, server string, metadata 
 		return nil, errors.New("no namespace was ticked; run `shellhub login` again and tick at least one")
 	}
 
-	s := &session.Session{ //nolint:exhaustruct // the transport is found on the first connection
+	s := &session.Session{
 		Server:       server,
 		OAuth:        metadata,
 		AccessToken:  tokens.AccessToken,

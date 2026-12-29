@@ -33,7 +33,7 @@ type SSHOpenTarget struct {
 	SessionID string
 }
 
-func (t SSHOpenTarget) prepare(ctx context.Context, conn net.Conn, version TransportVersion) (net.Conn, error) { //nolint:ireturn
+func (t SSHOpenTarget) prepare(ctx context.Context, conn net.Conn, version TransportVersion) (net.Conn, error) {
 	switch version {
 	case TransportVersion1:
 		log.Debug("preparing SSH open target for transport version 1")
@@ -81,7 +81,7 @@ func (l *lazySelection) Close() error { return l.Conn.Close() }
 // SSHCloseTarget prepares a connection to request closing an existing SSH session.
 type SSHCloseTarget struct{ SessionID string }
 
-func (t SSHCloseTarget) prepare(ctx context.Context, conn net.Conn, version TransportVersion) (net.Conn, error) { //nolint:ireturn
+func (t SSHCloseTarget) prepare(ctx context.Context, conn net.Conn, version TransportVersion) (net.Conn, error) {
 	switch version {
 	case TransportVersion1:
 		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, tunnelproto.SSHClosePathV1+t.SessionID, nil)
@@ -126,7 +126,7 @@ type HTTPProxyTarget struct {
 	Port      int
 }
 
-func (t HTTPProxyTarget) prepare(ctx context.Context, conn net.Conn, version TransportVersion) (net.Conn, error) { //nolint:ireturn
+func (t HTTPProxyTarget) prepare(ctx context.Context, conn net.Conn, version TransportVersion) (net.Conn, error) {
 	switch version {
 	case TransportVersion1:
 		handshakeReq, _ := http.NewRequestWithContext(ctx, http.MethodConnect, fmt.Sprintf("%s%s:%d", tunnelproto.HTTPProxyPathV1, t.Host, t.Port), nil)

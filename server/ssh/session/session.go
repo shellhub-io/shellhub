@@ -242,7 +242,7 @@ func (s *seats) Get(seat int) (Seat, bool) {
 
 	item, ok := s.load(seat)
 	if !ok {
-		return Seat{}, false //nolint:exhaustruct
+		return Seat{}, false
 	}
 
 	return *item, true
@@ -526,7 +526,7 @@ func (s *Session) namespaceScope() scope.Scope {
 func (s *Session) authenticate(ctx context.Context) error {
 	value := true
 
-	return s.service.UpdateSession(ctx, s.namespaceScope(), models.UID(s.UID), models.SessionUpdate{ //nolint:exhaustruct
+	return s.service.UpdateSession(ctx, s.namespaceScope(), models.UID(s.UID), models.SessionUpdate{
 		Authenticated: &value,
 	})
 }
@@ -556,7 +556,7 @@ func (s *Session) Recorded(seat int) error {
 		return ErrRecordingNoPty
 	}
 
-	return s.service.UpdateSession(context.Background(), s.namespaceScope(), models.UID(s.UID), models.SessionUpdate{ //nolint:exhaustruct,forbidigo // only the mark changes, and it has to be stored even when the client leaves at once
+	return s.service.UpdateSession(context.Background(), s.namespaceScope(), models.UID(s.UID), models.SessionUpdate{ //nolint:forbidigo // only the mark changes, and it has to be stored even when the client leaves at once
 		Recorded: &value,
 	})
 }

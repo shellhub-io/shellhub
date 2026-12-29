@@ -72,9 +72,9 @@ func reachableDevice(t *testing.T) *servicemocks.MockService {
 
 	service := servicemocks.NewMockService(t)
 	service.On("LookupDevice", mock.Anything, "namespace", "device").
-		Return(&models.Device{UID: "device-uid", Name: "device", TenantID: "tenant-id", Online: true}, nil) //nolint:exhaustruct // NewSession reads only the fields it resolves the namespace from
+		Return(&models.Device{UID: "device-uid", Name: "device", TenantID: "tenant-id", Online: true}, nil)
 	service.On("GetNamespaceWithoutMembers", mock.Anything, scope.MustBounded("tenant-id"), "tenant-id").
-		Return(&models.Namespace{Name: "namespace", TenantID: "tenant-id"}, nil) //nolint:exhaustruct // NewSession reads only the fields it names the session with
+		Return(&models.Namespace{Name: "namespace", TenantID: "tenant-id"}, nil)
 
 	return service
 }
@@ -117,9 +117,9 @@ func offlineDevice(t *testing.T) *servicemocks.MockService {
 
 	service := servicemocks.NewMockService(t)
 	service.On("LookupDevice", mock.Anything, "namespace", "device").
-		Return(&models.Device{UID: "device-uid", Name: "device", TenantID: "tenant-id", Online: false}, nil) //nolint:exhaustruct // NewSession reads only the fields it resolves the namespace from
+		Return(&models.Device{UID: "device-uid", Name: "device", TenantID: "tenant-id", Online: false}, nil)
 	service.On("GetNamespaceWithoutMembers", mock.Anything, scope.MustBounded("tenant-id"), "tenant-id").
-		Return(&models.Namespace{Name: "namespace", TenantID: "tenant-id"}, nil) //nolint:exhaustruct // NewSession reads only the fields it names the session with
+		Return(&models.Namespace{Name: "namespace", TenantID: "tenant-id"}, nil)
 
 	return service
 }
@@ -238,7 +238,7 @@ func TestProxyPolicy(t *testing.T) {
 			policy, err := newProxyPolicy(tc.trusted)
 			require.NoError(t, err)
 
-			got, err := policy(proxyproto.ConnPolicyOptions{Upstream: tc.upstream}) //nolint:exhaustruct
+			got, err := policy(proxyproto.ConnPolicyOptions{Upstream: tc.upstream})
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, got)
 		})
@@ -246,7 +246,7 @@ func TestProxyPolicy(t *testing.T) {
 }
 
 func TestNewServerRejectsMalformedProxyTrustedRange(t *testing.T) {
-	_, err := NewServer(nil, nil, nil, session.NewRegistry(), &Options{ProxyTrustedIPs: []string{"10.0.0.0/33"}}) //nolint:exhaustruct // the range is checked before any other option is read
+	_, err := NewServer(nil, nil, nil, session.NewRegistry(), &Options{ProxyTrustedIPs: []string{"10.0.0.0/33"}})
 	assert.ErrorContains(t, err, "invalid ssh proxy trusted ips")
 }
 

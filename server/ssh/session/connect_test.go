@@ -28,11 +28,11 @@ import (
 // Note this covers the handshake specifically. A device that has gone away
 // entirely fails earlier, in the dialer, on its own deadlines.
 func TestConnectBoundsASilentAgent(t *testing.T) {
-	Configure(Config{ //nolint:exhaustruct
+	Configure(Config{
 		ConnectTimeout: 2 * time.Second,
 	})
 
-	defer Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct
+	defer Configure(Config{ConnectTimeout: 0})
 
 	sess := newTestSession(nil, dialertest.NewSilentAgent(t))
 
@@ -56,7 +56,7 @@ func TestConnectBoundsASilentAgent(t *testing.T) {
 // with it unset the same silent agent holds the handshake open indefinitely,
 // which is what the code did before ConnectTimeout was wired up.
 func TestConnectWithoutTimeoutNeverGivesUp(t *testing.T) {
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct
+	Configure(Config{ConnectTimeout: 0})
 
 	sess := newTestSession(nil, dialertest.NewSilentAgent(t))
 
@@ -80,7 +80,7 @@ func TestConnectWithoutTimeoutNeverGivesUp(t *testing.T) {
 // TestConnectReachesTheAgentThroughTheTunnel covers the path the two tests above only fail
 // on: a device that answers leaves the session holding an SSH client it can open channels on.
 func TestConnectReachesTheAgentThroughTheTunnel(t *testing.T) {
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct
+	Configure(Config{ConnectTimeout: 0})
 
 	agent := dialertest.NewAgent(t)
 	sess := newTestSession(nil, agent)
@@ -97,9 +97,9 @@ func TestConnectReachesTheAgentThroughTheTunnel(t *testing.T) {
 // caught. The tunnel is opened here rather than before authentication, so this is the
 // only path that meets a device that went away.
 func TestConnectFailsWhenTheDeviceCannotBeDialled(t *testing.T) {
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct
+	Configure(Config{ConnectTimeout: 0})
 
-	stub := &dialertest.Stub{Err: dialer.ErrNoConnection} //nolint:exhaustruct // the recording field starts empty and is appended to under the mutex
+	stub := &dialertest.Stub{Err: dialer.ErrNoConnection}
 	sess := newTestSession(nil, stub)
 	sess.Device.PublicKey = dialertest.NewAgent(t).PublicKey()
 
@@ -110,7 +110,7 @@ func TestConnectFailsWhenTheDeviceCannotBeDialled(t *testing.T) {
 }
 
 func TestConnectRefusesAnAgentPresentingAnotherHostKey(t *testing.T) {
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the handshake timeout matters to this test
+	Configure(Config{ConnectTimeout: 0})
 
 	impostor := dialertest.NewAgent(t)
 	sess := newTestSession(nil, impostor)
@@ -124,7 +124,7 @@ func TestConnectRefusesAnAgentPresentingAnotherHostKey(t *testing.T) {
 }
 
 func TestConnectRefusesADeviceWithoutAUsableKey(t *testing.T) {
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the handshake timeout matters to this test
+	Configure(Config{ConnectTimeout: 0})
 
 	for name, key := range map[string]string{"no key": "", "a key that does not parse": "not a key"} {
 		t.Run(name, func(t *testing.T) {
@@ -141,7 +141,7 @@ func TestConnectRefusesADeviceWithoutAUsableKey(t *testing.T) {
 func TestConnectLogsAndCountsTheAlgorithmsAgreedWithTheDevice(t *testing.T) {
 	meter := handshake.NewMeter()
 
-	Configure(Config{ConnectTimeout: 0}) //nolint:exhaustruct // only the handshake timeout matters to this test
+	Configure(Config{ConnectTimeout: 0})
 
 	hook := test.NewGlobal()
 	t.Cleanup(hook.Reset)

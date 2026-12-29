@@ -64,7 +64,7 @@ func TestConnectorSSH(t *testing.T) {
 }
 
 func connectorShadowLogin(device *models.Device, password string) *ssh.ClientConfig {
-	return &ssh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+	return &ssh.ClientConfig{
 		User:            connectorShadowUser + "@" + ShellHubNamespaceName + "." + device.Name,
 		Auth:            []ssh.AuthMethod{ssh.Password(password)},
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral

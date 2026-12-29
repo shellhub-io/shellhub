@@ -211,7 +211,7 @@ func serveThroughAuthenticator(t *testing.T, service *mocks.MockService, req *ht
 func responseMessage(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
 
-	body := responses.Error{} //nolint:exhaustruct // the decoder fills it from the response body
+	body := responses.Error{}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 
 	return body.Message

@@ -104,7 +104,7 @@ func (c *Client) AcceptPairing(ctx context.Context, code, tenant string, replace
 	response, err := c.http.R().
 		SetContext(ctx).
 		SetPathParam("code", code).
-		SetBody(requests.DevicePairingAccept{TenantID: tenant, Replace: replace}). //nolint:exhaustruct // the code travels in the path
+		SetBody(requests.DevicePairingAccept{TenantID: tenant, Replace: replace}).
 		SetResult(accepted).
 		Post("/api/devices/pairing/{code}/accept")
 
@@ -121,7 +121,7 @@ func (c *Client) AcceptDevice(ctx context.Context, uid string, replace bool) err
 	response, err := c.http.R().
 		SetContext(ctx).
 		SetPathParam("uid", uid).
-		SetBody(requests.DeviceUpdateStatus{Replace: replace}). //nolint:exhaustruct // the uid and the status travel in the path
+		SetBody(requests.DeviceUpdateStatus{Replace: replace}).
 		Patch("/api/devices/{uid}/accept")
 
 	_, err = send(response, err, new(struct{}))

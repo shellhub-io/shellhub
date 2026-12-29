@@ -67,7 +67,7 @@ func TestExecBridgeAuth(t *testing.T) {
 
 	t.Run("the person is granted when their access policies allow the login", func(t *testing.T) {
 		sess, serviceMock := newExecSession(t, &webhandoff.Exec{Principal: personPrincipal})
-		decides(serviceMock, &models.Decision{Allowed: true}) //nolint:exhaustruct // a decision names only the fields the case is about
+		decides(serviceMock, &models.Decision{Allowed: true})
 
 		g, err := evaluateExec(t, sess)
 		require.NoError(t, err)
@@ -77,7 +77,7 @@ func TestExecBridgeAuth(t *testing.T) {
 
 	t.Run("the person is refused when no access policy allows the login", func(t *testing.T) {
 		sess, serviceMock := newExecSession(t, &webhandoff.Exec{Principal: personPrincipal})
-		decides(serviceMock, &models.Decision{Allowed: false}) //nolint:exhaustruct // a decision names only the fields the case is about
+		decides(serviceMock, &models.Decision{Allowed: false})
 
 		_, err := evaluateExec(t, sess)
 		require.ErrorIs(t, err, ErrAccessDenied)
@@ -85,7 +85,7 @@ func TestExecBridgeAuth(t *testing.T) {
 
 	t.Run("a sign-in within the policy's period opens the session", func(t *testing.T) {
 		sess, serviceMock := newExecSession(t, &webhandoff.Exec{Principal: personPrincipal, SignedInAt: identityNow.Add(-10 * time.Minute)})
-		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true, ReauthPeriod: period(3600)}) //nolint:exhaustruct // a decision names only the fields the case is about
+		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true, ReauthPeriod: period(3600)})
 
 		_, err := evaluateExec(t, sess)
 		require.NoError(t, err)
@@ -93,7 +93,7 @@ func TestExecBridgeAuth(t *testing.T) {
 
 	t.Run("a sign-in older than the policy's period asks for a fresh one", func(t *testing.T) {
 		sess, serviceMock := newExecSession(t, &webhandoff.Exec{Principal: personPrincipal, SignedInAt: identityNow.Add(-10 * time.Minute)})
-		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true, ReauthPeriod: period(60)}) //nolint:exhaustruct // a decision names only the fields the case is about
+		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true, ReauthPeriod: period(60)})
 
 		_, err := evaluateExec(t, sess)
 		require.ErrorIs(t, err, ErrReauthRequired)
@@ -101,7 +101,7 @@ func TestExecBridgeAuth(t *testing.T) {
 
 	t.Run("a grant with no sign-in time counts as stale", func(t *testing.T) {
 		sess, serviceMock := newExecSession(t, &webhandoff.Exec{Principal: personPrincipal})
-		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true, ReauthPeriod: period(3600)}) //nolint:exhaustruct // a decision names only the fields the case is about
+		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true, ReauthPeriod: period(3600)})
 
 		_, err := evaluateExec(t, sess)
 		require.ErrorIs(t, err, ErrReauthRequired)
@@ -110,7 +110,7 @@ func TestExecBridgeAuth(t *testing.T) {
 	t.Run("a policy demanding every login spends the grant's proof", func(t *testing.T) {
 		spend, calls := spends(true, nil)
 		sess, serviceMock := newExecSession(t, &webhandoff.Exec{Principal: personPrincipal, SignedInAt: identityNow, SpendReauthProof: spend})
-		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true}) //nolint:exhaustruct // a decision names only the fields the case is about
+		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true})
 
 		_, err := evaluateExec(t, sess)
 		require.NoError(t, err)
@@ -120,7 +120,7 @@ func TestExecBridgeAuth(t *testing.T) {
 	t.Run("a policy demanding every login refuses a grant whose proof is spent, however recent the sign-in", func(t *testing.T) {
 		spend, _ := spends(false, nil)
 		sess, serviceMock := newExecSession(t, &webhandoff.Exec{Principal: personPrincipal, SignedInAt: identityNow, SpendReauthProof: spend})
-		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true, ReauthPeriod: period(0)}) //nolint:exhaustruct // a decision names only the fields the case is about
+		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true, ReauthPeriod: period(0)})
 
 		_, err := evaluateExec(t, sess)
 		require.ErrorIs(t, err, ErrReauthRequired)
@@ -130,7 +130,7 @@ func TestExecBridgeAuth(t *testing.T) {
 		unreadable := errors.New("store down")
 		spend, _ := spends(false, unreadable)
 		sess, serviceMock := newExecSession(t, &webhandoff.Exec{Principal: personPrincipal, SpendReauthProof: spend})
-		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true}) //nolint:exhaustruct // a decision names only the fields the case is about
+		decides(serviceMock, &models.Decision{Allowed: true, RequireReauth: true})
 
 		_, err := evaluateExec(t, sess)
 		require.ErrorIs(t, err, unreadable)
@@ -139,7 +139,7 @@ func TestExecBridgeAuth(t *testing.T) {
 	t.Run("a policy that asks nothing of the sign-in never spends the proof", func(t *testing.T) {
 		spend, calls := spends(true, nil)
 		sess, serviceMock := newExecSession(t, &webhandoff.Exec{Principal: personPrincipal, SpendReauthProof: spend})
-		decides(serviceMock, &models.Decision{Allowed: true}) //nolint:exhaustruct // a decision names only the fields the case is about
+		decides(serviceMock, &models.Decision{Allowed: true})
 
 		_, err := evaluateExec(t, sess)
 		require.NoError(t, err)

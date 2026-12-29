@@ -175,8 +175,8 @@ func cronJobs(list func(queue string, opts ...asynq.ListOption) ([]*asynq.TaskIn
 func (s *Stack) redisOpt() (asynq.RedisClientOpt, error) {
 	port := s.envs[redisPortEnv]
 	if port == "" {
-		return asynq.RedisClientOpt{}, ErrCronUnreachable //nolint:exhaustruct // callers discard the options on error
+		return asynq.RedisClientOpt{}, ErrCronUnreachable
 	}
 
-	return asynq.RedisClientOpt{Addr: "localhost:" + port}, nil //nolint:exhaustruct // the remaining fields keep asynq's defaults
+	return asynq.RedisClientOpt{Addr: "localhost:" + port}, nil
 }

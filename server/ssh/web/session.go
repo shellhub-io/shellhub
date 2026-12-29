@@ -185,7 +185,7 @@ func awaitBrowserApproval(conn *Conn) (string, error) {
 
 func getAuth(ctx context.Context, service services.Service, conn *Conn, creds *Credentials, refused *refusal) ([]ssh.AuthMethod, error) {
 	if creds.PublicKey != "" {
-		pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(creds.PublicKey)) //nolint:dogsled
+		pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(creds.PublicKey))
 		if err != nil {
 			return nil, ErrDataPublicKey
 		}
@@ -212,7 +212,7 @@ func getAuth(ctx context.Context, service services.Service, conn *Conn, creds *C
 		return nil, ErrFindPublicKey
 	}
 
-	pubKey, _, _, _, err := ssh.ParseAuthorizedKey(key.Data) //nolint:dogsled
+	pubKey, _, _, _, err := ssh.ParseAuthorizedKey(key.Data)
 	if err != nil {
 		return nil, ErrDataPublicKey
 	}
@@ -335,7 +335,7 @@ func dialDevice(ctx context.Context, service services.Service, handoff *webhando
 	stopClosingOnCancel := context.AfterFunc(ctx, func() { _ = raw.Close() })
 	defer stopClosingOnCancel()
 
-	sshConn, chans, reqs, err := ssh.NewClientConn(raw, gateway, &ssh.ClientConfig{ //nolint:exhaustruct
+	sshConn, chans, reqs, err := ssh.NewClientConn(raw, gateway, &ssh.ClientConfig{
 		User:            user,
 		Auth:            auth,
 		HostKeyCallback: hostKey,

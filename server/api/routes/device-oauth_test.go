@@ -43,7 +43,7 @@ func acceptPairingRequest(t *testing.T, tenant string) *http.Request {
 func TestAnOAuthCallerAcceptsAPairingOnlyIntoTheNamespaceItActsIn(t *testing.T) {
 	t.Run("into the namespace the request acts in", func(t *testing.T) {
 		svc := servicemock.NewMockService(t)
-		svc.On("AcceptDevicePairing", mock.Anything, oauthUserID, mock.Anything).Return(&models.DevicePairingAccepted{UID: "uid"}, nil).Once() //nolint:exhaustruct // the uid is what the handler returns
+		svc.On("AcceptDevicePairing", mock.Anything, oauthUserID, mock.Anything).Return(&models.DevicePairingAccepted{UID: "uid"}, nil).Once()
 
 		rec := httptest.NewRecorder()
 		newTestRouter(t, svc).ServeHTTP(rec, asCLI(acceptPairingRequest(t, tickedTenant), tickedTenant))
@@ -71,7 +71,7 @@ func TestAnOAuthCallerAcceptsAPairingOnlyIntoTheNamespaceItActsIn(t *testing.T) 
 
 	t.Run("a console session picks any namespace it belongs to", func(t *testing.T) {
 		svc := servicemock.NewMockService(t)
-		svc.On("AcceptDevicePairing", mock.Anything, oauthUserID, mock.Anything).Return(&models.DevicePairingAccepted{UID: "uid"}, nil).Once() //nolint:exhaustruct // the uid is what the handler returns
+		svc.On("AcceptDevicePairing", mock.Anything, oauthUserID, mock.Anything).Return(&models.DevicePairingAccepted{UID: "uid"}, nil).Once()
 
 		rec := httptest.NewRecorder()
 		newTestRouter(t, svc).ServeHTTP(rec, asConsole(acceptPairingRequest(t, otherTenant)))
@@ -96,10 +96,10 @@ func TestAnOAuthCallerPreviewsOnlyADeviceOfTheNamespaceItActsIn(t *testing.T) {
 	}
 
 	device := func(tenant string) *models.DeviceLoginCodePreview {
-		return &models.DeviceLoginCodePreview{Kind: models.DeviceLoginCodeKindDevice, UID: "uid", Name: "db01", TenantID: tenant} //nolint:exhaustruct // the kind and tenant decide
+		return &models.DeviceLoginCodePreview{Kind: models.DeviceLoginCodeKindDevice, UID: "uid", Name: "db01", TenantID: tenant}
 	}
 
-	pairing := &models.DeviceLoginCodePreview{Kind: models.DeviceLoginCodeKindPairing, Name: "web01"} //nolint:exhaustruct // a pairing names no namespace
+	pairing := &models.DeviceLoginCodePreview{Kind: models.DeviceLoginCodeKindPairing, Name: "web01"}
 
 	cli := func(tenant string) func(*http.Request) *http.Request {
 		return func(req *http.Request) *http.Request { return asCLI(req, tenant) }

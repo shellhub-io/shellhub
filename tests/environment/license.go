@@ -130,7 +130,7 @@ func LoadLicenseIssuer(cloudDir string) (*LicenseIssuer, error) {
 	}
 
 	if err := statCloudSource(cloudDir); errors.Is(err, fs.ErrNotExist) {
-		return nil, nil //nolint:nilnil // a run without the cloud source issues no licenses, which a nil issuer means
+		return nil, nil
 	} else if err != nil {
 		return nil, err
 	}

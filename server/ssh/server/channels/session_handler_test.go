@@ -736,7 +736,7 @@ func TestSessionChannelEndsWhenItsChannelsEndBeforeAShellOrExecStarts(t *testing
 }
 
 func TestSessionChannelGivesItsSeatBackWhenTheClientClosesBeforeAnyRequest(t *testing.T) {
-	device := &clientEnd{fakeChannel: newFakeChannel(), requests: make(chan *gossh.Request)} //nolint:exhaustruct // mu, sent and closeOnce start at their zero values
+	device := &clientEnd{fakeChannel: newFakeChannel(), requests: make(chan *gossh.Request)}
 	sess := &fakeSession{
 		agent:  &session.AgentChannel{Channel: device, Requests: device.requests},
 		client: &session.ClientChannel{Channel: &nopChannel{}, Requests: closedRequests()},
@@ -794,11 +794,11 @@ func TestSessionChannelDoesNotReportTheDeviceEndingAChannelTheGatewayClosed(t *t
 	agentRequests := make(chan *gossh.Request)
 	agent := &session.AgentChannel{Channel: newFakeChannel(), Requests: agentRequests}
 
-	client := &clientEnd{fakeChannel: newFakeChannel(), requests: make(chan *gossh.Request, 1)} //nolint:exhaustruct // mu, sent and closeOnce start at their zero values
+	client := &clientEnd{fakeChannel: newFakeChannel(), requests: make(chan *gossh.Request, 1)}
 	client.quiet()
-	client.requests <- &gossh.Request{Type: ExecRequestType, Payload: gossh.Marshal(models.SSHCommand{Command: "sleep 5"})} //nolint:exhaustruct // the exec wants no reply
+	client.requests <- &gossh.Request{Type: ExecRequestType, Payload: gossh.Marshal(models.SSHCommand{Command: "sleep 5"})}
 
-	sess := &fakeSession{ //nolint:exhaustruct // only the agent and client fakes matter here
+	sess := &fakeSession{
 		agent:  agent,
 		client: &session.ClientChannel{Channel: client, Requests: client.requests},
 		onCloseAgentWrite: func() {
@@ -833,10 +833,10 @@ func sshClientOverLoopback(t *testing.T) (*gossh.Client, <-chan gossh.NewChannel
 	signer, err := gossh.NewSignerFromKey(key)
 	require.NoError(t, err)
 
-	serverConfig := &gossh.ServerConfig{NoClientAuth: true} //nolint:exhaustruct // a test server needs only a host key and no client auth
+	serverConfig := &gossh.ServerConfig{NoClientAuth: true}
 	serverConfig.AddHostKey(signer)
 
-	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0") //nolint:exhaustruct // the zero ListenConfig is the default one
+	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = listener.Close() })
@@ -852,7 +852,7 @@ func sshClientOverLoopback(t *testing.T) (*gossh.Client, <-chan gossh.NewChannel
 	go func() {
 		serverSide, err := listener.Accept()
 		if err != nil {
-			accepted <- handshake{err: err} //nolint:exhaustruct // a failed accept has no connection
+			accepted <- handshake{err: err}
 
 			return
 		}
@@ -865,10 +865,10 @@ func sshClientOverLoopback(t *testing.T) (*gossh.Client, <-chan gossh.NewChannel
 		accepted <- handshake{conn: conn, chans: chans, err: err}
 	}()
 
-	clientSide, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", listener.Addr().String()) //nolint:exhaustruct // the zero Dialer is the default one
+	clientSide, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", listener.Addr().String())
 	require.NoError(t, err)
 
-	clientConfig := &gossh.ClientConfig{User: "user", HostKeyCallback: gossh.InsecureIgnoreHostKey()} //nolint:exhaustruct,gosec // a loopback client to a NoClientAuth server needs only a user, and the server's host key is throwaway
+	clientConfig := &gossh.ClientConfig{User: "user", HostKeyCallback: gossh.InsecureIgnoreHostKey()} //nolint:gosec // a loopback client to a NoClientAuth server needs only a user, and the server's host key is throwaway
 	conn, chans, requests, err := gossh.NewClientConn(clientSide, listener.Addr().String(), clientConfig)
 	require.NoError(t, err)
 
@@ -969,9 +969,9 @@ func TestSessionChannelDeliversTheReplyAndOutputOfACommandTheDeviceEndsAtOnce(t 
 	agentChannel, agentRequests, err := agentClient.OpenChannel(SessionChannel, nil)
 	require.NoError(t, err)
 
-	client := &closeSignallingChannel{Channel: accepted, closed: make(chan struct{})} //nolint:exhaustruct // closeOnce starts at its zero value
+	client := &closeSignallingChannel{Channel: accepted, closed: make(chan struct{})}
 
-	sess := &fakeSession{ //nolint:exhaustruct // only the agent and client channels matter here
+	sess := &fakeSession{
 		agent:  &session.AgentChannel{Channel: &replyHoldingChannel{Channel: agentChannel, release: client.closed}, Requests: agentRequests},
 		client: &session.ClientChannel{Channel: client, Requests: clientRequests},
 	}
@@ -1042,7 +1042,7 @@ func TestSessionChannelForwardsEveryAgentRequestToTheDeviceAndStartsForwarding(t
 	agentChannel, agentRequests, err := agentClient.OpenChannel(SessionChannel, nil)
 	require.NoError(t, err)
 
-	sess := &fakeSession{ //nolint:exhaustruct // only the agent and client channels matter here
+	sess := &fakeSession{
 		agent:  &session.AgentChannel{Channel: agentChannel, Requests: agentRequests},
 		client: &session.ClientChannel{Channel: accepted, Requests: clientRequests},
 	}
@@ -1101,7 +1101,7 @@ func relayToDevice(t *testing.T, serveDevice func(<-chan gossh.NewChannel)) (*go
 	agentChannel, agentRequests, err := agentClient.OpenChannel(SessionChannel, nil)
 	require.NoError(t, err)
 
-	sess := &fakeSession{ //nolint:exhaustruct // only the agent and client channels matter here
+	sess := &fakeSession{
 		agent:  &session.AgentChannel{Channel: agentChannel, Requests: agentRequests},
 		client: &session.ClientChannel{Channel: accepted, Requests: clientRequests},
 	}
