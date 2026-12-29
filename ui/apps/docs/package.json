@@ -21,13 +21,13 @@
     "lint:spelling": "cspell \"src/**/*.mdx\" --no-progress"
   },
   "dependencies": {
-    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/mdx": "^8.2.1",
     "@astrojs/react": "^6.0.6",
     "@astrojs/sitemap": "^3.7.8",
     "@shellhub/agents": "*",
     "@shellhub/design-system": "*",
     "asciinema-player": "^3.19.0",
-    "astro": "^7.4.14",
+    "astro": "^7.5.3",
     "hast-util-from-html": "^2.1.0",
     "hast-util-select": "^6.0.5",
     "hast-util-to-text": "^4.0.5"
