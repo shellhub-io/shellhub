@@ -59,6 +59,7 @@ jobs:
             --max-cache-age 7d
             --max-retries 3
             --timeout 20
+            --exclude "^https://claude\.ai/new\?"
             /tmp/docs-external-links.md
           lycheeVersion: v0.24.2
 
