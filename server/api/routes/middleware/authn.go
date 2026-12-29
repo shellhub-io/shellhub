@@ -16,7 +16,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/api/pkg/authctx"
 	routes "github.com/shellhub-io/shellhub/server/api/routes/errors"
 	"github.com/shellhub-io/shellhub/server/api/services"
-	"github.com/shellhub-io/shellhub/server/api/store"
+	"github.com/shellhub-io/shellhub/server/api/store" //nolint:depguard // only the store errors tell a failed lookup from a missing row
 	log "github.com/sirupsen/logrus"
 )
 

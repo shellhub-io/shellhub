@@ -133,6 +133,108 @@ linters:
       checks: ["all", "-SA1029", "-ST1020", "-ST1021", "-ST1022", "-ST1000", "-QF1008"]
     depguard:
       rules:
+        pkg-is-a-leaf:
+          files:
+            - "${config-path}/pkg/**"
+          deny:
+            - pkg: github.com/shellhub-io/shellhub/server
+              desc: "pkg is shared by the server, the agent and cloud, so it imports none of them"
+            - pkg: github.com/shellhub-io/shellhub/agent
+              desc: "pkg is shared by the server, the agent and cloud, so it imports none of them"
+            - pkg: github.com/shellhub-io/cloud
+              desc: "pkg is shared by the server, the agent and cloud, so it imports none of them"
+        store-knows-no-http:
+          files:
+            - "${config-path}/server/api/store/**"
+          deny:
+            - pkg: github.com/labstack/echo
+              desc: "the store knows nothing of HTTP; take a context and plain values"
+        services-know-no-http:
+          files:
+            - "${config-path}/server/api/services/**"
+          deny:
+            - pkg: github.com/labstack/echo
+              desc: "read the request in the route, and pass the service a context and a request struct"
+        routes-go-through-the-services:
+          files:
+            - "${config-path}/server/api/routes/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/shellhub-io/shellhub/server/api/store
+              desc: "call a service, which owns the scope, the rules and the error the client gets"
+        ssh-goes-through-the-services:
+          files:
+            - "${config-path}/server/ssh/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/shellhub-io/shellhub/server/api/store
+              desc: "call a service, which owns the scope and the rules"
+        sql-only-in-the-store:
+          files:
+            - "$all"
+            - "!$test"
+            - "!${config-path}/server/api/store/**"
+          deny:
+            - pkg: github.com/uptrace/bun
+              desc: "add a method to server/api/store"
+            - pkg: github.com/jackc/pgx
+              desc: "add a method to server/api/store"
+            - pkg: database/sql
+              desc: "add a method to server/api/store"
+        task-queue-only-in-pkg-worker:
+          files:
+            - "$all"
+            - "!$test"
+            - "!${config-path}/pkg/worker/asynq/**"
+            - "!${config-path}/tests/**"
+          deny:
+            - pkg: github.com/hibiken/asynq
+              desc: "use pkg/worker"
+        redis-only-in-pkg-cache:
+          files:
+            - "$all"
+            - "!$test"
+            - "!${config-path}/pkg/cache/**"
+            - "!${config-path}/tests/**"
+          deny:
+            - pkg: github.com/redis/go-redis
+              desc: "use pkg/cache"
+            - pkg: github.com/go-redis/cache
+              desc: "use pkg/cache"
+        caddy-only-in-the-gateway:
+          files:
+            - "$all"
+            - "!$test"
+            - "!${config-path}/server/gateway/**"
+          deny:
+            - pkg: github.com/caddyserver
+              desc: "only server/gateway knows the proxy"
+        agent-dependencies:
+          list-mode: strict
+          files:
+            - "${config-path}/agent/**"
+          allow:
+            - $gostd
+            - github.com/shellhub-io/shellhub/agent
+            - github.com/shellhub-io/shellhub/pkg
+            - github.com/GehirnInc/crypt
+            - github.com/Masterminds/semver/v3
+            - github.com/containerd/errdefs
+            - github.com/docker/docker
+            - github.com/gliderlabs/ssh
+            - github.com/go-playground/assert/v2
+            - github.com/gorilla/websocket
+            - github.com/labstack/echo/v5
+            - github.com/mattn/go-shellwords
+            - github.com/multiformats/go-multistream
+            - github.com/openwall/yescrypt-go
+            - github.com/pkg/errors
+            - github.com/pkg/sftp
+            - github.com/sirupsen/logrus
+            - github.com/spf13/cobra
+            - github.com/stretchr/testify
+            - golang.org/x/crypto
+            - golang.org/x/sys
         all:
           deny:
             - pkg: io/ioutil
