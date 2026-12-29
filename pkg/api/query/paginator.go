@@ -1,9 +1,12 @@
 package query
 
+import "math"
+
 // The bounds a paginator is normalized into. Anything outside them is clamped rather than
 // rejected, so a client cannot ask for an unbounded page.
 const (
 	MinPage        = 1
+	MaxPage        = math.MaxInt32
 	MinPerPage     = 1
 	DefaultPerPage = 10
 	MaxPerPage     = 100
@@ -26,7 +29,7 @@ func NewPaginator() *Paginator {
 // Normalize clamps Page and PerPage to their allowed ranges. A zero PerPage selects
 // [DefaultPerPage]. A negative PerPage selects [MinPerPage].
 func (p *Paginator) Normalize() {
-	p.Page = max(MinPage, p.Page)
+	p.Page = min(max(p.Page, MinPage), MaxPage)
 
 	if p.PerPage == 0 {
 		p.PerPage = DefaultPerPage

@@ -1,6 +1,7 @@
 package query
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -31,6 +32,11 @@ func TestPaginatorNormalize(t *testing.T) {
 			description: "set PerPage to DefaultPerPage when PerPage is 0",
 			paginator:   &Paginator{Page: 1, PerPage: 0},
 			expected:    &Paginator{Page: 1, PerPage: 10},
+		},
+		{
+			description: "set Page to MaxPage when Page is past it",
+			paginator:   &Paginator{Page: math.MaxInt64, PerPage: 100},
+			expected:    &Paginator{Page: MaxPage, PerPage: 100},
 		},
 		{
 			description: "successfully parse query",
