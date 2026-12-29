@@ -52,55 +52,27 @@ func GetSessionType(session gliderssh.Session) (Type, error) {
 func (s *Server) sessionHandler(session gliderssh.Session) {
 	log.Info("New session request")
 
+	if err := s.serveSession(session); err != nil {
+		log.WithError(err).Error("the session failed")
+		_ = session.Exit(1)
+	}
+
+	log.Info("Session ended")
+}
+
+func (s *Server) serveSession(session gliderssh.Session) error {
 	if gliderssh.AgentRequested(session) {
-		user, err := user.Lookup(session.User())
+		stop, err := forwardAgent(session)
 		if err != nil {
-			log.WithError(err).Error("failed to get the user")
-
-			return
+			return err
 		}
 
-		id, err := strconv.Atoi(user.Uid)
-		if err != nil {
-			log.WithError(err).Error("failed to get the user ID")
-
-			return
-		}
-
-		gid, err := strconv.Atoi(user.Gid)
-		if err != nil {
-			log.WithError(err).Error("failed to get the group IP")
-
-			return
-		}
-
-		l, err := gliderssh.NewAgentListener()
-		if err != nil {
-			log.WithError(err).Error("failed to create agent listener")
-
-			return
-		}
-
-		defer l.Close() //nolint:errcheck // nothing uses the socket after the handler
-
-		authSock := l.Addr().String()
-
-		if err := handOverAgentSocket(os.Lchown, authSock, id, gid); err != nil {
-			log.WithError(err).Error("failed to hand the agent forwarding socket over to the user")
-
-			return
-		}
-
-		session.Context().SetValue("SSH_AUTH_SOCK", authSock)
-
-		go gliderssh.ForwardAgentConnections(l, session)
+		defer stop()
 	}
 
 	sessionType, err := GetSessionType(session)
 	if err != nil {
-		log.Error(err)
-
-		return
+		return err
 	}
 
 	log.WithField("type", sessionType).Info("Request type got")
@@ -116,10 +88,46 @@ func (s *Server) sessionHandler(session gliderssh.Session) {
 	}
 
 	if err := run(session); err != nil {
-		log.WithError(err).WithField("type", sessionType).Error("the session failed")
+		return fmt.Errorf("%s: %w", sessionType, err)
 	}
 
-	log.Info("Session ended")
+	return nil
+}
+
+func forwardAgent(session gliderssh.Session) (stop func(), err error) {
+	user, err := user.Lookup(session.User())
+	if err != nil {
+		return nil, fmt.Errorf("failed to get the user: %w", err)
+	}
+
+	uid, err := strconv.Atoi(user.Uid)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get the user ID: %w", err)
+	}
+
+	gid, err := strconv.Atoi(user.Gid)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get the group ID: %w", err)
+	}
+
+	l, err := gliderssh.NewAgentListener()
+	if err != nil {
+		return nil, fmt.Errorf("failed to create agent listener: %w", err)
+	}
+
+	authSock := l.Addr().String()
+
+	if err := handOverAgentSocket(os.Lchown, authSock, uid, gid); err != nil {
+		_ = l.Close()
+
+		return nil, fmt.Errorf("failed to hand the agent forwarding socket over to the user: %w", err)
+	}
+
+	session.Context().SetValue("SSH_AUTH_SOCK", authSock)
+
+	go gliderssh.ForwardAgentConnections(l, session)
+
+	return func() { _ = l.Close() }, nil
 }
 
 func handOverAgentSocket(lchown func(name string, uid, gid int) error, authSock string, uid, gid int) error {

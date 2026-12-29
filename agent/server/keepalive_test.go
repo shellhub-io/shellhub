@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	gliderssh "github.com/gliderlabs/ssh"
 	"github.com/shellhub-io/shellhub/agent/pkg/keygen"
 	"github.com/shellhub-io/shellhub/agent/server"
 	"github.com/shellhub-io/shellhub/agent/server/modes/mocks"
@@ -37,14 +38,20 @@ func dialAgent(t *testing.T, interval uint32) keepAliveClient {
 func dialAgentWhoseExecReturns(t *testing.T, interval uint32, execErr error) keepAliveClient {
 	t.Helper()
 
+	return dialAgentAs(t, "root", interval, func(gliderssh.Session) error { return execErr })
+}
+
+func dialAgentAs(t *testing.T, user string, interval uint32, exec func(gliderssh.Session) error) keepAliveClient {
+	t.Helper()
+
 	hostKey := filepath.Join(t.TempDir(), "host.key")
 	require.NoError(t, keygen.GeneratePrivateKey(hostKey))
 
 	authenticator := mocks.NewMockAuthenticator(t)
-	authenticator.EXPECT().Password(mock.Anything, "root", "secret").Return(true).Maybe()
+	authenticator.EXPECT().Password(mock.Anything, user, "secret").Return(true).Maybe()
 
 	sessioner := mocks.NewMockSessioner(t)
-	sessioner.EXPECT().Exec(mock.Anything).Return(execErr).Maybe()
+	sessioner.EXPECT().Exec(mock.Anything).RunAndReturn(exec).Maybe()
 
 	agent := server.NewServer(mode{authenticator, sessioner}, &server.Config{
 		PrivateKey:        hostKey,
@@ -68,7 +75,7 @@ func dialAgentWhoseExecReturns(t *testing.T, interval uint32, execErr error) kee
 	require.NoError(t, err)
 
 	conn, chans, reqs, err := gossh.NewClientConn(clientConn, "agent", &gossh.ClientConfig{
-		User:            "root",
+		User:            user,
 		Auth:            []gossh.AuthMethod{gossh.Password("secret")},
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
