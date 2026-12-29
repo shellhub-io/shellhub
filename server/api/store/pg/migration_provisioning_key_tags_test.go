@@ -13,7 +13,7 @@ func TestProvisioningKeyTagsMigration(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 47)
+	provider, err := pgprovider.NewStage(ctx, 47)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close(t) })
 

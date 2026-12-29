@@ -53,7 +53,7 @@ func TestProvidersAtAVersionStartThere(t *testing.T) {
 	ctx := context.Background()
 
 	for range 2 {
-		provider, err := pgprovider.NewProviderAt(ctx, 3)
+		provider, err := pgprovider.NewStage(ctx, 3)
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, provider.Close(t)) })
 

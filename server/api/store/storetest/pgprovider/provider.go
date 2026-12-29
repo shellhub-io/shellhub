@@ -19,43 +19,49 @@ import (
 	"github.com/uptrace/bun/migrate"
 )
 
-// Provider implements storetest.StoreProvider for PostgreSQL
-type Provider struct {
+type instance struct {
 	srv      *dbtest.Server
 	database string
-	clock    *clock.Fixed
-	store    store.Store
 	driver   *bun.DB
-	version  int
-	booted   int
-	failed   int
 }
 
-// NewProvider creates a provider migrated to head, reporting the version of the last migration in
-// the registry so ApplyNext and Rollback name where the database actually is. The provider owns a
-// database of its own on the server dbtest.Shared returns, copied from one migrated once per test
-// binary. It fails when no migration is registered, when the package's TestMain does not go through
-// dbtest.Run, when the server does not start, when the template is not created or migrated, and
-// when copying the template or connecting to the copy fails. A failed start is not retried, nor is
-// a failed template: every later call reports the same error. The other failures are not cached.
+// Provider implements storetest.StoreProvider for PostgreSQL, over a database migrated to head.
+type Provider struct {
+	instance
+
+	clock *clock.Fixed
+	store store.Store
+}
+
+// Stage is a database migrated through one version and no further, for a test of the migration that
+// follows. It has no store: the store's queries are written for the schema at head, so on an older one
+// they fail, or pass until a later migration changes a column. Seed and read a Stage through its DB.
+type Stage struct {
+	instance
+
+	version int
+	booted  int
+	failed  int
+}
+
+// NewProvider creates a provider migrated to head. The provider owns a database of its own on the
+// server dbtest.Shared returns, copied from one migrated once per test binary. It fails when the
+// package's TestMain does not go through dbtest.Run, when the server does not start, when the
+// template is not created or migrated, and when copying the template or connecting to the copy
+// fails. A failed start is not retried, nor is a failed template: every later call reports the same
+// error. The other failures are not cached.
 func NewProvider(ctx context.Context) (*Provider, error) {
-	head, err := headVersion()
+	fixed := clock.NewFixed(clock.New().Now())
+
+	created, st, err := newInstance(ctx, "head", options.Migrate(), options.WithClock(fixed))
 	if err != nil {
 		return nil, err
 	}
 
-	provider, err := newProvider(ctx, "head", options.Migrate())
-	if err != nil {
-		return nil, err
-	}
-
-	provider.version = head
-	provider.booted = head
-
-	return provider, nil
+	return &Provider{instance: *created, clock: fixed, store: st}, nil
 }
 
-// NewProviderAt creates a provider whose database is migrated through version and no further, so a
+// NewStage creates a stage whose database is migrated through version and no further, so a
 // test can plant rows in the shape the migration after it will find them. It fails when no migration
 // carries that version, rather than silently migrating to head. Like [NewProvider], it copies a
 // database migrated once per version, and it fails when the package's TestMain does not go through
@@ -63,27 +69,25 @@ func NewProvider(ctx context.Context) (*Provider, error) {
 // when copying the template or connecting to the copy fails. A failed start is not retried: every
 // later call reports the same error. A failed template is not retried either: every later call for
 // that version reports the same error. The other failures are not cached.
-func NewProviderAt(ctx context.Context, version int) (*Provider, error) {
-	provider, err := newProvider(ctx, fmt.Sprintf("%03d", version), migrateThrough(version))
+func NewStage(ctx context.Context, version int) (*Stage, error) {
+	created, _, err := newInstance(ctx, fmt.Sprintf("%03d", version), migrateThrough(version))
 	if err != nil {
 		return nil, err
 	}
 
-	provider.version = version
-	provider.booted = version
-
-	return provider, nil
+	return &Stage{instance: *created, version: version, booted: version}, nil
 }
 
 // ApplyNext runs the migration following the one the provider is at, the next number that exists, and
-// reports the migration's own error, or an error when no migration follows the provider's version. A failed transactional migration leaves neither its changes nor its record, so the
-// provider stays at its version and a later ApplyNext runs it again.
-func (p *Provider) ApplyNext(ctx context.Context) error {
-	if err := p.describesItsDatabase(); err != nil {
+// reports the migration's own error, or an error when no migration follows the stage's version. A
+// failed transactional migration leaves neither its changes nor its record, so the stage stays at
+// its version and a later ApplyNext runs it again.
+func (s *Stage) ApplyNext(ctx context.Context) error {
+	if err := s.describesItsDatabase(); err != nil {
 		return err
 	}
 
-	next, err := migrationAfter(p.version)
+	next, err := migrationAfter(s.version)
 	if err != nil {
 		return err
 	}
@@ -93,68 +97,61 @@ func (p *Provider) ApplyNext(ctx context.Context) error {
 		return err
 	}
 
-	if err := apply(ctx, p.driver, through, next); err != nil {
+	if err := apply(ctx, s.driver, through, next); err != nil {
 		return err
 	}
 
-	p.version = next
+	s.version = next
 
 	return nil
 }
 
 // Rollback undoes the migration the last ApplyNext ran, and fails when the migrator undoes anything
 // else. It refuses when no ApplyNext has run, because the migrator rolls back a whole group and the
-// provider booted with every migration up to its version in one. A migration whose down reverses
+// stage booted with every migration up to its version in one. A migration whose down reverses
 // nothing is reported rolled back with its rows still in place: 014, whose down file is a no-op, and
-// 022, a Go migration with no down. A rollback that fails leaves the provider refusing later calls: the migrator unmarks a migration
-// before running its down, so the database no longer matches its record.
-func (p *Provider) Rollback(ctx context.Context) error {
-	if err := p.describesItsDatabase(); err != nil {
+// 022, a Go migration with no down. A rollback that fails leaves the stage refusing later
+// calls: the migrator unmarks a migration before running its down, so the database no longer matches
+// its record.
+func (s *Stage) Rollback(ctx context.Context) error {
+	if err := s.describesItsDatabase(); err != nil {
 		return err
 	}
 
-	if p.version == p.booted {
-		return fmt.Errorf("no migration applied since boot at %03d; rolling back would undo every migration", p.booted)
+	if s.version == s.booted {
+		return fmt.Errorf("no migration applied since boot at %03d; rolling back would undo every migration", s.booted)
 	}
 
-	group, err := migrate.NewMigrator(p.driver, migrations.FetchMigrations()).Rollback(ctx)
+	group, err := migrate.NewMigrator(s.driver, migrations.FetchMigrations()).Rollback(ctx)
 	if err != nil {
-		p.failed = p.version
+		s.failed = s.version
 
 		return err
 	}
 
-	want := fmt.Sprintf("%03d", p.version)
+	want := fmt.Sprintf("%03d", s.version)
 	if len(group.Migrations) != 1 || group.Migrations[0].Name != want {
-		p.failed = p.version
+		s.failed = s.version
 
 		return fmt.Errorf("rolled back %s, want migration %s alone", group.Migrations, want)
 	}
 
-	previous, err := migrationBefore(p.version)
+	previous, err := migrationBefore(s.version)
 	if err != nil {
 		return err
 	}
 
-	p.version = previous
+	s.version = previous
 
 	return nil
 }
 
-func (p *Provider) describesItsDatabase() error {
-	if p.failed != 0 {
-		return fmt.Errorf("rolling back migration %03d failed, so this provider no longer describes its database", p.failed)
+func (s *Stage) describesItsDatabase() error {
+	if s.failed != 0 {
+		return fmt.Errorf("rolling back migration %03d failed, so this stage no longer describes its database", s.failed)
 	}
 
 	return nil
-}
-
-func headVersion() (int, error) {
-	if len(migrations.All) == 0 {
-		return 0, errors.New("no migrations are registered")
-	}
-
-	return strconv.Atoi(migrations.All[len(migrations.All)-1].Name)
 }
 
 func migrateThrough(version int) options.Option {
@@ -293,52 +290,44 @@ func migrateTemplate(ctx context.Context, srv *dbtest.Server, migrateOption opti
 	return name, nil
 }
 
-func newProvider(ctx context.Context, templateKey string, migrateOption options.Option) (*Provider, error) {
+func newInstance(ctx context.Context, templateKey string, migrateOption options.Option, storeOptions ...options.Option) (*instance, store.Store, error) {
 	srv, err := dbtest.Shared(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	tmpl, err := templateFor(ctx, srv, templateKey, migrateOption)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	database, err := srv.CreateDatabase(ctx, tmpl)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	connString, err := srv.DatabaseURL(ctx, database)
 	if err != nil {
 		_ = srv.DropDatabase(ctx, database)
 
-		return nil, err
+		return nil, nil, err
 	}
 
-	fixed := clock.NewFixed(clock.New().Now())
-
-	st, err := pg.New(ctx, connString, options.WithClock(fixed))
+	st, err := pg.New(ctx, connString, storeOptions...)
 	if err != nil {
 		_ = srv.DropDatabase(ctx, database)
 
-		return nil, err
+		return nil, nil, err
 	}
 
 	pgStore, ok := st.(*pg.Pg)
 	if !ok {
 		_ = srv.DropDatabase(ctx, database)
 
-		return nil, errors.New("store is not backed by postgres")
+		return nil, nil, errors.New("store is not backed by postgres")
 	}
 
-	return &Provider{
-		srv:      srv,
-		database: database,
-		clock:    fixed,
-		store:    st,
-		driver:   pgStore.Driver(),
-	}, nil
+	return &instance{srv: srv, database: database, driver: pgStore.Driver()}, st, nil
 }
 
 // Clock returns the clock the store reads. It starts at the wall-clock time the provider was
@@ -352,10 +341,10 @@ func (p *Provider) Store() store.Store {
 	return p.store
 }
 
-// DB returns the underlying Bun driver. It is intended for tests that must assert on columns
-// not exposed through the store models (e.g. active_sessions.created_at).
-func (p *Provider) DB() *bun.DB {
-	return p.driver
+// DB returns the underlying Bun driver. A Stage has no store, so its tests seed and read through it;
+// the tests of a Provider use it for columns the store models do not expose.
+func (i *instance) DB() *bun.DB {
+	return i.driver
 }
 
 // CleanDatabase removes all data from all tables at once
@@ -389,11 +378,11 @@ func (p *Provider) CleanDatabase(t *testing.T) error {
 	return nil
 }
 
-// Close drops the provider's database, ending the sessions its store still holds, and returns the
-// error dbtest's DropDatabase reports. The server the package's tests share keeps running until
+// Close drops the database, ending the sessions still open on it, and returns the error dbtest's
+// DropDatabase reports. The server the package's tests share keeps running until
 // dbtest.Run terminates it.
-func (p *Provider) Close(t *testing.T) error {
+func (i *instance) Close(t *testing.T) error {
 	t.Helper()
 
-	return p.srv.DropDatabase(context.Background(), p.database)
+	return i.srv.DropDatabase(context.Background(), i.database)
 }

@@ -13,7 +13,7 @@ func TestDropSessionTypeClosedMigration(t *testing.T) { //nolint:tparallel // th
 	t.Parallel()
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 36)
+	provider, err := pgprovider.NewStage(ctx, 36)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close(t) })
 

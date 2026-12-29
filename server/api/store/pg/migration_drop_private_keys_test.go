@@ -25,7 +25,7 @@ func TestDropPrivateKeysMigration(t *testing.T) {
 		}
 	}
 
-	provider, err := pgprovider.NewProviderAt(ctx, before)
+	provider, err := pgprovider.NewStage(ctx, before)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close(t) })
 

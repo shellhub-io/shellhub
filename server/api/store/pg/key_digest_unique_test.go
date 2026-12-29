@@ -13,6 +13,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/api/store/storetest/pgprovider"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
 )
 
 const collidingDigest = "89d07480e9d0f39ee0f1f2f00d5d6a0c8bb3f6f4b2f5b6f2e0a1c3d4e5f60718"
@@ -33,15 +34,17 @@ func setupKeyDigest(t *testing.T) *keyDigestFixture {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close(t) })
 
-	return seedKeyDigest(t, ctx, provider)
+	f := seedKeyDigest(t, ctx, provider.DB())
+	f.provider = provider
+	f.st = provider.Store()
+
+	return f
 }
 
-func seedKeyDigest(t *testing.T, ctx context.Context, provider *pgprovider.Provider) *keyDigestFixture {
+func seedKeyDigest(t *testing.T, ctx context.Context, db *bun.DB) *keyDigestFixture {
 	t.Helper()
 
-	st := provider.Store()
-	db := provider.DB()
-	f := &keyDigestFixture{provider: provider, st: st, users: map[string]string{}}
+	f := &keyDigestFixture{users: map[string]string{}}
 
 	const (
 		victimOwner    = "11111111-1111-4111-8111-111111111111"
@@ -141,11 +144,11 @@ func TestKeyDigestUniqueMigrationRevokesCollisions(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	provider, err := pgprovider.NewProviderAt(ctx, 22)
+	provider, err := pgprovider.NewStage(ctx, 22)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close(t) })
 
-	f := seedKeyDigest(t, ctx, provider)
+	f := seedKeyDigest(t, ctx, provider.DB())
 
 	seed := func(tenant, name, digest string) {
 		t.Helper()
@@ -164,7 +167,7 @@ func TestKeyDigestUniqueMigrationRevokesCollisions(t *testing.T) {
 	require.NoError(t, provider.ApplyNext(ctx), "the migration must survive pre-existing collisions")
 
 	var names []string
-	require.NoError(t, f.provider.DB().NewRaw("SELECT name FROM api_keys ORDER BY name").Scan(ctx, &names))
+	require.NoError(t, provider.DB().NewRaw("SELECT name FROM api_keys ORDER BY name").Scan(ctx, &names))
 	assert.Equal(t, []string{"lonekey"}, names,
 		"both sides of the collision are revoked; a key with an unshared digest is untouched")
 
