@@ -744,3 +744,122 @@ failing_git() {
     run "$SCAN"
     [ "$status" -eq 2 ]
 }
+
+@test "a comment after code is rejected in Go" {
+    scan <<'GO'
+package pkg
+
+func f() {
+	g() // tell the device to stop
+}
+
+type T struct {
+	Name string // the display name
+}
+GO
+    [ "${#lines[@]}" -eq 2 ]
+    [ "${lines[0]}" = "4:// tell the device to stop" ]
+    [ "${lines[1]}" = "8:// the display name" ]
+}
+
+@test "a suppression after code is kept in Go" {
+    scan <<'GO'
+package pkg
+
+func f() {
+	defer c.Close() //nolint:errcheck // the caller closes conn on this path
+	run(cmd)        // nosemgrep: dangerous-exec-command -- the command is a constant
+	open(path)      // #nosec G304 -- the path comes from the configuration
+	key := "x"      // gitleaks:allow -- a fixture, not a credential
+}
+GO
+    assert_kept
+}
+
+@test "slashes inside a Go literal are not a comment" {
+    scan <<'GO'
+package pkg
+
+const (
+	url    = "https://shellhub.io"
+	quoted = "a \" // b"
+	raw    = `C:\`
+	after  = "//"
+	script = `
+	first // second
+	` + "x"
+)
+
+func f(r rune) bool { return r == '"' || r == '\'' || g("//") }
+GO
+    assert_kept
+}
+
+@test "a comment after a Go literal that holds slashes is rejected" {
+    scan <<'GO'
+package pkg
+
+const url = "https://shellhub.io" // the public site
+
+const script = `
+	first
+` // run at boot
+GO
+    assert_rejected "3:// the public site"
+    assert_rejected "7:// run at boot"
+}
+
+@test "slashes inside a Go block comment after code are not a second comment" {
+    scan <<'GO'
+package pkg
+
+func f() {
+	g(true /* https://shellhub.io */)
+}
+GO
+    assert_kept
+}
+
+@test "a comment after code is left to the linter in TypeScript" {
+    scan_ts <<'TS'
+const a = 1; // one
+TS
+    assert_kept
+}
+
+@test "a suppression on its own line is kept in Go" {
+    scan <<'GO'
+package pkg
+
+func f() {
+	// #nosec G304 -- the path comes from the configuration
+	open(path)
+	// nosemgrep: dangerous-exec-command -- the command is a constant
+	run(cmd)
+}
+GO
+    assert_kept
+}
+
+@test "a go directive after code is a comment" {
+    scan <<'GO'
+package pkg
+
+var x = 1 //go: the default
+GO
+    assert_rejected "3://go: the default"
+}
+
+@test "a line with a block comment and a line comment is reported once" {
+    scan <<'GO'
+package pkg
+
+func f() {
+	/* a */ // b
+	g()
+}
+GO
+    [ "$status" -eq 0 ]
+    [ "${#lines[@]}" -eq 1 ]
+    assert_rejected "4:"
+}
