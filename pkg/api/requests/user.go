@@ -35,8 +35,8 @@ type AuthLocalUser struct {
 	// Identifier represents an username or email.
 	//
 	// TODO: change json tag from username to identifier and update the OpenAPI.
-	Identifier models.UserAuthIdentifier `json:"username" validate:"required"`
-	Password   string                    `json:"password" validate:"required"`
+	Identifier models.UserAuthIdentifier `json:"username" validate:"required,max=254"`
+	Password   string                    `json:"password" validate:"required,max=128"`
 }
 
 // UserSessionList is the request of the endpoint that lists the caller's live sign-in sessions.

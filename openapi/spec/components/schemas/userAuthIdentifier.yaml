@@ -1,0 +1,5 @@
+description: Username or email address the user signs in with.
+type: string
+minLength: 1
+maxLength: 254
+example: example
