@@ -3,7 +3,7 @@ module github.com/shellhub-io/shellhub/tests
 go 1.27.5
 
 require (
-	github.com/bramvdbogaerde/go-scp v1.6.1
+	github.com/bramvdbogaerde/go-scp v1.6.2
 	github.com/compose-spec/compose-go/v2 v2.18.0
 	github.com/containerd/errdefs v1.0.0
 	github.com/docker/cli v29.10.1+incompatible
