@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
@@ -40,6 +40,20 @@ function MenuWithDisabled() {
           Copy
         </Dropdown.Item>
         <Dropdown.Item label="Delete">Delete</Dropdown.Item>
+      </Dropdown.Panel>
+    </Dropdown>
+  );
+}
+
+function MenuWithField() {
+  return (
+    <Dropdown autoFocusItems={false}>
+      <Dropdown.Trigger>
+        <button type="button">Filter</button>
+      </Dropdown.Trigger>
+      <Dropdown.Panel>
+        <input aria-label="Search" />
+        <Dropdown.Item label="Edit">Edit</Dropdown.Item>
       </Dropdown.Panel>
     </Dropdown>
   );
@@ -168,6 +182,43 @@ describe("Dropdown", () => {
       await user.keyboard("{Enter}");
 
       expect(screen.getByRole("menu")).toBeInTheDocument();
+    });
+
+    it("focuses the field above the items on a keyboard open when autoFocusItems is false", async () => {
+      const user = userEvent.setup();
+      render(<MenuWithField />);
+
+      await user.tab();
+      await user.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(screen.getByRole("textbox", { name: "Search" })).toHaveFocus();
+      });
+
+      await user.keyboard("{ArrowDown}");
+      expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveFocus();
+    });
+
+    it("moves focus to a hovered item", async () => {
+      const user = userEvent.setup();
+      render(<MenuDropdown />);
+
+      await user.click(screen.getByRole("button", { name: "Actions" }));
+      await user.hover(screen.getByRole("menuitem", { name: "Edit" }));
+
+      expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveFocus();
+    });
+
+    it("leaves focus in the field on hover and typing when autoFocusItems is false", async () => {
+      const user = userEvent.setup();
+      render(<MenuWithField />);
+
+      await user.click(screen.getByRole("button", { name: "Filter" }));
+      await user.click(screen.getByRole("textbox", { name: "Search" }));
+      await user.hover(screen.getByRole("menuitem", { name: "Edit" }));
+      await user.keyboard("ed");
+
+      expect(screen.getByRole("textbox", { name: "Search" })).toHaveFocus();
+      expect(screen.getByRole("textbox", { name: "Search" })).toHaveValue("ed");
     });
 
     it("closes on second trigger click", async () => {

@@ -14,7 +14,8 @@ const MENU_KEYS = ["ArrowDown", "ArrowUp", "Escape"];
 /**
  * TagFilterList is the tag filter's body: a search over the namespace's tags, each one toggled on or
  * off, then Clear all while any is active and Manage tags. Its rows are Dropdown.Items, so it must
- * sit in the Dropdown.Panel of a Dropdown in menu mode. Toggling a tag keeps that dropdown open;
+ * sit in the Dropdown.Panel of a Dropdown in menu mode, with autoFocusItems false so that the search
+ * field keeps the focus. Toggling a tag keeps that dropdown open;
  * Clear all and Manage tags close it. Of the keys pressed in the search field, only the vertical
  * arrows and Escape reach the dropdown.
  */
@@ -150,7 +151,7 @@ function TagFilterDropdown({
   const hasActive = filterTags.length > 0;
 
   return (
-    <Dropdown portal open={open} onOpenChange={setOpen}>
+    <Dropdown portal autoFocusItems={false} open={open} onOpenChange={setOpen}>
       <Dropdown.Trigger>
         <button
           type="button"
