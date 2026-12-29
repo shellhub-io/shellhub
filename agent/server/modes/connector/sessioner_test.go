@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -248,12 +249,28 @@ func startSleep(t *testing.T) int {
 	cmd := exec.CommandContext(t.Context(), "sleep", "300")
 	require.NoError(t, cmd.Start())
 
-	go func() { _ = cmd.Wait() }()
+	reaped := make(chan struct{})
+
+	go func() {
+		defer close(reaped)
+
+		_ = cmd.Wait()
+	}()
+	t.Cleanup(func() { <-reaped })
 
 	return cmd.Process.Pid
 }
 
 func processGone(pid int) bool {
+	if runtime.GOOS != "linux" {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+
+		state, err := exec.CommandContext(ctx, "ps", "-o", "state=", "-p", strconv.Itoa(pid)).Output() //nolint:gosec // the only argument that varies is a PID
+
+		return err != nil || bytes.HasPrefix(state, []byte("Z"))
+	}
+
 	stat, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
 	if err != nil {
 		return true

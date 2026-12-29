@@ -4,12 +4,14 @@ package host
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -223,8 +225,8 @@ func TestExec_NonPty_SucceedingCommand(t *testing.T) {
 
 	sess := newFakeSession("session-exec-npty", "root")
 	sess.isPty = false
-	sess.command = []string{"/bin/true"}
-	sess.rawCommand = "/bin/true"
+	sess.command = []string{"true"}
+	sess.rawCommand = "true"
 
 	fakeConn := &gossh.ServerConn{Conn: &fakeGosshConn{}}
 	testCtx, ok := sess.ctx.(*testSSHContext)
@@ -239,7 +241,7 @@ func TestExec_NonPty_SucceedingCommand(t *testing.T) {
 
 	require.NoError(t, retErr, "Exec() must return nil for a succeeding command")
 	assert.Equal(t, int32(1), atomic.LoadInt32(&sess.exitCalled), "session.Exit must be called")
-	assert.Equal(t, int32(0), atomic.LoadInt32(&sess.exitCode), "session.Exit must be called with code 0 for /bin/true")
+	assert.Equal(t, int32(0), atomic.LoadInt32(&sess.exitCode), "session.Exit must be called with code 0 for true")
 }
 
 func TestSFTP_SendsTheSFTPServerExitCode(t *testing.T) {
@@ -373,6 +375,15 @@ func TestSFTP_RunsTheServerThroughTheLoginShell(t *testing.T) {
 	assert.Equal(t, int32(7), atomic.LoadInt32(&sess.exitCode), "the shell's exit status is the session's")
 }
 
+func commandPath(t *testing.T, name string) string {
+	t.Helper()
+
+	path, err := exec.LookPath(name)
+	require.NoError(t, err)
+
+	return path
+}
+
 func TestSFTP_LetsTheLoginShellDecide(t *testing.T) {
 	cases := []struct {
 		description string
@@ -380,8 +391,8 @@ func TestSFTP_LetsTheLoginShellDecide(t *testing.T) {
 		serves      bool
 		code        int32
 	}{
-		{description: "a shell that exits without running the command refuses it", shell: "/bin/true", serves: false, code: 0},
-		{description: "a shell that fails without running the command refuses it", shell: "/bin/false", serves: false, code: 1},
+		{description: "a shell that exits without running the command refuses it", shell: commandPath(t, "true"), serves: false, code: 0},
+		{description: "a shell that fails without running the command refuses it", shell: commandPath(t, "false"), serves: false, code: 1},
 		{description: "a shell that runs commands serves it", shell: "/bin/sh", serves: true, code: 0},
 		{description: "an empty shell field means /bin/sh", shell: "", serves: true, code: 0},
 	}
@@ -418,7 +429,10 @@ func TestSFTP_LetsTheLoginShellDecide(t *testing.T) {
 }
 
 func TestSession_WithoutAPtyLeadsItsOwnSession(t *testing.T) {
-	const leadsItsSession = `test "$(cut -d ' ' -f 6 /proc/$$/stat)" = "$$"`
+	leadsItsSession := `test "$(cut -d ' ' -f 6 /proc/$$/stat)" = "$$"`
+	if runtime.GOOS != "linux" {
+		leadsItsSession = `test "$(ps -o sid= -p $$ | tr -d ' ')" = "$$"`
+	}
 
 	cases := []struct {
 		description string
@@ -802,6 +816,15 @@ func childScript(t *testing.T, format string) (string, func() int) {
 }
 
 func processGone(pid int) bool {
+	if runtime.GOOS != "linux" {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+
+		state, err := exec.CommandContext(ctx, "ps", "-o", "state=", "-p", strconv.Itoa(pid)).Output() //nolint:gosec // the only argument that varies is a PID
+
+		return err != nil || bytes.HasPrefix(state, []byte("Z"))
+	}
+
 	stat, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
 	if err != nil {
 		return true
