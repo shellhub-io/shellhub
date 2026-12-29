@@ -55,7 +55,7 @@ func main() {
 				os.Exit(1)
 			}
 
-			updater, err := selfupdater.NewUpdater(AgentVersion)
+			updater, err := selfupdater.NewUpdater(cmd.Context(), AgentVersion)
 			if err != nil {
 				log.Panic(err)
 			}
@@ -95,7 +95,7 @@ func main() {
 				}).Fatal("Failed to create agent")
 			}
 
-			if err := ag.Setup(); err != nil {
+			if err := ag.Setup(cmd.Context()); err != nil {
 				log.WithError(err).WithFields(cfg.CredentialFields()).WithFields(log.Fields{
 					"version":        AgentVersion,
 					"server_address": cfg.ServerAddress,
@@ -184,7 +184,7 @@ func main() {
 		Use:   "connector",
 		Short: "Starts the ShellHub Agent in Connector mode",
 		Run: func(cmd *cobra.Command, _ []string) {
-			updater, err := selfupdater.NewUpdater(AgentVersion)
+			updater, err := selfupdater.NewUpdater(cmd.Context(), AgentVersion)
 			if err != nil {
 				log.Panic(err)
 			}
@@ -533,7 +533,7 @@ func pairingLogin(cmd *cobra.Command, cfg *agentd.Config, asJSON bool) {
 		log.WithError(err).Fatal("Failed to create agent")
 	}
 
-	if err := ag.Setup(); err != nil {
+	if err := ag.Setup(cmd.Context()); err != nil {
 		log.WithError(err).Fatal("Failed to reach the ShellHub server")
 	}
 

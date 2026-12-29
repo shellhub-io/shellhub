@@ -77,7 +77,7 @@ func Run(extensions ...Extension) {
 		},
 	})
 
-	if err := rootCmd.ExecuteContext(context.Background()); err != nil {
+	if err := rootCmd.Execute(); err != nil {
 		log.WithError(err).
 			Error("failed to execute command")
 

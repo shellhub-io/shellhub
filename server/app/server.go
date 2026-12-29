@@ -615,14 +615,14 @@ func (s *Server) Start(ctx context.Context) error {
 		return err
 	}
 
-	listener, err := new(net.ListenConfig).Listen(context.Background(), "tcp", httpAddress)
+	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", httpAddress)
 	if err != nil {
 		s.worker.Shutdown()
 
 		return err
 	}
 
-	operatorListener, err := new(net.ListenConfig).Listen(context.Background(), "tcp", metricsAddress(s.env.MetricsAddress))
+	operatorListener, err := new(net.ListenConfig).Listen(ctx, "tcp", metricsAddress(s.env.MetricsAddress))
 	if err != nil {
 		listener.Close() //nolint:errcheck // the operator listener's error is the one worth returning
 		s.worker.Shutdown()
@@ -649,7 +649,7 @@ func (s *Server) Start(ctx context.Context) error {
 
 	go func() { errs <- s.http.Serve(listener) }()
 	go func() { errs <- s.operator.Serve(operatorListener) }()
-	go func() { errs <- s.ssh.ListenAndServe() }()
+	go func() { errs <- s.ssh.ListenAndServe(ctx) }()
 	go s.execSessions.Run(ctx, execSessionSweepInterval, execLiveness{authn: s.authn})
 
 	select {

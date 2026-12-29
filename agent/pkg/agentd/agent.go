@@ -470,9 +470,10 @@ func NewAgentWithConfig(config *Config, mode Mode) (*Agent, error) {
 // When Setup fails it returns Setup's error. Otherwise it returns [Agent.Authorize]'s:
 // ErrAuthorizeNoNamespaceCredential, ErrDeviceRemoved wrapping the server's answer, or any other
 // failure wrapped.
-// ctx bounds the authorization and its retries, as in [Agent.Authorize].
+// ctx bounds the read of the device info, as in [Agent.Setup], and the authorization and its
+// retries, as in [Agent.Authorize].
 func (a *Agent) Initialize(ctx context.Context) error {
-	if err := a.Setup(); err != nil {
+	if err := a.Setup(ctx); err != nil {
 		return err
 	}
 
@@ -482,7 +483,14 @@ func (a *Agent) Initialize(ctx context.Context) error {
 // Setup prepares the agent for server communication without authorizing it:
 // HTTP client, device identity, device info, key pair and server probe. None
 // of these require a tenant, so a tenant-less agent can run Setup and pair.
-func (a *Agent) Setup() error {
+// ctx bounds only the read of the device info.
+//
+// It returns the failure of the step that stopped it, wrapped: client.ErrParseAddress for a server
+// address that does not parse; proxy.ErrUnsupportedScheme or proxy.ErrInvalidURL for a proxy it
+// cannot use; sysinfo.ErrNoInterfaceFound when nothing identifies the device; [Mode.GetInfo]'s
+// error; keygen.ErrPathTraversal for a key path that is not clean, or the error of creating or
+// reading the key; and the client's error when the server probe fails.
+func (a *Agent) Setup(ctx context.Context) error {
 	var err error
 
 	a.cli, err = client.NewClient(
@@ -503,7 +511,7 @@ func (a *Agent) Setup() error {
 		return errors.Wrap(err, "failed to generate device identity")
 	}
 
-	if err := a.loadDeviceInfo(); err != nil {
+	if err := a.loadDeviceInfo(ctx); err != nil {
 		return errors.Wrap(err, "failed to load device info")
 	}
 
@@ -672,8 +680,8 @@ func (a *Agent) generateDeviceIdentity() error {
 	return nil
 }
 
-func (a *Agent) loadDeviceInfo() error {
-	info, err := a.mode.GetInfo()
+func (a *Agent) loadDeviceInfo(ctx context.Context) error {
+	info, err := a.mode.GetInfo(ctx)
 	if err != nil {
 		return err
 	}

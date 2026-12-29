@@ -248,9 +248,7 @@ func (v *OpenAPIValidator) ValidateResponse(r *http.Request, response *http.Resp
 		Options:                &openapi3filter.Options{IncludeResponseStatus: true},
 	}
 
-	ctx := context.Background()
-
-	if err := openapi3filter.ValidateResponse(ctx, responseValidationInput); err != nil {
+	if err := openapi3filter.ValidateResponse(r.Context(), responseValidationInput); err != nil {
 		result.Outcome = OutcomeFailed
 		result.Error = err.Error()
 

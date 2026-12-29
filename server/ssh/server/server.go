@@ -429,15 +429,17 @@ func (s *Server) Close() error {
 	return s.sshd.Close()
 }
 
-// ListenAndServe serves SSH on the configured address until the server is closed.
-func (s *Server) ListenAndServe() error {
+// ListenAndServe serves SSH on the configured address until the server is closed. ctx bounds only
+// the opening of the listener. It returns the listen error when the address cannot be bound or ctx
+// is done, gliderssh.ErrServerClosed once Close is called, and any other error Serve returns.
+func (s *Server) ListenAndServe(ctx context.Context) error {
 	log.WithFields(log.Fields{
 		"addr": s.sshd.Addr,
 	}).Info("ssh server listening")
 
 	lc := net.ListenConfig{KeepAliveConfig: keepAlive} //nolint:exhaustruct
 
-	list, err := lc.Listen(context.Background(), "tcp", s.sshd.Addr)
+	list, err := lc.Listen(ctx, "tcp", s.sshd.Addr)
 	if err != nil {
 		log.WithError(err).Error("failed to listen an serve the TCP server")
 
