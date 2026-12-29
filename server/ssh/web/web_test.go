@@ -157,7 +157,7 @@ func deviceInNamespace(inScope bool) (*models.Device, error) {
 		return nil, store.ErrNoDocuments
 	}
 
-	return &models.Device{UID: "device-uid", TenantID: tenantID}, nil //nolint:exhaustruct // the handler only checks that the device resolves
+	return &models.Device{UID: "device-uid", TenantID: tenantID}, nil
 }
 
 func TestWebSessionRouteRequiresTheConnectPermission(t *testing.T) {

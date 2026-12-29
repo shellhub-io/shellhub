@@ -74,7 +74,7 @@ func (a acceptedDevice) print(out io.Writer, output string) error {
 }
 
 func describeDevice(notice io.Writer, preview *models.DeviceLoginCodePreview) {
-	details := make([]string, 0, 2) //nolint:mnd // the identity and the operating system
+	details := make([]string, 0, 2)
 
 	if preview.Identity != nil && preview.Identity.MAC != "" {
 		details = append(details, preview.Identity.MAC)
@@ -228,7 +228,7 @@ func acceptDeviceCode(ctx context.Context, s *session.Session, ns *session.Names
 }
 
 func newDeviceCommand() *cobra.Command {
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "device",
 		Short: "Accept devices into a namespace, this machine included",
 	}
@@ -245,7 +245,7 @@ func newDeviceAcceptCommand() *cobra.Command {
 		output    string
 	)
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "accept <code>",
 		Short: "Accept the device whose code an agent printed",
 		Long: "The code is the one `shellhub-agent pair` prints, as ABCD2345, ABCD-2345 or the whole link. " +

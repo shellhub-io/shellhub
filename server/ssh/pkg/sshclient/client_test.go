@@ -18,7 +18,7 @@ func dial(t *testing.T, handler gliderssh.Handler) *gossh.Client {
 	listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 
-	server := &gliderssh.Server{Handler: handler} //nolint:exhaustruct // a server that accepts any login needs only its handler
+	server := &gliderssh.Server{Handler: handler}
 
 	go server.Serve(listener) //nolint:errcheck // Close ends Serve, and the test does not care how
 
@@ -27,7 +27,7 @@ func dial(t *testing.T, handler gliderssh.Handler) *gossh.Client {
 	raw, err := new(net.Dialer).DialContext(t.Context(), "tcp", listener.Addr().String())
 	require.NoError(t, err)
 
-	conn, chans, reqs, err := gossh.NewClientConn(raw, listener.Addr().String(), &gossh.ClientConfig{ //nolint:exhaustruct // a test login needs a user and a host key policy
+	conn, chans, reqs, err := gossh.NewClientConn(raw, listener.Addr().String(), &gossh.ClientConfig{
 		User:            "test",
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the server is the test's own
 	})

@@ -826,7 +826,7 @@ func (s *Server) routerOptions(ctx context.Context, geoipSource string) ([]route
 	if s.env.SentryDSN != "" {
 		log.Info("Initializing Sentry error reporting")
 
-		sentryOpts := sentry.ClientOptions{ //nolint:exhaustruct
+		sentryOpts := sentry.ClientOptions{
 			Dsn:              s.env.SentryDSN,
 			Release:          s.env.Version,
 			AttachStacktrace: true,

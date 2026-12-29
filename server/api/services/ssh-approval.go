@@ -254,7 +254,7 @@ func (s *service) ConfirmSSHApproval(ctx context.Context, userID string, req *re
 }
 
 func (s *service) RequestAPIKeySSHIdentity(ctx context.Context, req *requests.APIKeySSHIdentityRequest) (*models.APIKeySSHIdentityRequested, error) {
-	pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(req.Data)) //nolint:dogsled // only the public key is enrolled; comment, options and rest are unused
+	pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(req.Data))
 	if err != nil {
 		return nil, NewErrSSHIdentityInvalid(req.Data, err)
 	}

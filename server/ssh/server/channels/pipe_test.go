@@ -24,7 +24,7 @@ type stream struct {
 }
 
 func newStream() *stream {
-	s := &stream{} //nolint:exhaustruct
+	s := &stream{}
 	s.cond = sync.NewCond(&s.mu)
 
 	return s
@@ -93,7 +93,7 @@ type fakeChannel struct {
 }
 
 func newFakeChannel() *fakeChannel {
-	return &fakeChannel{ //nolint:exhaustruct
+	return &fakeChannel{
 		dataIn:    newStream(),
 		dataOut:   newStream(),
 		stderrIn:  newStream(),

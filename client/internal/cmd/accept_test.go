@@ -35,11 +35,11 @@ func runStdout(t *testing.T, args ...string) (string, string, error) {
 }
 
 func pairingPreview() models.DeviceLoginCodePreview {
-	return models.DeviceLoginCodePreview{ //nolint:exhaustruct // a pairing code names no device yet
+	return models.DeviceLoginCodePreview{
 		Kind:     models.DeviceLoginCodeKindPairing,
 		Name:     "web01",
 		Identity: &models.DeviceIdentity{MAC: "aa:bb:cc:dd:ee:ff"},
-		Info:     &models.DeviceInfo{PrettyName: "Ubuntu 24.04"}, //nolint:exhaustruct // the name is what the CLI shows
+		Info:     &models.DeviceInfo{PrettyName: "Ubuntu 24.04"},
 	}
 }
 
@@ -49,7 +49,7 @@ func devicePreview(tenant string) models.DeviceLoginCodePreview {
 		UID:       pendingUID,
 		Name:      "db01",
 		Identity:  &models.DeviceIdentity{MAC: "11:22:33:44:55:66"},
-		Info:      &models.DeviceInfo{PrettyName: "Debian 12"}, //nolint:exhaustruct // the name is what the CLI shows
+		Info:      &models.DeviceInfo{PrettyName: "Debian 12"},
 		Namespace: names[tenant],
 		TenantID:  tenant,
 		Status:    models.DeviceStatusPending,
@@ -57,15 +57,15 @@ func devicePreview(tenant string) models.DeviceLoginCodePreview {
 }
 
 func acceptingServer(tenants ...string) *fakeServer {
-	return &fakeServer{ //nolint:exhaustruct // the remaining fields keep their defaults
+	return &fakeServer{
 		tenants: tenants,
 		codes: map[string]models.DeviceLoginCodePreview{
 			pairingCode: pairingPreview(),
 			deviceCode:  devicePreview(tenants[0]),
 		},
-		pairedDevice: models.Device{UID: pairedUID, Name: "web01", Online: true}, //nolint:exhaustruct // the remaining fields keep their defaults
+		pairedDevice: models.Device{UID: pairedUID, Name: "web01", Online: true},
 		devices: map[string][]models.Device{
-			tenants[0]: {{UID: pendingUID, Name: "db01", Online: false}}, //nolint:exhaustruct // the remaining fields keep their defaults
+			tenants[0]: {{UID: pendingUID, Name: "db01", Online: false}},
 		},
 	}
 }
@@ -207,7 +207,7 @@ func TestDeviceAcceptLooksPastANamespaceTheSignInNoLongerReaches(t *testing.T) {
 
 	server := acceptingServer(acmeTenant, betaTenant)
 	server.codes[deviceCode] = devicePreview(betaTenant)
-	server.devices = map[string][]models.Device{betaTenant: {{UID: pendingUID, Name: "db01", Online: true}}} //nolint:exhaustruct // the remaining fields keep their defaults
+	server.devices = map[string][]models.Device{betaTenant: {{UID: pendingUID, Name: "db01", Online: true}}}
 
 	_, err := login(t, server)
 	require.NoError(t, err)

@@ -472,12 +472,12 @@ func newCpCommand() *cobra.Command {
 		preserve  bool
 	)
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "cp [flags] source destination",
 		Short: "Copy files to or from a device",
 		Long: "Copies over the device's SFTP, with scp's syntax: one side is [login@][namespace.]device:path, " +
 			"and a relative remote path starts at the login's home.",
-		Args: cobra.ExactArgs(2), //nolint:mnd // a source and a destination
+		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			source, sourceRemote := parseRemote(args[0])
 			destination, destinationRemote := parseRemote(args[1])

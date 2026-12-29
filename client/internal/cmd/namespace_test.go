@@ -10,7 +10,7 @@ import (
 )
 
 func twoNamespaces() *session.Session {
-	return &session.Session{ //nolint:exhaustruct // only the namespaces are read
+	return &session.Session{
 		Namespaces: []session.Namespace{{Tenant: acmeTenant, Name: "acme"}, {Tenant: betaTenant, Name: "beta"}},
 	}
 }
@@ -75,7 +75,7 @@ func TestATargetResolvesItsNamespaceInOrder(t *testing.T) {
 			err:    "acme, beta",
 		},
 		"the only namespace": {
-			session: &session.Session{Namespaces: []session.Namespace{{Tenant: acmeTenant, Name: "acme"}}}, //nolint:exhaustruct // only the namespaces are read
+			session: &session.Session{Namespaces: []session.Namespace{{Tenant: acmeTenant, Name: "acme"}}},
 			device:  "web01",
 			target:  "acme.web01", source: sourceOnly,
 		},
@@ -121,7 +121,7 @@ func TestNamespaceUseSavesTheDefaultAndCurrentReportsIt(t *testing.T) {
 	isolate(t)
 	t.Setenv(namespaceEnv, "")
 
-	_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}})
 	require.NoError(t, err)
 
 	_, err = run(t, "namespace", "current")
@@ -166,7 +166,7 @@ func TestLoginKeepsADefaultTheGrantStillTicks(t *testing.T) {
 	isolate(t)
 	t.Setenv(namespaceEnv, "")
 
-	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{tenants: []string{acmeTenant, betaTenant}}
 
 	_, err := login(t, server)
 	require.NoError(t, err)
@@ -202,7 +202,7 @@ func TestSSHTakesTheSavedDefaultForABareName(t *testing.T) {
 	dir := isolate(t)
 	t.Setenv(namespaceEnv, "")
 
-	_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{tenants: []string{acmeTenant, betaTenant}})
 	require.NoError(t, err)
 
 	_, err = run(t, "namespace", "use", "beta")

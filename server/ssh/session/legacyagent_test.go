@@ -33,7 +33,7 @@ type heldConn struct {
 }
 
 func newHeldConn(peer net.Conn) *heldConn {
-	return &heldConn{Conn: peer, ready: make(chan struct{}), wake: make(chan struct{}, 1), buf: nil, deadline: time.Time{}} //nolint:exhaustruct // sync.Mutex's zero value is the usable one
+	return &heldConn{Conn: peer, ready: make(chan struct{}), wake: make(chan struct{}, 1), buf: nil, deadline: time.Time{}}
 }
 
 func (c *heldConn) feed(p []byte) {
@@ -123,7 +123,7 @@ type oneShotListener struct {
 	done    chan struct{}
 }
 
-func (l *oneShotListener) Accept() (net.Conn, error) { //nolint:ireturn // net.Listener returns the interface
+func (l *oneShotListener) Accept() (net.Conn, error) {
 	var conn net.Conn
 
 	l.once.Do(func() { conn = l.conn })
@@ -166,7 +166,7 @@ func serveSSH(conn net.Conn, handshook chan<- error) {
 		return
 	}
 
-	config := &gossh.ServerConfig{NoClientAuth: true} //nolint:exhaustruct // the host key is added below and nobody is authenticated
+	config := &gossh.ServerConfig{NoClientAuth: true}
 	config.AddHostKey(signer)
 
 	served, chans, reqs, err := gossh.NewServerConn(conn, config)
@@ -182,7 +182,7 @@ func serveSSH(conn net.Conn, handshook chan<- error) {
 
 	go func() {
 		for newChannel := range chans {
-			_, _, _ = newChannel.Accept() //nolint:dogsled // the test never uses the channel
+			_, _, _ = newChannel.Accept()
 		}
 	}()
 
@@ -215,9 +215,9 @@ func runV2(conn net.Conn, held chan<- string, handshook chan<- error, _ <-chan s
 func runV1(conn net.Conn, held chan<- string, handshook chan<- error, stop <-chan struct{}) {
 	type rawConnKey struct{}
 
-	listener := &oneShotListener{conn: conn, done: make(chan struct{})} //nolint:exhaustruct // sync.Once's zero value is the usable one
+	listener := &oneShotListener{conn: conn, done: make(chan struct{})}
 
-	srv := &http.Server{ //nolint:exhaustruct,gosec // a test server serving one connection
+	srv := &http.Server{ //nolint:gosec // a test server serving one connection
 		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
 			return context.WithValue(ctx, rawConnKey{}, c)
 		},
@@ -333,7 +333,7 @@ func TestADeviceKeepsAVersionLineWrittenBeforeItReadTheHeader(t *testing.T) {
 
 			require.NoError(t, dev.open(gateway))
 
-			go gossh.NewClientConn(gateway, "tcp", &gossh.ClientConfig{ //nolint:errcheck,exhaustruct // the handshake cannot finish here; the device's side is what is asserted
+			go gossh.NewClientConn(gateway, "tcp", &gossh.ClientConfig{ //nolint:errcheck // the handshake cannot finish here; the device's side is what is asserted
 				User:            "test",
 				HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a test host key is generated per run
 			})
@@ -365,7 +365,7 @@ func TestHearingTheAgentFirstSurvivesSuchADevice(t *testing.T) {
 			assert.NotContains(t, <-kept, versionLinePrefix,
 				"the device's header reader must have had only the header to read")
 
-			client, chans, reqs, err := gossh.NewClientConn(greeted, "tcp", &gossh.ClientConfig{ //nolint:exhaustruct // a test dial authenticates nobody
+			client, chans, reqs, err := gossh.NewClientConn(greeted, "tcp", &gossh.ClientConfig{
 				User:            "test",
 				HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a test host key is generated per run
 			})

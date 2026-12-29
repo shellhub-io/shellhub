@@ -235,7 +235,7 @@ func probe(t *testing.T, address string) (int, error) {
 	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+address+"/api/info", nil)
 	require.NoError(t, err)
 
-	response, err := (&http.Client{Timeout: 10 * time.Second}).Do(request) //nolint:exhaustruct // only the timeout is set
+	response, err := (&http.Client{Timeout: 10 * time.Second}).Do(request)
 	if err != nil {
 		return 0, err
 	}

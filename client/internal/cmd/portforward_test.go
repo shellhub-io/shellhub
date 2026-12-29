@@ -141,7 +141,7 @@ func echoBackend(t *testing.T) string {
 func roundTrip(t *testing.T, address string) error {
 	t.Helper()
 
-	conn, err := (&net.Dialer{Timeout: 2 * time.Second}).DialContext(t.Context(), "tcp", address) //nolint:exhaustruct // the remaining fields keep their defaults
+	conn, err := (&net.Dialer{Timeout: 2 * time.Second}).DialContext(t.Context(), "tcp", address)
 	if err != nil {
 		return err
 	}
@@ -192,7 +192,7 @@ func forwarding(t *testing.T, server *fakeServer) {
 
 func TestPortForwardBindsEverySpecAndCarriesBytes(t *testing.T) {
 	device := newFakeDevice(t)
-	forwarding(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: device})
 
 	backend := echoBackend(t)
 	_, backendPort, err := net.SplitHostPort(backend)
@@ -219,7 +219,7 @@ func TestPortForwardBindsEverySpecAndCarriesBytes(t *testing.T) {
 }
 
 func TestPortForwardBindsNothingWhenOnePortIsTaken(t *testing.T) {
-	forwarding(t, &fakeServer{device: newFakeDevice(t)}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: newFakeDevice(t)})
 
 	taken := openPort(t)
 	_, takenPort, err := net.SplitHostPort(taken)
@@ -240,7 +240,7 @@ func TestPortForwardBindsNothingWhenOnePortIsTaken(t *testing.T) {
 
 func TestPortForwardReconnectsKeepingItsPorts(t *testing.T) {
 	device := newFakeDevice(t)
-	server := &fakeServer{device: device} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{device: device}
 	forwarding(t, server)
 
 	_, backendPort, err := net.SplitHostPort(echoBackend(t))
@@ -264,7 +264,7 @@ func TestPortForwardReconnectsKeepingItsPorts(t *testing.T) {
 
 func TestPortForwardNoticesASilentDropThroughKeepalives(t *testing.T) {
 	device := newFakeDevice(t)
-	server := &fakeServer{device: device} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{device: device}
 	forwarding(t, server)
 
 	running := start(t, "port-forward", "root@web01", ":80")
@@ -283,7 +283,7 @@ func TestPortForwardNoticesASilentDropThroughKeepalives(t *testing.T) {
 
 func TestPortForwardEndsWhenTheGrantEnds(t *testing.T) {
 	device := newFakeDevice(t)
-	server := &fakeServer{device: device} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{device: device}
 	forwarding(t, server)
 
 	running := start(t, "port-forward", "root@web01", ":80")
@@ -321,7 +321,7 @@ func TestPortForwardSpecs(t *testing.T) {
 
 func TestStoppingAForwardWhileItReconnectsIsClean(t *testing.T) {
 	device := newFakeDevice(t)
-	server := &fakeServer{device: device} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{device: device}
 	forwarding(t, server)
 
 	running := start(t, "port-forward", "root@web01", ":80")
@@ -347,7 +347,7 @@ func TestStoppingAForwardWhileItReconnectsIsClean(t *testing.T) {
 
 func TestPortForwardOverTheSSHPort(t *testing.T) {
 	device := newFakeDevice(t)
-	server := &fakeServer{device: device, sshAddress: device.gateway(t)} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{device: device, sshAddress: device.gateway(t)}
 	forwarding(t, server)
 
 	_, backendPort, err := net.SplitHostPort(echoBackend(t))
@@ -362,7 +362,7 @@ func TestPortForwardOverTheSSHPort(t *testing.T) {
 }
 
 func TestPortForwardCarriesAHalfClose(t *testing.T) {
-	forwarding(t, &fakeServer{device: newFakeDevice(t)}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: newFakeDevice(t)})
 
 	listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -398,7 +398,7 @@ func TestPortForwardCarriesAHalfClose(t *testing.T) {
 }
 
 func TestABackgroundForwardRefusesANamespaceThatNeedsAPassword(t *testing.T) {
-	forwarding(t, &fakeServer{tenants: []string{acmeTenant}, legacy: map[string]bool{acmeTenant: true}, device: newFakeDevice(t)}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{tenants: []string{acmeTenant}, legacy: map[string]bool{acmeTenant: true}, device: newFakeDevice(t)})
 	t.Setenv("SSH_AUTH_SOCK", "")
 
 	_, err := run(t, "port-forward", "-f", "root@web01", ":80")
@@ -407,7 +407,7 @@ func TestABackgroundForwardRefusesANamespaceThatNeedsAPassword(t *testing.T) {
 
 func TestPortForwardRidesOutABriefAuthenticationRefusal(t *testing.T) {
 	device := newFakeDevice(t)
-	forwarding(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: device})
 
 	_, backendPort, err := net.SplitHostPort(echoBackend(t))
 	require.NoError(t, err)
@@ -440,7 +440,7 @@ func TestPortForwardRidesOutABriefAuthenticationRefusal(t *testing.T) {
 
 func TestPortForwardEndsWhenAuthenticationKeepsFailing(t *testing.T) {
 	device := newFakeDevice(t)
-	forwarding(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: device})
 	authRefusalGrace = 100 * time.Millisecond
 
 	running := start(t, "port-forward", "root@web01", ":80")
@@ -460,7 +460,7 @@ func TestPortForwardEndsWhenAuthenticationKeepsFailing(t *testing.T) {
 
 func TestPortForwardEndsWhenTheJumpRefusesTheKey(t *testing.T) {
 	device := newFakeDevice(t)
-	forwarding(t, &fakeServer{device: device, sshAddress: device.gateway(t)}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: device, sshAddress: device.gateway(t)})
 	authRefusalGrace = 100 * time.Millisecond
 
 	running := start(t, "port-forward", "root@web01", ":80")
@@ -486,7 +486,7 @@ func TestPortForwardEndsWhenTheJumpRefusesTheKey(t *testing.T) {
 
 func TestPortForwardRidesOutABriefJumpRefusal(t *testing.T) {
 	device := newFakeDevice(t)
-	forwarding(t, &fakeServer{device: device, sshAddress: device.gateway(t)}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: device, sshAddress: device.gateway(t)})
 
 	_, backendPort, err := net.SplitHostPort(echoBackend(t))
 	require.NoError(t, err)
@@ -517,7 +517,7 @@ func TestPortForwardRidesOutABriefJumpRefusal(t *testing.T) {
 func TestPortForwardEndsWhenTheDeviceAllowsNoForwarding(t *testing.T) {
 	device := newFakeDevice(t)
 	device.connector = true
-	forwarding(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: device})
 
 	running := start(t, "port-forward", "root@web01", ":80")
 	local := localOf(t, running.line(t))
@@ -531,7 +531,7 @@ func TestPortForwardEndsWhenTheDeviceAllowsNoForwarding(t *testing.T) {
 }
 
 func TestAnUnattendedForwardWaitsOutAGatewayThatIsNotUpYet(t *testing.T) {
-	server := &fakeServer{device: newFakeDevice(t), jumpDown: true} //nolint:exhaustruct // the remaining fields keep their defaults
+	server := &fakeServer{device: newFakeDevice(t), jumpDown: true}
 	forwarding(t, server)
 
 	_, backendPort, err := net.SplitHostPort(echoBackend(t))
@@ -553,7 +553,7 @@ func TestAnUnattendedForwardWaitsOutAGatewayThatIsNotUpYet(t *testing.T) {
 }
 
 func TestAServiceForwardThatFailsLeavesNoRecordForTheRestartToPileUp(t *testing.T) {
-	forwarding(t, &fakeServer{device: newFakeDevice(t)}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: newFakeDevice(t)})
 
 	taken, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -577,7 +577,7 @@ func TestAServiceForwardThatFailsLeavesNoRecordForTheRestartToPileUp(t *testing.
 }
 
 func TestAServiceForwardOnMacOSEndsWithZeroWhenTheSessionIsGone(t *testing.T) {
-	forwarding(t, &fakeServer{device: newFakeDevice(t)}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: newFakeDevice(t)})
 
 	previous := servicePrograms
 	servicePrograms.goos = "darwin"
@@ -594,7 +594,7 @@ func TestAServiceForwardOnMacOSEndsWithZeroWhenTheSessionIsGone(t *testing.T) {
 }
 
 func TestAServiceForwardEndsWhenItsNamespaceLeftTheLogin(t *testing.T) {
-	forwarding(t, &fakeServer{device: newFakeDevice(t)}) //nolint:exhaustruct // the remaining fields keep their defaults
+	forwarding(t, &fakeServer{device: newFakeDevice(t)})
 
 	_, err := run(t, "port-forward", "--service", "root@gone.web01", ":80")
 	require.ErrorAs(t, err, new(*EndedError), "the unit stops instead of restarting every 5 seconds forever")

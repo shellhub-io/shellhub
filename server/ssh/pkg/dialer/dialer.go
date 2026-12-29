@@ -165,7 +165,7 @@ func (t *Dialer) DialTo(ctx context.Context, tenant string, uid string, target T
 	return prepared, nil
 }
 
-func (t *Dialer) dialWithin(ctx context.Context, key string) (net.Conn, TransportVersion, error) { //nolint:ireturn // hands back the transport's own conn, as Manager.Dial does
+func (t *Dialer) dialWithin(ctx context.Context, key string) (net.Conn, TransportVersion, error) {
 	timeout := t.dialTimeout
 	if timeout <= 0 {
 		timeout = defaultDialTimeout
@@ -177,7 +177,7 @@ func (t *Dialer) dialWithin(ctx context.Context, key string) (net.Conn, Transpor
 	return t.Manager.Dial(ctx, key)
 }
 
-func handshake(ctx context.Context, conn net.Conn, version TransportVersion, target Target) (net.Conn, error) { //nolint:ireturn
+func handshake(ctx context.Context, conn net.Conn, version TransportVersion, target Target) (net.Conn, error) {
 	deadline := time.Now().Add(HandshakeTimeout) //nolint:forbidigo // a network deadline needs the wall clock
 	if caller, ok := ctx.Deadline(); ok && caller.Before(deadline) {
 		deadline = caller

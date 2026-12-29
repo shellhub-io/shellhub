@@ -27,7 +27,7 @@ func TestClient(t *testing.T) {
 	asynqMux := asynqlib.NewServeMux()
 	asynqSrv := asynqlib.NewServer(
 		addr,
-		asynqlib.Config{ //nolint:exhaustruct
+		asynqlib.Config{
 			Concurrency: runtime.NumCPU(),
 			Queues:      map[string]int{"queue": 1},
 		},

@@ -128,7 +128,7 @@ func (b *Bridge) Open(ctx context.Context, req OpenRequest) (Session, error) {
 
 	var bannerKind banner.Kind
 
-	client, err := b.dial(ctx, &gossh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep x/crypto's client defaults
+	client, err := b.dial(ctx, &gossh.ClientConfig{
 		User:            user,
 		Auth:            []gossh.AuthMethod{gossh.PublicKeys(signer)},
 		HostKeyCallback: b.hostKey,

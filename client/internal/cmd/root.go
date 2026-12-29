@@ -23,7 +23,7 @@ func NewRootCommand(version string) *cobra.Command {
 
 	read := readEnvironment(os.LookupEnv) //nolint:forbidigo // the root of the command tree is the client's entrypoint, and the client keeps go-envconfig out of its module as the agent does
 
-	root := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	root := &cobra.Command{
 		Use:           "shellhub",
 		Short:         "Reach the devices of your ShellHub namespace over SSH",
 		Version:       version,

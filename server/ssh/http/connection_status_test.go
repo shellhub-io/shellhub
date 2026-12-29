@@ -55,7 +55,7 @@ func TestHandleConnectionV1StatusCodes(t *testing.T) {
 	}{
 		{
 			description: "an unknown device is refused with a server error",
-			config:      &Config{RequireAcceptedTunnel: true}, //nolint:exhaustruct // the test sets only the field it exercises
+			config:      &Config{RequireAcceptedTunnel: true},
 			tenant:      "00000000-0000-4000-0000-000000000000",
 			setupMock: func(m *servicemocks.MockService) {
 				m.EXPECT().
@@ -67,19 +67,19 @@ func TestHandleConnectionV1StatusCodes(t *testing.T) {
 		},
 		{
 			description: "a device that is not accepted is refused",
-			config:      &Config{RequireAcceptedTunnel: true}, //nolint:exhaustruct // the test sets only the field it exercises
+			config:      &Config{RequireAcceptedTunnel: true},
 			tenant:      "00000000-0000-4000-0000-000000000000",
 			setupMock: func(m *servicemocks.MockService) {
 				m.EXPECT().
 					GetDevice(mock.Anything, mock.Anything, models.UID(testDeviceUID)).
-					Return(&models.Device{UID: testDeviceUID, Status: models.DeviceStatusPending}, nil). //nolint:exhaustruct // the test sets only the field it exercises
+					Return(&models.Device{UID: testDeviceUID, Status: models.DeviceStatusPending}, nil).
 					Once()
 			},
 			expectedStatus: http.StatusForbidden,
 		},
 		{
 			description: "the pre-0.15 fallback refuses an unknown device with a server error",
-			config:      &Config{RequireAcceptedTunnel: false}, //nolint:exhaustruct // the test sets only the field it exercises
+			config:      &Config{RequireAcceptedTunnel: false},
 			tenant:      "",
 			setupMock: func(m *servicemocks.MockService) {
 				m.EXPECT().
@@ -91,7 +91,7 @@ func TestHandleConnectionV1StatusCodes(t *testing.T) {
 		},
 		{
 			description:    "a request that is not a websocket upgrade gets only the upgrader's response",
-			config:         &Config{RequireAcceptedTunnel: false}, //nolint:exhaustruct // only the tunnel gate matters here
+			config:         &Config{RequireAcceptedTunnel: false},
 			tenant:         "00000000-0000-4000-0000-000000000000",
 			setupMock:      func(*servicemocks.MockService) {},
 			expectedStatus: http.StatusBadRequest,
@@ -150,7 +150,7 @@ func TestHandleConnectionV1RetriesOnlyInfrastructureFailures(t *testing.T) {
 				Return(nil, tt.err).
 				Times(tt.expectedAttempts)
 
-			e := newConnectionTestServer(t, serviceMock, &Config{RequireAcceptedTunnel: true}) //nolint:exhaustruct // the test sets only the field it exercises
+			e := newConnectionTestServer(t, serviceMock, &Config{RequireAcceptedTunnel: true})
 
 			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tunnelproto.ConnectionV1Path, nil)
 			req.Header.Set("X-Request-ID", "request-id")
@@ -201,7 +201,7 @@ func TestHandleConnectionV2StatusCodes(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.description, func(t *testing.T) {
-			e := newConnectionTestServer(t, nil, &Config{}) //nolint:exhaustruct // the test sets only the field it exercises
+			e := newConnectionTestServer(t, nil, &Config{})
 
 			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tunnelproto.ConnectionV2Path, nil)
 			for name, value := range tt.headers {
@@ -227,7 +227,7 @@ func (f resolverFunc) Resolve(*echo.Context) (*identity.Identity, error) {
 }
 
 func TestHandleConnectionChecksTheCallerAgainAfterTheUpgrade(t *testing.T) {
-	caller := identity.Identity{DeviceUID: testDeviceUID, TenantID: "00000000-0000-4000-0000-000000000000"} //nolint:exhaustruct // a device holds nothing else
+	caller := identity.Identity{DeviceUID: testDeviceUID, TenantID: "00000000-0000-4000-0000-000000000000"}
 
 	tests := []struct {
 		description string
@@ -257,7 +257,7 @@ func TestHandleConnectionChecksTheCallerAgainAfterTheUpgrade(t *testing.T) {
 		},
 		{
 			description: "a credential that resolves to another caller registers nothing",
-			resolved:    &identity.Identity{DeviceUID: testDeviceUID, TenantID: "11111111-1111-4111-1111-111111111111"}, //nolint:exhaustruct // a device holds nothing else
+			resolved:    &identity.Identity{DeviceUID: testDeviceUID, TenantID: "11111111-1111-4111-1111-111111111111"},
 			status:      models.DeviceStatusAccepted,
 			registered:  false,
 		},
@@ -275,11 +275,11 @@ func TestHandleConnectionChecksTheCallerAgainAfterTheUpgrade(t *testing.T) {
 				serviceMock := servicemocks.NewMockService(t)
 				serviceMock.EXPECT().
 					GetDevice(mock.Anything, mock.Anything, models.UID(testDeviceUID)).
-					Return(&models.Device{UID: testDeviceUID, Status: models.DeviceStatusAccepted}, nil). //nolint:exhaustruct // the test sets only the field it exercises
+					Return(&models.Device{UID: testDeviceUID, Status: models.DeviceStatusAccepted}, nil).
 					Once()
 				serviceMock.EXPECT().
 					GetDevice(mock.Anything, mock.Anything, models.UID(testDeviceUID)).
-					Return(&models.Device{UID: testDeviceUID, Status: tt.status}, nil). //nolint:exhaustruct // the test sets only the field it exercises
+					Return(&models.Device{UID: testDeviceUID, Status: tt.status}, nil).
 					Maybe()
 
 				tunnels := dialer.NewManager(clock.New())
@@ -289,8 +289,8 @@ func TestHandleConnectionChecksTheCallerAgainAfterTheUpgrade(t *testing.T) {
 				e.Validator = handlers.NewValidator()
 				e.HTTPErrorHandler = handlers.NewErrors(nil)
 
-				h := &Handlers{ //nolint:exhaustruct // a tunnel request reaches neither the dialer nor the sessions
-					Config:      &Config{RequireAcceptedTunnel: true}, //nolint:exhaustruct // the test sets only the field it exercises
+				h := &Handlers{
+					Config:      &Config{RequireAcceptedTunnel: true},
 					Tunnels:     tunnels,
 					Service:     serviceMock,
 					Credentials: resolverFunc(func() (*identity.Identity, error) { return tt.resolved, tt.resolveErr }),

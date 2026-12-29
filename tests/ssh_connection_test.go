@@ -65,7 +65,7 @@ func TestSSHConnectionBehaviour(t *testing.T) {
 	})
 
 	t.Run("a client that names no device is told the SSHID form and the jump", func(t *testing.T) {
-		client, err := ssh.Dial("tcp", compose.SSHAddress(), &ssh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+		client, err := ssh.Dial("tcp", compose.SSHAddress(), &ssh.ClientConfig{
 			User:            "root-without-a-namespace",
 			Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
 			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the refusal, not the host

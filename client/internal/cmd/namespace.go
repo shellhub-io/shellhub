@@ -8,7 +8,7 @@ import (
 )
 
 func newNamespaceCommand() *cobra.Command {
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:     "namespace",
 		Aliases: []string{"ns"},
 		Short:   "Choose the namespace a bare device name means",
@@ -24,7 +24,7 @@ func newNamespaceCommand() *cobra.Command {
 func newNamespaceUseCommand() *cobra.Command {
 	var unset bool
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "use <namespace>",
 		Short: "Save the namespace a bare device name means",
 		Args:  cobra.MaximumNArgs(1),
@@ -63,7 +63,7 @@ func newNamespaceUseCommand() *cobra.Command {
 func newNamespaceCurrentCommand() *cobra.Command {
 	var short bool
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "current",
 		Short: "Print the namespace a bare device name means, and where it comes from",
 		Args:  cobra.NoArgs,
@@ -96,7 +96,7 @@ func newNamespaceCurrentCommand() *cobra.Command {
 }
 
 func newNamespaceListCommand() *cobra.Command {
-	return &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	return &cobra.Command{
 		Use:     "ls",
 		Aliases: []string{"list"},
 		Short:   "List the namespaces the CLI reaches, marking the current one",

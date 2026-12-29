@@ -55,7 +55,7 @@ func TestHandleServesTheStreamThatKeptThePayload(t *testing.T) {
 	const protocol = "/ssh/open/1.0.0"
 	const payload = "SSH-2.0-OpenSSH_9.6\r\n"
 
-	tun := &TunnelV2{mux: multistream.NewMultistreamMuxer[string]()} //nolint:exhaustruct // the muxer is all Handle and the dispatch under test touch
+	tun := &TunnelV2{mux: multistream.NewMultistreamMuxer[string]()}
 
 	served := make(chan string, 1)
 	failed := make(chan error, 1)

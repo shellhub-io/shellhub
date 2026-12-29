@@ -105,7 +105,7 @@ func TestAuthenticableSessionWithoutAStoredConn(t *testing.T) {
 
 func TestSnapshotIsReadWhileTheHandshakeAdvancesIt(t *testing.T) {
 	ctx := newStubContext()
-	sess := &Session{UID: "advancing"} //nolint:exhaustruct // only the identity matters
+	sess := &Session{UID: "advancing"}
 
 	getSnapshot(ctx)
 

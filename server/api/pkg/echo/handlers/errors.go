@@ -88,11 +88,11 @@ func report(ctx *echo.Context, reporter *sentry.Client, status int, err error) {
 	request := redactedRequest(ctx)
 
 	go func() {
-		reporter.CaptureEvent(&sentry.Event{ //nolint:exhaustruct
+		reporter.CaptureEvent(&sentry.Event{
 			Level:   sentry.LevelError,
 			Message: err.Error(),
 			Request: sentry.NewRequest(request),
-		}, &sentry.EventHint{Request: request}, &sentry.Scope{}) //nolint:exhaustruct
+		}, &sentry.EventHint{Request: request}, &sentry.Scope{})
 	}()
 }
 

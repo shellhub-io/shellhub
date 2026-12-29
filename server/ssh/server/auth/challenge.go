@@ -96,7 +96,7 @@ func deny(ask gossh.KeyboardInteractiveChallenge, reason string, next ...offerFu
 
 	if len(next) > 0 && next[0] != nil {
 		return &gossh.PartialSuccessError{
-			Next: gossh.ServerAuthCallbacks{ //nolint:exhaustruct // publickey is the only method a refused client may still try
+			Next: gossh.ServerAuthCallbacks{
 				PublicKeyCallback: next[0],
 			},
 		}

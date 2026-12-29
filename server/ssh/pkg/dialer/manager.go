@@ -370,7 +370,7 @@ const (
 	TransportVersion2 TransportVersion = 2
 )
 
-func (s *boundSession) openStream(ctx context.Context) (net.Conn, error) { //nolint:ireturn
+func (s *boundSession) openStream(ctx context.Context) (net.Conn, error) {
 	type opened struct {
 		conn net.Conn
 		err  error

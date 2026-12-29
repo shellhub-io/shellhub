@@ -31,7 +31,7 @@ func (m *mockBillingProvider) Report(ctx context.Context, tenant string, action 
 func TestValidateBillingForDeviceAcceptance(t *testing.T) {
 	ctx := context.Background()
 
-	namespace := &models.Namespace{ //nolint:exhaustruct
+	namespace := &models.Namespace{
 		TenantID: "00000000-0000-4000-0000-000000000000",
 		Billing:  models.NewBilling("cus_H9J5n2eZvKYlo2C7X1QX2Qg"),
 	}
@@ -71,7 +71,7 @@ func TestValidateBillingForDeviceAcceptance(t *testing.T) {
 			billing := new(mockBillingProvider)
 			billing.On("Evaluate", ctx, namespace.TenantID).Return(tc.evaluation, nil).Once()
 
-			s := &service{billing: billing} //nolint:exhaustruct
+			s := &service{billing: billing}
 
 			require.ErrorIs(t, s.validateBillingForDeviceAcceptance(ctx, namespace), tc.expected)
 			billing.AssertExpectations(t)

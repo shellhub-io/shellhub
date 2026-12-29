@@ -48,7 +48,7 @@ func TestOpenAPIValidationAllowsWebSocketUpgrades(t *testing.T) {
 	schemaURL, err := url.Parse(schema.URL + "/openapi.json")
 	require.NoError(t, err)
 
-	upgrader := &websocket.Upgrader{} //nolint:exhaustruct
+	upgrader := &websocket.Upgrader{}
 
 	upgrade := func(c *echo.Context) error {
 		conn, err := upgrader.Upgrade(c.Response(), c.Request(), nil)
@@ -60,7 +60,7 @@ func TestOpenAPIValidationAllowsWebSocketUpgrades(t *testing.T) {
 	}
 
 	e := echo.New()
-	e.Use(middleware.OpenAPIValidator(&middleware.OpenAPIValidatorConfig{ //nolint:exhaustruct
+	e.Use(middleware.OpenAPIValidator(&middleware.OpenAPIValidatorConfig{
 		SchemaPath: schemaURL,
 		Skipper:    openAPIValidationSkipper,
 	}))

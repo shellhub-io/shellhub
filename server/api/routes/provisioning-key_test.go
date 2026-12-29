@@ -100,7 +100,7 @@ func TestUpdateProvisioningKey(t *testing.T) {
 			require.Equal(t, tc.expected.status, rec.Result().StatusCode)
 
 			if tc.expected.body != nil {
-				body := responses.Error{} //nolint:exhaustruct
+				body := responses.Error{}
 				require.NoError(t, json.NewDecoder(rec.Body).Decode(&body))
 				require.Equal(t, *tc.expected.body, body)
 			}

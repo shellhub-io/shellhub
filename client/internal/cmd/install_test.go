@@ -96,7 +96,7 @@ func TestInstallRefusesALegacyNamespaceOnlyTheAgentCanSignInTo(t *testing.T) {
 	require.NoError(t, err)
 
 	keyring := agent.NewKeyring()
-	require.NoError(t, keyring.Add(agent.AddedKey{PrivateKey: private})) //nolint:exhaustruct // the remaining fields keep their defaults
+	require.NoError(t, keyring.Add(agent.AddedKey{PrivateKey: private}))
 
 	socket := filepath.Join(dir, "agent.sock")
 	listener, err := new(net.ListenConfig).Listen(t.Context(), "unix", socket)
@@ -116,7 +116,7 @@ func TestInstallRefusesALegacyNamespaceOnlyTheAgentCanSignInTo(t *testing.T) {
 
 	t.Setenv("SSH_AUTH_SOCK", socket)
 
-	_, err = login(t, &fakeServer{tenants: []string{acmeTenant}, legacy: map[string]bool{acmeTenant: true}}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err = login(t, &fakeServer{tenants: []string{acmeTenant}, legacy: map[string]bool{acmeTenant: true}})
 	require.NoError(t, err)
 
 	stubServiceManager(t, dir, "yes")

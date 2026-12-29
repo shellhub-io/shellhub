@@ -35,7 +35,7 @@ func dialClientWithin(t *testing.T, ctx context.Context, addr string, config *ss
 }
 
 func dialClientOnce(ctx context.Context, addr string, config *ssh.ClientConfig) (*ssh.Client, error) {
-	dialer := net.Dialer{} //nolint:exhaustruct // the zero dialer is what ssh.Dial uses
+	dialer := net.Dialer{}
 
 	conn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
@@ -61,7 +61,7 @@ func dialDevice(t *testing.T, ctx context.Context, compose *environment.DockerCo
 func dialDeviceWithin(t *testing.T, ctx context.Context, compose *environment.DockerCompose, device *models.Device, signer ssh.Signer, timeout time.Duration) *ssh.Client {
 	t.Helper()
 
-	return dialClientWithin(t, ctx, compose.SSHAddress(), &ssh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+	return dialClientWithin(t, ctx, compose.SSHAddress(), &ssh.ClientConfig{
 		User: deviceSSHID(device),
 		Auth: []ssh.AuthMethod{
 			ssh.PublicKeys(signer),
@@ -81,7 +81,7 @@ func openShellSession(t *testing.T, ctx context.Context, compose *environment.Do
 	require.NoError(t, sess.RequestPty("xterm", 100, 100, ssh.TerminalModes{ssh.ECHO: 1}))
 	require.NoError(t, sess.Shell())
 
-	session := &models.Session{} //nolint:exhaustruct // filled from the API response
+	session := &models.Session{}
 
 	require.EventuallyWithT(t, func(tt *assert.CollectT) {
 		sessions := []models.Session{}

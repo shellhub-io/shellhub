@@ -35,7 +35,7 @@ func awaitSession(t *testing.T, ctx context.Context, compose *environment.Docker
 	var last models.Session
 
 	require.EventuallyWithT(t, func(tt *assert.CollectT) {
-		session := models.Session{} //nolint:exhaustruct // filled from the API response
+		session := models.Session{}
 
 		resp, err := compose.R(ctx).SetResult(&session).Get("/api/sessions/" + uid)
 		if !assert.NoError(tt, err) || !assert.Equal(tt, 200, resp.StatusCode(), "the strict validator names the mismatch: %s", resp.String()) {

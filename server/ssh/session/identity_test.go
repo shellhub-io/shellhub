@@ -54,7 +54,7 @@ func newIdentitySession(service services.Service, legacy bool) *Session {
 func acceptDevice(service *servicemocks.MockService) {
 	service.EXPECT().
 		GetDevice(mock.Anything, tenantScope, models.UID("device-uid")).
-		Return(&models.Device{UID: "device-uid", TenantID: "tenant-id", Status: models.DeviceStatusAccepted}, nil). //nolint:exhaustruct // only the identity and the status are read
+		Return(&models.Device{UID: "device-uid", TenantID: "tenant-id", Status: models.DeviceStatusAccepted}, nil).
 		Maybe()
 }
 
@@ -76,9 +76,9 @@ func TestIsLegacy(t *testing.T) {
 }
 
 func TestAuthRefusesALegacyLoginOnceTheNamespaceIsUpgraded(t *testing.T) {
-	upgraded := &models.Namespace{ //nolint:exhaustruct // only the fields that make it an upgraded namespace
+	upgraded := &models.Namespace{
 		TenantID: "tenant-id",
-		Settings: &models.NamespaceSettings{Legacy: false}, //nolint:exhaustruct // only the legacy flag matters
+		Settings: &models.NamespaceSettings{Legacy: false},
 	}
 
 	cases := []struct {
@@ -127,7 +127,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
-			Return(&models.SSHIdentity{PrincipalID: "user1", SingleUse: true}, true, nil). //nolint:exhaustruct
+			Return(&models.SSHIdentity{PrincipalID: "user1", SingleUse: true}, true, nil).
 			Once()
 
 		sess := newIdentitySession(serviceMock, false)
@@ -148,7 +148,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
-			Return(&models.SSHIdentity{PrincipalID: "user1", ConsumedAt: &consumedAt}, true, nil). //nolint:exhaustruct
+			Return(&models.SSHIdentity{PrincipalID: "user1", ConsumedAt: &consumedAt}, true, nil).
 			Once()
 
 		sess := newIdentitySession(serviceMock, false)
@@ -164,7 +164,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
-			Return(&models.SSHIdentity{PrincipalID: "user1", ExpiresAt: &expiredAt}, true, nil). //nolint:exhaustruct
+			Return(&models.SSHIdentity{PrincipalID: "user1", ExpiresAt: &expiredAt}, true, nil).
 			Once()
 
 		sess := newIdentitySession(serviceMock, false)
@@ -210,7 +210,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
-			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil). //nolint:exhaustruct // only the principal is read
+			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil).
 			Once()
 
 		sess := newIdentitySession(serviceMock, false)
@@ -224,7 +224,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
-			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil). //nolint:exhaustruct // only the principal is read
+			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil).
 			Once()
 		serviceMock.EXPECT().
 			TouchSSHIdentity(mock.Anything, "tenant-id", fingerprint).
@@ -232,7 +232,7 @@ func TestResolveKeyAuth(t *testing.T) {
 			Once()
 		serviceMock.EXPECT().
 			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1").
-			Return(&models.Decision{Allowed: false, Reason: models.ReasonNotAMember}, nil). //nolint:exhaustruct // only Allowed and Reason are read
+			Return(&models.Decision{Allowed: false, Reason: models.ReasonNotAMember}, nil).
 			Once()
 
 		sess := newIdentitySession(serviceMock, false)
@@ -248,7 +248,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
-			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil). //nolint:exhaustruct // only the principal is read
+			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil).
 			Once()
 		serviceMock.EXPECT().
 			TouchSSHIdentity(mock.Anything, "tenant-id", fingerprint).
@@ -256,7 +256,7 @@ func TestResolveKeyAuth(t *testing.T) {
 			Once()
 		serviceMock.EXPECT().
 			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1").
-			Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct // only Allowed is read
+			Return(&models.Decision{Allowed: true}, nil).
 			Once()
 
 		sess := newIdentitySession(serviceMock, false)
@@ -339,7 +339,7 @@ func TestResolveKeyAuth(t *testing.T) {
 			Once()
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", enrolledFingerprint).
-			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil). //nolint:exhaustruct
+			Return(&models.SSHIdentity{PrincipalID: "user1"}, true, nil).
 			Once()
 		serviceMock.EXPECT().
 			TouchSSHIdentity(mock.Anything, "tenant-id", enrolledFingerprint).
@@ -347,7 +347,7 @@ func TestResolveKeyAuth(t *testing.T) {
 			Once()
 		serviceMock.EXPECT().
 			Authorize(mock.Anything, "tenant-id", mock.Anything, "device-uid", "user", "127.0.0.1").
-			Return(&models.Decision{Allowed: true}, nil). //nolint:exhaustruct
+			Return(&models.Decision{Allowed: true}, nil).
 			Once()
 
 		sess := newIdentitySession(serviceMock, false)
@@ -375,7 +375,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		serviceMock := servicemocks.NewMockService(t)
 		serviceMock.EXPECT().
 			ResolveSSHIdentity(mock.Anything, "tenant-id", fingerprint).
-			Return(&models.SSHIdentity{ //nolint:exhaustruct
+			Return(&models.SSHIdentity{
 				PrincipalID:   "user1",
 				PrincipalType: models.PrincipalUser,
 				LastReauthAt:  &lastReauthAt,
@@ -550,7 +550,7 @@ func TestAReauthIsStillAskedAfterADismissedEnrollment(t *testing.T) {
 	serviceMock := servicemocks.NewMockService(t)
 	serviceMock.EXPECT().
 		CreateSSHApproval(mock.Anything, mock.Anything).
-		Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil). //nolint:exhaustruct // only the code is read
+		Return(&models.SSHApprovalCreated{Code: "AB12CD34"}, nil).
 		Twice()
 
 	sess := newIdentitySession(serviceMock, false)

@@ -14,6 +14,6 @@ func (c *bufferedConn) Read(b []byte) (int, error) {
 	return c.reader.Read(b)
 }
 
-func withBuffered(conn net.Conn, reader io.Reader) net.Conn { //nolint:ireturn
+func withBuffered(conn net.Conn, reader io.Reader) net.Conn {
 	return &bufferedConn{Conn: conn, reader: reader}
 }

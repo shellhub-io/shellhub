@@ -34,10 +34,10 @@ func laptopOverLoopback(t *testing.T) (*gossh.ServerConn, <-chan gossh.NewChanne
 	signer, err := gossh.NewSignerFromKey(key)
 	require.NoError(t, err)
 
-	serverConfig := &gossh.ServerConfig{NoClientAuth: true} //nolint:exhaustruct // a test server needs only a host key and no client auth
+	serverConfig := &gossh.ServerConfig{NoClientAuth: true}
 	serverConfig.AddHostKey(signer)
 
-	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0") //nolint:exhaustruct // the zero ListenConfig is the default one
+	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = listener.Close() })
@@ -52,7 +52,7 @@ func laptopOverLoopback(t *testing.T) (*gossh.ServerConn, <-chan gossh.NewChanne
 	go func() {
 		serverSide, err := listener.Accept()
 		if err != nil {
-			accepted <- handshake{err: err} //nolint:exhaustruct // a failed accept has no connection
+			accepted <- handshake{err: err}
 
 			return
 		}
@@ -70,10 +70,10 @@ func laptopOverLoopback(t *testing.T) (*gossh.ServerConn, <-chan gossh.NewChanne
 		accepted <- handshake{conn: conn, err: err}
 	}()
 
-	laptopSide, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", listener.Addr().String()) //nolint:exhaustruct // the zero Dialer is the default one
+	laptopSide, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", listener.Addr().String())
 	require.NoError(t, err)
 
-	laptopConfig := &gossh.ClientConfig{User: "user", HostKeyCallback: gossh.InsecureIgnoreHostKey()} //nolint:exhaustruct,gosec // a loopback client to a NoClientAuth server needs only a user, and the server's host key is throwaway
+	laptopConfig := &gossh.ClientConfig{User: "user", HostKeyCallback: gossh.InsecureIgnoreHostKey()} //nolint:gosec // a loopback client to a NoClientAuth server needs only a user, and the server's host key is throwaway
 	laptop, chans, requests, err := gossh.NewClientConn(laptopSide, listener.Addr().String(), laptopConfig)
 	require.NoError(t, err)
 

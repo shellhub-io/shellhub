@@ -17,7 +17,7 @@ import (
 // WebSocket then carries one SSH connection to it.
 const JumpWebsocketPath = "/ssh/jump"
 
-var jumpUpgrader = websocket.Upgrader{ //nolint:exhaustruct // the defaults suit a single binary stream
+var jumpUpgrader = websocket.Upgrader{
 	Subprotocols: []string{"binary"},
 	CheckOrigin:  func(r *http.Request) bool { return r.Header.Get("Origin") == "" },
 }
@@ -50,7 +50,7 @@ func (s *Server) JumpWebsocket() echo.HandlerFunc {
 			return routeserrors.NewErrNotFound(nil)
 		}
 
-		remote := &net.TCPAddr{IP: net.ParseIP(c.RealIP())} //nolint:exhaustruct // the port of a proxied client is not known
+		remote := &net.TCPAddr{IP: net.ParseIP(c.RealIP())}
 
 		ws, err := jumpUpgrader.Upgrade(c.Response(), c.Request(), nil)
 		if err != nil {

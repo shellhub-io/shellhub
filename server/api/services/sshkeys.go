@@ -130,7 +130,7 @@ func (s *service) CreatePublicKey(ctx context.Context, req requests.PublicKeyCre
 		}
 	}
 
-	pubKey, _, _, _, err := ssh.ParseAuthorizedKey(req.Data) //nolint:dogsled
+	pubKey, _, _, _, err := ssh.ParseAuthorizedKey(req.Data)
 	if err != nil {
 		return nil, NewErrPublicKeyDataInvalid(req.Data, nil)
 	}

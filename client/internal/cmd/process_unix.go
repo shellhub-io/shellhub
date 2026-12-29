@@ -8,7 +8,7 @@ import (
 )
 
 func detachAttributes() *syscall.SysProcAttr {
-	return &syscall.SysProcAttr{Setsid: true} //nolint:exhaustruct // only a new session is asked for
+	return &syscall.SysProcAttr{Setsid: true}
 }
 
 func terminateProcess(pid int) error {

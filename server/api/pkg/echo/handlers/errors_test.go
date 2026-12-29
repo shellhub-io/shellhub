@@ -92,7 +92,7 @@ func newSpyClient(t *testing.T) (*sentry.Client, *spyTransport) {
 
 	spy := newSpyTransport()
 
-	client, err := sentry.NewClient(sentry.ClientOptions{ //nolint:exhaustruct
+	client, err := sentry.NewClient(sentry.ClientOptions{
 		Transport: spy,
 		Dsn:       "https://public@sentry.example.com/1",
 	})
@@ -370,7 +370,7 @@ func TestNewErrors(t *testing.T) {
 				assert.Equal(t, value, rec.Header().Get(name), "unexpected %s header", name)
 			}
 
-			body := responses.Error{} //nolint:exhaustruct
+			body := responses.Error{}
 			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), "response body is not a JSON error")
 			assert.Equal(t, tc.wantBody, body, "unexpected response body")
 

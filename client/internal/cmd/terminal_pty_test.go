@@ -24,13 +24,13 @@ func TestTerminalSendsTheLocalSizeAndItsResizes(t *testing.T) {
 		return 0
 	}
 
-	_, err := login(t, &fakeServer{device: device}) //nolint:exhaustruct // the remaining fields keep their defaults
+	_, err := login(t, &fakeServer{device: device})
 	require.NoError(t, err)
 
 	terminal, tty, err := pty.Open()
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = terminal.Close(); _ = tty.Close() })
-	require.NoError(t, pty.Setsize(terminal, &pty.Winsize{Rows: 40, Cols: 120})) //nolint:exhaustruct // pixels are not read
+	require.NoError(t, pty.Setsize(terminal, &pty.Winsize{Rows: 40, Cols: 120}))
 
 	root := NewRootCommand("test")
 	root.SetIn(tty)
@@ -54,7 +54,7 @@ func TestTerminalSendsTheLocalSizeAndItsResizes(t *testing.T) {
 	assert.Equal(t, uint32(40), run.rows)
 	device.mu.Unlock()
 
-	require.NoError(t, pty.Setsize(terminal, &pty.Winsize{Rows: 50, Cols: 132})) //nolint:exhaustruct // pixels are not read
+	require.NoError(t, pty.Setsize(terminal, &pty.Winsize{Rows: 50, Cols: 132}))
 	require.NoError(t, syscall.Kill(syscall.Getpid(), syscall.SIGWINCH))
 
 	require.EventuallyWithT(t, func(tt *assert.CollectT) {

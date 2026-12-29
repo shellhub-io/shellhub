@@ -226,7 +226,7 @@ func TestKeyAuthMintsTheDeviceKeyForTheSessionDeviceOnTheClientContext(t *testin
 
 	gateway, device := tcpPair(t)
 
-	config := &gossh.ServerConfig{ //nolint:exhaustruct // only the key login matters to this test
+	config := &gossh.ServerConfig{
 		PublicKeyCallback: func(gossh.ConnMetadata, gossh.PublicKey) (*gossh.Permissions, error) {
 			return nil, errors.New("no key is admitted")
 		},
@@ -235,7 +235,7 @@ func TestKeyAuthMintsTheDeviceKeyForTheSessionDeviceOnTheClientContext(t *testin
 
 	go func() { _, _, _, _ = gossh.NewServerConn(device, config) }()
 
-	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{ //nolint:exhaustruct // only the login matters
+	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{
 		User:            "user",
 		Auth:            sess.authMethods(ctx, g.login),
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a loopback test device whose host key is never checked
@@ -253,7 +253,7 @@ func TestKeyAuthMintsNoKeyForADeviceThatOffersNoKeyLogin(t *testing.T) {
 
 	gateway, device := tcpPair(t)
 
-	config := &gossh.ServerConfig{ //nolint:exhaustruct // only the password login matters to this test
+	config := &gossh.ServerConfig{
 		PasswordCallback: func(gossh.ConnMetadata, []byte) (*gossh.Permissions, error) {
 			return nil, errors.New("no password is admitted")
 		},
@@ -262,7 +262,7 @@ func TestKeyAuthMintsNoKeyForADeviceThatOffersNoKeyLogin(t *testing.T) {
 
 	go func() { _, _, _, _ = gossh.NewServerConn(device, config) }()
 
-	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{ //nolint:exhaustruct // only the login matters
+	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{
 		User:            "user",
 		Auth:            sess.authMethods(t.Context(), g.login),
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a loopback test device whose host key is never checked
@@ -291,16 +291,16 @@ func TestKeyAuthMintsOneKeyForADeviceThatKeepsAnsweringPartialSuccess(t *testing
 
 	askAgain = func(gossh.ConnMetadata, gossh.PublicKey) (*gossh.Permissions, error) {
 		return nil, &gossh.PartialSuccessError{
-			Next: gossh.ServerAuthCallbacks{PublicKeyCallback: askAgain}, //nolint:exhaustruct // the key login is the only one offered
+			Next: gossh.ServerAuthCallbacks{PublicKeyCallback: askAgain},
 		}
 	}
 
-	config := &gossh.ServerConfig{PublicKeyCallback: askAgain} //nolint:exhaustruct // only the key login matters to this test
+	config := &gossh.ServerConfig{PublicKeyCallback: askAgain}
 	config.AddHostKey(ed25519Signer(t))
 
 	go func() { _, _, _, _ = gossh.NewServerConn(device, config) }()
 
-	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{ //nolint:exhaustruct // only the login matters
+	_, _, _, err = gossh.NewClientConn(gateway, "device", &gossh.ClientConfig{
 		User:            "user",
 		Auth:            sess.authMethods(t.Context(), g.login),
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // a loopback test device whose host key is never checked

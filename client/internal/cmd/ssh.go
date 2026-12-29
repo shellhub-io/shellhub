@@ -261,7 +261,7 @@ func wantsHelp(args []string) bool {
 }
 
 func newSSHCommand() *cobra.Command {
-	return &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	return &cobra.Command{
 		Use:   "ssh [ssh flags] [login@]device [-- command...]",
 		Short: "Run the system ssh on a device, with every ssh flag passed through",
 		Long: "Runs the system ssh through the gateway. Every flag before the device goes to ssh unchanged, so -L, -D, " +
@@ -318,7 +318,7 @@ func newSSHCommand() *cobra.Command {
 }
 
 func newSCPCommand() *cobra.Command {
-	return &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	return &cobra.Command{
 		Use:   "scp [scp flags] source... destination",
 		Short: "Run the system scp on a device, with every scp flag passed through",
 		Long: "Runs the system scp through the gateway. A device side is written [login@][namespace.]device:path; " +
@@ -334,7 +334,7 @@ func newSCPCommand() *cobra.Command {
 				return err
 			}
 
-			if len(split.rest) < 2 { //nolint:mnd // a source and a destination
+			if len(split.rest) < 2 {
 				return errors.New("name a source and a destination, one of them a device, as in `shellhub scp app.tar root@web01:/tmp/`")
 			}
 

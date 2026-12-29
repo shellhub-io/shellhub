@@ -35,7 +35,7 @@ func knownHostsPatterns(endpoint string) []string {
 }
 
 func sshAnswers(ctx context.Context, endpoint string) bool {
-	dialer := &net.Dialer{Timeout: probeTimeout} //nolint:exhaustruct // the remaining fields keep their defaults
+	dialer := &net.Dialer{Timeout: probeTimeout}
 
 	conn, err := dialer.DialContext(ctx, "tcp", endpoint)
 	if err != nil {

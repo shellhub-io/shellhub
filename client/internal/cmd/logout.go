@@ -9,7 +9,7 @@ import (
 )
 
 func newLogoutCommand() *cobra.Command {
-	return &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	return &cobra.Command{
 		Use:   "logout",
 		Short: "End this machine's sign-in, which removes its key from your namespaces",
 		Long: "Revokes the sign-in at the server, which removes the machine key it registered from every namespace, " +

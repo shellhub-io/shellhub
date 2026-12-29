@@ -201,7 +201,7 @@ func serveMetadataAs(t *testing.T, host string, describe func(issuer string) Met
 
 	listener := server.Listener.Addr().String()
 	previous := client.Transport
-	client.Transport = &http.Transport{ //nolint:exhaustruct // only the dialer matters here
+	client.Transport = &http.Transport{
 		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return new(net.Dialer).DialContext(ctx, network, listener)
 		},

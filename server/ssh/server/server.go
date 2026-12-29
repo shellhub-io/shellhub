@@ -223,7 +223,7 @@ func newServerConfigCallback(meter *handshake.Meter, policy algorithms.Policy) f
 					meter.RecordPublicKey(signatureAlgorithm)
 
 					return nil, &gossh.PartialSuccessError{
-						Next: gossh.ServerAuthCallbacks{ //nolint:exhaustruct // the remaining fields keep their defaults
+						Next: gossh.ServerAuthCallbacks{
 							KeyboardInteractiveCallback: auth.ApprovalChallenge(ctx, auth.PublicKeyOfferCallback(ctx)),
 						},
 					}
@@ -242,7 +242,7 @@ func newServerConfigCallback(meter *handshake.Meter, policy algorithms.Policy) f
 			NoClientAuthCallback: func(gossh.ConnMetadata) (*gossh.Permissions, error) {
 				if session.IsJump(ctx) {
 					return nil, &gossh.PartialSuccessError{
-						Next: gossh.ServerAuthCallbacks{ //nolint:exhaustruct // the remaining fields keep their defaults
+						Next: gossh.ServerAuthCallbacks{
 							PublicKeyCallback: func(gossh.ConnMetadata, gossh.PublicKey) (*gossh.Permissions, error) {
 								return ctx.Permissions().Permissions, nil
 							},
@@ -256,7 +256,7 @@ func newServerConfigCallback(meter *handshake.Meter, policy algorithms.Policy) f
 				}
 
 				return nil, &gossh.PartialSuccessError{
-					Next: gossh.ServerAuthCallbacks{ //nolint:exhaustruct
+					Next: gossh.ServerAuthCallbacks{
 						PublicKeyCallback:           auth.PublicKeyOfferCallback(ctx),
 						KeyboardInteractiveCallback: auth.ApprovalChallenge(ctx, auth.PublicKeyOfferCallback(ctx)),
 					},
@@ -294,7 +294,7 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 		return nil, hostkeys.ErrNoHostKey
 	}
 
-	server := &Server{ //nolint:exhaustruct
+	server := &Server{
 		opts:    opts,
 		service: service,
 		dialer:  dialer,
@@ -302,7 +302,7 @@ func NewServer(dialer dialer.TunnelDialer, service services.Service, handoff *we
 		meter:   meter,
 	}
 
-	server.sshd = &gliderssh.Server{ //nolint:exhaustruct
+	server.sshd = &gliderssh.Server{
 		Addr:             ":2222",
 		HandshakeTimeout: handshakeBudget,
 		ConnCallback: func(ctx gliderssh.Context, conn net.Conn) net.Conn {
@@ -380,7 +380,7 @@ func newProxyPolicy(trusted []string) (proxyproto.ConnPolicyFunc, error) {
 }
 
 func newProxyListener(lis net.Listener, policy proxyproto.ConnPolicyFunc) net.Listener {
-	return bannerFirstListener{&proxyproto.Listener{ //nolint:exhaustruct
+	return bannerFirstListener{&proxyproto.Listener{
 		Listener:   lis,
 		ConnPolicy: policy,
 	}}
@@ -437,7 +437,7 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 		"addr": s.sshd.Addr,
 	}).Info("ssh server listening")
 
-	lc := net.ListenConfig{KeepAliveConfig: keepAlive} //nolint:exhaustruct
+	lc := net.ListenConfig{KeepAliveConfig: keepAlive}
 
 	list, err := lc.Listen(ctx, "tcp", s.sshd.Addr)
 	if err != nil {

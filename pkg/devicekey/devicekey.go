@@ -21,7 +21,7 @@ var ErrInvalidPublicKey = errors.New("invalid device public key")
 // which is what the agent sends, and any other block as PKIX. It returns ErrInvalidPublicKey
 // when there is no PEM block, the block does not parse that way, or the key is of a type
 // x/crypto/ssh cannot represent.
-func ParsePublicKey(pemKey string) (gossh.PublicKey, error) { //nolint:ireturn // gossh.PublicKey is how x/crypto/ssh represents every key type
+func ParsePublicKey(pemKey string) (gossh.PublicKey, error) {
 	block, _ := pem.Decode([]byte(pemKey))
 	if block == nil {
 		return nil, ErrInvalidPublicKey

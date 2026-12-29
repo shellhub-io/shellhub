@@ -175,8 +175,8 @@ func TestPairingWaitNote(t *testing.T) {
 }
 
 func TestAwaitAcceptanceAfterExpiry(t *testing.T) {
-	pending := &models.DevicePairing{Status: models.DeviceStatusPending, Code: "Y9BD55MV"}      //nolint:exhaustruct // a pending pairing has a code and no tenant
-	accepted := &models.DevicePairing{Status: models.DeviceStatusAccepted, TenantID: "tenant1"} //nolint:exhaustruct // an accepted pairing has a tenant and no code
+	pending := &models.DevicePairing{Status: models.DeviceStatusPending, Code: "Y9BD55MV"}
+	accepted := &models.DevicePairing{Status: models.DeviceStatusAccepted, TenantID: "tenant1"}
 
 	t.Run("learns its tenant from a code someone else minted and had accepted", func(t *testing.T) {
 		answers := []*models.DevicePairing{pending, pending, accepted}

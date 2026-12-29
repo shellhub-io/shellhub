@@ -119,7 +119,7 @@ func TestProxyHeaderFromUntrustedPeerIsRefusedAndLogged(t *testing.T) {
 
 	conn := dialWithForgedHeader(t, lis.Addr().String(), ip)
 
-	_, _, _, err := gossh.NewClientConn(conn, lis.Addr().String(), &gossh.ClientConfig{ //nolint:exhaustruct // the handshake fails before any other field is read
+	_, _, _, err := gossh.NewClientConn(conn, lis.Addr().String(), &gossh.ClientConfig{
 		User:            "user",
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the server closes the connection before it presents a host key
 	})

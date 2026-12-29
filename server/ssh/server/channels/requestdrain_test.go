@@ -42,7 +42,7 @@ func TestSessionChannelTakesTheRequestsThatArriveAfterTheClientConnectionEnds(t 
 
 			clientRequests, agentRequests := make(chan *gossh.Request), make(chan *gossh.Request)
 
-			sess := &fakeSession{ //nolint:exhaustruct // only the agent and client channels matter here
+			sess := &fakeSession{
 				agent:  &session.AgentChannel{Channel: agent, Requests: agentRequests},
 				client: &session.ClientChannel{Channel: client, Requests: clientRequests},
 			}
@@ -70,7 +70,7 @@ func TestSessionChannelTakesTheRequestsThatArriveAfterTheClientConnectionEnds(t 
 				defer close(from)
 
 				for range queued {
-					from <- &gossh.Request{Type: EnvRequestType} //nolint:exhaustruct // the request wants no reply
+					from <- &gossh.Request{Type: EnvRequestType}
 				}
 			}()
 
@@ -93,7 +93,7 @@ func TestSessionChannelTakesTheDeviceRequestsWhenTheClientChannelCannotOpen(t *t
 
 	agentRequests := make(chan *gossh.Request)
 
-	sess := &fakeSession{ //nolint:exhaustruct // only the agent channel and the client channel failure matter here
+	sess := &fakeSession{
 		agent:         &session.AgentChannel{Channel: agent, Requests: agentRequests},
 		clientChanErr: errors.New("the client channel cannot open"),
 	}
@@ -102,7 +102,7 @@ func TestSessionChannelTakesTheDeviceRequestsWhenTheClientChannelCannotOpen(t *t
 
 	for range 40 {
 		select {
-		case agentRequests <- &gossh.Request{Type: EnvRequestType}: //nolint:exhaustruct // the request wants no reply
+		case agentRequests <- &gossh.Request{Type: EnvRequestType}:
 		case <-time.After(5 * time.Second):
 			t.Fatal("nothing takes the device's requests after the client channel failed to open")
 		}

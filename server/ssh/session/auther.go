@@ -24,7 +24,7 @@ type credential struct {
 
 var gatewayCredential = credential{password: "", gateway: true}
 
-func (s *Session) mintSigner(ctx context.Context) (gossh.Signer, error) { //nolint:ireturn // gossh.Signer is what x/crypto takes
+func (s *Session) mintSigner(ctx context.Context) (gossh.Signer, error) {
 	key, err := s.service.MintDeviceSigner(ctx, models.UID(s.Device.UID))
 	if err != nil {
 		return nil, err

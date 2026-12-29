@@ -61,7 +61,7 @@ func sessionAfter(t *testing.T, ctx context.Context, compose *environment.Docker
 
 	action()
 
-	opened := &models.Session{} //nolint:exhaustruct // filled from the API response
+	opened := &models.Session{}
 
 	require.EventuallyWithT(t, func(tt *assert.CollectT) {
 		sessions, err := listSessions(ctx, compose)
@@ -373,7 +373,7 @@ func TestSessionPrincipalNamesWhoOpenedIt(t *testing.T) {
 
 		before := currentSessions(t, ctx, compose)
 
-		conn := dialClient(t, ctx, compose.SSHAddress(), &ssh.ClientConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+		conn := dialClient(t, ctx, compose.SSHAddress(), &ssh.ClientConfig{
 			User:            deviceSSHID(device),
 			Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
 			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test stack's host key is ephemeral
@@ -412,7 +412,7 @@ func TestSessionPrincipalNamesWhoOpenedIt(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, 200, resp.StatusCode(), resp.String())
 
-		compose.CreateAccessPolicy(t, &requests.AccessPolicyCreate{ //nolint:exhaustruct // the remaining fields keep their defaults
+		compose.CreateAccessPolicy(t, &requests.AccessPolicyCreate{
 			Name:    "automation",
 			Subject: requests.AccessPolicySubject{Type: string(models.PolicySubjectAPIKey), Value: key.ID},
 			Filter:  requests.AccessPolicyFilter{All: true},

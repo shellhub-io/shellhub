@@ -38,7 +38,7 @@ func newClientSigner(t *testing.T) gossh.Signer {
 func serveJumpServer(t *testing.T, service *servicemocks.MockService) string {
 	t.Helper()
 
-	srv, err := NewServer(dialertest.NewAgent(t), service, nil, session.NewRegistry(), &Options{HostKeys: loadHostKeys(t, writeEd25519HostKey(t))}) //nolint:exhaustruct // the jump reads only the host keys
+	srv, err := NewServer(dialertest.NewAgent(t), service, nil, session.NewRegistry(), &Options{HostKeys: loadHostKeys(t, writeEd25519HostKey(t))})
 	require.NoError(t, err)
 	closed := trackClosedConns(srv)
 	t.Cleanup(func() {
@@ -139,7 +139,7 @@ func (c *closedConns) wait(t *testing.T) {
 func dialJump(t *testing.T, addr string, signer gossh.Signer) *gossh.Client {
 	t.Helper()
 
-	client, err := gossh.Dial("tcp", addr, &gossh.ClientConfig{ //nolint:exhaustruct // the client sets only what the jump reads
+	client, err := gossh.Dial("tcp", addr, &gossh.ClientConfig{
 		User:            "anyone-local",
 		Auth:            []gossh.AuthMethod{gossh.PublicKeys(signer)},
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the jump, not the host
@@ -154,11 +154,11 @@ func dialJump(t *testing.T, addr string, signer gossh.Signer) *gossh.Client {
 const jumpTenant = "tenant-id"
 
 func jumpDevice(online bool) *models.Device {
-	return &models.Device{UID: "device-uid", Name: "web01", Namespace: "acme", TenantID: jumpTenant, Online: online} //nolint:exhaustruct // the jump reads only the fields that name and place the device
+	return &models.Device{UID: "device-uid", Name: "web01", Namespace: "acme", TenantID: jumpTenant, Online: online}
 }
 
 func jumpNamespace(legacy bool) *models.Namespace {
-	return &models.Namespace{Name: "acme", TenantID: jumpTenant, Settings: &models.NamespaceSettings{Legacy: legacy}} //nolint:exhaustruct // the jump reads only the name, tenant and settings
+	return &models.Namespace{Name: "acme", TenantID: jumpTenant, Settings: &models.NamespaceSettings{Legacy: legacy}}
 }
 
 func TestJumpOuterAuthenticationAcceptsAnyProvenKey(t *testing.T) {
@@ -215,7 +215,7 @@ func TestJumpRefusesAnUnknownKeyAndAMissingDeviceAlike(t *testing.T) {
 				service.On("GetNamespace", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil)
 				service.On("GetNamespaceWithoutMembers", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil).Maybe()
 				service.On("ResolveSSHIdentity", mock.Anything, jumpTenant, gossh.FingerprintSHA256(signer.PublicKey())).
-					Return(&models.SSHIdentity{TenantID: jumpTenant, Fingerprint: gossh.FingerprintSHA256(signer.PublicKey()), ExpiresAt: &expired}, true, nil) //nolint:exhaustruct // the jump reads only whether the identity is active
+					Return(&models.SSHIdentity{TenantID: jumpTenant, Fingerprint: gossh.FingerprintSHA256(signer.PublicKey()), ExpiresAt: &expired}, true, nil)
 			},
 		},
 		{
@@ -271,7 +271,7 @@ func TestJumpHandsTheChannelToTheGatewayBoundToTheDevice(t *testing.T) {
 			service.On("GetNamespace", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil)
 			service.On("GetNamespaceWithoutMembers", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil).Maybe()
 			service.On("ResolveSSHIdentity", mock.Anything, jumpTenant, gossh.FingerprintSHA256(signer.PublicKey())).
-				Return(&models.SSHIdentity{TenantID: jumpTenant, Fingerprint: gossh.FingerprintSHA256(signer.PublicKey())}, true, nil) //nolint:exhaustruct // the jump reads only whether the identity is active
+				Return(&models.SSHIdentity{TenantID: jumpTenant, Fingerprint: gossh.FingerprintSHA256(signer.PublicKey())}, true, nil)
 			service.On("TouchSSHIdentity", mock.Anything, jumpTenant, gossh.FingerprintSHA256(signer.PublicKey())).Return(nil)
 
 			client := dialJump(t, serveJumpServer(t, service), signer)
@@ -297,7 +297,7 @@ func TestJumpGoesThroughWhenTheKeysLastUsedStampFails(t *testing.T) {
 	service.On("GetNamespace", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil)
 	service.On("GetNamespaceWithoutMembers", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil).Maybe()
 	service.On("ResolveSSHIdentity", mock.Anything, jumpTenant, gossh.FingerprintSHA256(signer.PublicKey())).
-		Return(&models.SSHIdentity{TenantID: jumpTenant, Fingerprint: gossh.FingerprintSHA256(signer.PublicKey())}, true, nil) //nolint:exhaustruct // the jump reads only whether the identity is active
+		Return(&models.SSHIdentity{TenantID: jumpTenant, Fingerprint: gossh.FingerprintSHA256(signer.PublicKey())}, true, nil)
 	service.On("TouchSSHIdentity", mock.Anything, jumpTenant, gossh.FingerprintSHA256(signer.PublicKey())).Return(assert.AnError).Once()
 
 	client := dialJump(t, serveJumpServer(t, service), signer)
@@ -314,7 +314,7 @@ func TestJumpGoesThroughWhenTheKeysLastUsedStampFails(t *testing.T) {
 func handshakeThroughJump(conn net.Conn, destination string, signer gossh.Signer) (string, error) {
 	var shown string
 
-	_, _, _, err := gossh.NewClientConn(conn, destination, &gossh.ClientConfig{ //nolint:exhaustruct // the inner client sets only what the session reads
+	_, _, _, err := gossh.NewClientConn(conn, destination, &gossh.ClientConfig{
 		User:            "root",
 		Auth:            []gossh.AuthMethod{gossh.PublicKeys(signer)},
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the jump, not the host

@@ -209,10 +209,10 @@ func newForwardInstallCommand() *cobra.Command {
 		name      string
 	)
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "install [flags] [login@]device spec...",
 		Short: "Keep a forward running as a systemd user service, across logouts and reboots",
-		Args:  cobra.MinimumNArgs(2), //nolint:mnd // a device and at least one spec
+		Args:  cobra.MinimumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			for _, arg := range args[1:] {
 				if _, err := parseForwardSpec(arg); err != nil {
@@ -245,7 +245,7 @@ func newForwardInstallCommand() *cobra.Command {
 				return err
 			}
 
-			argv := append([]string{self}, forwardOptions{address: address, service: true}.childArgs("", login, resolved, args[1:])...) //nolint:exhaustruct // a service forward takes only its address
+			argv := append([]string{self}, forwardOptions{address: address, service: true}.childArgs("", login, resolved, args[1:])...)
 
 			switch servicePrograms.goos {
 			case "darwin":
@@ -276,7 +276,7 @@ func newForwardInstallCommand() *cobra.Command {
 }
 
 func newForwardUninstallCommand() *cobra.Command {
-	return &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	return &cobra.Command{
 		Use:   "uninstall <name>",
 		Short: "Stop and remove a forward installed as a systemd user service",
 		Args:  cobra.ExactArgs(1),

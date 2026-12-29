@@ -14,7 +14,7 @@ import (
 
 func configurations() map[string]*GatewayConfig {
 	base := func() *GatewayConfig {
-		return &GatewayConfig{ //nolint:exhaustruct
+		return &GatewayConfig{
 			Domain:          "shellhub.example",
 			ProxyTrustedIPs: "127.0.0.0/8 ::1/128",
 		}

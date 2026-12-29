@@ -61,7 +61,7 @@ type tokenError struct {
 	Description string `json:"error_description"`
 }
 
-var client = &http.Client{Timeout: timeout, CheckRedirect: origin.StayOn} //nolint:exhaustruct // the remaining fields keep their defaults
+var client = &http.Client{Timeout: timeout, CheckRedirect: origin.StayOn}
 
 // Discover reads the authorization server's metadata from server, an address with its scheme. It
 // returns an error when server does not parse as a request URL, when the server cannot be reached

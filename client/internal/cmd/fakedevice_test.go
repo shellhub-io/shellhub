@@ -102,10 +102,10 @@ func newFakeDevice(t *testing.T) *fakeDevice {
 	require.NoError(t, err)
 
 	files := sftp.InMemHandler()
-	timed := &timedFiles{FileReader: files.FileGet, FileWriter: files.FilePut, FileCmder: files.FileCmd, FileLister: files.FileList, mtimes: map[string]time.Time{}, modes: map[string]os.FileMode{}, links: map[string]string{}, real: map[string]string{}, writtenAt: map[string]os.FileMode{}} //nolint:exhaustruct // the lock needs no value, and a test that lists a directory naming itself sets selfIn
+	timed := &timedFiles{FileReader: files.FileGet, FileWriter: files.FilePut, FileCmder: files.FileCmd, FileLister: files.FileList, mtimes: map[string]time.Time{}, modes: map[string]os.FileMode{}, links: map[string]string{}, real: map[string]string{}, writtenAt: map[string]os.FileMode{}}
 	files.FileGet, files.FilePut, files.FileCmd, files.FileList = timed, timed, timed, timed
 
-	return &fakeDevice{signer: signer, files: &files, timed: timed} //nolint:exhaustruct // the remaining fields are set by the test
+	return &fakeDevice{signer: signer, files: &files, timed: timed}
 }
 
 func (d *fakeDevice) hostKey() string {
@@ -126,7 +126,7 @@ func (d *fakeDevice) serve(t *testing.T, conn net.Conn) {
 	d.conns = append(d.conns, conn)
 	d.mu.Unlock()
 
-	config := &gossh.ServerConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+	config := &gossh.ServerConfig{
 		PublicKeyCallback: func(meta gossh.ConnMetadata, key gossh.PublicKey) (*gossh.Permissions, error) { //nolint:gosec // the fake only counts refusals for the tests; it grants nothing from that state
 			d.mu.Lock()
 			defer d.mu.Unlock()
@@ -137,7 +137,7 @@ func (d *fakeDevice) serve(t *testing.T, conn net.Conn) {
 				return nil, errDeviceRefused
 			}
 
-			return &gossh.Permissions{Extensions: map[string]string{"login": meta.User()}}, nil //nolint:exhaustruct // only the login is carried
+			return &gossh.Permissions{Extensions: map[string]string{"login": meta.User()}}, nil
 		},
 	}
 	config.AddHostKey(d.signer)
@@ -181,7 +181,7 @@ func (d *fakeDevice) session(login string, incoming gossh.NewChannel) {
 	}
 	defer func() { _ = channel.Close() }()
 
-	run := &deviceRun{login: login} //nolint:exhaustruct // filled from the requests below
+	run := &deviceRun{login: login}
 
 	for request := range requests {
 		switch request.Type {
@@ -311,9 +311,9 @@ type channelConn struct {
 	gossh.Channel
 }
 
-func (channelConn) LocalAddr() net.Addr { return &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)} } //nolint:exhaustruct // the port is not known
+func (channelConn) LocalAddr() net.Addr { return &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)} }
 
-func (channelConn) RemoteAddr() net.Addr             { return &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)} } //nolint:exhaustruct // the port is not known
+func (channelConn) RemoteAddr() net.Addr             { return &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)} }
 func (channelConn) SetDeadline(time.Time) error      { return nil }
 func (channelConn) SetReadDeadline(time.Time) error  { return nil }
 func (channelConn) SetWriteDeadline(time.Time) error { return nil }
@@ -325,13 +325,13 @@ func (d *fakeDevice) gateway(t *testing.T) string {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = listener.Close() })
 
-	config := &gossh.ServerConfig{ //nolint:exhaustruct // the remaining fields keep their defaults
+	config := &gossh.ServerConfig{
 		PublicKeyCallback: func(meta gossh.ConnMetadata, _ gossh.PublicKey) (*gossh.Permissions, error) {
 			if meta.User() != jumpUser {
 				return nil, errDeviceRefused
 			}
 
-			return &gossh.Permissions{}, nil //nolint:exhaustruct // nothing is carried
+			return &gossh.Permissions{}, nil
 		},
 	}
 	config.AddHostKey(d.signer)

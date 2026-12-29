@@ -27,7 +27,7 @@ import (
 func serveJumpWebsocket(t *testing.T, service *servicemocks.MockService, caller *identity.Identity) string {
 	t.Helper()
 
-	srv, err := NewServer(dialertest.NewAgent(t), service, nil, session.NewRegistry(), &Options{HostKeys: loadHostKeys(t, writeEd25519HostKey(t))}) //nolint:exhaustruct // the jump reads only the host keys
+	srv, err := NewServer(dialertest.NewAgent(t), service, nil, session.NewRegistry(), &Options{HostKeys: loadHostKeys(t, writeEd25519HostKey(t))})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = srv.Close() })
 
@@ -76,13 +76,13 @@ func TestJumpWebsocketHandsTheStreamToTheGatewayBoundToTheDevice(t *testing.T) {
 	service.On("GetNamespace", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil).Maybe()
 	service.On("GetNamespaceWithoutMembers", mock.Anything, scope.MustBounded(jumpTenant), jumpTenant).Return(jumpNamespace(false), nil).Maybe()
 
-	url := serveJumpWebsocket(t, service, &identity.Identity{ID: "user-id", TenantID: jumpTenant}) //nolint:exhaustruct // the route reads only the caller's tenant
+	url := serveJumpWebsocket(t, service, &identity.Identity{ID: "user-id", TenantID: jumpTenant})
 
 	conn, _, err := dialJumpWebsocket(t, url, "acme.web01.shellhub")
 	require.NoError(t, err)
 
 	var shown string
-	_, _, _, err = gossh.NewClientConn(conn, "acme.web01", &gossh.ClientConfig{ //nolint:exhaustruct // the inner client sets only what the session reads
+	_, _, _, err = gossh.NewClientConn(conn, "acme.web01", &gossh.ClientConfig{
 		User:            "root",
 		Auth:            []gossh.AuthMethod{gossh.PublicKeys(newClientSigner(t))},
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(), //nolint:gosec // the test checks the routing, not the host
@@ -102,7 +102,7 @@ func TestJumpWebsocketRefusesABrowser(t *testing.T) {
 	service := servicemocks.NewMockService(t)
 	service.On("LookupDevice", mock.Anything, "acme", "web01").Return(jumpDevice(false), nil).Maybe()
 
-	url := serveJumpWebsocket(t, service, &identity.Identity{ID: "user-id", TenantID: jumpTenant}) //nolint:exhaustruct // the route reads only the caller's tenant
+	url := serveJumpWebsocket(t, service, &identity.Identity{ID: "user-id", TenantID: jumpTenant})
 
 	header := http.Header{"Origin": []string{"http" + strings.TrimPrefix(strings.TrimSuffix(url, JumpWebsocketPath), "ws")}}
 
@@ -118,8 +118,8 @@ func TestJumpWebsocketRefusesABrowser(t *testing.T) {
 }
 
 func TestJumpWebsocketRefuses(t *testing.T) {
-	member := &identity.Identity{ID: "user-id", TenantID: jumpTenant}          //nolint:exhaustruct // the route reads only the caller's tenant
-	stranger := &identity.Identity{ID: "other-user", TenantID: "other-tenant"} //nolint:exhaustruct // the route reads only the caller's tenant
+	member := &identity.Identity{ID: "user-id", TenantID: jumpTenant}
+	stranger := &identity.Identity{ID: "other-user", TenantID: "other-tenant"}
 
 	cases := []struct {
 		name   string

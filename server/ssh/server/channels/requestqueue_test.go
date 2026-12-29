@@ -25,7 +25,7 @@ type unansweringEnd struct {
 }
 
 func newUnansweringEnd() *unansweringEnd {
-	return &unansweringEnd{fakeChannel: newFakeChannel(), answer: make(chan struct{})} //nolint:exhaustruct // mu and sent start at their zero values
+	return &unansweringEnd{fakeChannel: newFakeChannel(), answer: make(chan struct{})}
 }
 
 func (e *unansweringEnd) SendRequest(name string, _ bool, _ []byte) (bool, error) {
@@ -83,13 +83,13 @@ func relayBetweenUnansweringEnds(t *testing.T) *unansweredRelay {
 		agent:          newUnansweringEnd(),
 		clientRequests: make(chan *gossh.Request),
 		agentRequests:  make(chan *gossh.Request),
-		conn:           &closeRecordingConn{closed: make(chan struct{})}, //nolint:exhaustruct // only Close is called
+		conn:           &closeRecordingConn{closed: make(chan struct{})},
 	}
 
 	relay.client.quiet()
 	relay.agent.quiet()
 
-	sess := &fakeSession{ //nolint:exhaustruct // only the agent and client channels matter here
+	sess := &fakeSession{
 		agent:  &session.AgentChannel{Channel: relay.agent, Requests: relay.agentRequests},
 		client: &session.ClientChannel{Channel: relay.client, Requests: relay.clientRequests},
 	}
@@ -126,7 +126,7 @@ func sendRequests(t *testing.T, requests chan<- *gossh.Request, requestType stri
 
 	for sent := range count {
 		select {
-		case requests <- &gossh.Request{Type: requestType, Payload: payload}: //nolint:exhaustruct // the request wants no reply
+		case requests <- &gossh.Request{Type: requestType, Payload: payload}:
 		case <-time.After(5 * time.Second):
 			require.FailNowf(t, "the relay stopped taking requests", "%d requests were taken behind the one left unanswered", sent)
 		}

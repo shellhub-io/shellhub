@@ -16,7 +16,7 @@ func newExecCommand() *cobra.Command {
 		tty       bool
 	)
 
-	command := &cobra.Command{ //nolint:exhaustruct // the remaining fields keep their defaults
+	command := &cobra.Command{
 		Use:   "exec [flags] [login@]device -- command...",
 		Short: "Run one command on a device and exit with its status",
 		Long: "Runs the command with no terminal and no stdin, streaming its output, and exits with the command's status. " +

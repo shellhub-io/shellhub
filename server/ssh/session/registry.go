@@ -13,7 +13,7 @@ type Registry struct {
 
 // NewRegistry returns an empty Registry, ready to use.
 func NewRegistry() *Registry {
-	return &Registry{ids: make(map[string]struct{})} //nolint:exhaustruct // the zero mutex is the usable one
+	return &Registry{ids: make(map[string]struct{})}
 }
 
 // Add records that this process owns the session.
