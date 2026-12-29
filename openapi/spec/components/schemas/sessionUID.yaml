@@ -1,4 +1,6 @@
-description: Session's UID
+description: >-
+  Session's UID, the SSH key exchange hash in hexadecimal. Its length depends on the key exchange the
+  client negotiated.
 type: string
-pattern: ^[0-9a-f]{64}$
+pattern: ^[0-9a-f]{40,128}$
 example: 13b0c8ea878e61ff849db69461795006a9594c8f6a6390ce0000100b0c9d7d0a
