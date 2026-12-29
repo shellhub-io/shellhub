@@ -9,7 +9,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/api/pkg/gateway"
 	errs "github.com/shellhub-io/shellhub/server/api/routes/errors"
 	"github.com/shellhub-io/shellhub/server/api/services"
-	"github.com/shellhub-io/shellhub/server/api/store"
+	"github.com/shellhub-io/shellhub/server/api/store" //nolint:depguard // PushTagTo and PullTagFrom take a store.TagTarget
 	log "github.com/sirupsen/logrus"
 )
 
