@@ -32,7 +32,7 @@ services:
     volumes:
       - ./agent:/go/src/github.com/shellhub-io/shellhub/agent
       - ./pkg:/go/src/github.com/shellhub-io/shellhub/pkg
-      - ./.golangci.yaml:/.golangci.yaml
+      - ./.golangci.yaml:/go/src/github.com/shellhub-io/shellhub/.golangci.yaml
     depends_on:
       server:
         condition: service_started

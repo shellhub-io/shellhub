@@ -20,7 +20,7 @@ services:
       - ./openapi:/go/src/github.com/shellhub-io/shellhub/openapi
       - ./tests:/go/src/github.com/shellhub-io/shellhub/tests
       - ${SHELLHUB_DEV_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
-      - ./.golangci.yaml:/.golangci.yaml
+      - ./.golangci.yaml:/go/src/github.com/shellhub-io/shellhub/.golangci.yaml
       - ./.mockery.yaml:/go/src/github.com/shellhub-io/shellhub/.mockery.yaml
       - ./go.sum:/go/src/github.com/shellhub-io/shellhub/go.sum
       - ./install.sh:/go/src/github.com/shellhub-io/shellhub/install.sh
@@ -70,7 +70,7 @@ services:
     volumes:
       - ./openapi:/go/src/github.com/shellhub-io/shellhub/openapi
       - ./pkg:/go/src/github.com/shellhub-io/shellhub/pkg
-      - ./.golangci.yaml:/.golangci.yaml
+      - ./.golangci.yaml:/go/src/github.com/shellhub-io/shellhub/.golangci.yaml
     environment:
       - SHELLHUB_EDITION=${SHELLHUB_EDITION}
     networks:
