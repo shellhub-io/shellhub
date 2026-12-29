@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DIRECTIVE='^[[:space:]]*//(go:|nolint)|^[[:space:]]*///[[:space:]]*<reference|eslint-disable|@(vitest|jest)-environment|@ts-(expect-error|ignore|nocheck)|prettier-ignore|istanbul ignore|Code generated|stylelint-disable|markdownlint-(disable|enable)|vale (on|off)'
+SUPPRESSION='//(nolint|[[:space:]]*(#nosec|nosemgrep|gitleaks:allow))'
+DIRECTIVE='^[[:space:]]*(//go:|'"$SUPPRESSION"')|^[[:space:]]*///[[:space:]]*<reference|eslint-disable|@(vitest|jest)-environment|@ts-(expect-error|ignore|nocheck)|prettier-ignore|istanbul ignore|Code generated|stylelint-disable|markdownlint-(disable|enable)|vale (on|off)'
 HASH_DIRECTIVE='^[[:space:]]*#[[:space:]]*(shellcheck[[:space:]]|hadolint[[:space:]]|zizmor:|nosemgrep|yaml-language-server:|syntax=|escape=|check=|prettier-ignore|codespell:ignore|bats[[:space:]]+(file_tags|test_tags)=)|[{][{].*[}][}]'
 LICENCE='Copyright|SPDX-License-Identifier|All rights reserved|Use of this source code|Licensed under'
 
@@ -25,6 +26,9 @@ carry in the commit message, where git blame reaches it.
                     This is the check CI runs on a pull request.
 <file>              Print <line>:<text> for every disallowed comment in <file>.
 --language <file>   Print the language <file> is read as, or nothing.
+
+In Go it also reads a comment that follows code on the same line. Oxlint does that
+for TypeScript.
 
 Languages: Go, TypeScript/JavaScript (and JSX), Astro, HTML, CSS, YAML, shell,
 bats, Dockerfiles and Makefiles. A script without an extension is read by its
@@ -207,9 +211,45 @@ scan_slash() {
   ' "$1"
 }
 
+scan_trailing_go() {
+  awk -v directive="^$SUPPRESSION" '
+    function trailing_at(s,   i, c, n) {
+      n = length(s)
+      for (i = 1; i <= n; i++) {
+        c = substr(s, i, 1)
+        if (state == "comment") {
+          if (substr(s, i, 2) == "*/") { state = ""; i++ }
+        } else if (state == "`") {
+          if (c == "`") state = ""
+        } else if (state != "") {
+          if (c == "\\") i++
+          else if (c == state) state = ""
+        } else if (c == "\"" || c == "`" || c == "\047") {
+          state = c
+        } else if (substr(s, i, 2) == "/*") {
+          state = "comment"
+          i++
+        } else if (substr(s, i, 2) == "//") {
+          return i
+        }
+      }
+      if (state == "\"" || state == "\047") state = ""
+      return 0
+    }
+    {
+      if (state == "" && !/\/[\/*]|`/) next
+      at = trailing_at($0)
+      if (at == 0 || substr($0, 1, at - 1) ~ /^[[:space:]]*$/) next
+      comment = substr($0, at)
+      if (comment !~ directive) print FNR ":" comment
+    }
+  ' "$1"
+}
+
 scan_file() {
   case "$(language "$1")" in
-    go|css) scan_slash "$1" 0 0 ;;
+    go) { scan_slash "$1" 0 0; scan_trailing_go "$1"; } | sort -s -t: -k1,1n -u ;;
+    css) scan_slash "$1" 0 0 ;;
     ts) scan_slash "$1" 1 0 ;;
     markup) scan_slash "$1" 1 1 ;;
     yaml) scan_hash "$1" 1 ;;
