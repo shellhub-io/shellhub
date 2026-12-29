@@ -22,10 +22,12 @@ post:
             choices:
               description: Device's list.
               type: array
+              maxItems: 10000
               minItems: 1
               items:
                 description: Device's ID.
                 type: string
+                maxLength: 64
           required:
             - choices
   responses:

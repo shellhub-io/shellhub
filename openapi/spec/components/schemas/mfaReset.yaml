@@ -3,10 +3,12 @@ properties:
   main_email_code:
     description: The code sent to the main email address.
     type: string
+    maxLength: 64
     example: JR36Q
   recovery_email_code:
     description: The code sent to the recovery email address.
     type: string
+    maxLength: 64
     example: AB2D8
 required:
   - main_email_code

@@ -3,10 +3,12 @@ properties:
   token:
     description: The `X-MFA-Token` header returned by the authUser endpoint.
     type: string
+    maxLength: 64
     example: bf265bf8-0065-4f44-a3ac-55eb3134c6ec
   code:
     description: The current code from the MFA authenticator.
     type: string
+    maxLength: 32
     example: '123456'
 required:
   - token

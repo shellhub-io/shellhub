@@ -45,10 +45,12 @@ post:
             password:
               description: Account password (community factor).
               type: string
+              maxLength: 128
               format: password
             code:
               description: TOTP code (used instead of the password when MFA is enabled).
               type: string
+              maxLength: 32
               example: '123456'
             fingerprint:
               description: |
@@ -56,6 +58,7 @@ post:
                 `last_reauth_at` is what gets refreshed, and it must belong to the
                 caller.
               type: string
+              maxLength: 64
               example: 'SHA256:abc123...'
             approval_code:
               description: |
@@ -63,6 +66,7 @@ post:
                 A native client reads it from the prompt the gateway shows it; the
                 web terminal receives it in-band and never shows it.
               type: string
+              maxLength: 32
               example: WXYZ2K7Q
   responses:
     '200':

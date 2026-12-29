@@ -14,8 +14,10 @@ patch:
           properties:
             name:
               type: string
+              maxLength: 64
             username:
               type: string
+              maxLength: 32
             email:
               description: |
                 Changing it requires `current_password`, and `mfa_code` when
@@ -48,6 +50,7 @@ patch:
                 `mfa_code` when the account has MFA enabled, and signs out every
                 session the user holds, including the one making this request.
               type: string
+              maxLength: 32
             current_password:
               description: |
                 The user's current password. It's required when changing the
@@ -59,6 +62,7 @@ patch:
                 keyed on the account, separate from the sign-in one, during
                 which it is refused unchecked with 429.
               type: string
+              maxLength: 128
             mfa_code:
               description: |
                 A code from the user's authenticator app, or one of their
@@ -67,6 +71,7 @@ patch:
                 with MFA enabled. Wrong codes count toward the same lockout as
                 MFA sign-in.
               type: string
+              maxLength: 32
   responses:
     '200':
       $ref: ../components/responses/200.yaml

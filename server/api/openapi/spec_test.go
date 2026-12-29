@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"testing"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
@@ -63,4 +64,15 @@ func TestGetSessionsAdvertisesFilterQueryParameter(t *testing.T) {
 	}
 
 	assert.True(t, found, "GET /api/sessions parameters should include $ref: %s", wantRef)
+}
+
+// TestTheSpecificationIsValid fails on a specification kin-openapi refuses, an example outside the
+// limits of its own schema included. A server set to validate its responses loads it, and does not
+// start when it is refused.
+func TestTheSpecificationIsValid(t *testing.T) {
+	loader := &openapi3.Loader{Context: t.Context(), IsExternalRefsAllowed: true}
+
+	doc, err := loader.LoadFromFile(filepath.Join(specDir(t), "openapi.yaml"))
+	require.NoError(t, err)
+	require.NoError(t, doc.Validate(t.Context()))
 }

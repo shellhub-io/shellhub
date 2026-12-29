@@ -6,6 +6,8 @@ get:
   description: |
     List device tunnels.
 
+    The `filter` parameter accepts `address` and `host` with the `contains`, `eq` and `ne` operators, and `device_id` with `eq` and `ne`; any other field or operator is rejected with 400.
+
     A tunnel's address reaches the device's service without further credentials, so listing requires a role that may connect to devices: operator, administrator or owner. Any other role gets `403`.
   deprecated: true
   tags:
@@ -13,8 +15,24 @@ get:
     - devices
     - tunnels
   parameters:
+    - $ref: ../components/parameters/query/filterQuery.yaml
     - $ref: ../components/parameters/query/pageQuery.yaml
     - $ref: ../components/parameters/query/perPageQuery.yaml
+    - name: sort_by
+      description: The property to sort by; any other value is rejected with 400.
+      schema:
+        type: string
+        enum:
+          - address
+          - host
+          - port
+          - time_to_live
+          - created_at
+          - updated_at
+        default: created_at
+      required: false
+      in: query
+    - $ref: ../components/parameters/query/orderByQuery.yaml
   security:
     - jwt: []
     - api-key: []

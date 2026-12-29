@@ -17,6 +17,7 @@ post:
       schema:
         description: Device pairing code.
         type: string
+        maxLength: 32
         pattern: '^[0-9A-Za-z-]+$'
         example: WXYZ-2K7Q
   requestBody:

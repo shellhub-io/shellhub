@@ -3,6 +3,7 @@ parameters:
     schema:
       description: Firewall rule's ID
       type: string
+      maxLength: 36
     in: path
     required: true
 get:

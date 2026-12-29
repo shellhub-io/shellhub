@@ -17,6 +17,7 @@ delete:
       description: The ID of the invited user
       schema:
         type: string
+        maxLength: 36
       required: true
       in: path
   responses:

@@ -47,15 +47,18 @@ put:
               properties:
                 metadata_url:
                   type: string
+                  maxLength: 2048
                   format: url
                   description: |
                     The URL to fetch IdP metadata. If provided, this will automatically retrieve
                     all necessary configuration details and take precedence over manually specified values.
                 entity_id:
                   type: string
+                  maxLength: 2048
                   description: The Entity ID of the IdP.
                 certificate:
                   type: string
+                  maxLength: 16384
                   description: |
                     The public X509 certificate of the IdP. It can be provided with or without 
                     the PEM delimiters (`-----BEGIN CERTIFICATE-----` and `-----END CERTIFICATE-----`).
@@ -68,6 +71,7 @@ put:
                   properties:
                     post:
                       type: string
+                      maxLength: 2048
                       format: url
                       description: |
                         The Single Sign-On URL for HTTP-POST binding. This URL is where ShellHub 
@@ -76,6 +80,7 @@ put:
                         secure as it doesn't expose SAML data in URL parameters.
                     redirect:
                       type: string
+                      maxLength: 2048
                       format: url
                       description: |
                         The Single Sign-On URL for HTTP-Redirect binding. This URL is where ShellHub 
@@ -98,6 +103,7 @@ put:
                   properties:
                     email:
                       type: string
+                      maxLength: 256
                       description: |
                         The name of the SAML attribute that contains the user's email address.
                         This attribute will be used to identify and authenticate users in ShellHub.
@@ -106,6 +112,7 @@ put:
                       default: emailAddress
                     name:
                       type: string
+                      maxLength: 256
                       description: |
                         The name of the SAML attribute that contains the user's display name.
                         This attribute will be used as the user's name in ShellHub.

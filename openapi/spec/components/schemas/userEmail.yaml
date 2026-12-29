@@ -1,4 +1,5 @@
 description: User's E-mail.
 type: string
+maxLength: 254
 format: email
 example: example@example.com
