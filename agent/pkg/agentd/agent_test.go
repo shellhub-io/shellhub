@@ -432,7 +432,7 @@ func TestAgent_loadDeviceInfo_BrokenOSRelease(t *testing.T) {
 				config: &Config{Version: "latest", Platform: "native"},
 			}
 
-			require.NoError(t, agent.loadDeviceInfo())
+			require.NoError(t, agent.loadDeviceInfo(t.Context()))
 			assert.Equal(t, test.expected, agent.Info)
 		})
 	}

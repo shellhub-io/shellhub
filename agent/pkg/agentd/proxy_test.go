@@ -81,7 +81,7 @@ func TestSetupThroughAProxy(t *testing.T) {
 	t.Cleanup(hook.Reset)
 
 	agent := newProxyTestAgent(t, "http://shellhub.test:80")
-	require.NoError(t, agent.Setup())
+	require.NoError(t, agent.Setup(t.Context()))
 
 	line := startupLine(t, hook)
 	assert.Equal(t, "http://alice:xxxxx@"+proxyServer.URL.Host, line.Data["proxy"])
@@ -107,7 +107,7 @@ func TestSetupDirect(t *testing.T) {
 	t.Cleanup(hook.Reset)
 
 	agent := newProxyTestAgent(t, server.URL)
-	require.NoError(t, agent.Setup())
+	require.NoError(t, agent.Setup(t.Context()))
 
 	assert.Equal(t, "direct", startupLine(t, hook).Data["proxy"])
 
@@ -120,7 +120,7 @@ func TestSetupFailsOnAnUnsupportedProxyScheme(t *testing.T) {
 
 	agent := newProxyTestAgent(t, "https://cloud.shellhub.io:443")
 
-	err := agent.Setup()
+	err := agent.Setup(t.Context())
 	require.ErrorIs(t, err, proxy.ErrUnsupportedScheme)
 	assert.Contains(t, err.Error(), "HTTPS_PROXY")
 	assert.Contains(t, err.Error(), "ftp://alice:xxxxx@proxy.example:3128")

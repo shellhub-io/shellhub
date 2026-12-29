@@ -20,7 +20,9 @@ type idleMode struct{}
 
 func (idleMode) Serve(*Agent) {}
 
-func (idleMode) GetInfo() (*Info, error) { return &Info{ID: "debian", Name: "Debian"}, nil }
+func (idleMode) GetInfo(context.Context) (*Info, error) {
+	return &Info{ID: "debian", Name: "Debian"}, nil
+}
 
 func removalTestAgent(t *testing.T, cli *client_mocks.MockClient, tenant string) *Agent {
 	t.Helper()

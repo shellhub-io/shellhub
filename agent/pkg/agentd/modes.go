@@ -23,8 +23,8 @@ type Mode interface {
 	// Serve configures the agent's SSH server before it accepts connections.
 	Serve(agent *Agent)
 	// GetInfo reports the host distribution in [HostMode] or the Docker image
-	// in [ConnectorMode]. A failed container inspection returns an error.
-	GetInfo() (*Info, error)
+	// in [ConnectorMode]. ctx bounds the inspection of that container, whose error it returns.
+	GetInfo(ctx context.Context) (*Info, error)
 }
 
 // HostMode is the default. It runs SSH sessions on the host.
@@ -48,8 +48,9 @@ func (m *HostMode) Serve(agent *Agent) {
 }
 
 // GetInfo reports the host's distribution, read from its os-release file. It never returns an
-// error: an os-release file it cannot read is logged and the generic Linux identity reported.
-func (m *HostMode) GetInfo() (*Info, error) {
+// error: an os-release file it cannot read is logged and the generic Linux identity reported. It
+// ignores the context.
+func (m *HostMode) GetInfo(_ context.Context) (*Info, error) {
 	osrelease, err := sysinfo.GetOSRelease()
 	if err != nil {
 		log.WithError(err).Warn("failed to read the os-release file, reporting a generic Linux distribution")
@@ -97,8 +98,9 @@ func (m *ConnectorMode) Serve(agent *Agent) {
 }
 
 // GetInfo reports the container's image, which stands in for the device's platform.
-func (m *ConnectorMode) GetInfo() (*Info, error) {
-	info, err := m.cli.ContainerInspect(context.Background(), m.identity)
+// It returns the inspection's error, which is ctx's once ctx is done.
+func (m *ConnectorMode) GetInfo(ctx context.Context) (*Info, error) {
+	info, err := m.cli.ContainerInspect(ctx, m.identity)
 	if err != nil {
 		return nil, err
 	}

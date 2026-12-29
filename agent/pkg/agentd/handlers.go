@@ -1,7 +1,6 @@
 package agentd
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"net"
@@ -85,7 +84,7 @@ func httpProxyHandlerV2(agent *Agent) tunnel.HandlerFunc {
 				return ctx.Error(errors.New("failed to connect to the Docker Engine"))
 			}
 
-			container, err := cli.ContainerInspect(context.Background(), agent.server.ContainerID)
+			container, err := cli.ContainerInspect(ctx, agent.server.ContainerID)
 			if err != nil {
 				log.WithError(err).Error("failed to inspect the container")
 
@@ -288,7 +287,7 @@ func httpProxyHandlerV1(agent *Agent) func(c *echo.Context) error {
 				return errorResponse(err, "failed to connect to the Docker Engine")
 			}
 
-			container, err := cli.ContainerInspect(context.Background(), agent.server.ContainerID)
+			container, err := cli.ContainerInspect(c.Request().Context(), agent.server.ContainerID)
 			if err != nil {
 				return errorResponse(err, "failed to inspect the container")
 			}
