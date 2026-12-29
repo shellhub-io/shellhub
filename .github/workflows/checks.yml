@@ -190,9 +190,9 @@ jobs:
         if: ${{ !cancelled() && env.CHECK_COMMITS == 'true' }}
         uses: gsactions/commit-message-checker@16fa2d5de096ae0d35626443bcd24f1e756cafee # v2
         with:
-          pattern: '^[^\n]+(\n[^\n]{0,100})*$'
+          pattern: '^[^\n]+(\n([^\n]{0,100}|(?=[^\n]*https?://)[^\n]{101,}))*$'
           flags: 's'
-          error: 'The maximum line length of 100 characters is exceeded.'
+          error: 'The maximum line length of 100 characters is exceeded. Only a line with a URL may be longer.'
           excludeDescription: 'true'
           excludeTitle: 'true'
           checkAllCommitMessages: 'true'
