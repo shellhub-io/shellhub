@@ -10,6 +10,7 @@ import { isSdkError } from "@/api/errors";
 import AuthActions from "@/components/auth/AuthActions";
 import CookieConsentBanner from "@/components/auth/CookieConsentBanner";
 import LockoutCallouts from "@/components/auth/LockoutCallouts";
+import PasswordField from "@/components/common/fields/PasswordField";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import OtpCells from "@/components/mfa/OtpCells";
 import { useLockout } from "@/hooks/useLockout";
@@ -17,8 +18,10 @@ import { useOtpInput } from "@/hooks/useOtpInput";
 import { useResendEmail } from "@/hooks/useResendEmail";
 import { useAuthStore } from "@/stores/authStore";
 import {
-  clearPendingDeviceCode,
-  getPendingDeviceCode,
+  confirmationPasswordFor,
+  forgetConfirmationPassword,
+} from "@/utils/confirmationPassword";
+import {
   hasPendingDeviceCode,
   landingAfterSignIn,
   setPendingDeviceCode,
@@ -27,20 +30,23 @@ import { parsePairingCode } from "@/utils/pairingCode";
 import { reportSignUp } from "@/utils/tagManager";
 
 const wrongCodeMessage =
-  "This code is wrong, expired or already used. If you already confirmed your email, sign in; otherwise check the latest email or resend it.";
+  "This code is wrong, expired or already used, or the password is not the one this account was created with. If you already confirmed your email, sign in; otherwise check the latest email or resend it.";
 
 /**
- * The page a new account confirms its email on: the six cells for the emailed code, exchanged for a
- * session, and the resend. A code in the URL, from the email's button, is submitted on arrival. A
- * device code in the URL, from a sign-up that started on an accept-device link, becomes the pending
- * one once the account is confirmed, so the session lands on accepting that device. A code the
- * server refuses keeps none. When it is the link's own code that is refused, the page also drops
- * that device code if sign-up left it pending, since the link may be one already used on another
- * device; a typed code that is refused leaves it, since it may be a typo. Arriving with sendCode in
- * the route state, from a sign-in that found the account pending, sends a code on arrival, since
- * nothing else on that path has. A wrong code clears the cells; too many lock the form out with a
- * countdown. On a console that measures sign-ups it shows the cookie banner, and a confirmed
- * account reports sign_up once the visitor accepted cookies.
+ * The page a new account confirms its email on. It exchanges the emailed code and the account's
+ * password for a session, and offers the resend. The password is the one that sign-up, sign-in or
+ * the invitation form just took, when this tab still remembers it. Otherwise the page asks for it,
+ * so a person who is mailed the code of an account somebody else created cannot confirm it. A code
+ * in the URL, from the email's button, takes the place of the six cells and waits for Confirm; a
+ * reload does not carry it, because the page drops it from the URL on arrival. A device code in the
+ * URL, from a sign-up that started on an accept-device link, becomes the pending one once the
+ * account is confirmed, so the session lands on accepting that device. A refused code or password
+ * leaves a device that sign-up left pending, since either may be a typo, and a refused link code
+ * gives way to the cells. Arriving with sendCode in the route state, from a sign-in that found the
+ * account pending, sends a code on arrival, since nothing else on that path has. A wrong code
+ * clears the cells; too many failed attempts lock the form out with a countdown. On a console that
+ * measures sign-ups it shows the cookie banner, and a confirmed account reports sign_up once the
+ * visitor accepted cookies.
  */
 export default function ConfirmAccount() {
   const navigate = useNavigate();
@@ -54,9 +60,17 @@ export default function ConfirmAccount() {
 
   const confirmAccount = useAuthStore((s) => s.confirmAccount);
   const otp = useOtpInput(6);
+  const [rememberedPassword] = useState(() =>
+    confirmationPasswordFor(identifier),
+  );
+  const [typedPassword, setTypedPassword] = useState("");
+  const password = rememberedPassword || typedPassword;
+  const [codeFromLink, setCodeFromLink] = useState<string | null>(
+    linkedCode || null,
+  );
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [deviceWaiting, setDeviceWaiting] = useState(hasPendingDeviceCode);
+  const [deviceWaiting] = useState(hasPendingDeviceCode);
   const {
     lockFrom,
     clearLockout,
@@ -64,7 +78,7 @@ export default function ConfirmAccount() {
     countdownDisplay,
     lockoutExpired,
   } = useLockout();
-  const linkedCodeSubmitted = useRef(false);
+  const linkedCodeDropped = useRef(false);
   const codeSentOnArrival = useRef(false);
 
   const {
@@ -76,13 +90,14 @@ export default function ConfirmAccount() {
     resendCooldown,
   } = useResendEmail(identifier);
 
-  const confirm = async (code: string, fromLink = false) => {
+  const confirm = async (code: string) => {
     setConfirming(true);
     setError(null);
     clearLockout();
     clearResendNotice();
     try {
-      const signedIn = await confirmAccount(identifier, code);
+      const signedIn = await confirmAccount(identifier, code, password);
+      forgetConfirmationPassword();
       reportSignUp("email");
       if (linkedDevice) setPendingDeviceCode(linkedDevice);
       if (signedIn) {
@@ -97,17 +112,10 @@ export default function ConfirmAccount() {
       setConfirming(false);
       if (isSdkError(err) && err.status === 429) {
         lockFrom(err.headers);
-        setError("Too many wrong codes. Please wait before trying again.");
+        setError("Too many failed attempts. Please wait before trying again.");
         otp.reset();
       } else if (isSdkError(err) && err.status === 401) {
-        if (
-          fromLink &&
-          linkedDevice &&
-          parsePairingCode(getPendingDeviceCode()) === linkedDevice
-        ) {
-          clearPendingDeviceCode();
-          setDeviceWaiting(false);
-        }
+        setCodeFromLink(null);
         setError(wrongCodeMessage);
         otp.reset();
       } else {
@@ -131,20 +139,20 @@ export default function ConfirmAccount() {
   });
 
   useEffect(() => {
-    if (!identifier || !linkedCode || linkedCodeSubmitted.current) return;
-    linkedCodeSubmitted.current = true;
+    if (!identifier || !linkedCode || linkedCodeDropped.current) return;
+    linkedCodeDropped.current = true;
     const kept = new URLSearchParams({ identifier });
     if (linkedDevice) kept.set("device", linkedDevice);
     void navigate({ search: `?${kept.toString()}` }, { replace: true });
-    void confirm(linkedCode, true);
   });
 
   if (!identifier) return <Navigate to="/login" replace />;
 
   const handleSubmit = (e: SubmitEvent) => {
     e.preventDefault();
-    if (!otp.isComplete) return;
-    void confirm(otp.getValue());
+    if (!password || confirming || lockedOut) return;
+    if (codeFromLink) void confirm(codeFromLink);
+    else if (otp.isComplete) void confirm(otp.getValue());
   };
 
   const destination = identifier.includes("@")
@@ -159,8 +167,11 @@ export default function ConfirmAccount() {
         title="Confirm your email"
         lead={
           <>
-            We sent a six-digit code to {destination}. Enter it below to confirm
-            your email and sign in.
+            {codeFromLink
+              ? "Enter the password you created this account with to confirm your email and sign in."
+              : `We sent a six-digit code to ${destination}. Enter it below to confirm your email and sign in.`}
+            {!rememberedPassword &&
+              " If you did not create this account, do not confirm it. Reset its password from the sign-in page to make it yours."}
             {deviceWaiting &&
               " The link in the email works on any device, your phone included, and the device you are pairing keeps waiting."}
           </>
@@ -173,7 +184,7 @@ export default function ConfirmAccount() {
             error={error}
             countdownDisplay={countdownDisplay}
             lockoutExpired={lockoutExpired}
-            expiredMessage="Your timeout has finished. Please enter the code again."
+            expiredMessage="Your timeout has finished. You can try again."
           />
           {resendSuccess && (
             <Callout variant="success">
@@ -183,7 +194,19 @@ export default function ConfirmAccount() {
           {resendError && <Callout variant="error">{resendError}</Callout>}
         </div>
 
-        <OtpCells otp={otp} label="Confirmation code" size="lg" numeric />
+        {!codeFromLink && (
+          <OtpCells otp={otp} label="Confirmation code" size="lg" numeric />
+        )}
+
+        {!rememberedPassword && (
+          <PasswordField
+            id="confirm-account-password"
+            label="Password"
+            autoComplete="current-password"
+            value={typedPassword}
+            onChange={setTypedPassword}
+          />
+        )}
 
         <AuthActions
           primary={
@@ -192,7 +215,9 @@ export default function ConfirmAccount() {
               fullWidth
               type="submit"
               loading={confirming}
-              disabled={lockedOut || !otp.isComplete}
+              disabled={
+                lockedOut || !password || !(codeFromLink || otp.isComplete)
+              }
             >
               {confirming ? "Confirming..." : "Confirm"}
             </Button>

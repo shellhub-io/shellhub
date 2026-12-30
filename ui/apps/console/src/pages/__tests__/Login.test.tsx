@@ -13,6 +13,10 @@ import { stubLocation } from "@/tests/stubLocation";
 import { signUpsPushed, withTagManager } from "@/tests/tagManager";
 import { createTestWrapper } from "@/tests/wrapper";
 import {
+  confirmationPasswordFor,
+  forgetConfirmationPassword,
+} from "@/utils/confirmationPassword";
+import {
   PENDING_DEVICE_CODE_KEY,
   SAML_SIGN_IN_RETURN_KEY,
   SIGN_IN_RETURN_KEY,
@@ -58,6 +62,7 @@ function setLoginError(status: number, headers?: Record<string, string>) {
 
 describe("Login", () => {
   beforeEach(() => {
+    forgetConfirmationPassword();
     vi.clearAllMocks();
     setEdition("community");
     localStorage.removeItem(PENDING_DEVICE_CODE_KEY);
@@ -190,7 +195,7 @@ describe("Login", () => {
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
-    it("redirects to confirm-account with the trimmed username on 403, asking for a fresh code", async () => {
+    it("redirects to confirm-account with the trimmed username on 403, asking for a fresh code and remembering the password for it", async () => {
       const user = userEvent.setup();
       setLoginError(403);
 
@@ -201,6 +206,7 @@ describe("Login", () => {
         "/confirm-account?identifier=admin",
         { state: { sendCode: true } },
       );
+      expect(confirmationPasswordFor("admin")).toBe("secret");
     });
 
     it("shows rate-limit error on 429", async () => {

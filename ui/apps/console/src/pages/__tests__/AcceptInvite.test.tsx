@@ -10,6 +10,10 @@ import { server } from "@/tests/msw";
 import { VALID_JWT } from "@/tests/seedAuthStore";
 import { simulateBrowserTranslation } from "@/tests/simulateBrowserTranslation";
 import { createTestWrapper } from "@/tests/wrapper";
+import {
+  confirmationPasswordFor,
+  forgetConfirmationPassword,
+} from "@/utils/confirmationPassword";
 import AcceptInvite from "../AcceptInvite";
 
 const mockNavigate = vi.hoisted(() => vi.fn());
@@ -51,6 +55,7 @@ function renderPage(search = VALID_PARAMS) {
 }
 
 beforeEach(() => {
+  forgetConfirmationPassword();
   vi.clearAllMocks();
   setEdition("community");
   useAuthStore.setState({
@@ -271,6 +276,7 @@ describe("AcceptInvite", () => {
           "/confirm-account?identifier=alice%40example.com",
         ),
       );
+      expect(confirmationPasswordFor("alice@example.com")).toBe("Secret123");
     });
 
     it("shows the Waiting for Approval screen when no token is returned off Cloud", async () => {

@@ -39,6 +39,18 @@ func TestCloudAccountConfirmation(t *testing.T) {
 		requireConfirmed(t, compose, email, code)
 	})
 
+	t.Run("the emailed code confirms nothing without the password the account was registered with", func(t *testing.T) {
+		email := signUp(t, compose, "confirm-stranger")
+		code := confirmationCode(t, compose.AwaitEmail(t, email, "/confirm-account"))
+
+		for _, password := range []string{"", "not-" + ShellHubPassword} {
+			resp := confirmAccountWithPassword(t, compose, email, code, password, nil)
+			assert.Equal(t, http.StatusUnauthorized, resp.StatusCode(), "%q: %s", password, resp.String())
+		}
+
+		requireConfirmed(t, compose, email, code)
+	})
+
 	t.Run("wrong codes lock a pending and an unknown identifier out alike, on the third", func(t *testing.T) {
 		email := signUp(t, compose, "confirm-wrong")
 		code := confirmationCode(t, compose.AwaitEmail(t, email, "/confirm-account"))
@@ -128,8 +140,14 @@ func confirmationCode(t *testing.T, email environment.Email) string {
 func confirmAccount(t *testing.T, compose *environment.DockerCompose, identifier, code string, result any) *resty.Response {
 	t.Helper()
 
+	return confirmAccountWithPassword(t, compose, identifier, code, ShellHubPassword, result)
+}
+
+func confirmAccountWithPassword(t *testing.T, compose *environment.DockerCompose, identifier, code, password string, result any) *resty.Response {
+	t.Helper()
+
 	req := compose.Anonymous(t.Context()).
-		SetBody(map[string]string{"identifier": identifier, "code": code})
+		SetBody(map[string]string{"identifier": identifier, "code": code, "password": password})
 	if result != nil {
 		req.SetResult(result)
 	}

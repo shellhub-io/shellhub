@@ -30,6 +30,7 @@ import {
 import { useSwitchNamespace } from "@/hooks/useNamespaceRequests";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useAuthStore } from "@/stores/authStore";
+import { rememberConfirmationPassword } from "@/utils/confirmationPassword";
 import { inviteSchema, type InviteFormValues } from "./setup/schemas";
 
 type Branch =
@@ -170,6 +171,7 @@ export default function AcceptInvite() {
     }
 
     if (features().selfService) {
+      rememberConfirmationPassword(inviteEmail, values.password);
       const confirm = new URLSearchParams({ identifier: inviteEmail });
       void navigate(`/confirm-account?${confirm.toString()}`);
       return;

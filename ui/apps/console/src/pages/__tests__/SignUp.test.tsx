@@ -8,6 +8,10 @@ import { server } from "@/tests/msw";
 import { tagManagerScripts, withTagManager } from "@/tests/tagManager";
 import { createTestWrapper } from "@/tests/wrapper";
 import {
+  confirmationPasswordFor,
+  forgetConfirmationPassword,
+} from "@/utils/confirmationPassword";
+import {
   clearPendingDeviceCode,
   setPendingDeviceCode,
 } from "@/utils/navigation";
@@ -78,6 +82,7 @@ function captureRegisterBody() {
 }
 
 beforeEach(() => {
+  forgetConfirmationPassword();
   vi.clearAllMocks();
   clearPendingDeviceCode();
   server.use(
@@ -121,7 +126,7 @@ describe("SignUp", () => {
   });
 
   describe("successful submission", () => {
-    it("navigates to confirm-account after valid submission", async () => {
+    it("navigates to confirm-account after valid submission, remembering the password for it", async () => {
       const user = userEvent.setup();
       renderSignUp();
 
@@ -133,6 +138,7 @@ describe("SignUp", () => {
           expect.stringContaining("/confirm-account"),
         ),
       );
+      expect(confirmationPasswordFor("alice@example.com")).toBe("Secret123");
     });
 
     it("sends the pending device code with the registration", async () => {

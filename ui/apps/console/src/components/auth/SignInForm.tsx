@@ -15,6 +15,7 @@ import MfaCodeForm from "@/components/mfa/MfaCodeForm";
 import { useLockout } from "@/hooks/useLockout";
 import { loginSchema, type LoginFormValues } from "@/pages/setup/schemas";
 import { useAuthStore } from "@/stores/authStore";
+import { rememberConfirmationPassword } from "@/utils/confirmationPassword";
 import { landingAfterSignIn, mfaLoginPath } from "@/utils/navigation";
 
 interface SignInFormProps {
@@ -93,6 +94,7 @@ export default function SignInForm({
           );
           break;
         case 403:
+          rememberConfirmationPassword(values.username, values.password);
           void navigate(
             `/confirm-account?identifier=${encodeURIComponent(values.username)}`,
             { state: { sendCode: true } },

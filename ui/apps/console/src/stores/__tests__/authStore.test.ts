@@ -3,6 +3,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockUserAuth } from "@/tests/factories";
 import { server } from "@/tests/msw";
 import { VALID_JWT } from "@/tests/seedAuthStore";
+import {
+  confirmationPasswordFor,
+  rememberConfirmationPassword,
+} from "@/utils/confirmationPassword";
 import { MfaTokenMissingError } from "../authErrors";
 import { authSessionKey, authSessionVersion } from "../authSession";
 import { useAuthStore } from "../authStore";
@@ -67,6 +71,17 @@ describe("authStore", () => {
       expect(state.tenant).toBe("tenant-456");
     });
 
+    it("forgets a password remembered for a confirmation that did not happen", async () => {
+      server.use(
+        http.post("*/api/login", () => HttpResponse.json(mockUserAuth())),
+      );
+      rememberConfirmationPassword("admin", "password");
+
+      await useAuthStore.getState().login("admin", "password");
+
+      expect(confirmationPasswordFor("admin")).toBe("");
+    });
+
     it("re-throws error on failure", async () => {
       server.use(
         http.post("*/api/login", () => HttpResponse.json({}, { status: 401 })),
@@ -129,6 +144,14 @@ describe("authStore", () => {
   });
 
   describe("logout", () => {
+    it("forgets a password remembered for a confirmation that did not happen", () => {
+      rememberConfirmationPassword("admin", "password");
+
+      useAuthStore.getState().logout();
+
+      expect(confirmationPasswordFor("admin")).toBe("");
+    });
+
     it("resets all state to initial values", () => {
       useAuthStore.setState({
         token: "jwt",

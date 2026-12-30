@@ -84,15 +84,30 @@ export async function readConfirmationCode(address: string) {
 }
 
 /**
- * Confirms the account of address through the API, with the code from its confirmation email. Fails
- * as readConfirmationCode does, and rejects when the server refuses the code. Cloud only.
+ * Confirms the account of address through the API, with the code from its confirmation email and the
+ * shared password. Fails as readConfirmationCode does, and rejects when the server refuses the code
+ * or the password. Cloud only.
  */
 export async function confirmAccount(address: string) {
   const { code } = await readConfirmationCode(address);
   await confirmAccountSdk({
     ...buildRequestContext(),
-    body: { identifier: address, code },
+    body: { identifier: address, code, password },
   });
+}
+
+/**
+ * Opens the confirmation link of an email on page, a tab that does not remember the password, and
+ * confirms with accountPassword. Fails unless the page asks for the password.
+ */
+export async function confirmFromEmailLink(
+  page: Page,
+  link: string,
+  accountPassword: string,
+) {
+  await page.goto(link);
+  await page.getByLabel("Password", { exact: true }).fill(accountPassword);
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
 }
 
 /**

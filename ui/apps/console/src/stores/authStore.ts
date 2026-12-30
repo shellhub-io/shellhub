@@ -14,6 +14,7 @@ import {
   type UserDelete,
 } from "../client";
 import { tearDownChatwoot } from "../hooks/chatwootRuntime";
+import { forgetConfirmationPassword } from "../utils/confirmationPassword";
 import { type Role } from "../utils/permission";
 import { setRecordingsScope } from "../utils/recordings";
 import { MfaTokenMissingError } from "./authErrors";
@@ -73,7 +74,11 @@ interface AuthState {
   ) => Promise<void>;
   deleteUser: (factor: UserDelete) => Promise<void>;
   loginWithMfa: (code: string) => Promise<void>;
-  confirmAccount: (identifier: string, code: string) => Promise<boolean>;
+  confirmAccount: (
+    identifier: string,
+    code: string,
+    password: string,
+  ) => Promise<boolean>;
   recoverWithCode: (code: string) => Promise<void>;
   updateMfaStatus: (enabled: boolean) => void;
   setMfaToken: (token: string) => void;
@@ -145,6 +150,7 @@ export const useAuthStore = create<AuthState>()(
             return;
           }
 
+          forgetConfirmationPassword();
           set(signedInSession(data));
         } catch (err) {
           if (get().mfaToken) {
@@ -182,6 +188,7 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         tearDownChatwoot("logout");
+        forgetConfirmationPassword();
         useVaultStore.getState().lock();
         const terminal = useTerminalStore.getState();
         terminal.sessions.forEach((s) => terminal.close(s.id));
@@ -244,9 +251,9 @@ export const useAuthStore = create<AuthState>()(
         get().leaveToLogin();
       },
 
-      confirmAccount: async (identifier, code) => {
+      confirmAccount: async (identifier, code, password) => {
         const { data, response } = await confirmAccountSdk({
-          body: { identifier, code },
+          body: { identifier, code, password },
           throwOnError: true,
         });
         if (response.status === 204 || !data) return false;
