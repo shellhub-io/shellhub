@@ -1,0 +1,141 @@
+---
+layout: ../../../layouts/DocsLayout.astro
+title: Container Policies
+description: Decide which containers people may use on a device, and what they may do with them.
+---
+
+import Callout from "../../../components/Callout.astro";
+
+# Container Policies
+
+A container policy decides who may use which containers, on which hosts, and what for. It is all that
+decides [container access](/connect/container-access). Without one, a person can do nothing to any
+container. [Access policies](/manage/access-control/access-policies) are for SSH, and neither kind
+changes what the other allows.
+
+The lists of containers and hosts in the console are apart from this. [Every member sees
+them](/connect/container-access#from-the-console).
+
+Manage them under **Containers → Access Policies**. Administrators and owners can, as with access
+policies.
+
+## Anatomy
+
+**Name**: how you will recognize it.
+
+**Subject**: a user, one or more roles, an API key or all members. All members and roles never include an
+API key.
+
+**Hosts**: every host, or the ones carrying any of up to three device tags. Moving a tag that a
+container policy uses takes permission to edit policies as well as to tag devices.
+
+**Containers**: the Docker labels a container must carry, all of them. With no label the policy covers
+every container. Labels stay the same when a container is recreated or renamed. Compose already puts
+one on each container with its project:
+
+```text
+com.docker.compose.project=shop
+```
+
+The form suggests the projects and labels of the containers on every device, and shows which ones the
+policy would cover now.
+
+**Operations**: what the person may do. Every policy lets them see those containers in `docker ps`,
+inspect them and read their logs and statistics. Pick what else:
+
+| Operation | Lets them                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| Exec      | Run commands, open a terminal, copy files in and out                                            |
+| Operate   | Start, stop, restart, pause, kill and rename                                                    |
+| Manage    | Everything in Operate, plus create and remove containers, networks and volumes, and pull images |
+
+A person without Exec reads the names of a container's
+environment variables, not their values.
+
+**Source IP**, under **More options**: only connections from these addresses or ranges. Empty matches any
+address.
+
+## How policies combine
+
+A container nobody was given access to is closed. The policies that match a person add up, and none takes
+away what another gives. To know whether someone may do something, look for one policy that lets them.
+To leave a project out, name the projects you do grant.
+
+There is no deny. A label is written by whoever creates the container, so a rule that keeps people away from
+a label would stop working on the day the label is missing, and nobody would notice.
+
+A policy you change applies to the next connection. A `logs -f` or a terminal that is already open
+keeps the old one until it closes.
+
+## What a namespace starts with
+
+A new namespace has two policies, over every container on every host:
+
+| Name           | Subject              | Besides inspecting and reading logs | Host access |
+| -------------- | -------------------- | ----------------------------------- | ----------- |
+| Administrators | Owner, administrator | Exec, Operate, Manage               | On          |
+| Operators      | Operator             | Operate                             | Off         |
+
+They are policies like any other. Change or delete them. To give someone less, narrow the one of their role,
+because a second policy only adds to it. Observers have none, since their role connects to no device.
+
+A legacy namespace gets the same two when you upgrade it. A namespace that already used access policies
+when ShellHub was updated has none, so nobody uses containers until you write the first one.
+
+## Host access
+
+Some containers amount to root on the device for whoever enters or creates them: a privileged one,
+one that mounts a host path or the Docker socket, one that shares a namespace with the host, one
+with extra capabilities or devices, or one that mounts a volume with driver options or from a plugin.
+So does a container that shares its processes with one of these. The console marks them **Reaches the host**.
+
+Exec on such a container, and creating one, needs a policy with **Host access** on. It is off by
+default and appears once you pick Exec or Manage. Creating a network with a subnet you choose needs it
+too, because the machine itself would then reach those addresses inside the network. So does giving a
+container a fixed address, and joining a network that is not a plain bridge, such as a macvlan.
+
+<Callout variant="warning">
+  Host access is root on every host the policy covers. An [access
+  policy](/manage/access-control/access-policies) that gives SSH as `root` is too. A root shell
+  controls Docker whatever these policies say.
+</Callout>
+
+## Creating containers
+
+A new container must carry the labels of a policy that gives Manage. When only one set of labels is
+possible and you gave none of them, ShellHub adds it. Otherwise it refuses and lists the sets you may
+use.
+
+For containers created with `docker run`, use a label of your own, such as `team=shop`. A container
+that gets Compose's project label this way looks like an orphan to Compose, and
+`docker compose up --remove-orphans` removes it.
+
+## A worked example
+
+| Name         | Subject             | Hosts        | Containers                        | Operations   |
+| ------------ | ------------------- | ------------ | --------------------------------- | ------------ |
+| Shop support | Role: operator      | Tag `stores` | `com.docker.compose.project=shop` | Operate      |
+| Shop deploys | API key `ci-deploy` | All          | `com.docker.compose.project=shop` | Exec, Manage |
+
+These replace the starter **Operators** policy, which covers every container. Operators read the shop's logs
+and restart it, on the devices tagged `stores`. The pipeline runs `docker compose up -d` for the shop and
+reaches nothing else on the device. The payroll project runs on the same devices, and no operator can do
+anything to it. They still see in the console that it runs.
+
+## Activity
+
+**Containers → Activity** lists what people did and what a policy refused: who, on which container and
+device, from which address, and when. An exec shows its command, up to 4 KiB, and how long it ran.
+ShellHub records neither what the command printed nor what was typed in a terminal. Activity leaves out
+lists and inspects, and keeps each row for 90 days.
+
+<Callout variant="warning">
+  The command line is stored as it was sent, so a password passed as an argument is stored too.
+</Callout>
+
+These connections do not appear in [Sessions](/manage/sessions).
+
+## Where to go next
+
+- [Container Access](/connect/container-access): The docker CLI, Compose and the console.
+- [Access Policies](/manage/access-control/access-policies): SSH, by device and login.

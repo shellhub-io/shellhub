@@ -166,6 +166,7 @@ export const sidebar: SidebarSection[] = [
         href: "/connect/port-forwarding",
         featured: true,
       },
+      { label: "Container Access", href: "/connect/container-access" },
       { label: "Web Endpoints", href: "/connect/web-endpoints" },
     ],
   },
@@ -209,6 +210,10 @@ export const sidebar: SidebarSection[] = [
           {
             label: "Access Policies",
             href: "/manage/access-control/access-policies",
+          },
+          {
+            label: "Container Policies",
+            href: "/manage/access-control/container-policies",
           },
           {
             label: "Policy Reference",

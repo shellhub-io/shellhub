@@ -1,0 +1,148 @@
+---
+layout: ../../layouts/DocsLayout.astro
+title: Container Access
+description: Use the docker CLI, Compose or the console on the containers of a remote device.
+---
+
+# Container Access
+
+Run `docker` on your machine against the containers of a device behind NAT, without opening the
+engine's port and without giving anyone a shell on the device. The device is the one you already
+have in ShellHub. Containers are not registered, and only the device counts toward your limit.
+
+## Before you start
+
+- The device runs Docker, or Podman through its Docker-compatible socket, and an agent that supports
+  containers. An older agent is refused with a message that asks you to update it.
+- A [container policy](/manage/access-control/container-policies) says which containers you may use, on
+  which hosts, and what you may do with them.
+
+A new namespace starts with [two of
+them](/manage/access-control/container-policies#what-a-namespace-starts-with): owners and administrators
+use every container, and operators read logs, start and stop. A [legacy
+namespace](/manage/access-control/migrating-from-legacy) has no container access until you upgrade
+it. [Access policies](/manage/access-control/access-policies) are for SSH and change nothing here.
+
+## From the shellhub command line
+
+Put the device after `shellhub docker`, then write the rest as you would for `docker`:
+
+```bash
+$ shellhub docker raspberrypi ps
+$ shellhub docker raspberrypi logs -f shop-web-1
+$ shellhub docker raspberrypi exec -it shop-web-1 sh
+$ shellhub docker raspberrypi compose up -d
+```
+
+You name no user of the device. The agent opens the engine itself, so a user would change nothing. Your
+SSH key says who you are, and the container policies say what you may do.
+
+You need the `docker` CLI on your machine, not an engine. Creating a container takes Docker 20.10 or
+later on both sides. The command passes every argument to it and
+returns its exit code. `docker` options go after the device, and `-n <namespace>` goes before it.
+
+## With docker itself, and tools that read its contexts
+
+Create a Docker context for the device:
+
+```bash
+$ shellhub docker raspberrypi --add-context
+$ docker --context mycompany.raspberrypi ps
+```
+
+The context is named `<namespace>.<device>`. Pass `--name` to choose another name. It is not made the
+current one. It uses OpenSSH, so the command also writes ShellHub's block in your SSH config. Any tool
+that reads Docker contexts can now use the device.
+
+Without the `shellhub` command, point `docker` at the device over SSH, with `+docker` as the username:
+
+```bash
+$ export DOCKER_HOST=ssh://+docker@mycompany.raspberrypi@cloud.shellhub.io
+$ docker ps
+```
+
+`+docker` is the same for everyone and is no account of the device. It tells ShellHub that the
+connection is for containers, so it opens no shell. Your SSH key must be one of your [SSH identities](/manage/access-control/ssh-identities). If the key
+is new, connect once with `ssh` and approve it before you use `docker`. Connect once with `ssh` on a
+new machine too, to accept the server's host key. `docker` cannot ask, and stops with `Host key
+verification failed`. An automation
+connects the same way with the SSH key of its [API key](/api/ssh-access).
+
+`docker` opens one SSH connection per call. Let OpenSSH reuse them if commands feel slow:
+
+```text
+Host cloud.shellhub.io
+  ControlMaster auto
+  ControlPath ~/.ssh/shellhub-%C
+  ControlPersist 1m
+```
+
+## From the console
+
+**Containers** lists every container of the namespace, on every device, with search by name, image or
+project. Every member sees the whole list, whatever their role and policies. Each container offers only
+what your policies let you do: its logs, a terminal, start, stop and restart. The **Containers** tab of
+a device shows the ones on it. A terminal or a log opens in a tab beside the terminals of your
+devices. A terminal is kept as theirs are. It comes back after a reload or a dropped connection, and stays for 24
+hours when you leave it.
+
+**Hosts** lists the devices that have Docker, with the version of the engine and the
+machine's CPUs and memory. **Connect** gives the commands above for a host, ready to copy. A host whose
+containers no policy lets you use says **No access** instead.
+
+`GET /api/containers` and `GET /api/containers/hosts` return the same lists to any member and any API
+key of the namespace. Labels can hold secrets, so only a member or an API key with the administrator or
+owner role receives them.
+
+The agent reports its containers when it connects and whenever one changes, so the list needs no
+connection to the device. An offline device keeps its last list, without the buttons. ShellHub stores the
+name, image, state and labels of each container, and never its environment variables. Labels over 255
+characters are not reported, and neither is a container with more than 256 labels. A device reports up to
+1,000 containers.
+
+The first time you open a log or a terminal, or start, stop or restart a container, the console asks
+you to register the browser. That is the same SSH key the [web
+terminal](/connect#from-the-browser) uses, and each of those requests is signed with it. The lists need
+no key. If you revoke the browser's key in **SSH Identities**, the browser has to register again before it opens anything else. Logs
+and terminals that are already open stay open.
+
+Browsers create
+this key only over HTTPS or on `localhost`, so on a server you open over plain HTTP, use the command
+line.
+
+## Deploying with Compose
+
+Compose reads the project file and `.env` on your machine and the engine works on the device. Two
+things follow:
+
+- **Images come from a registry.** `build:` is refused. Push the image, then name it in `image:`.
+- **Host paths are paths of the device.** Compose turns `./data` into an absolute path of _your_
+  machine. Prefer a named volume. Mounting a host path also needs [host
+  access](/manage/access-control/container-policies#host-access).
+
+An `external` network or volume needs labels that a policy of yours covers with **Manage**.
+
+## What is refused
+
+A container your policies do not let you view does not exist for you. `docker` answers `No such
+container`. Other refusals start with `shellhub:` and give the reason.
+
+| Message                                                                             | What to do                                                                                                       |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `no container policy lets you exec the container "shop-web-1"`                      | Add the operation to a policy that covers it                                                                     |
+| `the container must carry the labels of a container policy that lets you manage it` | Add one of the label sets the message lists, with `--label`                                                      |
+| `entering it needs a container policy with host access`                             | The container has a hold on the device. See [Host access](/manage/access-control/container-policies#host-access) |
+| `building images is not supported; pull the image from a registry`                  | Push the image to a registry                                                                                     |
+| `images are shared by everyone on the device, so removing one is not supported`     | Remove it on the device                                                                                          |
+| `containers are turned off on this device`                                          | The device sets [`SHELLHUB_CONTAINERS=false`](/get-started/agent-configuration#access)                           |
+| `this device has no Docker Engine the agent can reach`                              | Start Docker. An agent in a container needs `/var/run/docker.sock` mounted, which the install command does       |
+| `the agent on this device is too old to reach containers, update it`                | Update the agent                                                                                                 |
+
+Swarm, plugins, `docker build`, `docker image rm` and the `prune` commands do not work through
+ShellHub.
+
+## Where to go next
+
+- [Container Policies](/manage/access-control/container-policies): Which containers, which
+  operations, and the record of what was done.
+- [SSH Identities](/manage/access-control/ssh-identities): The keys that say who you are.
