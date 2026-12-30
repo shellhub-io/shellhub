@@ -259,4 +259,4 @@ require (
 
 replace github.com/shellhub-io/shellhub => ../
 
-replace github.com/gliderlabs/ssh => github.com/shellhub-io/ssh v0.0.0-20261214211835-add543a1687d
+replace github.com/gliderlabs/ssh => github.com/shellhub-io/ssh v0.0.0-20261230120655-59f48798a896
