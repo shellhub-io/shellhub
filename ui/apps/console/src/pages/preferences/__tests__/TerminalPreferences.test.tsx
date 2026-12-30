@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach } from "vitest";
+import { useActiveTerminalsStore } from "@/stores/activeTerminalsStore";
+import { useInterfaceStore } from "@/stores/interfaceStore";
 import { useSessionPlayerStore } from "@/stores/sessionPlayerStore";
 import {
   TERMINAL_FONTS,
@@ -32,6 +34,8 @@ beforeEach(() => {
     loaded: true,
   });
   useSessionPlayerStore.getState().setControls("auto");
+  useInterfaceStore.getState().setInterface("classic");
+  useActiveTerminalsStore.getState().setLimit(5);
 });
 
 describe("TerminalPreferences", () => {
@@ -84,5 +88,22 @@ describe("TerminalPreferences", () => {
     await user.click(screen.getByRole("radio", { name: "Hidden" }));
 
     expect(screen.queryByText("01:24 / 04:10")).not.toBeInTheDocument();
+  });
+
+  it("sets how many active terminals the friendly interface lists", async () => {
+    useInterfaceStore.getState().setInterface("friendly");
+    const user = renderTerminal();
+
+    await user.click(screen.getByRole("button", { name: "Decrease" }));
+
+    expect(useActiveTerminalsStore.getState().limit).toBe(4);
+  });
+
+  it("does not offer the active terminals limit in the classic interface", () => {
+    renderTerminal();
+
+    expect(
+      screen.queryByRole("textbox", { name: "Active terminals to list" }),
+    ).not.toBeInTheDocument();
   });
 });

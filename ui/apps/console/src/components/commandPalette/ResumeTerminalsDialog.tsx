@@ -2,23 +2,17 @@ import { CommandLineIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import {
-  endWebSshSessionMutation,
-  listWebSshSessionsOptions,
-  type ListWebSshSessionsResponse,
-} from "@/client";
+import { endWebSshSessionMutation, listWebSshSessionsOptions } from "@/client";
 import BaseDialog from "@/components/common/BaseDialog";
-import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
-import { useNamespaces } from "@/hooks/useNamespaceRequests";
-import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
-import { useAuthStore } from "@/stores/authStore";
+import {
+  useResumeTerminal,
+  type KeptTerminal,
+} from "@/hooks/useResumeTerminal";
 import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
-import { useTerminalStore } from "@/stores/terminalStore";
+import { useFriendly } from "@/stores/interfaceStore";
 import { formatRelative } from "@/utils/date";
-import { generateRandomUUID } from "@/utils/random-uuid";
-
-type KeptTerminal = ListWebSshSessionsResponse[number];
+import TakeOverDialog from "./TakeOverDialog";
 
 type Where = "here" | "elsewhere" | "detached";
 
@@ -94,60 +88,14 @@ function Notice({
 
 function KeptTerminals() {
   const close = useCommandPaletteStore((s) => s.close);
-  const activeTenant = useAuthStore((s) => s.tenant);
-  const openHere = useTerminalStore((s) => s.sessions);
-  const { namespaces } = useNamespaces();
-  const workspace = useWorkspaceTabs();
+  const { namespaceName, inThisTab, resume, resuming, unreachable } =
+    useResumeTerminal();
   const [takeOver, setTakeOver] = useState<KeptTerminal | null>(null);
-  const [unreachable, setUnreachable] = useState<string | null>(null);
-  const [resuming, setResuming] = useState<string | null>(null);
   const { data: kept, isError } = useQuery(listWebSshSessionsOptions());
 
-  const namespaceName = (tenant: string) =>
-    namespaces.find((ns) => ns.tenant_id === tenant)?.name ?? tenant;
-  const inThisTab = (terminal: KeptTerminal) =>
-    openHere.find(
-      (s) =>
-        s.sessionUid === terminal.session &&
-        s.connectionStatus !== "disconnected",
-    );
-
-  async function resume(terminal: KeptTerminal) {
-    setUnreachable(null);
-    const local = inThisTab(terminal);
-    if (local) {
-      close();
-      void workspace.showTerminal(local);
-      return;
-    }
-    const ended = openHere.find((s) => s.sessionUid === terminal.session);
-    if (ended) useTerminalStore.getState().close(ended.id);
-    const id = generateRandomUUID();
-    if (terminal.tenant_id !== activeTenant) {
-      setResuming(terminal.session);
-      const entered = await workspace
-        .openNamespace(terminal.tenant_id, namespaceName(terminal.tenant_id), {
-          restoreSession: id,
-        })
-        .finally(() => setResuming(null));
-      if (!entered) {
-        setUnreachable(namespaceName(terminal.tenant_id));
-        return;
-      }
-    }
-    useTerminalStore.getState().open(
-      {
-        deviceUid: terminal.device,
-        deviceName: terminal.device_name,
-        username: terminal.username,
-        password: "",
-        tenant: terminal.tenant_id,
-        sessionUid: terminal.session,
-      },
-      id,
-    );
-    close();
-  }
+  const show = async (terminal: KeptTerminal) => {
+    if (await resume(terminal)) close();
+  };
 
   if (isError)
     return (
@@ -200,7 +148,7 @@ function KeptTerminals() {
                       onResume={() =>
                         where === "elsewhere"
                           ? setTakeOver(terminal)
-                          : void resume(terminal)
+                          : void show(terminal)
                       }
                     />
                   );
@@ -209,18 +157,13 @@ function KeptTerminals() {
           </div>
         ))}
       </div>
-      <ConfirmDialog
+      <TakeOverDialog
         open={takeOver !== null}
         onClose={() => setTakeOver(null)}
         onConfirm={async () => {
-          if (takeOver) await resume(takeOver);
+          if (takeOver) await show(takeOver);
           setTakeOver(null);
         }}
-        icon={<CommandLineIcon className="w-5 h-5" />}
-        title="Take over this terminal?"
-        description="Another browser is attached to it. It will be detached and told the terminal was opened somewhere else."
-        confirmLabel="Take over"
-        variant="warning"
       />
     </>
   );
@@ -232,21 +175,21 @@ function KeptTerminals() {
  * terminal restored after a reload would be, entering its namespace first when it is not the
  * active one, and asks first when another browser is attached to it; one already open in this
  * tab is brought forward instead, and one whose window in this tab ended replaces that window.
- * Ending one ends its shell on the server.
+ * Ending one ends its shell on the server. The friendly interface calls it Active terminals, the list its
+ * sidebar and home start.
  */
 export default function ResumeTerminalsDialog() {
   const open = useCommandPaletteStore((s) => s.view === "resume");
   const close = useCommandPaletteStore((s) => s.close);
+  const title = useFriendly() ? "Active terminals" : "Resume a terminal";
 
   if (!open) return null;
 
   return (
-    <BaseDialog open onClose={close} size="md" aria-label="Resume a terminal">
+    <BaseDialog open onClose={close} size="md" aria-label={title}>
       <div className="flex items-center gap-2.5 h-10 px-4 border-b border-border">
         <CommandLineIcon className="w-4 h-4 text-text-muted" aria-hidden />
-        <h2 className="text-sm font-semibold text-text-primary">
-          Resume a terminal
-        </h2>
+        <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
       </div>
       <KeptTerminals />
     </BaseDialog>

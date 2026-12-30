@@ -6,6 +6,8 @@ import {
 } from "@heroicons/react/24/outline";
 import { Link, useLocation } from "react-router-dom";
 import { useTerminalStore, useWindowShown } from "@/stores/terminalStore";
+import LeftTerminalTip from "./LeftTerminalTip";
+import { useLeftTerminal } from "./useLeftTerminal";
 
 const TABS = [
   { to: "/dashboard", label: "Home", icon: HomeIcon },
@@ -23,6 +25,7 @@ const TAB =
 export default function FriendlyTabs({ onMore }: { onMore: () => void }) {
   const { pathname } = useLocation();
   const covered = useWindowShown();
+  const left = useLeftTerminal();
   const minimizeAll = useTerminalStore((s) => s.minimizeAll);
 
   return (
@@ -44,10 +47,13 @@ export default function FriendlyTabs({ onMore }: { onMore: () => void }) {
           {label}
         </Link>
       ))}
-      <button type="button" onClick={onMore} className={TAB}>
-        <Bars3Icon className="h-5 w-5" />
-        More
-      </button>
+      <div className="relative flex flex-1">
+        <button type="button" onClick={onMore} className={TAB}>
+          <Bars3Icon className="h-5 w-5" />
+          More
+        </button>
+        {left && <LeftTerminalTip name={left.deviceName} side="above" />}
+      </div>
     </nav>
   );
 }

@@ -91,6 +91,7 @@ interface TerminalState {
   recordings: RecordingView[];
   windowOrder: string[];
   reconnectTarget: ReconnectTarget | null;
+  closedUids: string[];
   restoreAfterNavigation: string | null;
   setRestoreAfterNavigation: (id: string | null) => void;
   showPendingRestore: (id: string) => boolean;
@@ -227,7 +228,8 @@ function withSessionShown(
  * a terminal or a recording forward, or puts them all away, goes through bringForward, which puts
  * every other one away. Opening a terminal also records the device as recently used, and its
  * session starting, which is when the login was let in, records that login for the device. askAgain closes a terminal that
- * did not get in and brings the connect question back with the reason. The terminals
+ * did not get in and brings the connect question back with the reason. closedUids are the server's
+ * sessions this tab ended by closing them. The terminals
  * whose session started and has not ended are kept in this tab's sessionStorage, without
  * credentials or recordings, so a reload brings them back in their order, each connecting, to
  * resume its session. Each terminal belongs to the user this tab had signed in when it opened, and
@@ -241,6 +243,7 @@ export const useTerminalStore = create<TerminalState>()(
       recordings: [],
       windowOrder: [],
       reconnectTarget: null,
+      closedUids: [],
       restoreAfterNavigation: null,
 
       setRestoreAfterNavigation: (id) => set({ restoreAfterNavigation: id }),
@@ -298,10 +301,18 @@ export const useTerminalStore = create<TerminalState>()(
       },
 
       close: (id) => {
-        set((state) => ({
-          sessions: state.sessions.filter((s) => s.id !== id),
-          windowOrder: withoutWindow(state.windowOrder, id),
-        }));
+        set((state) => {
+          const closing = state.sessions.find((s) => s.id === id);
+          const ends =
+            closing?.sessionUid && closing.connectionStatus !== "disconnected";
+          return {
+            sessions: state.sessions.filter((s) => s.id !== id),
+            windowOrder: withoutWindow(state.windowOrder, id),
+            closedUids: ends
+              ? [...state.closedUids, closing.sessionUid!]
+              : state.closedUids,
+          };
+        });
       },
 
       closeAndReconnect: (id) => {

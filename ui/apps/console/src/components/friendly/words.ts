@@ -1,5 +1,6 @@
 import { format, isSameDay } from "date-fns";
 import type { Device, Session } from "@/client";
+import type { KeptTerminal } from "@/hooks/useResumeTerminal";
 import type { ConnectionStatus, TerminalSession } from "@/stores/terminalStore";
 import { formatRelative } from "@/utils/date";
 import { sessionType } from "@/utils/session";
@@ -123,13 +124,18 @@ export const WINDOW_DOT: Record<ConnectionStatus, "on" | "wait" | "bad"> = {
   disconnected: "bad",
 };
 
+type OpenTerminal = Pick<
+  TerminalSession,
+  "id" | "deviceUid" | "deviceName" | "username"
+>;
+
 /**
  * What an open terminal is called among the others: its device, with the login in front when another
  * one is open on the same device.
  */
 export function windowLabel(
-  terminal: TerminalSession,
-  open: TerminalSession[],
+  terminal: OpenTerminal,
+  open: OpenTerminal[],
 ): string {
   const shared = open.some(
     (other) =>
@@ -138,4 +144,16 @@ export function windowLabel(
   return shared
     ? `${terminal.username}@${terminal.deviceName}`
     : terminal.deviceName;
+}
+
+/**
+ * A terminal the server keeps, in the shape windowLabel compares.
+ */
+export function keptWindow(terminal: KeptTerminal): OpenTerminal {
+  return {
+    id: terminal.session,
+    deviceUid: terminal.device,
+    deviceName: terminal.device_name,
+    username: terminal.username,
+  };
 }

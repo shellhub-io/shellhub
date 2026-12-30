@@ -865,3 +865,41 @@ html.friendly .friendly-showcase-terminal {
     animation-delay: 4.4s;
   }
 }
+
+.friendly-tip {
+  border-radius: 16px;
+  background: rgb(var(--f-go));
+  color: rgb(var(--f-go-ink));
+  box-shadow: 0 16px 36px -14px rgb(15 24 48 / 0.5);
+  animation: friendly-tip-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.friendly-tip-tail {
+  position: absolute;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 0 0 0 4px;
+  background: rgb(var(--f-go));
+}
+
+.friendly-tip-button {
+  background: rgb(var(--f-go-ink));
+  color: rgb(var(--f-go));
+}
+
+.friendly-tip-button:hover {
+  opacity: 0.9;
+}
+
+@keyframes friendly-tip-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .friendly-tip {
+    animation: none;
+  }
+}

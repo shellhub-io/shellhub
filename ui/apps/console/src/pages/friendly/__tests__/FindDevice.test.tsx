@@ -1,10 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { Route, Routes, useParams } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
+import { useActiveTerminalsStore } from "@/stores/activeTerminalsStore";
 import { useTerminalStore } from "@/stores/terminalStore";
-import { mockDevice } from "@/tests/factories";
+import { mockDevice, mockKeptTerminal } from "@/tests/factories";
 import { defaultHandlers } from "@/tests/handlers";
 import { jsonWithTotal, server } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
@@ -33,10 +34,12 @@ const box = () =>
   screen.getByRole("textbox", { name: "Find a device by name" });
 
 beforeEach(() => {
+  useActiveTerminalsStore.getState().setLimit(5);
   useTerminalStore.setState({
     sessions: [],
     recordings: [],
     reconnectTarget: null,
+    closedUids: [],
   });
   seedAuthStore();
   server.use(...defaultHandlers);
@@ -111,5 +114,95 @@ describe("FindDevice", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "No device is called “nope”.",
     );
+  });
+
+  it("goes back to a terminal left running by a tab that closed", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/ws/ssh/sessions", () =>
+        HttpResponse.json([mockKeptTerminal({ session: "left" })]),
+      ),
+    );
+    renderBox();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Back to the terminal on web-01 as root",
+      }),
+    );
+
+    expect(useTerminalStore.getState().sessions).toEqual([
+      expect.objectContaining({ sessionUid: "left", state: "shown" }),
+    ]);
+  });
+
+  it("asks before taking a terminal open in another browser", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/ws/ssh/sessions", () =>
+        HttpResponse.json([mockKeptTerminal({ attached: true })]),
+      ),
+    );
+    renderBox();
+
+    await user.click(
+      await screen.findByRole("button", { name: /^Back to the terminal/ }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Take over this terminal?" }),
+    ).toBeInTheDocument();
+    expect(useTerminalStore.getState().sessions).toEqual([]);
+  });
+
+  it("does not bring back a terminal just closed in this tab", async () => {
+    server.use(
+      http.get("*/ws/ssh/sessions", () =>
+        HttpResponse.json([
+          mockKeptTerminal({ session: "closed", device_name: "web-01" }),
+          mockKeptTerminal({ session: "left", device_name: "db-01" }),
+        ]),
+      ),
+    );
+    const { open, setConnectionStatus, close } = useTerminalStore.getState();
+    open(
+      {
+        deviceUid: "device-1",
+        deviceName: "web-01",
+        username: "root",
+        password: "",
+        sessionUid: "closed",
+      },
+      "window",
+    );
+    setConnectionStatus("window", "connected");
+    close("window");
+    renderBox();
+
+    await screen.findByRole("button", { name: /db-01/ });
+    expect(
+      screen.queryByRole("button", { name: /web-01/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lists as many terminals as this browser is set to and counts the rest", async () => {
+    useActiveTerminalsStore.getState().setLimit(2);
+    server.use(
+      http.get("*/ws/ssh/sessions", () =>
+        HttpResponse.json(
+          ["one", "two", "three"].map((session) =>
+            mockKeptTerminal({ session, device: session }),
+          ),
+        ),
+      ),
+    );
+    renderBox();
+
+    expect(
+      await screen.findByRole("button", { name: "1 more" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: /^Back to the terminal/ }),
+    ).toHaveLength(2);
   });
 });

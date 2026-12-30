@@ -1,27 +1,33 @@
 import {
+  EllipsisHorizontalIcon,
   MagnifyingGlassIcon,
   PlayCircleIcon,
   PlusIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { ShellHubLogo } from "@shellhub/design-system/primitives";
+import { useMutation } from "@tanstack/react-query";
 import { Fragment, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { endWebSshSessionMutation } from "@/client";
 import { useNavSections, type NavItem } from "@/components/layout/navSections";
 import { features } from "@/edition";
 import { useDevices } from "@/hooks/useDevices";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useNamespaces } from "@/hooks/useNamespaceRequests";
+import type { KeptTerminal as Kept } from "@/hooks/useResumeTerminal";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
 import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
-import {
-  useOrderedWindows,
-  useTerminalStore,
-  useWindowShown,
-} from "@/stores/terminalStore";
+import { useTerminalStore, useWindowShown } from "@/stores/terminalStore";
+import KeptTerminal from "./KeptTerminal";
+import LeftTerminalTip from "./LeftTerminalTip";
 import MissionCard from "./MissionCard";
+import { useActiveTerminals } from "./useActiveTerminals";
+import { useLeftTerminal } from "./useLeftTerminal";
 import { useWaitingDevices } from "./useWaitingDevices";
-import { WINDOW_DOT, windowLabel } from "./words";
+import { WINDOW_DOT } from "./words";
 import WorkspaceMenu from "./WorkspaceMenu";
 
 const DEVICES_LISTED = 4;
@@ -70,15 +76,19 @@ function SideLink({
 function OpenWindow({
   shown,
   label,
+  hint,
   mark,
   onShow,
   onClose,
+  children,
 }: {
   shown: boolean;
   label: string;
+  hint?: string;
   mark: ReactNode;
   onShow: () => void;
   onClose: () => void;
+  children?: ReactNode;
 }) {
   return (
     <div className="group relative">
@@ -86,6 +96,7 @@ function OpenWindow({
         type="button"
         onClick={onShow}
         aria-current={shown ? "page" : undefined}
+        title={hint}
         className="friendly-nav pr-9"
       >
         {mark}
@@ -99,61 +110,144 @@ function OpenWindow({
       >
         <XMarkIcon className="h-4 w-4" />
       </button>
+      {children}
     </div>
   );
 }
 
-function OpenWindows({ onNavigate }: { onNavigate: () => void }) {
-  const ids = useOrderedWindows();
-  const sessions = useTerminalStore((s) => s.sessions);
+function LeftOpen({
+  terminal,
+  label,
+  onNavigate,
+}: {
+  terminal: Kept;
+  label: string;
+  onNavigate: () => void;
+}) {
+  const invalidate = useInvalidateByIds("listWebSshSessions");
+  const end = useMutation({
+    ...endWebSshSessionMutation(),
+    onSettled: invalidate,
+  });
+
+  return (
+    <KeptTerminal terminal={terminal}>
+      {(comeBack, whereabouts) => (
+        <>
+          <OpenWindow
+            shown={false}
+            label={label}
+            hint={whereabouts}
+            mark={
+              <span
+                className="friendly-dot"
+                data-state={terminal.attached ? "on" : "off"}
+              />
+            }
+            onShow={() => {
+              onNavigate();
+              comeBack();
+            }}
+            onClose={() => end.mutate({ body: { session: terminal.session } })}
+          />
+          {end.isError && (
+            <p role="alert" className="px-3 text-sm text-accent-red">
+              Could not close it. Try again.
+            </p>
+          )}
+        </>
+      )}
+    </KeptTerminal>
+  );
+}
+
+function OpenRecordings({ onNavigate }: { onNavigate: () => void }) {
   const recordings = useTerminalStore((s) => s.recordings);
-  const close = useTerminalStore((s) => s.close);
   const showRecording = useTerminalStore((s) => s.showRecording);
   const closeRecording = useTerminalStore((s) => s.closeRecording);
-  const { showTerminal } = useWorkspaceTabs();
 
-  if (ids.length === 0) return null;
+  if (recordings.length === 0) return null;
 
   return (
     <>
-      <SideTitle>Open now</SideTitle>
-      {ids.map((id) => {
-        const session = sessions.find((s) => s.id === id);
-        if (session)
-          return (
-            <OpenWindow
-              key={id}
-              shown={session.state === "shown"}
-              label={windowLabel(session, sessions)}
-              mark={
-                <span
-                  className="friendly-dot"
-                  data-state={WINDOW_DOT[session.connectionStatus]}
-                />
-              }
-              onShow={() => {
-                onNavigate();
-                void showTerminal(session);
-              }}
-              onClose={() => close(id)}
+      <SideTitle>Recordings</SideTitle>
+      {recordings.map(({ id, title, shown }) => (
+        <OpenWindow
+          key={id}
+          shown={shown}
+          label={title}
+          mark={<PlayCircleIcon className="h-5 w-5 shrink-0" />}
+          onShow={() => {
+            onNavigate();
+            showRecording(id);
+          }}
+          onClose={() => closeRecording(id)}
+        />
+      ))}
+    </>
+  );
+}
+
+function ActiveTerminals({ onNavigate }: { onNavigate: () => void }) {
+  const close = useTerminalStore((s) => s.close);
+  const { showTerminal } = useWorkspaceTabs();
+  const { open, kept, more } = useActiveTerminals();
+  const left = useLeftTerminal();
+  const isDesktop = useIsDesktop();
+  const showAll = useCommandPaletteStore((s) => s.show);
+
+  if (open.length + kept.length + more === 0) return null;
+
+  return (
+    <>
+      <SideTitle>Active terminals</SideTitle>
+      {open.map(({ session, label }) => (
+        <OpenWindow
+          key={session.id}
+          shown={session.state === "shown"}
+          label={label}
+          mark={
+            <span
+              className="friendly-dot"
+              data-state={WINDOW_DOT[session.connectionStatus]}
             />
-          );
-        const recording = recordings.find((r) => r.id === id);
-        if (!recording) return null;
-        return (
-          <OpenWindow
-            key={id}
-            shown={recording.shown}
-            label={recording.title}
-            mark={<PlayCircleIcon className="h-5 w-5 shrink-0" />}
-            onShow={() => {
-              onNavigate();
-              showRecording(id);
-            }}
-            onClose={() => closeRecording(id)}
-          />
-        );
-      })}
+          }
+          onShow={() => {
+            onNavigate();
+            void showTerminal(session);
+          }}
+          onClose={() => close(session.id)}
+        >
+          {isDesktop && left?.id === session.id && (
+            <LeftTerminalTip
+              key={open.map((other) => other.session.id).join()}
+              name={session.deviceName}
+              side="right"
+            />
+          )}
+        </OpenWindow>
+      ))}
+      {kept.map(({ terminal, label }) => (
+        <LeftOpen
+          key={terminal.session}
+          terminal={terminal}
+          label={label}
+          onNavigate={onNavigate}
+        />
+      ))}
+      {more > 0 && (
+        <button
+          type="button"
+          className="friendly-nav"
+          onClick={() => {
+            onNavigate();
+            showAll("resume");
+          }}
+        >
+          <EllipsisHorizontalIcon className="h-5 w-5 shrink-0" />
+          {more} more
+        </button>
+      )}
     </>
   );
 }
@@ -237,7 +331,12 @@ function SideNavigation({
           )}
         </Fragment>
       ))}
-      {index === 0 && <OpenWindows onNavigate={onNavigate} />}
+      {index === 0 && (
+        <>
+          <ActiveTerminals onNavigate={onNavigate} />
+          <OpenRecordings onNavigate={onNavigate} />
+        </>
+      )}
     </Fragment>
   ));
 }

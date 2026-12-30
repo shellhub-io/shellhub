@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/stores/authStore";
 import { useTerminalStore } from "@/stores/terminalStore";
 import { setEdition } from "@/tests/edition";
-import { mockDevice, mockNamespace } from "@/tests/factories";
+import { mockDevice, mockKeptTerminal, mockNamespace } from "@/tests/factories";
 import { defaultHandlers } from "@/tests/handlers";
 import { isInert } from "@/tests/inert";
 import { jsonWithTotal, server } from "@/tests/msw";
@@ -113,6 +113,36 @@ describe("FriendlyLayout", () => {
     expect(
       await screen.findByRole("button", { name: "Back to the page" }),
     ).toBeInTheDocument();
+  });
+
+  it("lists an open recording apart from the terminals", async () => {
+    useTerminalStore.setState({ recordings: [recording] });
+    renderLayout("/sessions");
+    const nav = within(await navigation());
+
+    expect(await nav.findByText("Recordings")).toBeInTheDocument();
+    expect(nav.queryByText("Active terminals")).not.toBeInTheDocument();
+  });
+
+  it("ends a terminal left running when it is closed from the sidebar", async () => {
+    const user = userEvent.setup();
+    let running = [mockKeptTerminal({ session: "left", device_name: "db-01" })];
+    server.use(
+      http.get("*/ws/ssh/sessions", () => HttpResponse.json(running)),
+      http.post("*/ws/ssh/session/end", async ({ request }) => {
+        const { session } = (await request.json()) as { session: string };
+        running = running.filter((terminal) => terminal.session !== session);
+        return new HttpResponse(null, { status: 200 });
+      }),
+    );
+    renderLayout("/sessions");
+    const nav = within(await navigation());
+
+    await user.click(await nav.findByRole("button", { name: "Close db-01" }));
+
+    await waitFor(() =>
+      expect(nav.queryByText("Active terminals")).not.toBeInTheDocument(),
+    );
   });
 
   it("puts the window away when a link to the page beneath is followed", async () => {

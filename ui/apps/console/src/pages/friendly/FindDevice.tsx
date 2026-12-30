@@ -1,42 +1,72 @@
 import { ArrowUpIcon } from "@heroicons/react/24/outline";
 import { useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { presence, WINDOW_DOT, windowLabel } from "@/components/friendly/words";
+import KeptTerminal from "@/components/friendly/KeptTerminal";
+import { useActiveTerminals } from "@/components/friendly/useActiveTerminals";
+import { presence, WINDOW_DOT } from "@/components/friendly/words";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useDevices } from "@/hooks/useDevices";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
-import { useOrderedWindows, useTerminalStore } from "@/stores/terminalStore";
+import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
 
 const MATCHES_SHOWN = 5;
 
-function OpenTerminals() {
-  const ids = useOrderedWindows();
-  const sessions = useTerminalStore((s) => s.sessions);
-  const { showTerminal } = useWorkspaceTabs();
-  const open = ids
-    .map((id) => sessions.find((session) => session.id === id))
-    .filter((session) => session !== undefined);
+const CHIP =
+  "flex max-w-full items-center gap-1 rounded-full bg-card py-1.5 pl-2 pr-4 text-sm text-text-secondary hover:text-text-primary";
 
-  if (open.length === 0) return null;
+function ActiveTerminals() {
+  const { showTerminal } = useWorkspaceTabs();
+  const showAll = useCommandPaletteStore((s) => s.show);
+  const { open, kept, more } = useActiveTerminals();
+
+  if (open.length + kept.length + more === 0) return null;
 
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
-      <span className="text-sm text-text-muted">Open now</span>
-      {open.map((session) => (
+      <span className="text-sm text-text-muted">Active terminals</span>
+      {open.map(({ session, label }) => (
         <button
           key={session.id}
           type="button"
           aria-label={`Back to the terminal on ${session.deviceName} as ${session.username}`}
           onClick={() => void showTerminal(session)}
-          className="flex max-w-full items-center gap-1 rounded-full bg-card py-1.5 pl-2 pr-4 text-sm text-text-secondary hover:text-text-primary"
+          className={CHIP}
         >
           <span
             className="friendly-dot"
             data-state={WINDOW_DOT[session.connectionStatus]}
           />
-          <span className="truncate">{windowLabel(session, sessions)}</span>
+          <span className="truncate">{label}</span>
         </button>
       ))}
+      {kept.map(({ terminal, label }) => (
+        <KeptTerminal key={terminal.session} terminal={terminal}>
+          {(comeBack, whereabouts) => (
+            <button
+              type="button"
+              aria-label={`Back to the terminal on ${terminal.device_name} as ${terminal.username}`}
+              title={whereabouts}
+              onClick={comeBack}
+              className={CHIP}
+            >
+              <span
+                className="friendly-dot"
+                data-state={terminal.attached ? "on" : "off"}
+              />
+              <span className="truncate">{label}</span>
+            </button>
+          )}
+        </KeptTerminal>
+      ))}
+      {more > 0 && (
+        <button
+          type="button"
+          onClick={() => showAll("resume")}
+          className="friendly-link px-1 text-sm"
+        >
+          {more} more
+        </button>
+      )}
     </div>
   );
 }
@@ -44,7 +74,7 @@ function OpenTerminals() {
 /**
  * The box that finds a device by name and opens its page. Matches show as one types; Enter opens the
  * first, and does nothing while the matches still answer an earlier text. While the box is empty the
- * terminals open in this tab are under it, the same ones the sidebar lists, to go back to.
+ * user's active terminals are under it, the same ones the sidebar lists, to go back to.
  */
 export default function FindDevice() {
   const navigate = useNavigate();
@@ -77,7 +107,7 @@ export default function FindDevice() {
           maxLength={255}
           onChange={(event) => setText(event.target.value)}
           aria-label="Find a device by name"
-          placeholder="Find a device…"
+          placeholder="Which device are you looking for?"
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent py-2 text-lg text-text-primary outline-none placeholder:text-text-muted"
         />
@@ -127,7 +157,7 @@ export default function FindDevice() {
         </p>
       )}
 
-      {search === "" && <OpenTerminals />}
+      {search === "" && <ActiveTerminals />}
     </div>
   );
 }
