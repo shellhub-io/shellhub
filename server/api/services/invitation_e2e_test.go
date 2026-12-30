@@ -55,7 +55,7 @@ func (e *invitationE2E) member(t *testing.T, name string, role authorizer.Role) 
 	return id
 }
 
-func (e *invitationE2E) invite(t *testing.T, inviterID, email string) string {
+func (e *invitationE2E) inviteLink(t *testing.T, inviterID, email string) string {
 	t.Helper()
 
 	link, err := e.svc.GenerateInvitationLink(context.Background(), scope.MustBounded(e.tenantID), &requests.GenerateInvitationLink{
@@ -66,7 +66,13 @@ func (e *invitationE2E) invite(t *testing.T, inviterID, email string) string {
 	})
 	require.NoError(t, err)
 
-	parsed, err := url.Parse(link)
+	return link
+}
+
+func (e *invitationE2E) inviteCode(t *testing.T, inviterID, email string) string {
+	t.Helper()
+
+	parsed, err := url.Parse(e.inviteLink(t, inviterID, email))
 	require.NoError(t, err)
 
 	return parsed.Query().Get("invite")
@@ -176,8 +182,8 @@ func TestInvitationE2E_inviterLosesAuthority(t *testing.T) {
 			adminID := e.member(t, "admin", authorizer.RoleAdministrator)
 			altID := e.user(t, "alt")
 
-			altCode := e.invite(t, adminID, "alt@example.com")
-			sockCode := e.invite(t, adminID, "sock@example.com")
+			altCode := e.inviteCode(t, adminID, "alt@example.com")
+			sockCode := e.inviteCode(t, adminID, "sock@example.com")
 			sockID := e.userIDByEmail(t, "sock@example.com")
 
 			tc.loseAuthority(t, e, adminID)
@@ -213,8 +219,8 @@ func TestInvitationE2E_redemptionRechecksTheInviter(t *testing.T) {
 		adminID := e.member(t, "admin", authorizer.RoleAdministrator)
 		altID := e.user(t, "alt")
 
-		altCode := e.invite(t, adminID, "alt@example.com")
-		sockCode := e.invite(t, adminID, "sock@example.com")
+		altCode := e.inviteCode(t, adminID, "alt@example.com")
+		sockCode := e.inviteCode(t, adminID, "sock@example.com")
 		sockID := e.userIDByEmail(t, "sock@example.com")
 
 		demote(t, e, adminID)
@@ -234,8 +240,8 @@ func TestInvitationE2E_redemptionRechecksTheInviter(t *testing.T) {
 		adminID := e.member(t, "admin", authorizer.RoleAdministrator)
 		altID := e.user(t, "alt")
 
-		require.NoError(t, e.accept(altID, e.invite(t, adminID, "alt@example.com")))
-		require.NoError(t, e.register("sock", e.invite(t, adminID, "sock@example.com")))
+		require.NoError(t, e.accept(altID, e.inviteCode(t, adminID, "alt@example.com")))
+		require.NoError(t, e.register("sock", e.inviteCode(t, adminID, "sock@example.com")))
 
 		assert.True(t, e.isMember(t, altID))
 		assert.True(t, e.isMember(t, e.userIDByEmail(t, "sock@example.com")))
@@ -252,9 +258,9 @@ func TestInvitationE2E_resendRecordsTheResender(t *testing.T) {
 	secondID := e.member(t, "second", authorizer.RoleAdministrator)
 	altID := e.user(t, "alt")
 
-	e.invite(t, firstID, "alt@example.com")
+	e.inviteCode(t, firstID, "alt@example.com")
 	e.clock.Set(e.clock.Now().Add(8 * 24 * time.Hour))
-	code := e.invite(t, secondID, "alt@example.com")
+	code := e.inviteCode(t, secondID, "alt@example.com")
 
 	invitation, err := e.st.MembershipInvitationResolve(context.Background(), scope.MustBounded(e.tenantID), altID)
 	require.NoError(t, err)
@@ -267,4 +273,33 @@ func TestInvitationE2E_resendRecordsTheResender(t *testing.T) {
 
 	require.NoError(t, e.accept(altID, code))
 	assert.True(t, e.isMember(t, altID))
+}
+
+// TestInvitationE2E_listLinksOnlyTheCallersInvitations shows the namespace's invitation list
+// gives each administrator the link of the invitations that administrator sent and of no other.
+func TestInvitationE2E_listLinksOnlyTheCallersInvitations(t *testing.T) {
+	t.Parallel()
+
+	e := setupInvitationE2E(t)
+	adminID := e.member(t, "admin", authorizer.RoleAdministrator)
+
+	ownerLink := e.inviteLink(t, e.ownerID, "from-owner@example.com")
+	adminLink := e.inviteLink(t, adminID, "from-admin@example.com")
+
+	linksSeenBy := func(callerID string) map[string]string {
+		invitations, _, err := e.svc.NamespaceMembershipInvitationList(context.Background(), scope.MustBounded(e.tenantID),
+			&requests.NamespaceMembershipInvitationList{TenantID: e.tenantID, UserID: callerID, Page: 1, PerPage: 10})
+		require.NoError(t, err)
+		require.Len(t, invitations, 2)
+
+		links := make(map[string]string, len(invitations))
+		for _, invitation := range invitations {
+			links[invitation.User.Email] = invitation.InviteURL
+		}
+
+		return links
+	}
+
+	assert.Equal(t, map[string]string{"from-owner@example.com": "", "from-admin@example.com": adminLink}, linksSeenBy(adminID))
+	assert.Equal(t, map[string]string{"from-owner@example.com": ownerLink, "from-admin@example.com": ""}, linksSeenBy(e.ownerID))
 }

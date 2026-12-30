@@ -597,6 +597,9 @@ func TestService_NamespaceMembershipInvitationList(t *testing.T) {
 	queryOptionsMock := storemock.NewMockQueryOptions(t)
 	ctx := context.TODO()
 
+	now := time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC)
+	expired := now.Add(-time.Hour)
+
 	req := &requests.NamespaceMembershipInvitationList{
 		TenantID: "tenant",
 		UserID:   "owner",
@@ -689,7 +692,7 @@ func TestService_NamespaceMembershipInvitationList(t *testing.T) {
 			},
 		},
 		{
-			description: "links each pending invitation under the public URL",
+			description: "links only the invitations the caller sent that a code can still redeem, under the public URL",
 			requiredMocks: func() {
 				storeMock.On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, "tenant").
 					Return(adminNamespace, nil).Once()
@@ -701,27 +704,52 @@ func TestService_NamespaceMembershipInvitationList(t *testing.T) {
 				queryOptionsMock.On("Paginate", &req.Paginator).Return(nil).Once()
 				storeMock.On("NamespaceMembershipInvitationList", ctx, scope.MustBounded("tenant"), mock.AnythingOfType("[]store.QueryOption")).
 					Return([]models.MembershipInvitation{
-						{TenantID: "tenant", UserID: "invitee", Role: authorizer.RoleOperator, Sig: "ABCD2345"},
-					}, int64(1), nil).Once()
+						{TenantID: "tenant", UserID: "invitee", InvitedBy: "owner", Role: authorizer.RoleOperator, Status: models.MembershipInvitationStatusPending, Sig: "ABCD2345"},
+						{TenantID: "tenant", UserID: "other-invitee", InvitedBy: "another-admin", Role: authorizer.RoleOperator, Status: models.MembershipInvitationStatusPending, Sig: "WXYZ6789"},
+						{TenantID: "tenant", UserID: "cancelled-invitee", InvitedBy: "owner", Role: authorizer.RoleOperator, Status: models.MembershipInvitationStatusCancelled, Sig: "CNCL2345"},
+						{TenantID: "tenant", UserID: "expired-invitee", InvitedBy: "owner", Role: authorizer.RoleOperator, Status: models.MembershipInvitationStatusPending, ExpiresAt: &expired, Sig: "EXPD2345"},
+					}, int64(4), nil).Once()
 			},
 			expected: Expected{
 				invitations: []responses.MembershipInvitation{
-					func() responses.MembershipInvitation {
-						invitation := *responses.MembershipInvitationFromModel(&models.MembershipInvitation{
-							TenantID: "tenant", UserID: "invitee", Role: authorizer.RoleOperator, Sig: "ABCD2345",
-						})
-						invitation.InviteURL = "https://shellhub.example.com/accept-invite?invite=ABCD2345"
-
-						return invitation
-					}(),
+					{
+						InvitedBy: "owner",
+						Role:      authorizer.RoleOperator,
+						Status:    models.MembershipInvitationStatusPending,
+						Namespace: responses.MembershipInvitationNamespace{TenantID: "tenant"},
+						User:      responses.MembershipInvitationUser{ID: "invitee"},
+						InviteURL: "https://shellhub.example.com/accept-invite?invite=ABCD2345",
+					},
+					{
+						InvitedBy: "another-admin",
+						Role:      authorizer.RoleOperator,
+						Status:    models.MembershipInvitationStatusPending,
+						Namespace: responses.MembershipInvitationNamespace{TenantID: "tenant"},
+						User:      responses.MembershipInvitationUser{ID: "other-invitee"},
+					},
+					{
+						InvitedBy: "owner",
+						Role:      authorizer.RoleOperator,
+						Status:    models.MembershipInvitationStatusCancelled,
+						Namespace: responses.MembershipInvitationNamespace{TenantID: "tenant"},
+						User:      responses.MembershipInvitationUser{ID: "cancelled-invitee"},
+					},
+					{
+						InvitedBy: "owner",
+						Role:      authorizer.RoleOperator,
+						Status:    models.MembershipInvitationStatusPending,
+						ExpiresAt: &expired,
+						Namespace: responses.MembershipInvitationNamespace{TenantID: "tenant"},
+						User:      responses.MembershipInvitationUser{ID: "expired-invitee"},
+					},
 				},
-				count: 1,
+				count: 4,
 				err:   nil,
 			},
 		},
 	}
 
-	s := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache(), WithIssuer("https://shellhub.example.com"))
+	s := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache(), WithClock(clock.NewFixed(now)), WithIssuer("https://shellhub.example.com"))
 
 	for _, tc := range cases {
 		t.Run(tc.description, func(t *testing.T) {

@@ -72,6 +72,13 @@ function Badge({
   );
 }
 
+function regenerateTitle(expired: boolean, callerHoldsLink: boolean) {
+  if (expired) return "Regenerate link (invalidates the current one)";
+  if (callerHoldsLink)
+    return "The current link is still valid; copy it instead";
+  return "Only the member who sent this invitation can copy its link; to get a new link, cancel the invitation and send it again";
+}
+
 /**
  * The members tab: who is in the namespace, in what role, and the pending invitations alongside
  * them.
@@ -259,11 +266,7 @@ function MembersTab({ tenantId }: { tenantId: string }) {
                 <IconButton
                   variant="ghost"
                   disabled={!expired}
-                  title={
-                    expired
-                      ? "Regenerate link (invalidates the current one)"
-                      : "The current link is still valid; copy it instead"
-                  }
+                  title={regenerateTitle(expired, Boolean(inv.invite_url))}
                   aria-label="Regenerate invitation link"
                   onClick={() => regenerateLink.open(inv)}
                 >

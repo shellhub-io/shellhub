@@ -65,6 +65,32 @@ describe("MembersTab", () => {
     ).toBeDisabled();
   });
 
+  it("tells a member who did not send a valid invitation how to get a link", async () => {
+    server.use(
+      http.get("*/api/namespaces/:tenant/invitations", () =>
+        jsonWithTotal([
+          {
+            ...invitationTo("valid@example.com", new Date(Date.now() + day)),
+            invite_url: undefined,
+          },
+        ]),
+      ),
+    );
+    renderTab();
+
+    const row = await findInvitationRow("valid@example.com");
+
+    expect(
+      within(row).queryByRole("button", { name: /copy/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(row).getByRole("button", { name: "Regenerate invitation link" }),
+    ).toHaveAttribute(
+      "title",
+      "Only the member who sent this invitation can copy its link; to get a new link, cancel the invitation and send it again",
+    );
+  });
+
   it("regenerates the expired invitation for the same email and role once confirmed", async () => {
     const user = userEvent.setup();
     renderTab();

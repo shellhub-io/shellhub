@@ -89,12 +89,13 @@ type InvitationService interface {
 
 	UserMembershipInvitationList(ctx context.Context, req *requests.UserMembershipInvitationList) ([]responses.MembershipInvitation, int64, error)
 
-	// NamespaceMembershipInvitationList lists membership invitations for a namespace. It returns
+	// NamespaceMembershipInvitationList lists membership invitations for a namespace. Only the
+	// invitations req.UserID sent carry InviteURL, and only while a code can redeem them. It returns
 	// ErrForbidden when sc was never constructed; ErrNamespaceNotFound when sc is bounded to another
-	// namespace or the namespace carrying req.TenantID cannot be resolved, whatever the store's error;
-	// ErrNamespaceMemberNotFound when req.UserID is not a member; ErrRoleForbidden when that member
-	// lacks NamespaceEditMember or holds no authority over an administrator; and the store's error
-	// otherwise.
+	// namespace or the namespace carrying req.TenantID cannot be resolved, whatever the store's
+	// error; ErrNamespaceMemberNotFound when req.UserID is not a member; ErrRoleForbidden when that
+	// member lacks NamespaceEditMember or holds no authority over an administrator; and the store's
+	// error otherwise.
 	NamespaceMembershipInvitationList(ctx context.Context, sc scope.Scope, req *requests.NamespaceMembershipInvitationList) ([]responses.MembershipInvitation, int64, error)
 
 	// CancelMembershipInvitation cancels a pending membership invitation. It returns ErrForbidden when
@@ -255,10 +256,13 @@ func (s *service) NamespaceMembershipInvitationList(ctx context.Context, sc scop
 		return nil, 0, err
 	}
 
+	now := s.clock.Now()
 	res := make([]responses.MembershipInvitation, len(invitations))
 	for i := range invitations {
 		res[i] = *responses.MembershipInvitationFromModel(&invitations[i])
-		if invitations[i].Sig != "" {
+		callerSent := invitations[i].InvitedBy == req.UserID
+		redeemable := invitations[i].Sig != "" && invitations[i].IsPending() && !invitations[i].IsExpired(now)
+		if callerSent && redeemable {
 			res[i].InviteURL = s.inviteURL(invitations[i].Sig)
 		}
 	}

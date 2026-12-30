@@ -31,8 +31,7 @@ type MembershipInvitationUser struct {
 }
 
 // MembershipInvitation is an invitation as returned by the API. It is a narrower view than
-// the stored model: the invitation token is not part of it, and InviteURL is set only for
-// the response to creating one.
+// the stored model: the invitation token is not part of it.
 type MembershipInvitation struct {
 	InvitedBy       string                            `json:"invited_by"`
 	CreatedAt       time.Time                         `json:"created_at"`
@@ -43,9 +42,7 @@ type MembershipInvitation struct {
 	Role            authorizer.Role                   `json:"role"`
 	Namespace       MembershipInvitationNamespace     `json:"namespace"`
 	User            MembershipInvitationUser          `json:"user"`
-	// InviteURL is the reconstructed accept-invite link, set only when the invitation carries a
-	// signature. Lets the UI copy the link without minting a new one. Built from the persisted
-	// sig; the sig column itself is never serialized.
+	// InviteURL is the accept-invite link, set only by the namespace invitation list.
 	InviteURL string `json:"invite_url,omitempty"`
 }
 
