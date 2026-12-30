@@ -59,6 +59,7 @@ const AddFleet = lazy(() => import("./pages/add-device/Fleet"));
 const Install = lazy(() => import("./pages/install"));
 const SSHApproval = lazy(() => import("./pages/SSHApproval"));
 const FriendlyHome = lazy(() => import("./pages/friendly/Home"));
+const FriendlyDeviceMap = lazy(() => import("./pages/friendly/DeviceMap"));
 const FriendlyDevices = lazy(() => import("./pages/friendly/Devices"));
 const FriendlyDevice = lazy(() => import("./pages/friendly/Device"));
 const FriendlyAddDevice = lazy(() => import("./pages/friendly/AddDevice"));
@@ -273,7 +274,15 @@ export default function App() {
                           />
                         }
                       />
-                      <Route path="/dashboard/map" element={<DeviceMap />} />
+                      <Route
+                        path="/dashboard/map"
+                        element={
+                          <ByInterface
+                            classic={<DeviceMap />}
+                            friendly={<FriendlyDeviceMap />}
+                          />
+                        }
+                      />
                       <Route
                         path="/devices/pending"
                         element={<PendingDevices />}

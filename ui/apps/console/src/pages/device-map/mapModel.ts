@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import type { DeviceLocation } from "@/client";
 import type { AppTheme } from "@/stores/themeStore";
 import type { GeoIPSource } from "@/types/geoip";
@@ -16,12 +17,14 @@ export type MapMode = "all" | "online" | "offline";
 export type Bounds = [number, number, number, number];
 
 /**
- * The part of the map a click picked: its bounds and the devices counted inside it.
+ * The part of the map a click picked: its bounds, the devices counted inside it, and how many
+ * places they stand at, a cluster's points or one.
  */
 export interface MapArea {
   bounds: Bounds;
   devices: number;
   online: number;
+  places: number;
 }
 
 const SERVER_ROUNDING_DECIMALS = 2;
@@ -31,12 +34,14 @@ const LOCATION_HALF_STEP = 0.5 * 10 ** -SERVER_ROUNDING_DECIMALS + EDGE_MARGIN;
 /**
  * What every map backend takes: the locations, the GeoIP database that placed them, which devices to count, the area picked, and
  * onSelect for a click on a point or cluster, called with null for a click anywhere else on the map
- * (a drag is not a click). Without onSelect the map has no hover or clicks.
+ * (a drag is not a click). Without onSelect the map has no hover or clicks. pictureRef is given a
+ * function that takes a picture of the map as drawn, null where the browser cannot encode one.
  * Without navigable it has no panning, zooming or controls. Either way it opens once on the picked
  * area when there is one, or else on where most devices are. It frames the picked area it opens
  * on, and a navigable map each cluster picked, with areaPadding as it is when the map first frames
  * or at the pick, or the full map's padding when none is given; a point picked leaves the view
- * where it is. Any framing whose padding leaves less than 64 pixels either way to frame in uses
+ * where it is. Opening on where most devices are, it keeps openPadding clear, or without it the full
+ * or still map's padding. Any framing whose padding leaves less than 64 pixels either way to frame in uses
  * 20 pixels on every side instead, as paddingWithin does.
  */
 export interface LocationsMapProps {
@@ -45,8 +50,10 @@ export interface LocationsMapProps {
   mode: MapMode;
   selected?: Bounds;
   onSelect?: (area: MapArea | null) => void;
+  pictureRef?: RefObject<(() => Promise<Blob | null>) | null>;
   navigable?: boolean;
   areaPadding?: Padding;
+  openPadding?: Padding;
 }
 
 /**
@@ -176,17 +183,6 @@ export function mapBackend(style: string, theme: AppTheme): MapBackend {
 
   return { kind: "outline" };
 }
-
-/**
- * The radius, in pixels, of a circle holding a single device of a namespace too large to tell it
- * from none.
- */
-export const RADIUS_FLOOR = 8;
-
-/**
- * How many pixels a circle holding every device grows past RADIUS_FLOOR.
- */
-export const RADIUS_RANGE = 40;
 
 /**
  * Where a circle's colour sits for the share of its devices online: offline at half or less,
@@ -360,6 +356,7 @@ export function areaWithin(
     bounds,
     devices: modeTotal(inside, "all"),
     online: modeTotal(inside, "online"),
+    places: inside.length,
   };
 }
 
@@ -379,6 +376,49 @@ export function boundsFilter([west, south, east, north]: Bounds) {
 }
 
 /**
+ * What sets one interface's map apart besides its colours: the font of its names, how much later
+ * they show, how a device or cluster is marked and sized, how close framing gets, and whether the
+ * view follows the pick. A disc is filled with the colour of its share online and a pick outlined
+ * on the map; a ring is a pale disc with the share drawn around it, and a pick fills it.
+ */
+export interface MapLook {
+  font: string;
+  mark: "disc" | "ring";
+  zoomBeforeNames: number;
+  radiusFloor: number;
+  radiusRange: number;
+  closestFrame: number;
+  followsPick: boolean;
+}
+
+/**
+ * The look of the classic interface's maps.
+ */
+export const CLASSIC_LOOK: MapLook = {
+  font: "IBM Plex Sans",
+  mark: "disc",
+  zoomBeforeNames: 0,
+  radiusFloor: 8,
+  radiusRange: 40,
+  closestFrame: MAP_MAX_ZOOM,
+  followsPick: false,
+};
+
+/**
+ * The look of the friendly interface's map. It frames no closer than the cities around a place,
+ * since a position is only good to the city, and never further back than the user already is.
+ */
+export const FRIENDLY_LOOK: MapLook = {
+  font: "Figtree Variable",
+  mark: "ring",
+  zoomBeforeNames: 0.8,
+  radiusFloor: 15,
+  radiusRange: 22,
+  closestFrame: 9,
+  followsPick: true,
+};
+
+/**
  * The palette the map draws with, resolved from the design-system tokens.
  */
 export interface MapPalette {
@@ -393,6 +433,8 @@ export interface MapPalette {
   land: string;
   border: string;
   label: string;
+  picked: string;
+  pickedText: string;
 }
 
 function tokenColor(className: string): string {
@@ -408,10 +450,12 @@ function tokenColor(className: string): string {
 /**
  * The colours the map draws with, read from the design-system tokens as the theme stands at the
  * call. It briefly attaches a probe element to the document to resolve them, so it runs only in
- * the browser, and a theme change takes a new call: the maps remount on one to pick it up.
+ * the browser, and a theme change takes a new call: the maps remount on one to pick it up. friendly
+ * asks for the friendly map's: a sea like the sky around the page,
+ * paler land, and the page's own white and blue for the marks.
  */
-export function readPalette(): MapPalette {
-  return {
+export function readPalette(friendly = false): MapPalette {
+  const palette = {
     online: tokenColor("text-accent-green"),
     partial: tokenColor("text-accent-yellow"),
     offline: tokenColor("text-accent-red"),
@@ -423,6 +467,21 @@ export function readPalette(): MapPalette {
     land: tokenColor("text-card"),
     border: tokenColor("text-border-light"),
     label: tokenColor("text-text-secondary"),
+    picked: tokenColor("text-primary"),
+    pickedText: tokenColor("text-text-primary"),
+  };
+  if (!friendly) return palette;
+
+  return {
+    ...palette,
+    online: tokenColor("text-[rgb(var(--f-dot))]"),
+    muted: tokenColor("text-border-light"),
+    halo: tokenColor("text-surface"),
+    picked: tokenColor("text-[rgb(var(--f-go))]"),
+    pickedText: tokenColor("text-[rgb(var(--f-go-ink))]"),
+    land: tokenColor("text-card"),
+    border: tokenColor("text-surface"),
+    label: tokenColor("text-text-muted"),
   };
 }
 

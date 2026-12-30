@@ -1,16 +1,11 @@
 import type { FeatureCollection, GeoJsonProperties, Point } from "geojson";
-import type {
-  ExpressionSpecification,
-  FilterSpecification,
-  GeoJSONSource,
-} from "maplibre-gl";
+import type { ExpressionSpecification, GeoJSONSource } from "maplibre-gl";
 import type { DeviceLocation } from "@/client";
 import {
   LABEL_THOUSAND,
+  CLASSIC_LOOK,
   LABEL_UNLABELLED,
   ONLINE_COLOR_STOPS,
-  RADIUS_FLOOR,
-  RADIUS_RANGE,
   pointsBounds,
   type MapArea,
   type MapMode,
@@ -60,6 +55,7 @@ export async function areaOf(
       bounds: pointsBounds([[properties.longitude, properties.latitude]]),
       devices: properties.devices,
       online: properties.online,
+      places: 1,
     };
   }
 
@@ -79,6 +75,7 @@ export async function areaOf(
     ),
     devices: properties.devices,
     online: properties.online,
+    places: leaves.length,
   };
 }
 
@@ -96,20 +93,24 @@ function metric(mode: MapMode): ExpressionSpecification {
 /**
  * Keeps the points and clusters that count at least one device under mode.
  */
-export function metricFilter(mode: MapMode): FilterSpecification {
+export function metricFilter(mode: MapMode): ExpressionSpecification {
   return [">", metric(mode), 0];
 }
 
 /**
- * A circle's radius in pixels over the feature's count under mode: RADIUS_FLOOR plus RADIUS_RANGE
+ * A circle's radius in pixels over the feature's count under mode: the look's floor plus its range
  * times the square root of its share of total, so its area tracks its devices and the scale
  * follows the namespace. A small fleet draws circles as legible as a large one.
  */
-export function radius(mode: MapMode, total: number): ExpressionSpecification {
+export function radius(
+  mode: MapMode,
+  total: number,
+  look = CLASSIC_LOOK,
+): ExpressionSpecification {
   return [
     "+",
-    RADIUS_FLOOR,
-    ["*", RADIUS_RANGE, ["sqrt", ["/", metric(mode), Math.max(total, 1)]]],
+    look.radiusFloor,
+    ["*", look.radiusRange, ["sqrt", ["/", metric(mode), Math.max(total, 1)]]],
   ];
 }
 
@@ -134,16 +135,19 @@ export function color(
 
 /**
  * A circle's label over the feature's count under mode: in thousands to one decimal from
- * LABEL_THOUSAND on, and nothing at LABEL_UNLABELLED or fewer.
+ * LABEL_THOUSAND on, and nothing at unlabelled or fewer, LABEL_UNLABELLED unless given.
  */
-export function label(mode: MapMode): ExpressionSpecification {
+export function label(
+  mode: MapMode,
+  unlabelled = LABEL_UNLABELLED,
+): ExpressionSpecification {
   const count = metric(mode);
 
   return [
     "case",
     [">=", count, LABEL_THOUSAND],
     ["concat", ["to-string", ["/", ["round", ["/", count, 100]], 10]], "k"],
-    [">", count, LABEL_UNLABELLED],
+    [">", count, unlabelled],
     ["to-string", count],
     "",
   ];

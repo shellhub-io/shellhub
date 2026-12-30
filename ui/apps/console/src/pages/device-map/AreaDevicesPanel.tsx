@@ -5,18 +5,15 @@ import {
   Spinner,
   StatusDot,
 } from "@shellhub/design-system/primitives";
-import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
-import { getDevices, getDevicesQueryKey, type Device } from "@/client";
+import type { Device } from "@/client";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
-import { useLoadOnReach } from "@/hooks/useLoadOnReach";
 import { useWindowShown } from "@/stores/terminalStore";
 import { formatCount } from "@/utils/count";
-import { toBase64Json } from "@/utils/encoding";
 import DeviceBriefDialog from "./DeviceBriefDialog";
-import { boundsFilter, compactCount, type MapArea } from "./mapModel";
+import { compactCount, type MapArea } from "./mapModel";
+import { useAreaDevices } from "./useAreaDevices";
 
-const PAGE_SIZE = 100;
 const SCROLL_ROOT = "[data-area-devices]";
 const OPEN_DIALOG =
   'dialog[open], [role="dialog"][aria-modal="true"]:not([inert])';
@@ -65,48 +62,16 @@ export default function AreaDevicesPanel({
   useEscapeKey(() => {
     if (!dialogOpenOnEscape.current) onClose();
   }, !windowShown);
-  const filter = toBase64Json(boundsFilter(area.bounds));
-  const query = { status: "accepted" as const, filter };
-
   const {
-    data,
+    devices,
+    firstPage,
     isLoading,
     isPending,
-    error,
-    fetchNextPage,
-    hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteQuery({
-    queryKey: [...getDevicesQueryKey({ query }), "cursor"],
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam, signal }) => {
-      const { data: devices, response } = await getDevices({
-        query: {
-          ...query,
-          "page[size]": PAGE_SIZE,
-          ...(pageParam ? { "page[after]": pageParam } : {}),
-        },
-        signal,
-        throwOnError: true,
-      });
+    error,
+    sentinel,
+  } = useAreaDevices(area, SCROLL_ROOT);
 
-      return {
-        devices,
-        next: response.headers.get("X-Next-Cursor") ?? undefined,
-      };
-    },
-    getNextPageParam: (last) => last.next,
-  });
-
-  const sentinel = useLoadOnReach(
-    () => {
-      if (!isFetchingNextPage) void fetchNextPage();
-    },
-    Boolean(hasNextPage),
-    SCROLL_ROOT,
-  );
-
-  const devices = data?.pages.flatMap((page) => page.devices) ?? [];
   const [pointView, setPointView] = useState<"choosing" | "list" | Device>(
     area.devices === 1 ? "choosing" : "list",
   );
@@ -114,7 +79,6 @@ export default function AreaDevicesPanel({
   const choosingBrief = pointView === "choosing";
 
   if (choosingBrief && !isPending) {
-    const firstPage = data?.pages[0].devices;
     setPointView(firstPage?.length === 1 ? firstPage[0] : "list");
   }
 

@@ -7,7 +7,7 @@ import { cn } from "@shellhub/design-system/cn";
 import { IconButton, Spinner } from "@shellhub/design-system/primitives";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type CSSProperties } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { paginatedQueryOptions } from "@/api/pagination";
 import { getDevices, getDevicesQueryKey } from "@/client";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
@@ -17,14 +17,12 @@ import AreaDevicesPanel from "./AreaDevicesPanel";
 import LocationsMap from "./LocationsMap";
 import {
   areaPadding,
-  areaWithin,
   compactCount,
-  formatBounds,
   modeTotal,
   ONLINE_COLOR_STOPS,
-  parseBounds,
   type MapMode,
 } from "./mapModel";
+import { useMapArea } from "./useMapArea";
 
 const [[OFFLINE_SHARE], [PARTIAL_SHARE], [ONLINE_SHARE]] = ONLINE_COLOR_STOPS;
 const PARTIAL_AT =
@@ -108,12 +106,9 @@ export default function DeviceMap() {
   const [areaFolded, setAreaFolded] = useState(false);
   const summaryId = useId();
   const modesLabelId = useId();
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
 
   const { locations, source, isLoading, read, error } = useDeviceLocations();
-  const picked = parseBounds(searchParams.get("area"));
-  const area = picked && read ? areaWithin(locations, picked) : null;
+  const { area, pick } = useMapArea(locations, read);
   const { data: listed } = useQuery(
     paginatedQueryOptions(getDevices, getDevicesQueryKey, {
       query: { status: "accepted", page: 1, per_page: 1 },
@@ -131,15 +126,7 @@ export default function DeviceMap() {
         source={source}
         mode={mode}
         selected={area?.bounds}
-        onSelect={(selected) => {
-          if (!selected && !searchParams.has("area")) return;
-          void navigate(
-            {
-              search: selected ? `?area=${formatBounds(selected.bounds)}` : "",
-            },
-            { replace: true },
-          );
-        }}
+        onSelect={pick}
         navigable
         areaPadding={areaPadding({ summary: summaryFolded, area: areaFolded })}
       />
@@ -270,9 +257,7 @@ export default function DeviceMap() {
           area={area}
           folded={areaFolded}
           onToggleFold={() => setAreaFolded(!areaFolded)}
-          onClose={() => {
-            void navigate({ search: "" }, { replace: true });
-          }}
+          onClose={() => pick(null)}
         />
       )}
     </div>

@@ -12,13 +12,15 @@ import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import countries110m from "world-atlas/countries-110m.json";
 import cities10m from "./cities-10m.json";
-import type { MapPalette } from "./mapModel";
+import { CLASSIC_LOOK, type MapLook, type MapPalette } from "./mapModel";
 
 /**
  * The font the outline draws its names in, from the fonts the page already has, since the
  * outline asks for no glyphs.
  */
-export const OUTLINE_FONT = ["IBM Plex Sans", "sans-serif"];
+export function outlineFont(look: MapLook): string[] {
+  return [look.font, "sans-serif"];
+}
 
 type City = [
   longitude: number,
@@ -128,11 +130,9 @@ const CITIES: FeatureCollection<Point> = {
   ),
 };
 
-const reachedMinZoom: ExpressionSpecification = [
-  ">=",
-  ["zoom"],
-  ["get", "min_zoom"],
-];
+function reachedMinZoom(look: MapLook): ExpressionSpecification {
+  return [">=", ["zoom"], ["+", ["get", "min_zoom"], look.zoomBeforeNames]];
+}
 
 /**
  * The style the outline map draws: the world's countries at 1:110m from world-atlas, each named
@@ -141,7 +141,14 @@ const reachedMinZoom: ExpressionSpecification = [
  * first where names collide. Everything is bundled: the style names no URL and no glyphs, so it
  * asks nothing of the network and draws its names with the fonts the page has.
  */
-export function outlineStyle(palette: MapPalette): StyleSpecification {
+export function outlineStyle(
+  palette: MapPalette,
+  look = CLASSIC_LOOK,
+): StyleSpecification {
+  const font = outlineFont(look);
+  const shown = reachedMinZoom(look);
+  const plain = look.mark === "ring";
+
   return {
     version: 8,
     sources: {
@@ -171,18 +178,18 @@ export function outlineStyle(palette: MapPalette): StyleSpecification {
         id: "country-labels",
         type: "symbol",
         source: "country-labels",
-        filter: reachedMinZoom,
+        filter: shown,
         layout: {
           "text-field": ["get", "name"],
-          "text-font": OUTLINE_FONT,
-          "text-size": 10,
-          "text-transform": "uppercase",
-          "text-letter-spacing": 0.15,
+          "text-font": font,
+          "text-size": plain ? 12 : 10,
+          "text-transform": plain ? "none" : "uppercase",
+          "text-letter-spacing": plain ? 0 : 0.15,
           "symbol-sort-key": ["get", "min_zoom"],
         },
         paint: {
           "text-color": palette.label,
-          "text-halo-color": palette.background,
+          "text-halo-color": plain ? palette.land : palette.background,
           "text-halo-width": 1,
         },
       },
@@ -190,17 +197,20 @@ export function outlineStyle(palette: MapPalette): StyleSpecification {
         id: "city-dots",
         type: "circle",
         source: "cities",
-        filter: reachedMinZoom,
-        paint: { "circle-radius": 2, "circle-color": palette.label },
+        filter: shown,
+        paint: {
+          "circle-radius": plain ? 1.5 : 2,
+          "circle-color": palette.label,
+        },
       },
       {
         id: "city-labels",
         type: "symbol",
         source: "cities",
-        filter: reachedMinZoom,
+        filter: shown,
         layout: {
           "text-field": ["get", "name"],
-          "text-font": OUTLINE_FONT,
+          "text-font": font,
           "text-size": 11,
           "text-anchor": "left",
           "text-offset": [0.6, 0],
@@ -208,7 +218,7 @@ export function outlineStyle(palette: MapPalette): StyleSpecification {
         },
         paint: {
           "text-color": palette.label,
-          "text-halo-color": palette.background,
+          "text-halo-color": plain ? palette.land : palette.background,
           "text-halo-width": 1,
         },
       },

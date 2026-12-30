@@ -177,7 +177,12 @@ describe("areaWithin", () => {
       [9, 9, 12, 12],
     );
 
-    expect(area).toEqual({ bounds: [9, 9, 12, 12], devices: 5, online: 3 });
+    expect(area).toEqual({
+      bounds: [9, 9, 12, 12],
+      devices: 5,
+      online: 3,
+      places: 2,
+    });
   });
 });
 

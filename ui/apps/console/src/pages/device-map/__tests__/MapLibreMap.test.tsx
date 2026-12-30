@@ -32,8 +32,13 @@ const maps = vi.hoisted(() => {
       return {};
     }
 
+    getZoom() {
+      return 0;
+    }
+
     getSource() {
       return {
+        getClusterExpansionZoom: () => Promise.resolve(5),
         getClusterLeaves: () =>
           Promise.resolve([
             { properties: { longitude: 8.54, latitude: 47.38 } },

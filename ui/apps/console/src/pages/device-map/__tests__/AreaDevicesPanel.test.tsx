@@ -26,6 +26,7 @@ const area: MapArea = {
   bounds: [8.5, 47.3, 8.6, 47.4],
   devices: 3,
   online: 2,
+  places: 1,
 };
 
 const point: MapArea = { ...area, devices: 1, online: 1 };

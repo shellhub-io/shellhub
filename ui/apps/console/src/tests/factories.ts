@@ -597,6 +597,8 @@ export function mockMapPalette(
     land: "rgb(30, 30, 30)",
     border: "rgb(60, 60, 60)",
     label: "rgb(150, 150, 150)",
+    picked: "rgb(0, 0, 255)",
+    pickedText: "rgb(255, 255, 255)",
     ...overrides,
   };
 }

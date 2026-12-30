@@ -10,6 +10,7 @@ html.friendly {
   --f-sun-line: 95 77 38;
   --f-bad: 255 157 147;
   --f-good: 127 211 160;
+  --f-dot: 79 179 122;
   --f-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 30px -14px rgb(0 0 0 / 0.6);
 
   --c-background: var(--f-sky);
@@ -171,7 +172,7 @@ html.friendly .rounded-md {
   margin: 0 0.25rem;
   flex: none;
   border-radius: 50%;
-  background: #4fb37a;
+  background: rgb(var(--f-dot));
 }
 
 .friendly-dot[data-state="off"] {
@@ -902,4 +903,24 @@ html.friendly .friendly-showcase-terminal {
   .friendly-tip {
     animation: none;
   }
+}
+
+.friendly-map {
+  background: rgb(var(--c-background));
+}
+
+html.friendly .maplibregl-ctrl-bottom-left {
+  padding: 0.25rem;
+}
+
+html.friendly .maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgb(var(--c-surface));
+  box-shadow: var(--f-shadow);
+}
+
+html.friendly .maplibregl-ctrl-group button {
+  width: 38px;
+  height: 38px;
 }

@@ -32,6 +32,7 @@ vi.mock("@/pages/device-map/MapLibreMap", () => ({
               bounds: [8.5349, 47.3749, 8.5451, 47.3851],
               devices: 0,
               online: 0,
+              places: 1,
             })
           }
         >
