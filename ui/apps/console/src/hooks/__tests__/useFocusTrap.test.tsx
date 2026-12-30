@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 vi.unmock("@/hooks/useFocusTrap");
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useFocusTrap } from "../useFocusTrap";
 function Trap({
   active,
@@ -42,13 +42,23 @@ function DismissFirstTrap({ onlyDismiss = false }: { onlyDismiss?: boolean }) {
   );
 }
 
-function AutofocusTrap() {
+function AutofocusTrap({
+  browserFocuses = false,
+}: {
+  browserFocuses?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useFocusTrap(ref, true);
+  const copy = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (browserFocuses) copy.current?.focus();
+  }, [browserFocuses]);
 
   return (
     <div ref={ref}>
-      <button type="button">Copy</button>
+      <button ref={copy} type="button">
+        Copy
+      </button>
       <input aria-label="Login" data-autofocus />
     </div>
   );
@@ -104,6 +114,11 @@ describe("useFocusTrap", () => {
 
     it("lands on the element marked data-autofocus", () => {
       render(<AutofocusTrap />);
+      expect(screen.getByRole("textbox", { name: "Login" })).toHaveFocus();
+    });
+
+    it("moves to the marked element when the browser focused another first", () => {
+      render(<AutofocusTrap browserFocuses />);
       expect(screen.getByRole("textbox", { name: "Login" })).toHaveFocus();
     });
 

@@ -7,8 +7,8 @@ const FOCUSABLE =
  * Traps keyboard focus within `containerRef` while `active` is true.
  * Restores focus to the previously focused element when deactivated.
  *
- * On activation focus goes to the child marked `data-autofocus`, or else to the
- * first focusable child that is not marked `data-dismiss`, so a close button in
+ * On activation focus goes to the child marked `data-autofocus`, even when the
+ * browser has already focused another, as showModal does, or else to the first focusable child that is not marked `data-dismiss`, so a close button in
  * a title bar does not take focus ahead of the first field; it is the fallback
  * when nothing else can take focus.
  *
@@ -29,13 +29,16 @@ export function useFocusTrap(
     const previousFocus = document.activeElement as HTMLElement | null;
 
     const raf = requestAnimationFrame(() => {
-      if (container.contains(document.activeElement)) return;
+      const marked = autoFocus
+        ? container.querySelector<HTMLElement>(`${FOCUSABLE}[data-autofocus]`)
+        : null;
+      if (!marked && container.contains(document.activeElement)) return;
       if (!autoFocus) {
         container.focus();
         return;
       }
       const first =
-        container.querySelector<HTMLElement>(`${FOCUSABLE}[data-autofocus]`) ??
+        marked ??
         container.querySelector<HTMLElement>(
           `${FOCUSABLE}:not([data-dismiss])`,
         ) ??
