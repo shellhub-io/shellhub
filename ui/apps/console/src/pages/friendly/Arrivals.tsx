@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Device } from "@/client";
+import DistroIcon from "@/components/common/DistroIcon";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import { useDevice } from "@/hooks/useDeviceRequests";
 import { useTerminalStore } from "@/stores/terminalStore";
@@ -23,12 +24,15 @@ function Arrival({
 }) {
   return (
     <li className="flex flex-wrap items-center gap-3 py-3">
-      <span className="friendly-dot" data-state={state} />
-      <div className="min-w-0 flex-1 basis-56">
-        <p className="truncate font-semibold text-text-primary">
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-[16px] bg-surface text-3xl leading-none">
+        <DistroIcon id={device.info?.id ?? ""} />
+      </span>
+      <div className="min-w-0 flex-1 basis-48">
+        <p className="truncate text-lg font-semibold text-text-primary">
           {device.name}
         </p>
-        <p className="text-sm text-text-secondary">
+        <p className="flex items-center gap-1.5 text-text-secondary">
+          <span className="friendly-dot !mx-0" data-state={state} />
           {[detail, device.info?.pretty_name].filter(Boolean).join(" · ")}
         </p>
       </div>
