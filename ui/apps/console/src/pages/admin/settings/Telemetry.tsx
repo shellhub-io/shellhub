@@ -77,7 +77,7 @@ export default function AdminTelemetry() {
         </Callout>
       )}
 
-      <div className="max-w-2xl space-y-5">
+      <div className="reading-column max-w-2xl space-y-5">
         <SettingsSwitchCard
           icon={<ChartBarIcon />}
           title="Send telemetry"

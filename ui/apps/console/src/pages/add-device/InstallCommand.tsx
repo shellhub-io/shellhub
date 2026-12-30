@@ -9,7 +9,9 @@ import { useState, type ReactNode } from "react";
 import CopyButton from "@/components/common/CopyButton";
 import InputField from "@/components/common/fields/InputField";
 import NumericInput from "@/components/common/fields/NumericInput";
+import CommandLine from "@/components/friendly/CommandLine";
 import { METHODS, type Method } from "@/pages/install/methods";
+import { useFriendly } from "@/stores/interfaceStore";
 import {
   buildAgentInstallCommand,
   noProxyError,
@@ -24,18 +26,22 @@ const OPTIONAL = (
 
 /**
  * The install command for a method, with the credential the caller puts on it, the agent's
- * optional flags under Advanced options, and a note on what happens once it runs. A manual method
+ * optional flags under Advanced options, and a note on what happens once it runs, when given. options opens the advanced
+ * ones, and stays in sight for a manual method, which has no others. A manual method
  * gets its platform guide instead, since the installer does not run it.
  */
 export default function InstallCommand({
   method,
   credential,
   outcome,
+  options,
 }: {
   method: Method;
   credential?: { name: string; value: string };
-  outcome: ReactNode;
+  outcome?: ReactNode;
+  options?: ReactNode;
 }) {
+  const friendly = useFriendly();
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [hostname, setHostname] = useState("");
   const [identity, setIdentity] = useState("");
@@ -53,38 +59,41 @@ export default function InstallCommand({
 
   if (info.manual) {
     return (
-      <Card className="p-5">
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-accent-yellow/10 border border-accent-yellow/20 flex items-center justify-center shrink-0">
-            <BookOpenIcon className="w-4.5 h-4.5 text-accent-yellow" />
+      <div className="space-y-4">
+        {options}
+        <Card className="p-5">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-lg bg-accent-yellow/10 border border-accent-yellow/20 flex items-center justify-center shrink-0">
+              <BookOpenIcon className="w-4.5 h-4.5 text-accent-yellow" />
+            </div>
+            <div>
+              <p className="text-sm text-text-primary font-medium mb-1">
+                Manual installation required
+              </p>
+              <p className="text-2xs text-text-muted leading-relaxed mb-3">
+                {info.label} is set up with the platform&apos;s own toolchain.
+                The guide walks through it.
+              </p>
+              <Button
+                variant="warningSoft"
+                as="a"
+                size="sm"
+                href={info.docsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                iconRight={
+                  <ArrowTopRightOnSquareIcon
+                    className="w-3 h-3"
+                    strokeWidth={2}
+                  />
+                }
+              >
+                View {info.label} guide
+              </Button>
+            </div>
           </div>
-          <div>
-            <p className="text-sm text-text-primary font-medium mb-1">
-              Manual installation required
-            </p>
-            <p className="text-2xs text-text-muted leading-relaxed mb-3">
-              {info.label} is set up with the platform&apos;s own toolchain. The
-              guide walks through it.
-            </p>
-            <Button
-              variant="warningSoft"
-              as="a"
-              size="sm"
-              href={info.docsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              iconRight={
-                <ArrowTopRightOnSquareIcon
-                  className="w-3 h-3"
-                  strokeWidth={2}
-                />
-              }
-            >
-              View {info.label} guide
-            </Button>
-          </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
     );
   }
 
@@ -104,12 +113,16 @@ export default function InstallCommand({
 
   return (
     <div className="space-y-3">
-      <WindowChrome titleBarSlot={<CopyButton text={command} showLabel />}>
-        <pre className="text-accent-cyan whitespace-pre-wrap break-all">
-          <span className="text-text-muted select-none">$ </span>
-          {command}
-        </pre>
-      </WindowChrome>
+      {friendly ? (
+        <CommandLine command={command} />
+      ) : (
+        <WindowChrome titleBarSlot={<CopyButton text={command} showLabel />}>
+          <pre className="text-accent-cyan whitespace-pre-wrap break-all">
+            <span className="text-text-muted select-none">$ </span>
+            {command}
+          </pre>
+        </WindowChrome>
+      )}
 
       <button
         type="button"
@@ -124,11 +137,12 @@ export default function InstallCommand({
           )}
           strokeWidth={2}
         />
-        Advanced options
+        {friendly ? "Options" : "Advanced options"}
       </button>
 
       {showAdvanced && (
         <Card className="p-4 space-y-4 animate-fade-in">
+          {options}
           <InputField
             id="add-device-hostname"
             label="Preferred Hostname"
@@ -180,7 +194,9 @@ export default function InstallCommand({
         </Card>
       )}
 
-      <p className="text-xs text-text-secondary leading-relaxed">{outcome}</p>
+      {outcome && (
+        <p className="text-xs text-text-secondary leading-relaxed">{outcome}</p>
+      )}
     </div>
   );
 }

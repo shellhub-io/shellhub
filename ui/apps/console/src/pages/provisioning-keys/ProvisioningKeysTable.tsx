@@ -9,7 +9,11 @@ import { type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { type ProvisioningKey } from "@/client";
 import DataTable, { type Column } from "@/components/common/DataTable";
+import Pagination from "@/components/common/Pagination";
 import RestrictedAction from "@/components/common/RestrictedAction";
+import Face from "@/components/friendly/Face";
+import KeyList from "@/components/friendly/KeyList";
+import { useFriendly } from "@/stores/interfaceStore";
 import { capitalize } from "@/utils/string";
 import {
   ephemeralPhrase,
@@ -123,7 +127,7 @@ function CustomKeysEmpty({ onCreate }: { onCreate: () => void }) {
  * lets devices in: green while it does, grey once it is revoked, disabled, expired or used up.
  * Custom keys come first and the built-in ones after them. Clicking an installable key's row
  * calls onSelect, and the key named by selectedName has renderInstall open beneath it; the name
- * opens the key's page.
+ * opens the key's page. The friendly interface tells each key as a sentence instead.
  */
 export default function ProvisioningKeysTable({
   data,
@@ -156,6 +160,7 @@ export default function ProvisioningKeysTable({
   onToggleDisabled: (key: ProvisioningKey) => void;
   onRevoke: (key: ProvisioningKey) => void;
 }) {
+  const friendly = useFriendly();
   const navigate = useNavigate();
   const openActivity = (key: ProvisioningKey) => {
     const { to, state } = provisioningKeyLink(key);
@@ -210,6 +215,52 @@ export default function ProvisioningKeysTable({
     ...data.filter(isSystemKey),
   ];
   const paged = totalPages > 1;
+
+  if (friendly)
+    return (
+      <div className={cn(isPlaceholderData && "opacity-60")}>
+        {noCustomKeys && (
+          <div className="flex flex-col items-center rounded-xl bg-card px-6 py-10 text-center">
+            <Face size={64} />
+            <p className="mt-4 text-lg font-semibold text-text-primary">
+              Create a key to start
+            </p>
+            <p className="mt-0.5 mb-5 max-w-md text-text-secondary">
+              It comes with a command. Put it in your image, or run it on each
+              device, and they join by themselves.
+            </p>
+            <RestrictedAction permission="ProvisioningKeyCreate">
+              <button
+                type="button"
+                className="friendly-button"
+                data-tone="go"
+                onClick={onCreate}
+              >
+                Create a key
+              </button>
+            </RestrictedAction>
+          </div>
+        )}
+        <KeyList
+          keys={data}
+          openName={selectedName}
+          onOpen={onSelect}
+          renderInstall={renderInstall}
+          onEdit={onEdit}
+          onToggleDisabled={onToggleDisabled}
+          onRevoke={onRevoke}
+        />
+        {paged && (
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalCount={totalCount}
+            itemLabel="key"
+            onPageChange={onPageChange}
+          />
+        )}
+      </div>
+    );
 
   return (
     <div className="space-y-4">

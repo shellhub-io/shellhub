@@ -398,6 +398,7 @@ export default function MfaEnableModal({
                     {recoveryCodes.map((code) => (
                       <div
                         key={code}
+                        data-code
                         className="px-3 py-2 bg-surface border border-border rounded text-xs font-mono text-text-primary text-center"
                       >
                         {code}

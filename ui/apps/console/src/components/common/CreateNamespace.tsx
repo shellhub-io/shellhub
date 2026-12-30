@@ -40,7 +40,10 @@ export function NamespaceCreateForm() {
 
 function CopyBlock({ command }: { command: string }) {
   return (
-    <div className="relative bg-background border border-border rounded-lg p-3.5 pr-11 font-mono text-xs text-text-secondary leading-relaxed">
+    <div
+      data-code
+      className="relative bg-background border border-border rounded-lg p-3.5 pr-11 font-mono text-xs text-text-secondary leading-relaxed"
+    >
       <span className="text-primary/60">$ </span>
       {command}
       <CopyButton text={command} className="absolute top-2.5 right-2.5" />

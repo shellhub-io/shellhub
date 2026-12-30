@@ -23,6 +23,7 @@ import {
 } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { deleteAccessPolicyMutation, type AccessPolicy } from "@/client";
 import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
@@ -32,14 +33,20 @@ import SearchField from "@/components/common/fields/SearchField";
 import ObjectName from "@/components/common/ObjectName";
 import PageHeader from "@/components/common/PageHeader";
 import RestrictedAction from "@/components/common/RestrictedAction";
+import PolicyList from "@/components/friendly/PolicyList";
+import PolicyTable from "@/components/friendly/PolicyTable";
+import { policyWords } from "@/components/friendly/policyWords";
+import RowActions from "@/components/friendly/RowActions";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
 import { useApiKeys } from "@/hooks/useApiKeyRequests";
 import { useEditModal } from "@/hooks/useEditModal";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { useRowAction } from "@/hooks/useRowAction";
+import { useFriendly } from "@/stores/interfaceStore";
 import { formatRelative } from "@/utils/date";
 import AccessPolicyModal from "./AccessPolicyModal";
 import { roleSubjectCount as countRoleSubject } from "./subjectCount";
@@ -229,9 +236,12 @@ function ActionCell({ policy }: { policy: AccessPolicy }) {
 
 /**
  * The access policies page: who may reach which devices, as what. This replaces the key ACL and
- * firewall pages in new namespaces.
+ * firewall pages in new namespaces. The friendly interface tells each policy as a sentence, broken
+ * into columns where there is room for them, and creates and edits them on a page of their own instead of in the modal.
  */
 export default function AccessPolicies() {
+  const friendly = useFriendly();
+  const FriendlyPolicies = useIsDesktop() ? PolicyTable : PolicyList;
   const sectionTitle = useNavSectionTitle("/access-policies");
   const { policies, isLoading, error } = useAccessPolicies();
   const { namespace: ns } = useCurrentNamespace();
@@ -254,10 +264,60 @@ export default function AccessPolicies() {
       deletePolicyMutation.mutateAsync({ path: { id: policy.id } }),
   });
   const modal = useEditModal<AccessPolicy>();
+  const navigate = useNavigate();
+  const openNew = friendly
+    ? () => void navigate("/access-policies/new")
+    : modal.openNew;
   const [search, setSearch] = useState("");
 
+  const subjectNames = { memberEmail, apiKeyName };
+  const searchable = (policy: AccessPolicy) => {
+    if (!friendly) return policy.name;
+    const { who, where, as } = policyWords(policy, subjectNames);
+    return [policy.name, who, where, as].join(" ");
+  };
   const filtered = policies.filter((p) =>
-    p.name.toLowerCase().includes(search.trim().toLowerCase()),
+    searchable(p).toLowerCase().includes(search.trim().toLowerCase()),
+  );
+
+  const policyActions = (p: AccessPolicy) => (
+    <div
+      className="flex justify-end"
+      onClick={(e) => e.stopPropagation()}
+      role="presentation"
+    >
+      <Dropdown portal placement="bottom-end">
+        <Dropdown.Trigger>
+          <IconButton variant="ghost" aria-label={`Actions for ${p.name}`}>
+            <EllipsisVerticalIcon className="w-4 h-4" />
+          </IconButton>
+        </Dropdown.Trigger>
+
+        <Dropdown.Panel className="w-40 py-1">
+          <RestrictedAction permission="AccessPolicyManage">
+            <Dropdown.Item
+              label="Edit"
+              onSelect={() => modal.openEdit(p)}
+              className="gap-2.5 px-3 py-2"
+            >
+              <PencilSquareIcon className="w-4 h-4" />
+              Edit
+            </Dropdown.Item>
+          </RestrictedAction>
+          <RestrictedAction permission="AccessPolicyManage">
+            <Dropdown.Item
+              label="Delete"
+              variant="danger"
+              onSelect={() => deletePolicy.open(p)}
+              className="gap-2.5 px-3 py-2"
+            >
+              <TrashIcon className="w-4 h-4" />
+              Delete
+            </Dropdown.Item>
+          </RestrictedAction>
+        </Dropdown.Panel>
+      </Dropdown>
+    </div>
   );
 
   const columns: Column<AccessPolicy>[] = [
@@ -308,45 +368,7 @@ export default function AccessPolicies() {
       key: "actions",
       header: "",
       headerClassName: "w-16",
-      render: (p) => (
-        <div
-          className="flex justify-end"
-          onClick={(e) => e.stopPropagation()}
-          role="presentation"
-        >
-          <Dropdown portal placement="bottom-end">
-            <Dropdown.Trigger>
-              <IconButton variant="ghost" aria-label={`Actions for ${p.name}`}>
-                <EllipsisVerticalIcon className="w-4 h-4" />
-              </IconButton>
-            </Dropdown.Trigger>
-
-            <Dropdown.Panel className="w-40 py-1">
-              <RestrictedAction permission="AccessPolicyManage">
-                <Dropdown.Item
-                  label="Edit"
-                  onSelect={() => modal.openEdit(p)}
-                  className="gap-2.5 px-3 py-2"
-                >
-                  <PencilSquareIcon className="w-4 h-4" />
-                  Edit
-                </Dropdown.Item>
-              </RestrictedAction>
-              <RestrictedAction permission="AccessPolicyManage">
-                <Dropdown.Item
-                  label="Delete"
-                  variant="danger"
-                  onSelect={() => deletePolicy.open(p)}
-                  className="gap-2.5 px-3 py-2"
-                >
-                  <TrashIcon className="w-4 h-4" />
-                  Delete
-                </Dropdown.Item>
-              </RestrictedAction>
-            </Dropdown.Panel>
-          </Dropdown>
-        </div>
-      ),
+      render: policyActions,
     },
   ];
 
@@ -394,7 +416,7 @@ export default function AccessPolicies() {
           <RestrictedAction permission="AccessPolicyManage">
             <Button
               size="lg"
-              onClick={modal.openNew}
+              onClick={openNew}
               icon={<PlusIcon className="w-4 h-4" strokeWidth={2} />}
             >
               {isNewNamespace ? "Add policy" : "Add your first policy"}
@@ -421,7 +443,7 @@ export default function AccessPolicies() {
       >
         <RestrictedAction permission="AccessPolicyManage">
           <Button
-            onClick={modal.openNew}
+            onClick={openNew}
             icon={<PlusIcon className="w-4 h-4" strokeWidth={2} />}
           >
             Add Policy
@@ -433,24 +455,53 @@ export default function AccessPolicies() {
         className="mb-3"
         value={search}
         onChange={setSearch}
-        placeholder="Search policies by name…"
-        aria-label="Search access policies by name"
+        placeholder={
+          friendly
+            ? "Search by person, tag, login or name…"
+            : "Search policies by name…"
+        }
+        aria-label={
+          friendly ? "Search access policies" : "Search access policies by name"
+        }
       />
 
       <ApiErrorCallout error={error} />
 
-      <DataTable
-        columns={columns}
-        data={filtered}
-        rowKey={(p) => p.id}
-        isLoading={isLoading}
-        loadingMessage="Loading access policies..."
-        emptyMessage={
-          search ? `No policies match "${search}"` : "No access policies found"
-        }
-        onRowClick={modal.openEdit}
-        rowClassName={() => "cursor-pointer"}
-      />
+      {friendly && filtered.length > 0 ? (
+        <FriendlyPolicies
+          policies={filtered}
+          names={subjectNames}
+          actions={(policy) => (
+            <RowActions
+              actions={[
+                {
+                  label: "Delete",
+                  name: policy.name,
+                  icon: <TrashIcon />,
+                  permission: "AccessPolicyManage",
+                  onSelect: () => deletePolicy.open(policy),
+                  danger: true,
+                },
+              ]}
+            />
+          )}
+        />
+      ) : (
+        <DataTable
+          columns={columns}
+          data={filtered}
+          rowKey={(p) => p.id}
+          isLoading={isLoading}
+          loadingMessage="Loading access policies..."
+          emptyMessage={
+            search
+              ? `No policies match "${search}"`
+              : "No access policies found"
+          }
+          onRowClick={modal.openEdit}
+          rowClassName={() => "cursor-pointer"}
+        />
+      )}
 
       <AccessPolicyModal
         open={modal.isOpen}

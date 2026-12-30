@@ -103,7 +103,10 @@ export default function ShellStep({
             </div>
             <CopyButton text={command} showLabel />
           </div>
-          <p className="bg-background border border-border rounded-lg px-3.5 py-2.5 font-mono text-xs text-accent-cyan whitespace-nowrap overflow-x-auto">
+          <p
+            data-code
+            className="bg-background border border-border rounded-lg px-3.5 py-2.5 font-mono text-xs text-accent-cyan whitespace-nowrap overflow-x-auto"
+          >
             ssh {sshPortFlag(endpoint)}
             <input
               aria-label="Login on the device"

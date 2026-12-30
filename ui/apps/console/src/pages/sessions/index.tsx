@@ -1,5 +1,6 @@
 import { CommandLineIcon, XCircleIcon } from "@heroicons/react/24/outline";
 import { PlayIcon } from "@heroicons/react/24/solid";
+import { cn } from "@shellhub/design-system/cn";
 import {
   Callout,
   IconButton,
@@ -13,7 +14,11 @@ import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import EmptyCell from "@/components/common/EmptyCell";
 import PageHeader from "@/components/common/PageHeader";
+import Pagination from "@/components/common/Pagination";
 import RestrictedAction from "@/components/common/RestrictedAction";
+import SessionLength from "@/components/friendly/SessionLength";
+import SessionRow from "@/components/friendly/SessionRow";
+import SessionTable from "@/components/friendly/SessionTable";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 import RecordingActionsMenu from "@/components/sessions/RecordingActionsMenu";
 import RecordingPaywallDialog from "@/components/sessions/RecordingPaywallDialog";
@@ -23,12 +28,14 @@ import {
 } from "@/components/sessions/sessionColumns";
 import SessionPrincipal from "@/components/sessions/SessionPrincipal";
 import { features } from "@/edition";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useLocalRecordings } from "@/hooks/useLocalRecordings";
 import { usePagedList } from "@/hooks/usePagedList";
 import { usePrincipalName } from "@/hooks/usePrincipalName";
 import { useRecordingPermissions } from "@/hooks/useRecordingPermissions";
 import { useSessionRecording } from "@/hooks/useSessionRecording";
 import { useCloseSession } from "@/hooks/useSessionRequests";
+import { useFriendly } from "@/stores/interfaceStore";
 import { formatDuration } from "@/utils/date";
 import { PER_PAGE } from "@/utils/pagination";
 import { AVAILABLE_WHEN_SESSION_ENDS } from "@/utils/recordings";
@@ -126,7 +133,11 @@ function SessionActions({
         </RestrictedAction>
       )}
       {hasTerminal && canPlay && (
-        <div role="presentation" onClick={(e) => e.stopPropagation()}>
+        <div
+          role="presentation"
+          className="flex items-center gap-1"
+          onClick={(e) => e.stopPropagation()}
+        >
           <RecordingActionsMenu
             sessionUid={session.uid}
             recorded={session.recorded}
@@ -141,9 +152,12 @@ function SessionActions({
 }
 
 /**
- * The sessions list: who connected to what, when, and for how long.
+ * The sessions list: who connected to what, when, and for how long. The friendly interface tells
+ * each session as a sentence, broken into columns where there is room for them.
  */
 export default function Sessions() {
+  const friendly = useFriendly();
+  const desktop = useIsDesktop();
   const sectionTitle = useNavSectionTitle("/sessions");
   const principalName = usePrincipalName();
   const {
@@ -182,6 +196,32 @@ export default function Sessions() {
     await play(s);
     setPlayTarget(null);
   };
+
+  const closeOf = (s: Session) => () =>
+    closeSession.mutateAsync({
+      path: { uid: s.uid },
+      body: { device: s.device_uid ?? s.device?.uid ?? "" },
+    });
+
+  const sessionLength = (s: Session) => (
+    <SessionLength
+      session={s}
+      playing={logsLoading && playTarget === s.uid}
+      onPlay={() => void handlePlay(s, true)}
+      onClose={closeOf(s)}
+    />
+  );
+
+  const sessionActions = (s: Session) => (
+    <SessionActions
+      session={s}
+      playing={logsLoading && playTarget === s.uid}
+      premium={premium}
+      onPlay={(canPlay) => void handlePlay(s, canPlay)}
+      onDownload={() => void download(s)}
+      onClose={closeOf(s)}
+    />
+  );
 
   const columns: Column<Session>[] = [
     sessionColumns.active,
@@ -238,21 +278,7 @@ export default function Sessions() {
     {
       key: "actions",
       header: "",
-      render: (s) => (
-        <SessionActions
-          session={s}
-          playing={logsLoading && playTarget === s.uid}
-          premium={premium}
-          onPlay={(canPlay) => void handlePlay(s, canPlay)}
-          onDownload={() => void download(s)}
-          onClose={() =>
-            closeSession.mutateAsync({
-              path: { uid: s.uid },
-              body: { device: s.device_uid ?? s.device?.uid ?? "" },
-            })
-          }
-        />
-      ),
+      render: sessionActions,
     },
   ];
 
@@ -273,29 +299,56 @@ export default function Sessions() {
         </Callout>
       )}
 
-      <DataTable
-        columns={columns}
-        data={sessions}
-        rowKey={(s) => s.uid}
-        isLoading={isLoading}
-        isPlaceholderData={isPlaceholderData}
-        loadingMessage="Loading sessions..."
-        {...pagination}
-        itemLabel="session"
-        onRowClick={(s) => void navigate(`/sessions/${s.uid}`)}
-        rowClassName={sessionRowClassName}
-        emptyState={
-          <div className="text-center">
-            <CommandLineIcon
-              className="w-10 h-10 text-text-muted/30 mx-auto mb-3"
-              strokeWidth={1}
+      {friendly && sessions.length > 0 ? (
+        <>
+          {desktop ? (
+            <SessionTable
+              sessions={sessions}
+              principalName={principalName}
+              length={sessionLength}
+              isPlaceholderData={isPlaceholderData}
             />
-            <p className="text-xs font-mono text-text-muted">
-              No sessions found
-            </p>
-          </div>
-        }
-      />
+          ) : (
+            <ul
+              className={cn("friendly-rows", isPlaceholderData && "opacity-60")}
+            >
+              {sessions.map((session) => (
+                <SessionRow
+                  key={session.uid}
+                  session={session}
+                  principalName={principalName}
+                  length={sessionLength(session)}
+                />
+              ))}
+            </ul>
+          )}
+          <Pagination {...pagination} itemLabel="session" />
+        </>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={sessions}
+          rowKey={(s) => s.uid}
+          isLoading={isLoading}
+          isPlaceholderData={isPlaceholderData}
+          loadingMessage="Loading sessions..."
+          {...pagination}
+          itemLabel="session"
+          onRowClick={(s) => void navigate(`/sessions/${s.uid}`)}
+          rowClassName={sessionRowClassName}
+          emptyState={
+            <div className="text-center">
+              <CommandLineIcon
+                className="w-10 h-10 text-text-muted/30 mx-auto mb-3"
+                strokeWidth={1}
+              />
+              <p className="text-xs font-mono text-text-muted">
+                No sessions found
+              </p>
+            </div>
+          }
+        />
+      )}
 
       <RecordingPaywallDialog
         open={upsellOpen}

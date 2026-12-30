@@ -1,6 +1,7 @@
 import { cn } from "@shellhub/design-system/cn";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useFriendly } from "@/stores/interfaceStore";
 
 /**
  * A way out of a public screen: a route inside the app, a page outside it, or an action that
@@ -32,6 +33,8 @@ export default function AuthActions({
   links = [],
   align = "start",
 }: AuthActionsProps) {
+  const friendly = useFriendly();
+
   return (
     <div className="space-y-4">
       {primary}
@@ -40,7 +43,7 @@ export default function AuthActions({
         <div
           className={cn(
             "flex flex-wrap items-center gap-x-5 gap-y-2",
-            align === "center" && "justify-center",
+            (friendly || align === "center") && "justify-center",
           )}
         >
           {links.map((link) => (

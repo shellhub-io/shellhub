@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useFirstRunEligible } from "@/hooks/useFirstRunEligible";
+import { useFriendly } from "@/stores/interfaceStore";
 import DeviceTrail from "./DeviceTrail";
 
 /**
@@ -11,14 +12,15 @@ import DeviceTrail from "./DeviceTrail";
  *
  * Once the trail shows, it stays for the rest of that visit to the dashboard, even after pairing
  * makes the namespace no longer empty, so the user sees the last step. Leaving the route or
- * reloading ends it.
+ * reloading ends it. The friendly interface passes through, since its home shows the first run.
  */
 export default function FirstRunGate() {
+  const friendly = useFriendly();
   const { pathname, key } = useLocation();
   const eligibility = useFirstRunEligible();
   const [heldFor, setHeldFor] = useState<string | null>(null);
 
-  const onDashboard = pathname === "/dashboard";
+  const onDashboard = !friendly && pathname === "/dashboard";
   const eligible = onDashboard && eligibility === true;
 
   if (eligible && heldFor !== key) setHeldFor(key);

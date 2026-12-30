@@ -2,7 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { useInterfaceStore } from "@/stores/interfaceStore";
 import { useRecordingsStore } from "@/stores/recordingsStore";
 import { useTerminalStore } from "@/stores/terminalStore";
 import {
@@ -272,6 +273,31 @@ describe("Sessions", () => {
         screen.getByRole("menuitem", { name: "Download recording" }),
       ).toBeInTheDocument();
       expect(mockNavigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("in the friendly interface", () => {
+    beforeEach(() => useInterfaceStore.getState().setInterface("friendly"));
+    afterEach(() => useInterfaceStore.getState().setInterface("classic"));
+
+    it("offers only playing on a session that ended", async () => {
+      setSessions([mockSession({ recorded: true })]);
+      renderSessions();
+
+      expect(
+        await screen.findByRole("button", { name: /^Watch the / }),
+      ).toBeEnabled();
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+    });
+
+    it("offers only closing on a session still open", async () => {
+      setSessions([mockSession({ recorded: true, active: true })]);
+      renderSessions();
+
+      expect(
+        await screen.findByRole("button", { name: "Close session" }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole("button")).toHaveLength(1);
     });
   });
 

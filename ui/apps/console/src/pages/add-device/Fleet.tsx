@@ -1,4 +1,5 @@
 import { PlusIcon } from "@heroicons/react/24/outline";
+import { cn } from "@shellhub/design-system/cn";
 import {
   Button,
   Callout,
@@ -17,6 +18,8 @@ import CopyButton from "@/components/common/CopyButton";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
 import RadioPill from "@/components/common/fields/RadioPill";
 import RestrictedAction from "@/components/common/RestrictedAction";
+import Choices from "@/components/friendly/Choices";
+import CommandLine from "@/components/friendly/CommandLine";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useRevealProvisioningKey } from "@/hooks/useProvisioningKeyRequests";
@@ -32,6 +35,7 @@ import {
 import ProvisioningKeysTable from "@/pages/provisioning-keys/ProvisioningKeysTable";
 import RevokeProvisioningKeyDialog from "@/pages/provisioning-keys/RevokeProvisioningKeyDialog";
 import { useToggleProvisioningKey } from "@/pages/provisioning-keys/useToggleProvisioningKey";
+import { useFriendly } from "@/stores/interfaceStore";
 import { buildConnectorCommand } from "@/utils/installCommand";
 import { PER_PAGE } from "@/utils/pagination";
 import InstallCommand from "./InstallCommand";
@@ -43,10 +47,21 @@ type ProvisioningKeyListParams = {
 type FleetMethod = Method | "connector";
 
 function ConnectorCommand({ provisioningKey }: { provisioningKey: string }) {
+  const friendly = useFriendly();
   const command = buildConnectorCommand(
     `PROVISIONING_KEY=${provisioningKey}`,
     window.location.origin,
   );
+
+  if (friendly)
+    return (
+      <div>
+        <CommandLine command={command} />
+        <p className="mt-2 text-sm text-text-secondary">
+          Run it on the Docker host. Every container there joins with this key.
+        </p>
+      </div>
+    );
 
   return (
     <div className="space-y-3">
@@ -99,6 +114,7 @@ export default function Fleet() {
       }),
   });
 
+  const friendly = useFriendly();
   const [openName, setOpenName] = useState<string | null>(null);
   const [method, setMethod] = useState<FleetMethod>("auto");
   const [createOpen, setCreateOpen] = useState(false);
@@ -126,26 +142,42 @@ export default function Fleet() {
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-sm font-semibold text-text-primary">
-              Provisioning keys
-            </h2>
-            <p className="mt-0.5 text-xs text-text-muted">
-              Pick the key to bake into your image. Its mode decides whether
-              each device gets in.
-            </p>
+        {friendly ? (
+          !noCustomKeys && (
+            <RestrictedAction permission="ProvisioningKeyCreate">
+              <button
+                type="button"
+                className="friendly-button"
+                data-tone="go"
+                onClick={() => setCreateOpen(true)}
+              >
+                <PlusIcon className="h-5 w-5" strokeWidth={2} />
+                New key
+              </button>
+            </RestrictedAction>
+          )
+        ) : (
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">
+                Provisioning keys
+              </h2>
+              <p className="mt-0.5 text-xs text-text-muted">
+                Pick the key to bake into your image. Its mode decides whether
+                each device gets in.
+              </p>
+            </div>
+            <RestrictedAction permission="ProvisioningKeyCreate">
+              <Button
+                size="sm"
+                onClick={() => setCreateOpen(true)}
+                icon={<PlusIcon className="w-4 h-4" strokeWidth={2} />}
+              >
+                New key
+              </Button>
+            </RestrictedAction>
           </div>
-          <RestrictedAction permission="ProvisioningKeyCreate">
-            <Button
-              size="sm"
-              onClick={() => setCreateOpen(true)}
-              icon={<PlusIcon className="w-4 h-4" strokeWidth={2} />}
-            >
-              New key
-            </Button>
-          </RestrictedAction>
-        </div>
+        )}
 
         <ApiErrorCallout error={error} className="mb-0" />
 
@@ -165,18 +197,38 @@ export default function Fleet() {
                 setOpenName(k.name === selectedKey?.name ? null : k.name)
               }
               renderInstall={(k) => (
-                <div className="border-t border-primary/15 bg-primary/[0.03] px-5 py-4 space-y-4">
-                  <RadioGroupField
-                    label="Installation method"
-                    value={method}
-                    onChange={setMethod}
-                    containerClassName="flex flex-wrap gap-1.5 mt-2"
-                  >
-                    {methodsForNewNamespace().map((m) => (
-                      <RadioPill key={m.id} value={m.id} label={m.label} />
-                    ))}
-                    <RadioPill value="connector" label="Docker connector" />
-                  </RadioGroupField>
+                <div
+                  className={cn(
+                    "space-y-4",
+                    !friendly &&
+                      "border-t border-primary/15 bg-primary/[0.03] px-5 py-4",
+                  )}
+                >
+                  {friendly ? (
+                    <Choices<FleetMethod>
+                      choices={[
+                        ...methodsForNewNamespace().map((m) => ({
+                          value: m.id,
+                          label: m.label,
+                        })),
+                        { value: "connector", label: "Docker connector" },
+                      ]}
+                      isPicked={(value) => value === method}
+                      onPick={setMethod}
+                    />
+                  ) : (
+                    <RadioGroupField
+                      label="Installation method"
+                      value={method}
+                      onChange={setMethod}
+                      containerClassName="flex flex-wrap gap-1.5 mt-2"
+                    >
+                      {methodsForNewNamespace().map((m) => (
+                        <RadioPill key={m.id} value={m.id} label={m.label} />
+                      ))}
+                      <RadioPill value="connector" label="Docker connector" />
+                    </RadioGroupField>
+                  )}
                   {!canRevealKey ? (
                     <Callout variant="info">
                       Your role cannot read this key, so there is no command to

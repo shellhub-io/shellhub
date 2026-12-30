@@ -1,30 +1,20 @@
 import { cn } from "@shellhub/design-system/cn";
-import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import CommandPalette from "@/components/commandPalette/CommandPalette";
-import ResumeTerminalsDialog from "@/components/commandPalette/ResumeTerminalsDialog";
-import DeviceLimitBanner from "@/components/common/DeviceLimitBanner";
 import ScrollFades from "@/components/common/ScrollFades";
-import VaultAutoLockBanner from "@/components/vault/VaultAutoLockBanner";
-import { features } from "@/edition";
 import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { useScrollEdges } from "@/hooks/useScrollEdges";
 import { useSidebarLayout } from "@/hooks/useSidebarLayout";
-import { useSyncWorkspaceTab } from "@/hooks/useSyncWorkspaceTab";
 import { useAuthStore } from "@/stores/authStore";
 import { useWindowShown } from "@/stores/terminalStore";
-import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
 import { isAccountPath } from "@/utils/accountRoute";
 import { isAdminPath } from "@/utils/adminRoute";
 import { isPreferencesPath } from "@/utils/preferencesRoute";
-import DeviceChooserTrigger from "../billing/DeviceChooserTrigger";
-import ConnectivityBanner from "../common/ConnectivityBanner";
-import LicenseBanner from "../common/LicenseBanner";
 import TerminalManager from "../terminal/TerminalManager";
 import AdminNavBar, { belowAdminNavBar } from "./AdminNavBar";
 import AdminSidebar from "./AdminSidebar";
 import ChatwootProvider from "./ChatwootProvider";
-import CreateNamespaceHost from "./CreateNamespaceHost";
+import LayoutBanners from "./LayoutBanners";
+import LayoutHosts from "./LayoutHosts";
 import LogoMark from "./LogoMark";
 import SessionMenu from "./SessionMenu";
 import Sidebar from "./Sidebar";
@@ -47,10 +37,6 @@ import WindowControls from "./WindowControls";
 export default function AppLayout() {
   const { pathname } = useLocation();
   const tenant = useAuthStore((s) => s.tenant);
-  const restoreTerminalTheme = useTerminalThemeStore((s) => s.restoreTheme);
-  useEffect(() => {
-    void restoreTerminalTheme();
-  }, [restoreTerminalTheme]);
   const { namespaces } = useNamespaces();
   const windowShown = useWindowShown();
   const { isOpen, pinned, isDesktop, isWide, drawerOpen, handlers } =
@@ -65,7 +51,6 @@ export default function AppLayout() {
   const showSidebar = isAdminRoute || namespaces.length > 0;
   const drawerNav = showSidebar && !isDesktop && !isAdminRoute;
   const desktopSidebar = showSidebar && isDesktop;
-  useSyncWorkspaceTab(pathname, isAdminRoute);
   const frameOverNav =
     desktopSidebar &&
     (windowShown ||
@@ -83,13 +68,7 @@ export default function AppLayout() {
         )}
       >
         <SkipToContentLink />
-        <ConnectivityBanner />
-        {features().instanceLicense && (
-          <>
-            <LicenseBanner />
-            <DeviceLimitBanner />
-          </>
-        )}
+        <LayoutBanners />
         <div className="bg-background flex flex-1 min-h-0">
           {desktopSidebar && (
             <div
@@ -199,11 +178,7 @@ export default function AppLayout() {
             </div>
           </div>
         </div>
-        <CommandPalette />
-        <ResumeTerminalsDialog />
-        <CreateNamespaceHost />
-        <DeviceChooserTrigger />
-        <VaultAutoLockBanner />
+        <LayoutHosts />
       </div>
     </ChatwootProvider>
   );

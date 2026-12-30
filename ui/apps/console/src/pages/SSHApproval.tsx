@@ -738,7 +738,10 @@ function BindingCard({
           <p className="font-mono text-2xs uppercase tracking-label text-text-muted">
             the key, from {details.ipAddress || "an unknown address"}
           </p>
-          <p className="font-mono text-xs text-text-secondary truncate">
+          <p
+            data-code
+            className="font-mono text-xs text-text-secondary truncate"
+          >
             {details.fingerprint || "—"}
           </p>
         </div>

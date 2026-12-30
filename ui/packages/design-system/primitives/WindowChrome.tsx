@@ -44,7 +44,7 @@ export function WindowChrome({
         )}
       </div>
 
-      <div className="relative p-5 font-mono text-xs leading-relaxed">
+      <div data-code className="relative p-5 font-mono text-xs leading-relaxed">
         {children}
       </div>
     </div>

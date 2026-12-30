@@ -1,8 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { AccessPolicy } from "@/client";
+import { useInterfaceStore } from "@/stores/interfaceStore";
 import { mockAccessPolicy, mockNamespace, mockTag } from "@/tests/factories";
 import { server } from "@/tests/msw";
 import { seedAuthStore, VALID_JWT } from "@/tests/seedAuthStore";
@@ -104,5 +105,26 @@ describe("AccessPolicies — list error", () => {
 
     await screen.findByRole("alert");
     expect(screen.queryByText("Subject-based")).not.toBeInTheDocument();
+  });
+});
+
+describe("AccessPolicies in the friendly interface", () => {
+  beforeEach(() => useInterfaceStore.getState().setInterface("friendly"));
+  afterEach(() => useInterfaceStore.getState().setInterface("classic"));
+
+  it("finds a policy by a login it names", async () => {
+    const user = userEvent.setup();
+    renderList([
+      mockAccessPolicy({ id: "p1", name: "Support", logins: ["root"] }),
+      mockAccessPolicy({ id: "p2", name: "Releases", logins: ["deploy"] }),
+    ]);
+
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Search access policies" }),
+      "deploy",
+    );
+
+    expect(screen.getByText("Releases")).toBeInTheDocument();
+    expect(screen.queryByText("Support")).not.toBeInTheDocument();
   });
 });

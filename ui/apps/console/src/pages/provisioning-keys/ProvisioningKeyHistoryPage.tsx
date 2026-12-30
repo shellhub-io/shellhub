@@ -318,7 +318,7 @@ export default function ProvisioningKeyHistoryPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="reading-column max-w-3xl">
       <Breadcrumb
         items={
           pendingQueue

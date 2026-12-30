@@ -4,6 +4,7 @@ import { ComponentType, ReactNode, SVGProps } from "react";
 import { Link, NavLink, Navigate, Outlet, useMatch } from "react-router-dom";
 import PageHeader from "@/components/common/PageHeader";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
+import { useFriendly } from "@/stores/interfaceStore";
 
 /**
  * One entry of a SectionedLayout: the path segment the section lives at, relative to the layout's
@@ -28,7 +29,8 @@ interface SectionedLayoutProps {
  * A page split into sections, each at its own URL under base. On a wide window the menu of
  * sections runs down the left beside the one being read, and base opens the first. On a narrow
  * one they take turns: base is the menu alone under the page header, and a section fills the page
- * with a way back instead of the header, so the two never stack.
+ * with a way back instead of the header, so the two never stack. The friendly interface lays the
+ * menu out as chips over the section at every width, and base always opens the first.
  */
 export default function SectionedLayout({
   base,
@@ -41,7 +43,31 @@ export default function SectionedLayout({
   const isDesktop = useIsDesktop();
   const atMenu = useMatch(base) !== null;
 
-  if (atMenu && isDesktop) return <Navigate to={sections[0].to} replace />;
+  const friendly = useFriendly();
+
+  if (atMenu && (isDesktop || friendly))
+    return <Navigate to={sections[0].to} replace />;
+
+  if (friendly)
+    return (
+      <div className="flex min-h-full flex-col">
+        <PageHeader icon={icon} title={title} description={description} />
+        <nav
+          aria-label={`${title} sections`}
+          className="mb-8 flex flex-wrap gap-2"
+        >
+          {sections.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} className="friendly-chip">
+              <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Outlet />
+        </div>
+      </div>
+    );
 
   return (
     <div className="min-h-full flex flex-col">

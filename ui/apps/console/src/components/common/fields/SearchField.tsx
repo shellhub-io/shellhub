@@ -2,6 +2,7 @@ import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { useId } from "react";
 import InputField from "@/components/common/fields/InputField";
+import { useFriendly } from "@/stores/interfaceStore";
 
 interface SearchFieldProps {
   value: string;
@@ -15,7 +16,8 @@ interface SearchFieldProps {
 
 /**
  * The search box above a list, with its clear button. It is monospaced and as tall as a form field;
- * toolbar renders it in the regular font at the 36px height of the toolbar controls beside it.
+ * toolbar renders it in the regular font at the 36px height of the toolbar controls beside it. The
+ * friendly interface draws both alike, in the regular font and taller.
  */
 export default function SearchField({
   value,
@@ -27,6 +29,7 @@ export default function SearchField({
   toolbar = false,
 }: SearchFieldProps) {
   const inputId = useId();
+  const friendly = useFriendly();
 
   const wrapperClasses = cn(!full && "max-w-sm w-full", className);
 
@@ -36,8 +39,14 @@ export default function SearchField({
         id={inputId}
         label={ariaLabel}
         hideLabel
-        variant={toolbar ? "default" : "mono"}
-        className={toolbar ? "h-9 py-0 text-xs rounded-md" : undefined}
+        variant={toolbar || friendly ? "default" : "mono"}
+        className={
+          friendly
+            ? "h-11 rounded-lg py-0"
+            : toolbar
+              ? "h-9 py-0 text-xs rounded-md"
+              : undefined
+        }
         type="search"
         value={value}
         onChange={onChange}

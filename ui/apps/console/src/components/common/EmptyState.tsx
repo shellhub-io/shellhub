@@ -2,6 +2,8 @@ import { cn } from "@shellhub/design-system/cn";
 import { GlowOrbs } from "@shellhub/design-system/components";
 import { IconBadge } from "@shellhub/design-system/primitives";
 import { ReactNode, useId } from "react";
+import Face from "@/components/friendly/Face";
+import { useFriendly } from "@/stores/interfaceStore";
 
 /**
  * The tone of an empty state: primary for nothing-here-yet, yellow for something-is-gated.
@@ -55,7 +57,8 @@ const ACCENT = {
  * Full-page onboarding / empty / gated-feature splash: a centered card over a
  * full-bleed decorative background. Owns the full-bleed layout so call sites
  * only declare content. Render it as the sole content of a page (inside the
- * AppLayout `<main>`).
+ * AppLayout `<main>`). The friendly interface puts its face in place of the icon and leaves the
+ * overline and the background out.
  */
 export default function EmptyState({
   icon,
@@ -68,6 +71,7 @@ export default function EmptyState({
   children,
 }: EmptyStateProps) {
   const headingId = useId();
+  const friendly = useFriendly();
   const styles = ACCENT[accent];
   const hasFeatures = !!features?.length;
 
@@ -76,37 +80,47 @@ export default function EmptyState({
       aria-labelledby={headingId}
       className="relative min-h-full flex items-center justify-center"
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 overflow-hidden pointer-events-none -mx-8 -mt-8 -mb-4"
-      >
-        <GlowOrbs
-          preset="ambient"
-          tone={accent === "yellow" ? "warning" : "brand"}
-        />
-        <div className="absolute inset-0 grid-bg opacity-30" />
-      </div>
+      {!friendly && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 overflow-hidden pointer-events-none -mx-8 -mt-8 -mb-4"
+        >
+          <GlowOrbs
+            preset="ambient"
+            tone={accent === "yellow" ? "warning" : "brand"}
+          />
+          <div className="absolute inset-0 grid-bg opacity-30" />
+        </div>
+      )}
 
       <div className="w-full max-w-3xl px-4 py-6 animate-fade-in">
         <div className="text-center mb-10">
-          <div
-            aria-hidden="true"
-            className={cn(
-              "w-16 h-16 rounded-2xl border flex items-center justify-center mx-auto mb-6 shadow-lg",
-              styles.badge,
-              styles.icon,
-            )}
-          >
-            {icon}
-          </div>
-          <span
-            className={cn(
-              "inline-block text-2xs font-mono font-semibold uppercase tracking-wide mb-2",
-              styles.overline,
-            )}
-          >
-            {overline}
-          </span>
+          {friendly ? (
+            <div className="mb-5 flex justify-center">
+              <Face mood={accent === "yellow" ? "wait" : "ok"} size={84} />
+            </div>
+          ) : (
+            <>
+              <div
+                aria-hidden="true"
+                className={cn(
+                  "w-16 h-16 rounded-2xl border flex items-center justify-center mx-auto mb-6 shadow-lg",
+                  styles.badge,
+                  styles.icon,
+                )}
+              >
+                {icon}
+              </div>
+              <span
+                className={cn(
+                  "inline-block text-2xs font-mono font-semibold uppercase tracking-wide mb-2",
+                  styles.overline,
+                )}
+              >
+                {overline}
+              </span>
+            </>
+          )}
           <h1
             id={headingId}
             className="text-3xl font-bold text-text-primary mb-3"

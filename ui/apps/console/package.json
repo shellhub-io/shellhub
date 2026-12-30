@@ -18,6 +18,8 @@
     "e2e:browsers": "playwright install --with-deps chromium"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.0",
+    "@fontsource/gabarito": "^6.0.0",
     "@fortawesome/fontawesome-svg-core": "^6.6.0",
     "@fortawesome/free-brands-svg-icons": "^6.6.0",
     "@fortawesome/react-fontawesome": "^0.2.2",

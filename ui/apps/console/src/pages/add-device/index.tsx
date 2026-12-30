@@ -38,7 +38,7 @@ export default function AddDevice() {
   const tabs = legacy ? TABS.filter((tab) => tab.to === "/devices/add") : TABS;
 
   return (
-    <div className="max-w-3xl">
+    <div className="reading-column max-w-3xl">
       <PageHeader
         icon={<PlusIcon className="w-6 h-6" />}
         overline={overline}

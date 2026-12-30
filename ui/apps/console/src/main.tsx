@@ -10,10 +10,15 @@ import ErrorBoundary from "./components/common/ErrorBoundary";
 import { loadConfig } from "./env";
 import { adoptCookieChoiceFromUrl } from "./utils/tagManager";
 import "./stores/themeStore";
+import "./stores/interfaceStore";
 import "./api/fetchInterceptors";
 import "@xterm/xterm/css/xterm.css";
 import "font-logos/assets/font-logos.css";
+import "@fontsource/gabarito/500.css";
+import "@fontsource/gabarito/600.css";
+import "@fontsource-variable/figtree/index.css";
 import "./index.css";
+import "./friendly.css";
 
 void loadConfig().then(() => {
   adoptCookieChoiceFromUrl();

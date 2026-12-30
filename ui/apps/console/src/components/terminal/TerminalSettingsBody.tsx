@@ -229,6 +229,7 @@ function ThemeCard({
         style={{ backgroundColor: theme.colors.background }}
       >
         <div
+          data-code
           className="font-mono text-2xs mb-0.5 truncate"
           style={{ color: theme.colors.green }}
         >
@@ -246,6 +247,7 @@ function ThemeCard({
       </div>
 
       <div
+        data-code
         className={cn(
           "font-mono text-[11px] truncate",
           selected

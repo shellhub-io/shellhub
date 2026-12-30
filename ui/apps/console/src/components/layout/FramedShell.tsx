@@ -1,5 +1,8 @@
 import { cn } from "@shellhub/design-system/cn";
 import type { ReactNode } from "react";
+import AccountFooter from "@/components/friendly/AccountFooter";
+import QuietScreen from "@/components/friendly/QuietScreen";
+import { useFriendly } from "@/stores/interfaceStore";
 import { columnWidths, type ColumnWidth } from "./columnWidths";
 import LogoMark from "./LogoMark";
 import WindowControls from "./WindowControls";
@@ -15,13 +18,23 @@ interface FramedShellProps {
  * for the screens that stand outside the console, before sign-in and before the first device.
  * The strip keeps the window controls and drag region the desktop app needs, and takes what a
  * screen wants beside them as `trailing`. The panel scrolls and centres the screen in a column
- * of the form's width, or the wide one when a screen asks for it.
+ * of the form's width, or the wide one when a screen asks for it. The friendly interface shows a
+ * QuietScreen instead, with links to the account in place of trailing.
  */
 export default function FramedShell({
   trailing,
   width = "md",
   children,
 }: FramedShellProps) {
+  const friendly = useFriendly();
+
+  if (friendly)
+    return (
+      <QuietScreen width={width} footer={trailing && <AccountFooter />}>
+        {children}
+      </QuietScreen>
+    );
+
   return (
     <div className="flex flex-col h-screen bg-background">
       <header

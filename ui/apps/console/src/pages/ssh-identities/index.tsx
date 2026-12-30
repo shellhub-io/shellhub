@@ -35,15 +35,21 @@ import SegmentedTabs, {
   type SegmentedTab,
 } from "@/components/common/SegmentedTabs";
 import UserBadge from "@/components/common/UserBadge";
+import IdentityRow from "@/components/friendly/IdentityRow";
+import IdentityTable from "@/components/friendly/IdentityTable";
+import RowActions from "@/components/friendly/RowActions";
 import { useNavSectionTitle } from "@/components/layout/navSections";
 import { useBrowserKeyFingerprint } from "@/hooks/useBrowserKey";
 import { useEditModal } from "@/hooks/useEditModal";
+import { useHasPermission } from "@/hooks/useHasPermission";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useRowAction } from "@/hooks/useRowAction";
 import {
   useDeleteSSHIdentity,
   useSSHIdentities,
 } from "@/hooks/useSSHIdentityRequests";
 import { useAuthStore } from "@/stores/authStore";
+import { useFriendly } from "@/stores/interfaceStore";
 import { formatDateFull, formatDateShort } from "@/utils/date";
 import {
   shortFingerprint,
@@ -73,9 +79,13 @@ const EXPIRY_TONE: Record<IdentityStatusTone, string> = {
 /**
  * The SSH identities page: the keys that may authenticate, whose they are, and how each will
  * end. Opens on the caller's own; the owner filter appears only when the server returned
- * somebody else's.
+ * somebody else's. The friendly interface tells each key as a sentence, broken into columns
+ * where there is room for them.
  */
 export default function SSHIdentities() {
+  const friendly = useFriendly();
+  const desktop = useIsDesktop();
+  const canEdit = useHasPermission("SSHIdentityAdd");
   const sectionTitle = useNavSectionTitle("/ssh-identities");
   const userId = useAuthStore((s) => s.userId);
 
@@ -103,6 +113,72 @@ export default function SSHIdentities() {
       revokeIdentityMutation.mutateAsync({ path: { id: identity.id } }),
   });
   const modal = useEditModal<SshIdentity>();
+
+  const openEdit = (identity: SshIdentity) =>
+    canEdit && identity.principal_id === userId
+      ? () => modal.openEdit(identity)
+      : undefined;
+  const revokeAction = (identity: SshIdentity) => (
+    <RowActions
+      actions={[
+        {
+          label: "Revoke",
+          name: identity.name,
+          icon: <TrashIcon />,
+          permission:
+            identity.principal_id === userId
+              ? "SSHIdentityAdd"
+              : "SSHIdentityManage",
+          onSelect: () => revokeIdentity.open(identity),
+          danger: true,
+        },
+      ]}
+    />
+  );
+
+  const identityActions = (i: SshIdentity) => {
+    const mine = i.principal_id === userId;
+
+    return (
+      <div className="flex justify-end">
+        <Dropdown portal placement="bottom-end">
+          <Dropdown.Trigger>
+            <IconButton variant="ghost" aria-label={`Actions for ${i.name}`}>
+              <EllipsisVerticalIcon className="w-4 h-4" />
+            </IconButton>
+          </Dropdown.Trigger>
+
+          <Dropdown.Panel className="w-40 py-1">
+            {mine && (
+              <RestrictedAction permission="SSHIdentityAdd">
+                <Dropdown.Item
+                  label="Edit"
+                  onSelect={() => modal.openEdit(i)}
+                  className="gap-2.5 px-3 py-2"
+                >
+                  <PencilSquareIcon className="w-4 h-4" />
+                  Edit
+                </Dropdown.Item>
+              </RestrictedAction>
+            )}
+            <RestrictedAction
+              permission={mine ? "SSHIdentityAdd" : "SSHIdentityManage"}
+            >
+              <Dropdown.Item
+                label="Revoke"
+                variant="danger"
+                onSelect={() => revokeIdentity.open(i)}
+                className="gap-2.5 px-3 py-2"
+              >
+                <TrashIcon className="w-4 h-4" />
+                Revoke
+              </Dropdown.Item>
+            </RestrictedAction>
+          </Dropdown.Panel>
+        </Dropdown>
+      </div>
+    );
+  };
 
   const columns: Column<SshIdentity>[] = [
     {
@@ -229,52 +305,7 @@ export default function SSHIdentities() {
       key: "actions",
       header: "",
       headerClassName: "w-16",
-      render: (i) => {
-        const mine = i.principal_id === userId;
-
-        return (
-          <div className="flex justify-end">
-            <Dropdown portal placement="bottom-end">
-              <Dropdown.Trigger>
-                <IconButton
-                  variant="ghost"
-                  aria-label={`Actions for ${i.name}`}
-                >
-                  <EllipsisVerticalIcon className="w-4 h-4" />
-                </IconButton>
-              </Dropdown.Trigger>
-
-              <Dropdown.Panel className="w-40 py-1">
-                {mine && (
-                  <RestrictedAction permission="SSHIdentityAdd">
-                    <Dropdown.Item
-                      label="Edit"
-                      onSelect={() => modal.openEdit(i)}
-                      className="gap-2.5 px-3 py-2"
-                    >
-                      <PencilSquareIcon className="w-4 h-4" />
-                      Edit
-                    </Dropdown.Item>
-                  </RestrictedAction>
-                )}
-                <RestrictedAction
-                  permission={mine ? "SSHIdentityAdd" : "SSHIdentityManage"}
-                >
-                  <Dropdown.Item
-                    label="Revoke"
-                    variant="danger"
-                    onSelect={() => revokeIdentity.open(i)}
-                    className="gap-2.5 px-3 py-2"
-                  >
-                    <TrashIcon className="w-4 h-4" />
-                    Revoke
-                  </Dropdown.Item>
-                </RestrictedAction>
-              </Dropdown.Panel>
-            </Dropdown>
-          </div>
-        );
-      },
+      render: identityActions,
     },
   ];
 
@@ -349,18 +380,41 @@ export default function SSHIdentities() {
 
           <ApiErrorCallout error={error} />
 
-          <DataTable
-            columns={columns}
-            data={shown}
-            rowKey={(i) => i.id}
-            isLoading={isLoading}
-            loadingMessage="Loading SSH identities..."
-            emptyMessage={
-              scope === "mine"
-                ? "You have no SSH identities in this namespace"
-                : "No SSH identities in this namespace"
-            }
-          />
+          {friendly && shown.length > 0 ? (
+            desktop ? (
+              <IdentityTable
+                identities={shown}
+                isCurrentBrowser={isCurrentBrowser}
+                onOpen={openEdit}
+                actions={revokeAction}
+              />
+            ) : (
+              <ul className="friendly-rows">
+                {shown.map((identity) => (
+                  <IdentityRow
+                    key={identity.id}
+                    identity={identity}
+                    currentBrowser={isCurrentBrowser(identity)}
+                    onOpen={openEdit(identity)}
+                    actions={revokeAction(identity)}
+                  />
+                ))}
+              </ul>
+            )
+          ) : (
+            <DataTable
+              columns={columns}
+              data={shown}
+              rowKey={(i) => i.id}
+              isLoading={isLoading}
+              loadingMessage="Loading SSH identities..."
+              emptyMessage={
+                scope === "mine"
+                  ? "You have no SSH identities in this namespace"
+                  : "No SSH identities in this namespace"
+              }
+            />
+          )}
 
           <ConfirmDialog
             open={!!revokeIdentity.target}

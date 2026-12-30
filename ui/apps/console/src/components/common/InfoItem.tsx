@@ -38,6 +38,7 @@ export default function InfoItem({
           (display ? (
             <>
               <span
+                data-code={mono || undefined}
                 className={cn(
                   "text-sm text-text-primary",
                   mono ? "font-mono text-xs" : "font-medium",

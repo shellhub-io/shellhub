@@ -85,7 +85,7 @@ export default function AdminAuthentication() {
         </Callout>
       )}
 
-      <div className="max-w-2xl space-y-10">
+      <div className="reading-column max-w-2xl space-y-10">
         <SettingsSwitchCard
           icon={<KeyIcon />}
           title="Local authentication"

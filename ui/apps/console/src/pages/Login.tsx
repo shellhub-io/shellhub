@@ -19,6 +19,7 @@ import { features } from "@/edition";
 import { useAuthConnectors } from "@/hooks/useAuthRequests";
 import { useSamlSignIn } from "@/hooks/useSamlSignIn";
 import { useSsoCollection } from "@/hooks/useSsoCollection";
+import { useFriendly } from "@/stores/interfaceStore";
 import { hasUsableToken, isTokenExpired } from "@/utils/authToken";
 import {
   getSafeRedirect,
@@ -54,6 +55,7 @@ import { useAuthStore } from "../stores/authStore";
  * sign-in returns there.
  */
 export default function Login() {
+  const friendly = useFriendly();
   const { selfService, instanceLicense, identityProviders } = features();
   const location = useLocation();
   const navigate = useNavigate();
@@ -166,8 +168,12 @@ export default function Login() {
     <>
       <ScreenIntro
         eyebrow="Sign in"
-        title="Sign in to ShellHub"
-        lead="Access your devices, sessions, and security rules from a single dashboard."
+        title={friendly ? "Welcome back" : "Sign in to ShellHub"}
+        lead={
+          friendly
+            ? "Sign in to your account"
+            : "Access your devices, sessions, and security rules from a single dashboard."
+        }
       />
 
       <LoginNotices

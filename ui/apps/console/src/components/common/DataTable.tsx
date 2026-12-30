@@ -7,6 +7,7 @@ import { cn } from "@shellhub/design-system/cn";
 import { Card } from "@shellhub/design-system/primitives";
 import { Fragment, type ReactNode } from "react";
 import PageLoader from "@/components/common/PageLoader";
+import { useFriendly } from "@/stores/interfaceStore";
 import Pagination from "./Pagination";
 
 const TH_CLASS =
@@ -127,9 +128,18 @@ function getAriaSort(
   return "none";
 }
 
+function Frame({ bare, children }: { bare: boolean; children: ReactNode }) {
+  return bare ? (
+    <div className="-mx-3">{children}</div>
+  ) : (
+    <Card className="overflow-hidden">{children}</Card>
+  );
+}
+
 /**
  * The console's table: header, rows, loading and empty states, and sortable columns. Every list
- * page uses it, which is what keeps them consistent without each reimplementing a <table>.
+ * page uses it, which is what keeps them consistent without each reimplementing a <table>. The
+ * friendly interface draws it on the page, without the card around it.
  */
 export default function DataTable<T>({
   columns,
@@ -156,6 +166,7 @@ export default function DataTable<T>({
   emptyMessage = "No data available",
   noWrapper = false,
 }: DataTableProps<T>) {
+  const friendly = useFriendly();
   const hasPagination =
     page !== undefined &&
     totalPages !== undefined &&
@@ -164,12 +175,17 @@ export default function DataTable<T>({
   const tableContent = (
     <div className="overflow-x-auto">
       <table
-        className="w-full"
+        className={cn("w-full", friendly && "friendly-table")}
         aria-label={label}
         aria-busy={isLoading || isPlaceholderData || undefined}
       >
         <thead>
-          <tr className="border-b border-border bg-surface/50">
+          <tr
+            className={cn(
+              "border-b border-border",
+              !friendly && "bg-surface/50",
+            )}
+          >
             {columns.map((col) => {
               const isSortable = !!(col.sortable && onSort);
               return (
@@ -309,11 +325,7 @@ export default function DataTable<T>({
 
   return (
     <>
-      {noWrapper ? (
-        tableContent
-      ) : (
-        <Card className="overflow-hidden">{tableContent}</Card>
-      )}
+      {noWrapper ? tableContent : <Frame bare={friendly}>{tableContent}</Frame>}
 
       {hasPagination && (
         <Pagination

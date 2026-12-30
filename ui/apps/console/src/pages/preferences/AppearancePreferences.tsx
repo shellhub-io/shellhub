@@ -4,6 +4,11 @@ import RadioTile from "@/components/common/fields/RadioTile";
 import SettingsField from "@/components/settings/SettingsField";
 import SettingsSection from "@/components/settings/SettingsSection";
 import {
+  INTERFACES,
+  useInterfaceStore,
+  type ConsoleInterface,
+} from "@/stores/interfaceStore";
+import {
   SIDEBAR_PINS,
   useSidebarStore,
   type SidebarPin,
@@ -103,15 +108,49 @@ function SidebarSketch({ pin }: { pin: SidebarPin }) {
   );
 }
 
+function InterfaceSketch({ value }: { value: ConsoleInterface }) {
+  return (
+    <svg
+      viewBox="0 0 64 36"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1}
+      className="w-full h-auto"
+      aria-hidden="true"
+    >
+      <rect x="1" y="1" width="62" height="34" rx="3.5" />
+      {value === "classic" ? (
+        <>
+          <path d="M5 11h8M5 16h8M5 21h8" opacity={0.5} />
+          <path d="M17 35V7h46M17 7V4h11v3" />
+          <path d="M21 13h38M21 18h38M21 23h38M21 28h38" opacity={0.5} />
+        </>
+      ) : (
+        <>
+          <path d="M5 9h9M5 14h9M5 19h9" opacity={0.5} />
+          <rect x="18" y="4" width="42" height="28" rx="4" />
+          <path d="M24 10h16" strokeWidth={2} />
+          <rect x="24" y="15" width="14" height="11" rx="2.5" opacity={0.5} />
+          <rect x="41" y="15" width="14" height="11" rx="2.5" opacity={0.5} />
+        </>
+      )}
+    </svg>
+  );
+}
+
 /**
- * How the console looks in this browser: its colours and how the sidebar sits. Every choice
- * applies at once and is kept in this browser, so another one keeps its own.
+ * How the console looks in this browser: its interface, its colours and how the sidebar sits,
+ * which only the classic interface lets one choose. Every choice applies at once and is kept in
+ * this browser, so another one keeps its own.
  */
 export default function AppearancePreferences() {
   const preference = useThemeStore((s) => s.preference);
   const setPreference = useThemeStore((s) => s.setPreference);
   const pin = useSidebarStore((s) => s.pin);
   const setPin = useSidebarStore((s) => s.setPin);
+  const current = useInterfaceStore((s) => s.current);
+  const setInterface = useInterfaceStore((s) => s.setInterface);
+  const interfaceId = useId();
   const themeId = useId();
   const sidebarId = useId();
 
@@ -119,8 +158,31 @@ export default function AppearancePreferences() {
     <SettingsSection
       wide
       title="Appearance"
-      description="The console's colours and how the sidebar sits. Changes apply at once."
+      description="How the console looks in this browser. Changes apply at once."
     >
+      <SettingsField
+        stacked
+        titleId={interfaceId}
+        title="Interface"
+        description="Classic is the workspace with tabs and tables. Friendly has larger text, and its own home, devices and sessions."
+      >
+        <RadioGroupField
+          labelledBy={interfaceId}
+          value={current}
+          onChange={setInterface}
+          containerClassName="grid grid-cols-2 gap-2 max-w-[18.5rem]"
+        >
+          {INTERFACES.map(({ value, label }) => (
+            <RadioTile
+              key={value}
+              value={value}
+              label={label}
+              picture={<InterfaceSketch value={value} />}
+            />
+          ))}
+        </RadioGroupField>
+      </SettingsField>
+
       <SettingsField
         stacked
         titleId={themeId}
@@ -144,28 +206,30 @@ export default function AppearancePreferences() {
         </RadioGroupField>
       </SettingsField>
 
-      <SettingsField
-        stacked
-        titleId={sidebarId}
-        title="Sidebar"
-        description="On a desktop window. Automatic keeps it open when the window is wide and folds it to icons when it is narrower."
-      >
-        <RadioGroupField
-          labelledBy={sidebarId}
-          value={pin}
-          onChange={setPin}
-          containerClassName="grid grid-cols-3 gap-2 max-w-md"
+      {current === "classic" && (
+        <SettingsField
+          stacked
+          titleId={sidebarId}
+          title="Sidebar"
+          description="On a desktop window. Automatic keeps it open when the window is wide and folds it to icons when it is narrower."
         >
-          {SIDEBAR_PINS.map(({ value, label }) => (
-            <RadioTile
-              key={value}
-              value={value}
-              label={label}
-              picture={<SidebarSketch pin={value} />}
-            />
-          ))}
-        </RadioGroupField>
-      </SettingsField>
+          <RadioGroupField
+            labelledBy={sidebarId}
+            value={pin}
+            onChange={setPin}
+            containerClassName="grid grid-cols-3 gap-2 max-w-md"
+          >
+            {SIDEBAR_PINS.map(({ value, label }) => (
+              <RadioTile
+                key={value}
+                value={value}
+                label={label}
+                picture={<SidebarSketch pin={value} />}
+              />
+            ))}
+          </RadioGroupField>
+        </SettingsField>
+      )}
     </SettingsSection>
   );
 }

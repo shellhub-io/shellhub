@@ -15,6 +15,7 @@ import MfaCodeForm from "@/components/mfa/MfaCodeForm";
 import { useLockout } from "@/hooks/useLockout";
 import { loginSchema, type LoginFormValues } from "@/pages/setup/schemas";
 import { useAuthStore } from "@/stores/authStore";
+import { useFriendly } from "@/stores/interfaceStore";
 import { landingAfterSignIn, mfaLoginPath } from "@/utils/navigation";
 
 interface SignInFormProps {
@@ -42,6 +43,7 @@ export default function SignInForm({
   links = [],
   secondaryAction,
 }: SignInFormProps) {
+  const friendly = useFriendly();
   const navigate = useNavigate();
   const login = useAuthStore((s) => s.login);
   const signIn = useMutation({
@@ -153,7 +155,7 @@ export default function SignInForm({
         label="Username"
         name="username"
         control={control}
-        placeholder="username"
+        placeholder={friendly ? undefined : "username"}
         autoComplete="username"
         autoCapitalize="none"
       />
@@ -163,7 +165,7 @@ export default function SignInForm({
         label="Password"
         name="password"
         control={control}
-        placeholder="password"
+        placeholder={friendly ? undefined : "password"}
         autoComplete="current-password"
       />
 

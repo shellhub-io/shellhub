@@ -5,7 +5,9 @@ import {
 } from "@/components/common/CreateNamespace";
 import { features } from "@/edition";
 import { useUserInfo } from "@/hooks/useUserRequests";
+import NameNamespace from "@/pages/friendly/NameNamespace";
 import { useAuthStore } from "@/stores/authStore";
+import { useFriendly } from "@/stores/interfaceStore";
 import { canCreateNamespace } from "@/utils/namespaceCreation";
 import AskAdministrator from "./AskAdministrator";
 import FirstRunLayout from "./FirstRunLayout";
@@ -38,6 +40,7 @@ function CreateNamespaceTrail({ eyebrow }: { eyebrow: string }) {
  * apply, and the dashboard settles that once they are in.
  */
 export default function NamespaceTrail() {
+  const friendly = useFriendly();
   const name = useAuthStore((s) => s.name);
   const email = useAuthStore((s) => s.email);
   const { data: user, error, refetch } = useUserInfo();
@@ -77,5 +80,9 @@ export default function NamespaceTrail() {
     );
   }
 
-  return <CreateNamespaceTrail eyebrow={eyebrow} />;
+  return friendly ? (
+    <NameNamespace />
+  ) : (
+    <CreateNamespaceTrail eyebrow={eyebrow} />
+  );
 }

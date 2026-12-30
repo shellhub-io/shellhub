@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { features } from "@/edition";
-import AppLayout from "./components/layout/AppLayout";
+import InterfaceLayout from "./components/layout/InterfaceLayout";
 import { getConfig } from "./env";
 import Login from "./pages/Login";
 import Setup from "./pages/Setup";
@@ -12,6 +12,7 @@ const MfaResetRequest = lazy(() => import("./pages/MfaResetRequest"));
 const MfaResetVerify = lazy(() => import("./pages/MfaResetVerify"));
 const MfaResetComplete = lazy(() => import("./pages/MfaResetComplete"));
 import AdminRoute from "./components/common/AdminRoute";
+import ByInterface from "./components/common/ByInterface";
 import ConnectivityGuard from "./components/common/ConnectivityGuard";
 import EnterpriseAdminRouteGuard from "./components/common/EnterpriseAdminRouteGuard";
 import FeatureGate from "./components/common/FeatureGate";
@@ -57,6 +58,15 @@ const AddInteractive = lazy(() => import("./pages/add-device/Interactive"));
 const AddFleet = lazy(() => import("./pages/add-device/Fleet"));
 const Install = lazy(() => import("./pages/install"));
 const SSHApproval = lazy(() => import("./pages/SSHApproval"));
+const FriendlyHome = lazy(() => import("./pages/friendly/Home"));
+const FriendlyDevices = lazy(() => import("./pages/friendly/Devices"));
+const FriendlyDevice = lazy(() => import("./pages/friendly/Device"));
+const FriendlyAddDevice = lazy(() => import("./pages/friendly/AddDevice"));
+const FriendlyAddFleet = lazy(() => import("./pages/friendly/AddFleet"));
+const FriendlyMissions = lazy(() => import("./pages/friendly/Missions"));
+const FriendlyPolicy = lazy(() => import("./pages/friendly/Policy"));
+const FriendlyContainers = lazy(() => import("./pages/friendly/Containers"));
+const FriendlyContainer = lazy(() => import("./pages/friendly/Container"));
 const Mcp = lazy(() => import("./pages/mcp"));
 const Team = lazy(() => import("./pages/team"));
 const ProvisioningKeyHistory = lazy(
@@ -180,7 +190,7 @@ export default function App() {
                 />
                 <Route element={<NamespaceGuard />}>
                   <Route element={<FirstRunGate />}>
-                    <Route element={<AppLayout />}>
+                    <Route element={<InterfaceLayout />}>
                       <Route
                         path={ADMIN_UNAUTHORIZED_PATH}
                         element={<AdminUnauthorized />}
@@ -236,28 +246,98 @@ export default function App() {
                         path="/"
                         element={<Navigate to="/dashboard" replace />}
                       />
-                      <Route path="/dashboard" element={<Dashboard />} />
-                      <Route path="/devices" element={<Devices />} />
+                      <Route
+                        path="/missions"
+                        element={
+                          <ByInterface
+                            classic={<Navigate to="/dashboard" replace />}
+                            friendly={<FriendlyMissions />}
+                          />
+                        }
+                      />
+                      <Route
+                        path="/dashboard"
+                        element={
+                          <ByInterface
+                            classic={<Dashboard />}
+                            friendly={<FriendlyHome />}
+                          />
+                        }
+                      />
+                      <Route
+                        path="/devices"
+                        element={
+                          <ByInterface
+                            classic={<Devices />}
+                            friendly={<FriendlyDevices />}
+                          />
+                        }
+                      />
                       <Route path="/dashboard/map" element={<DeviceMap />} />
                       <Route
                         path="/devices/pending"
                         element={<PendingDevices />}
                       />
-                      <Route path="/devices/add" element={<AddDevice />}>
-                        <Route index element={<AddInteractive />} />
+                      <Route
+                        path="/devices/add"
+                        element={
+                          <ByInterface
+                            classic={<AddDevice />}
+                            friendly={<Outlet />}
+                          />
+                        }
+                      >
+                        <Route
+                          index
+                          element={
+                            <ByInterface
+                              classic={<AddInteractive />}
+                              friendly={<FriendlyAddDevice />}
+                            />
+                          }
+                        />
                         <Route element={<IdentityAccessGuard />}>
-                          <Route path="fleet" element={<AddFleet />} />
+                          <Route
+                            path="fleet"
+                            element={
+                              <ByInterface
+                                classic={<AddFleet />}
+                                friendly={<FriendlyAddFleet />}
+                              />
+                            }
+                          />
                         </Route>
                       </Route>
                       <Route
                         path="/devices/add/fleet/:id/activity"
                         element={<ProvisioningKeyHistory />}
                       />
-                      <Route path="/devices/:uid" element={<DeviceDetails />} />
-                      <Route path="/containers" element={<Containers />} />
+                      <Route
+                        path="/devices/:uid"
+                        element={
+                          <ByInterface
+                            classic={<DeviceDetails />}
+                            friendly={<FriendlyDevice />}
+                          />
+                        }
+                      />
+                      <Route
+                        path="/containers"
+                        element={
+                          <ByInterface
+                            classic={<Containers />}
+                            friendly={<FriendlyContainers />}
+                          />
+                        }
+                      />
                       <Route
                         path="/containers/:uid"
-                        element={<ContainerDetails />}
+                        element={
+                          <ByInterface
+                            classic={<ContainerDetails />}
+                            friendly={<FriendlyContainer />}
+                          />
+                        }
                       />
                       <Route path="/sessions" element={<Sessions />} />
                       <Route
@@ -268,6 +348,28 @@ export default function App() {
                         <Route
                           path="/access-policies"
                           element={<AccessPolicies />}
+                        />
+                        <Route
+                          path="/access-policies/new"
+                          element={
+                            <ByInterface
+                              classic={
+                                <Navigate to="/access-policies" replace />
+                              }
+                              friendly={<FriendlyPolicy />}
+                            />
+                          }
+                        />
+                        <Route
+                          path="/access-policies/:id"
+                          element={
+                            <ByInterface
+                              classic={
+                                <Navigate to="/access-policies" replace />
+                              }
+                              friendly={<FriendlyPolicy />}
+                            />
+                          }
                         />
                       </Route>
                       <Route path="/ssh-identities" element={<SSHIdentities />}>

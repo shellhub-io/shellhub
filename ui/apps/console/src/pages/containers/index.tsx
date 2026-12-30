@@ -8,8 +8,6 @@ import {
 import { Button, IconButton } from "@shellhub/design-system/primitives";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { paginatedQueryOptions } from "@/api/pagination";
-import { getContainers, getContainersQueryKey } from "@/client";
 import ActionDialog from "@/components/common/ActionDialog";
 import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import CopyButton from "@/components/common/CopyButton";
@@ -21,9 +19,7 @@ import OnlineDot from "@/components/common/OnlineDot";
 import PageHeader from "@/components/common/PageHeader";
 import RenameableName from "@/components/common/RenameableName";
 import RestrictedAction from "@/components/common/RestrictedAction";
-import SegmentedTabs, {
-  type SegmentedTab,
-} from "@/components/common/SegmentedTabs";
+import SegmentedTabs from "@/components/common/SegmentedTabs";
 import TagFilterDropdown from "@/components/common/TagFilterDropdown";
 import TagsPopover from "@/components/common/TagsPopover";
 import { useNavSectionTitle } from "@/components/layout/navSections";
@@ -41,49 +37,17 @@ import { usePagedList } from "@/hooks/usePagedList";
 import { useTableSort } from "@/hooks/useTableSort";
 import { useTerminalStore } from "@/stores/terminalStore";
 import { normalizeDeviceTags, type TaggedDevice } from "@/utils/deviceTags";
-import { propertyFilter, toBase64Json } from "@/utils/encoding";
-import { PER_PAGE } from "@/utils/pagination";
 import { buildSshid } from "@/utils/sshid";
 import { tagFilterActions } from "@/utils/tagFilter";
 import AddDockerConnectorModal from "./AddDockerConnectorModal";
-
-const VALID_STATUSES = ["accepted", "pending", "rejected"] as const;
-
-const CONSTRAINTS = { status: VALID_STATUSES } as const;
-
-type ValidStatus = (typeof VALID_STATUSES)[number];
-
-const statusTabs: SegmentedTab<ValidStatus>[] = [
-  { label: "Accepted", value: "accepted" },
-  { label: "Pending", value: "pending" },
-  { label: "Rejected", value: "rejected" },
-];
-
-function nameAndTagsFilter(search: string, tags: string[]): string {
-  const filters: Record<string, unknown>[] = [];
-  if (search) {
-    filters.push(propertyFilter("name", "contains", search));
-  }
-  if (tags.length > 0) {
-    if (search) filters.push({ type: "operator", params: { name: "and" } });
-    filters.push(propertyFilter("tags.name", "contains", tags));
-  }
-  return toBase64Json(filters);
-}
-
-type ContainersParams = {
-  page: number;
-  search: string;
-  status: ValidStatus;
-  tags: string[];
-};
-
-const DEFAULTS: ContainersParams = {
-  page: 1,
-  search: "",
-  status: "accepted",
-  tags: [],
-};
+import {
+  CONTAINER_STATUS_TABS,
+  CONTAINERS_CONSTRAINTS,
+  CONTAINERS_DEFAULTS,
+  containersQueryOptions,
+  type ContainerListStatus,
+  type ContainersParams,
+} from "./containersList";
 
 type SortField = "name" | "last_seen";
 
@@ -121,21 +85,13 @@ export default function Containers() {
     refetch,
     pagination,
   } = usePagedList({
-    defaults: DEFAULTS,
-    constraints: CONSTRAINTS,
+    defaults: CONTAINERS_DEFAULTS,
+    constraints: CONTAINERS_CONSTRAINTS,
     query: ({ page, search, status, tags }: ContainersParams) =>
-      paginatedQueryOptions(getContainers, getContainersQueryKey, {
-        query: {
-          page,
-          per_page: PER_PAGE,
-          sort_by: sortBy,
-          order_by: orderBy,
-          ...(status ? { status } : {}),
-          ...(search || tags.length > 0
-            ? { filter: nameAndTagsFilter(search, tags) }
-            : {}),
-        },
-      }),
+      containersQueryOptions(
+        { page, search, status, tags },
+        { sortBy, orderBy },
+      ),
   });
   const containers = rows.map(normalizeDeviceTags);
 
@@ -144,7 +100,7 @@ export default function Containers() {
 
   const nsName = currentNamespace?.name ?? "";
 
-  const handleStatusChange = (newStatus: ValidStatus) => {
+  const handleStatusChange = (newStatus: ContainerListStatus) => {
     setFilter("status", newStatus);
   };
 
@@ -357,7 +313,7 @@ export default function Containers() {
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-5 animate-fade-in">
         <SegmentedTabs
-          tabs={statusTabs}
+          tabs={CONTAINER_STATUS_TABS}
           value={params.status}
           onChange={handleStatusChange}
           label="Container status filter"

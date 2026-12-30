@@ -13,7 +13,8 @@ interface SettingsSectionProps {
 /**
  * One section of the settings area: a heading that says what the section governs, an optional
  * action beside it, and the settings below. The column stays narrow for reading unless the section
- * holds a table, which asks for wide. fill stretches the settings down to the end of the page on a
+ * holds a table, which asks for wide; the friendly interface gives every section the page's one
+ * width. fill stretches the settings down to the end of the page on a
  * wide window, for a section whose content scrolls inside itself rather than making the page
  * scroll.
  */
@@ -28,7 +29,7 @@ export default function SettingsSection({
   return (
     <section
       className={cn(
-        !wide && "max-w-2xl",
+        !wide && "reading-column max-w-2xl",
         fill && "lg:flex-1 lg:min-h-0 lg:flex lg:flex-col",
       )}
     >

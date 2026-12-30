@@ -36,6 +36,8 @@ import ObjectName from "@/components/common/ObjectName";
 import PageLoader from "@/components/common/PageLoader";
 import ResourceNotFound from "@/components/common/ResourceNotFound";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
+import SessionAbout from "@/components/friendly/SessionAbout";
+import SessionHeadline from "@/components/friendly/SessionHeadline";
 import DeleteRecordingDialog from "@/components/sessions/DeleteRecordingDialog";
 import SessionPrincipal from "@/components/sessions/SessionPrincipal";
 import SessionTypeBadge from "@/components/sessions/SessionTypeBadge";
@@ -43,6 +45,7 @@ import { useLocalRecordings } from "@/hooks/useLocalRecordings";
 import { usePrincipalName } from "@/hooks/usePrincipalName";
 import { useRecordingPermissions } from "@/hooks/useRecordingPermissions";
 import { useCloseSession } from "@/hooks/useSessionRequests";
+import { useFriendly } from "@/stores/interfaceStore";
 import { isolate } from "@/utils/bidi";
 import { AVAILABLE_WHEN_SESSION_ENDS, recordingId } from "@/utils/recordings";
 import {
@@ -254,7 +257,8 @@ function DurationStat({
 
 /**
  * Everything about one session: who, from where, for how long, and the recording if there is
- * one. An open session can be closed from here, which disconnects it.
+ * one. An open session can be closed from here, which disconnects it. The friendly interface tells
+ * what happened in it as steps, and lists the rest under them.
  */
 export default function SessionDetails() {
   const { uid } = useParams<{ uid: string }>();
@@ -264,6 +268,7 @@ export default function SessionDetails() {
     error,
   } = useQuery(getSessionOptions({ path: { uid: uid! } }));
   const principalName = usePrincipalName();
+  const friendly = useFriendly();
 
   const closeSession = useCloseSession();
   const {
@@ -319,6 +324,18 @@ export default function SessionDetails() {
   }
 
   const timeline = buildTimeline(session);
+  const canDelete = !(session.active && session.recorded);
+  const terminalTabs = permissions.available && terminals.length > 1 && (
+    <SegmentedTabs
+      label="Terminal"
+      tabs={terminals.map((terminalSeat, i) => ({
+        label: `Terminal ${i + 1}`,
+        value: String(terminalSeat),
+      }))}
+      value={String(pickedSeat)}
+      onChange={(value) => setSeat(Number(value))}
+    />
+  );
   const pickedId = recordingId(session.uid, pickedSeat);
   const pickedDeleted =
     deleted.includes(pickedId) || removed.includes(pickedId);
@@ -333,91 +350,88 @@ export default function SessionDetails() {
       />
 
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-8">
-        <div className="flex items-start gap-4">
-          <div className="relative shrink-0">
-            <div className="w-14 h-14 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
-              <CommandLineIcon className="w-7 h-7 text-primary" />
-            </div>
-            <span
-              className={cn(
-                "absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-background",
-                session.active
-                  ? "bg-accent-green shadow-[0_0_8px_rgba(130,165,104,0.5)]"
-                  : "bg-text-muted/40",
-              )}
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold text-text-primary font-mono">
-                {session.uid.slice(0, 8)}
-              </h1>
-              <CopyButton text={session.uid} />
-            </div>
-            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+        {friendly ? (
+          <SessionHeadline session={session} principalName={principalName} />
+        ) : (
+          <div className="flex items-start gap-4">
+            <div className="relative shrink-0">
+              <div className="w-14 h-14 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                <CommandLineIcon className="w-7 h-7 text-primary" />
+              </div>
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 text-2xs font-semibold rounded-md",
+                  "absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-background",
                   session.active
-                    ? "bg-accent-green/10 text-accent-green border border-accent-green/20"
-                    : "bg-text-muted/10 text-text-muted border border-border",
+                    ? "bg-accent-green shadow-[0_0_8px_rgba(130,165,104,0.5)]"
+                    : "bg-text-muted/40",
                 )}
-              >
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-bold text-text-primary font-mono">
+                  {session.uid.slice(0, 8)}
+                </h1>
+                <CopyButton text={session.uid} />
+              </div>
+              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                 <span
                   className={cn(
-                    "w-1.5 h-1.5 rounded-full",
-                    session.active ? "bg-accent-green" : "bg-text-muted/60",
+                    "inline-flex items-center gap-1 px-2 py-0.5 text-2xs font-semibold rounded-md",
+                    session.active
+                      ? "bg-accent-green/10 text-accent-green border border-accent-green/20"
+                      : "bg-text-muted/10 text-text-muted border border-border",
                   )}
+                >
+                  <span
+                    className={cn(
+                      "w-1.5 h-1.5 rounded-full",
+                      session.active ? "bg-accent-green" : "bg-text-muted/60",
+                    )}
+                  />
+                  {session.active ? "Active" : "Closed"}
+                </span>
+                {!session.authenticated && (
+                  <Badge color="red" shape="pill">
+                    <ShieldExclamationIcon
+                      className="w-3 h-3"
+                      strokeWidth={2}
+                    />
+                    not authenticated
+                  </Badge>
+                )}
+                <SessionTypeBadge session={session} />
+                <DurationStat
+                  startedAt={session.started_at}
+                  lastSeen={session.last_seen}
+                  active={session.active}
                 />
-                {session.active ? "Active" : "Closed"}
-              </span>
-              {!session.authenticated && (
-                <Badge color="red" shape="pill">
-                  <ShieldExclamationIcon className="w-3 h-3" strokeWidth={2} />
-                  not authenticated
-                </Badge>
-              )}
-              <SessionTypeBadge session={session} />
-              <DurationStat
-                startedAt={session.started_at}
-                lastSeen={session.last_seen}
-                active={session.active}
-              />
-              {session.active && (
-                <RestrictedAction permission="SessionClose">
-                  <Button
-                    variant="dangerSoft"
-                    size="sm"
-                    icon={<XCircleIcon className="w-3 h-3" strokeWidth={2} />}
-                    onClick={() => setShowClose(true)}
-                  >
-                    close
-                  </Button>
-                </RestrictedAction>
-              )}
+                {session.active && (
+                  <RestrictedAction permission="SessionClose">
+                    <Button
+                      variant="dangerSoft"
+                      size="sm"
+                      icon={<XCircleIcon className="w-3 h-3" strokeWidth={2} />}
+                      onClick={() => setShowClose(true)}
+                    >
+                      close
+                    </Button>
+                  </RestrictedAction>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="flex items-center gap-2 shrink-0">
-          {permissions.available && terminals.length > 1 && (
-            <SegmentedTabs
-              label="Terminal"
-              tabs={terminals.map((terminalSeat, i) => ({
-                label: `Terminal ${i + 1}`,
-                value: String(terminalSeat),
-              }))}
-              value={String(pickedSeat)}
-              onChange={(value) => setSeat(Number(value))}
-            />
-          )}
-          {permissions.available && pickedDeleted && (
+          {!friendly && terminalTabs}
+          {!friendly && permissions.available && pickedDeleted && (
             <span className="text-xs text-text-muted">
               This terminal&apos;s recording was deleted
             </span>
           )}
-          {permissions.available && !pickedDeleted && (
+          {!friendly && permissions.available && !pickedDeleted && (
             <>
               <RestrictedAction permission={permissions.read}>
                 <Button
@@ -449,7 +463,7 @@ export default function SessionDetails() {
                   <ArrowDownTrayIcon className="w-4 h-4" />
                 </IconButton>
               </RestrictedAction>
-              {!(session.active && session.recorded) && (
+              {canDelete && (
                 <RestrictedAction permission={permissions.remove}>
                   <IconButton
                     variant="danger"
@@ -480,115 +494,124 @@ export default function SessionDetails() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <Card className="lg:col-span-2 p-5">
-          <h3 className="text-xs font-semibold text-text-primary flex items-center gap-2 mb-5">
-            <ClockIcon className="w-4 h-4 text-primary" />
-            Session flow
-          </h3>
-          {timeline.map((event, i) => (
-            <TimelineNode
-              key={event.id}
-              event={event}
-              isLast={i === timeline.length - 1}
-            />
-          ))}
-        </Card>
-
-        <div className="space-y-5">
-          <Card className="p-5 space-y-4">
-            <h3 className="text-xs font-semibold text-text-primary flex items-center gap-2">
-              <InformationCircleIcon className="w-4 h-4 text-primary" />
-              Details
+      {friendly ? (
+        <SessionAbout session={session} principalName={principalName} />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <Card className="lg:col-span-2 p-5">
+            <h3 className="text-xs font-semibold text-text-primary flex items-center gap-2 mb-5">
+              <ClockIcon className="w-4 h-4 text-primary" />
+              Session flow
             </h3>
-            <dl className="space-y-3">
-              <InfoItem
-                label="Session UID"
-                value={session.uid}
-                mono
-                copyable
-                truncate={8}
+            {timeline.map((event, i) => (
+              <TimelineNode
+                key={event.id}
+                event={event}
+                isLast={i === timeline.length - 1}
               />
-              {session.principal && (
-                <InfoItem label="Principal">
-                  <SessionPrincipal
-                    principal={session.principal}
-                    name={principalName(session.principal)}
-                  />
-                </InfoItem>
-              )}
-              {session.client_name && (
-                <InfoItem
-                  label="AI client"
-                  value={isolate(session.client_name)}
-                />
-              )}
-              {session.intent && (
-                <InfoItem label="Intent" value={isolate(session.intent)} />
-              )}
-              <InfoItem label="Login">
-                <code className="text-xs font-mono">{session.username}</code>
-              </InfoItem>
-              <InfoItem label="From" value={session.ip_address} mono copyable />
-              <InfoItem label="Origin" value={session.web ? "Web" : "SSH"} />
-              <InfoItem
-                label="Started"
-                value={formatDateFull(session.started_at)}
-              />
-              {!session.active && (
-                <InfoItem label="Ended">
-                  <span className="text-sm text-text-primary font-medium">
-                    {formatRelative(session.last_seen)}
-                  </span>
-                  <span className="text-2xs text-text-muted">
-                    {formatDateFull(session.last_seen)}
-                  </span>
-                </InfoItem>
-              )}
-            </dl>
+            ))}
           </Card>
 
-          {session.device?.uid && (
+          <div className="space-y-5">
             <Card className="p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-text-primary flex items-center gap-2">
-                  <CpuChipIcon className="w-4 h-4 text-primary" />
-                  Device
-                </h3>
-                <DeviceChip
-                  uid={session.device.uid}
-                  name={sessionDeviceName(session)}
-                  online={session.device.online}
-                  osId={session.device.info?.id}
+              <h3 className="text-xs font-semibold text-text-primary flex items-center gap-2">
+                <InformationCircleIcon className="w-4 h-4 text-primary" />
+                Details
+              </h3>
+              <dl className="space-y-3">
+                <InfoItem
+                  label="Session UID"
+                  value={session.uid}
+                  mono
+                  copyable
+                  truncate={8}
                 />
-              </div>
-              {session.device.info && (
-                <dl className="space-y-3">
-                  <InfoItem label="OS">
-                    <DistroIcon
-                      id={session.device.info.id}
-                      className="text-[0.85rem] leading-none text-text-muted shrink-0"
+                {session.principal && (
+                  <InfoItem label="Principal">
+                    <SessionPrincipal
+                      principal={session.principal}
+                      name={principalName(session.principal)}
                     />
+                  </InfoItem>
+                )}
+                {session.client_name && (
+                  <InfoItem
+                    label="AI client"
+                    value={isolate(session.client_name)}
+                  />
+                )}
+                {session.intent && (
+                  <InfoItem label="Intent" value={isolate(session.intent)} />
+                )}
+                <InfoItem label="Login">
+                  <code className="text-xs font-mono">{session.username}</code>
+                </InfoItem>
+                <InfoItem
+                  label="From"
+                  value={session.ip_address}
+                  mono
+                  copyable
+                />
+                <InfoItem label="Origin" value={session.web ? "Web" : "SSH"} />
+                <InfoItem
+                  label="Started"
+                  value={formatDateFull(session.started_at)}
+                />
+                {!session.active && (
+                  <InfoItem label="Ended">
                     <span className="text-sm text-text-primary font-medium">
-                      {session.device.info.pretty_name}
+                      {formatRelative(session.last_seen)}
+                    </span>
+                    <span className="text-2xs text-text-muted">
+                      {formatDateFull(session.last_seen)}
                     </span>
                   </InfoItem>
-                  <InfoItem
-                    label="Architecture"
-                    value={session.device.info.arch}
-                    mono
-                  />
-                  <InfoItem
-                    label="Agent Version"
-                    value={session.device.info.version}
-                    mono
-                  />
-                </dl>
-              )}
+                )}
+              </dl>
             </Card>
-          )}
+
+            {session.device?.uid && (
+              <Card className="p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-semibold text-text-primary flex items-center gap-2">
+                    <CpuChipIcon className="w-4 h-4 text-primary" />
+                    Device
+                  </h3>
+                  <DeviceChip
+                    uid={session.device.uid}
+                    name={sessionDeviceName(session)}
+                    online={session.device.online}
+                    osId={session.device.info?.id}
+                  />
+                </div>
+                {session.device.info && (
+                  <dl className="space-y-3">
+                    <InfoItem label="OS">
+                      <DistroIcon
+                        id={session.device.info.id}
+                        className="text-[0.85rem] leading-none text-text-muted shrink-0"
+                      />
+                      <span className="text-sm text-text-primary font-medium">
+                        {session.device.info.pretty_name}
+                      </span>
+                    </InfoItem>
+                    <InfoItem
+                      label="Architecture"
+                      value={session.device.info.arch}
+                      mono
+                    />
+                    <InfoItem
+                      label="Agent Version"
+                      value={session.device.info.version}
+                      mono
+                    />
+                  </dl>
+                )}
+              </Card>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <DeleteRecordingDialog
         open={showDeleteLogs}

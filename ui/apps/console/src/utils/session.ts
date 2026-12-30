@@ -48,6 +48,16 @@ export function terminalSeats(session: Session): number[] {
 }
 
 /**
+ * The seats of the terminals a session opened, lowest first. Without a timeline to read them from it
+ * is seat zero for a session that opened a terminal, and none for one that did not.
+ */
+export function sessionTerminals(session: Session): number[] {
+  const seats = terminalSeats(session);
+  if (seats.length > 0 || session.events?.items) return seats;
+  return sessionHasTerminal(session) ? [0] : [];
+}
+
+/**
  * What a session did, as the label and colour of its badge: an SFTP transfer, a single exec, or an
  * interactive shell. It is null when the session opened no channel. This is the one place that
  * decision is made; every screen renders it through SessionTypeBadge.

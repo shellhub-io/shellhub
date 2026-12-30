@@ -1,5 +1,6 @@
 import { cn } from "@shellhub/design-system/cn";
 import type { KeyboardEvent } from "react";
+import { useFriendly } from "@/stores/interfaceStore";
 
 /**
  * One choice in a SegmentedTabs row. value must be unique within the row: it is both the React key
@@ -21,7 +22,8 @@ export interface SegmentedTab<T extends string> {
  * move to another enabled tab and select it at once. A value matching no tab leaves the first one
  * focusable. value should name an enabled tab: naming a disabled one leaves the row with nothing
  * in the tab order, and so does naming none while the first tab is disabled. The underline variant
- * draws the tabs as a bar over the panels instead of a pill row.
+ * draws the tabs as a bar over the panels instead of a pill row; the friendly interface draws
+ * both as separate chips.
  */
 export default function SegmentedTabs<T extends string>({
   tabs,
@@ -38,6 +40,7 @@ export default function SegmentedTabs<T extends string>({
   variant?: "segmented" | "underline";
   className?: string;
 }) {
+  const friendly = useFriendly();
   const enabled = tabs.flatMap((tab, index) => (tab.disabled ? [] : [index]));
   const selected = Math.max(
     0,
@@ -69,9 +72,11 @@ export default function SegmentedTabs<T extends string>({
   return (
     <div
       className={cn(
-        variant === "segmented"
-          ? "flex items-center h-8 bg-card border border-border rounded-md p-0.5"
-          : "flex items-center gap-1 border-b border-border",
+        friendly
+          ? "flex flex-wrap items-center gap-2"
+          : variant === "segmented"
+            ? "flex items-center h-8 bg-card border border-border rounded-md p-0.5"
+            : "flex items-center gap-1 border-b border-border",
         className,
       )}
       role="tablist"
@@ -90,25 +95,27 @@ export default function SegmentedTabs<T extends string>({
           onClick={() => onChange(tab.value)}
           onKeyDown={moveTo}
           className={cn(
-            variant === "segmented"
-              ? cn(
-                  "h-full px-3.5 text-xs font-medium rounded transition-all duration-150",
-                  value === tab.value
-                    ? "bg-primary/15 text-primary border border-primary/25"
-                    : "text-text-muted hover:text-text-secondary border border-transparent",
-                )
-              : cn(
-                  "relative px-4 py-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/50 rounded-t-md",
-                  value === tab.value
-                    ? "text-text-primary"
-                    : "text-text-muted hover:text-text-secondary",
-                ),
+            friendly
+              ? "friendly-chip"
+              : variant === "segmented"
+                ? cn(
+                    "h-full px-3.5 text-xs font-medium rounded transition-all duration-150",
+                    value === tab.value
+                      ? "bg-primary/15 text-primary border border-primary/25"
+                      : "text-text-muted hover:text-text-secondary border border-transparent",
+                  )
+                : cn(
+                    "relative px-4 py-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/50 rounded-t-md",
+                    value === tab.value
+                      ? "text-text-primary"
+                      : "text-text-muted hover:text-text-secondary",
+                  ),
             tab.disabled &&
               "opacity-40 cursor-not-allowed hover:text-text-muted",
           )}
         >
           {tab.label}
-          {variant === "underline" && value === tab.value && (
+          {!friendly && variant === "underline" && value === tab.value && (
             <span
               aria-hidden="true"
               className="absolute left-2 right-2 -bottom-px h-0.5 bg-primary rounded-full"

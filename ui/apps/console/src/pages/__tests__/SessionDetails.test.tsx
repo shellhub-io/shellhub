@@ -2,7 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { useInterfaceStore } from "@/stores/interfaceStore";
 import { useRecordingsStore } from "@/stores/recordingsStore";
 import { useTerminalStore } from "@/stores/terminalStore";
 import {
@@ -221,5 +222,86 @@ describe("SessionDetails recordings", () => {
     expect(
       await screen.findByText("This terminal's recording was deleted"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("SessionDetails in the friendly interface", () => {
+  beforeEach(() => useInterfaceStore.getState().setInterface("friendly"));
+  afterEach(() => useInterfaceStore.getState().setInterface("classic"));
+
+  it("opens the recording from its card", async () => {
+    const user = userEvent.setup();
+    serveSession([0]);
+    serveRecordings({ 0: "asciicast-data" });
+    renderDetails();
+
+    await user.click(
+      await screen.findByRole("button", { name: /^Watch the / }),
+    );
+
+    await waitFor(() =>
+      expect(useTerminalStore.getState().recordings).toEqual([
+        expect.objectContaining({ logs: "asciicast-data" }),
+      ]),
+    );
+  });
+
+  it("holds the recording back while the session is open", async () => {
+    server.use(
+      http.get("*/api/sessions/:uid", () =>
+        HttpResponse.json(
+          mockSession({ uid: "session-1", recorded: true, active: true }),
+        ),
+      ),
+    );
+    renderDetails();
+
+    expect(
+      await screen.findByRole("button", {
+        name: /Ready when the session ends/,
+      }),
+    ).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: /^Download recording/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Delete recording/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("plays the terminal whose card was clicked", async () => {
+    const user = userEvent.setup();
+    serveSession([0, 1]);
+    serveRecordings({ 0: "first", 1: "second" });
+    renderDetails();
+
+    await user.click(
+      await screen.findByRole("button", { name: /^Watch .* terminal 2$/ }),
+    );
+
+    await waitFor(() =>
+      expect(useTerminalStore.getState().recordings).toEqual([
+        expect.objectContaining({ logs: "second" }),
+      ]),
+    );
+  });
+
+  it("says why a recording did not open, on its own card", async () => {
+    const user = userEvent.setup();
+    serveSession([0, 1]);
+    server.use(
+      http.get("*/api/sessions/:uid/records/:seat", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    );
+    renderDetails();
+
+    await user.click(
+      await screen.findByRole("button", { name: /^Watch .* terminal 1$/ }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Failed to load recording",
+    );
   });
 });
