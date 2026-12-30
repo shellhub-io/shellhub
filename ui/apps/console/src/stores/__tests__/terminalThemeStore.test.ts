@@ -111,14 +111,21 @@ const ANSI = [
 describe("bundled theme files", () => {
   const metadata = readJson<{ name: string; file: string }[]>("metadata.json");
 
-  it("ship ShellHub Dark as the theme the store starts with", async () => {
-    const { useTerminalThemeStore } =
-      await import("@/stores/terminalThemeStore");
+  it.each([
+    { file: "shellhub_dark.json", current: "classic" },
+    { file: "friendly.json", current: "friendly" },
+  ])(
+    "ship $file as the default of the $current interface",
+    async ({ file, current }) => {
+      localStorage.setItem("consoleInterface", current);
+      const { useTerminalThemeStore } =
+        await import("@/stores/terminalThemeStore");
 
-    expect(useTerminalThemeStore.getState().theme.colors).toEqual(
-      readJson<TerminalThemeColors>("shellhub_dark.json"),
-    );
-  });
+      expect(useTerminalThemeStore.getState().theme.colors).toEqual(
+        readJson<TerminalThemeColors>(file),
+      );
+    },
+  );
 
   it.each(metadata)("$name sets every colour itself", ({ file }) => {
     const colors = readJson<TerminalThemeColors>(file);
@@ -286,5 +293,22 @@ describe("restoreTheme", () => {
 
     expect(useTerminalThemeStore.getState().themeName).toBe("night");
     expect(useTerminalThemeStore.getState().theme.colors).toEqual(night);
+  });
+});
+
+describe("the default theme", () => {
+  it("changes with the interface until the user picks one", async () => {
+    const { useInterfaceStore } = await import("@/stores/interfaceStore");
+    const { useTerminalThemeStore } =
+      await import("@/stores/terminalThemeStore");
+    const nameNow = () => useTerminalThemeStore.getState().themeName;
+
+    useInterfaceStore.getState().setInterface("friendly");
+    expect(nameNow()).toBe("Friendly");
+
+    useTerminalThemeStore.getState().setTheme("ShellHub Dark");
+    useInterfaceStore.getState().setInterface("classic");
+    useInterfaceStore.getState().setInterface("friendly");
+    expect(nameNow()).toBe("ShellHub Dark");
   });
 });

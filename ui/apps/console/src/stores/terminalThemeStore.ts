@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useInterfaceStore } from "./interfaceStore";
 
 /**
  * An xterm colour scheme. Background and foreground are required; the sixteen ANSI colours are
@@ -161,6 +162,42 @@ const FALLBACK_THEME: TerminalTheme = {
   },
 };
 
+const FRIENDLY_THEME: TerminalTheme = {
+  name: "Friendly",
+  dark: true,
+  colors: {
+    background: "#1F2C45",
+    foreground: "#DCE6F2",
+    cursor: "#8EA2F5",
+    cursorAccent: "#1F2C45",
+    selectionBackground: "#8EA2F54D",
+    black: "#2B3A56",
+    red: "#FF9D93",
+    green: "#7FD3A0",
+    yellow: "#F2C25F",
+    blue: "#8EA2F5",
+    magenta: "#D3A6F0",
+    cyan: "#74CCD6",
+    white: "#C4D0E0",
+    brightBlack: "#7F90AB",
+    brightRed: "#FFB8B0",
+    brightGreen: "#A2E4BC",
+    brightYellow: "#FFD98A",
+    brightBlue: "#B3C0FF",
+    brightMagenta: "#E4C4FA",
+    brightCyan: "#9FE0E8",
+    brightWhite: "#FFFFFF",
+  },
+};
+
+const BUNDLED = [FALLBACK_THEME, FRIENDLY_THEME];
+
+function defaultTheme(): TerminalTheme {
+  return useInterfaceStore.getState().current === "friendly"
+    ? FRIENDLY_THEME
+    : FALLBACK_THEME;
+}
+
 async function fetchJson<T>(url: string): Promise<T> {
   const response = await fetch(url);
   if (!response.ok)
@@ -182,6 +219,7 @@ interface TerminalThemeState {
   themes: TerminalTheme[];
   themeName: string;
   theme: TerminalTheme;
+  picked: boolean;
   fontFamily: TerminalFont;
   fontSize: number;
   fontFamilyWithFallback: string;
@@ -195,9 +233,11 @@ interface TerminalThemeState {
 
 /**
  * The terminal's appearance — theme, font and size — kept in localStorage, so it survives a
- * reload. The font, the size and the saved theme's name are read at startup; the theme's colours
- * stay the bundled ShellHub Dark until restoreTheme fetches the saved one, and the full list for
- * the picker waits for loadThemes. Applies to every open terminal at once; it is a preference,
+ * reload. The font, the size and the saved theme's name are read at startup; the
+ * colours of a saved theme that is not bundled stay ShellHub Dark until restoreTheme fetches them, and
+ * the full list for the picker waits for loadThemes. Until the user picks one, picked is false and
+ * the theme is the interface's own: Friendly in the friendly one, whatever the console's scheme,
+ * and ShellHub Dark in the classic one. Applies to every open terminal at once; it is a preference,
  * not per-session state.
  */
 export const useTerminalThemeStore = create<TerminalThemeState>((set, get) => {
@@ -205,7 +245,9 @@ export const useTerminalThemeStore = create<TerminalThemeState>((set, get) => {
   const savedFont = localStorage.getItem(STORAGE_KEYS.fontFamily);
   const savedSize = localStorage.getItem(STORAGE_KEYS.fontSize);
 
-  const initialThemeName = savedTheme || "ShellHub Dark";
+  const initialTheme = savedTheme
+    ? (BUNDLED.find((t) => t.name === savedTheme) ?? FALLBACK_THEME)
+    : defaultTheme();
   const initialFont = (savedFont as TerminalFont) || "IBM Plex Mono";
   const parsedSize = savedSize ? parseInt(savedSize, 10) : NaN;
   const initialSize = Number.isNaN(parsedSize)
@@ -213,9 +255,10 @@ export const useTerminalThemeStore = create<TerminalThemeState>((set, get) => {
     : clampFontSize(parsedSize);
 
   return {
-    themes: [FALLBACK_THEME],
-    themeName: initialThemeName,
-    theme: FALLBACK_THEME,
+    themes: BUNDLED,
+    themeName: savedTheme || initialTheme.name,
+    theme: initialTheme,
+    picked: Boolean(savedTheme),
     fontFamily: initialFont,
     fontSize: initialSize,
     fontFamilyWithFallback: `'${initialFont}', monospace`,
@@ -223,7 +266,7 @@ export const useTerminalThemeStore = create<TerminalThemeState>((set, get) => {
 
     restoreTheme: async () => {
       const saved = get().themeName;
-      if (get().loaded || saved === FALLBACK_THEME.name) return;
+      if (get().loaded || get().theme.name === saved) return;
 
       const metadata = await fetchMetadata().catch(() => []);
       const meta = metadata.find((m) => m.name === saved) ?? metadata[0];
@@ -246,6 +289,10 @@ export const useTerminalThemeStore = create<TerminalThemeState>((set, get) => {
         );
 
         const themes = results.filter(Boolean) as TerminalTheme[];
+        if (!get().picked) {
+          set({ themes, loaded: true });
+          return;
+        }
         const saved = get().themeName;
         const restored = get().theme.name === saved ? get().theme : undefined;
         const current =
@@ -270,7 +317,7 @@ export const useTerminalThemeStore = create<TerminalThemeState>((set, get) => {
       const found = get().themes.find((t) => t.name === name);
       if (found) {
         localStorage.setItem(STORAGE_KEYS.theme, name);
-        set({ themeName: name, theme: found });
+        set({ themeName: name, theme: found, picked: true });
       }
     },
 
@@ -286,3 +333,12 @@ export const useTerminalThemeStore = create<TerminalThemeState>((set, get) => {
     },
   };
 });
+
+function followInterface() {
+  const { picked, theme } = useTerminalThemeStore.getState();
+  const next = defaultTheme();
+  if (picked || theme === next) return;
+  useTerminalThemeStore.setState({ theme: next, themeName: next.name });
+}
+
+useInterfaceStore.subscribe(followInterface);

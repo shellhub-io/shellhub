@@ -10,6 +10,11 @@
     "dark": false
   },
   {
+    "name": "Friendly",
+    "file": "friendly.json",
+    "dark": true
+  },
+  {
     "name": "Atom One Dark",
     "file": "atom_one_dark.json",
     "dark": true
