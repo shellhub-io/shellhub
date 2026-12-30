@@ -1,34 +1,36 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http } from "msw";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useParams } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
-import { useRecentDevicesStore } from "@/stores/recentDevicesStore";
 import { useTerminalStore } from "@/stores/terminalStore";
 import { mockDevice } from "@/tests/factories";
 import { defaultHandlers } from "@/tests/handlers";
 import { jsonWithTotal, server } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
 import { createTestWrapper } from "@/tests/wrapper";
-import QuickConnect from "../QuickConnect";
+import FindDevice from "../FindDevice";
 
 function answerDevices(...devices: ReturnType<typeof mockDevice>[]) {
   server.use(http.get("*/api/devices", () => jsonWithTotal(devices)));
 }
 
+function DevicePage() {
+  return <p>the page of {useParams().uid}</p>;
+}
+
 function renderBox() {
   return render(
     <Routes>
-      <Route path="/dashboard" element={<QuickConnect />} />
-      <Route path="/devices/off" element={<p>the offline device</p>} />
+      <Route path="/dashboard" element={<FindDevice />} />
+      <Route path="/devices/:uid" element={<DevicePage />} />
     </Routes>,
     { wrapper: createTestWrapper({ initialEntries: ["/dashboard"] }) },
   );
 }
 
 const box = () =>
-  screen.getByRole("textbox", { name: "Open a device by name" });
-const target = () => useTerminalStore.getState().reconnectTarget;
+  screen.getByRole("textbox", { name: "Find a device by name" });
 
 beforeEach(() => {
   useTerminalStore.setState({
@@ -36,17 +38,16 @@ beforeEach(() => {
     recordings: [],
     reconnectTarget: null,
   });
-  useRecentDevicesStore.setState({ byTenant: {} });
   seedAuthStore();
   server.use(...defaultHandlers);
 });
 
-describe("QuickConnect", () => {
-  it("connects to the first online match on Enter", async () => {
+describe("FindDevice", () => {
+  it("opens the page of the first match on Enter, without connecting", async () => {
     const user = userEvent.setup();
     answerDevices(
-      mockDevice({ uid: "off", name: "web-old", online: false }),
-      mockDevice({ uid: "on", name: "web-new" }),
+      mockDevice({ uid: "new", name: "web-new" }),
+      mockDevice({ uid: "old", name: "web-old" }),
     );
     renderBox();
 
@@ -54,7 +55,8 @@ describe("QuickConnect", () => {
     await screen.findByRole("button", { name: /web-new/ });
     await user.keyboard("{Enter}");
 
-    expect(target()).toMatchObject({ deviceUid: "on" });
+    expect(await screen.findByText("the page of new")).toBeInTheDocument();
+    expect(useTerminalStore.getState().reconnectTarget).toBeNull();
   });
 
   it("ignores Enter while the matches still answer an earlier text", async () => {
@@ -66,19 +68,37 @@ describe("QuickConnect", () => {
     await screen.findByRole("button", { name: /web-new/ });
     await user.type(box(), "x{Enter}");
 
-    expect(target()).toBeNull();
+    expect(box()).toBeInTheDocument();
   });
 
-  it("opens the page of an offline device", async () => {
+  it("goes back to a terminal open in this tab", async () => {
     const user = userEvent.setup();
-    answerDevices(mockDevice({ uid: "off", name: "web-old", online: false }));
+    const { open, minimizeAll } = useTerminalStore.getState();
+    open({
+      deviceUid: "d1",
+      deviceName: "edge-1",
+      username: "ana",
+      password: "",
+    });
+    open({
+      deviceUid: "d1",
+      deviceName: "edge-1",
+      username: "root",
+      password: "",
+    });
+    minimizeAll();
     renderBox();
 
-    await user.type(box(), "web");
-    await user.click(await screen.findByRole("button", { name: /web-old/ }));
+    expect(screen.getByText("ana@edge-1")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: "Back to the terminal on edge-1 as root",
+      }),
+    );
 
-    expect(target()).toBeNull();
-    expect(await screen.findByText("the offline device")).toBeInTheDocument();
+    expect(
+      useTerminalStore.getState().sessions.find((s) => s.state === "shown"),
+    ).toMatchObject({ username: "root" });
   });
 
   it("says when no device has that name", async () => {

@@ -18,20 +18,14 @@ import {
   useOrderedWindows,
   useTerminalStore,
   useWindowShown,
-  type ConnectionStatus,
 } from "@/stores/terminalStore";
 import MissionCard from "./MissionCard";
 import { useWaitingDevices } from "./useWaitingDevices";
+import { WINDOW_DOT, windowLabel } from "./words";
 import WorkspaceMenu from "./WorkspaceMenu";
 
 const DEVICES_LISTED = 4;
 const DEVICES_REFRESH_MS = 30_000;
-
-const DOT: Record<ConnectionStatus, string> = {
-  connected: "on",
-  connecting: "wait",
-  disconnected: "bad",
-};
 
 function isAt(pathname: string, to: string): boolean {
   return pathname === to || pathname.startsWith(`${to}/`);
@@ -130,17 +124,11 @@ function OpenWindows({ onNavigate }: { onNavigate: () => void }) {
             <OpenWindow
               key={id}
               shown={session.state === "shown"}
-              label={
-                sessions.some(
-                  (s) => s.id !== id && s.deviceUid === session.deviceUid,
-                )
-                  ? `${session.username}@${session.deviceName}`
-                  : session.deviceName
-              }
+              label={windowLabel(session, sessions)}
               mark={
                 <span
                   className="friendly-dot"
-                  data-state={DOT[session.connectionStatus]}
+                  data-state={WINDOW_DOT[session.connectionStatus]}
                 />
               }
               onShow={() => {

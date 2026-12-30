@@ -1,5 +1,6 @@
 import { format, isSameDay } from "date-fns";
 import type { Device, Session } from "@/client";
+import type { ConnectionStatus, TerminalSession } from "@/stores/terminalStore";
 import { formatRelative } from "@/utils/date";
 import { sessionType } from "@/utils/session";
 import type { MarkState } from "./Mark";
@@ -111,4 +112,30 @@ export function storyTime(at: string, startedAt: string): string {
     time,
     isSameDay(time, new Date(startedAt)) ? "HH:mm:ss" : "MMM d, HH:mm:ss",
   );
+}
+
+/**
+ * The state of the dot beside an open terminal.
+ */
+export const WINDOW_DOT: Record<ConnectionStatus, "on" | "wait" | "bad"> = {
+  connected: "on",
+  connecting: "wait",
+  disconnected: "bad",
+};
+
+/**
+ * What an open terminal is called among the others: its device, with the login in front when another
+ * one is open on the same device.
+ */
+export function windowLabel(
+  terminal: TerminalSession,
+  open: TerminalSession[],
+): string {
+  const shared = open.some(
+    (other) =>
+      other.id !== terminal.id && other.deviceUid === terminal.deviceUid,
+  );
+  return shared
+    ? `${terminal.username}@${terminal.deviceName}`
+    : terminal.deviceName;
 }

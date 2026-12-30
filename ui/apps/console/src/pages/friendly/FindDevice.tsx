@@ -1,31 +1,56 @@
 import { ArrowUpIcon } from "@heroicons/react/24/outline";
 import { useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { presence, WINDOW_DOT, windowLabel } from "@/components/friendly/words";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { useDevices, type NormalizedDevice } from "@/hooks/useDevices";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useAuthStore } from "@/stores/authStore";
-import { useRecentDevicesStore } from "@/stores/recentDevicesStore";
-import { useTerminalStore } from "@/stores/terminalStore";
+import { useDevices } from "@/hooks/useDevices";
+import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
+import { useOrderedWindows, useTerminalStore } from "@/stores/terminalStore";
 
 const MATCHES_SHOWN = 5;
-const RECENTS_SHOWN = 4;
+
+function OpenTerminals() {
+  const ids = useOrderedWindows();
+  const sessions = useTerminalStore((s) => s.sessions);
+  const { showTerminal } = useWorkspaceTabs();
+  const open = ids
+    .map((id) => sessions.find((session) => session.id === id))
+    .filter((session) => session !== undefined);
+
+  if (open.length === 0) return null;
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <span className="text-sm text-text-muted">Open now</span>
+      {open.map((session) => (
+        <button
+          key={session.id}
+          type="button"
+          aria-label={`Back to the terminal on ${session.deviceName} as ${session.username}`}
+          onClick={() => void showTerminal(session)}
+          className="flex max-w-full items-center gap-1 rounded-full bg-card py-1.5 pl-2 pr-4 text-sm text-text-secondary hover:text-text-primary"
+        >
+          <span
+            className="friendly-dot"
+            data-state={WINDOW_DOT[session.connectionStatus]}
+          />
+          <span className="truncate">{windowLabel(session, sessions)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /**
- * The box that opens a terminal by device name. Matches show as one types; picking one, or Enter
- * for the first online, connects to it. An offline device, or any for a member who may not
- * connect, opens its page instead. Enter does nothing while the matches still answer an earlier
- * text. While the box is empty it offers the devices this browser connected to last.
+ * The box that finds a device by name and opens its page. Matches show as one types; Enter opens the
+ * first, and does nothing while the matches still answer an earlier text. While the box is empty the
+ * terminals open in this tab are under it, the same ones the sidebar lists, to go back to.
  */
-export default function QuickConnect() {
+export default function FindDevice() {
   const navigate = useNavigate();
   const [text, setText] = useState("");
   const search = text.trim();
   const settled = useDebouncedValue(search);
-  const canConnect = useHasPermission("DeviceConnect");
-  const connect = useTerminalStore((s) => s.connect);
-  const tenant = useAuthStore((s) => s.tenant) ?? "";
-  const recents = useRecentDevicesStore((s) => s.byTenant[tenant]);
   const { devices, isLoading, error } = useDevices({
     status: "accepted",
     search: settled,
@@ -35,16 +60,12 @@ export default function QuickConnect() {
   const ready = search !== "" && settled === search && !isLoading;
   const matches = search === "" ? [] : devices;
 
-  const pick = (device: Pick<NormalizedDevice, "uid" | "name" | "online">) => {
-    if (device.online && canConnect) connect(device.uid, device.name);
-    else void navigate(`/devices/${device.uid}`);
-  };
+  const pick = (uid: string) => void navigate(`/devices/${uid}`);
 
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (!ready) return;
-    const target = matches.find((device) => device.online) ?? matches[0];
-    if (target) pick(target);
+    if (matches[0]) pick(matches[0].uid);
   };
 
   return (
@@ -55,8 +76,8 @@ export default function QuickConnect() {
           value={text}
           maxLength={255}
           onChange={(event) => setText(event.target.value)}
-          aria-label="Open a device by name"
-          placeholder="Which device do you want to open?"
+          aria-label="Find a device by name"
+          placeholder="Find a device…"
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent py-2 text-lg text-text-primary outline-none placeholder:text-text-muted"
         />
@@ -76,7 +97,7 @@ export default function QuickConnect() {
             <li key={device.uid}>
               <button
                 type="button"
-                onClick={() => pick(device)}
+                onClick={() => pick(device.uid)}
                 className="group flex w-full items-center gap-3 py-2.5 text-left"
               >
                 <span
@@ -87,11 +108,7 @@ export default function QuickConnect() {
                   {device.name}
                 </span>
                 <span className="text-sm text-text-secondary">
-                  {device.online && canConnect
-                    ? "Connect"
-                    : device.online
-                      ? "See device"
-                      : "Offline"}
+                  {presence(device)}
                 </span>
               </button>
             </li>
@@ -110,22 +127,7 @@ export default function QuickConnect() {
         </p>
       )}
 
-      {search === "" && canConnect && recents && recents.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-sm text-text-muted">Open again</span>
-          {recents.slice(0, RECENTS_SHOWN).map(({ uid, name }) => (
-            <button
-              key={uid}
-              type="button"
-              aria-label={`Connect to ${name}`}
-              onClick={() => connect(uid, name)}
-              className="max-w-full truncate rounded-full bg-card px-4 py-1.5 text-sm text-text-secondary hover:text-text-primary"
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-      )}
+      {search === "" && <OpenTerminals />}
     </div>
   );
 }

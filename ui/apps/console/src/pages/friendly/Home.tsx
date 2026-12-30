@@ -16,8 +16,8 @@ import { useFirstRunEligible } from "@/hooks/useFirstRunEligible";
 import { useStats } from "@/hooks/useNamespaceRequests";
 import { usePrincipalName } from "@/hooks/usePrincipalName";
 import { accountDisplayName, useAuthStore } from "@/stores/authStore";
+import FindDevice from "./FindDevice";
 import FirstRun from "./FirstRun";
-import QuickConnect from "./QuickConnect";
 
 const DEVICES_SHOWN = 6;
 const SESSIONS_SHOWN = 5;
@@ -70,7 +70,7 @@ function Overview() {
 
       <WaitingCards waiting={waiting} />
 
-      {accepted > 0 && <QuickConnect />}
+      {accepted > 0 && <FindDevice />}
 
       <Section
         title="Your devices"
@@ -129,7 +129,7 @@ function Overview() {
 
 /**
  * The page at /dashboard in the friendly interface: how the devices are doing, what waits for the
- * user, a box that opens a terminal by name, the devices seen last and the latest sessions. On an
+ * user, a box that finds a device by name, the devices seen last and the latest sessions. On an
  * account's first run it is the steps to add a first device instead, which stay for the rest of the
  * visit, so the device that ends the first run is seen arriving.
  */
