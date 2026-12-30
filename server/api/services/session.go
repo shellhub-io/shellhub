@@ -44,8 +44,9 @@ type SessionService interface {
 	// receive a cross-namespace read by omission. The session carries its event timeline only
 	// when req.Timeline is set; a failed timeline read returns the session without it. It
 	// returns ErrSessionNotFound when resolving the session fails for any reason, a missing UID or a
-	// store error alike. Every read runs under ctx, so a cancelled ctx surfaces as ErrSessionNotFound
-	// or, when req.Timeline is set, as a session without a timeline.
+	// store error alike, and for a session opened for the containers of the device. Every read runs
+	// under ctx, so a cancelled ctx surfaces as ErrSessionNotFound or, when req.Timeline is set, as
+	// a session without a timeline.
 	GetSession(ctx context.Context, sc scope.Scope, req requests.SessionGet) (*models.Session, error)
 	CreateSession(ctx context.Context, session requests.SessionCreate) (*models.Session, error)
 	// DeactivateSession retires the session within the namespace sc is bounded to. It returns
@@ -61,6 +62,10 @@ type SessionService interface {
 	// is not bounded, and the store's error when the write fails. A failure to put an authenticated
 	// session in the active set is logged, not returned.
 	UpdateSession(ctx context.Context, sc scope.Scope, uid models.UID, model models.SessionUpdate) error
+	// DeleteDockerSession deletes a session opened for the containers of the device. It returns
+	// ErrSessionNotFound when no such session in the namespace sc is bounded to has the UID,
+	// store.ErrInvalidScope when sc is not bounded, and the store's error when the delete fails.
+	DeleteDockerSession(ctx context.Context, sc scope.Scope, uid models.UID) error
 	// EventSession records events against sessions in the namespace sc is bounded to, all of
 	// them or none. It returns store.ErrNoDocuments when any event's session is gone or outside
 	// that namespace, store.ErrInvalidScope when sc is not bounded, and the store's error when the
@@ -88,6 +93,10 @@ func (s *service) GetSession(ctx context.Context, sc scope.Scope, req requests.S
 	session, err := s.store.SessionResolve(ctx, sc, store.SessionUIDResolver, req.UID)
 	if err != nil {
 		return nil, NewErrSessionNotFound(uid, err)
+	}
+
+	if session.ServesDocker {
+		return nil, NewErrSessionNotFound(uid, nil)
 	}
 
 	if !req.Timeline {
@@ -121,6 +130,8 @@ func (s *service) CreateSession(ctx context.Context, session requests.SessionCre
 		Web:        session.Web,
 		Intent:     session.Intent,
 		ClientName: session.ClientName,
+
+		ServesDocker: session.ServesDocker,
 		Position: models.SessionPosition{
 			Longitude: position.Longitude,
 			Latitude:  position.Latitude,
@@ -147,7 +158,14 @@ func (s *service) DeactivateSession(ctx context.Context, sc scope.Scope, uid mod
 }
 
 func (s *service) KeepAliveSession(ctx context.Context, sc scope.Scope, uid models.UID) error {
-	err := s.store.SessionKeepAlive(ctx, sc, uid, s.clock.Now())
+	return sessionStoreError(uid, s.store.SessionKeepAlive(ctx, sc, uid, s.clock.Now()))
+}
+
+func (s *service) DeleteDockerSession(ctx context.Context, sc scope.Scope, uid models.UID) error {
+	return sessionStoreError(uid, s.store.SessionDeleteServingDocker(ctx, sc, uid))
+}
+
+func sessionStoreError(uid models.UID, err error) error {
 	switch {
 	case err == nil:
 		return nil

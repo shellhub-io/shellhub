@@ -112,6 +112,17 @@ func NewBridge(handoff *webhandoff.Store, hostKey gossh.HostKeyCallback, addr st
 // [ErrNoPolicy], [ErrReauthRequired], [ErrDeviceRefused] or [ErrUnreachable] when the handshake
 // was refused, or the key generation's own error.
 func (b *Bridge) Open(ctx context.Context, req OpenRequest) (Session, error) {
+	client, err := b.Connect(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &conn{client: client, id: hex.EncodeToString(client.SessionID())}, nil
+}
+
+// Connect is [Bridge.Open] for a caller that opens its own channels. It returns the connection to
+// the gateway, which outlives ctx and is the caller's to close, or the errors Open returns.
+func (b *Bridge) Connect(ctx context.Context, req OpenRequest) (*gossh.Client, error) {
 	signer, err := ephemeralSigner()
 	if err != nil {
 		return nil, err
@@ -151,7 +162,7 @@ func (b *Bridge) Open(ctx context.Context, req OpenRequest) (Session, error) {
 		return nil, errorForBanner(bannerKind, err)
 	}
 
-	return &conn{client: client, id: hex.EncodeToString(client.SessionID())}, nil
+	return client, nil
 }
 
 func (b *Bridge) dial(ctx context.Context, config *gossh.ClientConfig) (*gossh.Client, error) {

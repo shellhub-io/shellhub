@@ -146,6 +146,7 @@ func TestService_PushTagTo(t *testing.T) {
 	queryOptionsMock.On("ForUpdate").Return(nil).Maybe()
 	storeMock.On("PublicKeyList", mock.Anything, mock.Anything).Return([]models.PublicKey{}, int64(0), nil).Maybe()
 	storeMock.On("AccessPolicyList", mock.Anything, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe()
+	storeMock.On("ContainerPolicyList", mock.Anything, mock.Anything).Return([]models.ContainerPolicy{}, nil).Maybe()
 
 	ctx := context.TODO()
 
@@ -448,6 +449,7 @@ func TestService_PullTagFrom(t *testing.T) {
 	queryOptionsMock.On("ForUpdate").Return(nil).Maybe()
 	storeMock.On("PublicKeyList", mock.Anything, mock.Anything).Return([]models.PublicKey{}, int64(0), nil).Maybe()
 	storeMock.On("AccessPolicyList", mock.Anything, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe()
+	storeMock.On("ContainerPolicyList", mock.Anything, mock.Anything).Return([]models.ContainerPolicy{}, nil).Maybe()
 
 	ctx := context.TODO()
 
@@ -717,6 +719,7 @@ func TestService_UpdateTag(t *testing.T) {
 	queryOptionsMock.On("ForUpdate").Return(nil).Maybe()
 	storeMock.On("PublicKeyList", mock.Anything, mock.Anything).Return([]models.PublicKey{}, int64(0), nil).Maybe()
 	storeMock.On("AccessPolicyList", mock.Anything, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe()
+	storeMock.On("ContainerPolicyList", mock.Anything, mock.Anything).Return([]models.ContainerPolicy{}, nil).Maybe()
 
 	ctx := context.TODO()
 
@@ -1128,6 +1131,7 @@ func TestService_DeleteTag(t *testing.T) {
 						{Name: "untagged"},
 					}, int64(2), nil).
 					Once()
+				storeMock.On("ContainerPolicyList", ctx, mock.Anything).Return([]models.ContainerPolicy{}, nil).Once()
 				storeMock.
 					On("AccessPolicyList", ctx, mock.Anything).
 					Return([]models.AccessPolicy{}, int64(0), nil).
@@ -1161,6 +1165,10 @@ func TestService_DeleteTag(t *testing.T) {
 					Return([]models.PublicKey{}, int64(0), nil).
 					Once()
 				storeMock.
+					On("ContainerPolicyList", ctx, mock.Anything).
+					Return([]models.ContainerPolicy{{Name: "shop", Filter: models.AccessPolicyFilter{TagIDs: []string{tag.ID}}}}, nil).
+					Once()
+				storeMock.
 					On("AccessPolicyList", ctx, mock.Anything).
 					Return([]models.AccessPolicy{
 						{Name: "operators", Filter: models.AccessPolicyFilter{Taggable: models.Taggable{TagIDs: []string{tag.ID}}}},
@@ -1172,7 +1180,7 @@ func TestService_DeleteTag(t *testing.T) {
 					Return([]models.ProvisioningKey{}, int64(0), nil).
 					Once()
 			},
-			expected: NewErrTagInUse([]string{`access policy "operators"`, `access policy "admins"`}),
+			expected: NewErrTagInUse([]string{`access policy "operators"`, `access policy "admins"`, `container policy "shop"`}),
 		},
 		{
 			description: "fails when provisioning keys not revoked hold the tag",
@@ -1195,6 +1203,7 @@ func TestService_DeleteTag(t *testing.T) {
 					On("PublicKeyList", ctx, mock.Anything).
 					Return([]models.PublicKey{}, int64(0), nil).
 					Once()
+				storeMock.On("ContainerPolicyList", ctx, mock.Anything).Return([]models.ContainerPolicy{}, nil).Once()
 				storeMock.
 					On("AccessPolicyList", ctx, mock.Anything).
 					Return([]models.AccessPolicy{}, int64(0), nil).
@@ -1231,6 +1240,7 @@ func TestService_DeleteTag(t *testing.T) {
 					On("PublicKeyList", ctx, mock.Anything).
 					Return([]models.PublicKey{}, int64(0), nil).
 					Once()
+				storeMock.On("ContainerPolicyList", ctx, mock.Anything).Return([]models.ContainerPolicy{}, nil).Once()
 				storeMock.
 					On("AccessPolicyList", ctx, mock.Anything).
 					Return([]models.AccessPolicy{}, int64(0), nil).
@@ -1316,6 +1326,7 @@ func TestService_DeleteTag(t *testing.T) {
 					On("PublicKeyList", ctx, mock.Anything).
 					Return([]models.PublicKey{{Name: "untagged"}}, int64(1), nil).
 					Once()
+				storeMock.On("ContainerPolicyList", ctx, mock.Anything).Return([]models.ContainerPolicy{}, nil).Once()
 				storeMock.
 					On("AccessPolicyList", ctx, mock.Anything).
 					Return([]models.AccessPolicy{{Name: "untagged"}}, int64(1), nil).
@@ -1358,6 +1369,7 @@ func TestService_DeleteTag(t *testing.T) {
 					On("PublicKeyList", ctx, mock.Anything).
 					Return([]models.PublicKey{{Name: "untagged"}}, int64(1), nil).
 					Once()
+				storeMock.On("ContainerPolicyList", ctx, mock.Anything).Return([]models.ContainerPolicy{}, nil).Once()
 				storeMock.
 					On("AccessPolicyList", ctx, mock.Anything).
 					Return([]models.AccessPolicy{{Name: "untagged"}}, int64(1), nil).
@@ -1403,6 +1415,7 @@ func TestService_DeleteTag(t *testing.T) {
 					On("PublicKeyList", ctx, mock.Anything).
 					Return([]models.PublicKey{{Name: "untagged"}}, int64(1), nil).
 					Once()
+				storeMock.On("ContainerPolicyList", ctx, mock.Anything).Return([]models.ContainerPolicy{}, nil).Once()
 				storeMock.
 					On("AccessPolicyList", ctx, mock.Anything).
 					Return([]models.AccessPolicy{{Name: "untagged"}}, int64(1), nil).
@@ -1542,6 +1555,7 @@ func TestService_DeleteTag_TagHolder(t *testing.T) {
 				On("PublicKeyList", ctx, mock.Anything).
 				Return(tc.publicKeys, int64(len(tc.publicKeys)), nil).
 				Once()
+			storeMock.On("ContainerPolicyList", ctx, mock.Anything).Return([]models.ContainerPolicy{}, nil).Maybe()
 			storeMock.
 				On("AccessPolicyList", ctx, mock.Anything).
 				Return([]models.AccessPolicy{}, int64(0), nil).
@@ -1682,6 +1696,7 @@ func TestService_DeleteTag_NamesOnlyHoldersTheCallerMayRead(t *testing.T) {
 				On("PublicKeyList", ctx, mock.Anything).
 				Return(publicKeys, int64(len(publicKeys)), nil).
 				Once()
+			storeMock.On("ContainerPolicyList", ctx, mock.Anything).Return([]models.ContainerPolicy{}, nil).Maybe()
 			storeMock.
 				On("AccessPolicyList", ctx, mock.Anything).
 				Return(policies, int64(len(policies)), nil).
@@ -1727,6 +1742,11 @@ func TestTagHolderSourcesAreReadableAsTheirListRoutes(t *testing.T) {
 			description: "access policies, listed under AccessPolicyManage",
 			route:       listRoute{permission: &accessPolicyManage},
 			readableBy:  accessPolicySelectors{}.ReadableBy,
+		},
+		{
+			description: "container policies, listed under AccessPolicyManage",
+			route:       listRoute{permission: &accessPolicyManage},
+			readableBy:  containerPolicySelectors{}.ReadableBy,
 		},
 		{
 			description: "public keys, listed to every member",

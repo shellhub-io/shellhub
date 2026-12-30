@@ -110,5 +110,6 @@ func buildActiveSessionsQuery(db bun.IDB) *bun.SelectQuery {
 	return db.NewSelect().
 		Model((*entity.ActiveSession)(nil)).
 		Join("JOIN sessions ON active_session.session_id = sessions.id").
-		Join("JOIN devices ON sessions.device_id = devices.id")
+		Join("JOIN devices ON sessions.device_id = devices.id").
+		Where("NOT sessions.serves_docker")
 }

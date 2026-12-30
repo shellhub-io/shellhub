@@ -51,7 +51,7 @@ func NewAccessPolicyTag(tagID, accessPolicyID string) *AccessPolicyTag {
 // AccessPolicyFromModel projects a policy into its row form, flattening the subject into its
 // type and value columns.
 func AccessPolicyFromModel(model *models.AccessPolicy) *AccessPolicy {
-	accessPolicy := &AccessPolicy{
+	return &AccessPolicy{
 		ID:            model.ID,
 		NamespaceID:   model.TenantID,
 		CreatedAt:     model.CreatedAt,
@@ -67,27 +67,31 @@ func AccessPolicyFromModel(model *models.AccessPolicy) *AccessPolicy {
 		ReauthPeriod:  model.ReauthPeriod,
 		Action:        string(model.Action),
 		AllDevices:    model.Filter.All,
-		Tags:          []*Tag{},
+		Tags:          filterTags(model.Filter),
+	}
+}
+
+func filterTags(filter models.AccessPolicyFilter) []*Tag {
+	if len(filter.Tags) > 0 {
+		tags := make([]*Tag, len(filter.Tags))
+		for i := range filter.Tags {
+			tags[i] = TagFromModel(&filter.Tags[i])
+		}
+
+		return tags
 	}
 
-	if len(model.Filter.Tags) > 0 {
-		accessPolicy.Tags = make([]*Tag, len(model.Filter.Tags))
-		for i, t := range model.Filter.Tags {
-			accessPolicy.Tags[i] = TagFromModel(&t)
-		}
-	} else if len(model.Filter.TagIDs) > 0 {
-		accessPolicy.Tags = make([]*Tag, len(model.Filter.TagIDs))
-		for i, tagID := range model.Filter.TagIDs {
-			accessPolicy.Tags[i] = &Tag{ID: tagID}
-		}
+	tags := make([]*Tag, len(filter.TagIDs))
+	for i, tagID := range filter.TagIDs {
+		tags[i] = &Tag{ID: tagID}
 	}
 
-	return accessPolicy
+	return tags
 }
 
 // AccessPolicyToModel rebuilds a policy from its row.
 func AccessPolicyToModel(entity *AccessPolicy) *models.AccessPolicy {
-	accessPolicy := &models.AccessPolicy{
+	return &models.AccessPolicy{
 		ID:        entity.ID,
 		TenantID:  entity.NamespaceID,
 		Name:      entity.Name,
@@ -95,31 +99,26 @@ func AccessPolicyToModel(entity *AccessPolicy) *models.AccessPolicy {
 		UpdatedAt: entity.UpdatedAt,
 		Subject: models.PolicySubject{
 			Type:  models.PolicySubjectType(entity.SubjectType),
-			Value: subjectValue(entity),
+			Value: subjectValue(entity.SubjectUserID, entity.SubjectRole, entity.SubjectAPIKey),
 		},
-		Filter: models.AccessPolicyFilter{
-			All: entity.AllDevices,
-			Taggable: models.Taggable{
-				Tags: []models.Tag{},
-			},
-		},
+		Filter:        filterOf(entity.AllDevices, entity.Tags),
 		Logins:        entity.Logins,
 		SourceIP:      entity.SourceIP,
 		RequireReauth: entity.RequireReauth,
 		ReauthPeriod:  entity.ReauthPeriod,
 		Action:        models.PolicyAction(entity.Action),
 	}
+}
 
-	if len(entity.Tags) > 0 {
-		accessPolicy.Filter.Tags = make([]models.Tag, len(entity.Tags))
-		accessPolicy.Filter.TagIDs = make([]string, len(entity.Tags))
-		for i, t := range entity.Tags {
-			accessPolicy.Filter.Tags[i] = *TagToModel(t)
-			accessPolicy.Filter.TagIDs[i] = t.ID
-		}
+func filterOf(all bool, tags []*Tag) models.AccessPolicyFilter {
+	filter := models.AccessPolicyFilter{All: all, Tags: make([]models.Tag, len(tags))}
+
+	for i, tag := range tags {
+		filter.Tags[i] = *TagToModel(tag)
+		filter.TagIDs = append(filter.TagIDs, tag.ID)
 	}
 
-	return accessPolicy
+	return filter
 }
 
 func subjectColumn(subject models.PolicySubject, want models.PolicySubjectType) *string {
@@ -132,15 +131,12 @@ func subjectColumn(subject models.PolicySubject, want models.PolicySubjectType) 
 	return &value
 }
 
-func subjectValue(entity *AccessPolicy) string {
-	switch {
-	case entity.SubjectUserID != nil:
-		return *entity.SubjectUserID
-	case entity.SubjectRole != nil:
-		return *entity.SubjectRole
-	case entity.SubjectAPIKey != nil:
-		return *entity.SubjectAPIKey
-	default:
-		return ""
+func subjectValue(columns ...*string) string {
+	for _, column := range columns {
+		if column != nil {
+			return *column
+		}
 	}
+
+	return ""
 }

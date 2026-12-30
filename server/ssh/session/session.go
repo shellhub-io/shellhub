@@ -17,6 +17,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/pairingcode"
+	"github.com/shellhub-io/shellhub/pkg/tunnelproto"
 	"github.com/shellhub-io/shellhub/server/api/services"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/handshake"
@@ -502,6 +503,8 @@ func (s *Session) register(ctx context.Context, principal models.Principal) erro
 		Web:        s.Web,
 		Intent:     s.execIntent(),
 		ClientName: s.execClientName(),
+
+		ServesDocker: s.ServesDocker(),
 	})
 	if err != nil {
 		log.WithError(err).
@@ -602,7 +605,11 @@ func (s *Session) Evaluate(ctx gliderssh.Context) error {
 		}
 	}
 
-	if !s.IsLegacy() {
+	if s.IsLegacy() && s.Target.Username == tunnelproto.DockerUser {
+		return ErrAccessDenied
+	}
+
+	if !s.IsLegacy() && !s.ServesDocker() {
 		has, err := s.service.NamespaceHasAccessPolicies(ctx, s.Namespace.TenantID)
 		if err != nil {
 			return err
@@ -1230,7 +1237,7 @@ func (s *Session) Finish() error {
 		s.sessions.Remove(s.UID)
 
 		if s.registered {
-			if err := s.service.DeactivateSession(context.Background(), s.namespaceScope(), models.UID(s.UID)); err != nil { //nolint:forbidigo // the client is gone, and the session still has to end
+			if err := s.retire(context.Background()); err != nil { //nolint:forbidigo // the client is gone, and the session still has to end
 				log.WithError(err).
 					WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
 					Error("Error when trying to finish the session")
@@ -1247,6 +1254,19 @@ func (s *Session) Finish() error {
 	})
 
 	return nil
+}
+
+func (s *Session) retire(ctx context.Context) error {
+	if s.ServesDocker() {
+		err := s.service.DeleteDockerSession(ctx, s.namespaceScope(), models.UID(s.UID))
+		if errors.Is(err, services.ErrSessionNotFound) {
+			return nil
+		}
+
+		return err
+	}
+
+	return s.service.DeactivateSession(ctx, s.namespaceScope(), models.UID(s.UID))
 }
 
 func userIDOf(principal models.Principal) string {

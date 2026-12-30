@@ -32,6 +32,7 @@ var DeviceFilterFields = query.NewFieldConstraints(map[string][]string{
 	"online":        {"bool", "eq"},
 	"key_verified":  {"bool", "eq"},
 	"located":       {"bool", "eq"},
+	"docker_engine": {"bool"},
 	"custom_fields": {"contains"},
 	"owner_id":      {"eq"},
 

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/shellhub-io/shellhub/pkg/api/query"
+	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/store"
@@ -1193,6 +1194,1092 @@ func (_c *MockStore_ActiveSessionResolve_Call) Return(activeSession *models.Acti
 }
 
 func (_c *MockStore_ActiveSessionResolve_Call) RunAndReturn(run func(ctx context.Context, resolver store.SessionResolver, value string) (*models.ActiveSession, error)) *MockStore_ActiveSessionResolve_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerActivityCleanup provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerActivityCleanup(ctx context.Context, cutoff time.Time, limit int) (int64, error) {
+	ret := _mock.Called(ctx, cutoff, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerActivityCleanup")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time, int) (int64, error)); ok {
+		return returnFunc(ctx, cutoff, limit)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time, int) int64); ok {
+		r0 = returnFunc(ctx, cutoff, limit)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time, int) error); ok {
+		r1 = returnFunc(ctx, cutoff, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ContainerActivityCleanup_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerActivityCleanup'
+type MockStore_ContainerActivityCleanup_Call struct {
+	*mock.Call
+}
+
+// ContainerActivityCleanup is a helper method to define mock.On call
+//   - ctx context.Context
+//   - cutoff time.Time
+//   - limit int
+func (_e *MockStore_Expecter) ContainerActivityCleanup(ctx any, cutoff any, limit any) *MockStore_ContainerActivityCleanup_Call {
+	return &MockStore_ContainerActivityCleanup_Call{Call: _e.mock.On("ContainerActivityCleanup", ctx, cutoff, limit)}
+}
+
+func (_c *MockStore_ContainerActivityCleanup_Call) Run(run func(ctx context.Context, cutoff time.Time, limit int)) *MockStore_ContainerActivityCleanup_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 time.Time
+		if args[1] != nil {
+			arg1 = args[1].(time.Time)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerActivityCleanup_Call) Return(n int64, err error) *MockStore_ContainerActivityCleanup_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *MockStore_ContainerActivityCleanup_Call) RunAndReturn(run func(ctx context.Context, cutoff time.Time, limit int) (int64, error)) *MockStore_ContainerActivityCleanup_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerActivityCreate provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerActivityCreate(ctx context.Context, sc scope.Scope, activity *models.ContainerActivity) (string, error) {
+	ret := _mock.Called(ctx, sc, activity)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerActivityCreate")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, *models.ContainerActivity) (string, error)); ok {
+		return returnFunc(ctx, sc, activity)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, *models.ContainerActivity) string); ok {
+		r0 = returnFunc(ctx, sc, activity)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, *models.ContainerActivity) error); ok {
+		r1 = returnFunc(ctx, sc, activity)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ContainerActivityCreate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerActivityCreate'
+type MockStore_ContainerActivityCreate_Call struct {
+	*mock.Call
+}
+
+// ContainerActivityCreate is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - activity *models.ContainerActivity
+func (_e *MockStore_Expecter) ContainerActivityCreate(ctx any, sc any, activity any) *MockStore_ContainerActivityCreate_Call {
+	return &MockStore_ContainerActivityCreate_Call{Call: _e.mock.On("ContainerActivityCreate", ctx, sc, activity)}
+}
+
+func (_c *MockStore_ContainerActivityCreate_Call) Run(run func(ctx context.Context, sc scope.Scope, activity *models.ContainerActivity)) *MockStore_ContainerActivityCreate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 *models.ContainerActivity
+		if args[2] != nil {
+			arg2 = args[2].(*models.ContainerActivity)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerActivityCreate_Call) Return(s string, err error) *MockStore_ContainerActivityCreate_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockStore_ContainerActivityCreate_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, activity *models.ContainerActivity) (string, error)) *MockStore_ContainerActivityCreate_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerActivityEnd provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerActivityEnd(ctx context.Context, sc scope.Scope, id string, outcome models.ContainerActivityOutcome, at time.Time) error {
+	ret := _mock.Called(ctx, sc, id, outcome, at)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerActivityEnd")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string, models.ContainerActivityOutcome, time.Time) error); ok {
+		r0 = returnFunc(ctx, sc, id, outcome, at)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_ContainerActivityEnd_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerActivityEnd'
+type MockStore_ContainerActivityEnd_Call struct {
+	*mock.Call
+}
+
+// ContainerActivityEnd is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - id string
+//   - outcome models.ContainerActivityOutcome
+//   - at time.Time
+func (_e *MockStore_Expecter) ContainerActivityEnd(ctx any, sc any, id any, outcome any, at any) *MockStore_ContainerActivityEnd_Call {
+	return &MockStore_ContainerActivityEnd_Call{Call: _e.mock.On("ContainerActivityEnd", ctx, sc, id, outcome, at)}
+}
+
+func (_c *MockStore_ContainerActivityEnd_Call) Run(run func(ctx context.Context, sc scope.Scope, id string, outcome models.ContainerActivityOutcome, at time.Time)) *MockStore_ContainerActivityEnd_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 models.ContainerActivityOutcome
+		if args[3] != nil {
+			arg3 = args[3].(models.ContainerActivityOutcome)
+		}
+		var arg4 time.Time
+		if args[4] != nil {
+			arg4 = args[4].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerActivityEnd_Call) Return(err error) *MockStore_ContainerActivityEnd_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_ContainerActivityEnd_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, id string, outcome models.ContainerActivityOutcome, at time.Time) error) *MockStore_ContainerActivityEnd_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerActivityIdentify provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerActivityIdentify(ctx context.Context, sc scope.Scope, id string, created models.ContainerActivityCreated) error {
+	ret := _mock.Called(ctx, sc, id, created)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerActivityIdentify")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string, models.ContainerActivityCreated) error); ok {
+		r0 = returnFunc(ctx, sc, id, created)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_ContainerActivityIdentify_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerActivityIdentify'
+type MockStore_ContainerActivityIdentify_Call struct {
+	*mock.Call
+}
+
+// ContainerActivityIdentify is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - id string
+//   - created models.ContainerActivityCreated
+func (_e *MockStore_Expecter) ContainerActivityIdentify(ctx any, sc any, id any, created any) *MockStore_ContainerActivityIdentify_Call {
+	return &MockStore_ContainerActivityIdentify_Call{Call: _e.mock.On("ContainerActivityIdentify", ctx, sc, id, created)}
+}
+
+func (_c *MockStore_ContainerActivityIdentify_Call) Run(run func(ctx context.Context, sc scope.Scope, id string, created models.ContainerActivityCreated)) *MockStore_ContainerActivityIdentify_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 models.ContainerActivityCreated
+		if args[3] != nil {
+			arg3 = args[3].(models.ContainerActivityCreated)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerActivityIdentify_Call) Return(err error) *MockStore_ContainerActivityIdentify_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_ContainerActivityIdentify_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, id string, created models.ContainerActivityCreated) error) *MockStore_ContainerActivityIdentify_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerActivityList provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerActivityList(ctx context.Context, sc scope.Scope, opts ...store.QueryOption) ([]models.ContainerActivity, int64, error) {
+	var tmpRet mock.Arguments
+	if len(opts) > 0 {
+		tmpRet = _mock.Called(ctx, sc, opts)
+	} else {
+		tmpRet = _mock.Called(ctx, sc)
+	}
+	ret := tmpRet
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerActivityList")
+	}
+
+	var r0 []models.ContainerActivity
+	var r1 int64
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, ...store.QueryOption) ([]models.ContainerActivity, int64, error)); ok {
+		return returnFunc(ctx, sc, opts...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, ...store.QueryOption) []models.ContainerActivity); ok {
+		r0 = returnFunc(ctx, sc, opts...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]models.ContainerActivity)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, ...store.QueryOption) int64); ok {
+		r1 = returnFunc(ctx, sc, opts...)
+	} else {
+		r1 = ret.Get(1).(int64)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, scope.Scope, ...store.QueryOption) error); ok {
+		r2 = returnFunc(ctx, sc, opts...)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockStore_ContainerActivityList_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerActivityList'
+type MockStore_ContainerActivityList_Call struct {
+	*mock.Call
+}
+
+// ContainerActivityList is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - opts ...store.QueryOption
+func (_e *MockStore_Expecter) ContainerActivityList(ctx any, sc any, opts ...any) *MockStore_ContainerActivityList_Call {
+	return &MockStore_ContainerActivityList_Call{Call: _e.mock.On("ContainerActivityList",
+		append([]any{ctx, sc}, opts...)...)}
+}
+
+func (_c *MockStore_ContainerActivityList_Call) Run(run func(ctx context.Context, sc scope.Scope, opts ...store.QueryOption)) *MockStore_ContainerActivityList_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 []store.QueryOption
+		var variadicArgs []store.QueryOption
+		if len(args) > 2 {
+			variadicArgs = args[2].([]store.QueryOption)
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerActivityList_Call) Return(containerActivitys []models.ContainerActivity, n int64, err error) *MockStore_ContainerActivityList_Call {
+	_c.Call.Return(containerActivitys, n, err)
+	return _c
+}
+
+func (_c *MockStore_ContainerActivityList_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, opts ...store.QueryOption) ([]models.ContainerActivity, int64, error)) *MockStore_ContainerActivityList_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerCount provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerCount(ctx context.Context, sc scope.Scope, devices []string) ([]models.ContainerCount, error) {
+	ret := _mock.Called(ctx, sc, devices)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerCount")
+	}
+
+	var r0 []models.ContainerCount
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, []string) ([]models.ContainerCount, error)); ok {
+		return returnFunc(ctx, sc, devices)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, []string) []models.ContainerCount); ok {
+		r0 = returnFunc(ctx, sc, devices)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]models.ContainerCount)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, []string) error); ok {
+		r1 = returnFunc(ctx, sc, devices)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ContainerCount_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerCount'
+type MockStore_ContainerCount_Call struct {
+	*mock.Call
+}
+
+// ContainerCount is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - devices []string
+func (_e *MockStore_Expecter) ContainerCount(ctx any, sc any, devices any) *MockStore_ContainerCount_Call {
+	return &MockStore_ContainerCount_Call{Call: _e.mock.On("ContainerCount", ctx, sc, devices)}
+}
+
+func (_c *MockStore_ContainerCount_Call) Run(run func(ctx context.Context, sc scope.Scope, devices []string)) *MockStore_ContainerCount_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 []string
+		if args[2] != nil {
+			arg2 = args[2].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerCount_Call) Return(containerCounts []models.ContainerCount, err error) *MockStore_ContainerCount_Call {
+	_c.Call.Return(containerCounts, err)
+	return _c
+}
+
+func (_c *MockStore_ContainerCount_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, devices []string) ([]models.ContainerCount, error)) *MockStore_ContainerCount_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerEngineList provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerEngineList(ctx context.Context, sc scope.Scope) ([]models.ContainerEngine, error) {
+	ret := _mock.Called(ctx, sc)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerEngineList")
+	}
+
+	var r0 []models.ContainerEngine
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) ([]models.ContainerEngine, error)); ok {
+		return returnFunc(ctx, sc)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) []models.ContainerEngine); ok {
+		r0 = returnFunc(ctx, sc)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]models.ContainerEngine)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope) error); ok {
+		r1 = returnFunc(ctx, sc)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ContainerEngineList_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerEngineList'
+type MockStore_ContainerEngineList_Call struct {
+	*mock.Call
+}
+
+// ContainerEngineList is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+func (_e *MockStore_Expecter) ContainerEngineList(ctx any, sc any) *MockStore_ContainerEngineList_Call {
+	return &MockStore_ContainerEngineList_Call{Call: _e.mock.On("ContainerEngineList", ctx, sc)}
+}
+
+func (_c *MockStore_ContainerEngineList_Call) Run(run func(ctx context.Context, sc scope.Scope)) *MockStore_ContainerEngineList_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerEngineList_Call) Return(containerEngines []models.ContainerEngine, err error) *MockStore_ContainerEngineList_Call {
+	_c.Call.Return(containerEngines, err)
+	return _c
+}
+
+func (_c *MockStore_ContainerEngineList_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope) ([]models.ContainerEngine, error)) *MockStore_ContainerEngineList_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerList provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerList(ctx context.Context, sc scope.Scope, devices []string, req *requests.ContainerList) ([]models.Container, int64, error) {
+	ret := _mock.Called(ctx, sc, devices, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerList")
+	}
+
+	var r0 []models.Container
+	var r1 int64
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, []string, *requests.ContainerList) ([]models.Container, int64, error)); ok {
+		return returnFunc(ctx, sc, devices, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, []string, *requests.ContainerList) []models.Container); ok {
+		r0 = returnFunc(ctx, sc, devices, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]models.Container)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, []string, *requests.ContainerList) int64); ok {
+		r1 = returnFunc(ctx, sc, devices, req)
+	} else {
+		r1 = ret.Get(1).(int64)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, scope.Scope, []string, *requests.ContainerList) error); ok {
+		r2 = returnFunc(ctx, sc, devices, req)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockStore_ContainerList_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerList'
+type MockStore_ContainerList_Call struct {
+	*mock.Call
+}
+
+// ContainerList is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - devices []string
+//   - req *requests.ContainerList
+func (_e *MockStore_Expecter) ContainerList(ctx any, sc any, devices any, req any) *MockStore_ContainerList_Call {
+	return &MockStore_ContainerList_Call{Call: _e.mock.On("ContainerList", ctx, sc, devices, req)}
+}
+
+func (_c *MockStore_ContainerList_Call) Run(run func(ctx context.Context, sc scope.Scope, devices []string, req *requests.ContainerList)) *MockStore_ContainerList_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 []string
+		if args[2] != nil {
+			arg2 = args[2].([]string)
+		}
+		var arg3 *requests.ContainerList
+		if args[3] != nil {
+			arg3 = args[3].(*requests.ContainerList)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerList_Call) Return(containers []models.Container, n int64, err error) *MockStore_ContainerList_Call {
+	_c.Call.Return(containers, n, err)
+	return _c
+}
+
+func (_c *MockStore_ContainerList_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, devices []string, req *requests.ContainerList) ([]models.Container, int64, error)) *MockStore_ContainerList_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerPolicyCreate provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerPolicyCreate(ctx context.Context, sc scope.Scope, policy *models.ContainerPolicy) (string, error) {
+	ret := _mock.Called(ctx, sc, policy)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerPolicyCreate")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, *models.ContainerPolicy) (string, error)); ok {
+		return returnFunc(ctx, sc, policy)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, *models.ContainerPolicy) string); ok {
+		r0 = returnFunc(ctx, sc, policy)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, *models.ContainerPolicy) error); ok {
+		r1 = returnFunc(ctx, sc, policy)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ContainerPolicyCreate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerPolicyCreate'
+type MockStore_ContainerPolicyCreate_Call struct {
+	*mock.Call
+}
+
+// ContainerPolicyCreate is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - policy *models.ContainerPolicy
+func (_e *MockStore_Expecter) ContainerPolicyCreate(ctx any, sc any, policy any) *MockStore_ContainerPolicyCreate_Call {
+	return &MockStore_ContainerPolicyCreate_Call{Call: _e.mock.On("ContainerPolicyCreate", ctx, sc, policy)}
+}
+
+func (_c *MockStore_ContainerPolicyCreate_Call) Run(run func(ctx context.Context, sc scope.Scope, policy *models.ContainerPolicy)) *MockStore_ContainerPolicyCreate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 *models.ContainerPolicy
+		if args[2] != nil {
+			arg2 = args[2].(*models.ContainerPolicy)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyCreate_Call) Return(s string, err error) *MockStore_ContainerPolicyCreate_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyCreate_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, policy *models.ContainerPolicy) (string, error)) *MockStore_ContainerPolicyCreate_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerPolicyDelete provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerPolicyDelete(ctx context.Context, sc scope.Scope, id string) error {
+	ret := _mock.Called(ctx, sc, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerPolicyDelete")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string) error); ok {
+		r0 = returnFunc(ctx, sc, id)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_ContainerPolicyDelete_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerPolicyDelete'
+type MockStore_ContainerPolicyDelete_Call struct {
+	*mock.Call
+}
+
+// ContainerPolicyDelete is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - id string
+func (_e *MockStore_Expecter) ContainerPolicyDelete(ctx any, sc any, id any) *MockStore_ContainerPolicyDelete_Call {
+	return &MockStore_ContainerPolicyDelete_Call{Call: _e.mock.On("ContainerPolicyDelete", ctx, sc, id)}
+}
+
+func (_c *MockStore_ContainerPolicyDelete_Call) Run(run func(ctx context.Context, sc scope.Scope, id string)) *MockStore_ContainerPolicyDelete_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyDelete_Call) Return(err error) *MockStore_ContainerPolicyDelete_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyDelete_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, id string) error) *MockStore_ContainerPolicyDelete_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerPolicyGet provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerPolicyGet(ctx context.Context, sc scope.Scope, id string) (*models.ContainerPolicy, error) {
+	ret := _mock.Called(ctx, sc, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerPolicyGet")
+	}
+
+	var r0 *models.ContainerPolicy
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string) (*models.ContainerPolicy, error)); ok {
+		return returnFunc(ctx, sc, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string) *models.ContainerPolicy); ok {
+		r0 = returnFunc(ctx, sc, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.ContainerPolicy)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope, string) error); ok {
+		r1 = returnFunc(ctx, sc, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ContainerPolicyGet_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerPolicyGet'
+type MockStore_ContainerPolicyGet_Call struct {
+	*mock.Call
+}
+
+// ContainerPolicyGet is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - id string
+func (_e *MockStore_Expecter) ContainerPolicyGet(ctx any, sc any, id any) *MockStore_ContainerPolicyGet_Call {
+	return &MockStore_ContainerPolicyGet_Call{Call: _e.mock.On("ContainerPolicyGet", ctx, sc, id)}
+}
+
+func (_c *MockStore_ContainerPolicyGet_Call) Run(run func(ctx context.Context, sc scope.Scope, id string)) *MockStore_ContainerPolicyGet_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyGet_Call) Return(containerPolicy *models.ContainerPolicy, err error) *MockStore_ContainerPolicyGet_Call {
+	_c.Call.Return(containerPolicy, err)
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyGet_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, id string) (*models.ContainerPolicy, error)) *MockStore_ContainerPolicyGet_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerPolicyList provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerPolicyList(ctx context.Context, sc scope.Scope) ([]models.ContainerPolicy, error) {
+	ret := _mock.Called(ctx, sc)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerPolicyList")
+	}
+
+	var r0 []models.ContainerPolicy
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) ([]models.ContainerPolicy, error)); ok {
+		return returnFunc(ctx, sc)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) []models.ContainerPolicy); ok {
+		r0 = returnFunc(ctx, sc)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]models.ContainerPolicy)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope) error); ok {
+		r1 = returnFunc(ctx, sc)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ContainerPolicyList_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerPolicyList'
+type MockStore_ContainerPolicyList_Call struct {
+	*mock.Call
+}
+
+// ContainerPolicyList is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+func (_e *MockStore_Expecter) ContainerPolicyList(ctx any, sc any) *MockStore_ContainerPolicyList_Call {
+	return &MockStore_ContainerPolicyList_Call{Call: _e.mock.On("ContainerPolicyList", ctx, sc)}
+}
+
+func (_c *MockStore_ContainerPolicyList_Call) Run(run func(ctx context.Context, sc scope.Scope)) *MockStore_ContainerPolicyList_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyList_Call) Return(containerPolicys []models.ContainerPolicy, err error) *MockStore_ContainerPolicyList_Call {
+	_c.Call.Return(containerPolicys, err)
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyList_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope) ([]models.ContainerPolicy, error)) *MockStore_ContainerPolicyList_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerPolicyLockNamespace provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerPolicyLockNamespace(ctx context.Context, sc scope.Scope) (int64, error) {
+	ret := _mock.Called(ctx, sc)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerPolicyLockNamespace")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) (int64, error)); ok {
+		return returnFunc(ctx, sc)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope) int64); ok {
+		r0 = returnFunc(ctx, sc)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, scope.Scope) error); ok {
+		r1 = returnFunc(ctx, sc)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ContainerPolicyLockNamespace_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerPolicyLockNamespace'
+type MockStore_ContainerPolicyLockNamespace_Call struct {
+	*mock.Call
+}
+
+// ContainerPolicyLockNamespace is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+func (_e *MockStore_Expecter) ContainerPolicyLockNamespace(ctx any, sc any) *MockStore_ContainerPolicyLockNamespace_Call {
+	return &MockStore_ContainerPolicyLockNamespace_Call{Call: _e.mock.On("ContainerPolicyLockNamespace", ctx, sc)}
+}
+
+func (_c *MockStore_ContainerPolicyLockNamespace_Call) Run(run func(ctx context.Context, sc scope.Scope)) *MockStore_ContainerPolicyLockNamespace_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyLockNamespace_Call) Return(held int64, err error) *MockStore_ContainerPolicyLockNamespace_Call {
+	_c.Call.Return(held, err)
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyLockNamespace_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope) (int64, error)) *MockStore_ContainerPolicyLockNamespace_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerPolicyUpdate provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerPolicyUpdate(ctx context.Context, sc scope.Scope, policy *models.ContainerPolicy) error {
+	ret := _mock.Called(ctx, sc, policy)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerPolicyUpdate")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, *models.ContainerPolicy) error); ok {
+		r0 = returnFunc(ctx, sc, policy)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_ContainerPolicyUpdate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerPolicyUpdate'
+type MockStore_ContainerPolicyUpdate_Call struct {
+	*mock.Call
+}
+
+// ContainerPolicyUpdate is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - policy *models.ContainerPolicy
+func (_e *MockStore_Expecter) ContainerPolicyUpdate(ctx any, sc any, policy any) *MockStore_ContainerPolicyUpdate_Call {
+	return &MockStore_ContainerPolicyUpdate_Call{Call: _e.mock.On("ContainerPolicyUpdate", ctx, sc, policy)}
+}
+
+func (_c *MockStore_ContainerPolicyUpdate_Call) Run(run func(ctx context.Context, sc scope.Scope, policy *models.ContainerPolicy)) *MockStore_ContainerPolicyUpdate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 *models.ContainerPolicy
+		if args[2] != nil {
+			arg2 = args[2].(*models.ContainerPolicy)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyUpdate_Call) Return(err error) *MockStore_ContainerPolicyUpdate_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_ContainerPolicyUpdate_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, policy *models.ContainerPolicy) error) *MockStore_ContainerPolicyUpdate_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ContainerReplace provides a mock function for the type MockStore
+func (_mock *MockStore) ContainerReplace(ctx context.Context, sc scope.Scope, deviceUID string, engine models.ContainerEngine, containers []models.Container) error {
+	ret := _mock.Called(ctx, sc, deviceUID, engine, containers)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ContainerReplace")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, string, models.ContainerEngine, []models.Container) error); ok {
+		r0 = returnFunc(ctx, sc, deviceUID, engine, containers)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_ContainerReplace_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ContainerReplace'
+type MockStore_ContainerReplace_Call struct {
+	*mock.Call
+}
+
+// ContainerReplace is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - deviceUID string
+//   - engine models.ContainerEngine
+//   - containers []models.Container
+func (_e *MockStore_Expecter) ContainerReplace(ctx any, sc any, deviceUID any, engine any, containers any) *MockStore_ContainerReplace_Call {
+	return &MockStore_ContainerReplace_Call{Call: _e.mock.On("ContainerReplace", ctx, sc, deviceUID, engine, containers)}
+}
+
+func (_c *MockStore_ContainerReplace_Call) Run(run func(ctx context.Context, sc scope.Scope, deviceUID string, engine models.ContainerEngine, containers []models.Container)) *MockStore_ContainerReplace_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 models.ContainerEngine
+		if args[3] != nil {
+			arg3 = args[3].(models.ContainerEngine)
+		}
+		var arg4 []models.Container
+		if args[4] != nil {
+			arg4 = args[4].([]models.Container)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ContainerReplace_Call) Return(err error) *MockStore_ContainerReplace_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_ContainerReplace_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, deviceUID string, engine models.ContainerEngine, containers []models.Container) error) *MockStore_ContainerReplace_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -9061,6 +10148,69 @@ func (_c *MockStore_SessionDeleteMany_Call) Return(n int64, err error) *MockStor
 }
 
 func (_c *MockStore_SessionDeleteMany_Call) RunAndReturn(run func(ctx context.Context, uids []string) (int64, error)) *MockStore_SessionDeleteMany_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SessionDeleteServingDocker provides a mock function for the type MockStore
+func (_mock *MockStore) SessionDeleteServingDocker(ctx context.Context, sc scope.Scope, uid models.UID) error {
+	ret := _mock.Called(ctx, sc, uid)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SessionDeleteServingDocker")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, scope.Scope, models.UID) error); ok {
+		r0 = returnFunc(ctx, sc, uid)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_SessionDeleteServingDocker_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SessionDeleteServingDocker'
+type MockStore_SessionDeleteServingDocker_Call struct {
+	*mock.Call
+}
+
+// SessionDeleteServingDocker is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sc scope.Scope
+//   - uid models.UID
+func (_e *MockStore_Expecter) SessionDeleteServingDocker(ctx any, sc any, uid any) *MockStore_SessionDeleteServingDocker_Call {
+	return &MockStore_SessionDeleteServingDocker_Call{Call: _e.mock.On("SessionDeleteServingDocker", ctx, sc, uid)}
+}
+
+func (_c *MockStore_SessionDeleteServingDocker_Call) Run(run func(ctx context.Context, sc scope.Scope, uid models.UID)) *MockStore_SessionDeleteServingDocker_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 scope.Scope
+		if args[1] != nil {
+			arg1 = args[1].(scope.Scope)
+		}
+		var arg2 models.UID
+		if args[2] != nil {
+			arg2 = args[2].(models.UID)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SessionDeleteServingDocker_Call) Return(err error) *MockStore_SessionDeleteServingDocker_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_SessionDeleteServingDocker_Call) RunAndReturn(run func(ctx context.Context, sc scope.Scope, uid models.UID) error) *MockStore_SessionDeleteServingDocker_Call {
 	_c.Call.Return(run)
 	return _c
 }

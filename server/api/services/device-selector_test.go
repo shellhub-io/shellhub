@@ -60,9 +60,12 @@ func TestDeviceTagLinkFollowsTheRulesSelectingByTheTag(t *testing.T) {
 		description string
 		role        authorizer.Role
 		policies    []models.AccessPolicy
-		publicKeys  []models.PublicKey
-		extra       []DeviceSelector
-		linked      bool
+
+		containerPolicies []models.ContainerPolicy
+
+		publicKeys []models.PublicKey
+		extra      []DeviceSelector
+		linked     bool
 	}{
 		{
 			description: "an operator moves a tag no rule selects by",
@@ -73,6 +76,11 @@ func TestDeviceTagLinkFollowsTheRulesSelectingByTheTag(t *testing.T) {
 			description: "an operator does not move a tag an access policy selects by",
 			role:        authorizer.RoleOperator,
 			policies:    []models.AccessPolicy{{Name: "production", Filter: models.AccessPolicyFilter{Taggable: byTag}}},
+		},
+		{
+			description:       "an operator does not move a tag a container policy selects by",
+			role:              authorizer.RoleOperator,
+			containerPolicies: []models.ContainerPolicy{{Name: "shop", Filter: models.AccessPolicyFilter{Taggable: byTag}}},
 		},
 		{
 			description: "an operator does not move a tag a public key selects by",
@@ -113,6 +121,7 @@ func TestDeviceTagLinkFollowsTheRulesSelectingByTheTag(t *testing.T) {
 				storeMock.On("NamespaceResolve", inTx, store.NamespaceTenantIDResolver, "tenant1").Return(&models.Namespace{}, nil).Once()
 				tagLocked := storeMock.On("TagResolve", inTx, mock.Anything, store.TagNameResolver, "production", mock.AnythingOfType("[]store.QueryOption")).Return(tag, nil).Once()
 				storeMock.On("AccessPolicyList", inTx, mock.Anything).Return(tc.policies, int64(len(tc.policies)), nil).Maybe().NotBefore(tagLocked)
+				storeMock.On("ContainerPolicyList", inTx, mock.Anything).Return(tc.containerPolicies, nil).Maybe().NotBefore(tagLocked)
 				storeMock.On("PublicKeyList", inTx, mock.Anything).Return(tc.publicKeys, int64(len(tc.publicKeys)), nil).Maybe().NotBefore(tagLocked)
 
 				if tc.linked && attach {
@@ -160,9 +169,12 @@ func TestTagRenameFollowsTheRulesSelectingByTheTag(t *testing.T) {
 		description string
 		role        authorizer.Role
 		policies    []models.AccessPolicy
-		publicKeys  []models.PublicKey
-		extra       []DeviceSelector
-		renamed     bool
+
+		containerPolicies []models.ContainerPolicy
+
+		publicKeys []models.PublicKey
+		extra      []DeviceSelector
+		renamed    bool
 	}{
 		{
 			description: "an operator renames a tag no rule selects by",
@@ -173,6 +185,11 @@ func TestTagRenameFollowsTheRulesSelectingByTheTag(t *testing.T) {
 			description: "an operator does not rename a tag an access policy selects by",
 			role:        authorizer.RoleOperator,
 			policies:    []models.AccessPolicy{{Name: "operators", Filter: models.AccessPolicyFilter{Taggable: byTag}}},
+		},
+		{
+			description:       "an operator does not rename a tag a container policy selects by",
+			role:              authorizer.RoleOperator,
+			containerPolicies: []models.ContainerPolicy{{Name: "shop", Filter: models.AccessPolicyFilter{Taggable: byTag}}},
 		},
 		{
 			description: "an operator does not rename a tag a public key selects by",
@@ -207,6 +224,7 @@ func TestTagRenameFollowsTheRulesSelectingByTheTag(t *testing.T) {
 			queryOptionsMock.On("ForUpdate").Return(nil).Once()
 			storeMock.On("TagResolve", ctx, mock.Anything, store.TagNameResolver, "staging", mock.AnythingOfType("[]store.QueryOption")).Return(tag, nil).Once()
 			storeMock.On("AccessPolicyList", ctx, mock.Anything).Return(tc.policies, int64(len(tc.policies)), nil).Maybe()
+			storeMock.On("ContainerPolicyList", ctx, mock.Anything).Return(tc.containerPolicies, nil).Maybe()
 			storeMock.On("PublicKeyList", ctx, mock.Anything).Return(tc.publicKeys, int64(len(tc.publicKeys)), nil).Maybe()
 
 			if tc.renamed {
@@ -295,6 +313,7 @@ func TestDeviceRenameFollowsTheRulesSelectingByName(t *testing.T) {
 				Once()
 			deviceLocked := storeMock.On("DeviceResolve", inTx, mock.Anything, store.DeviceUIDResolver, selectorDeviceUID, mock.Anything).Return(device, nil).Once()
 			storeMock.On("AccessPolicyList", inTx, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe().NotBefore(deviceLocked)
+			storeMock.On("ContainerPolicyList", inTx, mock.Anything).Return([]models.ContainerPolicy{}, nil).Maybe().NotBefore(deviceLocked)
 			storeMock.On("PublicKeyList", inTx, mock.Anything).Return(tc.publicKeys, int64(len(tc.publicKeys)), nil).Maybe().NotBefore(deviceLocked)
 
 			if tc.renamed {

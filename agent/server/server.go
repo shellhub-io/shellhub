@@ -8,6 +8,7 @@ import (
 	gliderssh "github.com/gliderlabs/ssh"
 	"github.com/shellhub-io/shellhub/agent/server/modes"
 	"github.com/shellhub-io/shellhub/agent/server/modes/host"
+	"github.com/shellhub-io/shellhub/pkg/tunnelproto"
 	log "github.com/sirupsen/logrus"
 	gossh "golang.org/x/crypto/ssh"
 )
@@ -57,6 +58,7 @@ type Feature uint
 const (
 	LocalPortForwardFeature Feature = 1 << iota
 	ReversePortForwardFeature
+	DockerEngineFeature
 )
 
 // Config selects the host key, keepalive interval and forwarding permissions.
@@ -87,16 +89,18 @@ func NewServer(mode modes.Mode, cfg *Config) *Server {
 		LocalPortForwardingCallback: func(_ gliderssh.Context, _ string, _ uint32) bool {
 			return cfg.Features&LocalPortForwardFeature > 0
 		},
-		ReversePortForwardingCallback: func(_ gliderssh.Context, _ string, _ uint32) bool {
-			return cfg.Features&ReversePortForwardFeature > 0
+		ReversePortForwardingCallback: func(ctx gliderssh.Context, _ string, _ uint32) bool {
+			return !isForDocker(ctx) && cfg.Features&ReversePortForwardFeature > 0
 		},
 		ChannelHandlers: map[string]gliderssh.ChannelHandler{
 			ChannelSession:     sessionChannelHandler,
-			ChannelDirectTcpip: gliderssh.DirectTCPIPHandler,
+			ChannelDirectTcpip: exceptForDocker(gliderssh.DirectTCPIPHandler),
 		},
 	}
 
 	if _, ok := mode.(*host.Mode); ok {
+		server.sshd.ChannelHandlers[tunnelproto.ChannelDockerEngine] = dockerEngineHandler(cfg.Features&DockerEngineFeature > 0)
+
 		server.sshd.PtyHandler = func(ctx gliderssh.Context, sess gliderssh.Session, pty gliderssh.Pty) (func() error, error) {
 			closer, err := gliderssh.AllocatePtyHandler(ctx, sess, pty)
 			if err != nil {
@@ -164,6 +168,10 @@ const (
 )
 
 func (s *Server) sessionRequestCallback(session gliderssh.Session, requestType string) bool {
+	if session.User() == tunnelproto.DockerUser {
+		return false
+	}
+
 	session.Context().SetValue("request_type", requestType)
 
 	s.startKeepAliveOnce(connectionContext(session.Context()))

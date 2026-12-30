@@ -69,6 +69,13 @@ func directTCPIPChannel(ctx gliderssh.Context, sess Session, newChan gossh.NewCh
 		return
 	}
 
+	if sess.ServesDocker() {
+		newChan.Reject(gossh.Prohibited, "this connection is for containers only") //nolint:errcheck // a refused open has no one left to report a failure to
+		logger.Warn("refusing a port forward on a connection that is for containers only")
+
+		return
+	}
+
 	if err := sess.NewForward(); err != nil {
 		newChan.Reject(gossh.ResourceShortage, "too many port forwards are open on this connection") //nolint:errcheck // a refused open has no one left to report a failure to
 		logger.WithError(err).Warn("refusing a port forward, the session holds too many")

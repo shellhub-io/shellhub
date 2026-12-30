@@ -37,7 +37,7 @@ func testEnrollmentEvents(t *testing.T, compose *environment.DockerCompose) {
 		assert.Equal(t, ShellHubNamespace, event.TenantID)
 		assert.Equal(t, "evented", event.Hostname)
 		assert.Equal(t, "02:00:00:00:70:01", event.Identity)
-		assert.Equal(t, &models.DeviceInfo{
+		assert.Equal(t, &models.RegisteredDeviceInfo{
 			ID:         req.Info.ID,
 			PrettyName: req.Info.PrettyName,
 			Version:    req.Info.Version,

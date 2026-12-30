@@ -60,7 +60,7 @@ func newMode(t *testing.T, user string, exec func(gliderssh.Session) error) mode
 	return mode{authenticator, sessioner}
 }
 
-func dialAgentInMode(t *testing.T, user string, interval uint32, served modes.Mode) keepAliveClient {
+func dialAgentInMode(t *testing.T, user string, interval uint32, served modes.Mode, auth ...gossh.AuthMethod) keepAliveClient {
 	t.Helper()
 
 	hostKey := filepath.Join(t.TempDir(), "host.key")
@@ -89,7 +89,7 @@ func dialAgentInMode(t *testing.T, user string, interval uint32, served modes.Mo
 
 	conn, chans, reqs, err := gossh.NewClientConn(clientConn, "agent", &gossh.ClientConfig{
 		User:            user,
-		Auth:            []gossh.AuthMethod{gossh.Password("secret")},
+		Auth:            append(auth, gossh.Password("secret")),
 		HostKeyCallback: gossh.InsecureIgnoreHostKey(),
 	})
 	require.NoError(t, err)

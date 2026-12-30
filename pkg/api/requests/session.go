@@ -41,4 +41,6 @@ type SessionCreate struct {
 	Intent string `json:"-"`
 	// ClientName is the AI client an exec session was opened for. Empty for every other session.
 	ClientName string `json:"-"`
+	// ServesDocker marks a connection that reaches the device's containers and nothing else.
+	ServesDocker bool `json:"-"`
 }

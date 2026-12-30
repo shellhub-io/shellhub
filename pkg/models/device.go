@@ -316,6 +316,9 @@ type DeviceInfo struct {
 	Version    string `json:"version"`
 	Arch       string `json:"arch"`
 	Platform   string `json:"platform"`
+	// DockerEngine is whether the agent could reach a Docker Engine when it last authenticated, and
+	// is false for an agent that predates the report.
+	DockerEngine bool `json:"docker_engine"`
 }
 
 // DevicePosition is the device's geolocation, resolved from the address it connected from. It is

@@ -70,6 +70,8 @@ var (
 	// attached or detached, across every namespace, opens another resumable one. The account has
 	// to end one of them first.
 	ErrTerminalLimit = errors.New("the account keeps as many terminals as it can")
+	// ErrContainerRefused is sent before the reason a terminal in a container could not be opened.
+	ErrContainerRefused = errors.New("the container's terminal was refused")
 )
 
 // Failures in reading the parameters of a session request.

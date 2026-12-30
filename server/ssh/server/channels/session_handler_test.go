@@ -15,6 +15,7 @@ import (
 	gliderssh "github.com/gliderlabs/ssh"
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/server/ssh/dockerengine"
 	"github.com/shellhub-io/shellhub/server/ssh/session"
 	log "github.com/sirupsen/logrus"
 	logtest "github.com/sirupsen/logrus/hooks/test"
@@ -48,7 +49,19 @@ type fakeSession struct {
 	onCloseAgentWrite func()
 
 	edition envs.Edition
+
+	containersOnly bool
 }
+
+func (f *fakeSession) Begin(context.Context, dockerengine.Call) (dockerengine.Record, error) {
+	return nil, net.ErrClosed
+}
+
+func (f *fakeSession) ServesDocker() bool { return f.containersOnly }
+
+func (f *fakeSession) DockerPolicy(context.Context) (dockerengine.Policy, error) { return nil, nil }
+
+func (f *fakeSession) DialDockerEngine(context.Context) (net.Conn, error) { return nil, net.ErrClosed }
 
 func (f *fakeSession) Edition() envs.Edition {
 	return f.edition

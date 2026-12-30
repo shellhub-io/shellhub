@@ -48,6 +48,9 @@ var (
 	// ErrDeviceNotOwned is returned when an operation names a device as owned by a member who
 	// does not own it.
 	ErrDeviceNotOwned = errors.New("device is not owned by the member", ErrLayer, ErrCodeInvalid)
+	// ErrDeviceNotAccepted is returned when an operation only an accepted device may have done to it
+	// names one that is pending or rejected.
+	ErrDeviceNotAccepted = errors.New("device is not accepted", ErrLayer, ErrCodeInvalid)
 	// ErrLockOutsideTransaction is returned when a lock that lasts until the transaction ends is
 	// asked for without one, where it would be released as soon as it was taken.
 	ErrLockOutsideTransaction = errors.New("lock requires a transaction", ErrLayer, ErrCodeInternal)

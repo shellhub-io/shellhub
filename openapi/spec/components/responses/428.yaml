@@ -1,0 +1,3 @@
+description: |
+  No enrolled SSH key of the caller signed the request. Register the browser's key as an SSH identity,
+  then sign the request with it.

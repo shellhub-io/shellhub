@@ -190,7 +190,7 @@ func provisioningKeyEvent(key *models.ProvisioningKey, req deviceAuth, uid, host
 
 	event.Identity = claimedIdentity(req)
 
-	event.Info = deviceInfoFromRequest(req.Info)
+	event.Info = registeredInfoFromRequest(req.Info)
 
 	return event
 }

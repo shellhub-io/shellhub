@@ -1375,7 +1375,7 @@ func TestUpgradeNamespace(t *testing.T) {
 			expected: NewErrNamespaceNotLegacy(tenantID, store.ErrNamespaceNotLegacy),
 		},
 		{
-			description: "upgrades and seeds the owner access policy",
+			description: "upgrades and seeds the starter policies",
 			mocks: func(ctx context.Context, storeMock *storemock.MockStore) {
 				storeMock.
 					On("NamespaceResolve", ctx, store.NamespaceTenantIDResolver, tenantID).
@@ -1394,6 +1394,11 @@ func TestUpgradeNamespace(t *testing.T) {
 					On("AccessPolicyCreate", ctx, models.NewOwnerAccessPolicy(tenantID, ownerID)).
 					Return("policy-id", nil).
 					Once()
+				storeMock.On("ContainerPolicyList", ctx, mock.Anything).Return([]models.ContainerPolicy{}, nil).Once()
+
+				for _, policy := range models.NewStarterContainerPolicies(tenantID) {
+					storeMock.On("ContainerPolicyCreate", ctx, scope.MustBounded(tenantID), &policy).Return("policy-id", nil).Once()
+				}
 			},
 			expected: nil,
 		},
@@ -1413,6 +1418,7 @@ func TestUpgradeNamespace(t *testing.T) {
 					On("AccessPolicyList", ctx, mock.Anything, mock.AnythingOfType("[]store.QueryOption")).
 					Return([]models.AccessPolicy{{ID: "existing"}}, int64(1), nil).
 					Once()
+				storeMock.On("ContainerPolicyList", ctx, mock.Anything).Return([]models.ContainerPolicy{{ID: "existing"}}, nil).Once()
 			},
 			expected: nil,
 		},

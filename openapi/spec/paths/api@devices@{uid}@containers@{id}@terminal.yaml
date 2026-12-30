@@ -1,0 +1,39 @@
+post:
+  operationId: openDeviceContainerTerminal
+  summary: Open a terminal in a container
+  description: |
+    Answers with a token for one terminal, which works once and lasts thirty seconds. Open it on the web
+    terminal's WebSocket, at `/ws/ssh`, as one from `/ws/ssh/session`. The terminal is kept and resumed
+    the same way. Needs `exec` on the container, which is checked when the socket opens.
+  tags:
+    - community
+    - devices
+  security:
+    - jwt: []
+      browser-key: []
+  parameters:
+    - $ref: ../components/parameters/path/deviceUIDPath.yaml
+    - $ref: ../components/parameters/path/containerIDPath.yaml
+  responses:
+    '200':
+      description: The token.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              token:
+                type: string
+                format: uuid
+            required:
+              - token
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '428':
+      $ref: ../components/responses/428.yaml

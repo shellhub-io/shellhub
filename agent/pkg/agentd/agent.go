@@ -66,11 +66,13 @@ import (
 
 	"github.com/Masterminds/semver/v3"
 	"github.com/pkg/errors"
+	"github.com/shellhub-io/shellhub/agent/pkg/containers"
 	"github.com/shellhub-io/shellhub/agent/pkg/keygen"
 	"github.com/shellhub-io/shellhub/agent/pkg/sysinfo"
 	"github.com/shellhub-io/shellhub/agent/pkg/tunnel"
 	"github.com/shellhub-io/shellhub/agent/server"
 	"github.com/shellhub-io/shellhub/pkg/api/client"
+	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/connectivity"
 	"github.com/shellhub-io/shellhub/pkg/envs"
 	"github.com/shellhub-io/shellhub/pkg/models"
@@ -136,6 +138,11 @@ type Config struct {
 	// Version 1 uses HTTP-based revdial, version 2 uses yamux multiplexing with multistream.
 	// Supported values are 1 and 2. Default is 2.
 	TransportVersion int `env:"TRANSPORT_VERSION,default=2"`
+
+	// Containers lets the server reach the device's Docker Engine for the people the namespace's
+	// policies give containers to. It is on unless SHELLHUB_CONTAINERS is false, and off for an
+	// embedder that builds the configuration itself and leaves it out.
+	Containers bool `env:"CONTAINERS,default=true"`
 
 	// Version is the agent version reported to the server and embedded in the device info.
 	// The CLI injects the value set at build time via `-ldflags -X main.AgentVersion=...`.
@@ -696,6 +703,17 @@ func (a *Agent) loadDeviceInfo(ctx context.Context) error {
 	return nil
 }
 
+func (a *Agent) currentDeviceInfo(ctx context.Context) *models.DeviceInfo {
+	if a.Info == nil {
+		return nil
+	}
+
+	info := *a.Info
+	info.DockerEngine = a.config.Containers && server.ReachesDockerEngine(ctx)
+
+	return &info
+}
+
 func (a *Agent) probeServerInfo() error {
 	info, err := a.cli.GetInfo(a.config.Version)
 	if err != nil {
@@ -738,7 +756,7 @@ func (a *Agent) authorize(ctx context.Context) error {
 	}
 
 	req := &models.DeviceAuthRequest{
-		Info:       a.Info,
+		Info:       a.currentDeviceInfo(ctx),
 		DeviceAuth: auth,
 	}
 
@@ -932,6 +950,20 @@ func (a *Agent) serveTunnel(parent context.Context, dial func(context.Context) (
 	a.listening = make(chan bool)
 
 	go a.ping(ctx, cancel)
+
+	if a.config.Containers {
+		go containers.NewReporter(server.DialDockerEngine, func(ctx context.Context, report *requests.ContainerReport) error {
+			err := a.cli.ReportContainers(ctx, report, a.auth().Token)
+
+			for _, refusal := range []error{client.ErrNotFound, client.ErrMethodNotAllowed, client.ErrForbidden} {
+				if errors.Is(err, refusal) {
+					return containers.ErrUnsupported
+				}
+			}
+
+			return err
+		}).Run(ctx)
+	}
 
 	logger := a.logger.WithField("transport", "tunnel")
 

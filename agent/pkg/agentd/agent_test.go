@@ -144,6 +144,7 @@ func TestLoadConfigFromEnv(t *testing.T) {
 					PrivateKey:        privateKey,
 					KeepAliveInterval: 30,
 					TransportVersion:  TransportV2,
+					Containers:        true,
 				},
 				fields: nil,
 				err:    nil,
@@ -162,6 +163,7 @@ func TestLoadConfigFromEnv(t *testing.T) {
 					PrivateKey:        privateKey,
 					KeepAliveInterval: 30,
 					TransportVersion:  TransportV2,
+					Containers:        true,
 				},
 				fields: nil,
 				err:    nil,
@@ -656,6 +658,18 @@ func TestNextPingInterval(t *testing.T) {
 			assert.InDelta(t, float64(tt.base), float64(sum/draws), float64(tt.base)/100)
 		})
 	}
+}
+
+func TestLoadConfigFromEnvTurnsContainersOff(t *testing.T) {
+	cfg, _, err := LoadConfigFromEnv(envs.Map(map[string]string{
+		"SHELLHUB_SERVER_ADDRESS": "http://localhost",
+		"SHELLHUB_TENANT_ID":      "1c462afa-e4b6-41a5-ba54-7236a1770466",
+		"SHELLHUB_PRIVATE_KEY":    filepath.Join(t.TempDir(), "shellhub.key"),
+		"SHELLHUB_CONTAINERS":     "false",
+	}))
+	require.NoError(t, err)
+
+	assert.False(t, cfg.Containers)
 }
 
 func TestLoadConfigFromEnvRecordsTenantOrigin(t *testing.T) {

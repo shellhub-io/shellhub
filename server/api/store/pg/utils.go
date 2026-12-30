@@ -208,3 +208,24 @@ func ApplyOptions(ctx context.Context, query *bun.SelectQuery, opts ...store.Que
 func ApplyScopedOptions(ctx context.Context, query *bun.SelectQuery, sc scope.Scope, opts ...store.QueryOption) (*bun.SelectQuery, error) {
 	return applyScopedOptions(ctx, query, sc, opts...)
 }
+
+func requireAffected(result sql.Result, err error) error {
+	if err != nil {
+		return fromSQLError(err)
+	}
+
+	return requireRowAffected(result)
+}
+
+func requireRowAffected(result sql.Result) error {
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fromSQLError(err)
+	}
+
+	if affected == 0 {
+		return store.ErrNoDocuments
+	}
+
+	return nil
+}

@@ -5,6 +5,7 @@ import (
 	"net"
 
 	"github.com/shellhub-io/shellhub/pkg/envs"
+	"github.com/shellhub-io/shellhub/server/ssh/dockerengine"
 	"github.com/shellhub-io/shellhub/server/ssh/session"
 	log "github.com/sirupsen/logrus"
 	gossh "golang.org/x/crypto/ssh"
@@ -56,6 +57,11 @@ type Session interface {
 
 	Recorded(seat int) error
 	Announce(client gossh.Channel) error
+
+	dockerengine.Audit
+	ServesDocker() bool
+	DockerPolicy(ctx context.Context) (dockerengine.Policy, error)
+	DialDockerEngine(ctx context.Context) (net.Conn, error)
 
 	Edition() envs.Edition
 }

@@ -11,6 +11,7 @@ import (
 	"net/url"
 
 	"github.com/shellhub-io/shellhub/pkg/api/client"
+	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -723,6 +724,69 @@ func (_c *MockClient_Proxy_Call) Return(uRL *url.URL) *MockClient_Proxy_Call {
 }
 
 func (_c *MockClient_Proxy_Call) RunAndReturn(run func() *url.URL) *MockClient_Proxy_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ReportContainers provides a mock function for the type MockClient
+func (_mock *MockClient) ReportContainers(ctx context.Context, report *requests.ContainerReport, token string) error {
+	ret := _mock.Called(ctx, report, token)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReportContainers")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *requests.ContainerReport, string) error); ok {
+		r0 = returnFunc(ctx, report, token)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockClient_ReportContainers_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReportContainers'
+type MockClient_ReportContainers_Call struct {
+	*mock.Call
+}
+
+// ReportContainers is a helper method to define mock.On call
+//   - ctx context.Context
+//   - report *requests.ContainerReport
+//   - token string
+func (_e *MockClient_Expecter) ReportContainers(ctx any, report any, token any) *MockClient_ReportContainers_Call {
+	return &MockClient_ReportContainers_Call{Call: _e.mock.On("ReportContainers", ctx, report, token)}
+}
+
+func (_c *MockClient_ReportContainers_Call) Run(run func(ctx context.Context, report *requests.ContainerReport, token string)) *MockClient_ReportContainers_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *requests.ContainerReport
+		if args[1] != nil {
+			arg1 = args[1].(*requests.ContainerReport)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClient_ReportContainers_Call) Return(err error) *MockClient_ReportContainers_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockClient_ReportContainers_Call) RunAndReturn(run func(ctx context.Context, report *requests.ContainerReport, token string) error) *MockClient_ReportContainers_Call {
 	_c.Call.Return(run)
 	return _c
 }

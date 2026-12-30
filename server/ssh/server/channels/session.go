@@ -176,6 +176,8 @@ func sessionChannel(ctx gliderssh.Context, sess Session, newChan gossh.NewChanne
 		agent:  agent,
 		client: client,
 		done:   make(chan bool, 1),
+
+		clientGone: make(chan struct{}),
 	}
 
 	var wg sync.WaitGroup
@@ -197,9 +199,11 @@ type sessionRelay struct {
 	client *session.ClientChannel
 	done   chan bool
 
+	clientGone   chan struct{}
 	pipeClaimed  sync.Once
 	forwarding   sync.Mutex
 	ptyRequested *models.SSHPty
+	dockerOpen   bool
 }
 
 func (r *sessionRelay) startPipe() {
@@ -290,6 +294,7 @@ func (r *sessionRelay) forwardToClient(req *gossh.Request) {
 }
 
 func (r *sessionRelay) serveClientRequests() {
+	defer close(r.clientGone)
 	defer r.agent.Close() //nolint:errcheck // the device side may have closed first; either way the relay is over
 
 	waiting := r.queueRequests(r.client.Requests, "client")
@@ -384,6 +389,12 @@ func (r *sessionRelay) disconnectClient() {
 }
 
 func (r *sessionRelay) handleClientRequest(req *gossh.Request) {
+	if r.sess.ServesDocker() {
+		r.handleDockerRequest(req)
+
+		return
+	}
+
 	switch req.Type {
 	case ShellRequestType:
 		r.announceShell()

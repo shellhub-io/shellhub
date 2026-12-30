@@ -4,6 +4,16 @@ import (
 	"time"
 )
 
+// RegisteredDeviceInfo is what a registration keeps of the device's system info. It leaves out what
+// DeviceInfo reports about the device's current state, which the history does not record.
+type RegisteredDeviceInfo struct {
+	ID         string `json:"id"`
+	PrettyName string `json:"pretty_name"`
+	Version    string `json:"version"`
+	Arch       string `json:"arch"`
+	Platform   string `json:"platform"`
+}
+
 // ProvisioningKeyEvent is one row in a provisioning key's enrollment history: it records a single
 // device enrolling with the key, or, when Refusal is set, a device the namespace refused. The device
 // facts are captured and denormalized at enrollment time so the audit survives a later device rename
@@ -25,7 +35,7 @@ type ProvisioningKeyEvent struct {
 	// allowlist key is matched against. It may be empty.
 	Identity string `json:"identity"`
 	// Info is the enrolled device's system info at enrollment time. It may be nil.
-	Info *DeviceInfo `json:"info"`
+	Info *RegisteredDeviceInfo `json:"info"`
 	// SourceIP is the device's remote address at enrollment time. It may be empty (a pairing accept
 	// materializes the device without an IP).
 	SourceIP string `json:"source_ip"`

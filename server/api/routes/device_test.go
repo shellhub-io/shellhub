@@ -571,10 +571,8 @@ func TestGetDeviceListBadFilter(t *testing.T) {
 	}
 }
 
-func TestContainerRoutesAreGone(t *testing.T) {
+func TestConnectorContainerRoutesAreGone(t *testing.T) {
 	for _, target := range []string{
-		"/api/containers",
-		"/api/containers?status=accepted",
 		"/api/containers/1234",
 		"/api/containers/1234/tags/production",
 	} {

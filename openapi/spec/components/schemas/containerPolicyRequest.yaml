@@ -1,0 +1,63 @@
+description: Container policy create/update payload.
+type: object
+properties:
+  name:
+    description: Container policy's name.
+    type: string
+    minLength: 1
+    maxLength: 64
+    example: Shop support
+  subject:
+    $ref: containerPolicySubject.yaml
+  filter:
+    $ref: accessPolicyFilterRequest.yaml
+  source_ip:
+    description: |
+      CIDRs the connection's client IP must fall within for the policy to apply, read as in an access
+      policy. Empty or omitted matches any IP.
+    type: array
+    maxItems: 100
+    items:
+      type: string
+      maxLength: 43
+      example: 10.0.0.0/8
+  labels:
+    description: |
+      Docker labels a container must carry, all of them, for the policy to cover
+      it. Empty covers every container. Networks and volumes match by their own
+      labels. A key has between 1 and 255 characters.
+    type: object
+    maxProperties: 64
+    additionalProperties:
+      type: string
+      maxLength: 255
+    example:
+      com.docker.compose.project: shop
+  operations:
+    description: |
+      What the policy grants besides viewing, which it always does: listing, inspecting and reading logs.
+      `exec` runs commands and copies files; `operate` starts and stops; `manage` creates and removes,
+      and includes `operate`.
+    type: array
+    maxItems: 3
+    uniqueItems: true
+    items:
+      type: string
+      enum:
+        - exec
+        - operate
+        - manage
+    example:
+      - exec
+  host_access:
+    description: |
+      Lets `exec` enter, and `manage` create, containers with
+      a hold on the host, such as a privileged one or one that mounts a host path.
+      It amounts to root on the device. The other operations do not need it.
+    type: boolean
+    default: false
+    example: false
+required:
+  - name
+  - subject
+  - filter

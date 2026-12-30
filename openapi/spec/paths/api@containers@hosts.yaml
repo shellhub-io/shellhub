@@ -1,0 +1,25 @@
+get:
+  operationId: listHosts
+  summary: List the devices with Docker
+  description: |
+    Lists the devices whose agent reaches a Docker Engine, by name, for any member of the namespace.
+    `can_connect` says whether a container policy lets the caller use any of them.
+  tags:
+    - community
+    - devices
+  security:
+    - jwt: []
+    - api-key: []
+  responses:
+    '200':
+      description: Success.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/containerHost.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml

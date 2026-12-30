@@ -53,7 +53,8 @@ type SSHIdentity struct {
 	// machine, empty for any other key. The identity ends with that grant.
 	OAuthGrantID string    `json:"-"`
 	CreatedAt    time.Time `json:"created_at"`
-	// LastUsedAt moves on every connect in which the client signs with the key.
+	// LastUsedAt moves on every connect in which the client signs with the key, and on every request
+	// for a device's containers a browser signs with it.
 	// A key that is only offered, with no signature, leaves it where it was.
 	LastUsedAt *time.Time `json:"last_used_at"`
 	// LastReauthAt moves only on a successful re-authentication, so it can gate

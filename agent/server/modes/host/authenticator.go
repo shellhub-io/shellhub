@@ -12,6 +12,7 @@ import (
 	"github.com/shellhub-io/shellhub/agent/server/modes"
 	"github.com/shellhub-io/shellhub/pkg/api/client"
 	"github.com/shellhub-io/shellhub/pkg/models"
+	"github.com/shellhub-io/shellhub/pkg/tunnelproto"
 	log "github.com/sirupsen/logrus"
 	gossh "golang.org/x/crypto/ssh"
 )
@@ -64,13 +65,21 @@ func (a *Authenticator) Password(ctx gliderssh.Context, _ string, pass string) b
 	return ok
 }
 
-// PublicKey handles the server's SSH public key authentication when server is running in host mode.
-func (a *Authenticator) PublicKey(ctx gliderssh.Context, _ string, key gliderssh.PublicKey) bool {
-	if _, err := osauth.LookupUser(ctx.User()); err != nil {
-		return false
+func opensAccount(username string) bool {
+	if username == tunnelproto.DockerUser {
+		return true
 	}
 
-	if osauth.AccountExpired(ctx.User()) {
+	_, err := osauth.LookupUser(username)
+
+	return err == nil && !osauth.AccountExpired(username)
+}
+
+// PublicKey handles the server's SSH public key authentication when server is running in host mode. The
+// user has to be a live account of the device, except [tunnelproto.DockerUser], which is none. Whoever it
+// is, the server must have signed for the key.
+func (a *Authenticator) PublicKey(ctx gliderssh.Context, _ string, key gliderssh.PublicKey) bool {
+	if !opensAccount(ctx.User()) {
 		return false
 	}
 

@@ -363,6 +363,12 @@ func startBridgeResolving(t *testing.T, service *servicemocks.MockService, resol
 func startBridgeAs(t *testing.T, service *servicemocks.MockService, resolved bool, open *terminals, caller identity.Identity) *httptest.Server {
 	t.Helper()
 
+	return startBridgeOffering(t, service, resolved, open, caller, nil)
+}
+
+func startBridgeOffering(t *testing.T, service *servicemocks.MockService, resolved bool, open *terminals, caller identity.Identity, offers *Offers) *httptest.Server {
+	t.Helper()
+
 	e := echo.New()
 	e.Binder = handlers.NewBinder()
 	e.Validator = handlers.NewValidator()
@@ -379,7 +385,7 @@ func startBridgeAs(t *testing.T, service *servicemocks.MockService, resolved boo
 		})
 	}
 
-	require.NoError(t, mountBridge(e, nil, service, webhandoff.NewStore(), &Config{HostKeys: []ssh.Signer{newHostKey(t)}}, open))
+	require.NoError(t, mountBridge(e, nil, service, webhandoff.NewStore(), &Config{HostKeys: []ssh.Signer{newHostKey(t)}, Offers: offers}, open))
 
 	server := httptest.NewServer(identitytest.Serve(e, caller))
 	t.Cleanup(server.Close)
@@ -674,8 +680,8 @@ func TestWebSessionsRouteListsTheCallersTerminals(t *testing.T) {
 	require.Equal(t, http.StatusOK, status)
 
 	assert.JSONEq(t, `[
-		{"session":"detached-elsewhere","tenant_id":"`+anotherTenantID+`","device":"device-b","device_name":"beta","username":"admin","opened_at":"2026-12-04T08:00:00Z","detached_at":"2026-12-04T10:00:00Z","attached":false},
-		{"session":"attached-here","tenant_id":"`+tenantID+`","device":"device-a","device_name":"alpha","username":"root","opened_at":"2026-12-04T09:00:00Z","detached_at":null,"attached":true}
+		{"session":"detached-elsewhere","tenant_id":"`+anotherTenantID+`","device":"device-b","device_name":"beta","username":"admin","container":null,"opened_at":"2026-12-04T08:00:00Z","detached_at":"2026-12-04T10:00:00Z","attached":false},
+		{"session":"attached-here","tenant_id":"`+tenantID+`","device":"device-a","device_name":"alpha","username":"root","container":null,"opened_at":"2026-12-04T09:00:00Z","detached_at":null,"attached":true}
 	]`, body)
 }
 
@@ -698,7 +704,7 @@ func TestWebSessionsRouteListsWhenADroppedTerminalDetached(t *testing.T) {
 	require.Equal(t, http.StatusOK, status)
 
 	assert.JSONEq(t, `[
-		{"session":"`+sessionUID+`","tenant_id":"`+tenantID+`","device":"device-uid","device_name":"the-device","username":"root","opened_at":"2026-12-04T08:00:00Z","detached_at":"2026-12-04T09:00:00Z","attached":false}
+		{"session":"`+sessionUID+`","tenant_id":"`+tenantID+`","device":"device-uid","device_name":"the-device","username":"root","container":null,"opened_at":"2026-12-04T08:00:00Z","detached_at":"2026-12-04T09:00:00Z","attached":false}
 	]`, body)
 }
 

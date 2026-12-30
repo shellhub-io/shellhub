@@ -33,6 +33,7 @@ type Device struct {
 	Version         string    `bun:"version"`
 	Arch            string    `bun:"arch"`
 	Platform        string    `bun:"platform"`
+	DockerEngine    bool      `bun:"docker_engine"`
 	RemoteAddr      string    `bun:"remote_addr"`
 	Longitude       float64   `bun:"longitude,type:numeric"`
 	Latitude        float64   `bun:"latitude,type:numeric"`
@@ -108,6 +109,7 @@ func DeviceFromModel(model *models.Device) *Device {
 		device.Version = model.Info.Version
 		device.Arch = model.Info.Arch
 		device.Platform = model.Info.Platform
+		device.DockerEngine = model.Info.DockerEngine
 	}
 
 	if len(model.Tags) > 0 {
@@ -158,11 +160,12 @@ func DeviceToModel(entity *Device) *models.Device {
 			Latitude:  entity.Latitude,
 		},
 		Info: &models.DeviceInfo{
-			ID:         entity.Identifier,
-			PrettyName: entity.PrettyName,
-			Version:    entity.Version,
-			Arch:       entity.Arch,
-			Platform:   entity.Platform,
+			ID:           entity.Identifier,
+			PrettyName:   entity.PrettyName,
+			Version:      entity.Version,
+			Arch:         entity.Arch,
+			Platform:     entity.Platform,
+			DockerEngine: entity.DockerEngine,
 		},
 		Identity: &models.DeviceIdentity{
 			MAC: entity.MAC,

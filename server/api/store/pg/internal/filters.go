@@ -122,7 +122,7 @@ func fromActiveFilter(value any, tableAlias string) (string, []any, bool, error)
 		return `NOT EXISTS ` + sub, nil, true, nil
 	}
 
-	const subquery = `(SELECT 1 FROM "active_sessions" JOIN "sessions" ON "sessions"."id" = "active_sessions"."session_id" WHERE "sessions"."device_id" = "device"."id")`
+	const subquery = `(SELECT 1 FROM "active_sessions" JOIN "sessions" ON "sessions"."id" = "active_sessions"."session_id" WHERE "sessions"."device_id" = "device"."id" AND NOT "sessions"."serves_docker")`
 
 	if isActive {
 		return `EXISTS ` + subquery, nil, true, nil

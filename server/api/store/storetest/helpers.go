@@ -339,6 +339,12 @@ func WithSessionActive(active bool) SessionOption {
 	}
 }
 
+// WithSessionServingDocker creates the session as one opened for the containers of its device, which
+// every reader of sessions leaves out.
+func WithSessionServingDocker() SessionOption {
+	return func(s *models.Session) { s.ServesDocker = true }
+}
+
 func (s *Suite) sessionScope(t *testing.T, uid models.UID) scope.Scope {
 	t.Helper()
 

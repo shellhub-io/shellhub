@@ -117,6 +117,32 @@ func (a accessPolicySelectors) DeviceSelectors(ctx context.Context, sc scope.Sco
 	return selectors, nil
 }
 
+type containerPolicySelectors struct {
+	store store.Store
+}
+
+func (containerPolicySelectors) EditPermission() authorizer.Permission {
+	return authorizer.AccessPolicyManage
+}
+
+func (containerPolicySelectors) ReadableBy(caller identity.Identity) bool {
+	return caller.Role.HasPermission(authorizer.AccessPolicyManage)
+}
+
+func (c containerPolicySelectors) DeviceSelectors(ctx context.Context, sc scope.Scope) ([]DeviceSelector, error) {
+	policies, err := c.store.ContainerPolicyList(ctx, sc)
+	if err != nil {
+		return nil, err
+	}
+
+	selectors := make([]DeviceSelector, 0, len(policies))
+	for _, policy := range policies {
+		selectors = append(selectors, DeviceSelector{Name: fmt.Sprintf("container policy %q", policy.Name), TagIDs: policy.Filter.TagIDs})
+	}
+
+	return selectors, nil
+}
+
 type publicKeySelectors struct {
 	store store.Store
 }
@@ -144,7 +170,7 @@ func (p publicKeySelectors) DeviceSelectors(ctx context.Context, sc scope.Scope)
 }
 
 func (s *service) coreSelectorSources() []DeviceSelectorSource {
-	return []DeviceSelectorSource{publicKeySelectors{store: s.store}, accessPolicySelectors{store: s.store}}
+	return []DeviceSelectorSource{publicKeySelectors{store: s.store}, accessPolicySelectors{store: s.store}, containerPolicySelectors{store: s.store}}
 }
 
 func (s *service) selectorsOutOfReach(ctx context.Context, sc scope.Scope) ([]DeviceSelector, error) {

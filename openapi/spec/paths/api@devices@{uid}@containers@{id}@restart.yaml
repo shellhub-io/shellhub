@@ -1,0 +1,31 @@
+post:
+  operationId: restartDeviceContainer
+  summary: Restart a container
+  description: |
+    Needs `operate` on the container. The call is recorded as container activity.
+  tags:
+    - community
+    - devices
+  security:
+    - jwt: []
+      browser-key: []
+  parameters:
+    - $ref: ../components/parameters/path/deviceUIDPath.yaml
+    - $ref: ../components/parameters/path/containerIDPath.yaml
+  responses:
+    '204':
+      description: Done.
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '409':
+      $ref: ../components/responses/containerUnavailable.yaml
+    '428':
+      $ref: ../components/responses/428.yaml
+    '429':
+      $ref: ../components/responses/containerSessionLimit.yaml

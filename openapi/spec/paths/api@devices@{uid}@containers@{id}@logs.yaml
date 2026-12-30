@@ -1,0 +1,45 @@
+get:
+  operationId: followDeviceContainerLogs
+  summary: Follow a container's logs
+  description: |
+    Streams what the container writes, standard output and error together, until it stops or the
+    caller leaves.
+  tags:
+    - community
+    - devices
+  security:
+    - jwt: []
+      browser-key: []
+  parameters:
+    - $ref: ../components/parameters/path/deviceUIDPath.yaml
+    - $ref: ../components/parameters/path/containerIDPath.yaml
+    - name: tail
+      description: How many of the last lines to start with.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 5000
+        default: 200
+      required: false
+      in: query
+  responses:
+    '200':
+      description: The log, as it is written.
+      content:
+        text/plain:
+          schema:
+            type: string
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '409':
+      $ref: ../components/responses/containerUnavailable.yaml
+    '428':
+      $ref: ../components/responses/428.yaml
+    '429':
+      $ref: ../components/responses/containerSessionLimit.yaml

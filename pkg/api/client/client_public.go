@@ -12,6 +12,7 @@ import (
 
 	resty "github.com/go-resty/resty/v2"
 	"github.com/hashicorp/yamux"
+	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/devicekey"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/wsconnadapter"
@@ -225,6 +226,21 @@ func (c *client) GetDeviceAuthStatus(token string) (*models.DeviceAuthStatus, er
 		Get("/api/devices/auth/status")
 
 	return responseResult(res, response, err)
+}
+
+// ReportContainers sends the server every container the device has, replacing what it knew. It fails with
+// ctx's error once ctx is done, with the transport's error, and with the error [ErrorFromResponse] maps
+// a refusal to, which is ErrForbidden for a server that predates the report.
+func (c *client) ReportContainers(ctx context.Context, report *requests.ContainerReport, token string) error {
+	response, err := c.http.R().
+		SetContext(ctx).
+		SetBody(report).
+		SetAuthToken(token).
+		Put("/api/devices/containers")
+
+	_, err = responseResultUntil(ctx, response, response, err)
+
+	return err
 }
 
 // NewReverseListener creates a new reverse listener connection to ShellHub's server. This listener receives the SSH

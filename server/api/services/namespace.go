@@ -83,9 +83,10 @@ type NamespaceService interface {
 	// before the update, and the store's error otherwise. A ctx cancelled or past its deadline fails
 	// the step it reaches with that step's error.
 	EditSessionRecordStatus(ctx context.Context, sc scope.Scope, sessionRecord bool, tenantID string) error
-	// UpgradeNamespace upgrades a legacy namespace to a new one, once and for good. The flag and the
-	// owner's starter Access Policy, skipped when the namespace already has one, are written in one
-	// transaction, so a namespace never reaches the new model with no policy to authorize anyone. It
+	// UpgradeNamespace upgrades a legacy namespace to a new one, once and for good. The flag, the
+	// owner's starter Access Policy and the starter Container Policies are written in one transaction,
+	// each kind skipped when the namespace already has a policy of it, so a namespace never reaches the
+	// new model with no policy to authorize anyone. It
 	// returns ErrNamespaceNotFound when no namespace carries the tenant, or sc is bounded to another
 	// namespace, ErrNamespaceNotLegacy when the namespace is already new, ErrForbidden when sc was
 	// never constructed, and the store's error otherwise, with the upgrade rolled back when the
@@ -326,6 +327,6 @@ func (s *service) UpgradeNamespace(ctx context.Context, sc scope.Scope, tenantID
 			return err
 		}
 
-		return s.seedAccessPolicy(ctx, tenantID, n.Owner)
+		return s.seedPolicies(ctx, tenantID, n.Owner)
 	})
 }
