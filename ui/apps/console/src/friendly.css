@@ -189,6 +189,110 @@ html.friendly .rounded-md {
   transform: rotate(45deg);
 }
 
+html.friendly i[class*="fl-"] {
+  color: var(--distro, rgb(var(--c-text-secondary)));
+}
+
+html.friendly:not(.light) i[class*="fl-"] {
+  color: color-mix(
+    in oklab,
+    var(--distro, rgb(var(--c-text-secondary))) 65%,
+    white
+  );
+}
+
+.fl-alpine {
+  --distro: #0d7ba8;
+}
+
+.fl-archlinux {
+  --distro: #1793d1;
+}
+
+.fl-centos {
+  --distro: #932279;
+}
+
+.fl-coreos {
+  --distro: #2f8fc1;
+}
+
+.fl-debian {
+  --distro: #d70a53;
+}
+
+.fl-devuan {
+  --distro: #5b7a9b;
+}
+
+.fl-docker {
+  --distro: #1d85d8;
+}
+
+.fl-elementary {
+  --distro: #4a90c9;
+}
+
+.fl-fedora {
+  --distro: #3c6eb4;
+}
+
+.fl-freebsd {
+  --distro: #c22a26;
+}
+
+.fl-gentoo {
+  --distro: #7a6bb0;
+}
+
+.fl-linuxmint {
+  --distro: #5aa637;
+}
+
+.fl-mageia {
+  --distro: #2597d3;
+}
+
+.fl-mandriva {
+  --distro: #c98a00;
+}
+
+.fl-manjaro {
+  --distro: #2ba84a;
+}
+
+.fl-nixos {
+  --distro: #4f77c4;
+}
+
+.fl-opensuse {
+  --distro: #62a01f;
+}
+
+.fl-raspberry-pi {
+  --distro: #c51a4a;
+}
+
+.fl-redhat {
+  --distro: #d8201a;
+}
+
+.fl-sabayon {
+  --distro: #3a6ea5;
+}
+
+.fl-slackware {
+  --distro: #5a62b5;
+}
+
+.fl-ubuntu {
+  --distro: #e95420;
+}
+
+.fl-void {
+  --distro: #3f8a5a;
+}
+
 .friendly-count {
   min-width: 1.4rem;
   padding: 0 0.4rem;
