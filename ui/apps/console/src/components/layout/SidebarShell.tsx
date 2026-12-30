@@ -61,6 +61,7 @@ export function NavItemLink({
   return (
     <NavLink
       to={item.to}
+      end={item.end}
       title={expanded ? undefined : item.label}
       onClick={onClick}
       className={({ isActive }) =>

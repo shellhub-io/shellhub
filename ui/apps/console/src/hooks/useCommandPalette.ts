@@ -28,7 +28,11 @@ import {
   useRecentDevicesStore,
   type RecentDevice,
 } from "@/stores/recentDevicesStore";
-import { useOrderedWindows, useTerminalStore } from "@/stores/terminalStore";
+import {
+  useOrderedWindows,
+  deviceTerminal,
+  useTerminalStore,
+} from "@/stores/terminalStore";
 import { isAdminPath } from "@/utils/adminRoute";
 
 const EMPTY_RECENTS: RecentDevice[] = [];
@@ -189,7 +193,7 @@ export function useCommandPalette(): CommandPaletteViewModel {
       return;
     }
     const store = useTerminalStore.getState();
-    const existing = store.sessions.find((s) => s.deviceUid === uid);
+    const existing = deviceTerminal(store.sessions, uid);
     if (existing) {
       close();
       void workspace.showTerminal(existing);
@@ -219,7 +223,9 @@ export function useCommandPalette(): CommandPaletteViewModel {
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  const openUids = new Set(terminalSessions.map((s) => s.deviceUid));
+  const openUids = new Set(
+    terminalSessions.filter((s) => !s.container).map((s) => s.deviceUid),
+  );
   const recentDevices: { device: NormalizedDevice; connectedAt: string }[] = [];
   for (const entry of recentEntries) {
     if (openUids.has(entry.uid)) continue;
@@ -253,7 +259,7 @@ export function useCommandPalette(): CommandPaletteViewModel {
   });
 
   const hasOpenSession = drillDevice
-    ? terminalSessions.some((s) => s.deviceUid === drillDevice.uid)
+    ? !!deviceTerminal(terminalSessions, drillDevice.uid)
     : false;
 
   const deviceActionItems = buildDeviceActionItems({

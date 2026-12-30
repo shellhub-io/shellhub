@@ -3,7 +3,7 @@ import { useApiKeys } from "@/hooks/useApiKeyRequests";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 
 /**
- * A resolver from a session's principal to the name a person reads: a member's email, or an API
+ * A resolver from a principal, a session's or a policy's, to the name a person reads: a member's email, or an API
  * key's name. It looks among the namespace's members and its first 100 API keys, and answers
  * undefined for an account it does not find there, so the caller can fall back to the id.
  */

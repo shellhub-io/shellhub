@@ -50,6 +50,17 @@ describe("useNavSectionTitle", () => {
     expect(await sectionTitle("/sessions")).toBe("SSH");
   });
 
+  it.each([
+    { legacy: false, title: "Containers" },
+    { legacy: true, title: undefined },
+  ])(
+    "places the container policies under $title when legacy is $legacy",
+    async ({ legacy, title }) => {
+      serveNamespace(legacy);
+      expect(await sectionTitle("/container-policies")).toBe(title);
+    },
+  );
+
   it("names the legacy key pages SSH too", async () => {
     serveNamespace(true);
     expect(await sectionTitle("/sshkeys/public-keys")).toBe("SSH");

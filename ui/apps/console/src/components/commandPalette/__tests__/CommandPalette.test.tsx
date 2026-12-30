@@ -788,7 +788,12 @@ describe("CommandPalette", () => {
       {
         kind: "new",
         legacy: false,
-        shown: ["Access Policies", "SSH Identities", "Claim a Device"],
+        shown: [
+          "/access-policies",
+          "/container-policies",
+          "SSH Identities",
+          "Claim a Device",
+        ],
         hidden: ["Public Keys"],
       },
     ])(

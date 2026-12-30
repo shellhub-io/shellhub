@@ -1,6 +1,10 @@
 import type {
   AcceptDevicePairingResponse,
   AccessPolicy,
+  Container,
+  ContainerActivity,
+  ContainerHost,
+  ContainerPolicy,
   ApiKey,
   Device,
   DeviceLocation,
@@ -297,6 +301,105 @@ export function mockAccessPolicy(
   };
 }
 
+/** Builds a running container of the shop project for a test, one the person may enter and operate. */
+export function mockContainer(overrides: Partial<Container> = {}): Container {
+  return {
+    id: "aa",
+    name: "shop-web-1",
+    image: "nginx:1.29",
+    state: "running",
+    project: "shop",
+    service: "web",
+    labels: {},
+    host_hold: "",
+    exit_code: 0,
+    started_at: null,
+    finished_at: null,
+    device_uid: "d1",
+    device_name: "server-1",
+    device_online: true,
+    operations: ["view", "exec", "operate"],
+    ...overrides,
+  };
+}
+
+/** Builds an online device with Docker for a test, with two of its three containers running. */
+export function mockContainerHost(
+  overrides: Partial<ContainerHost> = {},
+): ContainerHost {
+  return {
+    device_uid: "d1",
+    device_name: "server-1",
+    online: true,
+    last_seen: "2026-01-01T00:00:00Z",
+    tags: [],
+    can_connect: true,
+    running: 2,
+    total: 3,
+    engine: {
+      name: "Docker",
+      version: "29.10.2",
+      api_version: "1.57",
+      os: "Debian 13",
+      kernel: "7.3",
+      arch: "x86_64",
+      storage_driver: "overlayfs",
+      cpus: 12,
+      memory: 32 * 1024 ** 3,
+      images: 3,
+    },
+    ...overrides,
+  };
+}
+
+/** Builds a finished command in a container for a test, run by a user and allowed. */
+export function mockContainerActivity(
+  overrides: Partial<ContainerActivity> = {},
+): ContainerActivity {
+  return {
+    id: "a1",
+    started_at: "2026-12-28T10:00:00Z",
+    ended_at: "2026-12-28T10:00:05Z",
+    principal: { kind: "user", id: "user-123" },
+    ip_address: "203.0.113.7",
+    device_uid: "d1",
+    device_name: "server-1",
+    container_id: "4c01db0b339c55",
+    container_name: "shop-web-1",
+    operation: "exec",
+    action: "container exec",
+    target: "",
+    command: "ls -l /data",
+    command_cut: false,
+    outcome: "allowed",
+    refusal: "",
+    ...overrides,
+  };
+}
+
+/**
+ * Builds a container policy for a test: every member may view and enter the containers of the shop
+ * project.
+ */
+export function mockContainerPolicy(
+  overrides: Partial<ContainerPolicy> = {},
+): ContainerPolicy {
+  return {
+    id: "container-policy-1",
+    name: "shop-support",
+    subject: { type: "all-members", values: [] },
+    filter: { all: true, tags: [] },
+    source_ip: [],
+    labels: { "com.docker.compose.project": "shop" },
+    operations: ["exec"],
+    host_access: false,
+    subject_matches: true,
+    created_at: "2024-01-01T00:00:00Z",
+    updated_at: "2024-01-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
 /**
  * Builds an API key for a test: an `mcp` connection named claude with the observer role that never
  * expires.
@@ -586,6 +689,7 @@ export function mockKeptTerminal(
     device: "device-1",
     device_name: "web-01",
     username: "root",
+    container: null,
     opened_at: "2026-12-04T08:00:00Z",
     detached_at: "2026-12-04T09:00:00Z",
     attached: false,

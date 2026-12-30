@@ -4,7 +4,12 @@ import { useLocation } from "react-router-dom";
 import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
 import { useAuthStore } from "@/stores/authStore";
-import { restoredTerminalOf, useTerminalStore } from "@/stores/terminalStore";
+import {
+  restoredTerminalOf,
+  terminalLabel,
+  terminalName,
+  useTerminalStore,
+} from "@/stores/terminalStore";
 import { saveRecording } from "@/utils/recordings";
 import { buildSshid } from "@/utils/sshid";
 import ConnectModal from "../ConnectModal";
@@ -97,7 +102,11 @@ export default function TerminalManager() {
         return (
           <section
             key={s.id}
-            aria-label={`Terminal for ${s.deviceName}`}
+            aria-label={
+              s.container?.logs
+                ? terminalLabel(s)
+                : `Terminal for ${terminalName(s)}`
+            }
             aria-hidden={!isVisible}
             inert={!isVisible}
             className={cn(

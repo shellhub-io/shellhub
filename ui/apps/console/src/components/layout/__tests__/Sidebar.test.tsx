@@ -45,11 +45,12 @@ describe("Sidebar", () => {
   it("offers the identity pages only in a new namespace", async () => {
     await renderSidebar(false);
 
+    const ssh = within(await screen.findByRole("group", { name: "SSH" }));
     expect(
-      await screen.findByRole("link", { name: /access policies/i }),
+      await ssh.findByRole("link", { name: /access policies/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /ssh identities/i }),
+      ssh.getByRole("link", { name: /ssh identities/i }),
     ).toBeInTheDocument();
   });
 
@@ -81,7 +82,7 @@ describe("Sidebar", () => {
   it("keeps hiding the legacy pages in a new namespace", async () => {
     await renderSidebar(false);
 
-    await screen.findByRole("link", { name: /access policies/i });
+    await screen.findByRole("link", { name: /ssh identities/i });
     expect(
       screen.queryByRole("link", { name: /public keys/i }),
     ).not.toBeInTheDocument();
@@ -120,6 +121,34 @@ describe("Sidebar", () => {
       expect(
         screen.queryByRole("link", { name: /web endpoints/i }),
       ).not.toBeInTheDocument();
+    });
+
+    const containersGroup = () =>
+      within(screen.getByRole("group", { name: "Containers" }));
+
+    it("links the hosts and containers for every role", async () => {
+      seedAuthStore({ role: "observer" });
+      await renderSidebar(true);
+
+      expect(
+        await screen.findByRole("link", { name: "Hosts" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Containers" }),
+      ).toBeInTheDocument();
+      expect(
+        containersGroup().queryByRole("link", { name: "Access Policies" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("links the containers' access policies for who manages policies", async () => {
+      seedAuthStore({ role: "owner" });
+      await renderSidebar(true);
+
+      await screen.findByRole("link", { name: "Hosts" });
+      expect(
+        containersGroup().getByRole("link", { name: "Access Policies" }),
+      ).toHaveAttribute("href", "/container-policies");
     });
   });
 });

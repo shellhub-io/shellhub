@@ -16,11 +16,13 @@ import { NAME_MAX_LENGTH } from "@/utils/validation";
 export default function BrowserEnrollDialog({
   open,
   defaultName,
+  confirmLabel = "Register and connect",
   onClose,
   onConfirm,
 }: {
   open: boolean;
   defaultName: string;
+  confirmLabel?: string;
   onClose: () => void;
   onConfirm: (name: string) => Promise<void>;
 }) {
@@ -53,7 +55,7 @@ export default function BrowserEnrollDialog({
       icon={<FingerPrintIcon />}
       title="Register this browser"
       description="To connect from here, ShellHub registers this browser as an SSH identity: a key that never leaves it. You can revoke it any time in SSH Identities."
-      confirmLabel="Register and connect"
+      confirmLabel={confirmLabel}
       variant="primary"
       errorMessage={error}
     >

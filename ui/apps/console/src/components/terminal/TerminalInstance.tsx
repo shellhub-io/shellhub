@@ -4,6 +4,7 @@ import { WebLinksAddon } from "@xterm/addon-web-links";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal } from "@xterm/xterm";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import RegisterBrowser from "@/components/containers/RegisterBrowser";
 import { isLegacyNamespace } from "@/hooks/useNamespaceLegacy";
 import { useNamespace } from "@/hooks/useNamespaceRequests";
 import SSHApproval from "@/pages/SSHApproval";
@@ -15,10 +16,12 @@ import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
 import { attempt } from "@/utils/failure";
 import { OpfsCastRecorder } from "@/utils/recordings";
 import { nextFontSize } from "./fontSizeShortcut";
+import { openLogConnection } from "./logConnection";
 import {
   openTerminalConnection,
   type Reconnecting,
   type TerminalConnection,
+  type TerminalConnectionEvents,
   type TerminalEnd,
 } from "./terminalConnection";
 import TerminalErrorBanner from "./TerminalErrorBanner";
@@ -30,6 +33,7 @@ import {
 
 const FIT_SETTLE_MS = 100;
 const HIDE_CURSOR = "\x1b[?25l";
+const LOG_SCROLLBACK = 10_000;
 
 interface TerminalInstanceProps {
   session: TerminalSession;
@@ -38,7 +42,8 @@ interface TerminalInstanceProps {
 
 /**
  * One live terminal: the xterm instance, its connection, and the recording. Kept mounted while
- * hidden rather than unmounted, because unmounting would drop the connection.
+ * hidden rather than unmounted, because unmounting would drop the connection. A terminal in a container
+ * asks to register the browser when the server wants it, and opens again once it is.
  */
 export default function TerminalInstance({
   session,
@@ -55,6 +60,7 @@ export default function TerminalInstance({
   const recorderRef = useRef<OpfsCastRecorder | null>(null);
   const [error, setError] = useState<TerminalError | null>(null);
   const [approvalCode, setApprovalCode] = useState<string | null>(null);
+  const [registering, setRegistering] = useState(false);
   const [reconnecting, setReconnecting] = useState<Reconnecting>(null);
 
   const { theme, fontFamilyWithFallback, fontSize } = useTerminalThemeStore();
@@ -71,6 +77,7 @@ export default function TerminalInstance({
   const isNewNamespace = !isLegacyNamespace(namespace);
 
   const showEnd = useEffectEvent((end: TerminalEnd) => {
+    setRegistering(end.reason === "unregistered");
     setError(endError(end, session.deviceUid, isNewNamespace));
   });
 
@@ -94,8 +101,13 @@ export default function TerminalInstance({
       theme: initTheme.colors,
       fontFamily: initFont,
       fontSize: initSize,
-      cursorBlink: true,
+      cursorBlink: !opened.container?.logs,
       allowProposedApi: true,
+      ...(opened.container?.logs && {
+        convertEol: true,
+        disableStdin: true,
+        scrollback: LOG_SCROLLBACK,
+      }),
     });
     termRef.current = term;
 
@@ -120,6 +132,7 @@ export default function TerminalInstance({
     term.open(container);
     attempt(() => term.loadAddon(new WebglAddon()));
     fitAddon.fit();
+    if (opened.container?.logs) term.write(HIDE_CURSOR);
 
     async function finalizeRecording() {
       const recorder = recorderRef.current;
@@ -155,37 +168,48 @@ export default function TerminalInstance({
     }
 
     const recordingDecoder = new TextDecoder("utf-8");
-    const connection = openTerminalConnection(
-      opened,
-      () => ({ cols: term.cols, rows: term.rows }),
-      {
-        output: (bytes) => {
-          term.write(bytes);
-          const text = recordingDecoder.decode(bytes, { stream: true });
-          if (recorderRef.current) recorderRef.current.recordOutput(text);
-          else outputBeforeRecorder?.push(text);
-        },
-        text: (text) => term.write(text),
-        status: (status) => {
-          useTerminalStore.getState().setConnectionStatus(opened.id, status);
-          if (status === "connected") void startRecording();
-        },
-        reconnecting: setReconnecting,
-        session: (uid) => {
-          sessionUid = uid;
-          useTerminalStore.getState().setSessionUid(opened.id, uid);
-          recorderRef.current?.setSessionUid(uid);
-        },
-        approval: setApprovalCode,
-        credentialsUsed: () =>
-          useTerminalStore.getState().clearSensitiveData(opened.id),
-        end: (end) => {
-          done = true;
-          showEnd(end);
-          void finalizeRecording();
-        },
+    const size = () => ({ cols: term.cols, rows: term.rows });
+    const events: TerminalConnectionEvents = {
+      output: (bytes) => {
+        term.write(bytes);
+        const text = recordingDecoder.decode(bytes, { stream: true });
+        if (recorderRef.current) recorderRef.current.recordOutput(text);
+        else outputBeforeRecorder?.push(text);
       },
-    );
+      text: (text) => term.write(text),
+      status: (status) => {
+        useTerminalStore.getState().setConnectionStatus(opened.id, status);
+        if (status === "connected") void startRecording();
+      },
+      reconnecting: setReconnecting,
+      session: (uid) => {
+        sessionUid = uid;
+        useTerminalStore.getState().setSessionUid(opened.id, uid);
+        recorderRef.current?.setSessionUid(uid);
+      },
+      approval: setApprovalCode,
+      credentialsUsed: () =>
+        useTerminalStore.getState().clearSensitiveData(opened.id),
+      end: (end) => {
+        done = true;
+        showEnd(end);
+        void finalizeRecording();
+      },
+    };
+    const connection = opened.container?.logs
+      ? openLogConnection(
+          {
+            deviceUid: opened.deviceUid,
+            containerId: opened.container.id,
+            tenant: opened.tenant,
+          },
+          {
+            ...events,
+            output: (bytes) =>
+              new Promise((parsed) => term.write(bytes, parsed)),
+          },
+        )
+      : openTerminalConnection(opened, size, events);
     connectionRef.current = connection;
 
     term.onData((data) => connection.input(data));
@@ -281,6 +305,15 @@ export default function TerminalInstance({
       >
         <div ref={containerRef} className="flex-1 min-w-0 min-h-0" />
       </div>
+      {registering && (
+        <RegisterBrowser
+          onClose={(registered) => {
+            const { close, closeAndReconnect } = useTerminalStore.getState();
+            if (registered) closeAndReconnect(session.id);
+            else close(session.id);
+          }}
+        />
+      )}
       {approvalCode && (
         <SSHApproval
           flow="confirm"

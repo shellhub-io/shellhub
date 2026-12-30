@@ -58,6 +58,20 @@ export function sshPortFlag(endpoint: { port: number }): string {
 }
 
 /**
+ * The docker command that lists the containers of a device through its SSH address, leaving the port out
+ * when it is the default one. Its username is the one the server serves containers under, whoever the
+ * person is.
+ */
+export function dockerCommand(
+  namespace: string,
+  device: string,
+  endpoint: { host: string; port: number },
+): string {
+  const port = endpoint.port === DEFAULT_SSH_PORT ? "" : `:${endpoint.port}`;
+  return `docker -H ssh://+docker@${namespace}.${device}@${endpoint.host}${port} ps`;
+}
+
+/**
  * The `ssh` command that opens a shell as login on a device, leaving the port out when it is the
  * default one.
  */

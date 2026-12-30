@@ -9,8 +9,11 @@ import {
   LockClosedIcon,
   GlobeAltIcon,
   ShieldExclamationIcon,
+  ServerStackIcon,
   ShieldCheckIcon,
   FingerPrintIcon,
+  ClockIcon,
+  CubeIcon,
 } from "@heroicons/react/24/outline";
 import { getConfig } from "@/env";
 import { useHasPermission } from "@/hooks/useHasPermission";
@@ -24,10 +27,12 @@ export type NavIcon = typeof HomeIcon;
 
 /**
  * One navigation link, as the sidebar, the admin page picker and the command palette list it.
- * premium marks a page that needs a paid edition, beta one still in preview.
+ * premium marks a page that needs a paid edition, beta one still in preview, and end one that is not
+ * current while a page under it is.
  */
 export interface NavItem {
   to: string;
+  end?: boolean;
   label: string;
   icon: NavIcon;
   premium?: boolean;
@@ -66,7 +71,8 @@ export function sectionLinks(sections: NavSection[]): NavItem[] {
 
 function buildSections(
   isNewNamespace: boolean,
-  canListWebEndpoints: boolean,
+  canConnect: boolean,
+  canManagePolicies: boolean,
 ): NavSection[] {
   const config = getConfig();
 
@@ -86,7 +92,7 @@ function buildSections(
     });
   }
 
-  if (config.webEndpoints && canListWebEndpoints) {
+  if (config.webEndpoints && canConnect) {
     resources.push({
       to: "/web-endpoints",
       label: "Web Endpoints",
@@ -133,6 +139,26 @@ function buildSections(
         },
       ];
 
+  const containers: NavItem[] = [
+    { to: "/containers/hosts", label: "Hosts", icon: ServerStackIcon },
+    { to: "/containers", end: true, label: "Containers", icon: CubeIcon },
+  ];
+
+  if (canManagePolicies) {
+    containers.push(
+      {
+        to: "/container-policies",
+        label: "Access Policies",
+        icon: LockClosedIcon,
+      },
+      {
+        to: "/container-activity",
+        label: "Activity",
+        icon: ClockIcon,
+      },
+    );
+  }
+
   return [
     {
       items: [
@@ -151,6 +177,7 @@ function buildSections(
       title: "SSH",
       items: security,
     },
+    ...(isNewNamespace ? [{ title: "Containers", items: containers }] : []),
     {
       title: "Management",
       items: [
@@ -177,13 +204,14 @@ function buildSections(
 
 /**
  * The navigation sections for the current namespace. Whether it is legacy decides which security
- * pages exist, and the current role decides whether web endpoints are offered, so the result
- * depends on the namespace settings and the role.
+ * pages exist and whether there is a Containers section at all, and the current role decides whether web
+ * endpoints and the containers' Access Policies and Activity pages are offered.
  */
 export function useNavSections(): NavSection[] {
   const isNewNamespace = useNamespaceLegacy() !== true;
-  const canListWebEndpoints = useHasPermission("DeviceConnect");
-  return buildSections(isNewNamespace, canListWebEndpoints);
+  const canConnect = useHasPermission("DeviceConnect");
+  const canManagePolicies = useHasPermission("AccessPolicyManage");
+  return buildSections(isNewNamespace, canConnect, canManagePolicies);
 }
 
 /**

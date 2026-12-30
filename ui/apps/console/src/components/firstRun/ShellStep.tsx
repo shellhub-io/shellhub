@@ -6,7 +6,7 @@ import RestrictedAction from "@/components/common/RestrictedAction";
 import ConnectModal from "@/components/ConnectModal";
 import { useDevice } from "@/hooks/useDeviceRequests";
 import { useSshEndpoint } from "@/hooks/useSshEndpoint";
-import { useTerminalStore } from "@/stores/terminalStore";
+import { deviceTerminal, useTerminalStore } from "@/stores/terminalStore";
 import {
   DEFAULT_LOGIN,
   buildSshid,
@@ -50,10 +50,8 @@ export default function ShellStep({
 
   const closeConnect = () => {
     setConnecting(false);
-    const opened = useTerminalStore
-      .getState()
-      .sessions.some((s) => s.deviceUid === device.uid);
-    if (opened) void navigate(`/devices/${device.uid}`);
+    if (deviceTerminal(useTerminalStore.getState().sessions, device.uid))
+      void navigate(`/devices/${device.uid}`);
   };
 
   return (

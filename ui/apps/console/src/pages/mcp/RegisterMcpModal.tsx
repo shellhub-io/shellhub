@@ -103,7 +103,7 @@ function RegisterMcpModal({
       await createPolicy.mutateAsync({ body: policy });
     } catch {
       setGrantError(
-        "The connection was registered, but its access policy could not be created. Add one in Access Policies.",
+        "The connection was registered, but its access policy could not be created. Add one in SSH > Access Policies.",
       );
     }
   };

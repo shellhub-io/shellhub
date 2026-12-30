@@ -22,7 +22,9 @@ export type ConnectionStatus = "connecting" | "connected" | "disconnected";
  * password are cleared once the server's key challenge has been answered or failed, or when the
  * terminal's TerminalInstance unmounts; browserKey stays until the terminal closes. sessionUid is
  * the server's session, set once it starts. A terminal brought back by a reload of the tab has
- * its sessionUid and no credentials, and resumes that session.
+ * its sessionUid and no credentials, and resumes that session. container is set on a terminal in a
+ * container of the device, which has no username or credentials. One that follows a log has no
+ * sessionUid either, and a reload follows it again.
  */
 export interface TerminalSession {
   id: string;
@@ -41,6 +43,43 @@ export interface TerminalSession {
   tenant?: string;
   sessionUid?: string;
   owner?: string | null;
+  container?: OpenContainer;
+}
+
+/**
+ * The container a terminal is in. With logs, the terminal follows what the container writes and takes no
+ * input.
+ */
+export type OpenContainer = { id: string; name: string; logs?: boolean };
+
+/**
+ * What to call a terminal: the container it is in, or its device.
+ */
+export function terminalName({
+  container,
+  deviceName,
+}: Pick<TerminalSession, "container" | "deviceName">): string {
+  return container?.name ?? deviceName;
+}
+
+/**
+ * How a terminal is listed: its name, or whose log it follows.
+ */
+export function terminalLabel(
+  session: Pick<TerminalSession, "container" | "deviceName">,
+): string {
+  const name = terminalName(session);
+  return session.container?.logs ? `Log of ${name}` : name;
+}
+
+/**
+ * The open terminal on the device itself, leaving out those in its containers.
+ */
+export function deviceTerminal(
+  sessions: TerminalSession[],
+  deviceUid: string,
+): TerminalSession | undefined {
+  return sessions.find((s) => s.deviceUid === deviceUid && !s.container);
 }
 
 /**
@@ -86,6 +125,10 @@ interface TerminalState {
       "id" | "state" | "connectionStatus" | "owner"
     >,
     id?: string,
+  ) => void;
+  enterContainer: (
+    device: { uid: string; name: string },
+    container: OpenContainer,
   ) => void;
   minimizeAll: () => void;
   restore: (id: string) => void;
@@ -151,6 +194,7 @@ const keptSession = (s: TerminalSession) => ({
   sessionUid: s.sessionUid,
   state: s.state,
   owner: s.owner,
+  container: s.container,
 });
 
 type KeptTerminals = {
@@ -165,7 +209,7 @@ function keptTerminals(state: TerminalState): KeptTerminals {
       (s) =>
         user &&
         s.owner === user &&
-        s.sessionUid &&
+        (s.sessionUid || s.container?.logs) &&
         s.connectionStatus !== "disconnected",
     )
     .map(keptSession);
@@ -210,9 +254,10 @@ function withSessionShown(
  * The open terminals and session recordings, the windows that stack over the page inside the
  * content frame. Several may be open at once, but at most one is in view: every action that brings
  * a terminal or a recording forward, or puts them all away, goes through bringForward, which puts
- * every other one away. Opening a terminal also records the device as recently used. The terminals
- * whose session started and has not ended are kept in this tab's sessionStorage, without
- * credentials or recordings, so a reload brings them back in their order, each connecting, to
+ * every other one away. Opening a terminal on a device, not one in its containers,
+ * also records the device as recently used. The terminals
+ * whose session started and has not ended, and the logs being followed, are kept in this tab's
+ * sessionStorage, without credentials or recordings, so a reload brings them back in their order, each connecting, to
  * resume its session. Each terminal belongs to the user this tab had signed in when it opened, and
  * is kept and brought back only while that user is the one in the stored session, so a reload
  * signed out, or signed in to another account in another tab, starts without it.
@@ -243,9 +288,10 @@ export const useTerminalStore = create<TerminalState>()(
       },
 
       open: (params, id = generateRandomUUID()) => {
-        useRecentDevicesStore
-          .getState()
-          .record(params.deviceUid, params.deviceName);
+        if (!params.container)
+          useRecentDevicesStore
+            .getState()
+            .record(params.deviceUid, params.deviceName);
         set((state) => {
           const shown = bringForward(state, { session: id });
           return {
@@ -263,6 +309,28 @@ export const useTerminalStore = create<TerminalState>()(
               },
             ],
           };
+        });
+      },
+
+      enterContainer: (device, container) => {
+        const open = get().sessions.find(
+          (s) =>
+            s.deviceUid === device.uid &&
+            s.container?.id === container.id &&
+            !!s.container.logs === !!container.logs &&
+            s.connectionStatus !== "disconnected",
+        );
+        if (open) {
+          get().restore(open.id);
+          return;
+        }
+        get().open({
+          deviceUid: device.uid,
+          deviceName: device.name,
+          container,
+          username: "",
+          password: "",
+          tenant: useAuthStore.getState().tenant ?? undefined,
         });
       },
 
@@ -291,6 +359,24 @@ export const useTerminalStore = create<TerminalState>()(
         set((state) => {
           const session = state.sessions.find((s) => s.id === id);
           if (!session) return state;
+          if (session.container) {
+            const again = generateRandomUUID();
+            return {
+              sessions: state.sessions.map((s) =>
+                s.id === id
+                  ? {
+                      ...s,
+                      id: again,
+                      sessionUid: undefined,
+                      connectionStatus: "connecting" as const,
+                    }
+                  : s,
+              ),
+              windowOrder: orderedWindows(state).map((w) =>
+                w === id ? again : w,
+              ),
+            };
+          }
           return {
             sessions: state.sessions.filter((s) => s.id !== id),
             windowOrder: withoutWindow(state.windowOrder, id),
@@ -308,7 +394,7 @@ export const useTerminalStore = create<TerminalState>()(
       },
 
       connect: (deviceUid, deviceName) => {
-        const open = get().sessions.find((s) => s.deviceUid === deviceUid);
+        const open = deviceTerminal(get().sessions, deviceUid);
         if (open) get().restore(open.id);
         else get().requestConnect(deviceUid, deviceName);
       },

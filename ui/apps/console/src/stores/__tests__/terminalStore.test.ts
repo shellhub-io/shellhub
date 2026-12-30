@@ -60,6 +60,63 @@ describe("terminalStore connect", () => {
   });
 });
 
+describe("terminalStore containers", () => {
+  const device = { uid: "dev-1", name: "dev-1" };
+  const enter = (id: string) => {
+    useTerminalStore.getState().enterContainer(device, { id, name: id });
+    return useTerminalStore.getState().sessions;
+  };
+
+  it("opens one terminal for each container, and brings back one that is open", () => {
+    enter("web");
+    enter("db");
+    const sessions = enter("web");
+
+    expect(sessions.map((s) => [s.container?.name, s.state])).toEqual([
+      ["web", "shown"],
+      ["db", "minimized"],
+    ]);
+  });
+
+  it("keeps a container's log apart from its terminal", () => {
+    enter("web");
+    useTerminalStore
+      .getState()
+      .enterContainer(device, { id: "web", name: "web", logs: true });
+
+    expect(
+      useTerminalStore.getState().sessions.map((s) => !!s.container?.logs),
+    ).toEqual([false, true]);
+  });
+
+  it("does not take a container's terminal for the device's", () => {
+    enter("web");
+    useTerminalStore.getState().connect("dev-1", "dev-1");
+
+    expect(useTerminalStore.getState().reconnectTarget).toEqual({
+      deviceUid: "dev-1",
+      deviceName: "dev-1",
+    });
+  });
+
+  it("opens a container's terminal again in its place, without asking for a login", () => {
+    const [{ id }] = enter("web");
+    useTerminalStore.getState().setConnectionStatus(id, "disconnected");
+    useTerminalStore.getState().closeAndReconnect(id);
+
+    const { sessions, windowOrder, reconnectTarget } =
+      useTerminalStore.getState();
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]).toMatchObject({
+      connectionStatus: "connecting",
+      container: { name: "web" },
+    });
+    expect(sessions[0].id).not.toBe(id);
+    expect(windowOrder).toEqual([sessions[0].id]);
+    expect(reconnectTarget).toBeNull();
+  });
+});
+
 describe("terminalStore pending restore", () => {
   it("leaves the pending terminal put away when another one is named", () => {
     const id = openTerminal();
@@ -245,6 +302,25 @@ describe("terminalStore after a page reload", () => {
       },
     ]);
     expect(store.getState().recordings).toEqual([]);
+  });
+
+  it("brings back a container's log, which the server never gave a session", async () => {
+    useTerminalStore
+      .getState()
+      .enterContainer(
+        { uid: "dev-1", name: "dev-1" },
+        { id: "aa", name: "web", logs: true },
+      );
+
+    const store = await reloaded();
+
+    expect(store.getState().sessions).toMatchObject([
+      {
+        deviceUid: "dev-1",
+        container: { id: "aa", name: "web", logs: true },
+        connectionStatus: "connecting",
+      },
+    ]);
   });
 
   it("leaves out a terminal that already ended", async () => {

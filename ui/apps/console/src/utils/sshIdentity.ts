@@ -64,7 +64,7 @@ const SOURCE_COPY: Record<string, IdentitySourceCopy> = {
     description:
       "Browser. The web terminal generated this key inside a browser. It cannot be exported, so it works only there, and it dies with that browser's site data.",
     revokeConsequence:
-      "That browser registers a new key the next time it opens a web terminal.",
+      "That browser registers a new key the next time it opens a web terminal or a device's containers.",
   },
   approval: {
     label: "At login",
@@ -96,7 +96,7 @@ const CURRENT_BROWSER_COPY: IdentitySourceCopy = {
   description:
     "This browser. The web terminal generated this key here. It cannot be exported, and clearing this site's data destroys it.",
   revokeConsequence:
-    "This browser registers a new key the next time you open a web terminal.",
+    "This browser registers a new key the next time you open a web terminal or a device's containers.",
 };
 
 /**

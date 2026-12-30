@@ -3,26 +3,19 @@ import {
   PlusIcon,
   TagIcon,
   UsersIcon,
-  UserIcon,
-  KeyIcon,
-  GlobeAltIcon,
   CommandLineIcon,
   PencilSquareIcon,
   TrashIcon,
   EllipsisVerticalIcon,
-  IdentificationIcon,
   ExclamationTriangleIcon,
-  CheckCircleIcon,
-  NoSymbolIcon,
 } from "@heroicons/react/24/outline";
-import { cn } from "@shellhub/design-system/cn";
 import {
   Button,
   Dropdown,
   IconButton,
 } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { deleteAccessPolicyMutation, type AccessPolicy } from "@/client";
 import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
@@ -33,197 +26,40 @@ import ObjectName from "@/components/common/ObjectName";
 import PageHeader from "@/components/common/PageHeader";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import { useNavSectionTitle } from "@/components/layout/navSections";
+import {
+  ActionChip,
+  DevicesChips,
+  PolicyChip,
+  SubjectChip,
+} from "@/components/policies/PolicyChips";
+import { CHIP_ICON } from "@/components/policies/policyStyles";
 import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
-import { useApiKeys } from "@/hooks/useApiKeyRequests";
 import { useEditModal } from "@/hooks/useEditModal";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
-import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { useRowAction } from "@/hooks/useRowAction";
 import { formatRelative } from "@/utils/date";
 import AccessPolicyModal from "./AccessPolicyModal";
-import { roleSubjectCount as countRoleSubject } from "./subjectCount";
-
-const CHIP_TONE = {
-  neutral: "bg-card text-text-secondary border border-border",
-  primary: "bg-primary/10 text-primary",
-  cyan: "bg-accent-cyan/10 text-accent-cyan",
-  green: "bg-accent-green/10 text-accent-green",
-  red: "bg-accent-red/10 text-accent-red",
-} as const;
-
-const CHIP_ICON = "w-3 h-3 shrink-0";
-
-function Chip({
-  icon,
-  tone = "neutral",
-  mono,
-  title,
-  children,
-}: {
-  icon?: ReactNode;
-  tone?: keyof typeof CHIP_TONE;
-  mono?: boolean;
-  title?: string;
-  children: ReactNode;
-}) {
-  return (
-    <span
-      title={title}
-      className={cn(
-        "inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium",
-        CHIP_TONE[tone],
-        mono && "font-mono",
-      )}
-    >
-      {icon}
-      {children}
-    </span>
-  );
-}
-
-function SubjectCell({
-  policy,
-  memberEmail,
-  apiKeyName,
-  roleSubjectCount,
-}: {
-  policy: AccessPolicy;
-  memberEmail: (id: string) => string | undefined;
-  apiKeyName: (id: string) => string | undefined;
-  roleSubjectCount: (role: string) => number;
-}) {
-  const { type, value } = policy.subject;
-
-  if (!policy.subject_matches) {
-    return (
-      <Chip
-        tone="red"
-        icon={<ExclamationTriangleIcon className={CHIP_ICON} strokeWidth={2} />}
-        title={
-          policy.action === "deny"
-            ? "Nobody this subject names can connect, so the rule blocks nobody."
-            : "Nobody this subject names can connect, so the rule grants nothing."
-        }
-      >
-        {type === "all-members" ? "All members" : value}
-      </Chip>
-    );
-  }
-
-  if (type === "all-members") {
-    return (
-      <Chip icon={<UsersIcon className={CHIP_ICON} strokeWidth={2} />}>
-        All members
-      </Chip>
-    );
-  }
-  if (type === "role") {
-    const n = roleSubjectCount(value);
-    return (
-      <Chip icon={<IdentificationIcon className={CHIP_ICON} strokeWidth={2} />}>
-        {value}
-        {n > 0 && (
-          <span className="text-text-muted font-normal ml-0.5">· {n}</span>
-        )}
-      </Chip>
-    );
-  }
-  if (type === "api-key") {
-    return (
-      <Chip
-        tone="primary"
-        icon={<KeyIcon className={CHIP_ICON} strokeWidth={2} />}
-        title={apiKeyName(value) ? undefined : value}
-      >
-        {apiKeyName(value) ?? `${value.slice(0, 12)}…`}
-      </Chip>
-    );
-  }
-
-  const email = memberEmail(value);
-  return (
-    <Chip
-      icon={<UserIcon className={CHIP_ICON} strokeWidth={2} />}
-      mono={!email}
-      title={email ? undefined : value}
-    >
-      {email ?? `${value.slice(0, 12)}…`}
-    </Chip>
-  );
-}
-
-function DevicesCell({ policy }: { policy: AccessPolicy }) {
-  if (policy.filter.all) {
-    return (
-      <Chip icon={<GlobeAltIcon className={CHIP_ICON} strokeWidth={2} />}>
-        All devices
-      </Chip>
-    );
-  }
-  if (policy.filter.tags.length > 0) {
-    const tags = policy.filter.tags;
-    const shown = tags.slice(0, 2);
-    const rest = tags.slice(2);
-    return (
-      <span className="inline-flex items-center gap-1.5 flex-wrap">
-        {shown.map((tag) => (
-          <Chip
-            key={tag.name}
-            tone="primary"
-            mono
-            icon={<TagIcon className={CHIP_ICON} strokeWidth={2} />}
-          >
-            {tag.name}
-          </Chip>
-        ))}
-        {rest.length > 0 && (
-          <Chip title={rest.map((t) => t.name).join(", ")}>+{rest.length}</Chip>
-        )}
-      </span>
-    );
-  }
-  return <Chip>No devices</Chip>;
-}
 
 function LoginsCell({ policy }: { policy: AccessPolicy }) {
   const isAny = policy.logins.length === 1 && policy.logins[0] === "*";
   if (isAny) {
     return (
-      <Chip icon={<CommandLineIcon className={CHIP_ICON} strokeWidth={2} />}>
+      <PolicyChip
+        icon={<CommandLineIcon className={CHIP_ICON} strokeWidth={2} />}
+      >
         Any login
-      </Chip>
+      </PolicyChip>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5 flex-wrap">
       {policy.logins.map((login) => (
-        <Chip key={login} tone="cyan" mono>
+        <PolicyChip key={login} tone="cyan" mono>
           {login}
-        </Chip>
+        </PolicyChip>
       ))}
     </span>
-  );
-}
-
-function ActionCell({ policy }: { policy: AccessPolicy }) {
-  if (policy.action === "deny") {
-    return (
-      <Chip
-        tone="red"
-        icon={<NoSymbolIcon className={CHIP_ICON} strokeWidth={2} />}
-      >
-        Deny
-      </Chip>
-    );
-  }
-  return (
-    <Chip
-      tone="green"
-      icon={<CheckCircleIcon className={CHIP_ICON} strokeWidth={2} />}
-    >
-      Allow
-    </Chip>
   );
 }
 
@@ -234,15 +70,8 @@ function ActionCell({ policy }: { policy: AccessPolicy }) {
 export default function AccessPolicies() {
   const sectionTitle = useNavSectionTitle("/access-policies");
   const { policies, isLoading, error } = useAccessPolicies();
-  const { namespace: ns } = useCurrentNamespace();
   const isNewNamespace = useNamespaceLegacy() !== true;
 
-  const apiKeys = useApiKeys();
-  const members = ns?.members ?? [];
-  const memberEmail = (id: string) => members.find((m) => m.id === id)?.email;
-  const apiKeyName = (id: string) => apiKeys.find((k) => k.id === id)?.name;
-  const roleSubjectCount = (role: string) =>
-    countRoleSubject({ role, members });
   const invalidatePolicies = useInvalidateByIds("listAccessPolicies");
   const deletePolicyMutation = useMutation({
     ...deleteAccessPolicyMutation(),
@@ -271,24 +100,17 @@ export default function AccessPolicies() {
     {
       key: "action",
       header: "Action",
-      render: (p) => <ActionCell policy={p} />,
+      render: (p) => <ActionChip action={p.action} />,
     },
     {
       key: "subject",
       header: "Subject",
-      render: (p) => (
-        <SubjectCell
-          policy={p}
-          memberEmail={memberEmail}
-          apiKeyName={apiKeyName}
-          roleSubjectCount={roleSubjectCount}
-        />
-      ),
+      render: (p) => <SubjectChip policy={p} />,
     },
     {
       key: "devices",
       header: "Devices",
-      render: (p) => <DevicesCell policy={p} />,
+      render: (p) => <DevicesChips filter={p.filter} noun="devices" />,
     },
     {
       key: "logins",
