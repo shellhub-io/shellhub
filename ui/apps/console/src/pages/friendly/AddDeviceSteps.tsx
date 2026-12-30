@@ -69,7 +69,7 @@ export default function AddDeviceSteps() {
     <Steps>
       <Step
         title="Run this on your device"
-        hint="Works on any Linux: a server, a Raspberry Pi, your laptop, WSL on Windows. No port to open."
+        hint="Works on any Linux: a server, a Raspberry Pi, your laptop, WSL on Windows."
         done={arrived || code !== ""}
       >
         <InstallCommand

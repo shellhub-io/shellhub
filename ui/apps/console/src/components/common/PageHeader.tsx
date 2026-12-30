@@ -32,7 +32,7 @@ export default function PageHeader({
             {title}
           </h1>
           {description && (
-            <p className="mt-1.5 max-w-2xl text-lg text-text-secondary">
+            <p className="mt-1.5 text-pretty text-lg text-text-secondary">
               {description}
             </p>
           )}

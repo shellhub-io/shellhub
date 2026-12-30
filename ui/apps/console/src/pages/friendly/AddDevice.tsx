@@ -14,7 +14,11 @@ export default function AddDevice() {
 
   return (
     <div className="pb-8">
-      <PageHeader icon={<PlusIcon />} title="Add a device" />
+      <PageHeader
+        icon={<PlusIcon />}
+        title="Add a device"
+        description="Install the ShellHub agent on it. The agent connects it to this server, so you can access and manage it remotely."
+      />
       <PlaintextServerError origin={window.location.origin} />
       <AddDeviceSteps />
       {!legacy && (

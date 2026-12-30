@@ -19,7 +19,8 @@ export default function FirstRun() {
             Welcome, <bdi>{person}</bdi>
           </h1>
           <p className="mt-1.5 text-lg text-text-secondary">
-            Add your first device and open its terminal here, in the browser.
+            Install the ShellHub agent on your first device. The agent connects
+            it to this server, so you can access and manage it remotely.
           </p>
         </div>
       </div>
