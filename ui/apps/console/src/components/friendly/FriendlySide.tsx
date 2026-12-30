@@ -130,7 +130,13 @@ function OpenWindows({ onNavigate }: { onNavigate: () => void }) {
             <OpenWindow
               key={id}
               shown={session.state === "shown"}
-              label={session.deviceName}
+              label={
+                sessions.some(
+                  (s) => s.id !== id && s.deviceUid === session.deviceUid,
+                )
+                  ? `${session.username}@${session.deviceName}`
+                  : session.deviceName
+              }
               mark={
                 <span
                   className="friendly-dot"

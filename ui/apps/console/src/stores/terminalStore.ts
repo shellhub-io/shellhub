@@ -5,6 +5,7 @@ import { moveById } from "@/utils/moveById";
 import { generateRandomUUID } from "@/utils/random-uuid";
 import { storedUserId } from "./authSession";
 import { useAuthStore } from "./authStore";
+import { useLastLoginStore } from "./lastLoginStore";
 import { useRecentDevicesStore } from "./recentDevicesStore";
 
 /**
@@ -44,13 +45,26 @@ export interface TerminalSession {
 }
 
 /**
+ * Why a terminal did not get in, for the connect question to tell when it asks again. links lead to
+ * where it can be fixed.
+ */
+export interface ConnectProblem {
+  message: string;
+  hints: string[];
+  links: { label: string; to: string }[];
+}
+
+/**
  * The device a closed terminal offers to reconnect to, which is all that outlives the session.
- * tenant is the namespace the device belongs to, when that may not be the active one.
+ * tenant is the namespace the device belongs to, when that may not be the active one. In the
+ * friendly interface login is filled into the question, and problem is told over it.
  */
 export interface ReconnectTarget {
   deviceUid: string;
   deviceName: string;
   tenant?: string;
+  login?: string;
+  problem?: ConnectProblem;
 }
 
 /**
@@ -91,6 +105,7 @@ interface TerminalState {
   restore: (id: string) => void;
   close: (id: string) => void;
   closeAndReconnect: (id: string) => void;
+  askAgain: (id: string, problem: ConnectProblem) => void;
   requestConnect: (deviceUid: string, deviceName: string) => void;
   connect: (deviceUid: string, deviceName: string) => void;
   clearReconnect: () => void;
@@ -210,7 +225,9 @@ function withSessionShown(
  * The open terminals and session recordings, the windows that stack over the page inside the
  * content frame. Several may be open at once, but at most one is in view: every action that brings
  * a terminal or a recording forward, or puts them all away, goes through bringForward, which puts
- * every other one away. Opening a terminal also records the device as recently used. The terminals
+ * every other one away. Opening a terminal also records the device as recently used, and its
+ * session starting, which is when the login was let in, records that login for the device. askAgain closes a terminal that
+ * did not get in and brings the connect question back with the reason. The terminals
  * whose session started and has not ended are kept in this tab's sessionStorage, without
  * credentials or recordings, so a reload brings them back in their order, each connecting, to
  * resume its session. Each terminal belongs to the user this tab had signed in when it opened, and
@@ -303,6 +320,24 @@ export const useTerminalStore = create<TerminalState>()(
         });
       },
 
+      askAgain: (id, problem) => {
+        set((state) => {
+          const session = state.sessions.find((s) => s.id === id);
+          if (!session) return state;
+          return {
+            sessions: state.sessions.filter((s) => s.id !== id),
+            windowOrder: withoutWindow(state.windowOrder, id),
+            reconnectTarget: {
+              deviceUid: session.deviceUid,
+              deviceName: session.deviceName,
+              tenant: session.tenant,
+              login: session.username,
+              problem,
+            },
+          };
+        });
+      },
+
       requestConnect: (deviceUid, deviceName) => {
         set({ reconnectTarget: { deviceUid, deviceName } });
       },
@@ -326,6 +361,11 @@ export const useTerminalStore = create<TerminalState>()(
       },
 
       setSessionUid: (id, sessionUid) => {
+        const session = get().sessions.find((s) => s.id === id);
+        if (session)
+          useLastLoginStore
+            .getState()
+            .remember(session.deviceUid, session.username);
         set((state) => ({
           sessions: state.sessions.map((s) =>
             s.id === id ? { ...s, sessionUid } : s,

@@ -62,6 +62,10 @@ html.friendly.light {
   --c-scrollbar-hover: 160 180 200;
 }
 
+html.friendly ::selection {
+  color: rgb(var(--c-text-primary));
+}
+
 html.friendly body {
   background: linear-gradient(rgb(var(--f-sky)), rgb(var(--f-sky-end))) fixed;
   font-family: var(--f-body);

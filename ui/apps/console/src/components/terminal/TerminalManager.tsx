@@ -4,7 +4,11 @@ import { useLocation } from "react-router-dom";
 import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
 import { useAuthStore } from "@/stores/authStore";
-import { restoredTerminalOf, useTerminalStore } from "@/stores/terminalStore";
+import {
+  restoredTerminalOf,
+  useTerminalStore,
+  type ConnectProblem,
+} from "@/stores/terminalStore";
 import { saveRecording } from "@/utils/recordings";
 import { buildSshid } from "@/utils/sshid";
 import ConnectModal from "../ConnectModal";
@@ -32,6 +36,8 @@ export default function TerminalManager() {
     name: string;
     sshid: string;
     openedOn?: string;
+    login?: string;
+    problem?: ConnectProblem;
   } | null>(null);
 
   const location = useLocation();
@@ -66,6 +72,8 @@ export default function TerminalManager() {
       name: reconnectTarget.deviceName,
       sshid,
       openedOn: reconnectTarget.tenant ? undefined : location.pathname,
+      login: reconnectTarget.login,
+      problem: reconnectTarget.problem,
     });
   }, [reconnectTarget, tenantId, namespaces, workspace, location.pathname]);
 
@@ -84,6 +92,8 @@ export default function TerminalManager() {
       {connectTarget && (
         <ConnectModal
           open
+          login={connectTarget.login}
+          problem={connectTarget.problem}
           onClose={() => setConnectTarget(null)}
           deviceUid={connectTarget.uid}
           deviceName={connectTarget.name}

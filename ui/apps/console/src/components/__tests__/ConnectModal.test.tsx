@@ -1,9 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 vi.unmock("@/hooks/useFocusTrap");
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import type { ComponentProps } from "react";
 import ConnectModal from "@/components/ConnectModal";
+import { useInterfaceStore } from "@/stores/interfaceStore";
+import { useLastLoginStore } from "@/stores/lastLoginStore";
 import { setEdition } from "@/tests/edition";
 import { mockDevice, mockNamespace } from "@/tests/factories";
 import { server } from "@/tests/msw";
@@ -238,5 +241,100 @@ describe("ConnectModal", () => {
     expect(
       await screen.findByRole("group", { name: "Identity" }),
     ).toHaveAccessibleDescription(/adds it to your SSH identities/i);
+  });
+});
+
+describe("ConnectModal in the friendly interface", () => {
+  beforeEach(() => {
+    seedAuthStore({ name: "gustavo", email: "gustavo@shellhub.io" });
+    useLastLoginStore.setState({ logins: {} });
+    useInterfaceStore.getState().setInterface("friendly");
+  });
+  afterEach(() => useInterfaceStore.getState().setInterface("classic"));
+
+  const renderInline = (props: Partial<ComponentProps<typeof ConnectModal>>) =>
+    render(
+      <ConnectModal
+        open
+        onClose={vi.fn()}
+        deviceUid="dev-1"
+        deviceName="rustagent"
+        sshid="dev.rustagent@localhost"
+        {...props}
+      />,
+      { wrapper: createTestWrapper({ initialEntries: ["/devices"] }) },
+    );
+
+  it("starts on the login, with a prompt that follows it", async () => {
+    serveConnectApi(false);
+    renderInline({});
+
+    const login = await screen.findByRole("textbox", {
+      name: /Which user of the device/,
+    });
+    expect(login).toHaveValue("");
+    await waitFor(() => expect(login).toHaveFocus());
+    expect(screen.getByText("root@rustagent")).toBeInTheDocument();
+    await userEvent.setup().type(login, "deploy");
+    expect(screen.getByText("deploy@rustagent")).toBeInTheDocument();
+  });
+
+  it("fills in the last login, selected so that typing replaces it", async () => {
+    const user = userEvent.setup();
+    serveConnectApi(false);
+    useLastLoginStore.getState().remember("dev-1", "deploy");
+    renderInline({});
+
+    const login = await screen.findByRole("textbox", {
+      name: /Which user of the device/,
+    });
+    await waitFor(() => expect(login).toHaveValue("deploy"));
+    await user.keyboard("root");
+    expect(login).toHaveValue("root");
+  });
+
+  it("says so when the browser cannot hold a key", async () => {
+    const user = userEvent.setup();
+    serveConnectApi(false);
+    renderInline({});
+
+    await user.click(await screen.findByRole("button", { name: "Connect" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "can't hold an SSH key",
+    );
+  });
+
+  it("tells why the last try failed and asks again", async () => {
+    serveConnectApi(false);
+    useLastLoginStore.getState().remember("dev-1", "deploy");
+    renderInline({
+      login: "root",
+      problem: {
+        message: "You do not have permission to access this device.",
+        hints: [],
+        links: [{ label: "Access policies", to: "/access-policies" }],
+      },
+    });
+
+    expect(
+      await screen.findByRole("textbox", { name: /Which user of the device/ }),
+    ).toHaveValue("root");
+    expect(screen.getByText(/do not have permission/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Access policies" }),
+    ).toHaveAttribute("href", "/access-policies");
+  });
+
+  it("asks a legacy namespace for the device password before it opens", async () => {
+    const user = userEvent.setup();
+    serveConnectApi(true);
+    renderModal();
+
+    const password = await screen.findByLabelText("Device password");
+    const open = screen.getByRole("button", { name: "Connect" });
+    expect(open).toBeDisabled();
+    await user.type(password, "secret");
+    expect(open).toBeEnabled();
   });
 });

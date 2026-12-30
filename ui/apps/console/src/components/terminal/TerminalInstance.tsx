@@ -8,6 +8,7 @@ import { isLegacyNamespace } from "@/hooks/useNamespaceLegacy";
 import { useNamespace } from "@/hooks/useNamespaceRequests";
 import SSHApproval from "@/pages/SSHApproval";
 import { useAuthStore } from "@/stores/authStore";
+import { useFriendly } from "@/stores/interfaceStore";
 import { useRecordingsStore } from "@/stores/recordingsStore";
 import type { TerminalSession } from "@/stores/terminalStore";
 import { useTerminalStore } from "@/stores/terminalStore";
@@ -38,7 +39,8 @@ interface TerminalInstanceProps {
 
 /**
  * One live terminal: the xterm instance, its connection, and the recording. Kept mounted while
- * hidden rather than unmounted, because unmounting would drop the connection.
+ * hidden rather than unmounted, because unmounting would drop the connection. In the friendly
+ * interface a terminal in view that never got in gives way to the connect dialog, which tells why.
  */
 export default function TerminalInstance({
   session,
@@ -53,6 +55,7 @@ export default function TerminalInstance({
     undefined,
   );
   const recorderRef = useRef<OpfsCastRecorder | null>(null);
+  const friendly = useFriendly();
   const [error, setError] = useState<TerminalError | null>(null);
   const [approvalCode, setApprovalCode] = useState<string | null>(null);
   const [reconnecting, setReconnecting] = useState<Reconnecting>(null);
@@ -71,7 +74,18 @@ export default function TerminalInstance({
   const isNewNamespace = !isLegacyNamespace(namespace);
 
   const showEnd = useEffectEvent((end: TerminalEnd) => {
-    setError(endError(end, session.deviceUid, isNewNamespace));
+    const failure = endError(end, session.deviceUid, isNewNamespace);
+    const letIn = useTerminalStore
+      .getState()
+      .sessions.some((s) => s.id === session.id && s.sessionUid);
+    if (friendly && visible && failure && !failure.resume && !letIn) {
+      const { message, hints, links } = failure;
+      useTerminalStore
+        .getState()
+        .askAgain(session.id, { message, hints, links });
+      return;
+    }
+    setError(failure);
   });
 
   const sessionAtOpen = useEffectEvent(() => session);
@@ -264,14 +278,16 @@ export default function TerminalInstance({
             " Switch back to this device's namespace to resume."}
         </div>
       )}
-      {session.record && session.connectionStatus === "connected" && (
-        <div className="absolute top-2 right-3 z-10 flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/40 backdrop-blur-sm pointer-events-none select-none">
-          <span className="w-1.5 h-1.5 rounded-full bg-accent-red animate-pulse shadow-[0_0_4px_rgba(220,80,80,0.7)]" />
-          <span className="text-2xs font-semibold tracking-wide text-accent-red">
-            REC
-          </span>
-        </div>
-      )}
+      {!friendly &&
+        session.record &&
+        session.connectionStatus === "connected" && (
+          <div className="absolute top-2 right-3 z-10 flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/40 backdrop-blur-sm pointer-events-none select-none">
+            <span className="w-1.5 h-1.5 rounded-full bg-accent-red animate-pulse shadow-[0_0_4px_rgba(220,80,80,0.7)]" />
+            <span className="text-2xs font-semibold tracking-wide text-accent-red">
+              REC
+            </span>
+          </div>
+        )}
       <div
         style={{ backgroundColor: theme.colors.background }}
         className={cn(

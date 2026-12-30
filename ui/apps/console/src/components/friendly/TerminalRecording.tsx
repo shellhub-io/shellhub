@@ -1,20 +1,19 @@
 import { ArrowDownTrayIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { PlayIcon } from "@heroicons/react/24/solid";
 import { Spinner } from "@shellhub/design-system/primitives";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import type { Session } from "@/client";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import DeleteRecordingDialog from "@/components/sessions/DeleteRecordingDialog";
 import { useRecordingPermissions } from "@/hooks/useRecordingPermissions";
 import { useSessionRecording } from "@/hooks/useSessionRecording";
-import { ansiColor, useTerminalThemeStore } from "@/stores/terminalThemeStore";
+import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
 import { recordingId } from "@/utils/recordings";
 import { sessionDeviceName } from "@/utils/session";
+import { CAST_CHIP, castStyle } from "./cast";
 import type { StoryStep } from "./sessionStory";
 
-const CHIP =
-  "bg-[color-mix(in_srgb,var(--cast-ink)_18%,var(--cast-paper))] text-[var(--cast-ink)]";
-const ICON = `flex size-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--cast-ink)] hover:text-[var(--cast-paper)] disabled:cursor-not-allowed disabled:opacity-60 ${CHIP}`;
+const ICON = `flex size-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--cast-ink)] hover:text-[var(--cast-paper)] disabled:cursor-not-allowed disabled:opacity-60 ${CAST_CHIP}`;
 const OUTPUT = ["w-3/4", "w-1/2", "w-2/3"];
 
 function Thumbnail({
@@ -58,7 +57,7 @@ function Thumbnail({
       </span>
       {length && (
         <span
-          className={`absolute bottom-2 right-2 rounded-md px-1.5 py-0.5 font-sans text-xs font-semibold ${CHIP}`}
+          className={`absolute bottom-2 right-2 rounded-md px-1.5 py-0.5 font-sans text-xs font-semibold ${CAST_CHIP}`}
         >
           {length}
         </span>
@@ -107,17 +106,11 @@ export default function TerminalRecording({
       <p className="text-sm text-text-muted">Its recording was deleted.</p>
     );
 
-  const ink = {
-    "--cast-paper": colors.background,
-    "--cast-ink": colors.foreground,
-    "--cast-user": ansiColor(colors, "green"),
-    "--cast-alarm": ansiColor(colors, "red"),
-  } as CSSProperties;
   const label = watchLabel(terminal, session.active);
   const suffix = terminal.number ? `, terminal ${terminal.number}` : "";
   return (
     <div className="mt-2">
-      <div className="relative w-fit" style={ink}>
+      <div className="relative w-fit" style={castStyle(colors)}>
         <RestrictedAction permission={read}>
           <button
             type="button"

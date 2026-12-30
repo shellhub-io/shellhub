@@ -18,6 +18,7 @@ import InputField from "@/components/common/fields/InputField";
 import PasswordField from "@/components/common/fields/PasswordField";
 import RadioGroupField from "@/components/common/fields/RadioGroupField";
 import RadioSegment from "@/components/common/fields/RadioSegment";
+import ConnectCard from "@/components/friendly/ConnectCard";
 import RecBadge from "@/components/sessions/RecBadge";
 import { features } from "@/edition";
 import {
@@ -31,11 +32,13 @@ import {
   useCreateSSHIdentity,
   useSSHIdentities,
 } from "@/hooks/useSSHIdentityRequests";
+import { useFriendly } from "@/stores/interfaceStore";
+import { knownLogins } from "@/stores/lastLoginStore";
 import { DEFAULT_LOGIN, parseSshid, sshUrl } from "@/utils/sshid";
 import { listSshIdentitiesOptions } from "../client";
 import { useAuthStore } from "../stores/authStore";
 import { useTerminalStore } from "../stores/terminalStore";
-import type { TerminalSession } from "../stores/terminalStore";
+import type { ConnectProblem, TerminalSession } from "../stores/terminalStore";
 import { useVaultStore } from "../stores/vaultStore";
 import type { VaultKeyEntry } from "../types/vault";
 import {
@@ -45,13 +48,18 @@ import {
   type BrowserKey,
 } from "../utils/browserKey";
 import { isRecordingSupported } from "../utils/recordings";
-import { isAlreadyEnrolled } from "../utils/sshIdentity";
+import {
+  isAlreadyEnrolled,
+  isIdentityLimitReached,
+  SSH_IDENTITY_LIMIT_MESSAGE,
+} from "../utils/sshIdentity";
 import {
   getFingerprint,
   UnsupportedKeyTypeError,
   validatePrivateKey,
 } from "../utils/sshKeys";
 import { INPUT } from "../utils/styles";
+import BaseDialog from "./common/BaseDialog";
 import CopyButton from "./common/CopyButton";
 import Modal from "./common/Modal";
 import BrowserEnrollDialog from "./terminal/BrowserEnrollDialog";
@@ -64,6 +72,8 @@ interface Props {
   deviceUid: string;
   deviceName: string;
   sshid: string;
+  login?: string;
+  problem?: ConnectProblem;
 }
 
 type ConnectParams = Omit<TerminalSession, "id" | "state" | "connectionStatus">;
@@ -287,7 +297,9 @@ function IdentityCard({
 /**
  * The connect dialog for a device: it opens a shell in the browser, or hands the login to the
  * user's own SSH client through an ssh:// link. It is the one place a user copies an SSHID from,
- * so the SSHID it shows and copies has to be the one that works.
+ * so the SSHID it shows and copies has to be the one that works. The friendly interface draws
+ * it as a ConnectCard, with login filled in, or else the last one that got in, and problem over it,
+ * and adds the browser's key to the identities under its default name without asking for one.
  */
 export default function ConnectModal({
   open,
@@ -295,13 +307,23 @@ export default function ConnectModal({
   deviceUid,
   deviceName,
   sshid,
+  login,
+  problem,
 }: Props) {
+  const friendly = useFriendly();
+  const titleId = useId();
+  const { device } = useDevice(deviceUid);
+  const logins = friendly ? knownLogins(deviceUid) : [];
+  const firstLogin = (friendly && (login ?? logins[0])) || "";
   const openTerminal = useTerminalStore((s) => s.open);
   const vaultStatus = useVaultStore((s) => s.status);
   const vaultKeys = useVaultStore((s) => s.keys);
   const refreshVault = useVaultStore((s) => s.refreshStatus);
 
-  const [state, dispatch] = useReducer(formReducer, initialState);
+  const [state, dispatch] = useReducer(formReducer, {
+    ...initialState,
+    username: firstLogin,
+  });
   const recordStateId = useId();
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [pendingEnroll, setPendingEnroll] = useState<{
@@ -331,8 +353,9 @@ export default function ConnectModal({
   useEffect(() => {
     if (!open) return;
     dispatch({ type: "reset" });
+    if (firstLogin) dispatch({ type: "setUsername", value: firstLogin });
     void refreshVault();
-  }, [open, refreshVault]);
+  }, [open, refreshVault, firstLogin]);
 
   const username = state.username.trim() || DEFAULT_LOGIN;
   const externalUrl = sshUrl(sshid, username);
@@ -413,12 +436,12 @@ export default function ConnectModal({
     finalizeConnect(attachKey(params, key));
   };
 
-  const connect = async () => {
+  const connect = async (as = username) => {
     if (newNamespace) {
       const params: ConnectParams = {
         deviceUid,
         deviceName,
-        username,
+        username: as,
         password: "",
       };
 
@@ -454,7 +477,21 @@ export default function ConnectModal({
         return;
       }
 
-      setPendingEnroll({ key, scope, params });
+      if (!friendly) {
+        setPendingEnroll({ key, scope, params });
+        return;
+      }
+
+      try {
+        await enrollAndConnect(key, scope, params, browserLabel());
+      } catch (err: unknown) {
+        dispatch({
+          type: "setKeyUnavailable",
+          value: isIdentityLimitReached(err)
+            ? SSH_IDENTITY_LIMIT_MESSAGE
+            : "Couldn't add this browser's key to your SSH identities. Try again in a moment.",
+        });
+      }
       return;
     }
 
@@ -525,6 +562,217 @@ export default function ConnectModal({
     e.preventDefault();
     if (canConnect) void connect();
   };
+
+  const legacyFields = !newNamespace && (
+    <>
+      <RadioGroupField
+        label="Authentication"
+        value={state.authMethod}
+        onChange={(v) => dispatch({ type: "setAuthMethod", value: v })}
+        containerClassName="flex gap-1 p-0.5 bg-card border border-border rounded-lg"
+      >
+        <RadioSegment
+          value="password"
+          label="Password"
+          icon={<LockClosedIcon className="w-3.5 h-3.5" />}
+        />
+        <RadioSegment
+          value="key"
+          label="Private key"
+          icon={<KeyIcon className="w-3.5 h-3.5" />}
+        />
+      </RadioGroupField>
+      {state.authMethod === "password" && (
+        <PasswordField
+          id="connect-password"
+          label="Device password"
+          autoComplete="current-password"
+          value={state.password}
+          onChange={(v) => dispatch({ type: "setPassword", value: v })}
+          placeholder="The login's password on the device"
+        />
+      )}
+
+      {state.authMethod === "key" && (
+        <>
+          {vaultStatus === "locked" && (
+            <VaultLockedBanner onUnlock={() => setUnlockOpen(true)} />
+          )}
+
+          {hasVaultKeys && (
+            <RadioGroupField
+              label="Key source"
+              value={state.keySource}
+              onChange={(value) => dispatch({ type: "setKeySource", value })}
+              containerClassName="flex gap-1 p-0.5 bg-card border border-border rounded-lg"
+            >
+              <RadioSegment
+                value="vault"
+                label="Vault"
+                icon={<ShieldCheckIcon className="w-3.5 h-3.5" />}
+              />
+              <RadioSegment
+                value="manual"
+                label="Manual"
+                icon={<KeyIcon className="w-3.5 h-3.5" />}
+              />
+            </RadioGroupField>
+          )}
+          {effectiveKeySource === "vault" ? (
+            <>
+              <div>
+                <FieldLabel htmlFor="connect-vault-key">Key</FieldLabel>
+                <select
+                  id="connect-vault-key"
+                  value={state.selectedKeyId}
+                  onChange={(e) =>
+                    dispatch({
+                      type: "setSelectedKeyId",
+                      value: e.target.value,
+                    })
+                  }
+                  className={INPUT}
+                >
+                  <option value="">Choose a key…</option>
+                  {vaultKeys.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {selectedVaultKey?.hasPassphrase && (
+                <PasswordField
+                  id="connect-vault-passphrase"
+                  label="Passphrase"
+                  value={state.passphrase}
+                  onChange={(v) =>
+                    dispatch({ type: "setPassphrase", value: v })
+                  }
+                  placeholder="Key passphrase"
+                  suppressPasswordManager
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <div>
+                <FieldLabel htmlFor="connect-manual-private-key">
+                  Private key
+                </FieldLabel>
+                <textarea
+                  id="connect-manual-private-key"
+                  value={state.privateKey}
+                  onChange={(e) => handleManualKeyChange(e.target.value)}
+                  placeholder={"-----BEGIN OPENSSH PRIVATE KEY-----\n..."}
+                  rows={5}
+                  className={cn(INPUT, "font-mono text-xs resize-none")}
+                />
+              </div>
+              {state.manualKeyError && (
+                <p className="text-2xs text-accent-red flex items-center gap-1">
+                  <ExclamationCircleIcon className="w-3.5 h-3.5 shrink-0" />
+                  {state.manualKeyError}
+                </p>
+              )}
+              {state.manualKeyEncrypted && (
+                <PasswordField
+                  id="connect-manual-passphrase"
+                  label="Passphrase"
+                  value={state.passphrase}
+                  onChange={(v) =>
+                    dispatch({ type: "setPassphrase", value: v })
+                  }
+                  placeholder="Key passphrase"
+                  suppressPasswordManager
+                  hint="This key is encrypted."
+                />
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {state.keyError && (
+        <p className="text-2xs text-accent-red flex items-center gap-1">
+          <ExclamationCircleIcon className="w-3.5 h-3.5 shrink-0" />
+          {state.keyError}
+        </p>
+      )}
+    </>
+  );
+
+  const recordsHere = !namespaceRecords && recordingSupported;
+  if (friendly)
+    return (
+      <>
+        <VaultUnlockDialog
+          open={unlockOpen}
+          onClose={() => setUnlockOpen(false)}
+        />
+        <BaseDialog
+          open={open}
+          onClose={onClose}
+          size="md"
+          aria-labelledby={titleId}
+          className="sm:!max-w-[30rem] sm:!rounded-[30px]"
+        >
+          <form onSubmit={handleConnect}>
+            <ConnectCard
+              titleId={titleId}
+              deviceName={deviceName}
+              system={device?.info?.pretty_name}
+              recorded={
+                namespaceRecords || (recordsHere && state.recordSession)
+              }
+              sshid={sshid}
+              login={state.username}
+              logins={logins}
+              problem={
+                state.keyUnavailable
+                  ? { message: state.keyUnavailable, hints: [], links: [] }
+                  : problem
+              }
+              canConnect={canConnect}
+              extra={legacyFields || undefined}
+              onLogin={(value) => dispatch({ type: "setUsername", value })}
+              onPick={(value) => {
+                dispatch({ type: "setUsername", value });
+                void connect(value);
+              }}
+              onClose={onClose}
+            >
+              {newNamespace && (
+                <p>
+                  ShellHub knows you as {accountEmail ?? accountName}.
+                  {!browserIdentity &&
+                    " This browser makes its own key the first time."}
+                </p>
+              )}
+              {recordsHere && (
+                <p>
+                  {state.recordSession
+                    ? "This session will be recorded in this browser."
+                    : "This session won't be recorded."}{" "}
+                  <button
+                    type="button"
+                    className="friendly-link"
+                    onClick={() =>
+                      dispatch({
+                        type: "setRecordSession",
+                        value: !state.recordSession,
+                      })
+                    }
+                  >
+                    {state.recordSession ? "Don't record" : "Record it"}
+                  </button>
+                </p>
+              )}
+            </ConnectCard>
+          </form>
+        </BaseDialog>
+      </>
+    );
 
   return (
     <>
@@ -615,150 +863,7 @@ export default function ConnectModal({
               />
             ))}
 
-          {!newNamespace && (
-            <>
-              <RadioGroupField
-                label="Authentication"
-                value={state.authMethod}
-                onChange={(v) => dispatch({ type: "setAuthMethod", value: v })}
-                containerClassName="flex gap-1 p-0.5 bg-card border border-border rounded-lg"
-              >
-                <RadioSegment
-                  value="password"
-                  label="Password"
-                  icon={<LockClosedIcon className="w-3.5 h-3.5" />}
-                />
-                <RadioSegment
-                  value="key"
-                  label="Private key"
-                  icon={<KeyIcon className="w-3.5 h-3.5" />}
-                />
-              </RadioGroupField>
-              {state.authMethod === "password" && (
-                <PasswordField
-                  id="connect-password"
-                  label="Device password"
-                  autoComplete="current-password"
-                  value={state.password}
-                  onChange={(v) => dispatch({ type: "setPassword", value: v })}
-                  placeholder="The login's password on the device"
-                />
-              )}
-
-              {state.authMethod === "key" && (
-                <>
-                  {vaultStatus === "locked" && (
-                    <VaultLockedBanner onUnlock={() => setUnlockOpen(true)} />
-                  )}
-
-                  {hasVaultKeys && (
-                    <RadioGroupField
-                      label="Key source"
-                      value={state.keySource}
-                      onChange={(value) =>
-                        dispatch({ type: "setKeySource", value })
-                      }
-                      containerClassName="flex gap-1 p-0.5 bg-card border border-border rounded-lg"
-                    >
-                      <RadioSegment
-                        value="vault"
-                        label="Vault"
-                        icon={<ShieldCheckIcon className="w-3.5 h-3.5" />}
-                      />
-                      <RadioSegment
-                        value="manual"
-                        label="Manual"
-                        icon={<KeyIcon className="w-3.5 h-3.5" />}
-                      />
-                    </RadioGroupField>
-                  )}
-                  {effectiveKeySource === "vault" ? (
-                    <>
-                      <div>
-                        <FieldLabel htmlFor="connect-vault-key">Key</FieldLabel>
-                        <select
-                          id="connect-vault-key"
-                          value={state.selectedKeyId}
-                          onChange={(e) =>
-                            dispatch({
-                              type: "setSelectedKeyId",
-                              value: e.target.value,
-                            })
-                          }
-                          className={INPUT}
-                        >
-                          <option value="">Choose a key…</option>
-                          {vaultKeys.map((k) => (
-                            <option key={k.id} value={k.id}>
-                              {k.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      {selectedVaultKey?.hasPassphrase && (
-                        <PasswordField
-                          id="connect-vault-passphrase"
-                          label="Passphrase"
-                          value={state.passphrase}
-                          onChange={(v) =>
-                            dispatch({ type: "setPassphrase", value: v })
-                          }
-                          placeholder="Key passphrase"
-                          suppressPasswordManager
-                        />
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <div>
-                        <FieldLabel htmlFor="connect-manual-private-key">
-                          Private key
-                        </FieldLabel>
-                        <textarea
-                          id="connect-manual-private-key"
-                          value={state.privateKey}
-                          onChange={(e) =>
-                            handleManualKeyChange(e.target.value)
-                          }
-                          placeholder={
-                            "-----BEGIN OPENSSH PRIVATE KEY-----\n..."
-                          }
-                          rows={5}
-                          className={cn(INPUT, "font-mono text-xs resize-none")}
-                        />
-                      </div>
-                      {state.manualKeyError && (
-                        <p className="text-2xs text-accent-red flex items-center gap-1">
-                          <ExclamationCircleIcon className="w-3.5 h-3.5 shrink-0" />
-                          {state.manualKeyError}
-                        </p>
-                      )}
-                      {state.manualKeyEncrypted && (
-                        <PasswordField
-                          id="connect-manual-passphrase"
-                          label="Passphrase"
-                          value={state.passphrase}
-                          onChange={(v) =>
-                            dispatch({ type: "setPassphrase", value: v })
-                          }
-                          placeholder="Key passphrase"
-                          suppressPasswordManager
-                          hint="This key is encrypted."
-                        />
-                      )}
-                    </>
-                  )}
-                </>
-              )}
-
-              {state.keyError && (
-                <p className="text-2xs text-accent-red flex items-center gap-1">
-                  <ExclamationCircleIcon className="w-3.5 h-3.5 shrink-0" />
-                  {state.keyError}
-                </p>
-              )}
-            </>
-          )}
+          {legacyFields}
 
           {namespaceRecords && (
             <div className="flex items-center gap-2.5 text-xs text-text-secondary">

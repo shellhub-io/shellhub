@@ -1,60 +1,82 @@
-import { ArrowLeftIcon, Cog6ToothIcon } from "@heroicons/react/24/outline";
-import { useState } from "react";
+import {
+  ArrowLeftIcon,
+  ArrowRightStartOnRectangleIcon,
+  Cog6ToothIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
+import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import TerminalSettingsDrawer from "@/components/terminal/TerminalSettingsDrawer";
+import { features } from "@/edition";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import {
   useTerminalStore,
-  type ConnectionStatus,
   type RecordingView,
   type TerminalSession,
 } from "@/stores/terminalStore";
+import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
+import { CAST, CAST_BUTTON, castStyle } from "./cast";
+import RecMark from "./RecMark";
 
-const STATUS: Record<ConnectionStatus, string> = {
-  connected: "Connected",
-  connecting: "Connecting…",
-  disconnected: "Disconnected",
-};
+const ROUND = `flex size-9 shrink-0 items-center justify-center rounded-full ${CAST_BUTTON}`;
 
 function Head({
   title,
   detail,
+  recording = false,
+  live = false,
   onClose,
 }: {
   title: string;
-  detail: string;
+  detail: ReactNode;
+  recording?: boolean;
+  live?: boolean;
   onClose: () => void;
 }) {
   const minimizeAll = useTerminalStore((s) => s.minimizeAll);
+  const colors = useTerminalThemeStore((s) => s.theme.colors);
+  const leave = live ? "Disconnect" : "Close";
+  const Leave = live ? ArrowRightStartOnRectangleIcon : XMarkIcon;
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
-    <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+    <header
+      style={castStyle(colors)}
+      className={`flex shrink-0 items-center gap-3 px-3 pb-1 pt-3 ${CAST}`}
+    >
       <button
         type="button"
         onClick={minimizeAll}
         aria-label="Back to the page"
         title="Back to the page. It stays open in the sidebar."
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-hover-medium"
+        className={ROUND}
       >
-        <ArrowLeftIcon className="h-5 w-5" />
+        <ArrowLeftIcon className="size-5" />
       </button>
-      <div className="min-w-0 flex-1">
-        <h2 className="truncate text-lg font-semibold leading-tight text-text-primary">
+      <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-2">
+        <h2 className="truncate text-lg font-semibold leading-tight">
           {title}
         </h2>
-        <p className="truncate text-sm text-text-secondary">{detail}</p>
+        <p className="truncate text-sm opacity-70 sm:shrink-0">{detail}</p>
       </div>
+      {recording && <RecMark label="This session is being recorded" />}
       <button
         type="button"
         aria-label="Terminal settings"
         title="Terminal settings"
         onClick={() => setSettingsOpen(true)}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-hover-medium"
+        className={ROUND}
       >
-        <Cog6ToothIcon className="h-5 w-5" />
+        <Cog6ToothIcon className="size-5" />
       </button>
-      <button type="button" onClick={onClose} className="friendly-button">
-        Close
+      <button
+        type="button"
+        aria-label={leave}
+        title={leave}
+        onClick={onClose}
+        className={ROUND}
+      >
+        <Leave className="size-5" />
       </button>
       {createPortal(
         <TerminalSettingsDrawer
@@ -67,27 +89,48 @@ function Head({
   );
 }
 
+function statusOf({
+  connectionStatus,
+  sessionUid,
+  username,
+}: TerminalSession): ReactNode {
+  if (connectionStatus === "disconnected")
+    return <span className="text-[var(--cast-alarm)]">Disconnected</span>;
+  if (connectionStatus === "connected" && sessionUid) return `as ${username}`;
+  return (
+    <span className="text-[var(--cast-wait)]">Connecting as {username}…</span>
+  );
+}
+
 const shownSession = (sessions: TerminalSession[]) =>
   sessions.find((s) => s.state === "shown");
 const shownRecording = (recordings: RecordingView[]) =>
   recordings.find((r) => r.shown);
 
 /**
- * The bar over the terminal or recording in view: which it is, the way back to the page beneath,
- * the terminal settings and Close, which ends a terminal's session. Renders nothing while the page
- * is what shows.
+ * The top of the terminal or recording in view, drawn as part of it in the terminal's own colours:
+ * which it is, as whom, whether it is being recorded, the way back to the page beneath, the terminal
+ * settings and Disconnect, which ends a terminal's session, or Close where there is none to end. Renders nothing while the page is what shows.
  */
 export default function WindowHead() {
   const session = useTerminalStore((s) => shownSession(s.sessions));
   const recording = useTerminalStore((s) => shownRecording(s.recordings));
   const close = useTerminalStore((s) => s.close);
   const closeRecording = useTerminalStore((s) => s.closeRecording);
+  const { namespace } = useCurrentNamespace();
+  const namespaceRecords =
+    features().paid && namespace?.settings?.session_record === true;
 
   if (session)
     return (
       <Head
         title={session.deviceName}
-        detail={`${STATUS[session.connectionStatus]} as ${session.username}`}
+        detail={statusOf(session)}
+        recording={
+          session.connectionStatus !== "disconnected" &&
+          (session.record || namespaceRecords)
+        }
+        live={session.connectionStatus !== "disconnected"}
         onClose={() => close(session.id)}
       />
     );

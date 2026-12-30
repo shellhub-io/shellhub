@@ -346,7 +346,7 @@ function PendingRequest({
       </p>
 
       <details
-        className="rounded-xl border border-border bg-black/20 mb-4"
+        className="rounded-xl border border-border bg-card mb-4"
         open={reauth}
       >
         <summary className="cursor-pointer list-none px-3.5 py-2 text-sm text-text-secondary hover:text-text-primary">
