@@ -38,6 +38,7 @@ import {
   signInAndOpen,
   directMembershipReason,
   inviteConfirmationReason,
+  confirmFromEmailLink,
   readConfirmationCode,
   signUpFromInvite,
   singleNamespaceReason,
@@ -152,7 +153,7 @@ test.describe("invitations", () => {
 
     await expect(page).toHaveURL(/\/confirm-account/, { timeout: 15000 });
     const confirmation = await readConfirmationCode(email);
-    await page.goto(confirmation.link);
+    await confirmFromEmailLink(page, confirmation.link, password);
     await expect(page).toHaveURL(/\/dashboard$/);
     await expectInvitationPage(browser, link, "Invitation Unavailable");
     const { tenant: joined } = await loginAs(username, password);

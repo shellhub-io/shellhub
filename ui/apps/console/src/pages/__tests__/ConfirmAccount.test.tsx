@@ -13,6 +13,11 @@ import {
 } from "@/tests/tagManager";
 import { createTestWrapper } from "@/tests/wrapper";
 import {
+  confirmationPasswordFor,
+  forgetConfirmationPassword,
+  rememberConfirmationPassword,
+} from "@/utils/confirmationPassword";
+import {
   clearPendingDeviceCode,
   getPendingDeviceCode,
   setPendingDeviceCode,
@@ -29,7 +34,17 @@ function RouteState() {
   );
 }
 
-function renderConfirmAccount(search = "", state?: unknown) {
+const typedAtSignUp = "typed-at-sign-up";
+
+function renderConfirmAccount(
+  search = "",
+  state?: unknown,
+  { passwordRemembered = true } = {},
+) {
+  const identifier = new URLSearchParams(search).get("identifier");
+  if (identifier && passwordRemembered) {
+    rememberConfirmationPassword(identifier, typedAtSignUp);
+  }
   const user = userEvent.setup(
     vi.isFakeTimers() ? { advanceTimers: vi.advanceTimersByTime } : {},
   );
@@ -74,6 +89,17 @@ async function submitCode(
   await user.click(screen.getByRole("button", { name: "Confirm" }));
 }
 
+const typedOnThePage = "typed-on-the-page";
+
+async function confirmFromEmailLink(search: string) {
+  const user = renderConfirmAccount(search, undefined, {
+    passwordRemembered: false,
+  });
+  await user.type(screen.getByLabelText("Password"), typedOnThePage);
+  await user.click(screen.getByRole("button", { name: "Confirm" }));
+  return user;
+}
+
 function respondToCode(status: number, headers: Record<string, string> = {}) {
   server.use(
     http.post("*/api/user/confirm_account", () =>
@@ -102,6 +128,7 @@ function resendWith(sent: unknown[]) {
 
 beforeEach(() => {
   clearPendingDeviceCode();
+  forgetConfirmationPassword();
   useAuthStore.setState(useAuthStore.getInitialState(), true);
   server.use(
     http.post(
@@ -132,24 +159,115 @@ describe("ConfirmAccount", () => {
     await submitCode(user, "042917");
 
     expect(await screen.findByText("Dashboard")).toBeInTheDocument();
-    expect(sent).toEqual([{ identifier: "john_doe", code: "042917" }]);
+    expect(sent).toEqual([
+      { identifier: "john_doe", code: "042917", password: typedAtSignUp },
+    ]);
     expect(useAuthStore.getState().token).toBe("session-token");
   });
 
-  it("submits the code a link carries without typing it", async () => {
-    const sent: unknown[] = [];
-    confirmWith(sent);
+  describe("in a tab that does not remember the password", () => {
+    it("asks for the password and sends it with the typed code", async () => {
+      const sent: unknown[] = [];
+      confirmWith(sent);
 
-    renderConfirmAccount("?identifier=john%40example.com&code=042917");
+      const user = renderConfirmAccount("?identifier=john_doe", undefined, {
+        passwordRemembered: false,
+      });
+      await user.type(screen.getByLabelText("Password"), "typed-here");
+      await submitCode(user, "042917");
+
+      expect(await screen.findByText("Dashboard")).toBeInTheDocument();
+      expect(sent).toEqual([
+        { identifier: "john_doe", code: "042917", password: "typed-here" },
+      ]);
+    });
+
+    it("sends nothing for a complete code with no password, by the button or by Enter", async () => {
+      const sent: unknown[] = [];
+      confirmWith(sent);
+
+      const user = renderConfirmAccount("?identifier=john_doe", undefined, {
+        passwordRemembered: false,
+      });
+      await user.click(screen.getAllByRole("textbox")[0]);
+      await user.paste("042917");
+
+      expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+
+      await user.click(screen.getByLabelText("Password"));
+      await user.keyboard("{Enter}");
+
+      expect(sent).toEqual([]);
+      expect(screen.queryByText("Dashboard")).not.toBeInTheDocument();
+    });
+
+    it("holds the code a link carries until the password is typed", async () => {
+      const sent: unknown[] = [];
+      confirmWith(sent);
+
+      const user = renderConfirmAccount(
+        "?identifier=john%40example.com&code=042917",
+        undefined,
+        { passwordRemembered: false },
+      );
+
+      expect(screen.getByLabelText("Route search")).toHaveTextContent(
+        "?identifier=john%40example.com",
+      );
+      expect(sent).toEqual([]);
+      expect(
+        screen.queryByRole("group", { name: "Confirmation code" }),
+      ).not.toBeInTheDocument();
+
+      await user.type(screen.getByLabelText("Password"), "typed-here");
+      await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+      expect(await screen.findByText("Dashboard")).toBeInTheDocument();
+      expect(sent).toEqual([
+        {
+          identifier: "john@example.com",
+          code: "042917",
+          password: "typed-here",
+        },
+      ]);
+    });
+
+    it("gives way to the cells and keeps the pending device when the link's code or the typed password is refused", async () => {
+      respondToCode(401);
+      setPendingDeviceCode("WXYZ2K7Q");
+
+      const user = renderConfirmAccount(
+        "?identifier=john%40example.com&code=042917&device=WXYZ2K7Q",
+        undefined,
+        { passwordRemembered: false },
+      );
+      await user.type(screen.getByLabelText("Password"), "a-typo");
+      await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+      expect(
+        await screen.findByText(/or the password is not the one/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("group", { name: "Confirmation code" }),
+      ).toBeInTheDocument();
+      expect(getPendingDeviceCode()).toBe("WXYZ2K7Q");
+    });
+  });
+
+  it("forgets the remembered password once the account is confirmed", async () => {
+    confirmWith([]);
+
+    const user = renderConfirmAccount("?identifier=john_doe");
+    await submitCode(user, "042917");
 
     expect(await screen.findByText("Dashboard")).toBeInTheDocument();
-    expect(sent).toEqual([{ identifier: "john@example.com", code: "042917" }]);
+    expect(confirmationPasswordFor("john_doe")).toBe("");
   });
 
   it("lands on the accept-device page for the device a link carries", async () => {
     confirmWith([]);
 
-    renderConfirmAccount(
+    await confirmFromEmailLink(
       "?identifier=john%40example.com&code=042917&device=WXYZ2K7Q",
     );
 
@@ -182,7 +300,7 @@ describe("ConfirmAccount", () => {
       ),
     );
 
-    renderConfirmAccount(
+    await confirmFromEmailLink(
       "?identifier=john%40example.com&code=042917&device=WXYZ2K7Q",
     );
 
@@ -208,7 +326,7 @@ describe("ConfirmAccount", () => {
   it("drops a linked code that failed from the URL, so a reload does not guess it again", async () => {
     respondToCode(401);
 
-    renderConfirmAccount("?identifier=john%40example.com&code=042917");
+    await confirmFromEmailLink("?identifier=john%40example.com&code=042917");
 
     expect(
       await screen.findByText(/code is wrong, expired or already used/i),
@@ -232,44 +350,16 @@ describe("ConfirmAccount", () => {
       }),
     );
 
-    const user = renderConfirmAccount(
+    const user = await confirmFromEmailLink(
       "?identifier=john%40example.com&code=042917&device=WXYZ2K7Q",
     );
     await screen.findByText(/something went wrong/i);
-    await submitCode(user, "042917");
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
 
     expect(await screen.findByText("Accept Device")).toBeInTheDocument();
     expect(screen.getByLabelText("Route search")).toHaveTextContent(
       "?code=WXYZ2K7Q",
     );
-  });
-
-  it("drops the device a link carries when its code fails, even if sign-up left it pending", async () => {
-    setPendingDeviceCode("WXYZ2K7Q");
-    respondToCode(401);
-
-    renderConfirmAccount(
-      "?identifier=john%40example.com&code=042917&device=WXYZ2K7Q",
-    );
-
-    expect(
-      await screen.findByText(/if you already confirmed your email, sign in/i),
-    ).toBeInTheDocument();
-    expect(getPendingDeviceCode()).toBeNull();
-  });
-
-  it("drops the pending device a refused link carries when it was stored in another form", async () => {
-    setPendingDeviceCode("wxyz-2k7q");
-    respondToCode(401);
-
-    renderConfirmAccount(
-      "?identifier=john%40example.com&code=042917&device=WXYZ2K7Q",
-    );
-
-    expect(
-      await screen.findByText(/if you already confirmed your email, sign in/i),
-    ).toBeInTheDocument();
-    expect(getPendingDeviceCode()).toBeNull();
   });
 
   it("keeps the pending device when a typed code is refused, since it may be a typo", async () => {
@@ -285,20 +375,6 @@ describe("ConfirmAccount", () => {
       await screen.findByText(/code is wrong, expired or already used/i),
     ).toBeInTheDocument();
     expect(getPendingDeviceCode()).toBe("WXYZ2K7Q");
-  });
-
-  it("stops saying a device is waiting once a refused link drops it", async () => {
-    setPendingDeviceCode("WXYZ2K7Q");
-    respondToCode(401);
-
-    renderConfirmAccount(
-      "?identifier=john%40example.com&code=042917&device=WXYZ2K7Q",
-    );
-
-    expect(
-      await screen.findByText(/if you already confirmed your email, sign in/i),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/keeps waiting/i)).not.toBeInTheDocument();
   });
 
   it("clears the cells and says so on a wrong code", async () => {
@@ -332,7 +408,7 @@ describe("ConfirmAccount", () => {
       await submitCode(user, "042917");
 
       expect(
-        await screen.findByText(/too many wrong codes/i),
+        await screen.findByText(/too many failed attempts/i),
       ).toBeInTheDocument();
       await act(() => vi.advanceTimersByTimeAsync(1000));
       expect(screen.getByText(/\(2\d seconds\)/)).toBeInTheDocument();
@@ -342,7 +418,7 @@ describe("ConfirmAccount", () => {
       expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
 
       await act(() => vi.advanceTimersByTimeAsync(30_000));
-      expect(screen.getByText(/enter the code again/i)).toBeInTheDocument();
+      expect(screen.getByText(/you can try again/i)).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled();
     });
   });
@@ -373,13 +449,13 @@ describe("ConfirmAccount", () => {
 
       const user = renderConfirmAccount("?identifier=john_doe");
       await submitCode(user, "042917");
-      await screen.findByText(/too many wrong codes/i);
+      await screen.findByText(/too many failed attempts/i);
       await user.click(screen.getByRole("button", { name: /resend email/i }));
 
       expect(
         await screen.findByText(/we sent the code again/i),
       ).toBeInTheDocument();
-      expect(screen.getByText(/too many wrong codes/i)).toBeInTheDocument();
+      expect(screen.getByText(/too many failed attempts/i)).toBeInTheDocument();
     });
 
     it("keeps a lockout that a code tripped while a resend was on its way", async () => {
@@ -400,13 +476,13 @@ describe("ConfirmAccount", () => {
       const user = renderConfirmAccount("?identifier=john_doe");
       await user.click(screen.getByRole("button", { name: /resend email/i }));
       await submitCode(user, "042917");
-      await screen.findByText(/too many wrong codes/i);
+      await screen.findByText(/too many failed attempts/i);
       answerResend();
 
       expect(
         await screen.findByText(/we sent the code again/i),
       ).toBeInTheDocument();
-      expect(screen.getByText(/too many wrong codes/i)).toBeInTheDocument();
+      expect(screen.getByText(/too many failed attempts/i)).toBeInTheDocument();
     });
 
     it("keeps the wrong-code message when the resend fails", async () => {

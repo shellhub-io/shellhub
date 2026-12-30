@@ -10,6 +10,7 @@ import {
 import { isCloud } from "./env";
 import {
   confirmAccount,
+  confirmFromEmailLink,
   createTeam,
   emailDeliveryReason,
   fillLoginForm,
@@ -79,22 +80,37 @@ test.describe("email confirmation", () => {
       `/confirm-account?identifier=${encodeURIComponent(account.username)}`,
     );
     await fillDigits(page, code, "Confirmation code");
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
     await expectLoginStatus(account.username, password, 200);
   });
 
-  test("the email's button confirms the account and signs it in", async ({
+  test("the email's button confirms the account once its password is typed, and signs it in", async ({
     page,
   }) => {
     const account = await signUpUser("signup", { confirm: false });
     const { link } = await readConfirmationCode(account.email);
 
-    await page.goto(link);
+    await confirmFromEmailLink(page, link, password);
 
     await expect(page).toHaveURL(/\/dashboard$/);
     await expectLoginStatus(account.username, password, 200);
+  });
+
+  test("the email's button does not confirm the account for a person who does not know its password", async ({
+    page,
+  }) => {
+    const account = await signUpUser("signup", { confirm: false });
+    const { link } = await readConfirmationCode(account.email);
+
+    await confirmFromEmailLink(page, link, `not-${password}`);
+
+    await expect(
+      page.getByText(/or the password is not the one/),
+    ).toBeVisible();
+    await expectLoginStatus(account.username, password, 403);
   });
 
   test("a resent email keeps the first one working", async ({ page }) => {
@@ -107,7 +123,7 @@ test.describe("email confirmation", () => {
     await page.getByRole("button", { name: "Resend Email" }).click();
     await expect(page.getByText("We sent the code again.")).toBeVisible();
 
-    await page.goto(first.link);
+    await confirmFromEmailLink(page, first.link, password);
     await expect(page).toHaveURL(/\/dashboard$/);
     await expectLoginStatus(account.username, password, 200);
   });

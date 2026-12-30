@@ -20,6 +20,7 @@ import {
 } from "@/components/common/fields/rhf";
 import ScreenIntro from "@/components/layout/ScreenIntro";
 import { useAuthConnectors } from "@/hooks/useAuthRequests";
+import { rememberConfirmationPassword } from "@/utils/confirmationPassword";
 import { emailRefusalMessage } from "@/utils/emailRefusal";
 import { getPendingDeviceCode, hasPendingDeviceCode } from "@/utils/navigation";
 import { parsePairingCode } from "@/utils/pairingCode";
@@ -121,6 +122,7 @@ export default function SignUp() {
     }
 
     if (!auth?.token) {
+      rememberConfirmationPassword(values.email, values.password);
       const confirm = new URLSearchParams({ identifier: values.email });
       if (deviceCode) confirm.set("device", deviceCode);
       void navigate(`/confirm-account?${confirm.toString()}`);

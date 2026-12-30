@@ -3,7 +3,7 @@ import { createDevicePairing, getDevicePairingStatus } from "@/client";
 import { buildRequestContext, loginAs } from "./api";
 import { buildDeviceAuthRequest } from "./devices";
 import { isCloud } from "./env";
-import { required, submitSignUpForm } from "./helpers";
+import { confirmFromEmailLink, required, submitSignUpForm } from "./helpers";
 import { readLatestEmail } from "./mail";
 import { buildShortId, buildUserIdentity, password } from "./seed";
 import { test } from "./test";
@@ -34,7 +34,7 @@ test.describe("onboarding from the installer", () => {
 
     const phone = await browser.newContext();
     const phonePage = await phone.newPage();
-    await phonePage.goto(link.path);
+    await confirmFromEmailLink(phonePage, link.path, password);
 
     await expect(
       phonePage.getByRole("heading", { name: "Accept this device?" }),
