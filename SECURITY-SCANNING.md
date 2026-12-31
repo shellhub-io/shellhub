@@ -44,7 +44,7 @@ schedule and release tags.
 
 | Workflow file | Tool | What it scans | Runs on |
 |---|---|---|---|
-| `.github/workflows/security.yml` | **govulncheck** | Known Go CVEs in all modules (`.`, `server`, `agent`, `openapi`, `tests`); SARIF uploaded to GitHub Security tab | PRs changing an image input (see [`security-gate`](#required-check--security-gate)) + tags + daily |
+| `.github/workflows/security.yml` | **govulncheck** | Known Go CVEs in all modules (`.`, `server`, `agent`, `client`, `openapi`, `tests`); SARIF uploaded to GitHub Security tab | PRs changing an image input (see [`security-gate`](#required-check--security-gate)) + tags + daily |
 | `.github/workflows/security.yml` | **Trivy (image)** | OS/library CVEs in service images (`server`, `ui`, `agent`) | PRs changing an image input (see [`security-gate`](#required-check--security-gate)) + tags + daily |
 | `.github/workflows/security.yml` | **Semgrep** | Static analysis via `p/golang`, `p/dockerfile`, `p/ci`; PR mode uses `--baseline-commit` so only _new_ findings block | PR + tags + daily |
 | `.github/workflows/security.yml` | **gitleaks** | Secrets in each commit the pull request adds, a removed one included; `.gitleaks.toml` lists the fixtures it skips | PR |

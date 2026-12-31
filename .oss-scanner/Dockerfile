@@ -14,14 +14,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY . /src
 WORKDIR /src
 
-RUN for module in . agent openapi server tests; do \
+RUN for module in . agent client openapi server tests; do \
       (cd "$module" && go mod download) || exit 1; \
     done
 RUN npm install --global "@redocly/cli@$(sed -n 's/^REDOCLY_VERSION=//p' versions.env)" \
     && cd ui && npm ci
 
 RUN cd server && go build -o /out/server . \
-    && cd ../agent && go build -tags docker -o /out/agent .
+    && cd ../agent && go build -tags docker -o /out/agent . \
+    && cd ../client && go build -o /out/client .
 
 RUN cd openapi && redocly bundle spec/openapi.yaml -o ../ui/apps/console/openapi.json \
     && cd ../ui/apps/console \

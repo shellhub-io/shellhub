@@ -50,6 +50,7 @@ updates:
   directories:
     - "/"
     - "/agent"
+    - "/client"
     - "/openapi"
     - "/server"
     - "/tests"
