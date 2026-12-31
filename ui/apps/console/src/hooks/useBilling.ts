@@ -27,7 +27,6 @@ export function useCustomer(enabled = true) {
   return {
     customer: result.data,
     isLoading: result.isLoading,
-    error: result.error,
     refetch: result.refetch,
   };
 }
@@ -43,7 +42,6 @@ export function useSubscription(enabled = true) {
   return {
     subscription: result.data,
     isLoading: result.isLoading,
-    error: result.error,
     refetch: result.refetch,
   };
 }

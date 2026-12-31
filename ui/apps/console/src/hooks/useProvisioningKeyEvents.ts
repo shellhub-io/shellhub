@@ -173,10 +173,10 @@ export function useProvisioningKeyEvents({
 }
 
 /**
- * The tenant ID queue as the current member sees it: whether they may accept devices, whether the
- * queue is reachable, which is only in a legacy namespace and only for a member who may accept
- * devices, and how many of its newest hundred registrations still wait for a decision. A new
- * namespace sends members to the provisioning keys instead, so it asks for no registrations.
+ * The tenant ID queue as the current member sees it: whether they may accept devices, and how many
+ * of its newest hundred registrations still wait for a decision. The queue is reachable only in a
+ * legacy namespace and only for a member who may accept devices. A new namespace sends members to
+ * the provisioning keys instead, so it asks for no registrations.
  */
 export function useTenantRegistrationQueue() {
   const allowed = useHasPermission("DeviceStatusUpdate");
@@ -188,7 +188,7 @@ export function useTenantRegistrationQueue() {
     (event) => event.is_current && event.device_status === "pending",
   ).length;
 
-  return { allowed, reachable, waiting };
+  return { allowed, waiting };
 }
 
 /**
@@ -197,14 +197,13 @@ export function useTenantRegistrationQueue() {
  * member who may accept devices gets them.
  */
 export function useTenantRegistrations({
-  perPage = 100,
   enabled = true,
   view = ALL_NEWEST_FIRST,
 }: {
-  perPage?: number;
   enabled?: boolean;
   view?: RegistrationQuery;
 } = {}): RegistrationHistory {
+  const perPage = 100;
   const base = {
     query: { per_page: perPage, ...queryOf(view) },
   };

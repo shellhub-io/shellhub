@@ -5,7 +5,6 @@ import {
   type DefaultValues,
   type FieldValues,
   type Resolver,
-  type UseFormProps,
   type UseFormReturn,
 } from "react-hook-form";
 import type { ZodType } from "zod";
@@ -27,10 +26,6 @@ export function useDrawerForm<TSchema extends ZodType<FieldValues>>(
   open: boolean,
   schema: TSchema,
   defaultValues: TSchema["_output"],
-  options?: Omit<
-    UseFormProps<TSchema["_output"]>,
-    "resolver" | "mode" | "defaultValues"
-  >,
 ): UseFormReturn<TSchema["_output"]> {
   type TValues = TSchema["_output"];
 
@@ -49,7 +44,6 @@ export function useDrawerForm<TSchema extends ZodType<FieldValues>>(
         opts,
       )) as Resolver<TValues>,
     defaultValues: defaultValues as DefaultValues<TValues>,
-    ...options,
   });
 
   const { reset } = form;

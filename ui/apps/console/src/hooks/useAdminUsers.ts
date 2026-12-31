@@ -108,7 +108,6 @@ export function useAdminUsers(params: AdminUsersQueryParams = {}) {
     users: result.data?.data ?? [],
     totalCount: result.data?.totalCount ?? 0,
     isLoading: result.isLoading,
-    error: result.error,
     isError: result.isError,
   };
 }
