@@ -215,20 +215,6 @@
     }
   }
 
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0px);
-    }
-    50% {
-      transform: translateY(-6px);
-    }
-  }
-
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
-  }
-
   .shimmer {
     background: linear-gradient(
       110deg,
@@ -259,26 +245,6 @@
     }
     to {
       opacity: 1;
-    }
-  }
-
-  .animate-bounce-subtle {
-    animation: bounceSub 2s ease-in-out 1s infinite;
-  }
-
-  @keyframes bounceSub {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    15% {
-      transform: translateY(2px);
-    }
-    30% {
-      transform: translateY(-1px);
-    }
-    45% {
-      transform: translateY(0);
     }
   }
 
