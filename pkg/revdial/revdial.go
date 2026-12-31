@@ -53,7 +53,6 @@ const dialerKeepAliveTimeout = 35 * time.Second
 // The Dialer can create new connections.
 type Dialer struct {
 	conn       net.Conn // hijacked client conn
-	path       string   // e.g. "/revdial"
 	uniqID     string
 	pickupPath string // path + uniqID: "/revdial?revdial.dialer="+uniqID
 
@@ -81,7 +80,6 @@ var dialers = sync.Map{}
 // mounted. The dialer reads clk to set its write deadlines.
 func NewDialer(logger *log.Entry, c net.Conn, connPath string, clk clock.Clock) *Dialer {
 	d := &Dialer{
-		path:      connPath,
 		uniqID:    newUniqID(),
 		conn:      c,
 		donec:     make(chan struct{}),
