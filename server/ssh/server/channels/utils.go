@@ -19,11 +19,11 @@ type Recorder struct {
 }
 
 // NewRecorder returns a writer recording seat's output into session.
-func NewRecorder(session session.EventWriter, seat int) (io.Writer, error) {
+func NewRecorder(session session.EventWriter, seat int) io.Writer {
 	return &Recorder{
 		session: session,
 		seat:    seat,
-	}, nil
+	}
 }
 
 // PtyOutputEventType identifies [models.SSHPtyOutput] in a session recording.
@@ -78,12 +78,7 @@ func pipe(sess Session, client gossh.Channel, agent gossh.Channel, seat int, don
 
 		writers := []io.Writer{client}
 		if sess.Edition().IsEnterpriseOrCloud() {
-			recorder, err := NewRecorder(sess, seat)
-			if err != nil {
-				log.WithError(err).
-					WithFields(sess.LogFields()).
-					Warning("failed to connect to session record endpoint")
-			}
+			recorder := NewRecorder(sess, seat)
 
 			if err := sess.Recorded(seat); err != nil {
 				entry := log.WithError(err).
