@@ -6,7 +6,6 @@ describe("HighlightCard", () => {
   it("renders content and forwards HTML attributes", () => {
     render(
       <HighlightCard
-        color="primary"
         // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- the test passes a role through to check HighlightCard forwards it
         role="region"
         aria-label="Feature"

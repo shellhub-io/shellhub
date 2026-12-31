@@ -24,7 +24,6 @@ export interface ActionButtonProps {
   variant?: "primary" | "outline" | "ghost";
   size?: ButtonSize;
   glow?: boolean;
-  icon?: ReactNode;
   iconRight?: ReactNode;
   fullWidth?: boolean;
   className?: string;
@@ -40,7 +39,6 @@ export function ActionButton({
   variant = "primary",
   size = "xl",
   glow,
-  icon,
   iconRight,
   fullWidth = false,
   className,
@@ -59,7 +57,6 @@ export function ActionButton({
     variant,
     size,
     glow: resolvedGlow,
-    icon,
     iconRight: resolvedIconRight,
     fullWidth,
     className,

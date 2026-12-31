@@ -16,7 +16,6 @@ const colorClasses: Record<Color, string> = {
 export interface FeatureListItemProps {
   children: ReactNode;
   color?: Color;
-  className?: string;
 }
 
 /**
@@ -26,15 +25,9 @@ export interface FeatureListItemProps {
 export function FeatureListItem({
   children,
   color = "muted",
-  className,
 }: FeatureListItemProps) {
   return (
-    <li
-      className={cn(
-        "flex gap-2.5 text-sm text-text-secondary items-center",
-        className,
-      )}
-    >
+    <li className="flex gap-2.5 text-sm text-text-secondary items-center">
       <CheckIcon
         strokeWidth={2}
         className={cn("w-4 h-4 shrink-0", colorClasses[color])}
