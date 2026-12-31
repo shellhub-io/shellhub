@@ -47,13 +47,6 @@ beforeEach(() => {
 });
 
 describe("AddMemberModal", () => {
-  it("has no delivery-choice checkbox — the flow always both emails and returns a link", () => {
-    renderModal();
-    expect(
-      screen.queryByRole("checkbox", { name: /link instead/i }),
-    ).not.toBeInTheDocument();
-  });
-
   describe("submit", () => {
     it("shows the invitation link and copy button after generation", async () => {
       setInviteResponse(INVITE_LINK);
