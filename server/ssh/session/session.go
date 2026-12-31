@@ -1141,10 +1141,13 @@ type EventWriter interface {
 	Event(t string, data any, seat int)
 }
 
-// Event registers an event whose payload is an SSH request body, decoded into D.
-func Event[D any](sess EventWriter, t string, data []byte, seat int) {
+// Event registers an event whose payload is an SSH request body, decoded into D. A payload that does
+// not decode into D is logged on logger and registers nothing.
+func Event[D any](sess EventWriter, logger *log.Entry, t string, data []byte, seat int) {
 	d := new(D)
 	if err := gossh.Unmarshal(data, d); err != nil {
+		logger.WithError(err).WithField("type", t).Warn("failed to decode the payload of a session event")
+
 		return
 	}
 

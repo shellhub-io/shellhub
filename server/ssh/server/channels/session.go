@@ -258,11 +258,11 @@ func (r *sessionRelay) relayAgentRequests() (endedOnTheDevice bool) {
 func (r *sessionRelay) recordAgentRequest(req *gossh.Request) (exited bool) {
 	switch req.Type {
 	case ExitStatusRequest:
-		session.Event[models.SSHExitStatus](r.sess, req.Type, req.Payload, r.seat)
+		session.Event[models.SSHExitStatus](r.sess, r.logger, req.Type, req.Payload, r.seat)
 
 		return true
 	case ExitSignalRequest:
-		session.Event[models.SSHSignal](r.sess, req.Type, req.Payload, r.seat)
+		session.Event[models.SSHSignal](r.sess, r.logger, req.Type, req.Payload, r.seat)
 
 		return true
 	default:
@@ -390,7 +390,7 @@ func (r *sessionRelay) handleClientRequest(req *gossh.Request) {
 
 		r.sess.Event(req.Type, req.Payload, r.seat)
 	case ExecRequestType, SubsystemRequestType:
-		session.Event[models.SSHCommand](r.sess, req.Type, req.Payload, r.seat)
+		session.Event[models.SSHCommand](r.sess, r.logger, req.Type, req.Payload, r.seat)
 
 		r.sess.SetSeatType(r.seat, session.SeatTypeExec)
 	case PtyRequestType:
@@ -524,15 +524,8 @@ func (r *sessionRelay) recordRequestedPty(req *gossh.Request, accepted bool) {
 
 const endedOnTheDeviceMessage = "shellhub: the session was ended on the device"
 
-type exitSignal struct {
-	Signal     string
-	CoreDumped bool
-	Error      string
-	Lang       string
-}
-
 func signalEndedOnTheDevice(logger *log.Entry, client gossh.Channel) {
-	signal := gossh.Marshal(exitSignal{Signal: "HUP", CoreDumped: false, Error: endedOnTheDeviceMessage, Lang: ""})
+	signal := gossh.Marshal(models.SSHSignal{Signal: "HUP", Message: endedOnTheDeviceMessage})
 	if _, err := client.SendRequest(ExitSignalRequest, false, signal); err != nil {
 		logger.WithError(err).Debug("failed to send the exit signal for a session ended on the device")
 	}

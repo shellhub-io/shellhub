@@ -17,6 +17,7 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/ssh/session"
 	log "github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	gossh "golang.org/x/crypto/ssh"
@@ -822,6 +823,65 @@ func TestSessionChannelDoesNotReportTheDeviceEndingAChannelTheGatewayClosed(t *t
 	}
 
 	assert.False(t, client.received(ExitSignalRequest), "the client was told the device ended a channel the gateway closed")
+}
+
+func TestSessionRelayRecordsHowTheCommandEnded(t *testing.T) {
+	type killed struct {
+		Signal     string
+		CoreDumped bool
+		Error      string
+		Lang       string
+	}
+
+	cases := []struct {
+		description string
+		request     string
+		payload     []byte
+		events      []recordedEvent
+	}{
+		{
+			description: "an exit status",
+			request:     ExitStatusRequest,
+			payload:     gossh.Marshal(struct{ Status uint32 }{Status: 3}),
+			events:      []recordedEvent{{Type: models.SessionEventTypeExitStatus, Data: &models.SSHExitStatus{Status: 3}, Seat: 2}},
+		},
+		{
+			description: "the signal that killed the command",
+			request:     ExitSignalRequest,
+			payload:     gossh.Marshal(killed{Signal: "SEGV", CoreDumped: true, Error: "segmentation fault", Lang: "en"}),
+			events: []recordedEvent{{
+				Type: models.SessionEventTypeExitSignal,
+				Data: &models.SSHSignal{Signal: "SEGV", Dumped: true, Message: "segmentation fault", Lang: "en"},
+				Seat: 2,
+			}},
+		},
+		{
+			description: "nothing for a payload it cannot decode",
+			request:     ExitSignalRequest,
+			payload:     []byte{0, 0},
+			events:      nil,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			sess := new(fakeSession)
+			logger, logged := logtest.NewNullLogger()
+			relay := &sessionRelay{sess: sess, logger: logger.WithField("sshid", "root@namespace.device"), seat: 2}
+
+			assert.True(t, relay.recordAgentRequest(&gossh.Request{Type: tc.request, Payload: tc.payload}))
+			assert.Equal(t, tc.events, sess.events)
+
+			if tc.events != nil {
+				assert.Empty(t, logged.AllEntries())
+
+				return
+			}
+
+			require.Len(t, logged.AllEntries(), 1)
+			assert.Equal(t, "root@namespace.device", logged.LastEntry().Data["sshid"])
+		})
+	}
 }
 
 func sshClientOverLoopback(t *testing.T) (*gossh.Client, <-chan gossh.NewChannel) {
