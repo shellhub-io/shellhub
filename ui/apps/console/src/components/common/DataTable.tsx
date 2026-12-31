@@ -277,8 +277,12 @@ export default function DataTable<T>({
                       tabIndex={isClickable ? 0 : undefined}
                       className={cn(
                         "group transition-colors",
+                        isClickable && friendly && "friendly-row",
                         isClickable &&
-                          "cursor-pointer hover:bg-hover-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:-outline-offset-2",
+                          cn(
+                            "cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:-outline-offset-2",
+                            !friendly && "hover:bg-hover-subtle",
+                          ),
                         extraClass,
                       )}
                     >

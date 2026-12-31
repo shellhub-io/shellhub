@@ -707,6 +707,61 @@ html.friendly .toolbar-control {
   border-bottom: 0;
 }
 
+.friendly-table tbody tr {
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+
+.friendly-row:hover {
+  background: rgb(var(--c-text-primary) / 0.045);
+}
+
+.friendly-row:hover .friendly-button:not([data-tone], :hover) {
+  background: rgb(var(--c-surface));
+}
+
+:is(.friendly-lit, :has([data-stuck])):is(li, tr) {
+  background: rgb(var(--f-sun-bg));
+}
+
+:is(.friendly-lit, :has([data-stuck])).friendly-row:hover {
+  background: color-mix(in srgb, rgb(var(--f-sun-bg)), rgb(var(--f-sun)) 25%);
+}
+
+html:not(.light) :is(.friendly-lit, :has([data-stuck])).friendly-row:hover {
+  background: color-mix(in srgb, rgb(var(--f-sun-bg)), rgb(var(--f-sun)) 8%);
+}
+
+:is(li, tr):is(.friendly-lit, :has([data-stuck])),
+.friendly-row:hover {
+  clip-path: inset(3px 0 round 16px);
+}
+
+.friendly-row:focus-visible {
+  outline-offset: -6px !important;
+  border-radius: 18px;
+}
+
+.friendly-table tbody::before {
+  content: "";
+  display: block;
+  height: 4px;
+}
+
+:is(li, tr):is(
+  .friendly-lit,
+  .friendly-row:hover,
+  :has([data-stuck]),
+  :has(+ .friendly-lit),
+  :has(+ .friendly-row:hover),
+  :has(+ * [data-stuck])
+),
+tr:is(.friendly-lit, .friendly-row:hover, :has([data-stuck])) + tr,
+.friendly-rows:has(> :is(.friendly-lit, .friendly-row:hover):first-child) {
+  border-color: transparent !important;
+}
+
 .friendly-story li {
   position: relative;
   display: grid;

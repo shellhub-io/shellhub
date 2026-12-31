@@ -202,9 +202,7 @@ export default function AiAgents() {
     />
   );
   const tint = (agent: ApiKey) =>
-    isExpired(agent.expires_in)
-      ? "bg-[rgb(var(--f-sun-bg))]"
-      : "has-[[data-stuck]]:bg-[rgb(var(--f-sun-bg))]";
+    cn("friendly-row", isExpired(agent.expires_in) && "friendly-lit");
 
   const columns: Column<ApiKey>[] = [
     {

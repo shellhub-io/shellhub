@@ -354,6 +354,7 @@ export default function People({
               columns={columns}
               data={others}
               rowKey={(person) => person.key}
+              rowClassName={() => "friendly-row"}
             />
           ) : (
             <ul className="friendly-rows border-t border-border">

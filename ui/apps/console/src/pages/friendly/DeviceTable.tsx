@@ -147,7 +147,7 @@ export default function DeviceTable({
             ]}
             data={devices}
             rowKey={(device) => device.uid}
-            rowClassName={() => "hover:bg-hover-subtle"}
+            rowClassName={() => "friendly-row"}
           />
         </div>
       ) : (

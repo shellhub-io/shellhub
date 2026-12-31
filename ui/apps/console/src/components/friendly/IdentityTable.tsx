@@ -138,7 +138,7 @@ export default function IdentityTable({
       data={identities}
       rowKey={(identity) => identity.id}
       rowClassName={(identity) =>
-        onOpen(identity) ? "relative hover:bg-hover-subtle" : undefined
+        onOpen(identity) ? "relative friendly-row" : undefined
       }
     />
   );

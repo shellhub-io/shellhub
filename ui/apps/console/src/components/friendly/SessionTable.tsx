@@ -107,7 +107,7 @@ export default function SessionTable({
       columns={columns}
       data={sessions}
       rowKey={(session) => session.uid}
-      rowClassName={() => "relative hover:bg-hover-subtle"}
+      rowClassName={() => "relative friendly-row"}
       isPlaceholderData={isPlaceholderData}
     />
   );

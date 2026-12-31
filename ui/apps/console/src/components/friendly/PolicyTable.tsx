@@ -136,7 +136,7 @@ export default function PolicyTable({
       ]}
       data={sorted}
       rowKey={({ policy }) => policy.id}
-      rowClassName={() => "relative hover:bg-hover-subtle"}
+      rowClassName={() => "relative friendly-row"}
       sortField={sort?.field}
       sortOrder={sort?.desc ? "desc" : "asc"}
       onSort={sortBy}

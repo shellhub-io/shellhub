@@ -28,8 +28,8 @@ export default function InviteRow({
   return (
     <li
       className={cn(
-        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:gap-x-0 sm:px-0 sm:py-3.5 lg:grid-cols-[32%_minmax(0,1fr)_auto]",
-        urgent && "bg-[rgb(var(--f-sun-bg))]",
+        "friendly-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:gap-x-0 sm:px-0 sm:py-3.5 lg:grid-cols-[32%_minmax(0,1fr)_auto]",
+        urgent && "friendly-lit",
       )}
     >
       <div className="flex min-w-0 items-center gap-3 max-sm:contents sm:pl-3">
@@ -38,7 +38,7 @@ export default function InviteRow({
             "flex size-10 shrink-0 items-center justify-center rounded-full max-sm:hidden",
             urgent
               ? "bg-surface text-accent-yellow"
-              : "bg-card text-text-secondary",
+              : "bg-primary/10 text-primary",
           )}
         >
           <EnvelopeIcon className="size-5" />

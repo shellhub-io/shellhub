@@ -155,7 +155,7 @@ export default function ApiKeys() {
     />
   );
   const tint = (key: ApiKey) =>
-    isExpired(key.expires_in) ? "bg-[rgb(var(--f-sun-bg))]" : undefined;
+    cn("friendly-row", isExpired(key.expires_in) && "friendly-lit");
 
   const columns: Column<ApiKey>[] = [
     {
