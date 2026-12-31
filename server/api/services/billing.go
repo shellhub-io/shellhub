@@ -57,17 +57,12 @@ const (
 	BillingActionNamespaceDelete BillingAction = "namespace_delete"
 )
 
-// BillingService gates and reports the actions billing cares about. In the community edition
+// BillingService gates the connections billing cares about. In the community edition
 // it is a no-op; the cloud edition supplies a real implementation.
 type BillingService interface {
 	// EvaluateBilling reports whether billing lets an SSH connection to the
 	// namespace through, returning ErrBillingBlocked when it does not.
 	EvaluateBilling(ctx context.Context, tenant string) error
-
-	// ReportBilling notifies the billing system of a namespace action. It
-	// returns ErrPaymentRequired when the namespace's subscription forbids it —
-	// deleting a namespace that still has an active subscription, for one.
-	ReportBilling(ctx context.Context, tenant string, action BillingAction) error
 }
 
 // EvaluateBilling reports whether the namespace's billing state lets a connection to an
@@ -112,10 +107,6 @@ func (s *service) evaluateBilling(ctx context.Context, tenant string) (*models.B
 	}
 
 	return evaluation, nil
-}
-
-func (s *service) ReportBilling(ctx context.Context, tenant string, action BillingAction) error {
-	return s.reportBilling(ctx, tenant, action)
 }
 
 func (s *service) reportBilling(ctx context.Context, tenant string, action BillingAction) error {
