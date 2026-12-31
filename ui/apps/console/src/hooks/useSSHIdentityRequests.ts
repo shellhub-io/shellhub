@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
+  createApiKeySshIdentityMutation,
   createSshIdentityMutation,
   deleteSshIdentityMutation,
   listApiKeySshIdentitiesOptions,
@@ -59,10 +60,28 @@ export function useCreateSSHIdentity() {
 }
 
 /**
- * Revokes an SSH identity. Anything signing with it stops being able to connect.
+ * Enrols an SSH identity for an API key, refreshing the lists it shows in.
+ */
+export function useAddApiKeySshIdentity() {
+  const invalidate = useInvalidateByIds(
+    "listSshIdentities",
+    "listApiKeySshIdentities",
+  );
+  return useMutation({
+    ...createApiKeySshIdentityMutation(),
+    onSuccess: invalidate,
+  });
+}
+
+/**
+ * Revokes an SSH identity, a person's or an API key's. Anything signing with it stops being able to
+ * connect.
  */
 export function useDeleteSSHIdentity() {
-  const invalidate = useInvalidateByIds("listSshIdentities");
+  const invalidate = useInvalidateByIds(
+    "listSshIdentities",
+    "listApiKeySshIdentities",
+  );
   return useMutation({
     ...deleteSshIdentityMutation(),
     onSuccess: invalidate,

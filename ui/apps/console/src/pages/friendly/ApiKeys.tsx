@@ -23,10 +23,10 @@ import { useRowAction } from "@/hooks/useRowAction";
 import { useApiKeySshIdentities } from "@/hooks/useSSHIdentityRequests";
 import { useTableSort } from "@/hooks/useTableSort";
 import { isExpired } from "@/pages/team/helpers";
-import KeySshAccessModal from "@/pages/team/KeySshAccessModal";
 import { formatDateShort } from "@/utils/date";
 import { PER_PAGE } from "@/utils/pagination";
 import EditKeyDialog from "./EditKeyDialog";
+import KeyAccessDialog from "./KeyAccessDialog";
 
 type SortField = "name" | "created_at" | "expires_in";
 type KeyListParams = { page: number };
@@ -266,11 +266,12 @@ export default function ApiKeys() {
           Whatever uses this key stops working on its next request.
         </ConfirmAction>
       )}
-      <KeySshAccessModal
-        open={!!connecting}
-        apiKey={connecting}
-        onClose={() => setConnecting(null)}
-      />
+      {connecting && (
+        <KeyAccessDialog
+          apiKey={connecting}
+          onClose={() => setConnecting(null)}
+        />
+      )}
     </>
   );
 }

@@ -1,10 +1,10 @@
 import { PlusIcon, UserGroupIcon } from "@heroicons/react/24/outline";
-import { SparklesIcon } from "@heroicons/react/24/solid";
 import { useId, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import PageHeader from "@/components/common/PageHeader";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
+import SparklingIcon from "@/components/friendly/SparklingIcon";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { useTeam } from "@/pages/team/useTeam";
 import { useAuthStore } from "@/stores/authStore";
@@ -105,12 +105,7 @@ export default function Team() {
             { label: "People", value: "people", panel: panel("people") },
             {
               label: "AI agents",
-              icon: (
-                <SparklesIcon
-                  aria-hidden="true"
-                  className="-ml-1 size-[1.15rem] text-primary"
-                />
-              ),
+              icon: <SparklingIcon />,
               value: "ai-agents",
               panel: panel("ai-agents"),
             },

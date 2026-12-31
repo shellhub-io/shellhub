@@ -2,11 +2,7 @@ import { PencilSquareIcon, FingerPrintIcon } from "@heroicons/react/24/outline";
 import { Button } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
 import { useState, SubmitEvent } from "react";
-import {
-  createApiKeySshIdentityMutation,
-  renameSshIdentityMutation,
-  type SshIdentity,
-} from "@/client";
+import { renameSshIdentityMutation, type SshIdentity } from "@/client";
 import FormRootError from "@/components/common/fields/FormRootError";
 import InputField from "@/components/common/fields/InputField";
 import KeyFileInput from "@/components/common/fields/KeyFileInput";
@@ -16,7 +12,10 @@ import Modal from "@/components/common/Modal";
 import { useBrowserKeyFingerprint } from "@/hooks/useBrowserKey";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
-import { useCreateSSHIdentity } from "@/hooks/useSSHIdentityRequests";
+import {
+  useAddApiKeySshIdentity,
+  useCreateSSHIdentity,
+} from "@/hooks/useSSHIdentityRequests";
 import { keyExpiryPayload } from "@/utils/date";
 import {
   identityLifecyclePayload,
@@ -53,10 +52,7 @@ function IdentityModal({
     ...renameSshIdentityMutation(),
     onSuccess: invalidateIdentities,
   });
-  const createApiKeyIdentity = useMutation({
-    ...createApiKeySshIdentityMutation(),
-    onSuccess: invalidateIdentities,
-  });
+  const createApiKeyIdentity = useAddApiKeySshIdentity();
   const browserKeyFingerprint = useBrowserKeyFingerprint();
   const isEdit = !!editIdentity;
 

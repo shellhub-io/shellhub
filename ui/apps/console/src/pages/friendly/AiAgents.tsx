@@ -26,11 +26,11 @@ import {
   type ConnectionView,
 } from "@/pages/mcp/useMcpConnections";
 import { isExpired } from "@/pages/team/helpers";
-import KeySshAccessModal from "@/pages/team/KeySshAccessModal";
 import { formatDateShort } from "@/utils/date";
 import AgentPicker from "./AgentPicker";
 import ConnectAgent from "./ConnectAgent";
 import EditAgentDialog from "./EditAgentDialog";
+import KeyAccessDialog from "./KeyAccessDialog";
 
 const CAN: Record<string, string> = {
   administrator: "Sees and manages devices",
@@ -308,11 +308,9 @@ export default function AiAgents() {
           It stops working on its next request.
         </ConfirmAction>
       )}
-      <KeySshAccessModal
-        open={!!keysOf}
-        apiKey={keysOf}
-        onClose={() => setKeysOf(null)}
-      />
+      {keysOf && (
+        <KeyAccessDialog apiKey={keysOf} onClose={() => setKeysOf(null)} />
+      )}
     </>
   );
 }

@@ -208,6 +208,18 @@ html.friendly .rounded-md {
   filter: drop-shadow(0 0 5px rgb(255 205 92 / 0.65));
 }
 
+.friendly-chip .friendly-sparks {
+  filter: none;
+}
+
+.friendly-chip .friendly-sparks > svg {
+  color: rgb(var(--f-go));
+}
+
+html.friendly.light .friendly-chip .friendly-sparks {
+  color: rgb(226 154 18);
+}
+
 .friendly-sparks > i {
   position: absolute;
   top: calc(50% - var(--size) / 2);

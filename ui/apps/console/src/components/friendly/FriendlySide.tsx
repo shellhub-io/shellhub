@@ -5,7 +5,6 @@ import {
   PlusIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { SparklesIcon } from "@heroicons/react/24/solid";
 import { cn } from "@shellhub/design-system/cn";
 import { ShellHubLogo } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
@@ -26,6 +25,7 @@ import { useTerminalStore, useWindowShown } from "@/stores/terminalStore";
 import KeptTerminal from "./KeptTerminal";
 import LeftTerminalTip from "./LeftTerminalTip";
 import MissionCard from "./MissionCard";
+import SparklingIcon from "./SparklingIcon";
 import { useActiveTerminals } from "./useActiveTerminals";
 import { useLeftTerminal } from "./useLeftTerminal";
 import { useWaitingCount } from "./useWaitingDevices";
@@ -49,19 +49,6 @@ function SideTitle({ children }: { children: ReactNode }) {
     <h2 className="px-3 pb-1 pt-4 !font-[family-name:var(--f-body)] text-sm font-semibold text-text-muted">
       {children}
     </h2>
-  );
-}
-
-function SparklingIcon() {
-  return (
-    <span aria-hidden="true" className="friendly-sparks">
-      <SparklesIcon className="h-5 w-5" />
-      <i />
-      <i />
-      <i />
-      <i />
-      <i />
-    </span>
   );
 }
 
