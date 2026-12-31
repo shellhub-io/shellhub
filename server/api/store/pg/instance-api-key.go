@@ -91,8 +91,6 @@ func InstanceAPIKeyResolverToString(resolver store.InstanceAPIKeyResolver) (stri
 	switch resolver {
 	case store.InstanceAPIKeyIDResolver:
 		return "key_digest", nil
-	case store.InstanceAPIKeyNameResolver:
-		return "name", nil
 	default:
 		return "", store.ErrResolverNotFound
 	}

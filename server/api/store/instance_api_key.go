@@ -13,7 +13,6 @@ type InstanceAPIKeyResolver uint
 // resolver cannot silently mean the first.
 const (
 	InstanceAPIKeyIDResolver InstanceAPIKeyResolver = iota + 1
-	InstanceAPIKeyNameResolver
 )
 
 // InstanceAPIKeyStore persists the API keys that authenticate as an instance administrator.
