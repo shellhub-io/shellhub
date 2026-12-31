@@ -23,15 +23,7 @@ func Log(level string, verbose bool) Option {
 			Level:     level,
 		}
 
-		*store.DB = *store.DB.WithQueryHook(internal.NewQueryHook(
-			internal.WithEnabled(true),
-			internal.WithVerbose(verbose),
-			internal.WithQueryHookOptions(internal.QueryHookOptions{
-				Logger:     logger,
-				QueryLevel: logrus.DebugLevel,
-				ErrorLevel: logrus.ErrorLevel,
-			}),
-		))
+		*store.DB = *store.DB.WithQueryHook(internal.NewQueryHook(logger, verbose))
 
 		return nil
 	}
