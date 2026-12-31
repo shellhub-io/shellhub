@@ -321,6 +321,40 @@ html.friendly.light .friendly-chip .friendly-sparks {
   color: rgb(var(--f-go-ink));
 }
 
+.friendly-access-hero {
+  border-radius: 26px;
+  background: linear-gradient(
+    120deg,
+    rgb(var(--f-go) / 0.16),
+    rgb(var(--c-accent-blue) / 0.12) 55%,
+    rgb(var(--c-accent-cyan) / 0.16)
+  );
+}
+
+.friendly-rec {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 99px;
+  background: rgb(var(--c-text-muted));
+}
+
+.friendly-rec[data-on] {
+  background: rgb(235 78 68);
+  animation: friendly-rec 1.6s ease-in-out infinite;
+}
+
+@keyframes friendly-rec {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .friendly-rec[data-on] {
+    animation: none;
+  }
+}
+
 .friendly-ai-hero {
   border-radius: 26px;
   background: linear-gradient(

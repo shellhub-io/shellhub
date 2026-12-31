@@ -12,6 +12,7 @@ import {
   ShieldExclamationIcon,
   ShieldCheckIcon,
   FingerPrintIcon,
+  Squares2X2Icon,
 } from "@heroicons/react/24/outline";
 import { getConfig } from "@/env";
 import { useHasPermission } from "@/hooks/useHasPermission";
@@ -155,7 +156,16 @@ function buildSections(
     },
     {
       title: friendly ? "Remote Access" : "SSH",
-      items: security,
+      items: friendly
+        ? [
+            {
+              to: "/remote-access",
+              label: "Overview",
+              icon: Squares2X2Icon,
+            },
+            ...security,
+          ]
+        : security,
     },
     {
       title: "Management",
@@ -182,7 +192,8 @@ function buildSections(
  * The navigation sections for the current namespace. Whether it is legacy decides which security
  * pages exist, and the current role decides whether web endpoints are offered, so the result
  * depends on the namespace settings and the role. The friendly interface has an AI page
- * under the first link in place of MCP, and calls the SSH section remote access.
+ * under the first link in place of MCP, and calls the SSH section
+ * remote access, which opens with an overview.
  */
 export function useNavSections(): NavSection[] {
   const isNewNamespace = useNamespaceLegacy() !== true;

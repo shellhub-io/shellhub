@@ -27,7 +27,6 @@ import SettingsSection from "@/components/settings/SettingsSection";
 import SettingsSwitchCard from "@/components/settings/SettingsSwitchCard";
 import { features } from "@/edition";
 import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
-import { useUnverifiedDeviceCount } from "@/hooks/useDevices";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import {
@@ -40,11 +39,6 @@ import {
   useCurrentNamespace,
 } from "@/hooks/useNamespaceRequests";
 import { useSettingSave } from "@/hooks/useSettingSave";
-import {
-  ansiColor,
-  useTerminalThemeStore,
-  type AnsiColorName,
-} from "@/stores/terminalThemeStore";
 import { readableOn } from "@/utils/color";
 import { formatCount } from "@/utils/count";
 import {
@@ -52,6 +46,8 @@ import {
   bannerSchema,
   type BannerFormValues,
 } from "./bannerSchema";
+import { useSignatureEnforcement } from "./useSignatureEnforcement";
+import { useTerminalLook } from "./useTerminalLook";
 
 const MODELS = {
   new: {
@@ -133,7 +129,12 @@ function UpgradeDialog({
   );
 }
 
-function NamespaceModelCard({ ns }: { ns: Namespace }) {
+/**
+ * How logins to the namespace are authorized, the new way or the legacy one, with the upgrade from
+ * the second to the first for whoever may do it. A new namespace without policies says that nobody
+ * gets in.
+ */
+export function NamespaceModelCard({ ns }: { ns: Namespace }) {
   const invalidateUpgraded = useInvalidateByIds(
     ...NAMESPACE_QUERIES,
     "listAccessPolicies",
@@ -292,37 +293,19 @@ function EnforcedBadge({
 }
 
 function EnforceSignaturesCard({ ns }: { ns: Namespace }) {
-  const editNs = useEditNamespace();
-  const canChange = useHasPermission("NamespaceUpdate");
-  const { error, saved, run } = useSettingSave(
-    "Couldn't change device signature enforcement. Try again.",
-  );
-  const [confirming, setConfirming] = useState(false);
-  const enforced = ns.settings?.require_verified_device_key ?? false;
-  const unverified = useUnverifiedDeviceCount({ enabled: !enforced });
-  const unsigned = unverified.count ?? 0;
-  const total = Math.max(
-    (ns.devices_accepted_count ?? 0) + (ns.devices_pending_count ?? 0),
+  const {
+    enforced,
     unsigned,
-  );
-  const counted = !unverified.isLoading && !unverified.error;
-  const nobodyCutOff = counted && unsigned === 0;
-
-  const save = (next: boolean) =>
-    run(() =>
-      editNs.mutateAsync({
-        path: { tenant: ns.tenant_id },
-        body: { settings: { require_verified_device_key: next } },
-      }),
-    );
-
-  const disabled =
-    !canChange || editNs.isPending || (!enforced && unverified.isLoading);
-  const change = (next: boolean) => {
-    if (disabled) return;
-    if (!next || nobodyCutOff) void save(next);
-    else setConfirming(true);
-  };
+    total,
+    counted,
+    disabled,
+    error,
+    saved,
+    confirming,
+    change,
+    confirm,
+    cancel,
+  } = useSignatureEnforcement(ns);
 
   return (
     <>
@@ -347,11 +330,8 @@ function EnforceSignaturesCard({ ns }: { ns: Namespace }) {
       />
       <ConfirmDialog
         open={confirming}
-        onClose={() => setConfirming(false)}
-        onConfirm={async () => {
-          setConfirming(false);
-          await save(true);
-        }}
+        onClose={cancel}
+        onConfirm={confirm}
         icon={<LockClosedIcon />}
         variant="warning"
         title="Enforce device signatures?"
@@ -370,21 +350,6 @@ function EnforceSignaturesCard({ ns }: { ns: Namespace }) {
       </ConfirmDialog>
     </>
   );
-}
-
-function useTerminalLook() {
-  const colors = useTerminalThemeStore((st) => st.theme.colors);
-  const fontFamily = useTerminalThemeStore((st) => st.fontFamilyWithFallback);
-  const fontSize = useTerminalThemeStore((st) => st.fontSize);
-  return {
-    style: {
-      background: colors.background,
-      color: colors.foreground,
-      fontFamily,
-      fontSize,
-    },
-    ansi: (name: AnsiColorName) => ansiColor(colors, name),
-  };
 }
 
 function LoginPrompt({ ns }: { ns: Namespace }) {

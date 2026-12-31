@@ -62,6 +62,12 @@ const FriendlyHome = lazy(() => import("./pages/friendly/Home"));
 const FriendlyDeviceMap = lazy(() => import("./pages/friendly/DeviceMap"));
 const FriendlyDevices = lazy(() => import("./pages/friendly/Devices"));
 const FriendlyAi = lazy(() => import("./pages/friendly/Ai"));
+const FriendlyDeviceSettings = lazy(
+  () => import("./pages/friendly/DeviceSettings"),
+);
+const FriendlyRemoteAccess = lazy(
+  () => import("./pages/friendly/RemoteAccess"),
+);
 const FriendlyTeam = lazy(() => import("./pages/friendly/Team"));
 const FriendlyPendingDevices = lazy(
   () => import("./pages/friendly/PendingDevices"),
@@ -441,9 +447,37 @@ export default function App() {
                           />
                         }
                       />
+                      <Route
+                        path="/remote-access"
+                        element={
+                          <ByInterface
+                            classic={<Navigate to="/settings/ssh" replace />}
+                            friendly={<FriendlyRemoteAccess />}
+                          />
+                        }
+                      />
                       <Route path="/settings" element={<SettingsLayout />}>
                         <Route path="general" element={<GeneralSettings />} />
-                        <Route path="ssh" element={<SshSettings />} />
+                        <Route
+                          path="devices"
+                          element={
+                            <ByInterface
+                              classic={<Navigate to="../ssh" replace />}
+                              friendly={<FriendlyDeviceSettings />}
+                            />
+                          }
+                        />
+                        <Route
+                          path="ssh"
+                          element={
+                            <ByInterface
+                              classic={<SshSettings />}
+                              friendly={
+                                <Navigate to="/remote-access" replace />
+                              }
+                            />
+                          }
+                        />
                         {features().billing && (
                           <Route path="billing" element={<BillingSettings />} />
                         )}
