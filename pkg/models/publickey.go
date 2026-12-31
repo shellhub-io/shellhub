@@ -3,14 +3,12 @@ package models
 import (
 	"slices"
 	"time"
-
-	pkgvalidator "github.com/shellhub-io/shellhub/pkg/validator"
 )
 
 // PublicKeyFilter selects devices by tags or a regular expression that matches the full hostname.
 // The two criteria are mutually exclusive. See [PublicKeyFilter.Matches].
 type PublicKeyFilter struct {
-	Hostname string `json:"hostname,omitempty" validate:"required_without=Tags,excluded_with=Tags,access_pattern"`
+	Hostname string `json:"hostname,omitempty"`
 	Taggable `json:",inline"`
 }
 
@@ -45,17 +43,8 @@ func (f PublicKeyFilter) Matches(device *Device) (bool, error) {
 // the key.
 type PublicKeyFields struct {
 	Name     string          `json:"name"`
-	Username string          `json:"username" validate:"access_pattern"`
-	Filter   PublicKeyFilter `json:"filter" validate:"required"`
-}
-
-// Validate checks the fields, including that Username and the filter's Hostname compile as regular
-// expressions within the limits of [pkgvalidator.CheckRegexp]. They are patterns, not literals,
-// and an uncompilable one would silently match nothing. It does not require them to be anchored:
-// MatchPattern anchors them at match time. It returns [pkgvalidator.ErrStructureInvalid], which
-// does not name the failing field, when any field fails.
-func (p *PublicKeyFields) Validate() error {
-	return pkgvalidator.New().Struct(p)
+	Username string          `json:"username"`
+	Filter   PublicKeyFilter `json:"filter"`
 }
 
 // PublicKey is an SSH key registered in a namespace, and the ACL entry attached to it. Data is the
