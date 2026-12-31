@@ -47,9 +47,6 @@ type Services interface {
 	// ErrUserNotFound or ErrFailedUpdateUser, depending on the call it interrupts.
 	UserUpdate(ctx context.Context, input *inputs.UserUpdate) error
 	UserList(ctx context.Context) ([]models.User, error)
-	// UserResolve retrieves a user by their ID. It returns ErrUserNotFound
-	// if no matching user exists.
-	UserResolve(ctx context.Context, id string) (*models.User, error)
 	// NamespaceCreate initializes a new namespace, making the specified user its owner.
 	// The tenant defaults to a UUID if not provided.
 	// Max device limit is based on the service's edition.
