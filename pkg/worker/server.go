@@ -5,7 +5,7 @@ package worker
 type Server interface {
 	// HandleTask registers a handler for each payload that matches the pattern.
 	// It panics if the pattern is invalid.
-	HandleTask(pattern TaskPattern, cb TaskHandler, opts ...TaskOption)
+	HandleTask(pattern TaskPattern, cb TaskHandler)
 	// HandleCron executes the cronFunc every time the cron specification is met. The name
 	// identifies the job in logs, such as when a run fails.
 	//

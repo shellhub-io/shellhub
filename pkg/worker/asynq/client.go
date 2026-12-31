@@ -19,13 +19,7 @@ func NewClient(redisURI string) (worker.Client, error) {
 		return nil, err
 	}
 
-	c := &client{asynqClient: asynq.NewClient(opt)}
-
-	if c.asynqClient == nil {
-		return nil, worker.ErrClientStartFailed
-	}
-
-	return c, nil
+	return &client{asynqClient: asynq.NewClient(opt)}, nil
 }
 
 func (c *client) Close() error {

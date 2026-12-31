@@ -39,6 +39,3 @@ type Task struct {
 	Pattern TaskPattern
 	Handler TaskHandler
 }
-
-// TaskOption configures a task at registration.
-type TaskOption func(t *Task)
