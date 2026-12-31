@@ -85,7 +85,7 @@ export default function EditAgentDialog({
       <p className="mt-4 text-sm">
         Where it runs commands is set in{" "}
         <Link to="/access-policies" className="friendly-link">
-          Access Policies
+          Policies
         </Link>
         .
       </p>

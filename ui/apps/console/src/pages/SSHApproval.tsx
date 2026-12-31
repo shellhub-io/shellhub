@@ -36,6 +36,7 @@ import { useSSHApproval, ApprovalDetails } from "@/hooks/useSSHApproval";
 import { profileManagedBy } from "@/pages/account/managedBy";
 import { useAuthStore } from "@/stores/authStore";
 import { formatDateFull } from "@/utils/date";
+import { identitiesName } from "@/utils/identitiesName";
 import { getInitials } from "@/utils/string";
 
 const LIST = "/ssh-identities";
@@ -216,8 +217,8 @@ const LOGIN_COPY: ResultCopy = {
     }
 
     return showsCode
-      ? "Type this code at your terminal. The key joins your SSH Identities once it does."
-      : "The key joins your SSH Identities once your terminal continues the login.";
+      ? `Type this code at your terminal. The key joins your ${identitiesName()} once it does.`
+      : `The key joins your ${identitiesName()} once your terminal continues the login.`;
   },
   rejected: "The login won't go through. Nothing was changed.",
   expired:
@@ -342,7 +343,7 @@ function PendingRequest({
       <p className="text-sm text-text-secondary leading-relaxed border-l-2 border-primary pl-3.5 mb-4">
         {reauth
           ? `This confirms the key, not just this login.${reauthWindowSentence(details.reauthPeriod)}`
-          : "Next time you connect with this key, you won't be asked again. Revoke it anytime in SSH Identities."}
+          : `Next time you connect with this key, you won't be asked again. Revoke it anytime in ${identitiesName()}.`}
       </p>
 
       <details

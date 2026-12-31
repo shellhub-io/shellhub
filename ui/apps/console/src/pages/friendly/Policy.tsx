@@ -67,7 +67,7 @@ function PolicyForm({
     <div className="pb-8">
       <Breadcrumb
         items={[
-          { label: "Access Policies", to: LIST },
+          { label: "Policies", to: LIST },
           { label: editPolicy?.name ?? "New policy" },
         ]}
       />

@@ -230,6 +230,10 @@ function shortFingerprint(fingerprint: string) {
     : fingerprint;
 }
 
+function identitiesCalled(friendly: boolean): string {
+  return friendly ? "identities" : "SSH identities";
+}
+
 function IdentityCard({
   name,
   email,
@@ -241,6 +245,7 @@ function IdentityCard({
   keyName: string;
   fingerprint: string | null;
 }) {
+  const identities = identitiesCalled(useFriendly());
   const labelId = useId();
   const hintId = useId();
 
@@ -286,7 +291,7 @@ function IdentityCard({
       </div>
       {!fingerprint && (
         <FieldHint id={hintId}>
-          This browser makes a key and adds it to your SSH identities when you
+          This browser makes a key and adds it to your {identities} when you
           open the shell.
         </FieldHint>
       )}
@@ -466,8 +471,7 @@ export default function ConnectModal({
       } catch {
         dispatch({
           type: "setKeyUnavailable",
-          value:
-            "Couldn't check your SSH identities, so we can't tell whether this browser's key is still valid. Try again in a moment.",
+          value: `Couldn't check your ${identitiesCalled(friendly)}, so we can't tell whether this browser's key is still valid. Try again in a moment.`,
         });
         return;
       }
@@ -489,7 +493,7 @@ export default function ConnectModal({
           type: "setKeyUnavailable",
           value: isIdentityLimitReached(err)
             ? SSH_IDENTITY_LIMIT_MESSAGE
-            : "Couldn't add this browser's key to your SSH identities. Try again in a moment.",
+            : `Couldn't add this browser's key to your ${identitiesCalled(friendly)}. Try again in a moment.`,
         });
       }
       return;

@@ -86,13 +86,13 @@ function buildSections(
     },
   ];
 
-  if (!isNewNamespace) {
-    resources.push({
-      to: "/sessions",
-      label: "Sessions",
-      icon: CommandLineIcon,
-    });
-  }
+  const sessions: NavItem = {
+    to: "/sessions",
+    label: "Sessions",
+    icon: CommandLineIcon,
+  };
+
+  if (!isNewNamespace) resources.push(sessions);
 
   if (config.webEndpoints && canListWebEndpoints) {
     resources.push({
@@ -104,24 +104,21 @@ function buildSections(
     });
   }
 
+  const policies: NavItem = {
+    to: "/access-policies",
+    label: friendly ? "Policies" : "Access Policies",
+    icon: ShieldCheckIcon,
+  };
+  const identities: NavItem = {
+    to: "/ssh-identities",
+    label: friendly ? "Identities" : "SSH Identities",
+    icon: FingerPrintIcon,
+  };
+
   const security: NavItem[] = isNewNamespace
-    ? [
-        {
-          to: "/sessions",
-          label: "Sessions",
-          icon: CommandLineIcon,
-        },
-        {
-          to: "/access-policies",
-          label: "Access Policies",
-          icon: ShieldCheckIcon,
-        },
-        {
-          to: "/ssh-identities",
-          label: "SSH Identities",
-          icon: FingerPrintIcon,
-        },
-      ]
+    ? friendly
+      ? [identities, policies, sessions]
+      : [sessions, policies, identities]
     : [
         {
           to: "/sshkeys/public-keys",
@@ -157,7 +154,7 @@ function buildSections(
       items: resources,
     },
     {
-      title: "SSH",
+      title: friendly ? "Remote Access" : "SSH",
       items: security,
     },
     {
@@ -185,7 +182,7 @@ function buildSections(
  * The navigation sections for the current namespace. Whether it is legacy decides which security
  * pages exist, and the current role decides whether web endpoints are offered, so the result
  * depends on the namespace settings and the role. The friendly interface has an AI page
- * under the first link in place of MCP.
+ * under the first link in place of MCP, and calls the SSH section remote access.
  */
 export function useNavSections(): NavSection[] {
   const isNewNamespace = useNamespaceLegacy() !== true;

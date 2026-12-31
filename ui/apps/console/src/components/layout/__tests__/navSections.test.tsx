@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, it, expect, beforeEach } from "vitest";
+import { useInterfaceStore } from "@/stores/interfaceStore";
 import { mockNamespace } from "@/tests/factories";
 import { server } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
@@ -61,4 +62,13 @@ describe("useNavSectionTitle", () => {
       expect(await sectionTitle(route)).toBeUndefined();
     },
   );
+
+  it("calls the SSH section remote access in the friendly interface", async () => {
+    useInterfaceStore.getState().setInterface("friendly");
+    serveNamespace(false);
+
+    expect(await sectionTitle("/sessions")).toBe("Remote Access");
+
+    useInterfaceStore.getState().setInterface("classic");
+  });
 });

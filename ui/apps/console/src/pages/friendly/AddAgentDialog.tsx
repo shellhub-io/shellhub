@@ -197,7 +197,7 @@ export default function AddAgentDialog({
         {policyFailed && (
           <p role="alert" className="mb-4 text-sm text-accent-red">
             It cannot run commands yet: its access policy could not be created.
-            Add one in Access Policies.
+            Add one in Policies.
           </p>
         )}
         <ConnectAgent client={client} apiKey={added.key} />

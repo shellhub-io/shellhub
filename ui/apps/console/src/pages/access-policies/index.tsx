@@ -438,7 +438,7 @@ export default function AccessPolicies() {
       <PageHeader
         icon={<ShieldCheckIcon className="w-6 h-6" />}
         overline={sectionTitle}
-        title="Access Policies"
+        title={friendly ? "Policies" : "Access Policies"}
         description="Control who may reach which devices, as which login."
       >
         <RestrictedAction permission="AccessPolicyManage">

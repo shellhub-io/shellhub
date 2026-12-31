@@ -315,7 +315,7 @@ export default function SSHIdentities() {
         <EmptyState
           icon={<FingerPrintIcon className="w-8 h-8" />}
           overline="Identity Access"
-          title="SSH Identities"
+          title={friendly ? "Identities" : "SSH Identities"}
           description="In a new namespace an SSH key is who you are. A key becomes an identity the first time you connect with it, or you can add one here ahead of time."
           features={[
             {
@@ -354,7 +354,7 @@ export default function SSHIdentities() {
           <PageHeader
             icon={<FingerPrintIcon className="w-6 h-6" />}
             overline={sectionTitle}
-            title="SSH Identities"
+            title={friendly ? "Identities" : "SSH Identities"}
             description="Manage the SSH keys that are your identity in a new namespace."
           >
             <RestrictedAction permission="SSHIdentityAdd">
