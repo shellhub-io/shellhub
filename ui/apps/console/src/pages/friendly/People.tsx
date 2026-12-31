@@ -57,6 +57,7 @@ function Who({ person }: { person: Person }) {
 
 function You({ person, onLeave }: { person: Person; onLeave: () => void }) {
   const id = useId();
+  const owns = person.role === "owner";
 
   return (
     <section aria-labelledby={id} className="mb-8">
@@ -69,8 +70,13 @@ function You({ person, onLeave }: { person: Person; onLeave: () => void }) {
           <RoleSummary role={person.role} />
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 max-lg:pl-[3.25rem]">
-          <p className="text-sm text-text-muted">Since {person.since}</p>
-          {person.role !== "owner" && (
+          <div>
+            <p className="font-medium text-text-primary">
+              {owns ? "Since" : "Member since"}
+            </p>
+            <p className="text-sm text-text-muted">{person.since}</p>
+          </div>
+          {!owns && (
             <button
               type="button"
               className="friendly-button"

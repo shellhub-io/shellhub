@@ -347,7 +347,9 @@ describe("friendly Team", () => {
     members = [OWNER, BO];
     renderTeam();
 
-    expect(await screen.findByRole("region", { name: "You" })).toBeVisible();
+    expect(
+      await screen.findByRole("region", { name: "You" }),
+    ).toHaveTextContent("Since");
     expect(
       screen.queryByRole("button", { name: "Leave" }),
     ).not.toBeInTheDocument();
