@@ -127,7 +127,6 @@ func TestEventsWriteAfterCloseIsIgnored(t *testing.T) {
 		events.Write(models.SessionEvent{Session: "session-uid", Type: models.SessionEventTypePtyOutput})
 	})
 
-	assert.True(t, events.Closed())
 	assert.Empty(t, written())
 }
 

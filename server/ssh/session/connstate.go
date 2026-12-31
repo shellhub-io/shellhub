@@ -22,7 +22,6 @@ type State int
 const (
 	StateNil State = iota + 1
 	StateCreated
-	StateDialed // Connected to the device.
 	StateEvaluated
 	StateChallenged // Waiting for a person to approve the login.
 	StateRegistered // Registered with the API, awaiting the agent connection.
@@ -35,8 +34,6 @@ func (s State) String() string {
 		return "nil"
 	case StateCreated:
 		return "created"
-	case StateDialed:
-		return "dialed"
 	case StateEvaluated:
 		return "evaluated"
 	case StateChallenged:
