@@ -372,7 +372,7 @@ export default function FriendlySide({
         onClick={leave}
         className="mb-2 w-fit rounded-lg px-2 pt-1"
       >
-        <ShellHubLogo className="h-9" />
+        <ShellHubLogo fill="currentColor" className="h-9 text-primary" />
       </Link>
       <nav
         aria-label="Main navigation"

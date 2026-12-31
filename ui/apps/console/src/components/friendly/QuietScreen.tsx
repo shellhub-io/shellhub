@@ -50,7 +50,12 @@ export default function QuietScreen({
       >
         {card ? (
           <>
-            {!showcase && <ShellHubLogo className="mx-auto mb-8 h-11" />}
+            {!showcase && (
+              <ShellHubLogo
+                fill="currentColor"
+                className="mx-auto mb-8 h-11 text-primary"
+              />
+            )}
             <div
               className={cn(
                 "friendly-sheet overflow-hidden bg-surface",
@@ -58,7 +63,12 @@ export default function QuietScreen({
               )}
             >
               <div className={showcase ? "p-6 sm:p-10" : "p-6 sm:p-9"}>
-                {showcase && <ShellHubLogo className="mb-9 h-9" />}
+                {showcase && (
+                  <ShellHubLogo
+                    fill="currentColor"
+                    className="mb-9 h-9 text-primary"
+                  />
+                )}
                 {children}
               </div>
               {showcase && <div className="hidden lg:grid">{showcase}</div>}
