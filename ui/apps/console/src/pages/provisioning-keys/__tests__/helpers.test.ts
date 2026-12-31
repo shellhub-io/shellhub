@@ -63,7 +63,6 @@ describe("getUsageInfo", () => {
         kind: "unlimited",
         limit: 0,
         ratio: 0,
-        exhausted: false,
       },
     );
   });
@@ -78,13 +77,11 @@ describe("getUsageInfo", () => {
     const info = getUsageInfo(key({ usage_limit: 4, used_times: 1 }));
     expect(info.kind).toBe("limited");
     expect(info.ratio).toBe(0.25);
-    expect(info.exhausted).toBe(false);
   });
 
-  it("clamps the ratio at 1 and marks exhausted at the limit", () => {
+  it("clamps the ratio at 1", () => {
     const info = getUsageInfo(key({ usage_limit: 2, used_times: 5 }));
     expect(info.ratio).toBe(1);
-    expect(info.exhausted).toBe(true);
   });
 });
 
