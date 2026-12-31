@@ -10,7 +10,7 @@ require (
 	github.com/go-playground/assert/v2 v2.2.0
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/labstack/echo/v5 v5.5.0
-	github.com/mattn/go-shellwords v1.0.17
+	github.com/mattn/go-shellwords v1.0.18
 	github.com/multiformats/go-multistream v0.6.1
 	github.com/openwall/yescrypt-go v1.0.0
 	github.com/pkg/errors v0.9.1
