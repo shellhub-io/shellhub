@@ -12,7 +12,9 @@ import { features } from "@/edition";
 import { useDiscardGuard } from "@/hooks/useDiscardGuard";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
 import { useGenerateInvitationLink } from "@/hooks/useInvitationRequests";
+import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
+import { useFriendly } from "@/stores/interfaceStore";
 import { FormRoleSelector } from "./constants";
 import {
   addMemberSchema,
@@ -32,6 +34,8 @@ interface AddMemberModalProps {
  * mail, so the link is shown to be passed on by hand.
  */
 function AddMemberModal({ open, onClose, tenantId }: AddMemberModalProps) {
+  const friendly = useFriendly();
+  const { namespace } = useCurrentNamespace();
   const generateLink = useGenerateInvitationLink();
   const emailDelivery = features().selfService;
   const form = useDrawerForm(open, addMemberSchema, ADD_MEMBER_DEFAULTS);
@@ -117,7 +121,9 @@ function AddMemberModal({ open, onClose, tenantId }: AddMemberModalProps) {
             ? "Member added"
             : done
               ? "Invitation link"
-              : "Add member"
+              : friendly
+                ? `Invite people to ${namespace?.name ?? "this namespace"}`
+                : "Add member"
         }
         description={
           addedDirectly ? (
@@ -129,6 +135,8 @@ function AddMemberModal({ open, onClose, tenantId }: AddMemberModalProps) {
               The invitation for <ObjectName>{trimmedEmail}</ObjectName> is
               ready.
             </>
+          ) : friendly ? (
+            "They get their own login, so nobody shares a password."
           ) : (
             "Invite someone to this namespace by email."
           )
@@ -146,7 +154,7 @@ function AddMemberModal({ open, onClose, tenantId }: AddMemberModalProps) {
                 disabled={!isValid}
                 loading={isSubmitting}
               >
-                Add Member
+                {friendly ? "Invite" : "Add Member"}
               </Button>
             </>
           )

@@ -8,39 +8,21 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Button, IconButton } from "@shellhub/design-system/primitives";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
-import { paginatedQueryOptions } from "@/api/pagination";
-import {
-  approveUserMutation,
-  cancelMembershipInvitationMutation,
-  getNamespaceMembershipInvitationList,
-  getNamespaceMembershipInvitationListQueryKey,
-  type MembershipInvitation,
-  type MemberView,
-} from "@/client";
+import type { MembershipInvitation, MemberView } from "@/client";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import CopyButton from "@/components/common/CopyButton";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import ObjectName from "@/components/common/ObjectName";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import UserBadge from "@/components/common/UserBadge";
-import {
-  useInvalidateByIds,
-  NAMESPACE_QUERIES,
-} from "@/hooks/useInvalidateQueries";
-import { useGenerateInvitationLink } from "@/hooks/useInvitationRequests";
-import { useNamespaceMembers } from "@/hooks/useNamespaceRequests";
-import { useRowAction } from "@/hooks/useRowAction";
 import { useAuthStore } from "@/stores/authStore";
 import { formatDateShort } from "@/utils/date";
-import {
-  invitationStatusFilter,
-  isInvitationExpired,
-} from "@/utils/invitations";
+import { isInvitationExpired } from "@/utils/invitations";
 import { RoleBadge } from "./constants";
 import MemberRoleDialog from "./MemberRoleDialog";
 import RemoveMemberModal from "./RemoveMemberModal";
+import { useTeam } from "./useTeam";
 
 const AddMemberModal = lazy(() => import("./AddMemberModal"));
 
@@ -77,69 +59,19 @@ function Badge({
  * them.
  */
 function MembersTab({ tenantId }: { tenantId: string }) {
-  const { members: memberViews, isLoading: membersLoading } =
-    useNamespaceMembers(tenantId);
-
-  const { data: pendingInvitations } = useQuery({
-    ...paginatedQueryOptions(
-      getNamespaceMembershipInvitationList,
-      getNamespaceMembershipInvitationListQueryKey,
-      {
-        path: { tenant: tenantId },
-        query: {
-          filter: invitationStatusFilter("pending"),
-          page: 1,
-          per_page: 100,
-        },
-      },
-    ),
-    enabled: !!tenantId,
-  });
-  const invitations = pendingInvitations?.data ?? [];
-
-  const invalidateMembers = useInvalidateByIds(
-    ...NAMESPACE_QUERIES,
-    "listNamespaceMembers",
-  );
-  const approveMember = useMutation({
-    ...approveUserMutation(),
-    onSuccess: invalidateMembers,
-  });
-  const invalidateInvitations = useInvalidateByIds(
-    "getNamespaceMembershipInvitationList",
-  );
-  const cancelInvitationMutation = useMutation({
-    ...cancelMembershipInvitationMutation(),
-    onSuccess: invalidateInvitations,
-  });
-  const cancelInvitation = useRowAction({
-    item: "invitation",
-    verb: "cancel",
-    run: (invite: MembershipInvitation) =>
-      cancelInvitationMutation.mutateAsync({
-        path: { tenant: tenantId, "user-id": invite.user.id },
-      }),
-  });
-  const regenerateLinkMutation = useGenerateInvitationLink();
-  const regenerateLink = useRowAction({
-    item: "invitation link",
-    verb: "regenerate",
-    run: (invite: MembershipInvitation) =>
-      regenerateLinkMutation.mutateAsync({
-        path: { tenant: tenantId },
-        body: { email: invite.user.email, role: invite.role },
-      }),
-  });
-
-  const currentUserEmail = useAuthStore((s) => s.email);
+  const {
+    members,
+    invitations,
+    isLoading: membersLoading,
+    approveMember,
+    cancelInvitation,
+    regenerateLink,
+    isSelf,
+  } = useTeam(tenantId);
   const isSuperAdmin = useAuthStore((s) => s.isAdmin);
 
   const [addOpen, setAddOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<MemberView | null>(null);
-
-  const members = memberViews
-    .filter((m) => !!m.id && !!m.email)
-    .sort((a, b) => (a.email ?? "").localeCompare(b.email ?? ""));
 
   const rows: Row[] = [
     ...invitations.map((invite): Row => ({
@@ -164,13 +96,13 @@ function MembersTab({ tenantId }: { tenantId: string }) {
         const email = isInvite
           ? row.invite.user.email
           : (row.member.email ?? "");
-        const isSelf = !isInvite && row.member.email === currentUserEmail;
+        const self = !isInvite && isSelf(row.member);
         return (
           <UserBadge
             name={name}
             email={email}
             trailing={
-              isSelf ? (
+              self ? (
                 <span className="text-2xs text-text-muted font-mono">
                   (you)
                 </span>
@@ -285,7 +217,7 @@ function MembersTab({ tenantId }: { tenantId: string }) {
         }
 
         const m = row.member;
-        if (m.email === currentUserEmail || m.role === "owner") return null;
+        if (isSelf(m) || m.role === "owner") return null;
         return (
           <div className="flex items-center justify-end gap-1">
             {m.status === "awaiting_approval" && isSuperAdmin && (

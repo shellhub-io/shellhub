@@ -61,6 +61,7 @@ const SSHApproval = lazy(() => import("./pages/SSHApproval"));
 const FriendlyHome = lazy(() => import("./pages/friendly/Home"));
 const FriendlyDeviceMap = lazy(() => import("./pages/friendly/DeviceMap"));
 const FriendlyDevices = lazy(() => import("./pages/friendly/Devices"));
+const FriendlyTeam = lazy(() => import("./pages/friendly/Team"));
 const FriendlyPendingDevices = lazy(
   () => import("./pages/friendly/PendingDevices"),
 );
@@ -430,7 +431,15 @@ export default function App() {
                           }
                         />
                       )}
-                      <Route path="/team" element={<Team />} />
+                      <Route
+                        path="/team"
+                        element={
+                          <ByInterface
+                            classic={<Team />}
+                            friendly={<FriendlyTeam />}
+                          />
+                        }
+                      />
                       <Route path="/settings" element={<SettingsLayout />}>
                         <Route path="general" element={<GeneralSettings />} />
                         <Route path="ssh" element={<SshSettings />} />
