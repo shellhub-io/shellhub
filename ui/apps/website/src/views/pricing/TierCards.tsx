@@ -26,10 +26,7 @@ export function TierCards() {
   return (
     <Section bordered={false} padding="md">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:grid-rows-[repeat(5,auto)]">
-        <HighlightCard
-          color="primary"
-          className="flex flex-col p-8 md:row-span-5 md:grid md:grid-rows-subgrid md:gap-y-0"
-        >
+        <HighlightCard className="flex flex-col p-8 md:row-span-5 md:grid md:grid-rows-subgrid md:gap-y-0">
           <GlowOrbs preset="corner" tone="primary" />
           <div className="relative mb-6 flex min-h-8 items-center gap-3">
             <h3 className="text-lg font-bold">Cloud</h3>

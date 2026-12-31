@@ -38,7 +38,7 @@ export function StepPath({ onSelectSelfHosted }: StepPathProps) {
       <div className="grid md:grid-cols-2 gap-6">
         <Reveal delay={0}>
           <ShimmerCard className="h-full">
-            <HighlightCard color="primary" className="p-8 flex flex-col h-full">
+            <HighlightCard className="p-8 flex flex-col h-full">
               <GlowOrbs preset="corner" tone="primary" />
               <div className="relative flex items-center gap-3 mb-4">
                 <IconBadge

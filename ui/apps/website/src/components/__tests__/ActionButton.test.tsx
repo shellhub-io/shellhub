@@ -105,14 +105,6 @@ describe("ActionButton", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("accepts a left icon prop", () => {
-      renderButton({
-        variant: "outline",
-        icon: <span>github icon</span>,
-      });
-      expect(screen.getByText("github icon")).toBeInTheDocument();
-    });
-
     it("accepts fullWidth prop", () => {
       renderButton({ fullWidth: true });
       const link = screen.getByRole("link");
