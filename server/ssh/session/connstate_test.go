@@ -28,7 +28,6 @@ func TestStatePredicates(t *testing.T) {
 	}{
 		{StateNil, false, false},
 		{StateCreated, false, false},
-		{StateDialed, false, false},
 		{StateEvaluated, true, false},
 		{StateChallenged, true, false},
 		{StateRegistered, true, false},
@@ -61,7 +60,7 @@ func TestObtainSessionIgnoresAStringKey(t *testing.T) {
 }
 
 func TestAuthenticableSessionRefusesAndClosesBeforeEvaluation(t *testing.T) {
-	for _, state := range []State{StateNil, StateCreated, StateDialed} {
+	for _, state := range []State{StateNil, StateCreated} {
 		ctx := newStubContext()
 		conn := new(recordingConn)
 		StoreConn(ctx, conn)

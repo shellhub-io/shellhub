@@ -88,14 +88,6 @@ func (e *Events) Write(event models.SessionEvent) {
 	}
 }
 
-// Closed reports whether the session stopped recording.
-func (e *Events) Closed() bool {
-	e.mu.RLock()
-	defer e.mu.RUnlock()
-
-	return e.closed
-}
-
 // Close stops accepting events and waits for the ones already queued to be written.
 // It is safe to call more than once, and on a stream that never recorded an event.
 func (e *Events) Close() error {
