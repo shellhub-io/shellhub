@@ -15,9 +15,6 @@ RUN apk add --no-cache ca-certificates git
 
 FROM toolchain AS base
 
-ARG TARGETARCH
-ARG TARGETOS=linux
-
 WORKDIR $GOPATH/src/github.com/shellhub-io/shellhub
 
 COPY ./go.mod ./go.sum ./
@@ -99,8 +96,6 @@ WORKDIR $GOPATH/src/github.com/shellhub-io/shellhub/agent
 ENTRYPOINT ["/entrypoint.sh"]
 
 FROM scratch
-
-ARG TARGETARCH
 
 COPY --from=runtime-rootfs /rootfs/ /
 

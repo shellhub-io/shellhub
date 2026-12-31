@@ -1,5 +1,3 @@
-version: "3.7"
-
 x-e2e-labels: &e2e-labels
   io.shellhub.e2e.run: ${SHELLHUB_E2E_RUN:?}
   io.shellhub.e2e.lease: ${SHELLHUB_E2E_LEASE:-}
