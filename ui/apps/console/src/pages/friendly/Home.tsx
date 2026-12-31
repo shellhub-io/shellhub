@@ -96,7 +96,11 @@ function Overview() {
         ) : (
           stats &&
           accepted === 0 && (
-            <Link to="/devices/add" className="friendly-button" data-tone="go">
+            <Link
+              to="/devices/add"
+              className="friendly-button friendly-glow"
+              data-tone="go"
+            >
               Add your first device
             </Link>
           )

@@ -64,7 +64,11 @@ export default function Devices() {
         description="Every device connected to this namespace."
       >
         <RestrictedAction permission="DeviceStatusUpdate">
-          <Link to="/devices/add" className="friendly-button" data-tone="go">
+          <Link
+            to="/devices/add"
+            className="friendly-button friendly-glow"
+            data-tone="go"
+          >
             <PlusIcon className="h-5 w-5" strokeWidth={2} />
             Add device
           </Link>

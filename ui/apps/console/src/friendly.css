@@ -342,6 +342,19 @@ html.friendly:not(.light) i[class*="fl-"] {
   background: color-mix(in srgb, rgb(var(--f-go)) 90%, black);
 }
 
+.friendly-glow {
+  box-shadow:
+    0 10px 15px -3px rgb(var(--f-go) / 0.3),
+    0 4px 6px -4px rgb(var(--f-go) / 0.3);
+  transition: box-shadow 0.2s;
+}
+
+.friendly-glow:hover {
+  box-shadow:
+    0 18px 25px -5px rgb(var(--f-go) / 0.38),
+    0 8px 10px -6px rgb(var(--f-go) / 0.38);
+}
+
 .friendly-button[data-tone="sheet"] {
   background: rgb(var(--c-surface));
 }
