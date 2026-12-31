@@ -226,18 +226,17 @@ export default function Devices() {
                   ]}
                 />
               </div>
-              {device.online && (
-                <RestrictedAction permission="DeviceConnect">
-                  <button
-                    type="button"
-                    className="friendly-button"
-                    aria-label={`Connect to ${device.name}`}
-                    onClick={() => connect(device.uid, device.name)}
-                  >
-                    Connect
-                  </button>
-                </RestrictedAction>
-              )}
+              <RestrictedAction permission="DeviceConnect">
+                <button
+                  type="button"
+                  className="friendly-button"
+                  disabled={!device.online}
+                  aria-label={`Connect to ${device.name}`}
+                  onClick={() => connect(device.uid, device.name)}
+                >
+                  Connect
+                </button>
+              </RestrictedAction>
             </>
           )}
           sort={{

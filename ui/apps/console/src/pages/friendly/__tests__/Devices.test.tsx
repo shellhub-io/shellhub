@@ -40,18 +40,18 @@ beforeEach(() => {
 });
 
 describe("friendly Devices", () => {
-  it("shows a device's tags and MAC, and offers to connect only to one online", async () => {
+  it("shows a device's tags and MAC, and lets one connect only to one online", async () => {
     renderDevices();
 
     const online = await screen.findByRole("row", { name: /gateway/ });
     expect(
       within(online).getByRole("button", { name: "Connect to gateway" }),
-    ).toBeInTheDocument();
+    ).toBeEnabled();
     expect(within(online).getByText("#edge")).toBeInTheDocument();
     expect(within(online).getByText("aa:bb:cc:dd:ee:ff")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Connect to kiosk" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Connect to kiosk" }),
+    ).toBeDisabled();
   });
 
   it("asks the server for the order picked", async () => {
