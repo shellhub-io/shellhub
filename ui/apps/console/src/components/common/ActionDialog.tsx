@@ -13,6 +13,7 @@ import BaseDialog from "@/components/common/BaseDialog";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import DialogHeader from "@/components/common/DialogHeader";
 import ObjectName from "@/components/common/ObjectName";
+import AskAction from "@/components/friendly/AskAction";
 import { features } from "@/edition";
 import type {
   Action,
@@ -22,6 +23,7 @@ import type {
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { useReplacedDevice } from "@/hooks/useReplacedDevice";
+import { useFriendly } from "@/stores/interfaceStore";
 import {
   getAcceptErrorMessage,
   replacementToConfirm,
@@ -71,7 +73,8 @@ const OPERATION: Record<
  * while that lookup runs, refused once it fails, and refused while the device with the same
  * identity is online. An accept the server refuses with a 409 naming a device to replace, which
  * the lookup cannot find when the two share a device key rather than an identity, turns into the
- * same confirmation for that device.
+ * same confirmation for that device. In the friendly interface AskAction asks, except for a
+ * replacement.
  */
 export default function ActionDialog({
   action,
@@ -91,6 +94,7 @@ export default function ActionDialog({
   ) => Promise<void>;
 }) {
   const navigate = useNavigate();
+  const friendly = useFriendly();
   const { namespace } = useCurrentNamespace();
   const hasSubscription = isSubscriptionBlocked(namespace?.billing);
   const canSubscribe = useHasPermission("BillingCreateSubscription");
@@ -236,6 +240,18 @@ export default function ActionDialog({
       />
     );
   }
+
+  if (friendly)
+    return (
+      <AskAction
+        operation={operation}
+        name={entity.name}
+        problem={error ?? blockedMessage ?? null}
+        disabled={!!acceptBlocked}
+        onConfirm={handleConfirm}
+        onClose={onClose}
+      />
+    );
 
   return (
     <ConfirmDialog

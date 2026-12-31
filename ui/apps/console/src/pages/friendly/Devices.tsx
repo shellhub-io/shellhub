@@ -10,8 +10,8 @@ import Pagination from "@/components/common/Pagination";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import DeviceTile from "@/components/friendly/DeviceTile";
 import Face from "@/components/friendly/Face";
-import { useWaitingDevices } from "@/components/friendly/useWaitingDevices";
-import WaitingCards from "@/components/friendly/WaitingCards";
+import { useWaitingCount } from "@/components/friendly/useWaitingDevices";
+import WaitingCard from "@/components/friendly/WaitingCard";
 import ManageTagsModal from "@/components/ManageTagsModal";
 import { devicesQueryOptions } from "@/hooks/useDevices";
 import { usePagedList } from "@/hooks/usePagedList";
@@ -51,7 +51,7 @@ export default function Devices() {
         filterTags: tags,
       }),
   });
-  const waiting = useWaitingDevices();
+  const waiting = useWaitingCount();
   const [manageTagsOpen, setManageTagsOpen] = useState(false);
   const tagFilter = tagFilterActions((fn) => mapArrayFilter("tags", fn));
   const narrowed = appliedSearch !== "" || params.tags.length > 0;
@@ -75,7 +75,7 @@ export default function Devices() {
         </RestrictedAction>
       </PageHeader>
 
-      <WaitingCards waiting={waiting} />
+      <WaitingCard count={waiting} />
 
       <div className="mb-5 mt-6 flex items-center gap-2">
         <SearchField

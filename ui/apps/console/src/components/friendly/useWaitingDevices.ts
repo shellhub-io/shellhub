@@ -1,53 +1,67 @@
-import type { LinkProps } from "react-router-dom";
-import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
-import { useTenantRegistrationQueue } from "@/hooks/useProvisioningKeyEvents";
-import { useProvisioningKeys } from "@/hooks/useProvisioningKeyRequests";
-import {
-  provisioningKeyDisplayName,
-  provisioningKeyLink,
-} from "@/pages/provisioning-keys/helpers";
+import { useDevices } from "@/hooks/useDevices";
+import { useHasPermission } from "@/hooks/useHasPermission";
+
+const REFRESH_MS = 30_000;
+
+const ORDER = {
+  newest: { sortBy: "created_at", orderBy: "desc" },
+  oldest: { sortBy: "created_at", orderBy: "asc" },
+  name: { sortBy: "name", orderBy: "asc" },
+} as const;
 
 /**
- * Devices waiting in one place: how many, the name of the provisioning key holding them, when one
- * does, and the link to where they are decided.
+ * The orders the waiting devices can be read in: by when they asked, or by name.
  */
-export interface Waiting {
-  id: string;
-  count: number;
-  through?: string;
-  link: Pick<LinkProps, "to" | "state">;
+export type WaitingSort = keyof typeof ORDER;
+
+/**
+ * The most waiting devices useWaitingDevices reads at once.
+ */
+export const WAITING_PER_PAGE = 100;
+
+/**
+ * A page of the devices waiting to join the namespace, whichever way they came, newest first unless
+ * sorted otherwise, with totalCount for all of them, or for those whose name or custom fields
+ * contain search. Nothing is read for a member who may not accept devices. refetchInterval is how
+ * often it is read again, every half minute unless given.
+ */
+export function useWaitingDevices({
+  page = 1,
+  search = "",
+  sort = "newest",
+  refetchInterval = REFRESH_MS,
+}: {
+  page?: number;
+  search?: string;
+  sort?: WaitingSort;
+  refetchInterval?: number;
+} = {}) {
+  const allowed = useHasPermission("DeviceStatusUpdate");
+
+  return useDevices({
+    status: "pending",
+    page,
+    search,
+    perPage: WAITING_PER_PAGE,
+    ...ORDER[sort],
+    enabled: allowed,
+    refetchInterval,
+    keepPreviousPage: true,
+  });
 }
 
 /**
- * The devices waiting for approval, grouped by where they are accepted: the tenant ID queue in a
- * legacy namespace, one entry per provisioning key holding devices in a new one. Empty for a
- * member who may not accept devices, and while the namespace's mode is loading.
+ * How many devices wait to join the namespace, the same total useWaitingDevices gives without a
+ * search, read without the devices. Zero for a member who may not accept devices.
  */
-export function useWaitingDevices(): Waiting[] {
-  const legacy = useNamespaceLegacy();
-  const queue = useTenantRegistrationQueue();
-  const { provisioningKeys } = useProvisioningKeys({
-    enabled: queue.allowed && legacy === false,
-  });
+export function useWaitingCount(): number {
+  const allowed = useHasPermission("DeviceStatusUpdate");
 
-  if (!queue.allowed || legacy === undefined) return [];
-  if (legacy)
-    return queue.waiting > 0
-      ? [
-          {
-            id: "tenant",
-            count: queue.waiting,
-            link: { to: "/devices/pending" },
-          },
-        ]
-      : [];
-
-  return provisioningKeys
-    .filter((key) => (key.pending_devices ?? 0) > 0)
-    .map((key) => ({
-      id: key.id,
-      count: key.pending_devices ?? 0,
-      through: provisioningKeyDisplayName(key),
-      link: provisioningKeyLink(key),
-    }));
+  return useDevices({
+    status: "pending",
+    perPage: 1,
+    sortBy: "created_at",
+    enabled: allowed,
+    refetchInterval: REFRESH_MS,
+  }).totalCount;
 }

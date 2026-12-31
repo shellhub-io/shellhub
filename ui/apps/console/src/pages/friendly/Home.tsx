@@ -8,8 +8,8 @@ import DeviceTile from "@/components/friendly/DeviceTile";
 import Face from "@/components/friendly/Face";
 import Section from "@/components/friendly/Section";
 import SessionRow from "@/components/friendly/SessionRow";
-import { useWaitingDevices } from "@/components/friendly/useWaitingDevices";
-import WaitingCards from "@/components/friendly/WaitingCards";
+import { useWaitingCount } from "@/components/friendly/useWaitingDevices";
+import WaitingCard from "@/components/friendly/WaitingCard";
 import { fleetSentence, greeting } from "@/components/friendly/words";
 import { useDevices } from "@/hooks/useDevices";
 import { useFirstRunEligible } from "@/hooks/useFirstRunEligible";
@@ -27,7 +27,7 @@ function Overview() {
   const person = useAuthStore(accountDisplayName);
   const [hello] = useState(() => greeting(new Date().getHours()));
   const { stats, isLoading: statsLoading, error: statsError } = useStats();
-  const waiting = useWaitingDevices();
+  const waiting = useWaitingCount();
   const principalName = usePrincipalName();
   const { devices, error: devicesError } = useDevices({
     status: "accepted",
@@ -45,8 +45,7 @@ function Overview() {
 
   const accepted = stats?.registered_devices ?? 0;
   const online = stats?.online_devices ?? 0;
-  const mood =
-    waiting.length > 0 ? "wait" : stats && online === 0 ? "sleep" : "ok";
+  const mood = waiting > 0 ? "wait" : stats && online === 0 ? "sleep" : "ok";
 
   return (
     <div className="pb-8">
@@ -68,7 +67,7 @@ function Overview() {
         <ApiErrorCallout error={statsError ?? devicesError ?? sessionsError} />
       </div>
 
-      <WaitingCards waiting={waiting} />
+      <WaitingCard count={waiting} />
 
       {accepted > 0 && <FindDevice />}
 

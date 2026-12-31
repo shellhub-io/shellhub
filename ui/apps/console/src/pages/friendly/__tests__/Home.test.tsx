@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getStatusDevicesQueryKey } from "@/client";
-import { mockNamespace } from "@/tests/factories";
+import { mockDevice, mockNamespace } from "@/tests/factories";
 import { defaultHandlers } from "@/tests/handlers";
 import { jsonWithTotal, server } from "@/tests/msw";
 import { seedAuthStore } from "@/tests/seedAuthStore";
@@ -69,5 +69,25 @@ describe("friendly Home", () => {
     expect(
       await screen.findByText("Your device is online."),
     ).toBeInTheDocument();
+  });
+
+  it("counts the devices waiting to join and leads to them", async () => {
+    registered = 1;
+    server.use(
+      http.get("*/api/devices", ({ request }) =>
+        new URL(request.url).searchParams.get("status") === "pending"
+          ? jsonWithTotal([mockDevice({ status: "pending" })], 3)
+          : jsonWithTotal([]),
+      ),
+    );
+    renderHome();
+
+    expect(
+      await screen.findByText("3 devices are waiting for your approval"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute(
+      "href",
+      "/devices/pending",
+    );
   });
 });

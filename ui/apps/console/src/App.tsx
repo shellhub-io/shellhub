@@ -61,6 +61,9 @@ const SSHApproval = lazy(() => import("./pages/SSHApproval"));
 const FriendlyHome = lazy(() => import("./pages/friendly/Home"));
 const FriendlyDeviceMap = lazy(() => import("./pages/friendly/DeviceMap"));
 const FriendlyDevices = lazy(() => import("./pages/friendly/Devices"));
+const FriendlyPendingDevices = lazy(
+  () => import("./pages/friendly/PendingDevices"),
+);
 const FriendlyDevice = lazy(() => import("./pages/friendly/Device"));
 const FriendlyAddDevice = lazy(() => import("./pages/friendly/AddDevice"));
 const FriendlyAddFleet = lazy(() => import("./pages/friendly/AddFleet"));
@@ -285,7 +288,12 @@ export default function App() {
                       />
                       <Route
                         path="/devices/pending"
-                        element={<PendingDevices />}
+                        element={
+                          <ByInterface
+                            classic={<PendingDevices />}
+                            friendly={<FriendlyPendingDevices />}
+                          />
+                        }
                       />
                       <Route
                         path="/devices/add"

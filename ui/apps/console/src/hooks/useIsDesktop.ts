@@ -31,3 +31,17 @@ export function useIsDesktop() {
     () => true,
   );
 }
+
+const wideWidth = watchWidth("(min-width: 1280px)");
+
+/**
+ * Whether the window has room for a table of five columns beside the sidebar, following it as it is
+ * resized.
+ */
+export function useIsWide() {
+  return useSyncExternalStore(
+    wideWidth.subscribe,
+    wideWidth.matches,
+    () => true,
+  );
+}

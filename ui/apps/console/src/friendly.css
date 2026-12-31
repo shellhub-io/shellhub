@@ -342,6 +342,12 @@ html.friendly:not(.light) i[class*="fl-"] {
   background: color-mix(in srgb, rgb(var(--f-go)) 90%, black);
 }
 
+.friendly-button[data-tone="bad"],
+.friendly-button[data-tone="bad"]:hover:not(:disabled) {
+  background: rgb(var(--f-bad));
+  color: rgb(var(--c-surface));
+}
+
 .friendly-glow {
   box-shadow:
     0 10px 15px -3px rgb(var(--f-go) / 0.3),
@@ -359,6 +365,13 @@ html.friendly:not(.light) i[class*="fl-"] {
   background: rgb(var(--c-surface));
 }
 
+html.friendly .toolbar-control {
+  height: 2.75rem;
+  padding-inline: 0.9rem;
+  border-radius: 13px;
+  font-size: 0.9375rem;
+}
+
 .friendly-link {
   color: rgb(var(--f-go));
   font-weight: 600;
@@ -366,6 +379,50 @@ html.friendly:not(.light) i[class*="fl-"] {
 
 .friendly-link:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 639px) {
+  .friendly-ask-dialog {
+    animation: friendly-sheet-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+
+@keyframes friendly-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (max-width: 639px) and (prefers-reduced-motion: reduce) {
+  .friendly-ask-dialog {
+    animation: none;
+  }
+}
+
+.friendly-progress {
+  display: block;
+  width: 100%;
+  height: 0.6rem;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 99px;
+  background: rgb(var(--c-border));
+}
+
+.friendly-progress::-webkit-progress-bar {
+  background: rgb(var(--c-border));
+}
+
+.friendly-progress::-webkit-progress-value {
+  border-radius: 99px;
+  background: rgb(var(--f-go));
+  transition: width 0.15s;
+}
+
+.friendly-progress::-moz-progress-bar {
+  border-radius: 99px;
+  background: rgb(var(--f-go));
 }
 
 .friendly-need {
@@ -618,20 +675,16 @@ html.friendly
   color: rgb(var(--c-text-primary));
 }
 
+.friendly-snug :is(th, td) {
+  padding-inline: 0.65rem;
+}
+
 .friendly-table th {
   padding-block: 0.5rem;
 }
 
 .friendly-table :is(th, td):first-child {
   padding-left: 0.75rem;
-}
-
-.friendly-table tbody tr:hover > td:first-child {
-  border-radius: 13px 0 0 13px;
-}
-
-.friendly-table tbody tr:hover > td:last-child {
-  border-radius: 0 13px 13px 0;
 }
 
 html.friendly [role="menuitem"]:focus-visible {

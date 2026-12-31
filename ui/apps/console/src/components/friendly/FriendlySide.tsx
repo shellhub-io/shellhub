@@ -26,7 +26,7 @@ import LeftTerminalTip from "./LeftTerminalTip";
 import MissionCard from "./MissionCard";
 import { useActiveTerminals } from "./useActiveTerminals";
 import { useLeftTerminal } from "./useLeftTerminal";
-import { useWaitingDevices } from "./useWaitingDevices";
+import { useWaitingCount } from "./useWaitingDevices";
 import { WINDOW_DOT } from "./words";
 import WorkspaceMenu from "./WorkspaceMenu";
 
@@ -263,7 +263,7 @@ function SideNavigation({
 }) {
   const sections = useNavSections();
   const covered = useWindowShown();
-  const waiting = useWaitingDevices().reduce((sum, w) => sum + w.count, 0);
+  const waiting = useWaitingCount();
   const canAdd = useHasPermission("DeviceStatusUpdate");
   const { devices } = useDevices({
     status: "accepted",
