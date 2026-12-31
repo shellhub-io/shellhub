@@ -69,7 +69,7 @@ export function SectionHeader({
         <p
           data-markdown-skip
           className={cn(
-            "text-2xs font-mono font-semibold uppercase tracking-label mb-3",
+            "text-[15px] font-semibold mb-3",
             eyebrowColorClasses[eyebrowColor],
           )}
         >

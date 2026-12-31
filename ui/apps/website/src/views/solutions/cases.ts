@@ -196,8 +196,8 @@ export const cases: Case[] = [
       },
       visual: {
         kind: "image",
-        src: "/device-map.webp",
-        alt: "The ShellHub console's device map, with thousands of devices across the Americas and Europe",
+        src: "/console-home.webp",
+        alt: "The ShellHub console, with the devices that are online and a Connect button on each",
       },
     },
     points: [

@@ -1,16 +1,19 @@
-import { C } from "@shellhub/design-system/constants";
+import { geoOrthographic, geoPath } from "d3-geo";
 import { useEffect, useRef, type RefObject } from "react";
-import { mix, rgbTriple } from "@/lib/color";
+import { feature } from "topojson-client";
+import type { GeometryCollection, Topology } from "topojson-specification";
+import land110m from "world-atlas/land-110m.json";
 import { prefersReducedMotion } from "@/lib/motion";
+import { C } from "@/lib/palette";
 import { CLOUD_MARK } from "./cloudMark";
 import {
   DEVICES,
+  type FleetDevice,
   PRINCIPALS,
   type LonLat,
   type PrincipalKind,
   type SessionKind,
 } from "./fleet";
-import { LAND_MASK, MASK_LAT_MAX, MASK_LAT_MIN } from "./landMask";
 
 type Vec3 = readonly [number, number, number];
 type Point = readonly [number, number];
@@ -37,17 +40,25 @@ export interface GlobeLogin {
   refused: boolean;
 }
 
-const DOT_SPACING_PX = 9;
-const MIN_DOT_STEP = 0.2;
-const MAX_DOT_STEP = 2;
 const SPIN = 0.0009;
-const TILT = 0.32;
+const EMPTY_STRETCHES: readonly (readonly [
+  middle: number,
+  halfWidth: number,
+])[] = [
+  [(-165 * Math.PI) / 180, (55 * Math.PI) / 180],
+  [(108 * Math.PI) / 180, (24 * Math.PI) / 180],
+];
+const OVER_WATER_SPEEDUP = 2.2;
+const TILT = -0.2;
 const ONLINE_MIN_MS = 9000;
 const ONLINE_SPREAD_MS = 9000;
 const SPAWN_MS = 3200;
 const START_LONGITUDE = (-85 * Math.PI) / 180;
 const HORIZON = 0.37;
-const HALO_K = 1.2;
+const DEVICE_SPACING = 0.03;
+const DEVICE_PX = 6.5;
+const BALL_PX = 4.5;
+const TRAIL_PX = 2.2;
 const HUB_FALLBACK_Y = 0.12;
 const MARK_PX = 44;
 const UP_MS = 1400;
@@ -57,12 +68,6 @@ const LAND_MS = 900;
 const STOP_MS = 420;
 const HOLD_MS = 520;
 const FADE_MS = 700;
-const BLUE = rgbTriple(C.primaryLight);
-const RED = rgbTriple(C.red);
-const PRIMARY = rgbTriple(C.primary);
-const GREEN = rgbTriple(C.green);
-const MUTED = rgbTriple(C.textMuted);
-
 function toVec(at: LonLat): Vec3 {
   const lon = (at[0] * Math.PI) / 180;
   const lat = (at[1] * Math.PI) / 180;
@@ -73,25 +78,20 @@ function toVec(at: LonLat): Vec3 {
   ];
 }
 
-function landDots(step: number, fromLat: number): Vec3[] {
-  const bytes = Uint8Array.from(atob(LAND_MASK), (c) => c.charCodeAt(0));
-  const isLand = (lon: number, lat: number) => {
-    const bit = (Math.floor(lat) - MASK_LAT_MIN) * 360 + Math.floor(lon) + 180;
-    return (bytes[bit >> 3] >> (bit & 7)) & 1;
-  };
-  const dots: Vec3[] = [];
-  const start = Math.max(MASK_LAT_MIN + 4, fromLat);
-  for (let lat = start; lat <= MASK_LAT_MAX - 4; lat += step) {
-    const n = Math.max(
-      1,
-      Math.round((360 * Math.cos((lat * Math.PI) / 180)) / step),
-    );
-    for (let i = 0; i < n; i++) {
-      const lon = -180 + (i * 360) / n;
-      if (isLand(lon, lat)) dots.push(toVec([lon, lat]));
-    }
-  }
-  return dots;
+const LAND = feature(
+  land110m as unknown as Topology<{ land: GeometryCollection }>,
+  "land",
+);
+
+function apart(devices: readonly FleetDevice[]): FleetDevice[] {
+  return devices.reduce<FleetDevice[]>((kept, device) => {
+    const at = toVec(device.at);
+    const crowded = kept.some((other) => {
+      const [x, y, z] = toVec(other.at);
+      return Math.acos(at[0] * x + at[1] * y + at[2] * z) < DEVICE_SPACING;
+    });
+    return crowded ? kept : [...kept, device];
+  }, []);
 }
 
 const ease = (u: number) => u * u * (3 - 2 * u);
@@ -105,14 +105,15 @@ function bezier(p0: Point, p1: Point, p2: Point, u: number): Point {
 }
 
 /**
- * The landing hero's globe, drawn as the section's background: an example fleet on a dotted
- * Earth wider than the viewport, its northern cap rising as a horizon under horizonBelow, and one
- * ShellHub mark centred on hubAt, or near the top of the section without it. Every login climbs
- * from a device in view to the mark and comes down to its target; an allowed one lands with a
- * ring, a refused one ends at the mark, which turns red. Devices go offline and come back on their
- * own clocks. Drag turns it. With reduced motion it is drawn once, still, with every device online
- * and no logins played. onLogin hears each login as it reaches the mark. The places and people
- * are illustration.
+ * The landing hero's globe, drawn as the section's background: pale rounded continents on a flat sea,
+ * wider than the viewport, its northern cap rising as a horizon under horizonBelow, with an example
+ * fleet marked on it and one ShellHub mark centred on hubAt, or near the top of the section without
+ * it. Every login climbs from a device in view to the mark and comes down on its target, which a
+ * ring marks; a refused one ends at the mark, which turns red. Devices go offline and come back on
+ * their own clocks. It turns faster while the Pacific or Siberia faces the viewer, where there is
+ * nothing to see. Drag turns it. With reduced motion it is drawn once, still, with every device
+ * online and no logins played. onLogin hears each login as it reaches the mark. The places and
+ * people are illustration.
  */
 export function Globe({
   className,
@@ -138,11 +139,8 @@ export function Globe({
     const anchor = horizonBelow?.current ?? null;
     const hubAnchor = hubAt?.current ?? null;
     const reduce = prefersReducedMotion();
-    let dots: Vec3[] = [];
-    let dotStep = 0;
-    let dotFromLat = 0;
     const mark = CLOUD_MARK.map((d) => new Path2D(d));
-    const devices = DEVICES.map((d, i) => ({
+    const devices = apart(DEVICES).map((d, i) => ({
       v: toVec(d.at),
       hostname: d.hostname,
       period: ONLINE_MIN_MS + ((i * 2654435761) % ONLINE_SPREAD_MS),
@@ -175,10 +173,6 @@ export function Globe({
       W = canvas.width = Math.round(r.width * dpr);
       H = canvas.height = Math.round(r.height * dpr);
       R = Math.max(Math.min(W * 0.55, 1100 * dpr), H * 0.9);
-      const step = Math.min(
-        MAX_DOT_STEP,
-        Math.max(MIN_DOT_STEP, (DOT_SPACING_PX * dpr * 180) / (R * Math.PI)),
-      );
       cx = W * 0.5;
       const horizon = anchor
         ? (anchor.getBoundingClientRect().bottom - r.top) * dpr
@@ -191,18 +185,6 @@ export function Globe({
             (h.top + h.height / 2 - r.top) * dpr,
           ]
         : [cx, H * HUB_FALLBACK_Y];
-      const lowestOnScreen = (cy - H) / (Math.cos(TILT) * R);
-      const fromLat =
-        (Math.asin(Math.max(-1, Math.min(1, lowestOnScreen))) * 180) / Math.PI -
-        2;
-      if (
-        Math.abs(step - dotStep) > step * 0.05 ||
-        Math.abs(fromLat - dotFromLat) > 1
-      ) {
-        dotStep = step;
-        dotFromLat = fromLat;
-        dots = landDots(step, fromLat);
-      }
     };
 
     const project = ([x, y, z]: Vec3): [number, number, number] => {
@@ -257,95 +239,95 @@ export function Globe({
       p2: Point,
       u0: number,
       u1: number,
-      alpha: number,
     ) => {
-      const n = 32;
-      ctx.lineWidth = 1.1 * dpr;
-      ctx.lineCap = "round";
-      for (let j = 1; j <= n; j++) {
-        const a = bezier(p0, c, p2, u0 + ((u1 - u0) * (j - 1)) / n);
-        const b = bezier(p0, c, p2, u0 + ((u1 - u0) * j) / n);
-        ctx.strokeStyle = `rgba(${BLUE},${alpha * (0.05 + (0.45 * j) / n)})`;
-        ctx.beginPath();
-        ctx.moveTo(a[0], a[1]);
-        ctx.lineTo(b[0], b[1]);
-        ctx.stroke();
+      if (u1 - u0 < 0.001) return;
+      const n = 28;
+      const left: Point[] = [];
+      const right: Point[] = [];
+      for (let j = 0; j <= n; j++) {
+        const u = u0 + ((u1 - u0) * j) / n;
+        const at = bezier(p0, c, p2, u);
+        const ahead = bezier(p0, c, p2, u + 0.01);
+        const turn = Math.atan2(ahead[1] - at[1], ahead[0] - at[0]);
+        const half = ((TRAIL_PX / 2) * dpr * j) / n;
+        left.push([
+          at[0] - Math.sin(turn) * half,
+          at[1] + Math.cos(turn) * half,
+        ]);
+        right.unshift([
+          at[0] + Math.sin(turn) * half,
+          at[1] - Math.cos(turn) * half,
+        ]);
       }
+      ctx.fillStyle = C.primaryLight;
+      ctx.beginPath();
+      for (const [x, y] of [...left, ...right]) ctx.lineTo(x, y);
+      ctx.fill();
     };
 
-    const bead = ([x, y]: Point, alpha: number) => {
-      const size = 2 * dpr;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, size * 5);
-      g.addColorStop(0, `rgba(${BLUE},${0.35 * alpha})`);
-      g.addColorStop(1, `rgba(${BLUE},0)`);
-      ctx.fillStyle = g;
+    const ball = ([x, y]: Point, color: string = C.primary) => {
+      ctx.fillStyle = C.bg;
       ctx.beginPath();
-      ctx.arc(x, y, size * 5, 0, 7);
+      ctx.arc(x, y, (BALL_PX + 1.5) * dpr, 0, 7);
       ctx.fill();
-      ctx.fillStyle = `rgba(255,255,255,${0.6 * alpha})`;
+      ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.arc(x, y, size, 0, 7);
+      ctx.arc(x, y, BALL_PX * dpr, 0, 7);
       ctx.fill();
+    };
+
+    const earth = geoOrthographic().clipAngle(90);
+    const drawLand = geoPath(earth, ctx);
+    const drawEarth = () => {
+      earth
+        .scale(R)
+        .translate([cx, cy])
+        .rotate([(-rot * 180) / Math.PI, (-TILT * 180) / Math.PI]);
+      ctx.fillStyle = C.sea;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = C.land;
+      ctx.beginPath();
+      drawLand(LAND);
+      ctx.fill();
+    };
+
+    const lying = (
+      [x, y, z]: readonly [number, number, number],
+      color: string,
+      radius: number,
+      alpha = 1,
+    ) => {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(
+        x,
+        y,
+        radius * dpr * Math.max(0.2, z),
+        radius * dpr,
+        Math.atan2(y - cy, x - cx),
+        0,
+        7,
+      );
+      ctx.fill();
+      ctx.globalAlpha = 1;
     };
 
     const draw = (now: number) => {
       ctx.clearRect(0, 0, W, H);
-      const haloR = R * HALO_K;
-      const halo = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, haloR);
-      halo.addColorStop(0, `rgba(${PRIMARY},.22)`);
-      halo.addColorStop(1, `rgba(${PRIMARY},0)`);
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(cx, cy, haloR, 0, 7);
-      ctx.fill();
-      const body = ctx.createRadialGradient(
-        cx - R * 0.35,
-        cy - R * 0.4,
-        R * 0.05,
-        cx,
-        cy,
-        R,
-      );
-      body.addColorStop(0, C.bg);
-      body.addColorStop(1, C.bg);
-      ctx.fillStyle = body;
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, 7);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(${PRIMARY},.45)`;
-      ctx.lineWidth = dpr;
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, 7);
-      ctx.stroke();
-
-      const dr = 1.1 * dpr;
-      ctx.fillStyle = C.primaryLight;
-      for (const d of dots) {
-        const [x, y, z] = project(d);
-        if (z <= 0.02) continue;
-        ctx.globalAlpha = 0.16 + z * 0.74;
-        ctx.fillRect(x - dr, y - dr, dr * 2, dr * 2);
-      }
-      ctx.globalAlpha = 1;
+      drawEarth();
 
       for (const d of devices) {
-        const [x, y, z] = project(d.v);
-        if (z <= 0.05) continue;
+        const at = project(d.v);
+        if (at[2] <= 0.05) continue;
+        const near = Math.min(1, at[2] / 0.3);
         const on = online(d, now);
-        ctx.fillStyle = `rgba(${MUTED},${(1 - on) * (0.25 + z * 0.35)})`;
-        ctx.beginPath();
-        ctx.arc(x, y, 1.8 * dpr, 0, 7);
-        ctx.fill();
-        if (on === 0) continue;
-        const pulse = reduce ? 0 : (Math.sin(now / 900 + x * 0.01) + 1) / 2;
-        ctx.fillStyle = `rgba(${GREEN},${0.16 * (1 - pulse) * z * on})`;
-        ctx.beginPath();
-        ctx.arc(x, y, (4 + pulse * 6) * dpr * on, 0, 7);
-        ctx.fill();
-        ctx.fillStyle = `rgba(${GREEN},${(0.5 + z * 0.5) * on})`;
-        ctx.beginPath();
-        ctx.arc(x, y, 2.2 * dpr * on, 0, 7);
-        ctx.fill();
+        const size = DEVICE_PX * (0.7 + 0.3 * at[2]);
+        lying(at, C.bg, size, near);
+        lying(at, C.borderLight, size * 0.5, near);
+        lying(at, C.awake, size * 0.5, near * on);
       }
 
       for (let i = logins.length - 1; i >= 0; i--) {
@@ -357,8 +339,8 @@ export function Globe({
 
         if (t < UP_MS) {
           const u = ease(t / UP_MS);
-          strokeCurve(P, cUp, hub, Math.max(0, u - 0.5), u, 1);
-          bead(bezier(P, cUp, hub, u), 1);
+          strokeCurve(P, cUp, hub, Math.max(0, u - 0.4), u);
+          ball(bezier(P, cUp, hub, u));
           continue;
         }
         const tA = t - UP_MS;
@@ -367,82 +349,80 @@ export function Globe({
           hubLit = now;
           report.current?.(l.event);
         }
-        const linger = Math.min(1, tA / 900);
-        strokeCurve(
-          P,
-          cUp,
-          hub,
-          Math.min(1, 0.5 + 0.5 * linger),
-          1,
-          1 - linger,
-        );
+        strokeCurve(P, cUp, hub, 0.6 + 0.4 * Math.min(1, tA / AT_HUB_MS), 1);
         if (l.event.refused) {
-          if (tA > STOP_MS + HOLD_MS + FADE_MS) {
-            logins.splice(i, 1);
-            continue;
-          }
-          if (tA >= STOP_MS) hubLit = now - 100;
-          else bead(hub, 1 - tA / STOP_MS);
+          if (tA >= STOP_MS + HOLD_MS + FADE_MS) logins.splice(i, 1);
           continue;
         }
-        if (tA < AT_HUB_MS) {
-          bead(hub, 1 - tA / AT_HUB_MS);
-          continue;
-        }
+        if (tA < AT_HUB_MS) continue;
         const cDown = bow(Q);
         const tD = tA - AT_HUB_MS;
         if (tD < DOWN_MS) {
           const u = ease(tD / DOWN_MS);
-          strokeCurve(hub, cDown, Q, Math.max(0, u - 0.5), u, 1);
-          bead(bezier(hub, cDown, Q, u), 1);
+          strokeCurve(hub, cDown, Q, Math.max(0, u - 0.4), u);
+          ball(bezier(hub, cDown, Q, u));
           continue;
         }
-        const tL = tD - DOWN_MS;
-        if (tL > LAND_MS) {
+        const k = (tD - DOWN_MS) / LAND_MS;
+        if (k > 1) {
           logins.splice(i, 1);
           continue;
         }
-        const k = tL / LAND_MS;
-        strokeCurve(hub, cDown, Q, Math.min(1, 0.5 + 0.5 * k), 1, 1 - k);
-        ctx.strokeStyle = `rgba(${BLUE},${0.5 * (1 - k)})`;
-        ctx.lineWidth = dpr;
+        strokeCurve(hub, cDown, Q, Math.min(1, 0.6 + k), 1);
+        const [, , depth] = project(l.to);
+        ctx.globalAlpha = Math.max(0, 0.7 * (1 - k));
+        ctx.strokeStyle = C.primaryLight;
+        ctx.lineWidth = 1.5 * dpr;
         ctx.beginPath();
-        ctx.arc(Q[0], Q[1], (3 + k * 12) * dpr, 0, 7);
+        ctx.ellipse(
+          Q[0],
+          Q[1],
+          (DEVICE_PX + 10 * k) * dpr * Math.max(0.2, depth),
+          (DEVICE_PX + 10 * k) * dpr,
+          Math.atan2(Q[1] - cy, Q[0] - cx),
+          0,
+          7,
+        );
         ctx.stroke();
+        ctx.globalAlpha = 1;
       }
 
       const refused = logins.some(
-        (l) => l.event.refused && now - l.start >= UP_MS + STOP_MS,
+        (l) => l.event.refused && now - l.start >= UP_MS,
       );
-      const scale = (MARK_PX * dpr) / 48;
+      const bump = reduce ? 0 : Math.max(0, 1 - (now - hubLit) / 350);
+      const pop = 1 + Math.sin(bump * Math.PI) * 0.06;
+      const scale = (MARK_PX * dpr * 0.82) / 48;
       const [mx, my0] = hub;
       const my = reduce ? my0 : my0 + Math.sin(now / 1100) * 2.5 * dpr;
-      const bright = Math.max(0, 1 - (now - hubLit) / 900);
-      const col = refused ? RED : BLUE;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.scale(pop, pop);
       ctx.fillStyle = C.bg;
       ctx.beginPath();
-      ctx.arc(mx, my + dpr, MARK_PX * 0.66 * dpr, 0, 7);
+      ctx.arc(0, 0, MARK_PX * 0.7 * dpr, 0, 7);
       ctx.fill();
-      const glowR = (28 + bright * 20) * dpr;
-      const glow = ctx.createRadialGradient(mx, my, 0, mx, my, glowR);
-      glow.addColorStop(0, `rgba(${col},${0.16 + bright * 0.3})`);
-      glow.addColorStop(1, `rgba(${col},0)`);
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(mx, my, glowR, 0, 7);
-      ctx.fill();
-      ctx.save();
-      ctx.translate(mx - 29 * scale, my - 21 * scale);
       ctx.scale(scale, scale);
-      ctx.fillStyle = refused ? C.red : mix(C.primary, C.primaryLight, bright);
+      ctx.translate(-29, -21);
+      ctx.fillStyle = refused ? C.red : C.primary;
       for (const p of mark) ctx.fill(p);
       ctx.restore();
     };
 
     let raf = 0;
     let onScreen = true;
+    const overEmptiness = () =>
+      Math.max(
+        ...EMPTY_STRETCHES.map(([middle, halfWidth]) => {
+          const away = Math.atan2(
+            Math.sin(rot - middle),
+            Math.cos(rot - middle),
+          );
+          return Math.max(0, 1 - Math.abs(away) / halfWidth);
+        }),
+      );
     const loop = (now: number) => {
-      if (!drag) rot += SPIN;
+      if (!drag) rot += SPIN * (1 + OVER_WATER_SPEEDUP * ease(overEmptiness()));
       draw(now);
       raf = onScreen ? requestAnimationFrame(loop) : 0;
     };
@@ -505,10 +485,9 @@ export function Globe({
     <div className={className}>
       <canvas
         ref={canvasRef}
-        className="absolute inset-0 w-full h-full opacity-70 cursor-grab active:cursor-grabbing touch-pan-y"
+        className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing touch-pan-y"
         aria-hidden="true"
       />
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_60%_50%_at_50%_100%,var(--tw-gradient-stops))] from-transparent from-50% to-background/50" />
     </div>
   );
 }

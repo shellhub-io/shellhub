@@ -80,11 +80,11 @@ function Problem({
     <section
       id={c.slug}
       className={cn(
-        "scroll-mt-28 border-t border-border",
-        surface && "bg-surface",
+        "mx-auto max-w-7xl scroll-mt-28 px-4 sm:px-8",
+        surface ? "py-6" : "py-16 sm:py-20",
       )}
     >
-      <div className="mx-auto max-w-7xl px-4 py-24 sm:px-8">
+      <div className={cn(surface && "site-sheet px-5 py-12 sm:px-12 sm:py-16")}>
         <div
           className={cn(
             art && "grid gap-12 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-16",
@@ -94,11 +94,11 @@ function Problem({
           <div className={cn(art && flip && "lg:order-2")}>
             <p
               data-markdown-skip
-              className="font-mono text-2xs font-semibold uppercase tracking-label text-primary"
+              className="text-[15px] font-semibold text-primary"
             >
               {c.name}
             </p>
-            <h2 className="mt-4 max-w-3xl text-balance text-[clamp(1.9rem,3.4vw,2.8rem)] font-bold leading-tight tracking-[-0.03em]">
+            <h2 className="mt-4 max-w-3xl text-balance text-[clamp(1.9rem,3.4vw,2.8rem)] font-semibold leading-tight tracking-[-0.01em]">
               {c.hero.title}
             </h2>
             <p className="mt-4 max-w-2xl text-pretty text-[17px] leading-relaxed text-text-secondary">
@@ -151,9 +151,9 @@ export default function SolutionsOverview() {
         )}
       </PageHero>
 
-      <section className="border-t border-border bg-surface">
-        <div className="mx-auto max-w-7xl px-4 py-24 sm:px-8">
-          <h2 className="max-w-3xl text-balance text-[clamp(1.9rem,3.4vw,2.8rem)] font-bold leading-tight tracking-[-0.03em]">
+      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+        <div className="site-sheet px-5 py-12 sm:px-12 sm:py-16">
+          <h2 className="max-w-3xl text-balance text-[clamp(1.9rem,3.4vw,2.8rem)] font-semibold leading-tight tracking-[-0.01em]">
             {fleetConnection.title}
           </h2>
           <p className="mt-4 max-w-2xl text-pretty text-[17px] leading-relaxed text-text-secondary">
@@ -183,8 +183,8 @@ export default function SolutionsOverview() {
         <Problem key={c.slug} c={c} flip={i % 2 === 0} surface={i % 2 === 0} />
       ))}
 
-      <section className="border-t border-border bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-12 sm:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+        <div className="site-sheet flex flex-wrap items-center justify-between gap-4 px-5 py-8 sm:px-12">
           <p className="text-[clamp(1.25rem,2vw,1.5rem)] font-semibold tracking-[-0.02em]">
             {m.use_cases_features_line({}, { locale })}
           </p>
@@ -214,7 +214,7 @@ export default function SolutionsOverview() {
           secondary: requestDemo("use-cases", locale),
         }}
       />
-      <FAQ items={useCasesFaqIn(locale)} bordered />
+      <FAQ items={useCasesFaqIn(locale)} />
     </SiteLayout>
   );
 }

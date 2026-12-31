@@ -182,8 +182,8 @@ export function TryIt() {
     typing && (typing.kind === "cmd" || typing.kind === "ask");
 
   return (
-    <section className="border-t border-border bg-surface">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-24 sm:px-8 lg:grid-cols-[1fr_1.2fr] lg:gap-14">
+    <section className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+      <div className="site-sheet grid items-center gap-12 px-5 py-12 sm:px-12 sm:py-16 lg:grid-cols-[1fr_1.2fr] lg:gap-14">
         <div>
           <SectionIntro
             eyebrow={m.landing_try_eyebrow({}, { locale })}
@@ -233,7 +233,7 @@ export function TryIt() {
 
         <div
           ref={termRef}
-          className="overflow-hidden rounded-xl border border-border bg-background shadow-[0_30px_80px_-30px_theme(colors.primary.DEFAULT/35%)]"
+          className="theme-dark overflow-hidden rounded-xl bg-background shadow-sheet"
         >
           <div className="flex items-center gap-1.5 border-b border-border bg-surface px-3.5 py-2.5">
             <i className="h-2.5 w-2.5 rounded-full bg-border-light" />

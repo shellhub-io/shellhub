@@ -40,7 +40,7 @@ export function TierCards() {
               {m.pricing_cloud_body({}, { locale })}
             </p>
           </div>
-          <p className="relative mt-8 border-t border-white/10 pt-8 text-sm text-text-secondary">
+          <p className="relative mt-8 border-t border-border pt-8 text-sm text-text-secondary">
             {m.pricing_cloud_plus({}, { locale })}
           </p>
           <ul className="relative mb-8 mt-3 space-y-2.5">

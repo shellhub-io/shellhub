@@ -1,5 +1,4 @@
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
-import { cn } from "@shellhub/design-system/cn";
 import { NavAnchor } from "@/components/NavAnchor";
 import { PageSection } from "@/components/PageBlocks";
 import { useLocale } from "@/components/useLocale";
@@ -35,17 +34,13 @@ export function Fleet() {
       }
       lead={m.landing_fleet_lead({}, { locale })}
     >
-      <div className="mt-12 grid border-t border-border md:grid-cols-3">
-        {OPS.map((op, i) => (
+      <div className="mt-12 grid gap-5 md:grid-cols-3">
+        {OPS.map((op) => (
           <div
             key={op.title({}, { locale: "en" })}
-            className={cn(
-              "pt-7 md:pr-8",
-              i > 0 &&
-                "border-border max-md:mt-7 max-md:border-t md:border-l md:pl-8",
-            )}
+            className="rounded-2xl bg-surface p-7 shadow-sheet"
           >
-            <h3 className="text-lg font-semibold tracking-[-0.02em]">
+            <h3 className="text-xl font-semibold">
               {op.title({}, { locale })}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-text-secondary">
@@ -55,15 +50,15 @@ export function Fleet() {
         ))}
       </div>
 
-      <div className="mt-16 grid gap-8 rounded-2xl border border-border bg-surface p-7 sm:p-9 lg:grid-cols-2 lg:gap-16">
+      <div className="mt-5 grid gap-8 rounded-2xl bg-surface p-7 shadow-sheet sm:p-9 lg:grid-cols-2 lg:gap-16">
         <div>
           <p
             data-markdown-skip
-            className="mb-2.5 font-mono text-2xs font-semibold uppercase tracking-label text-text-muted"
+            className="mb-2.5 text-[15px] font-semibold text-text-muted"
           >
             {m.landing_platforms_eyebrow({}, { locale })}
           </p>
-          <h3 className="text-balance text-[clamp(1.5rem,2.4vw,2rem)] font-bold leading-tight tracking-[-0.03em]">
+          <h3 className="text-balance text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-tight tracking-[-0.01em]">
             {m.landing_platforms_title_before({}, { locale })}{" "}
             <span className="text-primary">
               {m.landing_platforms_title_accent({}, { locale })}

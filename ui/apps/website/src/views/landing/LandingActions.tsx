@@ -28,7 +28,7 @@ export function LandingActions({
       <ActionButton action={startOnCloud(locale)} />
       <ActionButton
         variant="outline"
-        className="border-white/15 text-text-primary"
+        className="text-text-primary"
         action={contact ?? requestDemo("home", locale)}
       />
     </div>

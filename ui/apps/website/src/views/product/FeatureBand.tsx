@@ -1,5 +1,5 @@
 import { cn } from "@shellhub/design-system/cn";
-import { C, FONT_MONO, FONT_SANS } from "@shellhub/design-system/constants";
+import { FONT_MONO } from "@shellhub/design-system/constants";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import IconClaude from "~icons/simple-icons/claude";
 import IconCursor from "~icons/simple-icons/cursor";
@@ -8,6 +8,7 @@ import IconOpenai from "~icons/simple-icons/openai";
 import { IconTile } from "@/components/IconTile";
 import { PageSection } from "@/components/PageBlocks";
 import { withAlpha } from "@/lib/color";
+import { C, FONT_SANS } from "@/lib/palette";
 import type { FeatureGroup, Illustration } from "./features";
 import { SessionReplay } from "./SessionReplay";
 

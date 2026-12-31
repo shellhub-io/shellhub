@@ -34,7 +34,7 @@ function ItemLink({
 
   const content = (
     <>
-      <div className="mt-0.5 flex size-8 items-center justify-center rounded-lg border border-white/[.07] bg-white/5 transition-colors group-hover:border-white/15">
+      <div className="mt-0.5 flex size-8 items-center justify-center rounded-lg border border-border bg-background transition-colors group-hover:border-border-light">
         {item.icon}
       </div>
       <div>
@@ -83,10 +83,10 @@ function DesktopDropdown({ label, items, overview }: DropdownGroupProps) {
         </button>
       </Dropdown.Trigger>
 
-      <Dropdown.Panel className="flex overflow-hidden bg-background/70 p-0 shadow-2xl backdrop-blur-md">
+      <Dropdown.Panel className="flex overflow-hidden bg-surface p-0 shadow-float">
         <div className={cn("p-1.5", items.length > 4 ? "w-[40rem]" : "w-80")}>
           {overview && (
-            <div className="mb-1 border-b border-white/10 pb-1">
+            <div className="mb-1 border-b border-border pb-1">
               <ItemLink item={overview} onClick={() => setOpen(false)} />
             </div>
           )}

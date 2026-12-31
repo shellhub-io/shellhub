@@ -1,10 +1,10 @@
 import { cn } from "@shellhub/design-system/cn";
-import { C } from "@shellhub/design-system/constants";
 import type { ReactNode } from "react";
 import { PageSection } from "@/components/PageBlocks";
 import { useLocale } from "@/components/useLocale";
 import { withAlpha } from "@/lib/color";
 import type { Locale } from "@/lib/locale";
+import { C } from "@/lib/palette";
 import { m } from "@/paraglide/messages";
 
 const BLUE = C.primary;
@@ -111,7 +111,7 @@ function ZoneLabel({
       y={y}
       className={cn(
         accent ? "fill-primary-light" : "fill-text-muted",
-        "font-mono text-[10.5px] font-semibold uppercase tracking-[0.1em]",
+        "text-[13px] font-semibold",
       )}
     >
       {children}

@@ -7,10 +7,7 @@ export const withAlpha = (hex: string, opacity: number): string =>
     .toString(16)
     .padStart(2, "0")}`;
 
-/**
- * A palette colour written as #rrggbb, as the "r,g,b" triple a canvas rgba() string takes.
- */
-export const rgbTriple = (hex: string): string =>
+const rgbTriple = (hex: string): string =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",");
 
 /**

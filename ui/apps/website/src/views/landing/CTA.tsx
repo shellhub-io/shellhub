@@ -13,20 +13,22 @@ import { LandingActions } from "./LandingActions";
 export function CTA({ contact }: { contact?: ContactAction }) {
   const locale = useLocale();
   return (
-    <Section background="surface" className="text-center">
-      <Reveal>
-        <h2 className="text-[clamp(1.75rem,4vw,3rem)] font-bold tracking-[-0.03em] leading-tight mb-4">
-          {m.cta_title({}, { locale })}
-        </h2>
-      </Reveal>
-      <Reveal>
-        <p className="text-sm text-text-secondary max-w-md mx-auto mb-10 leading-relaxed">
-          {m.cta_lead({}, { locale })}
-        </p>
-      </Reveal>
-      <Reveal>
-        <LandingActions contact={contact} />
-      </Reveal>
+    <Section className="text-center">
+      <div className="site-sheet px-5 py-16 sm:py-20">
+        <Reveal>
+          <h2 className="text-[clamp(1.75rem,4vw,3rem)] font-semibold leading-tight mb-4">
+            {m.cta_title({}, { locale })}
+          </h2>
+        </Reveal>
+        <Reveal>
+          <p className="text-[17px] text-text-secondary max-w-md mx-auto mb-10 leading-relaxed">
+            {m.cta_lead({}, { locale })}
+          </p>
+        </Reveal>
+        <Reveal>
+          <LandingActions contact={contact} />
+        </Reveal>
+      </div>
     </Section>
   );
 }

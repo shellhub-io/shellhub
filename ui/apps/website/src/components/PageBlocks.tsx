@@ -23,11 +23,11 @@ export function PageSection({
   return (
     <section
       className={cn(
-        "border-t border-border",
-        surface ? "bg-surface" : "bg-background",
+        "mx-auto max-w-7xl px-4 sm:px-8",
+        surface ? "py-6" : "py-16 sm:py-20",
       )}
     >
-      <div className="mx-auto max-w-7xl px-4 py-24 sm:px-8">
+      <div className={cn(surface && "site-sheet px-5 py-12 sm:px-12 sm:py-16")}>
         <SectionIntro eyebrow={eyebrow} title={title} lead={lead} />
         {children}
       </div>
@@ -64,7 +64,7 @@ export function RuledGrid({
           )}
         >
           {it.label && (
-            <p className="mb-2 font-mono text-2xs font-semibold uppercase tracking-label text-text-muted">
+            <p className="mb-2 text-[15px] font-semibold text-text-muted">
               {it.label}
             </p>
           )}

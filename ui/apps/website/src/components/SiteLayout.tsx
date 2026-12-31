@@ -28,7 +28,7 @@ export function SiteLayout({
   return (
     <div
       className={cn(
-        "min-h-screen overflow-x-clip bg-background font-sans text-text-primary antialiased",
+        "min-h-screen overflow-x-clip font-sans text-text-primary antialiased",
         className,
       )}
     >

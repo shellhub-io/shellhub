@@ -217,7 +217,7 @@ export function ComparisonTable() {
       />
 
       <Reveal>
-        <div>
+        <div className="site-sheet px-3 pb-6 pt-2 sm:px-10">
           <table className="w-full table-fixed">
             <thead>
               <tr className="border-b border-border">
@@ -245,7 +245,7 @@ export function ComparisonTable() {
                 <Fragment key={cat.label}>
                   <tr>
                     <td colSpan={4} className="pt-8 pb-3">
-                      <span className="text-2xs font-mono font-semibold uppercase tracking-label text-primary">
+                      <span className="text-[15px] font-semibold text-primary">
                         {cat.label}
                       </span>
                     </td>
@@ -253,7 +253,7 @@ export function ComparisonTable() {
                   {cat.features.map((f) => (
                     <tr
                       key={f.name}
-                      className="border-b border-border/50 hover:bg-white/[0.01] transition-colors"
+                      className="border-b border-border/50 hover:bg-hover-subtle transition-colors"
                     >
                       <td className="py-3 pr-2 text-xs text-text-secondary sm:pr-4 sm:text-sm">
                         {f.name}

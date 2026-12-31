@@ -30,7 +30,7 @@ function Buttons({
       <ActionButton action={cta?.primary ?? startOnCloud(locale)} />
       <ActionButton
         variant="outline"
-        className="border-white/15 text-text-primary"
+        className="text-text-primary"
         action={cta?.secondary ?? quickstart}
       />
     </div>
@@ -102,9 +102,9 @@ function Bento({ cards }: { cards: CardList }) {
 function Featured({ cards }: { cards: CardList }) {
   const [first, ...rest] = cards;
   return (
-    <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
-      <div className="rounded-2xl bg-gradient-to-br from-primary/70 via-border to-border p-px">
-        <div className="relative h-full overflow-hidden rounded-[15px] bg-card p-10">
+    <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
+      <div className="rounded-2xl bg-surface shadow-sheet">
+        <div className="relative h-full overflow-hidden rounded-2xl p-6 sm:p-10">
           <Glow className="-left-20 -top-28 h-80 w-80" strength={0.28} />
           <div className="relative">
             <Tile c={first} big />
@@ -180,9 +180,9 @@ export function CardSection({
 export function PlatformStrip() {
   const platform = platformIn(useLocale());
   return (
-    <section className="border-t border-border bg-surface">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:gap-16">
-        <h2 className="text-[clamp(1.4rem,2.2vw,1.75rem)] font-semibold leading-tight tracking-[-0.02em]">
+    <section className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+      <div className="site-sheet grid gap-10 px-5 py-12 sm:px-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:gap-16">
+        <h2 className="text-[clamp(1.4rem,2.2vw,1.75rem)] font-semibold leading-tight tracking-[-0.01em]">
           {platform.title}
         </h2>
         <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -231,7 +231,7 @@ export function PageHero({
           {crumb}
         </p>
         <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-end lg:gap-16">
-          <h1 className="text-balance text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[1.03] tracking-[-0.04em]">
+          <h1 className="text-balance text-[clamp(2.4rem,5vw,4.2rem)] font-semibold leading-[1.03] tracking-[-0.01em]">
             {title}
           </h1>
           <div>
@@ -261,13 +261,13 @@ export function Closing({
   cta?: CTAPair;
 }) {
   return (
-    <section className="relative overflow-hidden border-t border-border px-4 pb-32 pt-28 text-center sm:px-8 sm:pb-36 sm:pt-32">
+    <section className="relative overflow-hidden px-4 pb-32 pt-28 text-center sm:px-8 sm:pb-36 sm:pt-32">
       <Glow
         className="-bottom-[260px] left-1/2 h-[500px] w-[900px] -translate-x-1/2"
         strength={0.2}
       />
       <div className="relative">
-        <h2 className="mx-auto max-w-[22ch] text-balance text-[clamp(2.2rem,4.6vw,3.8rem)] font-bold leading-[1.05] tracking-[-0.035em]">
+        <h2 className="mx-auto max-w-[22ch] text-balance text-[clamp(2.2rem,4.6vw,3.8rem)] font-semibold leading-[1.05] tracking-[-0.01em]">
           {title}
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-[17px] text-text-secondary">

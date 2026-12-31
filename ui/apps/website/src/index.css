@@ -36,3 +36,82 @@ html {
     scroll-behavior: auto;
   }
 }
+
+html:root {
+  --c-primary: 66 89 189;
+  --c-primary-light: 66 89 189;
+  --color-primary-rgb: 66, 89, 189;
+  --c-accent-green: 36 122 75;
+  --c-accent-red: 185 58 50;
+  --c-accent-yellow: 146 88 20;
+  --c-accent-blue: 32 104 170;
+  --c-accent-cyan: 20 112 124;
+  --c-sun: 255 217 138;
+
+  --c-background: 228 239 249;
+  --c-surface: 255 255 255;
+  --c-card: 255 255 255;
+  --c-border: 217 228 238;
+  --c-border-light: 189 206 222;
+  --c-text-primary: 22 35 58;
+  --c-text-secondary: 74 90 115;
+  --c-text-muted: 95 110 133;
+  --c-hover: 22 50 90;
+  --c-scrollbar: 189 206 222;
+  --c-scrollbar-hover: 160 180 200;
+
+  --sheet-shadow:
+    0 1px 2px rgb(22 50 90 / 0.06), 0 14px 40px -18px rgb(22 50 90 / 0.28);
+  --float-shadow: var(--sheet-shadow);
+  --dialog-shadow: var(--sheet-shadow);
+  --dialog-backdrop-bg: rgb(22 35 58 / 0.3);
+}
+
+html:root .theme-dark {
+  --c-primary: 142 162 245;
+  --c-primary-light: 142 162 245;
+  --c-accent-green: 127 211 160;
+  --c-accent-red: 255 157 147;
+  --c-accent-yellow: 242 194 95;
+  --c-accent-blue: 134 188 245;
+  --c-accent-cyan: 116 204 214;
+
+  --c-background: 18 28 46;
+  --c-surface: 26 38 59;
+  --c-card: 34 48 74;
+  --c-border: 43 58 85;
+  --c-border-light: 66 84 118;
+  --c-text-primary: 237 242 249;
+  --c-text-secondary: 179 192 211;
+  --c-text-muted: 147 162 184;
+  --c-hover: 255 255 255;
+}
+
+html {
+  background: rgb(234 242 249);
+}
+
+body {
+  background: linear-gradient(rgb(217 232 245), rgb(234 242 249) 60rem);
+}
+
+h1,
+h2,
+h3 {
+  font-family: Gabarito, system-ui, sans-serif;
+}
+
+.site-sheet {
+  --c-card: 241 246 250;
+  --c-background: 233 241 249;
+
+  border-radius: 28px;
+  background: rgb(var(--c-surface));
+  box-shadow: var(--sheet-shadow);
+}
+
+footer .uppercase {
+  font-family: "Figtree Variable", system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}

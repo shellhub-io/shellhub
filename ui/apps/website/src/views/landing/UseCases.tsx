@@ -20,9 +20,9 @@ export function UseCases() {
         lead={m.landing_cases_lead({}, { locale })}
       />
 
-      <ul className="mt-12 border-b border-border">
+      <ul className="mt-10 rounded-2xl bg-surface px-5 py-2 shadow-sheet sm:px-8">
         {casesIn(locale).map((c) => (
-          <li key={c.slug} className="border-t border-border">
+          <li key={c.slug} className="border-t border-border first:border-t-0">
             <NavAnchor
               href={`/use-cases#${c.slug}`}
               className="group grid gap-1 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] sm:items-center sm:gap-8"

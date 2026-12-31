@@ -69,31 +69,31 @@ describe("Section", () => {
     expect(outer.innerHTML).not.toContain("text-center");
   });
 
-  it("bordered={false} removes border-t class from outer element", () => {
-    render(
-      <Section aria-label="Outer" bordered={false}>
-        content
-      </Section>,
-    );
+  it("has no border by default", () => {
+    render(<Section aria-label="Outer">content</Section>);
     const outer = screen.getByLabelText("Outer");
     expect(outer).not.toHaveClass("border-t");
   });
 
-  it("bordered defaults to true and applies border-t border-border", () => {
-    render(<Section aria-label="Outer">content</Section>);
+  it("bordered applies border-t border-border", () => {
+    render(
+      <Section aria-label="Outer" bordered>
+        content
+      </Section>,
+    );
     const outer = screen.getByLabelText("Outer");
     expect(outer).toHaveClass("border-t");
     expect(outer).toHaveClass("border-border");
   });
 
-  it("background='surface' adds bg-surface to outer element", () => {
+  it("background='surface' tints the outer element", () => {
     render(
       <Section aria-label="Outer" background="surface">
         content
       </Section>,
     );
     const outer = screen.getByLabelText("Outer");
-    expect(outer).toHaveClass("bg-surface");
+    expect(outer).toHaveClass("bg-surface/60");
   });
 
   it("background='none' does not add bg-surface", () => {
@@ -103,7 +103,7 @@ describe("Section", () => {
       </Section>,
     );
     const outer = screen.getByLabelText("Outer");
-    expect(outer).not.toHaveClass("bg-surface");
+    expect(outer).not.toHaveClass("bg-surface/60");
   });
 
   it("polymorphic as='div' renders a <div> element", () => {
@@ -131,10 +131,10 @@ describe("Section", () => {
     expect(screen.getByText("content")).toHaveClass("text-center");
   });
 
-  it("padding='lg' applies py-24 (default)", () => {
+  it("padding='lg' applies py-16 (default)", () => {
     render(<Section aria-label="Outer">content</Section>);
     const outer = screen.getByLabelText("Outer");
-    expect(outer).toHaveClass("py-24");
+    expect(outer).toHaveClass("py-16");
   });
 
   it("padding='md' applies py-12", () => {
@@ -154,7 +154,7 @@ describe("Section", () => {
       </Section>,
     );
     const outer = screen.getByLabelText("Outer");
-    expect(outer).not.toHaveClass("py-24");
+    expect(outer).not.toHaveClass("py-16");
     expect(outer).not.toHaveClass("py-12");
   });
 });

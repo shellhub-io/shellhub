@@ -39,9 +39,10 @@ function HeaderActions({ fullWidth = false }) {
 }
 
 /**
- * The site header, a full-width frosted bar pinned to the top edge, the same as the docs site's:
- * the desktop Navbar above lg, the mobile sheet below it. It casts its shadow only once the page
- * has scrolled under it, or while the mobile sheet is open.
+ * The site header, a full-width bar pinned to the top edge:
+ * the desktop Navbar above lg, the mobile sheet below it. It is clear over the top
+ * of the page, and turns frosted with a shadow once the page has scrolled under it or while the
+ * mobile sheet is open.
  */
 export function SiteHeader() {
   const locale = useLocale();
@@ -65,13 +66,14 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-appbar h-14 border-b border-border bg-background/40 backdrop-blur-xl transition-shadow duration-300",
-        (scrolled || mobileOpen) && "shadow-lg shadow-black/10",
+        "fixed inset-x-0 top-0 z-appbar h-14 transition-[background-color,box-shadow] duration-300",
+        (scrolled || mobileOpen) &&
+          "bg-background/80 shadow-lg shadow-text-primary/5 backdrop-blur-xl",
       )}
     >
       <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-8">
         <a href={localeHref("/", locale)} className="shrink-0">
-          <ShellHubLogo className="h-9" />
+          <ShellHubLogo fill="currentColor" className="h-9 text-primary" />
         </a>
 
         <button

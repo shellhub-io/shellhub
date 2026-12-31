@@ -27,7 +27,7 @@ export type SectionProps<E extends ElementType = "section"> =
     Omit<ComponentPropsWithoutRef<E>, keyof SectionOwnProps<E>>;
 
 const paddingClasses: Record<Padding, string> = {
-  lg: "py-24",
+  lg: "py-16 sm:py-20",
   md: "py-12",
   none: "",
 };
@@ -39,7 +39,7 @@ const paddingClasses: Record<Padding, string> = {
  */
 export function Section<E extends ElementType = "section">({
   as,
-  bordered = true,
+  bordered = false,
   padding = "lg",
   background = "none",
   centered = false,
@@ -54,7 +54,7 @@ export function Section<E extends ElementType = "section">({
   const outerClass = cn(
     bordered && "border-t border-border",
     paddingClasses[padding],
-    background === "surface" && "bg-surface",
+    background === "surface" && "bg-surface/60",
     className,
   );
 
@@ -63,7 +63,7 @@ export function Section<E extends ElementType = "section">({
       {container ? (
         <div
           className={cn(
-            "max-w-7xl mx-auto px-8",
+            "max-w-7xl mx-auto px-4 sm:px-8",
             centered && "text-center",
             containerClassName,
           )}

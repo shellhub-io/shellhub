@@ -10,7 +10,7 @@ import { m } from "@/paraglide/messages";
 import type { PrincipalKind, SessionKind } from "./globe/fleet";
 import type { GlobeLogin } from "./globe/Globe";
 
-const FADE = [0.9, 0.45, 0.15, 0];
+const FADE = [1, 0.7, 0.4, 0];
 const ROW_PX = 28;
 
 const KIND_ICON: Record<
@@ -82,7 +82,7 @@ export function LoginFeed({
         return (
           <li
             key={l.id}
-            className="absolute inset-x-0 bottom-0 text-[12.5px] leading-[22px] transition-[transform,opacity] duration-700 ease-out"
+            className="absolute inset-x-0 bottom-0 text-[13px] font-medium leading-[22px] transition-[transform,opacity] duration-700 ease-out"
             style={{
               opacity: FADE[i],
               transform: `translateY(${-i * ROW_PX}px)`,
@@ -98,7 +98,7 @@ export function LoginFeed({
               <span
                 className={cn(
                   "truncate",
-                  l.refused ? "text-accent-red/90" : "text-text-secondary",
+                  l.refused ? "text-accent-red" : "text-text-primary",
                 )}
               >
                 {sentence(l, locale)}

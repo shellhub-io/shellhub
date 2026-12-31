@@ -1,5 +1,4 @@
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
-import { C } from "@shellhub/design-system/constants";
 import IconBrowser from "~icons/ph/browser-duotone";
 import IconCube from "~icons/ph/cube-duotone";
 import IconFileArrowUp from "~icons/ph/file-arrow-up-duotone";
@@ -13,6 +12,7 @@ import { Section, InfoCard } from "@/components";
 import { NavAnchor } from "@/components/NavAnchor";
 import { SectionIntro } from "@/components/SectionIntro";
 import { useLocale } from "@/components/useLocale";
+import { C } from "@/lib/palette";
 import { m } from "@/paraglide/messages";
 
 const FEATURES = [

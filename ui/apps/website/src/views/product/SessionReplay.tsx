@@ -222,7 +222,7 @@ export function SessionReplay() {
   return (
     <div
       ref={box}
-      className="overflow-hidden rounded-lg border border-primary/25 bg-primary/10"
+      className="theme-dark overflow-hidden rounded-lg bg-background"
     >
       <pre
         aria-live="off"
@@ -245,7 +245,7 @@ export function SessionReplay() {
           </div>
         ))}
       </pre>
-      <div className="flex items-center gap-3 border-t border-primary/20 bg-primary/5 px-3 py-2 font-mono text-[11px] text-text-muted">
+      <div className="flex items-center gap-3 border-t border-border bg-surface px-3 py-2 font-mono text-[11px] text-text-muted">
         <button
           type="button"
           onClick={toggle}
@@ -254,7 +254,7 @@ export function SessionReplay() {
               ? m.product_replay_pause({}, { locale })
               : m.product_replay_play({}, { locale })
           }
-          className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-white"
+          className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-background"
         >
           {playing ? (
             <PauseIcon aria-hidden="true" className="h-3 w-3" />

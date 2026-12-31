@@ -1,7 +1,8 @@
-import { C, FONT_MONO, FONT_SANS } from "@shellhub/design-system/constants";
+import { FONT_MONO } from "@shellhub/design-system/constants";
 import type { ReactNode } from "react";
 import { useLocale } from "@/components/useLocale";
 import { withAlpha } from "@/lib/color";
+import { C, FONT_SANS } from "@/lib/palette";
 import { m } from "@/paraglide/messages";
 
 const LINE = C.primaryLight;

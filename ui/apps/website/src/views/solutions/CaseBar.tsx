@@ -81,7 +81,7 @@ export function CaseBar({ page, entries }: { page: string; entries: Entry[] }) {
       data-markdown-skip
       inert={!shown}
       className={cn(
-        "fixed inset-x-0 top-14 z-raised border-b border-border bg-background/60 shadow-lg shadow-black/20 backdrop-blur-xl transition-[opacity,transform] duration-200 [[data-menu-open]_&]:hidden",
+        "fixed inset-x-0 top-14 z-raised border-b border-border bg-background/60 shadow-lg shadow-text-primary/5 backdrop-blur-xl transition-[opacity,transform] duration-200 [[data-menu-open]_&]:hidden",
         shown ? "opacity-100" : "pointer-events-none -translate-y-2 opacity-0",
       )}
     >

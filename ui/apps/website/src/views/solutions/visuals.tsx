@@ -1,9 +1,9 @@
 import { cn } from "@shellhub/design-system/cn";
-import { C } from "@shellhub/design-system/constants";
 import { ShellHubCloudIcon } from "@shellhub/design-system/primitives";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { useLocale } from "@/components/useLocale";
 import { withAlpha } from "@/lib/color";
+import { C } from "@/lib/palette";
 import { m } from "@/paraglide/messages";
 
 interface Node {
@@ -245,7 +245,7 @@ function SshConfig() {
     <ArtFrame>
       <p className="mb-2 text-[10.5px] text-text-muted">~/.ssh/config</p>
       {lines.map(([k, v]) => (
-        <p key={k} className="whitespace-pre leading-[1.9]">
+        <p key={k} className="whitespace-pre-wrap break-words leading-[1.9]">
           <span
             className={k === "~ $" ? "text-accent-green" : "text-text-muted"}
           >
@@ -272,8 +272,8 @@ export function CardArt({ art }: { art: Art }) {
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
 const MONO = {
-  line: "rgba(255,255,255,0.32)",
-  soft: "rgba(255,255,255,0.14)",
+  line: "rgba(66,89,189,0.55)",
+  soft: "rgba(66,89,189,0.25)",
 };
 
 /**
@@ -361,7 +361,7 @@ function Card({
 }) {
   return (
     <div
-      className="absolute flex h-14 -translate-x-1/2 flex-col items-center justify-center gap-1.5 rounded-md border border-white/10 bg-card"
+      className="absolute flex h-14 -translate-x-1/2 flex-col items-center justify-center gap-1.5 rounded-md border border-border bg-card"
       style={{ left: x, top: y, width: w }}
     >
       <Icon className="h-5 w-5 text-text-secondary" />
@@ -438,7 +438,7 @@ export function HeroArt({ spec }: { spec: HeroArtSpec }) {
           {spec.label}
         </p>
         <span
-          className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-md border border-white/15 bg-surface px-2.5 py-1 font-mono text-[11px] text-text-primary"
+          className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface px-2.5 py-1 font-mono text-[11px] text-text-primary"
           style={{ left: mid, top: chipY }}
         >
           <ShellHubCloudIcon className="h-3 w-3" />
@@ -527,7 +527,7 @@ export function HeroArt({ spec }: { spec: HeroArtSpec }) {
         </svg>
         {"source" in spec ? (
           <span
-            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md border border-white/15 bg-surface px-2.5 py-1 font-mono text-[11px] text-text-secondary"
+            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md border border-border bg-surface px-2.5 py-1 font-mono text-[11px] text-text-secondary"
             style={{ left: mid, top: y.source }}
           >
             {spec.source}

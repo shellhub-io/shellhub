@@ -80,10 +80,10 @@ export function StepPath({ onSelectSelfHosted }: StepPathProps) {
           <ShimmerCard className="h-full">
             <div className="bg-card/60 border border-border rounded-xl p-8 flex flex-col h-full hover:border-border-light transition-colors duration-300">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-lg bg-white/[0.04] border border-border flex items-center justify-center">
+                <div className="w-10 h-10 rounded-lg bg-background border border-border flex items-center justify-center">
                   <ServerIcon className="w-5 h-5 text-text-secondary" />
                 </div>
-                <span className="px-2 py-0.5 text-2xs font-mono font-semibold uppercase tracking-[0.1em] bg-white/[0.03] text-text-muted border border-border rounded-full">
+                <span className="px-2 py-0.5 text-[15px] font-semibold bg-background text-text-muted border border-border rounded-full">
                   {m.getting_started_open_source({}, { locale })}
                 </span>
               </div>

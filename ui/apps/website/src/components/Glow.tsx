@@ -1,6 +1,6 @@
 import { cn } from "@shellhub/design-system/cn";
-import { C } from "@shellhub/design-system/constants";
 import { withAlpha } from "@/lib/color";
+import { C } from "@/lib/palette";
 
 /**
  * A soft circle of the brand colour behind a hero, a highlighted card or a closing band. className
@@ -20,7 +20,7 @@ export function Glow({
       aria-hidden="true"
       className={cn("pointer-events-none absolute", className)}
       style={{
-        backgroundImage: `radial-gradient(closest-side, ${withAlpha(C.primary, strength)}, transparent 70%)`,
+        backgroundImage: `radial-gradient(closest-side, ${withAlpha(C.primary, strength / 2)}, transparent 70%)`,
       }}
     />
   );

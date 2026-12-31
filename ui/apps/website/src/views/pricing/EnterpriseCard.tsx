@@ -55,7 +55,7 @@ export function EnterpriseCard() {
         />
       </div>
       <div>
-        <p className="text-[2.75rem] font-bold leading-none tracking-[-0.03em]">
+        <p className="text-[2.75rem] font-semibold leading-none tracking-[-0.01em]">
           {m.pricing_enterprise_price({}, { locale })}
         </p>
         <p className="mt-2 text-sm text-text-secondary">

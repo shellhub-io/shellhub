@@ -17,11 +17,11 @@ export function SectionIntro({
     <div>
       <p
         data-markdown-skip
-        className="mb-3 font-mono text-2xs font-semibold uppercase tracking-label text-primary"
+        className="mb-3 text-[15px] font-semibold text-primary"
       >
         {eyebrow}
       </p>
-      <h2 className="max-w-3xl text-balance text-[clamp(1.9rem,3.4vw,2.8rem)] font-bold leading-tight tracking-[-0.03em]">
+      <h2 className="max-w-3xl text-balance text-[clamp(1.9rem,3.4vw,2.8rem)] font-semibold leading-tight">
         {title}
       </h2>
       {lead && (

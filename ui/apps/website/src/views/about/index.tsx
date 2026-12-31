@@ -108,7 +108,7 @@ export default function About() {
                   label
                 )}
               </dt>
-              <dd className="text-[clamp(2rem,4vw,2.75rem)] font-bold leading-none tracking-[-0.03em] text-text-primary">
+              <dd className="text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-none tracking-[-0.01em] text-text-primary">
                 {value}
               </dd>
             </div>

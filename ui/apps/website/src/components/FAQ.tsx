@@ -47,7 +47,7 @@ export function FAQ({
     <Section bordered={bordered} containerClassName="max-w-3xl">
       <SectionHeader title={m.faq_title({}, { locale })} />
 
-      <div>
+      <div className="site-sheet px-5 py-2 sm:px-8">
         {items.map((faq, i) => (
           <FAQItem key={faq.q} q={faq.q} a={faq.a} index={i} />
         ))}
