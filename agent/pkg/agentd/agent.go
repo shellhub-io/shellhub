@@ -909,7 +909,7 @@ func (a *Agent) Listen(ctx context.Context) error {
 			return a.cli.NewReverseListenerV1(ctx, a.auth().Token, tunnelproto.ConnectionV1Path)
 		}, tun.Listen)
 	case TransportV2:
-		tun := tunnel.NewTunnelV2(a.cli)
+		tun := tunnel.NewTunnelV2()
 
 		tun.Handle(tunnelproto.ProtoSSHOpen, sshHandlerV2(a))
 		tun.Handle(tunnelproto.ProtoSSHClose, sshCloseHandlerV2(a))
@@ -931,7 +931,7 @@ func (a *Agent) serveTunnel(parent context.Context, dial func(context.Context) (
 
 	a.listening = make(chan bool)
 
-	go a.ping(ctx, cancel, AgentPingDefaultInterval)
+	go a.ping(ctx, cancel)
 
 	logger := a.logger.WithField("transport", "tunnel")
 
@@ -1063,18 +1063,14 @@ func nextPingInterval(base time.Duration) time.Duration {
 	return base - spread + time.Duration(offset.Int64())
 }
 
-func (a *Agent) ping(ctx context.Context, removed context.CancelCauseFunc, interval time.Duration) {
-	if interval == 0 {
-		interval = AgentPingDefaultInterval
-	}
-
+func (a *Agent) ping(ctx context.Context, removed context.CancelCauseFunc) {
 	select {
 	case <-a.listening:
 	case <-ctx.Done():
 		return
 	}
 
-	ticker := time.NewTicker(nextPingInterval(interval))
+	ticker := time.NewTicker(nextPingInterval(AgentPingDefaultInterval))
 	defer ticker.Stop()
 
 	authorization := connectivity.NewTracker(a.logger.WithField("transport", "ping"))
@@ -1102,7 +1098,7 @@ func (a *Agent) ping(ctx context.Context, removed context.CancelCauseFunc, inter
 					"timestamp":      time.Now(), //nolint:forbidigo // a log line's timestamp is wall-clock time
 				}).Debug("Starting the ping interval to server")
 
-				ticker.Reset(nextPingInterval(interval))
+				ticker.Reset(nextPingInterval(AgentPingDefaultInterval))
 			} else {
 				log.WithFields(log.Fields{
 					"version":        a.config.Version,
@@ -1136,7 +1132,7 @@ func (a *Agent) ping(ctx context.Context, removed context.CancelCauseFunc, inter
 				"timestamp":      time.Now(), //nolint:forbidigo // a log line's timestamp is wall-clock time
 			}).Info("Ping")
 
-			ticker.Reset(nextPingInterval(interval))
+			ticker.Reset(nextPingInterval(AgentPingDefaultInterval))
 		}
 	}
 }

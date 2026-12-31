@@ -11,7 +11,6 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
 	"github.com/multiformats/go-multistream"
-	"github.com/shellhub-io/shellhub/pkg/api/client"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -33,15 +32,13 @@ type Tunnel[H HandlerConstraint] interface {
 // protocol name the peer negotiates.
 type TunnelV2 struct {
 	mux      *multistream.MultistreamMuxer[string]
-	cli      client.Client
 	listener net.Listener
 }
 
-// NewTunnelV2 returns a tunnel that uses cli to re-open the reverse connection when it drops.
-func NewTunnelV2(cli client.Client) Tunnel[HandlerFunc] {
+// NewTunnelV2 returns a tunnel with no handler registered.
+func NewTunnelV2() Tunnel[HandlerFunc] {
 	return &TunnelV2{
 		mux: multistream.NewMultistreamMuxer[string](),
-		cli: cli,
 	}
 }
 
