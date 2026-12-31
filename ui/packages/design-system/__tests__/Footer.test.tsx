@@ -2,22 +2,6 @@ import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import { Footer } from "../components/Footer";
 
-function RouterLink({
-  href,
-  className,
-  children,
-}: {
-  href: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <a href={href} className={className} data-router="true">
-      {children}
-    </a>
-  );
-}
-
 const useCasesColumn = {
   title: "Use cases",
   links: [
@@ -28,7 +12,7 @@ const useCasesColumn = {
 
 describe("Footer", () => {
   describe("app=website (default)", () => {
-    it("renders website links via linkComponent", () => {
+    it("opens website links in place", () => {
       render(<Footer />);
       const link = screen.getByRole("link", { name: "Features" });
       expect(link).not.toHaveAttribute("target");
@@ -49,7 +33,7 @@ describe("Footer", () => {
       expect(link).toHaveAttribute("target", "_blank");
     });
 
-    it("renders docs link via linkComponent", () => {
+    it("opens docs link in place", () => {
       render(<Footer app="docs" />);
       const link = screen.getByRole("link", { name: "Documentation" });
       expect(link).not.toHaveAttribute("target");
@@ -68,26 +52,14 @@ describe("Footer", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("uses linkComponent for same-app links", () => {
-    render(<Footer linkComponent={RouterLink} />);
-
-    expect(screen.getByRole("link", { name: "Features" })).toHaveAttribute(
-      "data-router",
-      "true",
-    );
-    expect(
-      screen.getByRole("link", { name: "Documentation" }),
-    ).not.toHaveAttribute("data-router");
-  });
-
-  it("routes a relative column link through linkComponent and leaves an absolute one alone", () => {
-    render(<Footer linkComponent={RouterLink} columns={[useCasesColumn]} />);
+  it("opens a relative column link in place and an absolute one in a new tab", () => {
+    render(<Footer columns={[useCasesColumn]} />);
 
     const homelab = screen.getByRole("link", { name: "Homelab" });
-    expect(homelab).toHaveAttribute("data-router", "true");
     expect(homelab).not.toHaveAttribute("target");
-    expect(screen.getByRole("link", { name: "Docs" })).not.toHaveAttribute(
-      "data-router",
+    expect(screen.getByRole("link", { name: "Docs" })).toHaveAttribute(
+      "target",
+      "_blank",
     );
   });
 

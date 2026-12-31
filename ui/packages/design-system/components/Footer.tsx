@@ -57,7 +57,6 @@ const columnsFor = (websiteUrl: string, docsUrl: string): FooterColumn[] => [
 
 interface FooterProps {
   app?: FooterApp;
-  linkComponent?: React.ElementType;
   websiteUrl?: string;
   docsUrl?: string;
   columns?: FooterColumn[];
@@ -73,8 +72,8 @@ function isSameApp(href: string, origin: string) {
 
 /**
  * Site footer shared by the website and the docs. app names which of the two is rendering it,
- * so a link that stays inside that app can be routed by linkComponent while a link crossing
- * to the other origin stays a plain anchor and reloads. columns and tagline replace the default
+ * so a link that stays inside that app opens in place while a link crossing to the other origin
+ * opens a new tab. columns and tagline replace the default
  * link columns and the line under the logo, which the social links follow. A bar below the
  * columns holds the copyright line on the left and status, when given, for an app that can show
  * the live state of its service, on the right. rightsReserved is the sentence after the company
@@ -82,7 +81,6 @@ function isSameApp(href: string, origin: string) {
  */
 export function Footer({
   app = "website",
-  linkComponent: Link = "a",
   websiteUrl = "https://shellhub.io",
   docsUrl = "https://docs.shellhub.io",
   columns = columnsFor(websiteUrl, docsUrl),
@@ -103,9 +101,9 @@ export function Footer({
           className="grid grid-cols-2 gap-10 md:grid-cols-[minmax(0,1.4fr)_repeat(var(--footer-columns),minmax(0,1fr))]"
         >
           <div className="col-span-2 flex flex-col gap-4 md:col-span-1">
-            <Link href={homeHref} className="inline-block self-start">
+            <a href={homeHref} className="inline-block self-start">
               <ShellHubLogo className="h-8" />
-            </Link>
+            </a>
             <p className="text-xs text-text-secondary max-w-[220px] leading-relaxed">
               {tagline}
             </p>
@@ -133,9 +131,9 @@ export function Footer({
                 {col.links.map((l) => (
                   <li key={l.label}>
                     {isSameApp(l.href, origin) ? (
-                      <Link href={l.href} className={linkCls}>
+                      <a href={l.href} className={linkCls}>
                         {l.label}
-                      </Link>
+                      </a>
                     ) : (
                       <a
                         href={l.href}
