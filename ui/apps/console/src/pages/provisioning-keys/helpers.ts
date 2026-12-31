@@ -201,7 +201,6 @@ export interface UsageInfo {
   used: number;
   limit: number;
   ratio: number;
-  exhausted: boolean;
 }
 
 /**
@@ -234,7 +233,7 @@ export function getWaitingInfo(key: ProvisioningKey): WaitingInfo {
 export function getUsageInfo(key: ProvisioningKey): UsageInfo {
   const used = key.used_times;
   if (key.usage_limit === 0) {
-    return { kind: "unlimited", used, limit: 0, ratio: 0, exhausted: false };
+    return { kind: "unlimited", used, limit: 0, ratio: 0 };
   }
   const limit = key.usage_limit;
   return {
@@ -242,7 +241,6 @@ export function getUsageInfo(key: ProvisioningKey): UsageInfo {
     used,
     limit,
     ratio: Math.min(1, used / limit),
-    exhausted: used >= limit,
   };
 }
 
