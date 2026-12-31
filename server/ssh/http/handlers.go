@@ -283,7 +283,6 @@ func (h *Handlers) HandleConnectionV1(c *echo.Context) error {
 		dialer.NewKey(tenant, uid),
 		wsconnadapter.New(
 			conn,
-			wsconnadapter.WithID(requestID),
 			wsconnadapter.WithDevice(tenant, uid),
 			wsconnadapter.WithClock(h.Config.clock()),
 			wsconnadapter.WithPingInterval(h.Config.TunnelPingInterval),
@@ -363,7 +362,6 @@ func (h *Handlers) HandleConnectionV2(c *echo.Context) error {
 		data.UID,
 		wsconnadapter.New(
 			conn,
-			wsconnadapter.WithID(data.RequestID),
 			wsconnadapter.WithDevice(data.Tenant, data.UID),
 			wsconnadapter.WithClock(h.Config.clock()),
 		),
