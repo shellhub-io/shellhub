@@ -23,7 +23,7 @@ const (
 )
 
 // TestRemoveMemberThroughTheAdminCLI removes a member with the admin CLI, a process apart from the
-// server that caches the member's token and holds the tunnels of the devices they paired.
+// server that holds the tunnels of the devices they paired.
 func TestRemoveMemberThroughTheAdminCLI(t *testing.T) {
 	t.Parallel()
 

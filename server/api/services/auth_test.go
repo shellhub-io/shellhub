@@ -1945,11 +1945,6 @@ func TestService_AuthLocalUser(t *testing.T) {
 					Return(nil, errors.New("error", "layer", 0)).
 					Once()
 
-				cacheMock.
-					On("Set", ctx, "token_65fdd16b5f62f93184ec8a39", testifymock.Anything, time.Hour*72).
-					Return(nil).
-					Once()
-
 				mock.
 					On("UserSessionCreate", ctx, testifymock.AnythingOfType("*models.UserSession")).
 					Return(nil).
@@ -2038,11 +2033,6 @@ func TestService_AuthLocalUser(t *testing.T) {
 				mock.
 					On("NamespaceGetPreferred", ctx, "65fdd16b5f62f93184ec8a39").
 					Return(nil, errors.New("error", "layer", 0)).
-					Once()
-
-				cacheMock.
-					On("Set", ctx, "token_65fdd16b5f62f93184ec8a39", testifymock.Anything, time.Hour*72).
-					Return(nil).
 					Once()
 
 				mock.
@@ -2142,11 +2132,6 @@ func TestService_AuthLocalUser(t *testing.T) {
 					Return(ns, nil).
 					Once()
 
-				cacheMock.
-					On("Set", ctx, "token_00000000-0000-4000-0000-00000000000065fdd16b5f62f93184ec8a39", testifymock.Anything, time.Hour*72).
-					Return(nil).
-					Once()
-
 				mock.
 					On("UserSessionCreate", ctx, testifymock.AnythingOfType("*models.UserSession")).
 					Return(nil).
@@ -2244,11 +2229,6 @@ func TestService_AuthLocalUser(t *testing.T) {
 				mock.
 					On("NamespaceGetPreferred", ctx, "65fdd16b5f62f93184ec8a39").
 					Return(ns, nil).
-					Once()
-
-				cacheMock.
-					On("Set", ctx, "token_00000000-0000-4000-0000-00000000000065fdd16b5f62f93184ec8a39", testifymock.Anything, time.Hour*72).
-					Return(nil).
 					Once()
 
 				mock.
@@ -2402,10 +2382,6 @@ func TestService_AuthLocalUser(t *testing.T) {
 					Return(nil, errors.New("error", "layer", 0)).
 					Once()
 
-				cacheMock.
-					On("Set", ctx, "token_65fdd16b5f62f93184ec8a39", testifymock.Anything, time.Hour*72).
-					Return(nil).
-					Once()
 				hashMock.
 					On("Do", "secret").
 					Return("$2a$10$V/6N1wsjheBVvWosPfv02uf4WAOb9lmp8YVVCIa2UYuFV4OJby7Yi", nil).
@@ -2626,10 +2602,6 @@ func TestRenewUserToken(t *testing.T) {
 					On("UserUpdatePreferredNamespace", ctx, "000000000000000000000000", "00000000-0000-4000-0000-000000000000").
 					Return(nil).
 					Once()
-				cacheMock.
-					On("Set", ctx, "token_00000000-0000-4000-0000-000000000000000000000000000000000000", testifymock.Anything, time.Hour*72).
-					Return(nil).
-					Once()
 			},
 			expected: Expected{
 				res: &models.UserAuthResponse{
@@ -2688,10 +2660,6 @@ func TestRenewUserToken(t *testing.T) {
 						nil,
 					).
 					Once()
-				cacheMock.
-					On("Set", ctx, "token_00000000-0000-4000-0000-000000000000000000000000000000000000", testifymock.Anything, time.Hour*72).
-					Return(nil).
-					Once()
 			},
 			expected: Expected{
 				res: &models.UserAuthResponse{
@@ -2738,10 +2706,6 @@ func TestRenewUserToken(t *testing.T) {
 				storeMock.
 					On("NamespaceGetPreferred", ctx, "000000000000000000000000").
 					Return(nil, store.ErrNoDocuments).
-					Once()
-				cacheMock.
-					On("Set", ctx, "token_000000000000000000000000", testifymock.Anything, time.Hour*72).
-					Return(nil).
 					Once()
 			},
 			expected: Expected{
@@ -2897,7 +2861,6 @@ func TestRenewUserTokenCarriesTheTokenVersion(t *testing.T) {
 			storeMock.On("UserResolve", ctx, store.UserIDResolver, user.ID).Return(user, nil).Once()
 			storeMock.On("SystemGet", ctx).Return(localSignInOn(), nil).Once()
 			storeMock.On("NamespaceGetPreferred", ctx, user.ID).Return(nil, store.ErrNoDocuments).Once()
-			cacheMock.On("Set", ctx, "token_"+user.ID, testifymock.Anything, time.Hour*72).Return(nil).Once()
 
 			res, err := s.RenewUserToken(ctx, &requests.RenewUserToken{UserID: user.ID, TokenVersion: tc.presented})
 			require.NoError(t, err)

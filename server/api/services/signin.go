@@ -403,12 +403,6 @@ func (s *service) issueSignIn(ctx context.Context, user *models.User, tokenVersi
 		return nil, err
 	}
 
-	if err := s.AuthCacheToken(ctx, tenantID, user.ID, token); err != nil {
-		log.WithError(err).
-			WithFields(log.Fields{"id": user.ID}).
-			Warn("unable to cache the authentication token")
-	}
-
 	return userAuthResponse(user, tenantID, role, token, false), nil
 }
 
@@ -502,10 +496,6 @@ func (s *service) RenewUserToken(ctx context.Context, req *requests.RenewUserTok
 		}
 
 		return nil, err
-	}
-
-	if err := s.AuthCacheToken(ctx, tenantID, user.ID, token); err != nil {
-		log.WithError(err).Warn("unable to cache the user's auth token")
 	}
 
 	return userAuthResponse(user, tenantID, role, token, req.Impersonated), nil

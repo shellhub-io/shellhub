@@ -30,11 +30,6 @@ import (
 // AuthService issues and validates the credentials every other service trusts: user tokens,
 // device tokens and the recovery flows around them.
 type AuthService interface {
-	// AuthCacheToken stores the user's token for this namespace for 72 hours.
-	// Both cache operations return the underlying cache error on failure.
-	AuthCacheToken(ctx context.Context, tenant, id, token string) error
-	AuthUncacheToken(ctx context.Context, tenant, id string) error
-
 	// DeriveKey returns a 32-byte key for purpose, derived from the server's signing key, so every
 	// replica that shares the signing key derives the same one and no two purposes share a key. An
 	// edition MACs what it hands a client with it, to check later without storing anything.
@@ -922,12 +917,4 @@ func (s *service) GetUserAdmin(ctx context.Context, userID string) (bool, error)
 
 func (s *service) PublicKey() *rsa.PublicKey {
 	return s.pubKey
-}
-
-func (s *service) AuthCacheToken(ctx context.Context, tenant, id, token string) error {
-	return s.cache.Set(ctx, "token_"+tenant+id, token, time.Hour*72)
-}
-
-func (s *service) AuthUncacheToken(ctx context.Context, tenant, id string) error {
-	return s.cache.Delete(ctx, "token_"+tenant+id)
 }

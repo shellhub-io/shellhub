@@ -9,7 +9,6 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	storecache "github.com/shellhub-io/shellhub/pkg/cache"
-	cachemock "github.com/shellhub-io/shellhub/pkg/cache/mocks"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/errors"
 	"github.com/shellhub-io/shellhub/pkg/hash"
@@ -745,24 +744,22 @@ func TestDeleteUser(t *testing.T) {
 		require.NotErrorIs(t, err, ErrUserNotFound)
 	})
 
-	t.Run("leaves every namespace, deletes the user, then uncaches its tokens", func(t *testing.T) {
+	t.Run("leaves every namespace, then deletes the user", func(t *testing.T) {
 		ctx := context.Background()
 		storeMock := mocks.NewMockStore(t)
-		cacheMock := cachemock.NewMockCache(t)
 		storeMock.On("WithTransaction", ctx, mock.AnythingOfType("store.TransactionCb")).Return(inTransaction).Once()
 		storeMock.On("UserResolve", ctx, store.UserIDResolver, userID).Return(user, nil).Once()
 		storeMock.On("UserGetInfo", ctx, userID).Return(&models.UserInfo{AssociatedNamespaces: []models.Namespace{{TenantID: "a"}, {TenantID: "b"}}}, nil).Once()
+		var departures []*mock.Call
 		for _, tenant := range []string{"a", "b"} {
-			storeMock.
+			departures = append(departures, storeMock.
 				On("NamespaceDepartMember", ctx, scope.MustBounded(tenant), userID, store.MemberDeparture{}).
 				Return(&models.MemberDeparted{TenantID: tenant, MemberID: userID}, nil).
-				Once()
+				Once())
 		}
-		deleted := storeMock.On("UserDelete", ctx, user).Return(nil).Once()
-		cacheMock.On("Delete", ctx, "token_a"+userID).Return(nil).Once().NotBefore(deleted)
-		cacheMock.On("Delete", ctx, "token_b"+userID).Return(nil).Once().NotBefore(deleted)
+		storeMock.On("UserDelete", ctx, user).Return(nil).Once().NotBefore(departures...)
 
-		require.NoError(t, NewService(store.Store(storeMock), privateKey, publicKey, cacheMock).DeleteUser(ctx, userID))
+		require.NoError(t, NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache()).DeleteUser(ctx, userID))
 	})
 }
 
