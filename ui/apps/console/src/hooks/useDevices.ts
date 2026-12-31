@@ -120,7 +120,6 @@ export function useDevices({
     isLoading: result.isLoading,
     isPlaceholderData: result.isPlaceholderData,
     error: result.error,
-    refetch: result.refetch,
   };
 }
 

@@ -7,7 +7,6 @@ export type SortOrder = "asc" | "desc";
 
 interface UseTableSortOptions<TField extends string> {
   defaultField: TField;
-  defaultOrder?: SortOrder;
   onSortChange?: () => void;
 }
 
@@ -17,11 +16,10 @@ interface UseTableSortOptions<TField extends string> {
  */
 export function useTableSort<TField extends string>({
   defaultField,
-  defaultOrder = "desc",
   onSortChange,
 }: UseTableSortOptions<TField>) {
   const [sortBy, setSortBy] = useState<TField>(defaultField);
-  const [orderBy, setOrderBy] = useState<SortOrder>(defaultOrder);
+  const [orderBy, setOrderBy] = useState<SortOrder>("desc");
 
   const handleSort = (field: string) => {
     const f = field as TField;

@@ -21,6 +21,5 @@ export function useAdminStats() {
     stats: result.data,
     isLoading: result.isLoading,
     isError: result.isError,
-    error: result.error,
   };
 }

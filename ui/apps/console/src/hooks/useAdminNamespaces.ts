@@ -52,7 +52,6 @@ export function useAdminNamespaces(params: AdminNamespacesQueryParams = {}) {
     namespaces: result.data?.data ?? [],
     totalCount: result.data?.totalCount ?? 0,
     isLoading: result.isLoading,
-    error: result.error,
     isError: result.isError,
   };
 }
