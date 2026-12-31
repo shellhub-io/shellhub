@@ -28,7 +28,6 @@ const (
 // build one with New. Read and Write are each safe for concurrent use, Close is
 // idempotent, and the keep-alive loop starts only once Ping is called.
 type Adapter struct {
-	UUID       string
 	conn       *websocket.Conn
 	readMutex  sync.Mutex
 	writeMutex sync.Mutex
@@ -48,14 +47,6 @@ type Adapter struct {
 
 // Option configures an Adapter during New.
 type Option func(*Adapter)
-
-// WithID sets the adapter's UUID, which the caller uses to correlate the connection with
-// its own bookkeeping. It is not read by the adapter itself.
-func WithID(id string) Option {
-	return func(a *Adapter) {
-		a.UUID = id
-	}
-}
 
 // WithClock makes the adapter read the time from c, which stamps CreatedAt and measures the
 // connection's lifetime. Without it the adapter reads the wall clock.
