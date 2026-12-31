@@ -331,6 +331,37 @@ html.friendly.light .friendly-chip .friendly-sparks {
   );
 }
 
+.friendly-block-caret {
+  box-shadow: inset 0 0 0 1px var(--cast-user);
+  animation: friendly-block-caret-hollow 1.1s steps(1) infinite;
+}
+
+form:focus-within .friendly-block-caret {
+  background: var(--cast-user);
+  color: var(--cast-paper);
+  animation-name: friendly-block-caret;
+}
+
+@keyframes friendly-block-caret-hollow {
+  50% {
+    box-shadow: none;
+  }
+}
+
+@keyframes friendly-block-caret {
+  50% {
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .friendly-block-caret {
+    animation: none;
+  }
+}
+
 .friendly-rec {
   width: 0.6rem;
   height: 0.6rem;

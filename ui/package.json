@@ -65,6 +65,23 @@
     "@hookform/resolvers": {
       "react-hook-form": "$react-hook-form"
     },
-    "css-select": "^7.0.0"
+    "css-select": "^7.0.0",
+    "just-bash": {
+      "@mongodb-js/zstd": "file:./stubs/nothing",
+      "fast-xml-parser": "file:./stubs/nothing",
+      "file-type": "file:./stubs/nothing",
+      "guarded-fetch": "file:./stubs/nothing",
+      "ini": "file:./stubs/nothing",
+      "modern-tar": "file:./stubs/nothing",
+      "node-liblzma": "file:./stubs/nothing",
+      "papaparse": "file:./stubs/nothing",
+      "re2js": "file:./stubs/nothing",
+      "run": "file:./stubs/nothing",
+      "seek-bzip": "file:./stubs/nothing",
+      "smol-toml": "file:./stubs/nothing",
+      "sql.js": "file:./stubs/nothing",
+      "typescript": "file:./stubs/nothing",
+      "yaml": "file:./stubs/nothing"
+    }
   }
 }

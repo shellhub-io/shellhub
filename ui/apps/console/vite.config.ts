@@ -22,7 +22,7 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     nodePolyfills({
-      include: ["buffer", "crypto", "stream"],
+      include: ["buffer", "crypto", "stream", "zlib"],
     }),
     healthcheck(),
   ],

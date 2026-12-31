@@ -13,11 +13,12 @@ import { useSshEndpoint } from "@/hooks/useSshEndpoint";
 import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
 import { DEFAULT_LOGIN, sshCommand } from "@/utils/sshid";
 import BannerDialog from "./BannerDialog";
+import PlayPrompt from "./PlayPrompt";
 
 /**
  * A terminal, in the user's own colours, connecting to the device seen last, with the message the
- * namespace shows to everyone who connects. Whoever may change the message edits it from here. A
- * long one is cut to the terminal's height.
+ * namespace shows to everyone who connects. Whoever may change the message edits it from here. The
+ * prompt under it can be played with: it answers from a pretend device, never from that one.
  */
 export default function WelcomeTerminal({ ns }: { ns: Namespace }) {
   const colors = useTerminalThemeStore((s) => s.theme.colors);
@@ -55,23 +56,17 @@ export default function WelcomeTerminal({ ns }: { ns: Namespace }) {
           </button>
         )}
       </div>
-      <pre className="px-4 pb-5 pt-1 font-mono text-[0.78rem] leading-relaxed">
-        <span className="block whitespace-pre-wrap break-all">
+      <PlayPrompt device={device} message={message}>
+        <p className="whitespace-pre-wrap break-all">
           <span className="text-[var(--cast-user)]">$</span>{" "}
           {sshCommand(DEFAULT_LOGIN, ns.name, device, endpoint)}
-        </span>
+        </p>
         {message && (
-          <span className="my-2 block max-h-44 overflow-hidden [mask-image:linear-gradient(black_75%,transparent)]">
+          <pre className="my-2 max-h-44 overflow-hidden [mask-image:linear-gradient(black_75%,transparent)]">
             {message}
-          </span>
+          </pre>
         )}
-        <span className="block truncate">
-          <span className="text-[var(--cast-user)]">
-            {DEFAULT_LOGIN}@{device}
-          </span>
-          :~$ <span className="friendly-caret" />
-        </span>
-      </pre>
+      </PlayPrompt>
       {editing && <BannerDialog ns={ns} onClose={() => setEditing(false)} />}
     </div>
   );

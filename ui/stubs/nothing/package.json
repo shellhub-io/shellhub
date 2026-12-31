@@ -1,0 +1,6 @@
+{
+  "name": "@shellhub/nothing",
+  "version": "0.0.0",
+  "description": "Stands in for the dependencies of just-bash that its browser build never imports.",
+  "private": true
+}

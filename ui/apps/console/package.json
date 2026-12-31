@@ -35,6 +35,7 @@
     "@xterm/xterm": "^6.0.0",
     "asciinema-player": "^3.19.0",
     "font-logos": "^1.4.0",
+    "just-bash": "3.6.5",
     "maplibre-gl": "^6.23.1",
     "node-rsa": "^1.1.1",
     "polylabel": "^2.1.0",
