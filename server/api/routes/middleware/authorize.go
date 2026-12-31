@@ -43,24 +43,9 @@ func BlockAPIKey(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
-// RequiresAPIKey refuses with [routes.ErrForbidden] a request whose resolved identity did not
-// authenticate with an API key, a namespace's or the instance's, and a request with no identity at
-// all. Like [BlockAPIKey], it reads the identity the authenticator put on the request's context,
-// never the request's headers, and leaves the context unchanged. It must run after the
-// authenticator, which is why it refuses a request with no identity instead of passing it on.
-func RequiresAPIKey(next echo.HandlerFunc) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		if caller, ok := identity.FromContext(c.Request().Context()); !ok || caller.APIKey == "" {
-			return routes.NewErrForbidden(nil)
-		}
-
-		return next(c)
-	}
-}
-
 // RequiresMCPCaller refuses with [routes.ErrForbidden] a request whose resolved identity is neither an
 // API key nor a person acting through an OAuth grant they allowed an AI client, and a request with no
-// identity at all. It guards the MCP endpoint, and like [RequiresAPIKey] it reads only the identity
+// identity at all. It guards the MCP endpoint, and like [BlockAPIKey] it reads only the identity
 // the authenticator put on the request's context, so it must run after the authenticator.
 func RequiresMCPCaller(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
@@ -74,7 +59,7 @@ func RequiresMCPCaller(next echo.HandlerFunc) echo.HandlerFunc {
 
 // RequiresNamespaceAPIKey refuses with [routes.ErrForbidden] a request whose resolved identity did
 // not authenticate with an API key of a namespace, the instance's API key and a request with no
-// identity included. Like [RequiresAPIKey], it reads only the identity the authenticator put on the
+// identity included. Like [BlockAPIKey], it reads only the identity the authenticator put on the
 // request's context, so it must run after the authenticator.
 func RequiresNamespaceAPIKey(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
