@@ -31,5 +31,5 @@ type SystemAuthentication struct {
 
 // SystemAuthenticationLocal configures username-and-password authentication.
 type SystemAuthenticationLocal struct {
-	Enabled bool `json:"enabled" bool:"enabled"`
+	Enabled bool `json:"enabled"`
 }
