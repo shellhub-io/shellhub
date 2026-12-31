@@ -6,6 +6,8 @@ type EntityType = "device" | "container";
 const NAMESPACE_DEVICE_LIMIT_MESSAGE =
   "maximum number of accepted devices reached";
 
+const KEY_EXHAUSTED_MESSAGE = "provisioning key usage limit reached";
+
 const REPLACE_FORBIDDEN_MESSAGE =
   "accepting the device replaces an offline device with the same identity, which needs permission to remove devices";
 
@@ -21,6 +23,18 @@ export function isReplaceForbidden(err: unknown): boolean {
     isSdkError(err) &&
     err.status === 403 &&
     err.message === REPLACE_FORBIDDEN_MESSAGE
+  );
+}
+
+/**
+ * Tells whether a failed accept was refused because the provisioning key the device used already let
+ * in as many devices as its limit allows. Raising that limit lets the accept through.
+ */
+export function isKeyExhausted(err: unknown): boolean {
+  return (
+    isSdkError(err) &&
+    err.status === 403 &&
+    err.message === KEY_EXHAUSTED_MESSAGE
   );
 }
 
@@ -49,7 +63,8 @@ function fallback(entityType: EntityType): string {
  * or a subscription depending on hasSubscription and canSubscribe, because a member who cannot
  * reach billing must not be told to go there. A 403 is a missing permission unless the server's
  * message says the namespace is at the device limit set on it, which the user lifts by removing
- * a device or asking the instance administrator, or that the accept would replace an offline
+ * a device or asking the instance administrator, that the provisioning key the device used is at its
+ * usage limit, or that the accept would replace an offline
  * device and the user may not remove devices. A 409 naming a device in its replace field means
  * the accept would replace that device, offline and sharing its identity or device key, without
  * having confirmed it. A 409 on identity.mac or public_key means another device with
@@ -83,6 +98,8 @@ export function getAcceptErrorMessage(
     case 403:
       if (isReplaceForbidden(err))
         return `Accepting this ${entityType} replaces an offline ${entityType} with the same identity or device key, which only a member allowed to remove devices can do.`;
+      if (isKeyExhausted(err))
+        return `The provisioning key this ${entityType} used has reached its usage limit. Raise the limit on the key, then accept this ${entityType} again.`;
       if (err.message === NAMESPACE_DEVICE_LIMIT_MESSAGE)
         return `This namespace has reached its ${entityType} limit. Remove a ${entityType} or ask the instance administrator to raise the limit, then accept this ${entityType} again.`;
       return `You do not have permission to accept ${entityType}s in this namespace.`;

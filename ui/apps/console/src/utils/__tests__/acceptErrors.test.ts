@@ -59,6 +59,16 @@ describe("getAcceptErrorMessage", () => {
       expect(result).not.toMatch(/permission/i);
     });
 
+    it("names the provisioning key's limit instead of a missing permission", () => {
+      const result = msg({
+        status: 403,
+        message: "provisioning key usage limit reached",
+      });
+
+      expect(result).toMatch(/provisioning key .* reached its usage limit/i);
+      expect(result).not.toMatch(/permission/i);
+    });
+
     it("explains a refused replacement of an offline device", () => {
       expect(
         msg({
