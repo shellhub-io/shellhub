@@ -105,29 +105,6 @@ Options:
 
 ```
 
-### Generate
-
-You can generate a TypeScript client from the OpenAPI specification for any of the available instances using the
-generate script. This will build the client and place it in the specified output directory.
-
-```bash
-Generate the TypeScript client.
-
-Usage:
-    ./scripts/generate <output-directory>
-
-Options:
-    --help  Display this help message
-```
-
-For example, to generate a client in the `../shellhub/ui/src/api/client/` directory, you would run:
-
-```bash
-./scripts/generate ../shellhub/ui/src/api/client/
-```
-
-The TypeScript client will be generated in the specified folder and can be used to interact with the ShellHub API.
-
 ## Integrations
 
 ### Community

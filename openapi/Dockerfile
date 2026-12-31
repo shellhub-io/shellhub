@@ -15,9 +15,7 @@ ARG REDOCLY_VERSION
 ARG PRISM_VERSION
 ARG OXFMT_VERSION
 
-RUN apk add --no-cache openssl nodejs npm openjdk11-jre git
-
-RUN npm install -g @openapitools/openapi-generator-cli
+RUN apk add --no-cache openssl nodejs npm git
 
 RUN npm install -g @redocly/cli@${REDOCLY_VERSION:?}
 
