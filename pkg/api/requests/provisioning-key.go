@@ -80,7 +80,6 @@ type GetProvisioningKey struct {
 // ones are pointers and OptionalInt. The key is addressed by its current name in the path, so a
 // rename reads both names at once.
 type UpdateProvisioningKey struct {
-	UserID   string `identity:"id" json:"-"`
 	TenantID string `identity:"tenant" json:"-"`
 	// CurrentName is the current stored name (path param). It differs from [UpdateProvisioningKey.Name],
 	// which is the optional new target name.

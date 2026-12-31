@@ -127,7 +127,7 @@ type DeviceLoginCodeResolve struct {
 // endpoint. It mirrors DeviceAuth minus the tenant, which the user chooses at accept time.
 type DevicePairingCreate struct {
 	Info      *DeviceInfo     `json:"info" validate:"required"`
-	Hostname  string          `json:"hostname,omitempty" validate:"required_without=Identity,omitempty,device_name" hash:"-"`
+	Hostname  string          `json:"hostname,omitempty" validate:"required_without=Identity,omitempty,device_name"`
 	Identity  *DeviceIdentity `json:"identity,omitempty" validate:"required_without=Hostname,omitempty"`
 	PublicKey string          `json:"public_key" validate:"required,max=4096"`
 	Challenge string          `json:"challenge,omitempty" validate:"omitempty,max=128"`
@@ -172,7 +172,7 @@ type DeviceInfo struct {
 type DeviceAuth struct {
 	Info            *DeviceInfo     `json:"info" validate:"required"`
 	Sessions        []string        `json:"sessions,omitempty" validate:"max=4096,dive,max=128"`
-	Hostname        string          `json:"hostname,omitempty" validate:"required_without=Identity,omitempty,device_name" hash:"-"`
+	Hostname        string          `json:"hostname,omitempty" validate:"required_without=Identity,omitempty,device_name"`
 	Identity        *DeviceIdentity `json:"identity,omitempty" validate:"required_without=Hostname,omitempty"`
 	PublicKey       string          `json:"public_key" validate:"required,max=4096"`
 	TenantID        string          `json:"tenant_id" validate:"required_without=ProvisioningKey,max=36"`
