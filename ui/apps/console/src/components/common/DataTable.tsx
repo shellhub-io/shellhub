@@ -130,7 +130,7 @@ function getAriaSort(
 
 function Frame({ bare, children }: { bare: boolean; children: ReactNode }) {
   return bare ? (
-    <div className="-mx-3">{children}</div>
+    <div className="friendly-bleed -mx-3">{children}</div>
   ) : (
     <Card className="overflow-hidden">{children}</Card>
   );

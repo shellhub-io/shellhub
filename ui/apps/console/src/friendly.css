@@ -861,6 +861,10 @@ html.friendly
   padding-inline: 0.65rem;
 }
 
+.friendly-flush .friendly-bleed {
+  margin-inline: 0;
+}
+
 .friendly-table th {
   padding-block: 0.5rem;
 }

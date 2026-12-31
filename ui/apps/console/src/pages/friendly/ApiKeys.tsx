@@ -221,7 +221,7 @@ export default function ApiKeys() {
         <>
           <ul
             aria-label="API keys"
-            className="friendly-rows -mx-3 border-t border-border"
+            className="friendly-rows border-t border-border"
           >
             {keys.map((key) => (
               <li key={key.name} className={cn("px-3 py-4", tint(key))}>

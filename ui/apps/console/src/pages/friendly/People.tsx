@@ -1,6 +1,6 @@
 import { PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { format } from "date-fns";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { MembershipInvitation, MemberView } from "@/client";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import PageLoader from "@/components/common/PageLoader";
@@ -18,6 +18,7 @@ import { formatDateShort } from "@/utils/date";
 import { isInvitationExpired } from "@/utils/invitations";
 import ChangeRoleDialog from "./ChangeRoleDialog";
 import InviteRow from "./InviteRow";
+import LeaveDialog from "./LeaveDialog";
 import RemoveMemberDialog from "./RemoveMemberDialog";
 import ResendEmail from "./ResendEmail";
 
@@ -45,15 +46,43 @@ function Who({ person }: { person: Person }) {
       <div className="min-w-0">
         <p className="break-words font-semibold text-text-primary">
           <bdi>{person.name}</bdi>
-          {person.self && (
-            <span className="font-normal text-text-muted"> (you)</span>
-          )}
         </p>
         {person.email && (
           <p className="break-words text-sm text-text-muted">{person.email}</p>
         )}
       </div>
     </div>
+  );
+}
+
+function You({ person, onLeave }: { person: Person; onLeave: () => void }) {
+  const id = useId();
+
+  return (
+    <section aria-labelledby={id} className="mb-8">
+      <h2 id={id} className="mb-2.5 text-lg font-semibold text-text-primary">
+        You
+      </h2>
+      <div className="friendly-tile lg:!grid lg:grid-cols-[calc(32%+0.81rem)_minmax(0,1fr)_auto] lg:items-center lg:!gap-0 lg:!pl-3">
+        <Who person={person} />
+        <div className="max-lg:pl-[3.25rem]">
+          <RoleSummary role={person.role} />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 max-lg:pl-[3.25rem]">
+          <p className="text-sm text-text-muted">Since {person.since}</p>
+          {person.role !== "owner" && (
+            <button
+              type="button"
+              className="friendly-button"
+              data-tone="sheet"
+              onClick={onLeave}
+            >
+              Leave
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -147,7 +176,7 @@ function Invites({
       <h2 className="mb-2.5 text-lg font-semibold text-text-primary">
         Invites
       </h2>
-      <ul className="friendly-rows -mx-3 border-t border-border">
+      <ul className="friendly-rows border-t border-border">
         {expired.map((invite) => invitationRow(invite, true))}
         {open.map((invite) => invitationRow(invite, false))}
         {unready.map((member) => {
@@ -204,11 +233,12 @@ function Invites({
 }
 
 /**
- * The people of a namespace as a table: who, their role and what it lets them do, and since when.
- * Over it stand those who are not in yet: the expired invitations first, since they need sending
- * again, then the open ones, and then the members whose account is not confirmed or approved. An
- * invitation to someone who is a member already is left out. The owner and the signed-in user are
- * always in the table, without actions.
+ * The people of a namespace: the signed-in user in a card of their own, with a way out unless
+ * they own it, then those who are not in
+ * yet, and then the others as a table, with who, their role and what it lets them do, and since
+ * when. Among those not in yet the expired invitations come first, since they need sending again,
+ * then the open ones, and then the members whose account is not confirmed or approved. An
+ * invitation to someone who is a member already is left out. The owner is listed without actions.
  */
 export default function People({
   tenantId,
@@ -218,6 +248,7 @@ export default function People({
   team: Team;
 }) {
   const isDesktop = useIsDesktop();
+  const [leaving, setLeaving] = useState(false);
   const [removing, setRemoving] = useState<MemberView | null>(null);
   const [changing, setChanging] = useState<MemberView | null>(null);
   const { cancelInvitation, regenerateLink } = team;
@@ -297,43 +328,59 @@ export default function People({
 
   if (team.isLoading) return <PageLoader label="Loading the team" />;
 
+  const you = people.find(({ self }) => self);
+  const others = people.filter(({ self }) => !self);
+
   return (
     <>
+      {you && <You person={you} onLeave={() => setLeaving(true)} />}
+
       <Invites team={team} unready={unready} onRemove={setRemoving} />
 
-      <h2 className="mb-2.5 text-lg font-semibold text-text-primary">
-        Members
-      </h2>
-      {isDesktop ? (
-        <DataTable
-          label="Members"
-          columns={columns}
-          data={people}
-          rowKey={(person) => person.key}
-        />
-      ) : (
-        <ul className="friendly-rows border-t border-border">
-          {people.map((person) => (
-            <li key={person.key} className="py-4">
-              <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  <Who person={person} />
-                </div>
-                <div className="friendly-actions flex items-center gap-1">
-                  {person.actions}
-                </div>
-              </div>
-              <div className="mt-2 pl-[3.25rem]">
-                <RoleSummary role={person.role} />
-                <p className="mt-1 text-sm text-text-muted">
-                  Since {person.since}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+      {others.length > 0 && (
+        <>
+          <h2 className="mb-2.5 text-lg font-semibold text-text-primary">
+            Members
+          </h2>
+          {isDesktop ? (
+            <DataTable
+              label="Members"
+              columns={columns}
+              data={others}
+              rowKey={(person) => person.key}
+            />
+          ) : (
+            <ul className="friendly-rows border-t border-border">
+              {others.map((person) => (
+                <li key={person.key} className="px-3 py-4">
+                  <div className="flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <Who person={person} />
+                    </div>
+                    <div className="friendly-actions flex items-center gap-1">
+                      {person.actions}
+                    </div>
+                  </div>
+                  <div className="mt-2 pl-[3.25rem]">
+                    <RoleSummary role={person.role} />
+                    <p className="mt-1 text-sm text-text-muted">
+                      Since {person.since}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
+      {leaving && you && (
+        <LeaveDialog
+          tenantId={tenantId}
+          userId={you.key}
+          onClose={() => setLeaving(false)}
+        />
+      )}
       {removing && (
         <RemoveMemberDialog
           tenantId={tenantId}

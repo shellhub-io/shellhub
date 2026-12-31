@@ -78,7 +78,7 @@ describe("friendly Team", () => {
     ).toBeInTheDocument();
   });
 
-  it("says what each person can do", async () => {
+  it("says what each person can do, the user apart from the others", async () => {
     members = [
       OWNER,
       {
@@ -97,8 +97,9 @@ describe("friendly Team", () => {
       within(row).getByRole("button", { name: "Remove Bo" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Remove Ana" }),
-    ).not.toBeInTheDocument();
+      within(screen.getByRole("region", { name: "You" })).getByText("Owner"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("row", { name: /Ana/ })).not.toBeInTheDocument();
   });
 
   it("offers an expired invitation again, and an open one its link", async () => {
@@ -315,5 +316,40 @@ describe("friendly Team", () => {
     expect(removed?.searchParams.getAll("keep_devices")).toEqual([
       "uid-laptop",
     ]);
+  });
+
+  it("lets a member leave, and says when that failed", async () => {
+    members = [{ ...OWNER, role: "operator" }, BO];
+    seedAuthStore({ role: "operator", email: "ana@example.com" });
+    let left = false;
+    server.use(
+      http.get("*/api/devices", () => jsonWithTotal([])),
+      http.delete("*/api/namespaces/:tenant/members", () => {
+        left = true;
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    const user = renderTeam();
+    await user.click(await screen.findByRole("button", { name: "Leave" }));
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Leave" }),
+      ).toBeEnabled(),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Leave" }));
+
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+    expect(left).toBe(true);
+  });
+
+  it("offers the owner no way to leave", async () => {
+    members = [OWNER, BO];
+    renderTeam();
+
+    expect(await screen.findByRole("region", { name: "You" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Leave" }),
+    ).not.toBeInTheDocument();
   });
 });

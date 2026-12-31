@@ -261,7 +261,7 @@ export default function AiAgents() {
       ) : (
         <ul
           aria-label="AI agents"
-          className="friendly-rows -mx-3 border-t border-border"
+          className="friendly-rows border-t border-border"
         >
           {connections.map((agent) => (
             <li key={agent.name} className={cn("px-3 py-4", tint(agent))}>
