@@ -574,32 +574,6 @@ html {
   text-underline-offset: 3px;
 }
 
-.prose .badge-deprecated {
-  display: inline-block;
-  vertical-align: middle;
-  margin-left: 8px;
-  padding: 1px 7px;
-  border: 1px solid
-    color-mix(in srgb, theme("colors.accent.yellow") 35%, transparent);
-  border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    theme("colors.accent.yellow") 12%,
-    transparent
-  );
-  color: theme("colors.accent.yellow");
-  font-family: theme("fontFamily.mono");
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.prose td .badge-deprecated {
-  margin-left: 0;
-}
-
 dialog.shot-zoom:not([open]) {
   display: none;
 }
