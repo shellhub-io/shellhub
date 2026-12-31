@@ -9,7 +9,7 @@ import KeyFields from "./KeyFields";
 
 /**
  * Changes an API key's name and role, in the friendly interface. The key itself stays the same and
- * is not shown. An MCP connection keeps its name, which its AI client uses to find its SSH key.
+ * is not shown.
  */
 export default function EditKeyDialog({
   apiKey,
@@ -19,7 +19,6 @@ export default function EditKeyDialog({
   onClose: () => void;
 }) {
   const update = useUpdateApiKey();
-  const fixedName = apiKey.type === "mcp";
   const [name, setName] = useState(apiKey.name);
   const [role, setRole] = useState(
     assignableRoleOr(apiKey.role, "administrator"),
@@ -78,7 +77,6 @@ export default function EditKeyDialog({
       <KeyFields
         name={name}
         onNameChange={setName}
-        fixedName={fixedName}
         role={role}
         onRoleChange={setRole}
       />

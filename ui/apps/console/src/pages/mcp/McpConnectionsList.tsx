@@ -7,63 +7,28 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Dropdown, IconButton } from "@shellhub/design-system/primitives";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { paginatedQueryOptions } from "@/api/pagination";
-import {
-  apiKeyList,
-  apiKeyListQueryKey,
-  type AccessPolicy,
-  type ApiKey,
-} from "@/client";
+import type { ApiKey } from "@/client";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import Modal from "@/components/common/Modal";
 import ObjectName from "@/components/common/ObjectName";
 import RestrictedAction from "@/components/common/RestrictedAction";
-import { useAccessPolicies } from "@/hooks/useAccessPolicyRequests";
 import { useDeleteApiKey } from "@/hooks/useApiKeyRequests";
-import { useHasPermission } from "@/hooks/useHasPermission";
-import { useCommandsAvailable } from "@/hooks/useNamespaceLegacy";
 import { useRowAction } from "@/hooks/useRowAction";
-import { useApiKeySshIdentities } from "@/hooks/useSSHIdentityRequests";
 import { formatDateShort, formatExpiry } from "@/utils/date";
 import { ExpiredBadge } from "../team/constants";
 import { isExpired } from "../team/helpers";
 import KeySshAccessModal from "../team/KeySshAccessModal";
 import { describeAbilities } from "./connectionAbilities";
 import McpConfigPanel from "./McpConfigPanel";
-import { mcpReach, runsCommands } from "./mcpReach";
-
-type ConnectionView = {
-  connection: ApiKey;
-  policies: AccessPolicy[];
-  commandsAvailable: boolean;
-  policiesKnown: boolean;
-};
-
-function useConnectionCommands({
-  connection,
-  policies,
-  commandsAvailable,
-  policiesKnown,
-}: ConnectionView) {
-  const listsKeys = useHasPermission("SSHIdentityManage");
-  const { identities, isLoading, error } = useApiKeySshIdentities(
-    connection.name,
-    commandsAvailable && listsKeys,
-  );
-  const keys = identities.length;
-  const keysKnown = listsKeys && !isLoading && !error;
-
-  return {
-    keys,
-    keysKnown,
-    runs: commandsAvailable && runsCommands(connection, policies, keys),
-    known: policiesKnown && keysKnown,
-  };
-}
+import { mcpReach } from "./mcpReach";
+import {
+  useConnectionCommands,
+  useMcpConnections,
+  type ConnectionView,
+} from "./useMcpConnections";
 
 function sshKeyCount(keys: number) {
   if (keys === 0) return "no SSH key yet";
@@ -134,19 +99,12 @@ function SetupPanel(view: ConnectionView) {
  * configuration with a placeholder for the key, shows and revokes its SSH keys, and deletes it.
  */
 function McpConnectionsList({ onRegister }: { onRegister: () => void }) {
-  const { data, isLoading } = useQuery(
-    paginatedQueryOptions(apiKeyList, apiKeyListQueryKey, {
-      query: { page: 1, per_page: 100, type: "mcp" },
-    }),
-  );
-  const connections = data?.data ?? [];
-  const listsPolicies = useHasPermission("AccessPolicyManage");
   const {
-    policies,
-    isLoading: policiesLoading,
-    error: policiesError,
-  } = useAccessPolicies({ enabled: listsPolicies });
-  const commandsAvailable = useCommandsAvailable();
+    connections,
+    isLoading,
+    policiesError,
+    context: rowContext,
+  } = useMcpConnections();
   const deleteKey = useDeleteApiKey();
   const deleteConnection = useRowAction({
     item: "connection",
@@ -155,11 +113,6 @@ function McpConnectionsList({ onRegister }: { onRegister: () => void }) {
   });
   const [setupTarget, setSetupTarget] = useState<ApiKey | null>(null);
   const [sshTarget, setSshTarget] = useState<ApiKey | null>(null);
-
-  const policiesKnown =
-    listsPolicies && commandsAvailable && !policiesLoading && !policiesError;
-
-  const rowContext = { policies, commandsAvailable, policiesKnown };
 
   const columns: Column<ApiKey>[] = [
     {

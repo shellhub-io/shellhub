@@ -8,9 +8,9 @@ import DataTable, { type Column } from "@/components/common/DataTable";
 import PageLoader from "@/components/common/PageLoader";
 import Pagination from "@/components/common/Pagination";
 import ConfirmAction from "@/components/friendly/ConfirmAction";
+import Expiry from "@/components/friendly/Expiry";
 import RoleSummary from "@/components/friendly/RoleSummary";
 import RowActions from "@/components/friendly/RowActions";
-import Tag from "@/components/friendly/Tag";
 import { useDeleteApiKey } from "@/hooks/useApiKeyRequests";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
@@ -20,7 +20,7 @@ import { useApiKeySshIdentities } from "@/hooks/useSSHIdentityRequests";
 import { useTableSort } from "@/hooks/useTableSort";
 import { isExpired } from "@/pages/team/helpers";
 import KeySshAccessModal from "@/pages/team/KeySshAccessModal";
-import { formatDateShort, formatExpiry } from "@/utils/date";
+import { formatDateShort } from "@/utils/date";
 import { PER_PAGE } from "@/utils/pagination";
 import EditKeyDialog from "./EditKeyDialog";
 
@@ -37,15 +37,6 @@ function Name({ apiKey }: { apiKey: ApiKey }) {
         Created {formatDateShort(apiKey.created_at)}
       </p>
     </div>
-  );
-}
-
-function Expiry({ at }: { at: number }) {
-  return (
-    <span className="inline-flex flex-col items-start gap-1 text-text-secondary">
-      <span className="whitespace-nowrap">{formatExpiry(at)}</span>
-      {isExpired(at) && <Tag tone="urgent">Expired</Tag>}
-    </span>
   );
 }
 
@@ -87,7 +78,7 @@ function DeviceAccess({
 /**
  * The API keys of the namespace as a table, with what each lets a program do, whether it can reach
  * devices, and when it expires; an expired one stands out. Below desktop width the same rows stack.
- * Its page in the URL is prefixed, since the team page has other lists.
+ * MCP connections are left to the AI agents tab. Its page in the URL is prefixed, since the team page has other lists.
  */
 export default function ApiKeys() {
   const isDesktop = useIsDesktop();
@@ -108,7 +99,13 @@ export default function ApiKeys() {
     defaults: DEFAULTS,
     query: ({ page }: KeyListParams) =>
       paginatedQueryOptions(apiKeyList, apiKeyListQueryKey, {
-        query: { page, per_page: PER_PAGE, sort_by: sortBy, order_by: orderBy },
+        query: {
+          page,
+          per_page: PER_PAGE,
+          sort_by: sortBy,
+          order_by: orderBy,
+          type: "api",
+        },
       }),
   });
   const deletion = useDeleteApiKey();

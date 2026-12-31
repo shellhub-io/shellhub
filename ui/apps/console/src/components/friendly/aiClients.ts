@@ -42,6 +42,7 @@ const CLIENTS: AiClient[] = [
   { name: "Gemini", path: GOOGLEGEMINI, color: "#4A7DE8" },
   { name: "GitHub Copilot", path: GITHUBCOPILOT },
   { name: "Visual Studio Code", path: VISUALSTUDIOCODE, color: "#2F80C8" },
+  { name: "VS Code", path: VISUALSTUDIOCODE, color: "#2F80C8" },
   { name: "OpenCode", path: OPENCODE },
   { name: "Windsurf", path: WINDSURF },
   { name: "Zed", path: ZEDINDUSTRIES, color: "#3B73E0" },
@@ -49,16 +50,24 @@ const CLIENTS: AiClient[] = [
 ];
 
 /**
- * The known client a session was opened through, or undefined for one we have no logo for. It goes by
- * the name the client registered with, which often carries more after the brand, as in "Claude Code
- * (shellhub)". The name is the client's own claim, so the logo identifies nobody.
+ * The known client a name belongs to, or undefined for one we have no logo for. The name often
+ * carries more after the brand, as in "Claude Code (shellhub)".
  */
-export function aiClientOf({ client_name }: Session): AiClient | undefined {
-  const name = client_name.trim().toLowerCase();
+export function aiClientNamed(clientName: string): AiClient | undefined {
+  const name = clientName.trim().toLowerCase();
   return CLIENTS.find((client) => {
     const brand = client.name.toLowerCase();
     return (
       name.startsWith(brand) && !/^[\p{L}\p{N}]/u.test(name.slice(brand.length))
     );
   });
+}
+
+/**
+ * The known client a session was opened through, or undefined for one we have no logo for. It goes by
+ * the name the client registered with, which is the client's own claim, so the logo identifies
+ * nobody.
+ */
+export function aiClientOf({ client_name }: Session): AiClient | undefined {
+  return aiClientNamed(client_name);
 }

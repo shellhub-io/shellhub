@@ -29,7 +29,10 @@ beforeEach(() => {
   server.use(
     http.get("*/api/namespaces/:tenant/members", () => jsonWithTotal([])),
     http.get("*/api/namespaces/:tenant/invitations", () => jsonWithTotal([])),
-    http.get("*/api/namespaces/api-key", () => jsonWithTotal(keys)),
+    http.get("*/api/namespaces/api-key", ({ request }) => {
+      const type = new URL(request.url).searchParams.get("type");
+      return jsonWithTotal(keys.filter((key) => !type || key.type === type));
+    }),
     http.get("*/api/namespaces/api-key/:name/ssh-identities", () =>
       HttpResponse.json([]),
     ),
@@ -77,6 +80,14 @@ describe("friendly API keys", () => {
     expect(screen.getAllByText("Expired")).toHaveLength(1);
   });
 
+  it("leaves AI agents to their own tab", async () => {
+    keys = [deploy, { ...deploy, name: "claude", type: "mcp" }];
+    await renderKeys();
+
+    expect(await screen.findByText("ci-deploy")).toBeInTheDocument();
+    expect(screen.queryByText("claude")).not.toBeInTheDocument();
+  });
+
   it("creates a key and shows it once", async () => {
     let body: unknown;
     server.use(
@@ -117,8 +128,7 @@ describe("friendly API keys", () => {
     );
   });
 
-  it("renames a key, but not an MCP connection", async () => {
-    keys = [deploy, { ...deploy, name: "claude", type: "mcp" }];
+  it("renames a key", async () => {
     let renamed: unknown;
     server.use(
       http.patch(
@@ -131,12 +141,8 @@ describe("friendly API keys", () => {
     );
     const user = await renderKeys();
     await user.click(
-      await screen.findByRole("button", { name: "Edit claude" }),
+      await screen.findByRole("button", { name: "Edit ci-deploy" }),
     );
-    expect(screen.getByLabelText("Name")).toHaveAttribute("readonly");
-    await user.click(screen.getByRole("button", { name: "Not now" }));
-
-    await user.click(screen.getByRole("button", { name: "Edit ci-deploy" }));
     await user.clear(screen.getByLabelText("Name"));
     await user.type(screen.getByLabelText("Name"), "deploy");
     await user.click(screen.getByRole("button", { name: "Save" }));

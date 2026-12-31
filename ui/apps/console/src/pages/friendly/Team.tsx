@@ -1,30 +1,39 @@
 import { PlusIcon, UserGroupIcon } from "@heroicons/react/24/outline";
+import { SparklesIcon } from "@heroicons/react/24/solid";
 import { useId, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import PageHeader from "@/components/common/PageHeader";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
 import { useTeam } from "@/pages/team/useTeam";
 import { useAuthStore } from "@/stores/authStore";
+import AddAgentDialog from "./AddAgentDialog";
+import AiAgents from "./AiAgents";
 import ApiKeys from "./ApiKeys";
 import InviteDialog from "./InviteDialog";
 import NewKeyDialog from "./NewKeyDialog";
 import People from "./People";
 
-type Tab = "people" | "api-keys";
+const TABS = ["people", "ai-agents", "api-keys"] as const;
+type Tab = (typeof TABS)[number];
 
 /**
  * The page at /team in the friendly interface: the people of the namespace with what each can do,
- * and the API keys, which programs use. Someone alone in the namespace is asked to invite others in
- * place of the button on top.
+ * the AI agents, and the API keys, which programs use. The URL names the tab. Someone alone in the
+ * namespace is asked to invite others in place of the button on top.
  */
 export default function Team() {
   const tenant = useAuthStore((s) => s.tenant) ?? "";
   const team = useTeam(tenant);
   const { namespace } = useCurrentNamespace();
-  const [tab, setTab] = useState<Tab>("people");
+  const [search, setSearch] = useSearchParams();
+  const tab = TABS.find((value) => value === search.get("tab")) ?? "people";
+  const setTab = (value: Tab) =>
+    setSearch(value === "people" ? {} : { tab: value }, { replace: true });
   const [inviting, setInviting] = useState(false);
   const [creatingKey, setCreatingKey] = useState(false);
+  const [addingAgent, setAddingAgent] = useState(false);
   const id = useId();
   const here = namespace?.name ?? "this namespace";
   const panel = (value: Tab) => ({
@@ -54,12 +63,27 @@ export default function Team() {
         icon={<UserGroupIcon />}
         title="Team"
         description={
-          tab === "people"
-            ? `Manage and invite the members of ${here}.`
-            : `Keys that let your scripts and tools use ${here}.`
+          {
+            people: `Manage and invite the members of ${here}.`,
+            "ai-agents": `AI agents that can use ${here}.`,
+            "api-keys": `Keys that let your scripts and tools use ${here}.`,
+          }[tab]
         }
       >
         {tab === "people" && !alone && !team.isLoading && invite}
+        {tab === "ai-agents" && (
+          <RestrictedAction permission="APIKeyCreate">
+            <button
+              type="button"
+              className="friendly-button"
+              data-tone="go"
+              onClick={() => setAddingAgent(true)}
+            >
+              <PlusIcon className="h-5 w-5" strokeWidth={2} />
+              Add AI agent
+            </button>
+          </RestrictedAction>
+        )}
         {tab === "api-keys" && (
           <RestrictedAction permission="APIKeyCreate">
             <button
@@ -79,6 +103,17 @@ export default function Team() {
         <SegmentedTabs
           tabs={[
             { label: "People", value: "people", panel: panel("people") },
+            {
+              label: "AI agents",
+              icon: (
+                <SparklesIcon
+                  aria-hidden="true"
+                  className="-ml-1 size-[1.15rem] text-primary"
+                />
+              ),
+              value: "ai-agents",
+              panel: panel("ai-agents"),
+            },
             { label: "API keys", value: "api-keys", panel: panel("api-keys") },
           ]}
           value={tab}
@@ -111,11 +146,14 @@ export default function Team() {
               </div>
             )}
           </>
+        ) : tab === "ai-agents" ? (
+          <AiAgents />
         ) : (
           <ApiKeys />
         )}
       </div>
 
+      {addingAgent && <AddAgentDialog onClose={() => setAddingAgent(false)} />}
       {creatingKey && <NewKeyDialog onClose={() => setCreatingKey(false)} />}
       {inviting && (
         <InviteDialog tenantId={tenant} onClose={() => setInviting(false)} />

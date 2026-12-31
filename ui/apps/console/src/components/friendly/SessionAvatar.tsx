@@ -6,6 +6,7 @@ import {
 import { cn } from "@shellhub/design-system/cn";
 import type { Session } from "@/client";
 import { aiClientOf } from "./aiClients";
+import ClientLogo from "./ClientLogo";
 import Mark from "./Mark";
 import { sessionOrigin, type SessionOrigin } from "./sessionOrigin";
 import { sessionState } from "./words";
@@ -60,15 +61,7 @@ export default function SessionAvatar({
         )}
       >
         {client ? (
-          <svg
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            color={client.color}
-            className={glyph}
-            aria-hidden="true"
-          >
-            <path d={client.path} />
-          </svg>
+          <ClientLogo client={client} className={glyph} />
         ) : (
           <Icon className={glyph} />
         )}

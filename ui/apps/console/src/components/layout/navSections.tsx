@@ -16,6 +16,7 @@ import {
 import { getConfig } from "@/env";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
+import { useFriendly } from "@/stores/interfaceStore";
 
 /**
  * A navigation icon as a component, so the sidebar and the command palette can each draw it at
@@ -68,6 +69,7 @@ export function sectionLinks(sections: NavSection[]): NavItem[] {
 function buildSections(
   isNewNamespace: boolean,
   canListWebEndpoints: boolean,
+  agentsInTeam: boolean,
 ): NavSection[] {
   const config = getConfig();
 
@@ -165,12 +167,9 @@ function buildSections(
           label: "Team",
           icon: UsersIcon,
         },
-        {
-          to: "/ai",
-          label: "MCP",
-          icon: SparklesIcon,
-          beta: true,
-        },
+        ...(agentsInTeam
+          ? []
+          : [{ to: "/ai", label: "MCP", icon: SparklesIcon, beta: true }]),
         {
           to: "/settings",
           label: "Settings",
@@ -184,12 +183,13 @@ function buildSections(
 /**
  * The navigation sections for the current namespace. Whether it is legacy decides which security
  * pages exist, and the current role decides whether web endpoints are offered, so the result
- * depends on the namespace settings and the role.
+ * depends on the namespace settings and the role. The friendly interface has no link to MCP, which
+ * it keeps in the team page.
  */
 export function useNavSections(): NavSection[] {
   const isNewNamespace = useNamespaceLegacy() !== true;
   const canListWebEndpoints = useHasPermission("DeviceConnect");
-  return buildSections(isNewNamespace, canListWebEndpoints);
+  return buildSections(isNewNamespace, canListWebEndpoints, useFriendly());
 }
 
 /**

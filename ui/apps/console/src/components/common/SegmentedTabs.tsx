@@ -1,5 +1,5 @@
 import { cn } from "@shellhub/design-system/cn";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useFriendly } from "@/stores/interfaceStore";
 
 /**
@@ -7,10 +7,12 @@ import { useFriendly } from "@/stores/interfaceStore";
  * and how the selected tab is recognised. A tab that switches a panel sets panel, and the caller
  * renders that panel with role="tabpanel", id={panel.panelId} and aria-labelledby={panel.tabId}
  * whenever the tab is selected; a tab that only filters a list leaves panel unset. A disabled tab
- * cannot be clicked and the arrow keys, Home and End pass over it.
+ * cannot be clicked and the arrow keys, Home and End pass over it. icon goes before the label, for a
+ * tab that should stand out.
  */
 export interface SegmentedTab<T extends string> {
   label: string;
+  icon?: ReactNode;
   value: T;
   panel?: { tabId: string; panelId: string };
   disabled?: boolean;
@@ -114,6 +116,7 @@ export default function SegmentedTabs<T extends string>({
               "opacity-40 cursor-not-allowed hover:text-text-muted",
           )}
         >
+          {tab.icon}
           {tab.label}
           {!friendly && variant === "underline" && value === tab.value && (
             <span

@@ -488,7 +488,17 @@ export default function App() {
                           element={<AccountDangerZone />}
                         />
                       </Route>
-                      <Route path="/ai" element={<Mcp />} />
+                      <Route
+                        path="/ai"
+                        element={
+                          <ByInterface
+                            classic={<Mcp />}
+                            friendly={
+                              <Navigate to="/team?tab=ai-agents" replace />
+                            }
+                          />
+                        }
+                      />
                     </Route>
                   </Route>
                 </Route>
