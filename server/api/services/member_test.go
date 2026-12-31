@@ -10,7 +10,6 @@ import (
 	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/api/scope"
 	storecache "github.com/shellhub-io/shellhub/pkg/cache"
-	cachemock "github.com/shellhub-io/shellhub/pkg/cache/mocks"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/server/api/store"
@@ -323,7 +322,6 @@ func TestService_AddNamespaceMember(t *testing.T) {
 
 func TestService_UpdateNamespaceMember(t *testing.T) {
 	storeMock := storemock.NewMockStore(t)
-	cacheMock := cachemock.NewMockCache(t)
 
 	demoteAdministratorToOperator := func(ctx context.Context) *mock.Call {
 		storeMock.
@@ -629,10 +627,6 @@ func TestService_UpdateNamespaceMember(t *testing.T) {
 					On("NamespaceUpdateMembership", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), &models.Member{ID: "000000000000000000000001", Role: authorizer.RoleAdministrator}).
 					Return(nil).
 					Once()
-				cacheMock.
-					On("Delete", ctx, "token_00000000-0000-4000-0000-000000000000000000000000000000000001").
-					Return(nil).
-					Once()
 			},
 			expected: nil,
 		},
@@ -646,10 +640,6 @@ func TestService_UpdateNamespaceMember(t *testing.T) {
 			},
 			requiredMocks: func(ctx context.Context) {
 				demoteAdministratorToOperator(ctx).
-					Return(nil).
-					Once()
-				cacheMock.
-					On("Delete", ctx, "token_00000000-0000-4000-0000-000000000000000000000000000000000001").
 					Return(nil).
 					Once()
 			},
@@ -738,10 +728,6 @@ func TestService_UpdateNamespaceMember(t *testing.T) {
 				storeMock.
 					On("NamespaceDepartMember", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), "000000000000000000000001", store.MemberDeparture{KeepMembership: true}).
 					Return(&models.MemberDeparted{TenantID: "00000000-0000-4000-0000-000000000000", MemberID: "000000000000000000000001"}, nil).
-					Once()
-				cacheMock.
-					On("Delete", ctx, "token_00000000-0000-4000-0000-000000000000000000000000000000000001").
-					Return(nil).
 					Once()
 			},
 			expected: nil,
@@ -841,10 +827,6 @@ func TestService_UpdateNamespaceMember(t *testing.T) {
 					On("NamespaceDepartMember", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), "000000000000000000000001", store.MemberDeparture{KeepMembership: true}).
 					Return(&models.MemberDeparted{TenantID: "00000000-0000-4000-0000-000000000000", MemberID: "000000000000000000000001"}, nil).
 					Once()
-				cacheMock.
-					On("Delete", ctx, "token_00000000-0000-4000-0000-000000000000000000000000000000000001").
-					Return(nil).
-					Once()
 			},
 			expected: nil,
 		},
@@ -932,7 +914,7 @@ func TestService_UpdateNamespaceMember(t *testing.T) {
 		},
 	}
 
-	s := NewService(store.Store(storeMock), privateKey, publicKey, cacheMock)
+	s := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
 
 	for _, tc := range cases {
 		t.Run(tc.description, func(t *testing.T) {
@@ -944,7 +926,6 @@ func TestService_UpdateNamespaceMember(t *testing.T) {
 	}
 
 	storeMock.AssertExpectations(t)
-	cacheMock.AssertExpectations(t)
 }
 
 func TestService_RemoveNamespaceMember(t *testing.T) {
@@ -1366,7 +1347,6 @@ func TestService_LeaveNamespace(t *testing.T) {
 
 	storeMock := storemock.NewMockStore(t)
 	storeMock.On("UserSessionCreate", mock.Anything, mock.AnythingOfType("*models.UserSession")).Return(nil).Maybe()
-	cacheMock := cachemock.NewMockCache(t)
 
 	cases := []struct {
 		description   string
@@ -1501,10 +1481,6 @@ func TestService_LeaveNamespace(t *testing.T) {
 					On("NamespaceDepartMember", ctx, scope.MustBounded("00000000-0000-4000-0000-000000000000"), "000000000000000000000000", store.MemberDeparture{}).
 					Return(&models.MemberDeparted{TenantID: "00000000-0000-4000-0000-000000000000", MemberID: "000000000000000000000000"}, nil).
 					Once()
-				cacheMock.
-					On("Delete", ctx, "token_00000000-0000-4000-0000-000000000000000000000000000000000000").
-					Return(nil).
-					Once()
 			},
 			expected: Expected{
 				res: nil,
@@ -1565,11 +1541,6 @@ func TestService_LeaveNamespace(t *testing.T) {
 					On("UserUpdatePreferredNamespace", ctx, "000000000000000000000000", "").
 					Return(nil).
 					Once()
-				cacheMock.
-					On("Delete", ctx, "token_00000000-0000-4000-0000-000000000000000000000000000000000000").
-					Return(nil).
-					Once()
-
 				storeMock.
 					On("UserResolve", ctx, store.UserIDResolver, "000000000000000000000000").
 					Return(user, nil).
@@ -1581,10 +1552,6 @@ func TestService_LeaveNamespace(t *testing.T) {
 				storeMock.
 					On("NamespaceGetPreferred", ctx, "000000000000000000000000").
 					Return(nil, store.ErrNoDocuments).
-					Once()
-				cacheMock.
-					On("Set", ctx, "token_000000000000000000000000", mock.Anything, time.Hour*72).
-					Return(nil).
 					Once()
 			},
 			expected: Expected{
@@ -1642,17 +1609,9 @@ func TestService_LeaveNamespace(t *testing.T) {
 					On("UserUpdatePreferredNamespace", ctx, "000000000000000000000000", "").
 					Return(nil).
 					Once()
-				cacheMock.
-					On("Delete", ctx, "token_00000000-0000-4000-0000-000000000000000000000000000000000000").
-					Return(nil).
-					Once()
 				storeMock.
 					On("NamespaceGetPreferred", ctx, "000000000000000000000000").
 					Return(nil, store.ErrNoDocuments).
-					Once()
-				cacheMock.
-					On("Set", ctx, "token_000000000000000000000000", mock.Anything, time.Hour*72).
-					Return(nil).
 					Once()
 			},
 			expected: Expected{
@@ -1671,7 +1630,7 @@ func TestService_LeaveNamespace(t *testing.T) {
 		},
 	}
 
-	s := NewService(storeMock, privateKey, publicKey, cacheMock, WithClock(clk))
+	s := NewService(storeMock, privateKey, publicKey, storecache.NewNullCache(), WithClock(clk))
 
 	for _, tc := range cases {
 		t.Run(tc.description, func(t *testing.T) {

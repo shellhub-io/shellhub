@@ -107,8 +107,8 @@ type MemberService interface {
 	DepartNamespaceMember(ctx context.Context, tenantID, memberID string, departure store.MemberDeparture) (*models.MemberDeparted, error)
 
 	// SettleMemberDeparture does what a committed departure leaves to the process: it closes the
-	// tunnels of the removed devices, drops their authentication cache, and uncaches the member's
-	// token. It cannot fail; what it cannot evict ends at the next authentication.
+	// tunnels of the removed devices and drops their authentication cache. It cannot fail; what it
+	// cannot evict ends at the next authentication.
 	SettleMemberDeparture(ctx context.Context, departed *models.MemberDeparted)
 }
 
@@ -341,11 +341,6 @@ func (s *service) UpdateNamespaceMember(ctx context.Context, sc scope.Scope, req
 			return err
 		}
 
-		if err := s.AuthUncacheToken(ctx, namespace.TenantID, req.MemberID); err != nil {
-			log.WithError(err).WithFields(log.Fields{"tenant_id": namespace.TenantID, "user_id": req.MemberID}).
-				Error("failed to uncache the member's token")
-		}
-
 		return nil
 	}
 
@@ -480,14 +475,8 @@ func (s *service) departMember(ctx context.Context, tenantID, memberID string, d
 }
 
 func (s *service) SettleMemberDeparture(ctx context.Context, departed *models.MemberDeparted) {
-	fields := log.Fields{"tenant_id": departed.TenantID, "user_id": departed.MemberID}
-
 	for _, uid := range departed.RemovedDevices {
 		s.endRemovedDevice(ctx, departed.TenantID, uid)
-	}
-
-	if err := s.AuthUncacheToken(ctx, departed.TenantID, departed.MemberID); err != nil {
-		log.WithError(err).WithFields(fields).Error("failed to uncache the departed member's token")
 	}
 }
 

@@ -618,7 +618,7 @@ func TestRemovingAMemberRemovesTheirDevices(t *testing.T) {
 	team := e.enrollKey(t, "aa:bb:cc:dd:ee:02", "pk-2")
 	e.accept(t, team)
 
-	e.seedCache(t, "auth_device/"+owned.UID, "token_"+e.tenantID+member, "token_"+e.tenantID+e.ownerID)
+	e.seedCache(t, "auth_device/"+owned.UID)
 
 	_, err := e.svc.RemoveNamespaceMember(ctx, scope.MustBounded(e.tenantID), &requests.NamespaceRemoveMember{UserID: e.ownerID, TenantID: e.tenantID, MemberID: member})
 	require.NoError(t, err)
@@ -630,8 +630,6 @@ func TestRemovingAMemberRemovesTheirDevices(t *testing.T) {
 
 	assert.Equal(t, []removedDevice{{tenantID: e.tenantID, uid: owned.UID}}, *e.removals)
 	assert.False(t, e.cached(t, "auth_device/"+owned.UID))
-	assert.False(t, e.cached(t, "token_"+e.tenantID+member), "the removed member's token is uncached")
-	assert.True(t, e.cached(t, "token_"+e.tenantID+e.ownerID), "the actor's token is not")
 
 	_, stillMember := e.isMember(t, member)
 	assert.False(t, stillMember)
