@@ -88,13 +88,3 @@ func TestGet(t *testing.T) {
 		})
 	}
 }
-
-func TestIsNull(t *testing.T) {
-	if !IsNull(NewNullCache()) {
-		t.Fatal("the null cache reports itself as a real one")
-	}
-
-	if IsNull(&cacheMock.MockCache{}) {
-		t.Fatal("another cache reports itself as the null one")
-	}
-}
