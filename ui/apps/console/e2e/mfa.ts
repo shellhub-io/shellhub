@@ -108,16 +108,14 @@ export async function setRecoveryEmail(token: string, recoveryEmail: string) {
 }
 
 /**
- * Enables MFA for the session token's user, with recoveryEmail as its recovery email, and returns
- * that address, the recovery codes and the TOTP secret. It enables with the code of the previous
+ * Enables MFA for the session token's user, with a random recovery email, and returns that address,
+ * the recovery codes and the TOTP secret. It enables with the code of the previous
  * step, and once more when the server answers 403 to that code, so a step boundary between the two
  * calls does not fail the test. Fails as setRecoveryEmail does, rejects when the server refuses to
  * generate a secret, and fails unless the server enables MFA.
  */
-export async function enableMFA(
-  token: string,
-  { recoveryEmail = buildRandomEmail("recovery") } = {},
-) {
+export async function enableMFA(token: string) {
+  const recoveryEmail = buildRandomEmail("recovery");
   await setRecoveryEmail(token, recoveryEmail);
   const { data: generated } = await generateMfa({
     ...buildRequestContext({ token }),

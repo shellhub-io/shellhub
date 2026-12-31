@@ -39,13 +39,7 @@ export function composeLogs(service: string) {
   });
 }
 
-/**
- * Starts a detached container from the agent image on the server's network, with args as docker run
- * options and command as its command, and returns the container id. It carries the labels of the
- * stack's other containers. Throws when the server is not running, and when compose or docker fails
- * or takes more than 30 seconds.
- */
-export function runInServer(args: string[], command: string[] = []) {
+function runInServer(args: string[]) {
   const server = compose(["ps", "-q", "server"]).trim();
   if (!server) throw new Error(`expected a running server in ${stackName}`);
   return execFileSync(
@@ -59,7 +53,6 @@ export function runInServer(args: string[], command: string[] = []) {
       `--network=container:${server}`,
       ...args,
       agentImage,
-      ...command,
     ],
     { encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"], timeout: 30_000 },
   ).trim();
@@ -79,7 +72,9 @@ function credentialEnv({ tenant, provisioningKey }: NamespaceCredential) {
 
 /**
  * Starts an agent that joins the namespace of credential as hostname and returns its container id.
- * Throws as runInServer does. The device shows up once the agent connects.
+ * The container shares the server's network and carries the labels of the stack's other containers.
+ * Throws when the server is not running, and when compose or docker fails or takes more than 30
+ * seconds. The device shows up once the agent connects.
  */
 export function startAgent(credential: NamespaceCredential, hostname: string) {
   return runInServer([
@@ -96,24 +91,14 @@ function serverAdmin(...args: string[]) {
   return composeExec("server", ["/server", "admin", ...args]);
 }
 
-function sql(
-  query: string,
-  vars: Record<string, string>,
-  flags: string[] = [],
-) {
+function sql(query: string) {
   // eslint-disable-next-line e2e/no-data-store-exec -- no API or admin command removes the license or reopens setup, so the helpers below reach the rows
   return composeExec(
     "postgres",
     [
       "sh",
       "-c",
-      'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 "$@"',
-      "psql",
-      ...flags,
-      ...Object.entries(vars).flatMap(([name, value]) => [
-        "-v",
-        `${name}=${value}`,
-      ]),
+      'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1',
     ],
     query,
   );
@@ -232,7 +217,7 @@ export function addMember(
  * than 30 seconds, and unless the database reports at least one row deleted.
  */
 export function deleteLicenses() {
-  const out = sql("DELETE FROM licenses;", {});
+  const out = sql("DELETE FROM licenses;");
   if (!out.startsWith("DELETE ") || out === "DELETE 0") {
     throw new Error(`expected to delete the installed license, got "${out}"`);
   }
@@ -251,7 +236,6 @@ function evictCachedSystem() {
 export function reopenSetup() {
   const out = sql(
     "UPDATE systems SET setup = false WHERE setup AND instance_tenant_id IS NULL;",
-    {},
   );
   if (out !== "UPDATE 1") {
     throw new Error(`expected to reopen the instance's setup, got "${out}"`);
@@ -267,7 +251,6 @@ export function reopenSetup() {
 export function closeSetup() {
   const out = sql(
     "UPDATE systems SET setup = true, instance_tenant_id = NULL;",
-    {},
   );
   if (out !== "UPDATE 1") {
     throw new Error(`expected to close the instance's setup, got "${out}"`);
