@@ -111,9 +111,15 @@ function WhereItRuns({
  * and then how to connect it, the only time its key is shown. One that runs commands also gets the
  * access policy that lets it; when that policy cannot be written the agent stays, and the dialog
  * says what is missing. Running commands is offered only where they work and to whoever may write
- * policies.
+ * policies. client is the key in MCP_CLIENTS it opens on.
  */
-export default function AddAgentDialog({ onClose }: { onClose: () => void }) {
+export default function AddAgentDialog({
+  client: initialClient = MCP_CLIENTS[0].key,
+  onClose,
+}: {
+  client?: string;
+  onClose: () => void;
+}) {
   const id = useId();
   const { connections } = useMcpConnections();
   const taken = connections.map(({ name }) => name);
@@ -123,7 +129,7 @@ export default function AddAgentDialog({ onClose }: { onClose: () => void }) {
   const writesPolicies = useHasPermission("AccessPolicyManage");
   const offersCommands = commandsAvailable && writesPolicies;
 
-  const [clientKey, setClientKey] = useState<string | null>(MCP_CLIENTS[0].key);
+  const [clientKey, setClientKey] = useState<string | null>(initialClient);
   const [ownName, setOwnName] = useState<string | null>(null);
   const [form, setForm] = useState(REGISTER_MCP_DEFAULTS);
   const [busy, setBusy] = useState(false);

@@ -5,6 +5,8 @@ import {
   PlusIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
+import { SparklesIcon } from "@heroicons/react/24/solid";
+import { cn } from "@shellhub/design-system/cn";
 import { ShellHubLogo } from "@shellhub/design-system/primitives";
 import { useMutation } from "@tanstack/react-query";
 import { Fragment, type ReactNode } from "react";
@@ -50,15 +52,30 @@ function SideTitle({ children }: { children: ReactNode }) {
   );
 }
 
+function SparklingIcon() {
+  return (
+    <span aria-hidden="true" className="friendly-sparks">
+      <SparklesIcon className="h-5 w-5" />
+      <i />
+      <i />
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
 function SideLink({
   to,
   current,
   onClick,
+  ai = false,
   children,
 }: {
   to: string;
   current: boolean;
   onClick: () => void;
+  ai?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -66,7 +83,7 @@ function SideLink({
       to={to}
       onClick={onClick}
       aria-current={current ? "page" : undefined}
-      className="friendly-nav"
+      className={cn("friendly-nav", ai && "friendly-nav-ai")}
     >
       {children}
     </Link>
@@ -283,8 +300,17 @@ function SideNavigation({
       {section.title && <SideTitle>{section.title}</SideTitle>}
       {section.items.map((item) => (
         <Fragment key={item.to}>
-          <SideLink to={item.to} current={isCurrent(item)} onClick={onLeave}>
-            <item.icon className="h-5 w-5 shrink-0" />
+          <SideLink
+            to={item.to}
+            current={isCurrent(item)}
+            onClick={onLeave}
+            ai={item.to === "/ai"}
+          >
+            {item.to === "/ai" ? (
+              <SparklingIcon />
+            ) : (
+              <item.icon className="h-5 w-5 shrink-0" />
+            )}
             <span className="min-w-0 flex-1 truncate">
               {item.to === "/dashboard" ? "Home" : item.label}
             </span>

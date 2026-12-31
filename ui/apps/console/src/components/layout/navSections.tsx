@@ -69,7 +69,7 @@ export function sectionLinks(sections: NavSection[]): NavItem[] {
 function buildSections(
   isNewNamespace: boolean,
   canListWebEndpoints: boolean,
-  agentsInTeam: boolean,
+  friendly: boolean,
 ): NavSection[] {
   const config = getConfig();
 
@@ -149,6 +149,7 @@ function buildSections(
           label: "Dashboard",
           icon: HomeIcon,
         },
+        ...(friendly ? [{ to: "/ai", label: "AI", icon: SparklesIcon }] : []),
       ],
     },
     {
@@ -167,7 +168,7 @@ function buildSections(
           label: "Team",
           icon: UsersIcon,
         },
-        ...(agentsInTeam
+        ...(friendly
           ? []
           : [{ to: "/ai", label: "MCP", icon: SparklesIcon, beta: true }]),
         {
@@ -183,8 +184,8 @@ function buildSections(
 /**
  * The navigation sections for the current namespace. Whether it is legacy decides which security
  * pages exist, and the current role decides whether web endpoints are offered, so the result
- * depends on the namespace settings and the role. The friendly interface has no link to MCP, which
- * it keeps in the team page.
+ * depends on the namespace settings and the role. The friendly interface has an AI page
+ * under the first link in place of MCP.
  */
 export function useNavSections(): NavSection[] {
   const isNewNamespace = useNamespaceLegacy() !== true;
