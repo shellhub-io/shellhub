@@ -50,10 +50,10 @@ third-party dependencies with no exploit path through ShellHub.
 
 ## How to exercise it
 
-- The image builds `/out/server` and `/out/agent`. The console build is in
+- The image builds `/out/server`, `/out/agent` and `/out/client`. The console build is in
   `ui/apps/console/dist`.
-- Run the unit tests with `go test ./...` inside `server/` and `agent/`, adding
-  `-tags docker` for the agent, and with `go test ./pkg/...` from the root. Run `npm test` in
+- Run the unit tests with `go test ./...` inside `server/`, `agent/` and `client/`,
+  adding `-tags docker` for the agent, and with `go test ./pkg/...` from the root. Run `npm test` in
   `ui/apps/console` for the console.
 - The server needs PostgreSQL and Redis to run. Some tests start them through testcontainers and
   need Docker, which the scan environment lacks, so they fail with `rootless Docker not found`.

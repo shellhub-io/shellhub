@@ -132,7 +132,7 @@ jobs:
           govulncheck="$(go env GOPATH)/bin/govulncheck"
 
           failed=0
-          for module in root:. server:server agent:agent openapi:openapi tests:tests; do
+          for module in root:. server:server agent:agent client:client openapi:openapi tests:tests; do
               name=${module%%:*}
               dir=${module#*:}
               sarif="$GITHUB_WORKSPACE/govulncheck-$name.sarif"
@@ -267,8 +267,8 @@ jobs:
           mkdir -p sarif
 
           failed=0
-          for report in govulncheck-root govulncheck-server govulncheck-agent govulncheck-openapi \
-              govulncheck-tests trivy-server trivy-ui trivy-agent trivy-ui-npm; do
+          for report in govulncheck-root govulncheck-server govulncheck-agent govulncheck-client \
+              govulncheck-openapi govulncheck-tests trivy-server trivy-ui trivy-agent trivy-ui-npm; do
               [ -f "$report.sarif" ] || continue
               if ! jq --arg id "$report/" '
                 if (.runs | length) != 1 then error("expected one run, found \(.runs | length)") else . end
