@@ -12,7 +12,7 @@ export default function FirstRun() {
 
   return (
     <div className="pb-8">
-      <div className="mb-9 flex items-center gap-5 sm:pt-4">
+      <div className="mb-9 flex items-center gap-3.5 sm:gap-5 sm:pt-4 max-sm:[&>svg]:h-auto max-sm:[&>svg]:w-16">
         <Face size={76} />
         <div className="min-w-0">
           <h1 className="break-words text-3xl font-semibold leading-tight text-text-primary sm:text-4xl">
