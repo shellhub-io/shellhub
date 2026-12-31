@@ -1,106 +1,27 @@
 package internal
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"strings"
-	"text/template"
 	"time"
 
 	"github.com/sirupsen/logrus"
 	"github.com/uptrace/bun"
 )
 
-// Option configures a [QueryHook].
-type Option func(hook *QueryHook)
-
-// WithEnabled turns query logging on or off. A disabled hook stays installed and costs
-// nothing per query, so logging can be decided at startup without rebuilding the DB.
-func WithEnabled(on bool) Option {
-	return func(h *QueryHook) {
-		h.enabled = on
-	}
-}
-
-// WithVerbose logs every query rather than only the slow and failing ones.
-func WithVerbose(on bool) Option {
-	return func(h *QueryHook) {
-		h.verbose = on
-	}
-}
-
-// WithQueryHookOptions sets the thresholds, levels and templates, filling in defaults for the
-// fields left zero.
-func WithQueryHookOptions(opts QueryHookOptions) Option {
-	return func(h *QueryHook) {
-		if opts.ErrorTemplate == "" {
-			opts.ErrorTemplate = "{{.Operation}}[{{.Duration}}]: {{.Query}}: {{.Error}}"
-		}
-		if opts.MessageTemplate == "" {
-			opts.MessageTemplate = "{{.Operation}}[{{.Duration}}]: {{.Query}}"
-		}
-		h.opts = &opts
-
-		errorTemplate, err := template.New("ErrorTemplate").Parse(h.opts.ErrorTemplate)
-		if err != nil {
-			panic(err)
-		}
-
-		messageTemplate, err := template.New("MessageTemplate").Parse(h.opts.MessageTemplate)
-		if err != nil {
-			panic(err)
-		}
-
-		h.errorTemplate = errorTemplate
-		h.messageTemplate = messageTemplate
-	}
-}
-
-// QueryHookOptions is how queries are logged: which logger, at which level, and in what format.
-type QueryHookOptions struct {
-	Logger          logrus.FieldLogger
-	QueryLevel      logrus.Level
-	ErrorLevel      logrus.Level
-	MessageTemplate string
-	ErrorTemplate   string
-}
-
 // QueryHook logs bun's queries through logrus, so database output joins the rest of the
 // server's log rather than going to stderr on its own.
 type QueryHook struct {
-	enabled         bool
-	verbose         bool
-	opts            *QueryHookOptions
-	errorTemplate   *template.Template
-	messageTemplate *template.Template
+	logger  logrus.FieldLogger
+	verbose bool
 }
 
-// LogEntryVars is what a log template may refer to.
-type LogEntryVars struct {
-	Timestamp time.Time
-	Query     string
-	Operation string
-	Duration  time.Duration
-	Error     error
-}
-
-// NewQueryHook builds a hook from the given options. Templates are compiled here, so a
-// malformed template fails at startup rather than on the first query.
-func NewQueryHook(options ...Option) *QueryHook {
-	h := new(QueryHook)
-
-	for _, opt := range options {
-		opt(h)
-	}
-
-	if h.opts == nil {
-		panic("logrus settings not set.")
-	}
-
-	return h
+// NewQueryHook returns a hook that writes to logger. When verbose is false it logs only the
+// queries that fail.
+func NewQueryHook(logger logrus.FieldLogger, verbose bool) *QueryHook {
+	return &QueryHook{logger: logger, verbose: verbose}
 }
 
 // BeforeQuery implements bun.QueryHook. Timing is taken from the event, so nothing is needed
@@ -116,68 +37,20 @@ func isQuiet(err error) bool {
 // AfterQuery implements bun.QueryHook, logging the query if it failed or verbose logging is on.
 // A no-rows or closed-transaction result is not a failure and stays quiet.
 func (h *QueryHook) AfterQuery(ctx context.Context, event *bun.QueryEvent) {
-	if !h.enabled {
-		return
-	}
-
 	if !h.verbose && isQuiet(event.Err) {
 		return
 	}
 
-	var level logrus.Level
-	var isError bool
-	var msg bytes.Buffer
+	operation := queryOperation(event.Query)
+	duration := time.Since(event.StartTime)
 
-	now := time.Now() //nolint:forbidigo // dur below is an elapsed-time measurement, which needs the wall clock
-	dur := now.Sub(event.StartTime)
+	if event.Err == nil || errors.Is(event.Err, sql.ErrNoRows) {
+		h.logger.Debugf("%s[%s]: %s", operation, duration, event.Query)
 
-	switch {
-	case event.Err == nil, errors.Is(event.Err, sql.ErrNoRows):
-		isError = false
-		level = h.opts.QueryLevel
-	default:
-		isError = true
-		level = h.opts.ErrorLevel
-	}
-
-	if level == 0 {
 		return
 	}
 
-	args := &LogEntryVars{
-		Timestamp: now,
-		Query:     event.Query,
-		Operation: queryOperation(event.Query),
-		Duration:  dur,
-		Error:     event.Err,
-	}
-
-	if isError {
-		if err := h.errorTemplate.Execute(&msg, args); err != nil {
-			panic(err)
-		}
-	} else {
-		if err := h.messageTemplate.Execute(&msg, args); err != nil {
-			panic(err)
-		}
-	}
-
-	switch level {
-	case logrus.DebugLevel:
-		h.opts.Logger.Debug(msg.String())
-	case logrus.InfoLevel:
-		h.opts.Logger.Info(msg.String())
-	case logrus.WarnLevel:
-		h.opts.Logger.Warn(msg.String())
-	case logrus.ErrorLevel:
-		h.opts.Logger.Error(msg.String())
-	case logrus.FatalLevel:
-		h.opts.Logger.Fatal(msg.String())
-	case logrus.PanicLevel:
-		h.opts.Logger.Panic(msg.String())
-	default:
-		panic(fmt.Errorf("unsupported level: %v", level))
-	}
+	h.logger.Errorf("%s[%s]: %s: %s", operation, duration, event.Query, event.Err)
 }
 
 func queryOperation(query string) string {
