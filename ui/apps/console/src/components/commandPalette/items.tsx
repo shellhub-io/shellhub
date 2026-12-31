@@ -322,7 +322,7 @@ export function buildPageItems(deps: {
 }): CommandItem[] {
   return deps.links.map((link) => ({
     id: `page-${link.to}`,
-    label: link.label,
+    label: link.fullLabel ?? link.label,
     sublabel: link.to,
     section: "Navigation",
     icon: <link.icon className="w-4 h-4" />,

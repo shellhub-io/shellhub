@@ -27,11 +27,13 @@ export type NavIcon = typeof HomeIcon;
 
 /**
  * One navigation link, as the sidebar, the admin page picker and the command palette list it.
- * premium marks a page that needs a paid edition, beta one still in preview.
+ * fullLabel is for where the link stands without its group, when the label alone would not say which
+ * page it is. premium marks a page that needs a paid edition, beta one still in preview.
  */
 export interface NavItem {
   to: string;
   label: string;
+  fullLabel?: string;
   icon: NavIcon;
   premium?: boolean;
   beta?: boolean;
@@ -161,6 +163,7 @@ function buildSections(
             {
               to: "/remote-access",
               label: "Overview",
+              fullLabel: "Remote Access Overview",
               icon: Squares2X2Icon,
             },
             ...security,

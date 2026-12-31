@@ -7,6 +7,7 @@ import CommandPalette from "@/components/commandPalette/CommandPalette";
 import SignOutHost from "@/components/layout/SignOutHost";
 import { useAuthStore } from "@/stores/authStore";
 import { useCommandPaletteStore } from "@/stores/commandPaletteStore";
+import { useInterfaceStore } from "@/stores/interfaceStore";
 import { useRecentDevicesStore } from "@/stores/recentDevicesStore";
 import { useSignOutStore } from "@/stores/signOutStore";
 import type { TerminalSession } from "@/stores/terminalStore";
@@ -814,6 +815,22 @@ describe("CommandPalette", () => {
         }
       },
     );
+
+    it("names a section's own page in full, away from the sidebar", async () => {
+      useInterfaceStore.getState().setInterface("friendly");
+      onTestFinished(() =>
+        useInterfaceStore.getState().setInterface("classic"),
+      );
+      serveNamespace(false);
+      const user = userEvent.setup();
+      renderPalette();
+
+      await user.type(await screen.findByRole("combobox"), ">");
+
+      expect(
+        await screen.findByText("Remote Access Overview"),
+      ).toBeInTheDocument();
+    });
 
     it("offers the admin console's pages and no device actions in the admin area", async () => {
       setEdition("enterprise");
