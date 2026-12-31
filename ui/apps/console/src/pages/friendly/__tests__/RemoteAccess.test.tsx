@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { AccessPolicy, Session } from "@/client";
 import { setEdition } from "@/tests/edition";
 import {
@@ -178,5 +178,22 @@ describe("friendly Remote Access", () => {
     expect(edits).toEqual([
       { settings: { connection_announcement: "Call Ana first" } },
     ]);
+  });
+
+  it("makes the cloud say what is written to its device", async () => {
+    vi.stubGlobal("Uint8Array", new TextEncoder().encode("").constructor);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const user = renderPage();
+    await user.type(
+      await screen.findByLabelText(/Try a command/),
+      "echo hello there > /dev/cloud{Enter}",
+    );
+
+    await waitFor(
+      () => expect(screen.getByRole("status")).toHaveTextContent("hello there"),
+      { timeout: 4000 },
+    );
   });
 });

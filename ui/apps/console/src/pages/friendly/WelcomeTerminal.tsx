@@ -18,9 +18,16 @@ import PlayPrompt from "./PlayPrompt";
 /**
  * A terminal, in the user's own colours, connecting to the device seen last, with the message the
  * namespace shows to everyone who connects. Whoever may change the message edits it from here. The
- * prompt under it can be played with: it answers from a pretend device, never from that one.
+ * prompt under it can be played with: it answers from a pretend device, never from that
+ * one, and onSay gets what it writes to /dev/cloud.
  */
-export default function WelcomeTerminal({ ns }: { ns: Namespace }) {
+export default function WelcomeTerminal({
+  ns,
+  onSay,
+}: {
+  ns: Namespace;
+  onSay: (words: string) => void;
+}) {
   const colors = useTerminalThemeStore((s) => s.theme.colors);
   const endpoint = useSshEndpoint();
   const { devices } = useDevices({ status: "accepted", perPage: 1 });
@@ -56,7 +63,7 @@ export default function WelcomeTerminal({ ns }: { ns: Namespace }) {
           </button>
         )}
       </div>
-      <PlayPrompt device={device} message={message}>
+      <PlayPrompt device={device} message={message} onSay={onSay}>
         <p className="whitespace-pre-wrap break-all">
           <span className="text-[var(--cast-user)]">$</span>{" "}
           {sshCommand(DEFAULT_LOGIN, ns.name, device, endpoint)}

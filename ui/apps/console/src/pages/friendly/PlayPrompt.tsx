@@ -33,15 +33,18 @@ function Prompt({ device, cwd }: { device: string; cwd: string }) {
 /**
  * A prompt to play with, under what children already show on the terminal. The device behind it is
  * pretend and loads with the first command, so whoever only looks downloads nothing. The arrows go through the commands typed, and clear and exit start over. The cursor is a
- * block that blinks, hollow while the prompt has no focus.
+ * block that blinks, hollow while the prompt has no focus. onSay gets what
+ * is written to /dev/cloud.
  */
 export default function PlayPrompt({
   device,
   message,
+  onSay,
   children,
 }: {
   device: string;
   message: string;
+  onSay?: (words: string) => void;
   children: ReactNode;
 }) {
   const shell = useRef<Promise<ReturnType<typeof pretendDevice>>>(undefined);
@@ -96,7 +99,11 @@ export default function PlayPrompt({
       .then((ready) => ready.run(command, cwd))
       .catch(() => {
         shell.current = undefined;
-        return { output: "bash: could not start, try again", cwd };
+        return {
+          output: "bash: could not start, try again",
+          cwd,
+          said: undefined,
+        };
       });
     setEntries((all) =>
       all.map((entry) =>
@@ -104,6 +111,7 @@ export default function PlayPrompt({
       ),
     );
     setCwd(answer.cwd);
+    if (answer.said) onSay?.(answer.said);
     setBusy(false);
   };
 

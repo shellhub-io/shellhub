@@ -17,12 +17,16 @@ const ART = [
 const NEEDS_A_REAL_ONE = ["vi", "vim", "nano", "top", "htop", "less", "man"];
 const NEEDS_INTERNET = ["apt", "apk", "dnf", "curl", "wget", "ping", "git"];
 
+const CLOUDS = ["/dev/cloud", "/dev/nuvem"];
+
 /**
- * What a command left on the terminal, and the directory it ended in.
+ * What a command left on the terminal, the directory it ended in, and what it wrote to the cloud's
+ * device file, for the cloud to say.
  */
 export interface Answer {
   output: string;
   cwd: string;
+  said?: string;
 }
 
 function prints(
@@ -92,13 +96,15 @@ function commandsOf(device: string): CustomCommand[] {
  * Starts a pretend device: a bash with files of its own, all in this tab's memory, that reaches
  * neither the network nor any real device. run answers one line at a time, keeping the files
  * between lines while the caller keeps the directory. It never rejects: what breaks the shell
- * itself, such as a loop without end, is told as output.
+ * itself, such as a loop without end, is told as output. What a line writes to /dev/cloud comes back
+ * as said, once.
  */
 export function pretendDevice(device: string, message: string) {
   const shell = new Bash({
     cwd: HOME,
     env: { HOME, USER: "root", HOSTNAME: device },
     files: {
+      ...Object.fromEntries(CLOUDS.map((path) => [path, ""])),
       "/etc/hostname": `${device}\n`,
       "/etc/motd": `${message}\n`,
       "/etc/os-release": 'NAME="Pretend Linux"\nID=pretend\n',
@@ -110,6 +116,19 @@ export function pretendDevice(device: string, message: string) {
     customCommands: commandsOf(device),
   });
 
+  const heard = async () => {
+    const words: string[] = [];
+    for (const path of CLOUDS) {
+      if (!(await shell.fs.exists(path))) continue;
+      const bytes = await shell.fs.readFileBuffer(path).catch(() => []);
+      const text = new TextDecoder().decode(Uint8Array.from(bytes));
+      if (text === "") continue;
+      words.push(text);
+      await shell.writeFile(path, "");
+    }
+    return words.join(" ").replace(/\s+/g, " ").trim();
+  };
+
   const run = async (line: string, cwd: string): Promise<Answer> => {
     if (line === "help") return { output: HELP, cwd };
     try {
@@ -119,6 +138,7 @@ export function pretendDevice(device: string, message: string) {
           .slice(0, LONGEST_OUTPUT)
           .replace(/\n$/, ""),
         cwd: env.PWD || cwd,
+        said: (await heard()) || undefined,
       };
     } catch (error) {
       return {

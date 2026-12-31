@@ -32,15 +32,17 @@ const MOUTH: Record<Mood, string> = {
 /**
  * The face of the friendly interface, ShellHub's cloud with eyes. size is about its height, the
  * cloud being wider than that. Its eyes follow a mouse that comes near, and a click makes it hop and
- * smile, awake or asleep. Decorative: the sentence beside it says the same in words, so it is
+ * smile, awake or asleep. talking moves its mouth. Decorative: the sentence beside it says the same in words, so it is
  * hidden from screen readers.
  */
 export default function Face({
   mood = "ok",
   size = 40,
+  talking = false,
 }: {
   mood?: Mood;
   size?: number;
+  talking?: boolean;
 }) {
   const pupils = useRef<SVGGElement>(null);
   const [pokes, setPokes] = useState(0);
@@ -121,6 +123,15 @@ export default function Face({
       )}
       {glad ? (
         <path d="M25 28.4h8q-.4 4.6-4 4.6t-4-4.6z" fill={INK} />
+      ) : talking ? (
+        <ellipse
+          className="friendly-talk"
+          cx="29"
+          cy="30.6"
+          rx="2.7"
+          ry="2.3"
+          fill={INK}
+        />
       ) : (
         <path
           d={MOUTH[mood]}

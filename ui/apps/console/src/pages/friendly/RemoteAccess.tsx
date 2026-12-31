@@ -6,14 +6,13 @@ import {
 } from "@heroicons/react/24/outline";
 import { useQuery } from "@tanstack/react-query";
 import { startOfToday } from "date-fns";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { paginatedQueryOptions } from "@/api/pagination";
 import { getSessions, getSessionsQueryKey, type Namespace } from "@/client";
 import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import PageLoader from "@/components/common/PageLoader";
 import RestrictedAction from "@/components/common/RestrictedAction";
-import Face from "@/components/friendly/Face";
 import { identityFailure } from "@/components/friendly/identityWords";
 import Section from "@/components/friendly/Section";
 import SessionRow from "@/components/friendly/SessionRow";
@@ -28,6 +27,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { propertyFilter, toBase64Json } from "@/utils/encoding";
 import { sshIdentityEndOfLife } from "@/utils/sshIdentity";
 import RecordingCard from "./RecordingCard";
+import TalkingCloud from "./TalkingCloud";
 import WelcomeTerminal from "./WelcomeTerminal";
 
 const OPEN_SHOWN = 5;
@@ -247,10 +247,12 @@ function Now() {
 }
 
 function Hero({ ns }: { ns: Namespace }) {
+  const [said, setSaid] = useState<{ id: number; words: string }>();
+
   return (
     <div className="friendly-access-hero mb-10 grid items-center gap-8 p-6 sm:p-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div>
-        <Face size={64} />
+        <TalkingCloud key={said?.id} words={said?.words} />
         <h1 className="mt-4 text-balance text-3xl font-semibold leading-tight text-text-primary sm:text-4xl">
           Reach any device, from anywhere
         </h1>
@@ -266,7 +268,10 @@ function Hero({ ns }: { ns: Namespace }) {
           Pick a device
         </Link>
       </div>
-      <WelcomeTerminal ns={ns} />
+      <WelcomeTerminal
+        ns={ns}
+        onSay={(words) => setSaid({ id: (said?.id ?? 0) + 1, words })}
+      />
     </div>
   );
 }

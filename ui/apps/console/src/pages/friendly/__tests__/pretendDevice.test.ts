@@ -1,7 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { pretendDevice } from "../pretendDevice";
 
 const HOME = "/root";
+const bytesOfTextEncoder = new TextEncoder().encode("").constructor;
+
+beforeAll(() => {
+  vi.stubGlobal("Uint8Array", bytesOfTextEncoder);
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("pretendDevice", () => {
   it.each([
@@ -34,4 +43,16 @@ describe("pretendDevice", () => {
       /too many/,
     );
   });
+
+  it.each(["/dev/cloud", "/dev/nuvem"])(
+    "hands over what is written to %s, once",
+    async (path) => {
+      const { run } = pretendDevice("rasp", "");
+
+      expect((await run(`echo Olá, Mundo > ${path}`, HOME)).said).toBe(
+        "Olá, Mundo",
+      );
+      expect((await run("ls", HOME)).said).toBeUndefined();
+    },
+  );
 });
