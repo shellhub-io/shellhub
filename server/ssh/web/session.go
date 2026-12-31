@@ -64,8 +64,6 @@ func mapBannerError(e *BannerError) error {
 		return ErrConnect
 	case banner.KindAccessDenied:
 		return ErrAccessDenied
-	case banner.KindInvalidSSHID:
-		return ErrInvalidSSHID
 	default:
 		if e.Message != "" {
 			log.WithField("banner", e.Message).Warn("received unrecognized SSH banner; treating as connection failure")

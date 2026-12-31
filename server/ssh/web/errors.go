@@ -8,7 +8,6 @@ import (
 // Failures in setting up a web terminal session: resolving the device, authenticating to it,
 // and opening the SSH session behind the browser's connection.
 var (
-	ErrPublicKey          = errors.New("failed to get the parsed public key")
 	ErrConnect            = errors.New("failed to connect to device")
 	ErrSession            = errors.New("failed to create a session between the server to the agent")
 	ErrGetAuth            = errors.New("failed to get auth data from key")
@@ -100,5 +99,4 @@ var ErrCredentialsFingerprintTooLong = fmt.Errorf("the fingerprint is longer tha
 // Refusals the browser is shown, as opposed to internal failures.
 var (
 	ErrAccessDenied = errors.New("access to the device has been denied")
-	ErrInvalidSSHID = errors.New("invalid sshid format")
 )

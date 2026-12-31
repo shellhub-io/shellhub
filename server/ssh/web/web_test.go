@@ -4,6 +4,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -64,11 +65,6 @@ func TestExitLogLevel(t *testing.T) {
 			expected:    logrus.WarnLevel,
 		},
 		{
-			description: "ErrInvalidSSHID uses Warn",
-			err:         ErrInvalidSSHID,
-			expected:    logrus.WarnLevel,
-		},
-		{
 			description: "ErrAuthentication uses Warn",
 			err:         ErrAuthentication,
 			expected:    logrus.WarnLevel,
@@ -125,7 +121,7 @@ func TestExitLogLevel(t *testing.T) {
 		},
 		{
 			description: "unrecognised error uses Error",
-			err:         ErrPublicKey,
+			err:         errors.New("unrecognised"),
 			expected:    logrus.ErrorLevel,
 		},
 	}

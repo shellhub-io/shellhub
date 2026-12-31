@@ -105,7 +105,6 @@ func exitLogLevel(err error) log.Level {
 	switch {
 	case errors.Is(err, ErrConnect),
 		errors.Is(err, ErrAccessDenied),
-		errors.Is(err, ErrInvalidSSHID),
 		errors.Is(err, ErrAuthentication),
 		errors.Is(err, ErrGetAuth),
 		errors.Is(err, ErrFindDevice),
