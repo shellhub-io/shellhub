@@ -13,9 +13,11 @@ type SSHExitStatus struct {
 }
 
 // SSHSignal is the payload of an "exit-signal" request, sent instead of an exit status when the
-// process was killed. Dumped says whether a core file was written.
+// process was killed. Signal is the signal's name without the SIG prefix, such as "KILL", and Dumped
+// says whether a core file was written. ssh.Marshal and ssh.Unmarshal go by position, so the fields
+// keep the order RFC 4254 section 6.10 gives them.
 type SSHSignal struct {
-	Name    uint32 `json:"status"`
+	Signal  string `json:"signal"`
 	Dumped  bool   `json:"dumped"`
 	Message string `json:"message"`
 	Lang    string `json:"lang"`
