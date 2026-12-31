@@ -35,4 +35,3 @@ packages:
   github.com/shellhub-io/shellhub/pkg/worker:
     interfaces:
       Client:
-      Server:

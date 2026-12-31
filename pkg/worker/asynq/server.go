@@ -55,19 +55,14 @@ func NewServer(redisURI string, opts ...ServerOption) worker.Server {
 	return s
 }
 
-func (s *server) HandleTask(pattern worker.TaskPattern, handler worker.TaskHandler, opts ...worker.TaskOption) {
+func (s *server) HandleTask(pattern worker.TaskPattern, handler worker.TaskHandler) {
 	pattern.MustValidate()
 
 	if _, ok := s.queues[pattern.Queue()]; !ok {
 		s.queues[pattern.Queue()] = 1
 	}
 
-	task := worker.Task{Pattern: pattern, Handler: handler}
-	for _, opt := range opts {
-		opt(&task)
-	}
-
-	s.tasks = append(s.tasks, task)
+	s.tasks = append(s.tasks, worker.Task{Pattern: pattern, Handler: handler})
 }
 
 func (s *server) HandleCron(name string, spec worker.CronSpec, handler worker.CronHandler, opts ...worker.CronjobOption) {
