@@ -19,12 +19,14 @@ import {
   type MembershipInvitation,
   type MemberView,
 } from "@/client";
+import ApiErrorCallout from "@/components/common/ApiErrorCallout";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import CopyButton from "@/components/common/CopyButton";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import ObjectName from "@/components/common/ObjectName";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import UserBadge from "@/components/common/UserBadge";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   useInvalidateByIds,
   NAMESPACE_QUERIES,
@@ -84,10 +86,14 @@ function regenerateTitle(expired: boolean, callerHoldsLink: boolean) {
  * them.
  */
 function MembersTab({ tenantId }: { tenantId: string }) {
-  const { members: memberViews, isLoading: membersLoading } =
-    useNamespaceMembers(tenantId);
+  const {
+    members: memberViews,
+    isLoading: membersLoading,
+    error: membersError,
+  } = useNamespaceMembers(tenantId);
 
-  const { data: pendingInvitations } = useQuery({
+  const canListInvitations = useHasPermission("NamespaceEditMember");
+  const pendingInvitations = useQuery({
     ...paginatedQueryOptions(
       getNamespaceMembershipInvitationList,
       getNamespaceMembershipInvitationListQueryKey,
@@ -100,9 +106,12 @@ function MembersTab({ tenantId }: { tenantId: string }) {
         },
       },
     ),
-    enabled: !!tenantId,
+    enabled: !!tenantId && canListInvitations,
   });
-  const invitations = pendingInvitations?.data ?? [];
+  const invitations = canListInvitations
+    ? (pendingInvitations.data?.data ?? [])
+    : [];
+  const invitationsError = canListInvitations ? pendingInvitations.error : null;
 
   const invalidateMembers = useInvalidateByIds(
     ...NAMESPACE_QUERIES,
@@ -329,7 +338,9 @@ function MembersTab({ tenantId }: { tenantId: string }) {
   ];
 
   const summary = [
-    `${members.length} member${members.length !== 1 ? "s" : ""}`,
+    membersError
+      ? null
+      : `${members.length} member${members.length !== 1 ? "s" : ""}`,
     invitations.length > 0 ? `${invitations.length} pending` : null,
   ]
     .filter(Boolean)
@@ -349,6 +360,8 @@ function MembersTab({ tenantId }: { tenantId: string }) {
         </RestrictedAction>
       </div>
 
+      <ApiErrorCallout error={membersError ?? invitationsError} />
+
       <DataTable
         columns={columns}
         data={rows}
@@ -361,16 +374,20 @@ function MembersTab({ tenantId }: { tenantId: string }) {
             : "border-l-2 border-l-transparent"
         }
         emptyState={
-          <div className="text-center">
-            <UserGroupIcon
-              className="w-10 h-10 text-text-muted/30 mx-auto mb-3"
-              strokeWidth={1}
-            />
-            <p className="text-sm text-text-muted">No members yet</p>
-            <p className="text-2xs text-text-muted/60 mt-1">
-              Add members to collaborate in this namespace
-            </p>
-          </div>
+          membersError ? (
+            <p className="text-sm text-text-muted">Members not available</p>
+          ) : (
+            <div className="text-center">
+              <UserGroupIcon
+                className="w-10 h-10 text-text-muted/30 mx-auto mb-3"
+                strokeWidth={1}
+              />
+              <p className="text-sm text-text-muted">No members yet</p>
+              <p className="text-2xs text-text-muted/60 mt-1">
+                Add members to collaborate in this namespace
+              </p>
+            </div>
+          )
         }
       />
 

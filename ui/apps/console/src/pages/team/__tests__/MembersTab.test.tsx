@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, it, expect, beforeEach } from "vitest";
@@ -43,15 +43,15 @@ function renderTab() {
   render(<MembersTab tenantId="tenant-1" />, { wrapper: createTestWrapper() });
 }
 
-const findInvitationRow = (email: string) =>
+const findRow = (email: string) =>
   screen.findByRole("row", { name: new RegExp(email) });
 
 describe("MembersTab", () => {
   it("marks an invitation past its expiry as expired and offers to regenerate only that one", async () => {
     renderTab();
 
-    const expired = await findInvitationRow("expired@example.com");
-    const valid = await findInvitationRow("valid@example.com");
+    const expired = await findRow("expired@example.com");
+    const valid = await findRow("valid@example.com");
 
     expect(within(expired).getByText("expired")).toBeInTheDocument();
     expect(within(valid).queryByText("expired")).not.toBeInTheDocument();
@@ -78,7 +78,7 @@ describe("MembersTab", () => {
     );
     renderTab();
 
-    const row = await findInvitationRow("valid@example.com");
+    const row = await findRow("valid@example.com");
 
     expect(
       within(row).queryByRole("button", { name: /copy/i }),
@@ -95,7 +95,7 @@ describe("MembersTab", () => {
     const user = userEvent.setup();
     renderTab();
 
-    const expired = await findInvitationRow("expired@example.com");
+    const expired = await findRow("expired@example.com");
     await user.click(
       within(expired).getByRole("button", {
         name: "Regenerate invitation link",
@@ -111,5 +111,72 @@ describe("MembersTab", () => {
     await expect
       .poll(() => regenerated)
       .toEqual([{ email: "expired@example.com", role: "observer" }]);
+  });
+
+  it("reports that the members cannot be loaded instead of calling the namespace empty", async () => {
+    server.use(
+      http.get("*/api/namespaces/:tenant/members", () =>
+        HttpResponse.json(null, { status: 500 }),
+      ),
+      http.get("*/api/namespaces/:tenant/invitations", () => jsonWithTotal([])),
+    );
+    renderTab();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /went wrong on our side/,
+    );
+    expect(screen.queryByText("No members yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("0 members")).not.toBeInTheDocument();
+  });
+
+  it("keeps the members on screen when only the invitations cannot be loaded", async () => {
+    server.use(
+      http.get("*/api/namespaces/:tenant/members", () =>
+        jsonWithTotal([
+          { id: "id-ana", email: "ana@example.com", role: "observer" },
+        ]),
+      ),
+      http.get("*/api/namespaces/:tenant/invitations", () =>
+        HttpResponse.json(null, { status: 500 }),
+      ),
+    );
+    renderTab();
+
+    expect(await findRow("ana@example.com")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /went wrong on our side/,
+    );
+  });
+
+  it("does not ask for the invitations for a role that cannot list them", async () => {
+    seedAuthStore({ role: "observer" });
+    let asked = false;
+    server.use(
+      http.get("*/api/namespaces/:tenant/members", () =>
+        jsonWithTotal([
+          { id: "id-ana", email: "ana@example.com", role: "observer" },
+        ]),
+      ),
+      http.get("*/api/namespaces/:tenant/invitations", () => {
+        asked = true;
+        return HttpResponse.json(null, { status: 403 });
+      }),
+    );
+    renderTab();
+
+    expect(await findRow("ana@example.com")).toBeInTheDocument();
+    expect(asked).toBe(false);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("hides the invitations it already loaded once the role can no longer list them", async () => {
+    renderTab();
+    expect(await findRow("valid@example.com")).toBeInTheDocument();
+
+    act(() => seedAuthStore({ role: "observer" }));
+
+    expect(
+      screen.queryByRole("row", { name: /valid@example.com/ }),
+    ).not.toBeInTheDocument();
   });
 });
