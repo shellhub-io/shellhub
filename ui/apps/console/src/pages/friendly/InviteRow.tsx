@@ -1,6 +1,7 @@
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import type { ReactNode } from "react";
+import Tag from "@/components/friendly/Tag";
 
 /**
  * Someone who is not in the team yet, as a row lined up with the members' table: who and in what
@@ -50,18 +51,12 @@ export default function InviteRow({
         </div>
       </div>
       <div className="min-w-0 max-sm:contents sm:px-4">
-        <span
-          className={cn(
-            "inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold max-sm:order-2",
-            urgent
-              ? "bg-[rgb(var(--f-sun))] text-[rgb(var(--f-sun-ink))]"
-              : quiet
-                ? "bg-text-muted/15 text-text-secondary"
-                : "bg-primary/10 text-primary",
-          )}
+        <Tag
+          tone={urgent ? "urgent" : quiet ? "quiet" : "open"}
+          className="max-sm:order-2"
         >
           {tag}
-        </span>
+        </Tag>
         <p className="text-sm text-text-secondary max-sm:order-4 max-sm:col-span-2 sm:mt-1">
           {state}
         </p>

@@ -1,10 +1,9 @@
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
-import { useMutation } from "@tanstack/react-query";
-import { apiKeyUpdateMutation, type ApiKey } from "@/client";
+import type { ApiKey } from "@/client";
 import { FormInputField } from "@/components/common/fields/rhf";
 import FormModal from "@/components/common/FormModal";
+import { useUpdateApiKey } from "@/hooks/useApiKeyRequests";
 import { useDrawerForm } from "@/hooks/useDrawerForm";
-import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 import { KEY_NAME_MAX_LENGTH } from "@/utils/validation";
 import { FormRoleSelector } from "./constants";
 import {
@@ -27,11 +26,7 @@ function EditKeyModal({
   onClose: () => void;
   apiKey: ApiKey | null;
 }) {
-  const invalidateKeys = useInvalidateByIds("apiKeyList");
-  const updateKey = useMutation({
-    ...apiKeyUpdateMutation(),
-    onSuccess: invalidateKeys,
-  });
+  const updateKey = useUpdateApiKey();
   const keepsName = apiKey?.type === "mcp";
   const defaults = buildEditKeyDefaults(apiKey);
   const form = useDrawerForm(open, editKeySchema, defaults);

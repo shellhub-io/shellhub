@@ -4,10 +4,11 @@ import PageHeader from "@/components/common/PageHeader";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
-import ApiKeysTab from "@/pages/team/ApiKeysTab";
 import { useTeam } from "@/pages/team/useTeam";
 import { useAuthStore } from "@/stores/authStore";
+import ApiKeys from "./ApiKeys";
 import InviteDialog from "./InviteDialog";
+import NewKeyDialog from "./NewKeyDialog";
 import People from "./People";
 
 type Tab = "people" | "api-keys";
@@ -23,7 +24,9 @@ export default function Team() {
   const { namespace } = useCurrentNamespace();
   const [tab, setTab] = useState<Tab>("people");
   const [inviting, setInviting] = useState(false);
+  const [creatingKey, setCreatingKey] = useState(false);
   const id = useId();
+  const here = namespace?.name ?? "this namespace";
   const panel = (value: Tab) => ({
     tabId: `${id}-${value}-tab`,
     panelId: `${id}-${value}-panel`,
@@ -51,12 +54,25 @@ export default function Team() {
         icon={<UserGroupIcon />}
         title="Team"
         description={
-          namespace
-            ? `Manage and invite the members of ${namespace.name}.`
-            : "Manage and invite the members of this namespace."
+          tab === "people"
+            ? `Manage and invite the members of ${here}.`
+            : `Keys that let your scripts and tools use ${here}.`
         }
       >
         {tab === "people" && !alone && !team.isLoading && invite}
+        {tab === "api-keys" && (
+          <RestrictedAction permission="APIKeyCreate">
+            <button
+              type="button"
+              className="friendly-button"
+              data-tone="go"
+              onClick={() => setCreatingKey(true)}
+            >
+              <PlusIcon className="h-5 w-5" strokeWidth={2} />
+              New API key
+            </button>
+          </RestrictedAction>
+        )}
       </PageHeader>
 
       <div className="mb-6 w-fit">
@@ -96,10 +112,11 @@ export default function Team() {
             )}
           </>
         ) : (
-          <ApiKeysTab />
+          <ApiKeys />
         )}
       </div>
 
+      {creatingKey && <NewKeyDialog onClose={() => setCreatingKey(false)} />}
       {inviting && (
         <InviteDialog tenantId={tenant} onClose={() => setInviting(false)} />
       )}

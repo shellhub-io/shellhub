@@ -5,6 +5,7 @@ import {
   apiKeyDeleteMutation,
   apiKeyList,
   apiKeyListQueryKey,
+  apiKeyUpdateMutation,
 } from "@/client";
 import { useInvalidateByIds } from "@/hooks/useInvalidateQueries";
 
@@ -34,6 +35,15 @@ export function useCreateApiKey() {
   const invalidateKeys = useInvalidateByIds("apiKeyList");
 
   return useMutation({ ...apiKeyCreateMutation(), onSuccess: invalidateKeys });
+}
+
+/**
+ * Changes an API key's name or role and refreshes every API key list once it is saved.
+ */
+export function useUpdateApiKey() {
+  const invalidateKeys = useInvalidateByIds("apiKeyList");
+
+  return useMutation({ ...apiKeyUpdateMutation(), onSuccess: invalidateKeys });
 }
 
 /**

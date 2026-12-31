@@ -5,7 +5,8 @@ import type { MembershipInvitation, MemberView } from "@/client";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import PageLoader from "@/components/common/PageLoader";
 import RestrictedAction from "@/components/common/RestrictedAction";
-import AskDialog from "@/components/friendly/AskDialog";
+import ConfirmAction from "@/components/friendly/ConfirmAction";
+import RoleSummary from "@/components/friendly/RoleSummary";
 import { roleWords } from "@/components/friendly/roleWords";
 import RowActions from "@/components/friendly/RowActions";
 import { features } from "@/edition";
@@ -53,72 +54,6 @@ function Who({ person }: { person: Person }) {
         )}
       </div>
     </div>
-  );
-}
-
-function Role({ role }: { role: string }) {
-  const { name, can } = roleWords(role);
-  return (
-    <>
-      <p className="font-medium text-text-primary">{name}</p>
-      {can && <p className="text-pretty text-sm text-text-muted">{can}</p>}
-    </>
-  );
-}
-
-function Confirm({
-  title,
-  label,
-  tone,
-  action,
-  children,
-}: {
-  title: string;
-  label: string;
-  tone: "go" | "bad";
-  action: Team["cancelInvitation"];
-  children: ReactNode;
-}) {
-  const [busy, setBusy] = useState(false);
-
-  return (
-    <AskDialog
-      title={title}
-      onClose={action.close}
-      actions={
-        <>
-          <button
-            type="button"
-            className="friendly-button"
-            disabled={busy}
-            onClick={action.close}
-          >
-            Not now
-          </button>
-          <button
-            type="button"
-            className="friendly-button"
-            data-tone={tone}
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              void Promise.resolve(action.confirm()).finally(() =>
-                setBusy(false),
-              );
-            }}
-          >
-            {label}
-          </button>
-        </>
-      }
-    >
-      <p>{children}</p>
-      {action.error && (
-        <p role="alert" className="mt-3 text-sm text-accent-red">
-          {action.error}
-        </p>
-      )}
-    </AskDialog>
   );
 }
 
@@ -340,7 +275,7 @@ export default function People({
     {
       key: "role",
       header: "Role",
-      render: ({ role }) => <Role role={role} />,
+      render: ({ role }) => <RoleSummary role={role} />,
     },
     {
       key: "since",
@@ -389,7 +324,7 @@ export default function People({
                 </div>
               </div>
               <div className="mt-2 pl-[3.25rem]">
-                <Role role={person.role} />
+                <RoleSummary role={person.role} />
                 <p className="mt-1 text-sm text-text-muted">
                   Since {person.since}
                 </p>
@@ -414,17 +349,17 @@ export default function People({
         />
       )}
       {cancelInvitation.target && (
-        <Confirm
+        <ConfirmAction
           title="Cancel this invitation?"
           label="Cancel invitation"
           tone="bad"
           action={cancelInvitation}
         >
           The link sent to {cancelInvitation.target.user.email} stops working.
-        </Confirm>
+        </ConfirmAction>
       )}
       {regenerateLink.target && (
-        <Confirm
+        <ConfirmAction
           title="Invite again?"
           label="Invite again"
           tone="go"
@@ -432,7 +367,7 @@ export default function People({
         >
           {regenerateLink.target.user.email} gets a new invitation, and the old
           link stops working.
-        </Confirm>
+        </ConfirmAction>
       )}
     </>
   );
