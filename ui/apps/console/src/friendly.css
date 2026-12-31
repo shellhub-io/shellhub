@@ -485,9 +485,13 @@ html.friendly:not(.light) i[class*="fl-"] {
   }
 }
 
+.friendly-pupils {
+  transition: transform 0.18s ease-out;
+}
+
 .friendly-blink {
   animation: friendlyBlink 6s infinite;
-  transform-origin: 20px 21px;
+  transform-origin: 29px 22.4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
