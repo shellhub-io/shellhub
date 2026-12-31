@@ -22,7 +22,7 @@ export default function Choices<T extends string | number | null>({
   onPick: (value: T) => void;
 }) {
   return (
-    <div className="flex max-h-60 flex-wrap gap-2 overflow-y-auto">
+    <div className="-m-1 flex max-h-60 flex-wrap gap-2 overflow-y-auto p-1">
       {choices.map(({ value, label, detail, disabled }) => (
         <button
           key={String(value)}

@@ -1,5 +1,4 @@
-import { EnvelopeIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { cn } from "@shellhub/design-system/cn";
+import { PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { format } from "date-fns";
 import { useState, type ReactNode } from "react";
 import type { MembershipInvitation, MemberView } from "@/client";
@@ -9,14 +8,17 @@ import RestrictedAction from "@/components/common/RestrictedAction";
 import AskDialog from "@/components/friendly/AskDialog";
 import { roleWords } from "@/components/friendly/roleWords";
 import RowActions from "@/components/friendly/RowActions";
+import { features } from "@/edition";
 import { useCopy } from "@/hooks/useCopy";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
-import MemberRoleDialog from "@/pages/team/MemberRoleDialog";
-import RemoveMemberModal from "@/pages/team/RemoveMemberModal";
 import type { useTeam } from "@/pages/team/useTeam";
 import { useAuthStore } from "@/stores/authStore";
 import { formatDateShort } from "@/utils/date";
 import { isInvitationExpired } from "@/utils/invitations";
+import ChangeRoleDialog from "./ChangeRoleDialog";
+import InviteRow from "./InviteRow";
+import RemoveMemberDialog from "./RemoveMemberDialog";
+import ResendEmail from "./ResendEmail";
 
 type Team = ReturnType<typeof useTeam>;
 
@@ -27,7 +29,6 @@ interface Person {
   self: boolean;
   role: string;
   since: string;
-  note?: string;
   actions?: ReactNode;
 }
 
@@ -50,9 +51,6 @@ function Who({ person }: { person: Person }) {
         {person.email && (
           <p className="break-words text-sm text-text-muted">{person.email}</p>
         )}
-        {person.note && (
-          <p className="text-sm text-accent-yellow">{person.note}</p>
-        )}
       </div>
     </div>
   );
@@ -67,11 +65,6 @@ function Role({ role }: { role: string }) {
     </>
   );
 }
-
-const MEMBER_NOTE: Partial<Record<string, string>> = {
-  awaiting_approval: "Waiting for an administrator to approve the account",
-  "not-confirmed": "Has not confirmed the email yet",
-};
 
 function Confirm({
   title,
@@ -142,16 +135,20 @@ function linkState(invite: MembershipInvitation, expired: boolean): string {
 }
 
 function Invites({
-  invitations,
-  onRenew,
-  onCancel,
+  team,
+  unready,
+  onRemove,
 }: {
-  invitations: MembershipInvitation[];
-  onRenew: (invite: MembershipInvitation) => void;
-  onCancel: (invite: MembershipInvitation) => void;
+  team: Team;
+  unready: MemberView[];
+  onRemove: (member: MemberView) => void;
 }) {
   const copy = useCopy();
-  if (invitations.length === 0) return null;
+  const isInstanceAdmin = useAuthStore((s) => s.isAdmin);
+  const invitations = team.invitations.filter(
+    ({ user }) => !team.members.some(({ id }) => id === user.id),
+  );
+  if (invitations.length + unready.length === 0) return null;
 
   const [expired, open] = [true, false].map((wanted) =>
     invitations.filter(
@@ -159,97 +156,111 @@ function Invites({
     ),
   );
 
+  const invitationRow = (invite: MembershipInvitation, late: boolean) => {
+    const { email } = invite.user;
+    return (
+      <InviteRow
+        key={invite.user.id}
+        who={email}
+        detail={`Invited as ${roleWords(invite.role).name.toLowerCase()}`}
+        tag={late ? "Expired" : "Pending"}
+        state={linkState(invite, late)}
+        urgent={late}
+      >
+        {late ? (
+          <RestrictedAction permission="NamespaceAddMember">
+            <button
+              type="button"
+              className="friendly-button"
+              data-tone="go"
+              onClick={() => team.regenerateLink.open(invite)}
+            >
+              Invite again
+            </button>
+          </RestrictedAction>
+        ) : (
+          invite.invite_url && (
+            <RestrictedAction permission="NamespaceAddMember">
+              <button
+                type="button"
+                className="friendly-button"
+                onClick={() => copy(invite.invite_url ?? "")}
+              >
+                Copy link
+              </button>
+            </RestrictedAction>
+          )
+        )}
+        <RowActions
+          actions={[
+            {
+              label: "Cancel the invitation of",
+              name: email,
+              icon: <TrashIcon />,
+              onSelect: () => team.cancelInvitation.open(invite),
+              permission: "NamespaceRemoveMember",
+              danger: true,
+            },
+          ]}
+        />
+      </InviteRow>
+    );
+  };
+
   return (
     <section className="mb-8">
       <h2 className="mb-2.5 text-lg font-semibold text-text-primary">
         Invites
       </h2>
       <ul className="friendly-rows -mx-3 border-t border-border">
-        {[...expired, ...open].map((invite) => {
-          const { email } = invite.user;
-          const late = expired.includes(invite);
+        {expired.map((invite) => invitationRow(invite, true))}
+        {open.map((invite) => invitationRow(invite, false))}
+        {unready.map((member) => {
+          const { id = "", email = "", role = "observer" } = member;
+          const name = member.name || email;
+          const awaiting = member.status === "awaiting_approval";
           return (
-            <li
-              key={invite.user.id}
-              className={cn(
-                "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:gap-x-0 sm:px-0 sm:py-3.5 lg:grid-cols-[32%_minmax(0,1fr)_auto]",
-                late && "bg-[rgb(var(--f-sun-bg))]",
-              )}
+            <InviteRow
+              key={id}
+              who={name}
+              detail={`${member.name ? `${email}, ` : "Added "}as ${roleWords(role).name.toLowerCase()}`}
+              quiet
+              tag={awaiting ? "Awaiting approval" : "Unconfirmed"}
+              state={
+                awaiting
+                  ? "An instance administrator has to approve it"
+                  : "Email not confirmed yet"
+              }
             >
-              <div className="flex min-w-0 items-center gap-3 max-sm:contents sm:pl-3">
-                <span
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-full max-sm:hidden",
-                    late
-                      ? "bg-surface text-accent-yellow"
-                      : "bg-card text-text-secondary",
-                  )}
-                >
-                  <EnvelopeIcon className="size-5" />
-                </span>
-                <div className="min-w-0 max-sm:contents">
-                  <p className="break-words font-semibold text-text-primary">
-                    {email}
-                  </p>
-                  <p className="text-sm text-text-secondary max-sm:order-3 max-sm:col-span-2 max-sm:mt-1">
-                    Invited as {roleWords(invite.role).name.toLowerCase()}
-                  </p>
-                </div>
-              </div>
-              <div className="min-w-0 max-sm:contents sm:px-4">
-                <span
-                  className={cn(
-                    "inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold max-sm:order-2",
-                    late
-                      ? "bg-[rgb(var(--f-sun))] text-[rgb(var(--f-sun-ink))]"
-                      : "bg-primary/10 text-primary",
-                  )}
-                >
-                  {late ? "Expired" : "Pending"}
-                </span>
-                <p className="text-sm text-text-secondary max-sm:order-4 max-sm:col-span-2 sm:mt-1">
-                  {linkState(invite, late)}
-                </p>
-              </div>
-              <div className="friendly-actions flex items-center gap-1.5 max-sm:order-5 max-sm:col-span-2 max-sm:mt-3.5 sm:justify-end sm:pr-3">
-                {late ? (
-                  <RestrictedAction permission="NamespaceAddMember">
+              {awaiting
+                ? isInstanceAdmin && (
                     <button
                       type="button"
                       className="friendly-button"
-                      data-tone="go"
-                      onClick={() => onRenew(invite)}
+                      aria-label={`Approve the account of ${name}`}
+                      onClick={() =>
+                        team.approveMember.mutate({ path: { id } })
+                      }
                     >
-                      Invite again
+                      Approve
                     </button>
-                  </RestrictedAction>
-                ) : (
-                  invite.invite_url && (
-                    <RestrictedAction permission="NamespaceAddMember">
-                      <button
-                        type="button"
-                        className="friendly-button"
-                        onClick={() => copy(invite.invite_url ?? "")}
-                      >
-                        Copy link
-                      </button>
-                    </RestrictedAction>
                   )
-                )}
-                <RowActions
-                  actions={[
-                    {
-                      label: "Cancel the invitation of",
-                      name: email,
-                      icon: <TrashIcon />,
-                      onSelect: () => onCancel(invite),
-                      permission: "NamespaceRemoveMember",
-                      danger: true,
-                    },
-                  ]}
-                />
-              </div>
-            </li>
+                : features().selfService && (
+                    <ResendEmail email={email} name={name} />
+                  )}
+              <RowActions
+                actions={[
+                  {
+                    label: "Remove",
+                    name,
+                    icon: <TrashIcon />,
+                    onSelect: () => onRemove(member),
+                    permission: "NamespaceRemoveMember",
+                    danger: true,
+                  },
+                ]}
+              />
+            </InviteRow>
           );
         })}
       </ul>
@@ -259,9 +270,10 @@ function Invites({
 
 /**
  * The people of a namespace as a table: who, their role and what it lets them do, and since when.
- * Over it stand the invitations nobody accepted yet, the expired ones first and marked, since those
- * need sending again. A state is told only when it is not the usual one. The owner and the signed-in
- * user have no actions.
+ * Over it stand those who are not in yet: the expired invitations first, since they need sending
+ * again, then the open ones, and then the members whose account is not confirmed or approved. An
+ * invitation to someone who is a member already is left out. The owner and the signed-in user are
+ * always in the table, without actions.
  */
 export default function People({
   tenantId,
@@ -271,12 +283,20 @@ export default function People({
   team: Team;
 }) {
   const isDesktop = useIsDesktop();
-  const isInstanceAdmin = useAuthStore((s) => s.isAdmin);
   const [removing, setRemoving] = useState<MemberView | null>(null);
-  const { approveMember, cancelInvitation, regenerateLink } = team;
+  const [changing, setChanging] = useState<MemberView | null>(null);
+  const { cancelInvitation, regenerateLink } = team;
 
-  const people = team.members.map((member): Person => {
-    const { id = "", email = "", role = "observer", status, added_at } = member;
+  const isUnready = (member: MemberView) =>
+    (member.status === "not-confirmed" ||
+      member.status === "awaiting_approval") &&
+    !team.isSelf(member) &&
+    member.role !== "owner";
+  const unready = team.members.filter(isUnready);
+  const ready = team.members.filter((member) => !isUnready(member));
+
+  const people = ready.map((member): Person => {
+    const { id = "", email = "", role = "observer", added_at } = member;
     const name = member.name || email;
     const self = team.isSelf(member);
     return {
@@ -286,40 +306,26 @@ export default function People({
       self,
       role,
       since: added_at ? formatDateShort(added_at) : "",
-      note: MEMBER_NOTE[status ?? ""],
       actions: !self && role !== "owner" && (
-        <>
-          {status === "awaiting_approval" && isInstanceAdmin && (
-            <button
-              type="button"
-              className="friendly-button"
-              aria-label={`Approve the account of ${name}`}
-              onClick={() => approveMember.mutate({ path: { id } })}
-            >
-              Approve
-            </button>
-          )}
-          <RestrictedAction permission="NamespaceEditMember">
-            <MemberRoleDialog
-              tenantId={tenantId}
-              memberId={id}
-              email={email}
-              role={role}
-            />
-          </RestrictedAction>
-          <RowActions
-            actions={[
-              {
-                label: "Remove",
-                name,
-                icon: <TrashIcon />,
-                onSelect: () => setRemoving(member),
-                permission: "NamespaceRemoveMember",
-                danger: true,
-              },
-            ]}
-          />
-        </>
+        <RowActions
+          actions={[
+            {
+              label: "Change the role of",
+              name,
+              icon: <PencilSquareIcon />,
+              onSelect: () => setChanging(member),
+              permission: "NamespaceEditMember",
+            },
+            {
+              label: "Remove",
+              name,
+              icon: <TrashIcon />,
+              onSelect: () => setRemoving(member),
+              permission: "NamespaceRemoveMember",
+              danger: true,
+            },
+          ]}
+        />
       ),
     };
   });
@@ -358,11 +364,7 @@ export default function People({
 
   return (
     <>
-      <Invites
-        invitations={team.invitations}
-        onRenew={regenerateLink.open}
-        onCancel={cancelInvitation.open}
-      />
+      <Invites team={team} unready={unready} onRemove={setRemoving} />
 
       <h2 className="mb-2.5 text-lg font-semibold text-text-primary">
         Members
@@ -398,10 +400,17 @@ export default function People({
       )}
 
       {removing && (
-        <RemoveMemberModal
+        <RemoveMemberDialog
           tenantId={tenantId}
           member={removing}
           onClose={() => setRemoving(null)}
+        />
+      )}
+      {changing && (
+        <ChangeRoleDialog
+          tenantId={tenantId}
+          member={changing}
+          onClose={() => setChanging(null)}
         />
       )}
       {cancelInvitation.target && (

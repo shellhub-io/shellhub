@@ -4,10 +4,10 @@ import PageHeader from "@/components/common/PageHeader";
 import RestrictedAction from "@/components/common/RestrictedAction";
 import SegmentedTabs from "@/components/common/SegmentedTabs";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
-import AddMemberModal from "@/pages/team/AddMemberModal";
 import ApiKeysTab from "@/pages/team/ApiKeysTab";
 import { useTeam } from "@/pages/team/useTeam";
 import { useAuthStore } from "@/stores/authStore";
+import InviteDialog from "./InviteDialog";
 import People from "./People";
 
 type Tab = "people" | "api-keys";
@@ -100,11 +100,9 @@ export default function Team() {
         )}
       </div>
 
-      <AddMemberModal
-        open={inviting}
-        onClose={() => setInviting(false)}
-        tenantId={tenant}
-      />
+      {inviting && (
+        <InviteDialog tenantId={tenant} onClose={() => setInviting(false)} />
+      )}
     </div>
   );
 }
