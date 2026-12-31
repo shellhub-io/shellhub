@@ -119,7 +119,6 @@ export default function Team() {
 
       <div
         role="tabpanel"
-        className="friendly-flush"
         id={panel(tab).panelId}
         aria-labelledby={panel(tab).tabId}
         tabIndex={0}
