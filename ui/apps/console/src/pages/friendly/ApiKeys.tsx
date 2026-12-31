@@ -1,4 +1,8 @@
-import { PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
+import {
+  KeyIcon,
+  PencilSquareIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { useState } from "react";
 import { paginatedQueryOptions } from "@/api/pagination";
@@ -31,11 +35,21 @@ const DEFAULTS: KeyListParams = { page: 1 };
 
 function Name({ apiKey }: { apiKey: ApiKey }) {
   return (
-    <div className="min-w-0">
-      <p className="break-all font-semibold text-text-primary">{apiKey.name}</p>
-      <p className="text-sm text-text-muted">
-        Created {formatDateShort(apiKey.created_at)}
-      </p>
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
+      >
+        <KeyIcon className="size-5" />
+      </span>
+      <div className="min-w-0">
+        <p className="break-all font-semibold text-text-primary">
+          {apiKey.name}
+        </p>
+        <p className="text-sm text-text-muted">
+          Created {formatDateShort(apiKey.created_at)}
+        </p>
+      </div>
     </div>
   );
 }
