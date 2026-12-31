@@ -31,8 +31,8 @@ import {
 } from "@/pages/provisioning-keys/helpers";
 import { formatRelative } from "@/utils/date";
 import AcceptManyDialog, { type LeftWaiting } from "./AcceptManyDialog";
+import DeviceTable, { type Picked } from "./DeviceTable";
 import StillWaiting from "./StillWaiting";
-import WaitingRows, { type Picked } from "./WaitingRows";
 import WaitingSortMenu from "./WaitingSortMenu";
 
 const REFRESH_MS = 5000;
@@ -240,11 +240,23 @@ export default function PendingDevices() {
       {isLoading ? (
         <PageLoader label="Loading devices" />
       ) : devices.length > 0 ? (
-        <WaitingRows
+        <DeviceTable
+          label="Waiting devices"
           devices={devices}
           picked={picked}
           onPick={setPicked}
-          onAcceptPicked={() => setAcceptingMany(true)}
+          pickedActions={
+            <RestrictedAction permission="DeviceStatusUpdate">
+              <button
+                type="button"
+                className="friendly-button"
+                data-tone="go"
+                onClick={() => setAcceptingMany(true)}
+              >
+                Accept {picked.size} selected
+              </button>
+            </RestrictedAction>
+          }
           columns={[
             {
               key: "mac",

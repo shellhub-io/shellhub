@@ -3,35 +3,58 @@ import { Link } from "react-router-dom";
 import DataTable, { type Column } from "@/components/common/DataTable";
 import DistroIcon from "@/components/common/DistroIcon";
 import CheckboxField from "@/components/common/fields/CheckboxField";
-import RestrictedAction from "@/components/common/RestrictedAction";
 import type { NormalizedDevice } from "@/hooks/useDevices";
 import { useIsWide } from "@/hooks/useIsDesktop";
 
+function System({ device }: { device: NormalizedDevice }) {
+  return (
+    <p className="text-sm text-text-muted xl:whitespace-nowrap">
+      {device.info?.pretty_name || "Unknown system"}
+      {device.tags.map((tag) => (
+        <span key={tag} className="ml-2 text-text-secondary">
+          #{tag}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 /**
- * The devices picked in WaitingRows, by uid, which keeps those of other pages.
+ * The devices picked in a DeviceTable, by uid, which keeps those of other pages.
  */
 export type Picked = ReadonlyMap<string, NormalizedDevice>;
 
 /**
- * The waiting devices as a table whose columns stand between the device and its buttons. On a window
- * too narrow for them each row stacks the same cells under their headings instead. A box picks each
- * device, and another the whole page. onAcceptPicked is called for the ones picked, which may be on
- * other pages, and actions gives each device's own buttons.
+ * Devices as a table whose columns stand between the device and its buttons. On a window too narrow
+ * for them each row stacks the same cells under their headings instead. A box picks each device,
+ * and another the whole page. pickedActions takes the place over the table once any is picked, which
+ * may be on another page, and actions gives each device's own buttons. With sort the headings of
+ * sortable columns order the list, and "name" is the device's.
  */
-export default function WaitingRows({
+export default function DeviceTable({
+  label,
   devices,
   picked,
   onPick,
-  onAcceptPicked,
+  pickedActions,
   columns,
   actions,
+  sort,
+  isPlaceholderData,
 }: {
+  label: string;
   devices: NormalizedDevice[];
   picked: Picked;
   onPick: (picked: Picked) => void;
-  onAcceptPicked: () => void;
+  pickedActions: ReactNode;
   columns: Column<NormalizedDevice>[];
   actions: (device: NormalizedDevice) => ReactNode;
+  sort?: {
+    sortField: string;
+    sortOrder: "asc" | "desc";
+    onSort: (field: string) => void;
+  };
+  isPlaceholderData?: boolean;
 }) {
   const id = useId();
   const isWide = useIsWide();
@@ -76,27 +99,21 @@ export default function WaitingRows({
             >
               Clear
             </button>
-            <RestrictedAction permission="DeviceStatusUpdate">
-              <button
-                type="button"
-                className="friendly-button"
-                data-tone="go"
-                onClick={onAcceptPicked}
-              >
-                Accept {picked.size} selected
-              </button>
-            </RestrictedAction>
+            {pickedActions}
           </span>
         )}
       </div>
       {isWide ? (
         <div className="friendly-snug">
           <DataTable
-            label="Waiting devices"
+            label={label}
+            {...sort}
+            isPlaceholderData={isPlaceholderData}
             columns={[
               {
-                key: "device",
+                key: "name",
                 header: "Device",
+                sortable: true,
                 render: (device) => (
                   <div className="flex items-center gap-3">
                     {box(device)}
@@ -112,9 +129,7 @@ export default function WaitingRows({
                       >
                         {device.name}
                       </Link>
-                      <p className="whitespace-nowrap text-sm text-text-muted">
-                        {device.info?.pretty_name || "Unknown system"}
-                      </p>
+                      <System device={device} />
                     </div>
                   </div>
                 ),
@@ -124,7 +139,7 @@ export default function WaitingRows({
                 key: "actions",
                 header: "",
                 render: (device) => (
-                  <div className="flex justify-end gap-1.5">
+                  <div className="flex items-center justify-end gap-1.5">
                     {actions(device)}
                   </div>
                 ),
@@ -156,13 +171,11 @@ export default function WaitingRows({
                   >
                     {device.name}
                   </Link>
-                  <p className="text-sm text-text-muted">
-                    {device.info?.pretty_name || "Unknown system"}
-                  </p>
+                  <System device={device} />
                   <dl className="mt-2.5 grid gap-x-6 gap-y-1.5 text-sm md:grid-cols-3">
                     {columns.map(({ key, header, render }) => (
                       <div key={key} className="max-md:flex max-md:gap-3">
-                        <dt className="shrink-0 text-text-muted max-md:w-14">
+                        <dt className="shrink-0 text-text-muted max-md:w-20">
                           {header}
                         </dt>
                         <dd>{render(device)}</dd>

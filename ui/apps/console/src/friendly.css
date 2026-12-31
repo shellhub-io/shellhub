@@ -793,6 +793,23 @@ html.friendly [role="menuitem"] svg {
   color: rgb(var(--c-text-primary));
 }
 
+@media (max-width: 1279px) {
+  .friendly-on-hover {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .friendly-on-hover {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  :is(tr:hover, tr:focus-within) .friendly-on-hover {
+    opacity: 1;
+  }
+}
+
 .friendly-actions button[data-danger]:hover {
   background: rgb(var(--f-bad) / 0.12);
   color: rgb(var(--f-bad));

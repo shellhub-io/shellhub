@@ -7,7 +7,7 @@ import {
 import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { PaginatedResult } from "@/api/pagination";
-import { pageCount } from "@/utils/pagination";
+import { PER_PAGE, pageCount } from "@/utils/pagination";
 import {
   parseListParams,
   serializeListParams,
@@ -104,7 +104,7 @@ function useListState<T extends Record<string, unknown>>({
  * 300 ms after the last keystroke, as does appliedSearch, while params.search is the raw input. Once a
  * response arrives with fewer pages than the current one, the list moves to its last page, or the
  * first when it is empty; it never moves while a request is pending or after one fails. Pages are
- * counted at PER_PAGE rows, so query must request that many.
+ * counted at perPage rows, PER_PAGE unless given, so query must request that many.
  *
  * While a new page, search or filter loads, rows, totalCount, totalPages and pagination's counts
  * stay the previous response's and isPlaceholderData is true, so a table keeps its height instead
@@ -120,8 +120,10 @@ export function usePagedList<
   TKey extends QueryKey = QueryKey,
 >({
   query,
+  perPage = PER_PAGE,
   ...config
 }: ListStateConfig<T> & {
+  perPage?: number;
   query: (params: T) => UseQueryOptions<TQueryFnData, Error, TData, TKey>;
 }) {
   const state = useListState(config);
@@ -139,7 +141,7 @@ export function usePagedList<
     placeholderData: keepPreviousData,
   });
   const totalCount = result.data?.totalCount ?? 0;
-  const totalPages = pageCount(totalCount);
+  const totalPages = pageCount(totalCount, perPage);
   const lastPage = Math.max(1, totalPages);
   const loaded = result.isSuccess && !result.isFetching;
 
