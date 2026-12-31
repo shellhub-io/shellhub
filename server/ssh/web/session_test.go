@@ -107,10 +107,6 @@ func TestBannerNewBannerErrorSetsKind(t *testing.T) {
 			description: "KindAccessDenied",
 			kind:        banner.KindAccessDenied,
 		},
-		{
-			description: "KindInvalidSSHID",
-			kind:        banner.KindInvalidSSHID,
-		},
 	}
 
 	for _, tc := range cases {
@@ -203,11 +199,6 @@ func TestBannerKindMapsToSentinel(t *testing.T) {
 			description: "KindAccessDenied maps to ErrAccessDenied",
 			kind:        banner.KindAccessDenied,
 			want:        ErrAccessDenied,
-		},
-		{
-			description: "KindInvalidSSHID maps to ErrInvalidSSHID",
-			kind:        banner.KindInvalidSSHID,
-			want:        ErrInvalidSSHID,
 		},
 		{
 			description: "KindNone (empty banner) produces no BannerError and the dial succeeds",

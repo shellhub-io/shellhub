@@ -144,25 +144,6 @@ describe("resolveError", () => {
     });
   });
 
-  describe("invalid sshid format", () => {
-    it("resolves with reconnect false", () => {
-      const result = resolveError("invalid sshid format", "uid-2", false);
-      expect(result.reconnect).toBe(false);
-    });
-
-    it("uses an 'Invalid connection identifier' title, not 'Connection failed'", () => {
-      const result = resolveError("invalid sshid format", "uid-2", false);
-      expect(result.title).toBe("Invalid connection identifier");
-    });
-
-    it("includes a hint showing the username@namespace.device@host form", () => {
-      const result = resolveError("invalid sshid format", "uid-2", false);
-      const hintText = result.hints.join(" ");
-      expect(hintText).toMatch(/@.*\./);
-      expect(hintText).toMatch(/@.*@/);
-    });
-  });
-
   describe("unknown error key", () => {
     it("returns the generic 'Connection failed' title", () => {
       const result = resolveError("some unknown error", "uid-3", false);

@@ -11,8 +11,6 @@ type Kind int
 const (
 	// KindNone means no banner should be sent.
 	KindNone Kind = iota
-	// KindInvalidSSHID is sent when the SSH ID format is incorrect.
-	KindInvalidSSHID
 	// KindConnectionFailed is sent when the target device cannot be reached.
 	KindConnectionFailed
 	// KindAccessDenied is sent when access to the device is denied.
@@ -21,9 +19,6 @@ const (
 	// the session's principal holds.
 	KindReauthRequired
 )
-
-//go:embed messages/invalid_ssh_id.txt
-var rawInvalidSSHID string
 
 //go:embed messages/connection_failed.txt
 var rawConnectionFailed string
@@ -47,7 +42,6 @@ func normalize(s string) string {
 }
 
 var index = map[string]Kind{
-	normalize(rawInvalidSSHID):     KindInvalidSSHID,
 	normalize(rawConnectionFailed): KindConnectionFailed,
 	normalize(rawAccessDenied):     KindAccessDenied,
 	normalize(rawReauthRequired):   KindReauthRequired,
@@ -55,8 +49,6 @@ var index = map[string]Kind{
 
 func raw(k Kind) string {
 	switch k {
-	case KindInvalidSSHID:
-		return rawInvalidSSHID
 	case KindConnectionFailed:
 		return rawConnectionFailed
 	case KindAccessDenied:

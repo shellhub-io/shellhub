@@ -17,10 +17,6 @@ func TestMessageHasCRLF(t *testing.T) {
 		kind        Kind
 	}{
 		{
-			description: "KindInvalidSSHID message uses CRLF line endings",
-			kind:        KindInvalidSSHID,
-		},
-		{
 			description: "KindConnectionFailed message uses CRLF line endings",
 			kind:        KindConnectionFailed,
 		},
@@ -45,10 +41,6 @@ func TestClassifyRoundTrip(t *testing.T) {
 		kind        Kind
 	}{
 		{
-			description: "round-trip for KindInvalidSSHID",
-			kind:        KindInvalidSSHID,
-		},
-		{
 			description: "round-trip for KindConnectionFailed",
 			kind:        KindConnectionFailed,
 		},
@@ -71,10 +63,6 @@ func TestClassifyLFOnlyInput(t *testing.T) {
 		description string
 		kind        Kind
 	}{
-		{
-			description: "LF-only input classifies KindInvalidSSHID",
-			kind:        KindInvalidSSHID,
-		},
 		{
 			description: "LF-only input classifies KindConnectionFailed",
 			kind:        KindConnectionFailed,
@@ -99,10 +87,6 @@ func TestClassifyStrippedTrailingNewline(t *testing.T) {
 		description string
 		kind        Kind
 	}{
-		{
-			description: "trailing-newline-stripped input classifies KindInvalidSSHID",
-			kind:        KindInvalidSSHID,
-		},
 		{
 			description: "trailing-newline-stripped input classifies KindConnectionFailed",
 			kind:        KindConnectionFailed,

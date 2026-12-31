@@ -107,14 +107,6 @@ const errorMap: Record<string, ErrorEntry> = {
     reconnect: false,
     hints: ["Access may be restricted by a billing limit or namespace policy."],
   },
-  "invalid sshid format": {
-    title: "Invalid connection identifier",
-    message: "The SSH connection identifier is malformed.",
-    reconnect: false,
-    hints: [
-      "Use the format username@namespace.device@host - for example: root@dev.agent@localhost.",
-    ],
-  },
 };
 
 const HTTP_CONNECT_ERROR: TerminalError = {

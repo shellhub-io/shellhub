@@ -18,17 +18,6 @@ func TestErrors(t *testing.T) {
 			t.Errorf("ErrAccessDenied message: got %q, want %q", ErrAccessDenied.Error(), expected)
 		}
 	})
-
-	t.Run("ErrInvalidSSHID", func(t *testing.T) {
-		if ErrInvalidSSHID == nil {
-			t.Fatal("ErrInvalidSSHID must not be nil")
-		}
-
-		expected := "invalid sshid format"
-		if ErrInvalidSSHID.Error() != expected {
-			t.Errorf("ErrInvalidSSHID message: got %q, want %q", ErrInvalidSSHID.Error(), expected)
-		}
-	})
 }
 
 // TestMapBannerErrorSentinels verifies the load-bearing contract: mapBannerError
@@ -50,11 +39,6 @@ func TestMapBannerErrorSentinels(t *testing.T) {
 			description: "KindAccessDenied maps to ErrAccessDenied",
 			kind:        banner.KindAccessDenied,
 			want:        ErrAccessDenied,
-		},
-		{
-			description: "KindInvalidSSHID maps to ErrInvalidSSHID",
-			kind:        banner.KindInvalidSSHID,
-			want:        ErrInvalidSSHID,
 		},
 		{
 			description: "KindNone (empty message) maps to ErrConnect",
