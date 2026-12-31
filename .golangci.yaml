@@ -256,7 +256,6 @@ linters:
             - github.com/shellhub-io/shellhub/pkg
             - github.com/GehirnInc/crypt
             - github.com/Masterminds/semver/v3
-            - github.com/containerd/errdefs
             - github.com/docker/docker
             - github.com/gliderlabs/ssh
             - github.com/go-playground/assert/v2
