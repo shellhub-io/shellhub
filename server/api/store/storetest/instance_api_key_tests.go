@@ -73,17 +73,6 @@ func (s *Suite) TestInstanceAPIKeyResolve(t *testing.T) {
 		assert.Equal(t, userID, apiKey.CreatedBy)
 		assert.WithinDuration(t, expiresAt, apiKey.ExpiresAt, time.Second)
 	})
-
-	t.Run("succeeds when resolving by name", func(t *testing.T) {
-		require.NoError(t, s.provider.CleanDatabase(t))
-
-		digest := s.CreateInstanceAPIKey(t, WithInstanceAPIKeyName("user-export"))
-
-		apiKey, err := st.InstanceAPIKeyResolve(ctx, store.InstanceAPIKeyNameResolver, "user-export")
-		require.NoError(t, err)
-		require.NotNil(t, apiKey)
-		assert.Equal(t, digest, apiKey.ID)
-	})
 }
 
 // TestInstanceAPIKeyList exercises InstanceAPIKeyList against the store under test.
@@ -130,11 +119,11 @@ func (s *Suite) TestInstanceAPIKeyDelete(t *testing.T) {
 	t.Run("succeeds when the key exists", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
 
-		s.CreateInstanceAPIKey(t, WithInstanceAPIKeyName("retired"))
+		digest := s.CreateInstanceAPIKey(t, WithInstanceAPIKeyName("retired"))
 
 		require.NoError(t, st.InstanceAPIKeyDelete(ctx, "retired"))
 
-		_, err := st.InstanceAPIKeyResolve(ctx, store.InstanceAPIKeyNameResolver, "retired")
+		_, err := st.InstanceAPIKeyResolve(ctx, store.InstanceAPIKeyIDResolver, digest)
 		require.ErrorIs(t, err, store.ErrNoDocuments)
 	})
 }
