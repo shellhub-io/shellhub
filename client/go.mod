@@ -3,7 +3,7 @@ module github.com/shellhub-io/shellhub/client
 go 1.27.5
 
 require (
-	github.com/creack/pty v1.1.24
+	github.com/creack/pty v1.1.25
 	github.com/go-resty/resty/v2 v2.17.2
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/kr/fs v0.1.0
