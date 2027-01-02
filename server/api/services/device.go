@@ -134,9 +134,10 @@ type DeviceService interface {
 	UpdateDevice(ctx context.Context, req *requests.DeviceUpdate) error
 	// UpdateDeviceStatus updates a device's status. It returns ErrNamespaceNotFound when the namespace cannot
 	// be resolved, ErrDeviceNotFound when the device cannot, and ErrDeviceStatusAccepted when the device is
-	// already accepted, which cannot change its status. When req.RequirePending is set, it returns
-	// ErrDeviceNotPending instead, changing nothing, unless the device is pending when its row is locked
-	// inside the transaction.
+	// already accepted, which cannot change its status. It returns ErrDeviceRemoved, changing nothing, when
+	// the device was removed and has not enrolled again since. When req.RequirePending is set, it returns
+	// ErrDeviceNotPending instead of either, changing nothing, unless the device is pending when its row is
+	// locked inside the transaction.
 	//
 	// When accepting, if a device with the same MAC address is already accepted within the same namespace, or,
 	// when none is, the only accepted device holding the same device key, the accept replaces it: it moves the old device's
@@ -158,10 +159,7 @@ type DeviceService interface {
 	//     check, returning ErrLicenseNotAuthorized when it does not authorize Cloud and the evaluator's error
 	//     when it cannot be evaluated
 	//   - Cloud (billing active): Reports device acceptance to billing service for quota/payment validation
-	//   - Cloud (billing inactive): Checks if the device is removed and evaluates namespace capabilities:
-	//     * If device was previously removed: removes from removed list, then evaluates billing
-	//     * If device was not removed: counts total removed devices and checks against limits, then evaluates billing
-	//     * Billing evaluation determines if the namespace can accept more devices based on subscription status
+	//   - Cloud (billing inactive): Evaluates whether the namespace can accept another device
 	//
 	// All operations are performed within a database transaction to ensure consistency during device merging
 	// and counter updates.
@@ -246,7 +244,7 @@ func (s *service) deviceListSelection(ctx context.Context, sc scope.Scope, req *
 	)
 
 	if req.DeviceStatus == models.DeviceStatusRemoved {
-		return store.DeviceAcceptableFromRemoved, opts, nil
+		return store.DeviceAcceptableAsFalse, opts, nil
 	}
 
 	if !sc.IsBounded() {
@@ -586,6 +584,10 @@ func (s *service) updateDeviceStatus(req *requests.DeviceUpdateStatus, ownerID s
 
 		if req.RequirePending && device.Status != models.DeviceStatusPending {
 			return NewErrDeviceNotPending()
+		}
+
+		if device.RemovedAt != nil {
+			return NewErrDeviceRemoved()
 		}
 
 		if device.Status == models.DeviceStatusAccepted {

@@ -1,9 +1,8 @@
 description: |
   Device's acceptable
 
-  The value "acceptable" is based on the number of devices removed and already accepted into a namespace. All devices
-  are "acceptable" unless the "namespace.max_devices" is reached. This limit is set based on the sum up of accepted and
-  removed devices into the namespace. When this limit is reached, only removed devices between 720 hours or 30 days are
-  set to "acceptable".
+  Whether the device can be accepted. It is false for a device that is already accepted, and for every device of a
+  namespace that has reached "namespace.max_devices". It is also false for a removed device, until its agent asks to
+  join the namespace again.
 type: boolean
 example: false

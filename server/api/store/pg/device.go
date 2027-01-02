@@ -626,12 +626,10 @@ func deviceExprOnline(threshold time.Time) (string, time.Time) {
 
 func deviceExprAcceptable(mode store.DeviceAcceptable) string {
 	switch mode {
-	case store.DeviceAcceptableFromRemoved:
-		return `"device"."status" = 'removed' AS "acceptable"`
 	case store.DeviceAcceptableAsFalse:
 		return `false AS "acceptable"`
 	case store.DeviceAcceptableIfNotAccepted:
-		return `CASE WHEN "device"."status" <> 'accepted' THEN true ELSE false END AS "acceptable"`
+		return `"device"."status" <> 'accepted' AND "device"."removed_at" IS NULL AS "acceptable"`
 	default:
 		return `true AS "acceptable"`
 	}

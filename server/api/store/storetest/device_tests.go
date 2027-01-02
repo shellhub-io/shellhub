@@ -210,7 +210,7 @@ func (s *Suite) TestDeviceList(t *testing.T) {
 		assert.Equal(t, "device-1", devices[0].Name)
 	})
 
-	t.Run("acceptable mode FromRemoved", func(t *testing.T) {
+	t.Run("acceptable mode IfNotAccepted leaves out a removed device", func(t *testing.T) {
 		require.NoError(t, s.provider.CleanDatabase(t))
 
 		s.CreateDevice(t, WithDeviceName("dev-accepted"), WithDeviceStatus(models.DeviceStatusAccepted))
@@ -218,7 +218,7 @@ func (s *Suite) TestDeviceList(t *testing.T) {
 		removedAt := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 		s.CreateDevice(t, WithDeviceName("dev-removed"), WithDeviceStatus(models.DeviceStatusRemoved), WithDeviceRemovedAt(&removedAt))
 
-		devices, count, err := st.DeviceList(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.DeviceAcceptableFromRemoved,
+		devices, count, err := st.DeviceList(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.DeviceAcceptableIfNotAccepted,
 			st.Options().Match(&query.Filters{}),
 			st.Options().Sort(&query.Sorter{By: "name", Order: query.OrderAsc}),
 			st.Options().Paginate(&query.Paginator{Page: -1, PerPage: -1}))
@@ -227,11 +227,7 @@ func (s *Suite) TestDeviceList(t *testing.T) {
 		assert.Equal(t, int64(3), count)
 
 		for _, d := range devices {
-			if d.Status == models.DeviceStatusRemoved {
-				assert.True(t, d.Acceptable, "removed device should be acceptable in FromRemoved mode")
-			} else {
-				assert.False(t, d.Acceptable, "non-removed device should not be acceptable in FromRemoved mode")
-			}
+			assert.Equal(t, d.Status == models.DeviceStatusPending, d.Acceptable, "acceptable of %s", d.Name)
 		}
 	})
 
