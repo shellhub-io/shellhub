@@ -241,6 +241,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = auth.Evaluate(sess)
+		sess.stamping.Wait()
 		require.ErrorIs(t, err, ErrAccessDenied)
 	})
 
@@ -265,6 +266,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = auth.Evaluate(sess)
+		sess.stamping.Wait()
 		require.NoError(t, err)
 	})
 
@@ -289,6 +291,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = auth.Evaluate(sess)
+		sess.stamping.Wait()
 		require.ErrorIs(t, err, ErrApprovalRequired,
 			"evaluating parks the login and hands the wait to the client, it does not poll")
 		assert.Equal(t, "AB12CD34", sess.ApprovalCode)
@@ -313,12 +316,14 @@ func TestResolveKeyAuth(t *testing.T) {
 		first, err := sess.ResolveKeyAuth(ctx, pubKey)
 		require.NoError(t, err)
 		_, err = first.Evaluate(sess)
+		sess.stamping.Wait()
 		require.ErrorIs(t, err, ErrApprovalRequired)
 
 		second, err := sess.ResolveKeyAuth(ctx, otherKey)
 		require.NoError(t, err)
 
 		_, err = second.Evaluate(sess)
+		sess.stamping.Wait()
 		require.ErrorIs(t, err, ErrChallengeAlreadyIssued,
 			"an agent full of unenrolled keys must cost one approval, not one per key")
 		assert.Equal(t, "AB12CD34", sess.ApprovalCode, "the parked approval stays the first one")
@@ -356,6 +361,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		unenrolled, err := sess.ResolveKeyAuth(ctx, pubKey)
 		require.NoError(t, err)
 		_, err = unenrolled.Evaluate(sess)
+		sess.stamping.Wait()
 		require.ErrorIs(t, err, ErrApprovalRequired)
 
 		advance(ctx, sess, StateChallenged)
@@ -363,6 +369,7 @@ func TestResolveKeyAuth(t *testing.T) {
 		good, err := sess.ResolveKeyAuth(ctx, enrolled)
 		require.NoError(t, err)
 		_, err = good.Evaluate(sess)
+		sess.stamping.Wait()
 		require.NoError(t, err,
 			"a refused approval must not cost the client the enrolled key it offers next")
 	})

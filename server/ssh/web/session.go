@@ -106,12 +106,17 @@ func (r *refusal) Err() error {
 	return fmt.Errorf("%w: %s", ErrApprovalRefused, r.reason)
 }
 
-func approvalChallenge(conn *Conn, refused *refusal) ssh.KeyboardInteractiveChallenge {
+func approvalChallenge(arrival browser, refused *refusal) ssh.KeyboardInteractiveChallenge {
 	return func(name, instruction string, questions []string, _ []bool) ([]string, error) {
 		switch name {
 		case challenge.Approval:
 			if len(questions) == 0 || questions[0] == "" {
 				return nil, ErrApprovalCodeMissing
+			}
+
+			conn, err := arrival()
+			if err != nil {
+				return nil, err
 			}
 
 			if _, err := conn.WriteMessage(&Message{Kind: messageKindReauth, Data: questions[0]}); err != nil {
@@ -181,7 +186,7 @@ func awaitBrowserApproval(conn *Conn) (string, error) {
 	}
 }
 
-func getAuth(ctx context.Context, service services.Service, conn *Conn, creds *Credentials, refused *refusal) ([]ssh.AuthMethod, error) {
+func getAuth(ctx context.Context, service services.Service, arrival browser, creds *Credentials, refused *refusal) ([]ssh.AuthMethod, error) {
 	if creds.PublicKey != "" {
 		pubKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(creds.PublicKey))
 		if err != nil {
@@ -189,15 +194,15 @@ func getAuth(ctx context.Context, service services.Service, conn *Conn, creds *C
 		}
 
 		signer := &Signer{
-			conn:      conn,
+			browser:   arrival,
 			publicKey: &pubKey,
 		}
 
-		return withApproval(ssh.PublicKeys(signer), conn, refused), nil
+		return withApproval(ssh.PublicKeys(signer), arrival, refused), nil
 	}
 
 	if creds.isPassword() {
-		return withApproval(ssh.Password(creds.Password), conn, refused), nil
+		return withApproval(ssh.Password(creds.Password), arrival, refused), nil
 	}
 
 	device, err := service.GetDevice(ctx, scope.NewUnbounded(reasonWebHandoffDeviceResolve), models.UID(creds.Device))
@@ -216,21 +221,22 @@ func getAuth(ctx context.Context, service services.Service, conn *Conn, creds *C
 	}
 
 	signer := &Signer{
-		conn:      conn,
+		browser:   arrival,
 		publicKey: &pubKey,
 	}
 
-	return withApproval(ssh.PublicKeys(signer), conn, refused), nil
+	return withApproval(ssh.PublicKeys(signer), arrival, refused), nil
 }
 
-func withApproval(credential ssh.AuthMethod, conn *Conn, refused *refusal) []ssh.AuthMethod {
-	return []ssh.AuthMethod{credential, ssh.KeyboardInteractive(approvalChallenge(conn, refused))}
+func withApproval(credential ssh.AuthMethod, arrival browser, refused *refusal) []ssh.AuthMethod {
+	return []ssh.AuthMethod{credential, ssh.KeyboardInteractive(approvalChallenge(arrival, refused))}
 }
 
 // Signer authenticates to the device with a key the server never holds: each signature is
-// asked of the browser over the open connection, and the private key stays in the browser.
+// asked of the browser over its connection, which the signature waits for when the login started
+// before the browser connected, and the private key stays in the browser.
 type Signer struct {
-	conn      *Conn
+	browser   browser
 	publicKey *ssh.PublicKey
 }
 
@@ -247,20 +253,36 @@ func (s *Signer) Sign(rand io.Reader, data []byte) (*ssh.Signature, error) {
 // SignWithAlgorithm asks the browser to sign data with algorithm and waits for the answer,
 // implementing [ssh.AlgorithmSigner]. For an RSA key the browser hashes with the SHA-2 function
 // that rsa-sha2-256 or rsa-sha2-512 names, so the login works when the server refuses ssh-rsa.
-// It returns an error when the browser cannot be asked or its answer is not a base64 string.
+// A resize the browser sends ahead of its answer sets the size the terminal opens with. It returns
+// an error when the browser cannot be asked or its answer is not a base64 string.
 func (s *Signer) SignWithAlgorithm(_ io.Reader, data []byte, algorithm string) (*ssh.Signature, error) {
 	if algorithm == "" {
 		algorithm = s.PublicKey().Type()
 	}
 
+	conn, err := s.browser()
+	if err != nil {
+		return nil, err
+	}
+
 	dataB64 := base64.StdEncoding.EncodeToString(data)
-	if _, err := s.conn.WriteMessage(&Message{Kind: messageKindSignature, Data: dataB64, Algorithm: algorithm}); err != nil {
+	if _, err := conn.WriteMessage(&Message{Kind: messageKindSignature, Data: dataB64, Algorithm: algorithm}); err != nil {
 		return nil, err
 	}
 
 	var msg Message
-	if _, err := s.conn.ReadMessage(&msg); err != nil {
-		return nil, errors.New("invalid signature response")
+
+	for {
+		if _, err := conn.ReadMessage(&msg); err != nil {
+			return nil, errors.New("invalid signature response")
+		}
+
+		size, ok := msg.Data.(Dimensions)
+		if !ok {
+			break
+		}
+
+		conn.size.Store(&size)
 	}
 
 	signed, ok := msg.Data.(string)
@@ -281,6 +303,18 @@ func (s *Signer) SignWithAlgorithm(_ io.Reader, data []byte, algorithm string) (
 
 const gatewayAddress = "localhost:2222"
 
+func (c *Credentials) startLogin(ctx context.Context, service services.Service, handoff *webhandoff.Store, ip string, hostKey ssh.HostKeyCallback) {
+	if c.PublicKey == "" {
+		return
+	}
+
+	logger := log.WithFields(log.Fields{"user": c.Username, "device": c.Device, "ip": ip})
+
+	c.login = startLogin(context.WithoutCancel(ctx), ip, tokenTTL, func(ctx context.Context, arrival browser) (*ssh.Client, error) {
+		return dialDevice(ctx, service, handoff, arrival, c, Info{IP: ip}, hostKey, gatewayAddress, logger)
+	})
+}
+
 func newSession(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, dim Dimensions, info Info, hostKey ssh.HostKeyCallback, open *terminals) error {
 	logger := log.WithFields(log.Fields{
 		"user":   creds.Username,
@@ -294,7 +328,15 @@ func newSession(ctx context.Context, service services.Service, handoff *webhando
 
 	defer logger.Info("handling web client request end")
 
-	connection, err := dialDevice(ctx, service, handoff, conn, creds, info, hostKey, gatewayAddress, logger)
+	login := func() (*ssh.Client, error) {
+		return dialDevice(ctx, service, handoff, connected(conn), creds, info, hostKey, gatewayAddress, logger)
+	}
+
+	if creds.login.claim(info.IP) {
+		login = func() (*ssh.Client, error) { return creds.login.finish(ctx, conn) }
+	}
+
+	connection, err := login()
 	if err != nil {
 		return err
 	}
@@ -302,13 +344,13 @@ func newSession(ctx context.Context, service services.Service, handoff *webhando
 	return serveSession(ctx, conn, connection, dim, logger, open, creds)
 }
 
-func dialDevice(ctx context.Context, service services.Service, handoff *webhandoff.Store, conn *Conn, creds *Credentials, info Info, hostKey ssh.HostKeyCallback, gateway string, logger *log.Entry) (*ssh.Client, error) {
+func dialDevice(ctx context.Context, service services.Service, handoff *webhandoff.Store, arrival browser, creds *Credentials, info Info, hostKey ssh.HostKeyCallback, gateway string, logger *log.Entry) (*ssh.Client, error) {
 	uuid := uuid.Generate()
 
 	user := fmt.Sprintf("%s@%s", creds.Username, uuid)
 	refused := new(refusal)
 
-	auth, err := getAuth(ctx, service, conn, creds, refused)
+	auth, err := getAuth(ctx, service, arrival, creds, refused)
 	if err != nil {
 		logger.WithError(err).Debug("failed to get the credentials")
 
@@ -370,6 +412,10 @@ func dialDevice(ctx context.Context, service services.Service, handoff *webhando
 
 func serveSession(ctx context.Context, conn *Conn, connection *ssh.Client, dim Dimensions, logger *log.Entry, open *terminals, creds *Credentials) error {
 	by := creds.owner()
+
+	if size := conn.size.Load(); size != nil {
+		dim = *size
+	}
 
 	stopClosingOnCancel := context.AfterFunc(ctx, func() { _ = connection.Close() })
 	defer stopClosingOnCancel()

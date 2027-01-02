@@ -297,6 +297,28 @@ func (s *Suite) TestSessionCreate(t *testing.T) {
 		created, err := st.SessionResolve(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.SessionUIDResolver, uid)
 		require.NoError(t, err)
 		assert.Equal(t, tenantID, created.TenantID)
+		assert.False(t, created.Active)
+	})
+
+	t.Run("an active session enters the active set", func(t *testing.T) {
+		require.NoError(t, s.provider.CleanDatabase(t))
+
+		deviceUID := s.CreateDevice(t, WithTenantID(s.CreateNamespace(t)))
+
+		uid, err := st.SessionCreate(ctx, models.Session{
+			Username:      "testuser",
+			UID:           "test-session-uid",
+			DeviceUID:     deviceUID,
+			IPAddress:     "192.168.1.1",
+			Authenticated: true,
+			Active:        true,
+		})
+		require.NoError(t, err)
+
+		created, err := st.SessionResolve(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.SessionUIDResolver, uid)
+		require.NoError(t, err)
+		assert.True(t, created.Active)
+		assert.True(t, created.Authenticated)
 	})
 }
 

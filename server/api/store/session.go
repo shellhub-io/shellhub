@@ -29,7 +29,8 @@ type SessionStore interface {
 	// SessionList counts matching sessions before pagination.
 	SessionList(ctx context.Context, sc scope.Scope, opts ...QueryOption) ([]models.Session, int64, error)
 	SessionResolve(ctx context.Context, sc scope.Scope, resolver SessionResolver, value string, opts ...QueryOption) (*models.Session, error)
-	// SessionCreate returns the UID of the stored session.
+	// SessionCreate returns the UID of the stored session. An Active session also enters the active
+	// set, in the same transaction.
 	SessionCreate(ctx context.Context, session models.Session) (string, error)
 	// SessionUpdate updates the session within the namespace sc is bounded to. It never moves the
 	// session to another namespace, whatever TenantID the model carries. It returns

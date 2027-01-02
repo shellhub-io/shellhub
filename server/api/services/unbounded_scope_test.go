@@ -22,7 +22,6 @@ var unboundedScopeSites = []string{
 	"api/services/device-pairing.go:acceptedDevicePairing",
 	"api/services/device.go:lockDeviceAcceptance",
 	"api/services/heartbeat.go:flush",
-	"api/services/session.go:CreateSession",
 	"api/services/task.go:DeviceCleanup",
 	"api/services/task.go:DevicePresenceSweep",
 	"api/services/task.go:EphemeralCleanup",

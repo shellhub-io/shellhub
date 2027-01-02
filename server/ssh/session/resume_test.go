@@ -49,13 +49,10 @@ func TestResumeFinishesAParkedLoginWithoutEvaluatingAgain(t *testing.T) {
 	acceptDevice(serviceMock)
 	serviceMock.EXPECT().
 		CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool {
-			return req.UserID == "user-id" && req.APIKeyID == ""
+			return req.UserID == "user-id" && req.APIKeyID == "" && req.Authenticated
 		})).
-		Return(&models.Session{}, nil).
+		Return(nil).
 		Once()
-	serviceMock.EXPECT().
-		UpdateSession(mock.Anything, tenantScope, models.UID("test-uid"), mock.Anything).
-		Return(nil)
 
 	sess := newIdentitySession(serviceMock, false)
 	agent := dialertest.NewAgent(t)
@@ -156,13 +153,10 @@ func TestResumeHoldsAnEnrolledKeyForTheReauthenticationItsPolicyAsks(t *testing.
 
 	serviceMock.EXPECT().
 		CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool {
-			return req.UserID == "user-id" && req.APIKeyID == ""
+			return req.UserID == "user-id" && req.APIKeyID == "" && req.Authenticated
 		})).
-		Return(&models.Session{}, nil).
+		Return(nil).
 		Once()
-	serviceMock.EXPECT().
-		UpdateSession(mock.Anything, tenantScope, models.UID("test-uid"), mock.Anything).
-		Return(nil)
 
 	require.NoError(t, sess.Resume(ctx, Approval{Approver: "user-id", ConfirmationCode: "CONF5678"}))
 
@@ -233,13 +227,10 @@ func TestResumeDecidesAReauthenticatedLoginAgain(t *testing.T) {
 			Once()
 		serviceMock.EXPECT().
 			CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool {
-				return req.UserID == "user-id" && req.APIKeyID == ""
+				return req.UserID == "user-id" && req.APIKeyID == "" && req.Authenticated
 			})).
-			Return(&models.Session{}, nil).
+			Return(nil).
 			Once()
-		serviceMock.EXPECT().
-			UpdateSession(mock.Anything, tenantScope, models.UID("test-uid"), mock.Anything).
-			Return(nil)
 
 		agent := dialertest.NewAgent(t)
 		sess.dialer = agent
@@ -440,10 +431,9 @@ func TestResumeBindsNothingForALoginThePolicyRefuses(t *testing.T) {
 }
 
 // TestAuthRetriesAfterTheDialToTheDeviceFailed is the retry a client gets for
-// free: one failed attempt must not cost the whole connection. finish advances
-// to StateRegistered before it reaches the device, and nothing rolls that back
-// when reaching it fails, so a second attempt arrives on a session already
-// registered and has to re-enter at the join rather than be turned away as an
+// free: one failed attempt must not cost the whole connection. the failed
+// attempt is registered as one that did not log in, so a second one arrives on a
+// session already registered and has to re-enter at the join rather than be turned away as an
 // invalid state. The dial is what fails here, which is an offline device; a
 // credential the device rejects lands on the same state the same way.
 func TestAuthRetriesAfterTheDialToTheDeviceFailed(t *testing.T) {
@@ -452,8 +442,8 @@ func TestAuthRetriesAfterTheDialToTheDeviceFailed(t *testing.T) {
 	serviceMock := servicemocks.NewMockService(t)
 	acceptDevice(serviceMock)
 	serviceMock.EXPECT().
-		CreateSession(mock.Anything, mock.Anything).
-		Return(&models.Session{}, nil).
+		CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool { return !req.Authenticated })).
+		Return(nil).
 		Once()
 
 	sess := newIdentitySession(serviceMock, false)
@@ -468,7 +458,7 @@ func TestAuthRetriesAfterTheDialToTheDeviceFailed(t *testing.T) {
 	require.Error(t, sess.Auth(ctx, auth), "the device cannot be reached, so the first attempt fails")
 
 	_, state := ObtainSession(ctx)
-	require.Equal(t, StateRegistered, state, "the session registered before it reached the device")
+	require.Equal(t, StateRegistered, state, "the failed login is on record")
 
 	err := sess.Auth(ctx, auth)
 

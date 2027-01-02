@@ -136,6 +136,7 @@ type Session struct {
 	client *Client
 
 	handshakes *handshake.Meter
+	early      *earlyLogin
 
 	service  services.Service
 	dialer   dialer.TunnelDialer
@@ -147,6 +148,7 @@ type Session struct {
 	once *sync.Once
 
 	closingOnAgent sync.WaitGroup
+	stamping       sync.WaitGroup
 
 	agentForwarding sync.Once
 
@@ -491,8 +493,8 @@ func (s *Session) checkBilling(ctx context.Context) error {
 	return err
 }
 
-func (s *Session) register(ctx context.Context, principal models.Principal) error {
-	_, err := s.service.CreateSession(ctx, requests.SessionCreate{
+func (s *Session) register(ctx context.Context, principal models.Principal, authenticated bool) error {
+	err := s.service.CreateSession(context.WithoutCancel(ctx), requests.SessionCreate{
 		UID:        s.UID,
 		DeviceUID:  s.Device.UID,
 		Username:   s.Target.Username,
@@ -502,6 +504,8 @@ func (s *Session) register(ctx context.Context, principal models.Principal) erro
 		Web:        s.Web,
 		Intent:     s.execIntent(),
 		ClientName: s.execClientName(),
+
+		Authenticated: authenticated,
 	})
 	if err != nil {
 		log.WithError(err).
@@ -511,12 +515,39 @@ func (s *Session) register(ctx context.Context, principal models.Principal) erro
 		return err
 	}
 
-	s.registered = true
 	s.principal = principal
-	s.sessions.Add(s.UID)
+
+	if !s.own() {
+		s.deactivate()
+
+		return ErrClientClosing
+	}
+
 	s.startKeepAlive(ctx, keepAliveInterval)
 
 	return nil
+}
+
+func (s *Session) own() bool {
+	s.agent.connMu.Lock()
+	defer s.agent.connMu.Unlock()
+
+	if s.agent.finished {
+		return false
+	}
+
+	s.registered = true
+	s.sessions.Add(s.UID)
+
+	return true
+}
+
+func (s *Session) deactivate() {
+	if err := s.service.DeactivateSession(context.Background(), s.namespaceScope(), models.UID(s.UID)); err != nil { //nolint:forbidigo // the client is gone, and the session still has to end
+		log.WithError(err).
+			WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
+			Error("Error when trying to finish the session")
+	}
 }
 
 func (s *Session) namespaceScope() scope.Scope {
@@ -829,6 +860,10 @@ func groupCode(code string) string {
 //
 // Next steps can use the context's snapshot to retrieve the created session.
 //
+// The session is registered once its first attempt has reached the device or failed to, as one record
+// that says which. No client uses the device before that: the login completes only after the record is
+// stored. When it cannot be stored, Auth hangs up on the device, which ends the client's connection.
+//
 // Every attempt is evaluated, and the session reaches the device only with the grant that
 // evaluation returned. Every grant redeems its single-use identity before it reaches the
 // device, the first one before the session registers, and losing the redemption returns
@@ -844,12 +879,15 @@ func groupCode(code string) string {
 // evaluation with ErrFirewallUnknown. Before it evaluates the attempt, Auth reads the device again
 // and returns services.ErrDeviceNotFound, without registering the session or reaching the device,
 // when the device is gone, no longer accepted, or cannot be read, a cancelled or expired ctx
-// included. Otherwise it returns Evaluate's error, the redemption's, the registration's, the
-// connection's, or ErrInvalidSessionState from a state that cannot authenticate. The connection's error is ErrClientClosing when the session finished before the
+// included. Otherwise it returns Evaluate's error, the redemption's, the connection's, the
+// registration's, or ErrInvalidSessionState from a state that cannot authenticate. The connection's error is ErrClientClosing when the session finished before the
 // stream to the device arrived or just as the handshake completed, and the handshake's transport
 // error when it finished during the handshake.
 func (s *Session) Auth(ctx gliderssh.Context, auth Auth) error {
 	sess, state := ObtainSession(ctx)
+	if sess != nil {
+		defer sess.stamping.Wait()
+	}
 
 	if sess != nil && sess.IsLegacy() {
 		if err := sess.checkStillLegacy(ctx); err != nil {
@@ -935,6 +973,8 @@ func (s *Session) Resume(ctx gliderssh.Context, approval Approval) error {
 		return ErrInvalidSessionState
 	}
 
+	defer sess.stamping.Wait()
+
 	if err := sess.checkDeviceAccepted(ctx); err != nil {
 		return err
 	}
@@ -965,13 +1005,35 @@ func (s *Session) finish(ctx gliderssh.Context, g grant) error {
 		return err
 	}
 
-	if err := s.register(ctx, g.principal); err != nil {
+	connectErr := s.connect(ctx, g.login)
+
+	if err := s.register(ctx, g.principal, connectErr == nil); err != nil {
+		if connectErr != nil {
+			return connectErr
+		}
+
+		s.hangUpAgent()
+
 		return err
 	}
 
-	advance(ctx, s, StateRegistered)
+	if connectErr != nil {
+		advance(ctx, s, StateRegistered)
 
-	return s.join(ctx, g)
+		return connectErr
+	}
+
+	advance(ctx, s, StateFinished)
+
+	return nil
+}
+
+func (s *Session) hangUpAgent() {
+	if err := s.agent.Close(); err != nil {
+		log.WithError(err).
+			WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
+			Debug("failed to close the connection to the device of a session that could not be recorded")
+	}
 }
 
 func (s *Session) rejoin(ctx gliderssh.Context, g grant) error {
@@ -1198,7 +1260,7 @@ func (s *Session) Announce(client gossh.Channel) error {
 // Finish tears the session down: it stops the event stream, asks the device to close the
 // session over a connection dialled for that purpose, then closes its own connection to the
 // device whether that request got through or not, and deactivates the session on the API.
-// A login abandoned before it authenticated never registered and has nothing to deactivate,
+// A login abandoned before it registered has nothing to deactivate yet, and ends its own record,
 // so that step is skipped rather than reported as a failure.
 //
 // It runs once however many times it is called, and reports every failure to the log rather
@@ -1220,6 +1282,7 @@ func (s *Session) Finish() error {
 		s.agent.connMu.Lock()
 		dialled := s.agent.conn != nil
 		s.agent.finished = true
+		registered := s.registered
 		s.agent.connMu.Unlock()
 
 		if dialled {
@@ -1229,12 +1292,8 @@ func (s *Session) Finish() error {
 		s.stopKeepAlive()
 		s.sessions.Remove(s.UID)
 
-		if s.registered {
-			if err := s.service.DeactivateSession(context.Background(), s.namespaceScope(), models.UID(s.UID)); err != nil { //nolint:forbidigo // the client is gone, and the session still has to end
-				log.WithError(err).
-					WithFields(log.Fields{"session": s.UID, "sshid": s.SSHID}).
-					Error("Error when trying to finish the session")
-			}
+		if registered {
+			s.deactivate()
 		}
 
 		log.WithFields(

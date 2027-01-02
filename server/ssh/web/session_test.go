@@ -253,7 +253,7 @@ func TestApprovalChallengeCarriesTheCodeToTheBrowser(t *testing.T) {
 	answered := make(chan []string, 1)
 
 	go func() {
-		answers, err := approvalChallenge(conn, new(refusal))(challenge.Approval, "", []string{code}, []bool{true})
+		answers, err := approvalChallenge(connected(conn), new(refusal))(challenge.Approval, "", []string{code}, []bool{true})
 		if err != nil {
 			close(answered)
 
@@ -294,7 +294,7 @@ func TestApprovalChallengeRefusesAnEmptyCode(t *testing.T) {
 
 	t.Cleanup(func() { bridge.Close() })
 
-	_, err := approvalChallenge(&Conn{Socket: bridge}, new(refusal))(challenge.Approval, "", []string{""}, []bool{true})
+	_, err := approvalChallenge(connected(&Conn{Socket: bridge}), new(refusal))(challenge.Approval, "", []string{""}, []bool{true})
 
 	require.ErrorIs(t, err, ErrApprovalCodeMissing)
 }
@@ -307,7 +307,7 @@ func TestDeniedChallengeIsNotAnApproval(t *testing.T) {
 
 	t.Cleanup(func() { bridge.Close() })
 
-	answers, err := approvalChallenge(&Conn{Socket: bridge}, new(refusal))(challenge.Denied, "a reason", []string{""}, []bool{false})
+	answers, err := approvalChallenge(connected(&Conn{Socket: bridge}), new(refusal))(challenge.Denied, "a reason", []string{""}, []bool{false})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{""}, answers, "a refusal is answered with nothing, not forwarded to the browser")
@@ -327,7 +327,7 @@ func TestDeniedChallengeCarriesTheReasonToTheBrowser(t *testing.T) {
 
 	require.NoError(t, refused.Err(), "a login nobody refused carries no reason")
 
-	_, err := approvalChallenge(&Conn{Socket: bridge}, refused)(
+	_, err := approvalChallenge(connected(&Conn{Socket: bridge}), refused)(
 		challenge.Denied, "This login was rejected in the console.", []string{""}, []bool{false})
 	require.NoError(t, err)
 
@@ -399,7 +399,7 @@ func dialShellAsTheTerminal(t *testing.T, handler gliderssh.Handler) *gossh.Clie
 
 	creds := &Credentials{Username: "user", Password: "password", Device: "device"}
 
-	client, err := dialDevice(t.Context(), nil, webhandoff.NewStore(), nil, creds, Info{IP: "127.0.0.1"}, gossh.FixedHostKey(hostKey), address, log.NewEntry(log.StandardLogger()))
+	client, err := dialDevice(t.Context(), nil, webhandoff.NewStore(), connected(nil), creds, Info{IP: "127.0.0.1"}, gossh.FixedHostKey(hostKey), address, log.NewEntry(log.StandardLogger()))
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = client.Close() })
@@ -534,6 +534,37 @@ func TestServeSessionRelaysTheShell(t *testing.T) {
 	awaitOutput(t, output, "[100x30]")
 
 	require.NoError(t, browser.Close())
+	awaitServed(t, served)
+}
+
+func TestServeSessionOpensTheTerminalAtTheSizeSentAheadOfTheSignature(t *testing.T) {
+	client := dialShell(t, echoShell)
+
+	browser, frames, served := browse(t, func(conn *Conn) error {
+		_, key, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			return err
+		}
+
+		held, err := gossh.NewSignerFromKey(key)
+		if err != nil {
+			return err
+		}
+
+		public := held.PublicKey()
+		if _, err := (&Signer{browser: connected(conn), publicKey: &public}).Sign(rand.Reader, []byte("challenge")); err != nil {
+			return err
+		}
+
+		return serveSession(t.Context(), conn, client, Dimensions{Cols: 80, Rows: 24}, log.NewEntry(log.StandardLogger()), newTerminals(time.Minute), theCredentials)
+	})
+
+	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindResize, Data: Dimensions{Cols: 132, Rows: 43}}))
+	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindSignature, Data: "c2lnbmVk"}))
+
+	assert.Equal(t, "[132x43]", awaitOutput(t, frames, "]"), "the shell must open at the size the browser sent")
+
+	require.NoError(t, websocket.JSON.Send(browser, Message{Kind: messageKindClose}))
 	awaitServed(t, served)
 }
 

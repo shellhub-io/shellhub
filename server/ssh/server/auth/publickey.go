@@ -20,9 +20,9 @@ func resolveKeyAuth(ctx gliderssh.Context, sess *session.Session, publicKey glid
 // PublicKeyOffer decides whether a public key is acceptable.
 //
 // The SSH protocol lets a client ask about a key without signing anything, and
-// x/crypto runs this for that query, so it stays a read: no approval is parked,
-// no session is registered, and the agent is not contacted. Everything with a
-// cost waits for [PublicKeyVerified].
+// x/crypto runs this for that query, so it decides by reading: no approval is parked
+// and no session is registered. An accepted key the gateway knows starts the login to
+// the device early, and no client reaches it before [PublicKeyVerified].
 //
 // An unenrolled key is acceptable in a new namespace — enrolling it is the point
 // of the flow — so a miss is not refused here.
@@ -60,8 +60,8 @@ func PublicKeyOffer(ctx gliderssh.Context, publicKey gliderssh.PublicKey) bool {
 // PublicKeyVerified authenticates once the client has proven it holds the key.
 //
 // x/crypto calls it only after the signature checks out and only when the offer
-// was accepted, so this is where the session registration and the connection to
-// the agent belong. The offer is decided again here, against the key, its rule
+// was accepted, so this is where the session is registered and where it takes the
+// login to the agent, which the offer may have started. The offer is decided again here, against the key, its rule
 // and the device as they stand when the signature arrives, before anything else
 // happens. Failing here is an ordinary authentication failure and counts against
 // MaxAuthTries.

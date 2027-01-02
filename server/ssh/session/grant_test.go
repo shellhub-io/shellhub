@@ -135,7 +135,7 @@ func TestSingleUseIdentityRedemption(t *testing.T) {
 			CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool {
 				return req.APIKeyID == "key-id" && req.UserID == ""
 			})).
-			Return(&models.Session{}, nil).
+			Return(nil).
 			Once()
 
 		require.Error(t, f.login(t, key))
@@ -195,7 +195,7 @@ func TestAuthNeedsAnAcceptedDevice(t *testing.T) {
 		f.allow(userPrincipal("user1"))
 		f.service.EXPECT().
 			CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool { return req.UserID == "user1" })).
-			Return(&models.Session{}, nil).
+			Return(nil).
 			Once()
 
 		require.Error(t, f.login(t, key))
@@ -266,7 +266,7 @@ func TestRegisteredSessionRejoin(t *testing.T) {
 		f.allow(userPrincipal("user1"))
 		f.service.EXPECT().
 			CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool { return req.UserID == "user1" })).
-			Return(&models.Session{}, nil).
+			Return(nil).
 			Once()
 
 		require.Error(t, f.login(t, first))
@@ -288,7 +288,7 @@ func TestRegisteredSessionRejoin(t *testing.T) {
 		f.allow(userPrincipal("user2"))
 		f.service.EXPECT().
 			CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool { return req.UserID == "user1" })).
-			Return(&models.Session{}, nil).
+			Return(nil).
 			Once()
 
 		require.Error(t, f.login(t, first))
@@ -307,7 +307,7 @@ func TestRegisteredSessionRejoin(t *testing.T) {
 		f.allow(userPrincipal("user1"))
 		f.service.EXPECT().
 			CreateSession(mock.Anything, mock.Anything).
-			Return(&models.Session{}, nil).
+			Return(nil).
 			Once()
 
 		require.Error(t, f.login(t, first))

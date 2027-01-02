@@ -13,6 +13,10 @@ type Mode interface {
 type Authenticator interface {
 	Password(ctx gliderssh.Context, user string, password string) bool
 	PublicKey(ctx gliderssh.Context, user string, key gliderssh.PublicKey) bool
+	// Admits reports whether user may log in once their identity is proven, which PublicKey also
+	// asks first: the account exists where the mode runs commands, and has not expired. It proves
+	// no identity itself, so only a login the server vouched for may rest on it alone.
+	Admits(ctx gliderssh.Context, user string) bool
 }
 
 // Sessioner handles shell and command requests after authentication.

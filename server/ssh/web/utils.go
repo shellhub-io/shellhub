@@ -40,6 +40,8 @@ type Credentials struct {
 	// account that opened it can resume it, from any browser. Without it, or through an API key,
 	// a dropped socket ends the shell.
 	Resumable bool `json:"resumable"`
+
+	login *earlyLogin
 }
 
 func (c *Credentials) owner() owner {

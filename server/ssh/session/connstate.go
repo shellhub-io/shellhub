@@ -24,8 +24,11 @@ const (
 	StateCreated
 	StateEvaluated
 	StateChallenged // Waiting for a person to approve the login.
-	StateRegistered // Registered with the API, awaiting the agent connection.
-	StateFinished   // Authentication succeeded. The session can carry channels.
+	// StateRegistered is a session on record whose login the device did not complete, and which may
+	// try again.
+	StateRegistered
+	// StateFinished is a session whose authentication succeeded and that can carry channels.
+	StateFinished
 )
 
 func (s State) String() string {

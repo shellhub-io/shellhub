@@ -494,7 +494,7 @@ func TestAuthGoesOnToTheDeviceWhileALegacyLoginIsStillAllowed(t *testing.T) {
 			}
 			serviceMock.EXPECT().
 				CreateSession(mock.Anything, mock.Anything).
-				Return(&models.Session{}, nil).
+				Return(nil).
 				Once()
 
 			stub := &dialertest.Stub{Err: dialer.ErrNoConnection}
