@@ -348,7 +348,10 @@ func toJSON(v any) string {
 func addDeviceTools(t *mcpTools, router http.Handler) {
 	t.add(
 		mcp.NewTool("shellhub_list_devices",
-			mcp.WithDescription("List devices in the ShellHub namespace. Filter by status and paginate results."),
+			mcp.WithDescription("List the devices of the ShellHub namespace, one page at a time. Returns JSON with two keys. "+
+				"The key total is the number of matching devices across all pages. The key devices is the page, each device "+
+				"with its uid, name, status, online flag and last_seen. Use it to find a device's uid, "+
+				"which the other device tools take, or its name, which the SSHID takes."),
 			mcp.WithString("status", mcp.Description("Device status filter: accepted, pending, rejected, removed, unused.")),
 			mcp.WithInteger("page", mcp.Description("Page number (1-based). Default: 1.")),
 			mcp.WithInteger("per_page", mcp.Description("Results per page (max 100). Default: 20.")),
@@ -371,7 +374,9 @@ func addDeviceTools(t *mcpTools, router http.Handler) {
 
 	t.add(
 		mcp.NewTool("shellhub_get_device",
-			mcp.WithDescription("Get details of a ShellHub device by its UID."),
+			mcp.WithDescription("Get one ShellHub device by its UID: name, status, online flag, last_seen, identity, system "+
+				"information and public key. Take the UID from shellhub_list_devices. A device name is not accepted. A device "+
+				"of another namespace is not found."),
 			mcp.WithString("uid", mcp.Required(), mcp.Description("Device UID.")),
 		),
 		func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -385,7 +390,11 @@ func addDeviceTools(t *mcpTools, router http.Handler) {
 
 	t.addGated(authorizer.DeviceStatusUpdate,
 		mcp.NewTool("shellhub_update_device_status",
-			mcp.WithDescription("Accept or reject a device. status must be 'accepted' or 'rejected'."),
+			mcp.WithDescription("Accept or reject a device that waits for approval, or change the decision on a rejected one. "+
+				"Do not use it to bring back a removed device. Its agent has to ask to join again first. An "+
+				"accepted device can take SSH sessions and counts against the namespace's device limit, and accepting "+
+				"is refused once that limit or the license is "+
+				"used up. A device that is already accepted cannot change status here."),
 			mcp.WithString("uid", mcp.Required(), mcp.Description("Device UID.")),
 			mcp.WithString("status", mcp.Required(), mcp.Description("New status: accepted or rejected.")),
 		),
@@ -408,7 +417,10 @@ func addDeviceTools(t *mcpTools, router http.Handler) {
 
 	t.addGated(authorizer.DeviceRemove,
 		mcp.NewTool("shellhub_delete_device",
-			mcp.WithDescription("Permanently delete a ShellHub device. This action is irreversible."),
+			mcp.WithDescription("Remove a ShellHub device from the namespace. This is destructive. It ends the device's access, so confirm "+
+				"the device with the person before you call it. An accepted device keeps its "+
+				"record under the status removed for 30 days. A device in any other status, removed included, is deleted at "+
+				"once. A deleted record cannot be restored. An agent still running on the device may ask to join the namespace again."),
 			mcp.WithString("uid", mcp.Required(), mcp.Description("Device UID.")),
 		),
 		func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -422,7 +434,9 @@ func addDeviceTools(t *mcpTools, router http.Handler) {
 
 	t.addGated(authorizer.DeviceUpdate,
 		mcp.NewTool("shellhub_rename_device",
-			mcp.WithDescription("Rename a ShellHub device."),
+			mcp.WithDescription("Rename a ShellHub device. The name is stored in lower case and is part of the device's SSHID, so "+
+				"the address people use to reach it over SSH changes too. A name that an accepted device in the "+
+				"namespace already has is refused."),
 			mcp.WithString("uid", mcp.Required(), mcp.Description("Device UID.")),
 			mcp.WithString("name", mcp.Required(), mcp.Description("New device name (hostname format).")),
 		),
@@ -448,7 +462,10 @@ func addDeviceTools(t *mcpTools, router http.Handler) {
 
 	t.add(
 		mcp.NewTool("shellhub_get_stats",
-			mcp.WithDescription("Get ShellHub instance statistics: registered/online/pending/rejected devices and active sessions."),
+			mcp.WithDescription("Get the device and session counts of the namespace. registered_devices counts the accepted "+
+				"devices, online_devices the accepted devices that are online, pending_devices and rejected_devices the "+
+				"devices in those statuses, and active_sessions the open sessions. It does not cover the whole ShellHub "+
+				"instance. Use it for totals, and shellhub_list_devices for the devices themselves."),
 		),
 		func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			rec := mcpAPICall(ctx, router, http.MethodGet, "/api/stats", nil)
@@ -461,7 +478,10 @@ func addDeviceTools(t *mcpTools, router http.Handler) {
 func addSessionTools(t *mcpTools, router http.Handler) {
 	t.add(
 		mcp.NewTool("shellhub_list_sessions",
-			mcp.WithDescription("List SSH sessions in the namespace. Returns active and historical sessions."),
+			mcp.WithDescription("List the SSH sessions of the namespace, active and ended, newest first. Returns JSON with "+
+				"two keys. The key total is the number of sessions across all pages. The key sessions is the page, each "+
+				"session with its uid, device, username, started_at and active flag. It takes no filter. "+
+				"Page through the list to find the sessions of one device."),
 			mcp.WithInteger("page", mcp.Description("Page number (1-based). Default: 1.")),
 			mcp.WithInteger("per_page", mcp.Description("Results per page (max 100). Default: 20.")),
 		),
@@ -480,7 +500,11 @@ func addSessionTools(t *mcpTools, router http.Handler) {
 
 	t.add(
 		mcp.NewTool("shellhub_get_session",
-			mcp.WithDescription("Get details of a specific SSH session by its UID."),
+			mcp.WithDescription("Get one SSH session by its UID: device, username, started_at, last_seen, and whether it is active, "+
+				"authenticated and recorded. Take the UID from shellhub_list_sessions. For an owner or "+
+				"administrator, events.items also lists what happened in the session, such as each "+
+				"command run without a shell. It lists them oldest first, up to a limit, and leaves out what an interactive "+
+				"shell printed."),
 			mcp.WithString("uid", mcp.Required(), mcp.Description("Session UID.")),
 		),
 		func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -496,7 +520,9 @@ func addSessionTools(t *mcpTools, router http.Handler) {
 func addNamespaceTools(t *mcpTools, router http.Handler) {
 	t.add(
 		mcp.NewTool("shellhub_get_namespace",
-			mcp.WithDescription("Get details and settings of the caller's ShellHub namespace."),
+			mcp.WithDescription("Get the ShellHub namespace this connection acts in: name, tenant ID, members, settings, device "+
+				"counts by status and device limit. The name is the namespace part of every SSHID. It reads only that "+
+				"namespace, never another one."),
 			mcp.WithString("tenant_id", mcp.Description("Namespace tenant ID (UUID). Defaults to the caller's own namespace; any other value is rejected.")),
 		),
 		func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
