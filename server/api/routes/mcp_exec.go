@@ -49,14 +49,6 @@ func mcpExecRefusal(rec *httptest.ResponseRecorder) *mcp.CallToolResult {
 		return mcp.NewToolResultError("invalid arguments: " + rec.Body.String())
 	}
 
-	var refused struct {
-		Message string `json:"message"`
-	}
-
-	if rec.Code < http.StatusInternalServerError && json.Unmarshal(rec.Body.Bytes(), &refused) == nil && refused.Message != "" {
-		return mcp.NewToolResultError(refused.Message)
-	}
-
 	return mcpAPIResult(rec)
 }
 
