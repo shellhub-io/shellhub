@@ -101,8 +101,9 @@ type DeviceStore interface {
 	// DeviceRefresh writes the non-nil fields of refresh to the device uid in the namespace sc is
 	// bounded to while it is not removed, and writes no other column but updated_at, so a reconnect
 	// cannot undo a concurrent accept, reject, rename or removal. It writes KeyVerifiedAt only while
-	// the stored one is unset. It returns ErrInvalidScope when sc is not bounded, [ErrNoDocuments]
-	// when sc holds no such device or the device is removed, and the store's error when the update
+	// the stored one is unset. An Info without a Docker Engine also deletes the engine and the
+	// containers the device reported, in the same transaction. It returns ErrInvalidScope when sc is not bounded, [ErrNoDocuments]
+	// when sc holds no such device or the device is removed, and the store's error when a statement
 	// fails.
 	DeviceRefresh(ctx context.Context, sc scope.Scope, uid string, refresh *models.DeviceRefresh) error
 	// DeviceRevive brings the removed device uid in the namespace sc is bounded to back as pending: it

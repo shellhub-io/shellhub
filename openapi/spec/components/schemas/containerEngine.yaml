@@ -1,0 +1,62 @@
+description: What a device's container engine says of itself and of the machine under it.
+type: object
+properties:
+  name:
+    description: The engine, `Docker` or `Podman`.
+    type: string
+    maxLength: 64
+    example: Docker
+  version:
+    type: string
+    maxLength: 64
+    example: 29.10.2
+  api_version:
+    type: string
+    maxLength: 16
+    example: '1.57'
+  os:
+    description: The operating system, as the engine sees it.
+    type: string
+    maxLength: 256
+    example: Debian GNU/Linux 13 (trixie)
+  kernel:
+    type: string
+    maxLength: 128
+    example: 6.12.0-amd64
+  arch:
+    type: string
+    maxLength: 32
+    example: x86_64
+  storage_driver:
+    type: string
+    maxLength: 64
+    example: overlayfs
+  cpus:
+    type: integer
+    minimum: 0
+    maximum: 65536
+    example: 4
+  memory:
+    description: The machine's memory, in bytes.
+    type: integer
+    format: int64
+    minimum: 0
+    maximum: 1125899906842624
+    example: 8589934592
+  images:
+    description: How many images it holds.
+    type: integer
+    minimum: 0
+    maximum: 2147483647
+    example: 12
+required:
+  - name
+  - version
+  - api_version
+  - os
+  - kernel
+  - arch
+  - storage_driver
+  - cpus
+  - memory
+  - images

@@ -46,12 +46,17 @@ function idbPut(
   });
 }
 
+/** The scope a browser key is stored under, one for each account in each namespace. */
+export function browserKeyScope(userId: string, tenant: string): string {
+  return `${userId}:${tenant}`;
+}
+
 /**
  * Return this browser's SSH identity key for the given scope: the one stored in
  * IndexedDB, or a freshly generated keypair (in memory, NOT yet persisted) when
  * none exists. Whether it needs registering is decided by the caller against the
  * server (the source of truth), not by local presence — persist it with
- * persistBrowserKey once registration is granted. The scope is "<userId>:<tenant>"
+ * persistBrowserKey once registration is granted. The scope is browserKeyScope,
  * so a second user on the same profile never shares a key. Returns null when
  * WebCrypto Ed25519 or IndexedDB is unavailable (older browsers), so the caller
  * falls back to the keyless JWT web path.
@@ -94,13 +99,12 @@ export async function ensureBrowserKey(
 }
 
 /**
- * The fingerprint of the key this browser already holds for the scope, or null
- * when it holds none. Unlike ensureBrowserKey this never generates one, so it
- * can answer "is this row my key?" without minting a key nobody asked for.
+ * The key this browser already holds for the scope, or null when it holds none, has no IndexedDB or
+ * cannot read the store. Unlike ensureBrowserKey this never generates one.
  */
-export async function storedBrowserKeyFingerprint(
+export async function storedBrowserKey(
   scope: string,
-): Promise<string | null> {
+): Promise<BrowserKey | null> {
   if (typeof indexedDB === "undefined") {
     return null;
   }
@@ -110,10 +114,20 @@ export async function storedBrowserKeyFingerprint(
     const existing = await idbGet(db, scope);
     db.close();
 
-    return existing?.fingerprint ?? null;
+    return existing ?? null;
   } catch {
     return null;
   }
+}
+
+/**
+ * The fingerprint of storedBrowserKey, or null, so a list can answer "is this
+ * row my key?" without minting a key nobody asked for.
+ */
+export async function storedBrowserKeyFingerprint(
+  scope: string,
+): Promise<string | null> {
+  return (await storedBrowserKey(scope))?.fingerprint ?? null;
 }
 
 /** Persist a freshly generated browser key so future sessions reuse it. Called

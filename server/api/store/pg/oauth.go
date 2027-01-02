@@ -316,16 +316,3 @@ func (pg *Pg) OAuthRefreshTokenRotate(ctx context.Context, digest, successorDige
 
 	return rotated, err
 }
-
-func requireRowAffected(r interface{ RowsAffected() (int64, error) }) error {
-	affected, err := r.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if affected == 0 {
-		return store.ErrNoDocuments
-	}
-
-	return nil
-}

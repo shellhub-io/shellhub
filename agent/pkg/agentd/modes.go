@@ -32,6 +32,11 @@ var _ Mode = new(HostMode)
 
 // Serve attaches an SSH server that authenticates against the host's own user database.
 func (m *HostMode) Serve(agent *Agent) {
+	features := server.LocalPortForwardFeature
+	if agent.config.Containers {
+		features |= server.DockerEngineFeature
+	}
+
 	agent.server = server.NewServer(
 		&host.Mode{
 			Authenticator: *host.NewAuthenticator(agent.cli, agent.authData, agent.config.SingleUserPassword, &agent.authData.Name),
@@ -40,7 +45,7 @@ func (m *HostMode) Serve(agent *Agent) {
 		&server.Config{
 			PrivateKey:        agent.config.PrivateKey,
 			KeepAliveInterval: agent.config.KeepAliveInterval,
-			Features:          server.LocalPortForwardFeature,
+			Features:          features,
 		},
 	)
 }

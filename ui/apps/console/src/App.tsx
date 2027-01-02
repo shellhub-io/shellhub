@@ -48,6 +48,10 @@ const SessionDetails = lazy(() => import("./pages/SessionDetails"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const PublicKeys = lazy(() => import("./pages/public-keys"));
 const AccessPolicies = lazy(() => import("./pages/access-policies"));
+const Containers = lazy(() => import("./pages/containers"));
+const ContainerHosts = lazy(() => import("./pages/containers/hosts"));
+const ContainerPolicies = lazy(() => import("./pages/container-policies"));
+const ContainerActivity = lazy(() => import("./pages/container-activity"));
 const SSHIdentities = lazy(() => import("./pages/ssh-identities"));
 const DeviceDetails = lazy(() => import("./pages/DeviceDetails"));
 const AddDevice = lazy(() => import("./pages/add-device"));
@@ -261,6 +265,19 @@ export default function App() {
                         <Route
                           path="/access-policies"
                           element={<AccessPolicies />}
+                        />
+                        <Route path="/containers" element={<Containers />} />
+                        <Route
+                          path="/containers/hosts"
+                          element={<ContainerHosts />}
+                        />
+                        <Route
+                          path="/container-policies"
+                          element={<ContainerPolicies />}
+                        />
+                        <Route
+                          path="/container-activity"
+                          element={<ContainerActivity />}
                         />
                       </Route>
                       <Route path="/ssh-identities" element={<SSHIdentities />}>

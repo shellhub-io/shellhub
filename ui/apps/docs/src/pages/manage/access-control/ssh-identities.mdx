@@ -28,11 +28,11 @@ Manage them under **SSH Identities** in the console.
 
 ## Where identities come from
 
-| Source       | What it is                                                                     | What revoking does                                             |
-| ------------ | ------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| **Manual**   | Somebody pasted or uploaded the public key on the SSH Identities page          | The next login with it needs approval again                    |
-| **At login** | A member approved the key when a client offered one the namespace had not seen | The next login with it needs approval again                    |
-| **Browser**  | The web terminal generated the key inside a browser                            | That browser registers a new key next time it opens a terminal |
+| Source       | What it is                                                                     | What revoking does                                                                      |
+| ------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| **Manual**   | Somebody pasted or uploaded the public key on the SSH Identities page          | The next login with it needs approval again                                             |
+| **At login** | A member approved the key when a client offered one the namespace had not seen | The next login with it needs approval again                                             |
+| **Browser**  | The web terminal generated the key inside a browser                            | That browser registers a new key next time it opens a terminal or a device's containers |
 
 A browser key is generated in the browser and held non-extractably: it cannot be exported, works
 only there, and dies with that browser's site data.
@@ -100,8 +100,9 @@ principal keep working.
 
 Worth knowing because they answer different questions:
 
-- **Last used** moves every time a client connects and signs with the key, and answers "is this
-  key still in use". A client that only offers the public key, without signing, does not move it.
+- **Last used** answers "is this key still in use". It moves every time a client connects and signs with
+  the key, and every time a browser uses a device's containers with it. A client that only offers the
+  public key, without signing, does not move it.
 - **Last re-authenticated** moves only on a successful re-authentication, and is what a policy's
   re-auth window is measured against. A change of the owner's password empties it again.
 

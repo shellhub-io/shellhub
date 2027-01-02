@@ -1,0 +1,9 @@
+name: id
+description: The container's ID.
+schema:
+  type: string
+  pattern: ^[0-9a-fA-F]+$
+  maxLength: 64
+  example: 4c01db0b339c
+required: true
+in: path

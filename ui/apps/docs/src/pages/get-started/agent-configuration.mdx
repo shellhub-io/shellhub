@@ -166,6 +166,13 @@ rule's hostname filter matches against.
 Generate the hash with `openssl passwd`. Single-user mode is for devices with no real user
 accounts to authenticate against.
 
+| Variable              | Default | Meaning                                                              |
+| --------------------- | ------- | -------------------------------------------------------------------- |
+| `SHELLHUB_CONTAINERS` | `true`  | Lets people whose policies allow it reach the device's Docker Engine |
+
+Set it to `false` to keep the engine out of reach whatever the namespace's policies say. See
+[Container Access](/connect/container-access).
+
 ## Where to go next
 
 - [Managing Devices](/manage/devices) — How a device enrols, and what identifies one.

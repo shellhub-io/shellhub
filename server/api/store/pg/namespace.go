@@ -98,6 +98,17 @@ func (pg *Pg) NamespaceCreate(ctx context.Context, namespace *models.Namespace) 
 			if _, err := pg.AccessPolicyCreate(ctx, models.NewOwnerAccessPolicy(namespace.TenantID, namespace.Owner)); err != nil {
 				return err
 			}
+
+			sc, err := scope.NewBounded(namespace.TenantID)
+			if err != nil {
+				return err
+			}
+
+			for _, policy := range models.NewStarterContainerPolicies(namespace.TenantID) {
+				if _, err := pg.ContainerPolicyCreate(ctx, sc, &policy); err != nil {
+					return err
+				}
+			}
 		}
 
 		return nil

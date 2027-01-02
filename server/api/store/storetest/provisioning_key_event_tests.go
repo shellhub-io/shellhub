@@ -48,7 +48,7 @@ func (s *Suite) TestProvisioningKeyEventCreate(t *testing.T) {
 			DeviceUID:         "device-uid-1",
 			Hostname:          "web-01",
 			Identity:          "00:1a:2b:3c:4d:5e",
-			Info:              &models.DeviceInfo{PrettyName: "Debian GNU/Linux 12", Version: "v0.18.0", Arch: "amd64", Platform: "docker"},
+			Info:              &models.RegisteredDeviceInfo{PrettyName: "Debian GNU/Linux 12", Version: "v0.18.0", Arch: "amd64", Platform: "docker"},
 			SourceIP:          "203.0.113.7",
 			Ephemeral:         true,
 		}

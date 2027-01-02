@@ -446,6 +446,32 @@ func (s *Suite) TestNamespaceCreate(t *testing.T) {
 		assert.Equal(t, []string{"*"}, policies[0].Logins)
 		assert.True(t, policies[0].Filter.All, "the owner reaches every device because the seed says so")
 		assert.Equal(t, models.PolicyActionAllow, policies[0].Action)
+
+		containers, err := st.ContainerPolicyList(ctx, scope.MustBounded(tenantID))
+		require.NoError(t, err)
+
+		assert.Len(t, containers, 2)
+
+		opened := map[string][]models.ContainerOperation{}
+		onHost := []string{}
+
+		for _, policy := range containers {
+			assert.Equal(t, models.PolicySubjectRole, policy.Subject.Type)
+			assert.True(t, policy.Filter.All)
+			for _, role := range policy.Subject.Values {
+				opened[role] = policy.Operations
+			}
+
+			if policy.HostAccess {
+				onHost = append(onHost, policy.Subject.Values...)
+			}
+		}
+
+		everything := []models.ContainerOperation{models.ContainerExec, models.ContainerOperate, models.ContainerManage}
+		assert.Equal(t, map[string][]models.ContainerOperation{
+			"owner": everything, "administrator": everything, "operator": {models.ContainerOperate},
+		}, opened)
+		assert.ElementsMatch(t, []string{"owner", "administrator"}, onHost)
 	})
 }
 

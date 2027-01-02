@@ -161,11 +161,12 @@ type DeviceIdentity struct {
 // models.DeviceInfo, kept apart so the wire shape can change without moving the stored one. The
 // platform "connector" fails validation.
 type DeviceInfo struct {
-	ID         string `json:"id" validate:"max=64"`
-	PrettyName string `json:"pretty_name" validate:"max=256"`
-	Version    string `json:"version" validate:"max=32"`
-	Arch       string `json:"arch" validate:"max=16"`
-	Platform   string `json:"platform" validate:"max=32,ne=connector"`
+	ID           string `json:"id" validate:"max=64"`
+	PrettyName   string `json:"pretty_name" validate:"max=256"`
+	Version      string `json:"version" validate:"max=32"`
+	Arch         string `json:"arch" validate:"max=16"`
+	Platform     string `json:"platform" validate:"max=32,ne=connector"`
+	DockerEngine bool   `json:"docker_engine"`
 }
 
 // DeviceAuth is the structure to represent the request data for device auth endpoint.

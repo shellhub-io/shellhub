@@ -1,0 +1,80 @@
+parameters:
+  - $ref: ../components/parameters/path/containerPolicyIDPath.yaml
+get:
+  operationId: getContainerPolicy
+  summary: Get a container policy
+  description: Get a single container policy by ID.
+  tags:
+    - community
+    - container-policies
+  security:
+    - jwt: []
+    - api-key: []
+  responses:
+    '200':
+      description: Success to get a container policy.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/containerPolicy.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml
+put:
+  operationId: updateContainerPolicy
+  summary: Update a container policy
+  description: Update a container policy.
+  tags:
+    - community
+    - container-policies
+  security:
+    - jwt: []
+    - api-key: []
+  requestBody:
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/containerPolicyRequest.yaml
+  responses:
+    '200':
+      description: Success to update a container policy.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/containerPolicy.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml
+delete:
+  operationId: deleteContainerPolicy
+  summary: Delete a container policy
+  description: Delete a container policy.
+  tags:
+    - community
+    - container-policies
+  security:
+    - jwt: []
+    - api-key: []
+  responses:
+    '200':
+      description: Success to delete a container policy.
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

@@ -11,6 +11,9 @@ type Store interface {
 	MemberStore
 	PublicKeyStore
 	AccessPolicyStore
+	ContainerPolicyStore
+	ContainerActivityStore
+	ContainerStore
 	SSHIdentityStore
 	SSHApprovalStore
 	OAuthStore

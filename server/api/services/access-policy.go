@@ -63,8 +63,8 @@ type AccessPolicyService interface {
 	//
 	// It returns [ErrForbidden] for an empty tenant, [ErrNamespaceNotFound] when the namespace
 	// cannot be resolved, [ErrAccessPolicyInvalidField] for a subject that names no one who could
-	// connect or a filter that gives neither every device nor a tag, or both, [ErrTagEmpty] when the
-	// namespace's tags cannot be listed, [ErrTagNotFound] for a tag name it does not hold and
+	// connect or a filter that gives neither every device nor a tag, or both, [ErrNoTags] when the
+	// namespace's tags cannot be listed, [ErrTagNameNotFound] for a tag name it does not hold and
 	// [ErrAccessPolicyLimitReached] when the namespace already holds 100 policies; requests made at
 	// the same time do not get past that cap together. Any other store failure is returned unchanged.
 	CreateAccessPolicy(ctx context.Context, req *requests.AccessPolicyCreate) (*models.AccessPolicy, error)
@@ -275,41 +275,39 @@ func (s *service) NamespaceHasAccessPolicies(ctx context.Context, tenantID strin
 }
 
 func validateAccessPolicySubject(namespace *models.Namespace, apiKeys []models.APIKey, subject requests.AccessPolicySubject) error {
+	if problem := subjectProblem(namespace, apiKeys, subject); problem != "" {
+		return NewErrAccessPolicyInvalidField(map[string]string{"subject.value": problem})
+	}
+
+	return nil
+}
+
+func subjectProblem(namespace *models.Namespace, apiKeys []models.APIKey, subject requests.AccessPolicySubject) string {
 	switch models.PolicySubjectType(subject.Type) {
 	case models.PolicySubjectUser:
 		if _, ok := namespace.FindMember(subject.Value); !ok {
-			return NewErrAccessPolicyInvalidField(map[string]string{
-				"subject.value": "must be a member of this namespace",
-			})
+			return "must be a member of this namespace"
 		}
 	case models.PolicySubjectRole:
 		role := authorizer.RoleFromString(subject.Value)
 		if role == authorizer.RoleInvalid {
-			return NewErrAccessPolicyInvalidField(map[string]string{
-				"subject.value": "must be a role this namespace defines",
-			})
+			return "must be a role this namespace defines"
 		}
 
 		if !role.HasPermission(authorizer.DeviceConnect) {
-			return NewErrAccessPolicyInvalidField(map[string]string{
-				"subject.value": "must be a role that can connect to a device",
-			})
+			return "must be a role that can connect to a device"
 		}
 	case models.PolicySubjectAPIKey:
 		if !apiKeyExists(apiKeys, subject.Value) {
-			return NewErrAccessPolicyInvalidField(map[string]string{
-				"subject.value": "must be an API key of this namespace",
-			})
+			return "must be an API key of this namespace"
 		}
 	case models.PolicySubjectAllMembers:
 		if subject.Value != "" {
-			return NewErrAccessPolicyInvalidField(map[string]string{
-				"subject.value": "must be empty when the subject is every member",
-			})
+			return "must be empty when the subject is every member"
 		}
 	}
 
-	return nil
+	return ""
 }
 
 func apiKeyExists(apiKeys []models.APIKey, id string) bool {
@@ -477,7 +475,7 @@ func (s *service) CreateAccessPolicy(ctx context.Context, req *requests.AccessPo
 		return nil, err
 	}
 
-	filter, err := s.resolveAccessPolicyFilter(ctx, sc, req.Filter)
+	filter, err := s.resolvePolicyFilter(ctx, sc, req.Filter, ErrAccessPolicyInvalidField)
 	if err != nil {
 		return nil, err
 	}
@@ -546,7 +544,7 @@ func (s *service) UpdateAccessPolicy(ctx context.Context, req *requests.AccessPo
 		return nil, err
 	}
 
-	filter, err := s.resolveAccessPolicyFilter(ctx, sc, req.Filter)
+	filter, err := s.resolvePolicyFilter(ctx, sc, req.Filter, ErrAccessPolicyInvalidField)
 	if err != nil {
 		return nil, err
 	}
@@ -603,11 +601,11 @@ func accessPolicyStoreError(id string, err error) error {
 	return err
 }
 
-func (s *service) resolveAccessPolicyFilter(ctx context.Context, sc scope.Scope, reqFilter requests.AccessPolicyFilter) (models.AccessPolicyFilter, error) {
+func (s *service) resolvePolicyFilter(ctx context.Context, sc scope.Scope, reqFilter requests.AccessPolicyFilter, refusal error) (models.AccessPolicyFilter, error) {
 	filter := models.AccessPolicyFilter{All: reqFilter.All}
 
 	if reqFilter.All != (len(reqFilter.Tags) == 0) {
-		return filter, NewErrAccessPolicyInvalidField(map[string]string{
+		return filter, NewErrInvalidFields(refusal, map[string]string{
 			"filter": "must select every device or name at least one tag, not both",
 		})
 	}
@@ -643,18 +641,32 @@ func (s *service) resolveAccessPolicyFilter(ctx context.Context, sc scope.Scope,
 	return filter, nil
 }
 
-func (s *service) seedAccessPolicy(ctx context.Context, tenantID, ownerID string) error {
+func (s *service) seedPolicies(ctx context.Context, tenantID, ownerID string) error {
+	sc, err := BoundTo(tenantID)
+	if err != nil {
+		return err
+	}
+
 	has, err := s.NamespaceHasAccessPolicies(ctx, tenantID)
 	if err != nil {
 		return err
 	}
 
-	if has {
-		return nil
+	if !has {
+		if _, err := s.store.AccessPolicyCreate(ctx, models.NewOwnerAccessPolicy(tenantID, ownerID)); err != nil {
+			return err
+		}
 	}
 
-	if _, err := s.store.AccessPolicyCreate(ctx, models.NewOwnerAccessPolicy(tenantID, ownerID)); err != nil {
+	containerPolicies, err := s.store.ContainerPolicyList(ctx, sc)
+	if err != nil || len(containerPolicies) > 0 {
 		return err
+	}
+
+	for _, policy := range models.NewStarterContainerPolicies(tenantID) {
+		if _, err := s.store.ContainerPolicyCreate(ctx, sc, &policy); err != nil {
+			return err
+		}
 	}
 
 	return nil

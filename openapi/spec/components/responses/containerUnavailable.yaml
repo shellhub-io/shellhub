@@ -1,0 +1,3 @@
+description: |
+  The device or its Docker Engine cannot do it now. The message says why: the device cannot be
+  reached, its agent is too old, containers are turned off on it, or what the engine answered.

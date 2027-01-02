@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/shellhub-io/shellhub/client/internal/machinekey"
 	"github.com/shellhub-io/shellhub/client/internal/session"
 	"github.com/spf13/cobra"
 )
@@ -83,6 +82,43 @@ func ensureInclude(sshConfig, included string) error {
 	return os.WriteFile(sshConfig, updated.Bytes(), 0o600)
 }
 
+func sshConfigBlock(s *session.Session) (string, error) {
+	knownHosts, err := session.File(knownHostsName)
+	if err != nil {
+		return "", err
+	}
+
+	keyPath, err := machineKeyPath()
+	if err != nil {
+		return "", err
+	}
+
+	return renderSSHConfig(s, keyPath, knownHosts), nil
+}
+
+func installSSHConfig(s *session.Session) error {
+	block, err := sshConfigBlock(s)
+	if err != nil {
+		return err
+	}
+
+	if err := session.WriteFile(sshConfigName, []byte(block)); err != nil {
+		return err
+	}
+
+	included, err := session.File(sshConfigName)
+	if err != nil {
+		return err
+	}
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+
+	return ensureInclude(filepath.Join(home, ".ssh", "config"), included)
+}
+
 func newConfigCommand() *cobra.Command {
 	var printOnly bool
 
@@ -98,43 +134,18 @@ func newConfigCommand() *cobra.Command {
 				return err
 			}
 
-			knownHosts, err := session.File(knownHostsName)
-			if err != nil {
-				return err
-			}
-
-			keyPath := ""
-			key, err := machinekey.Load()
-			switch {
-			case err == nil:
-				keyPath = key.Path
-			case !errors.Is(err, os.ErrNotExist):
-				return err
-			}
-
-			block := renderSSHConfig(s, keyPath, knownHosts)
-
 			if printOnly {
-				_, err := io.WriteString(cmd.OutOrStdout(), block)
+				block, err := sshConfigBlock(s)
+				if err != nil {
+					return err
+				}
+
+				_, err = io.WriteString(cmd.OutOrStdout(), block)
 
 				return err
 			}
 
-			if err := session.WriteFile(sshConfigName, []byte(block)); err != nil {
-				return err
-			}
-
-			included, err := session.File(sshConfigName)
-			if err != nil {
-				return err
-			}
-
-			home, err := os.UserHomeDir()
-			if err != nil {
-				return err
-			}
-
-			if err := ensureInclude(filepath.Join(home, ".ssh", "config"), included); err != nil {
+			if err := installSSHConfig(s); err != nil {
 				return err
 			}
 

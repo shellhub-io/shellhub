@@ -3,9 +3,14 @@ import { isSdkError } from "@/api/errors";
 import {
   createWebSshSession,
   endWebSshSession,
+  openDeviceContainerTerminal,
   resumeWebSshSession,
   type CreateWebSshSessionData,
 } from "@/client";
+import {
+  containerErrorMessage,
+  isUnregistered,
+} from "@/components/containers/containerErrors";
 import type { ConnectionStatus, TerminalSession } from "@/stores/terminalStore";
 import { ignoreFailure } from "@/utils/failure";
 import { generateSignature } from "@/utils/sshKeys";
@@ -43,10 +48,13 @@ export const CREDENTIALS_NOT_FOUND = "failed to find the credentials";
  * limit and startFailed mean the session could not be started, limit because the account already
  * keeps as many terminals as the server allows; closed means it ended with no error, or the
  * server answered a resume with 401; ended means the server answered a resume with 404 because it
- * no longer keeps the session; and network means the socket failed before the session started.
+ * no longer keeps the session; and network means the socket failed before the session started. A
+ * terminal in a container has more of its own: container carries why it could not open, as a sentence
+ * for the person, unregistered means this browser's SSH key has to be registered first, stopped that
+ * the container whose log it follows stopped, and interrupted that the log broke off first.
  */
 export type TerminalEnd =
-  | { reason: "server"; message: string }
+  | { reason: "server" | "container"; message: string }
   | {
       reason:
         | "accessDenied"
@@ -54,8 +62,21 @@ export type TerminalEnd =
         | "startFailed"
         | "closed"
         | "ended"
+        | "unregistered"
+        | "stopped"
+        | "interrupted"
         | "network";
     };
+
+/**
+ * The ending for a refused request to open a container: unregistered when this browser's SSH key is not
+ * registered, otherwise container with the sentence containerErrorMessage gives for error.
+ */
+export function containerFailure(error: unknown): TerminalEnd {
+  return isUnregistered(error)
+    ? { reason: "unregistered" }
+    : { reason: "container", message: containerErrorMessage(error) };
+}
 
 /**
  * Whether a dropped terminal is being resumed: retrying while it is, otherNamespace while the
@@ -114,6 +135,7 @@ type Credentials = Pick<
   | "passphrase"
   | "browserKey"
   | "sessionUid"
+  | "container"
 >;
 
 function parseMessage(
@@ -142,11 +164,12 @@ function parseMessage(
 }
 
 /**
- * Opens a web terminal on the device and keeps it: it starts the session, answers the server's
+ * Opens a web terminal on the device, or in one of its containers, and keeps it: it starts the session, answers the server's
  * key challenge, and resumes the terminal from the output already received when the socket
  * drops after the session started, backing off up to 30s between tries for as long as it is
  * open, until the server answers that it no longer keeps the terminal (404) or that the caller is
- * not signed in (401). A 403 keeps it retrying, as any other failure does. size is read each time a
+ * not signed in (401). Any other failure to resume, a 403 included, keeps it retrying. A start the
+ * server refuses ends it at once, in a container as containerFailure says. size is read each time a
  * socket is created and when it redraws. Given a sessionUid, it starts no session and resumes that
  * one from the first output the server kept, as after a page reload, then resizes the terminal one
  * column narrower and back so full-screen programs redraw.
@@ -330,8 +353,24 @@ export function openTerminalConnection(
     }
   }
 
+  async function startInContainer(id: string) {
+    try {
+      const { data } = await openDeviceContainerTerminal({
+        path: { uid: credentials.deviceUid, id },
+        throwOnError: true,
+      });
+      if (!stopped()) openSocket(data.token, false);
+    } catch (error) {
+      end(containerFailure(error));
+    }
+  }
+
   async function start() {
     on.status("connecting");
+    if (credentials.container) {
+      await startInContainer(credentials.container.id);
+      return;
+    }
     const shared = {
       device: credentials.deviceUid,
       username: credentials.username,

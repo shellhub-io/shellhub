@@ -74,6 +74,9 @@ type Service interface {
 	DevicePairingService
 	SSHApprovalService
 	AccessPolicyService
+	ContainerPolicyService
+	ContainerActivityService
+	ContainerService
 	SSHIdentityService
 	WebReauthService
 	UserService

@@ -24,9 +24,11 @@ type ExpiredSession struct {
 }
 
 // SessionStore persists session records, the events streamed against them, and the retention
-// sweep that removes both.
+// sweep that removes both. A session whose row has serves_docker set only served the Docker Engine and is no
+// SSH session, so every query that lists or counts sessions, in any store, leaves it out.
 type SessionStore interface {
-	// SessionList counts matching sessions before pagination.
+	// SessionList counts matching sessions before pagination. It leaves out the sessions that have
+	// only served the Docker Engine.
 	SessionList(ctx context.Context, sc scope.Scope, opts ...QueryOption) ([]models.Session, int64, error)
 	SessionResolve(ctx context.Context, sc scope.Scope, resolver SessionResolver, value string, opts ...QueryOption) (*models.Session, error)
 	// SessionCreate returns the UID of the stored session.
@@ -36,6 +38,12 @@ type SessionStore interface {
 	// ErrInvalidScope when sc is not bounded, ErrNoDocuments when no session in that namespace has
 	// the model's UID, and the database's error when the statement fails.
 	SessionUpdate(ctx context.Context, sc scope.Scope, session *models.Session) error
+
+	// SessionDeleteServingDocker deletes the session, its events and its liveness if it
+	// serves the Docker Engine. It returns ErrInvalidScope when sc is not bounded, ErrNoDocuments when no
+	// marked session in that namespace has the given UID, and the database's error when the
+	// statement fails.
+	SessionDeleteServingDocker(ctx context.Context, sc scope.Scope, uid models.UID) error
 
 	// SessionKeepAlive stamps the session as still live: it advances the session's last-seen time
 	// and puts the session back in the active set if ActiveSessionCleanup took it out. It returns
@@ -62,7 +70,8 @@ type SessionStore interface {
 
 	// ActiveSessionCleanup retires every active session whose last keep-alive predates before by
 	// dropping its active-session row. It returns how many it retired.
-	// Unlike ActiveSessionDelete, it leaves seen_at as it was.
+	// Unlike ActiveSessionDelete, it leaves seen_at as it was. A session that has only served the
+	// Docker Engine is deleted instead.
 	ActiveSessionCleanup(ctx context.Context, before time.Time) (int64, error)
 
 	SessionEventsCreate(ctx context.Context, event *models.SessionEvent) error

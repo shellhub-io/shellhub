@@ -21,16 +21,14 @@ import RadioSegment from "@/components/common/fields/RadioSegment";
 import RecBadge from "@/components/sessions/RecBadge";
 import { features } from "@/edition";
 import {
-  BROWSER_KEY_QUERY_KEY,
+  NO_BROWSER_KEY,
   useBrowserKeyFingerprint,
+  useEnrollBrowserKey,
 } from "@/hooks/useBrowserKey";
 import { useDevice } from "@/hooks/useDeviceRequests";
 import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 import { useCurrentNamespace } from "@/hooks/useNamespaceRequests";
-import {
-  useCreateSSHIdentity,
-  useSSHIdentities,
-} from "@/hooks/useSSHIdentityRequests";
+import { useSSHIdentities } from "@/hooks/useSSHIdentityRequests";
 import { DEFAULT_LOGIN, parseSshid, sshUrl } from "@/utils/sshid";
 import { listSshIdentitiesOptions } from "../client";
 import { useAuthStore } from "../stores/authStore";
@@ -39,13 +37,12 @@ import type { TerminalSession } from "../stores/terminalStore";
 import { useVaultStore } from "../stores/vaultStore";
 import type { VaultKeyEntry } from "../types/vault";
 import {
+  browserKeyScope,
   ensureBrowserKey,
-  persistBrowserKey,
   browserLabel,
   type BrowserKey,
 } from "../utils/browserKey";
 import { isRecordingSupported } from "../utils/recordings";
-import { isAlreadyEnrolled } from "../utils/sshIdentity";
 import {
   getFingerprint,
   UnsupportedKeyTypeError,
@@ -315,7 +312,7 @@ export default function ConnectModal({
   const userId = useAuthStore((s) => s.userId);
   const accountName = useAuthStore((s) => s.name || s.username || s.email);
   const accountEmail = useAuthStore((s) => s.email);
-  const createIdentity = useCreateSSHIdentity();
+  const enrollBrowserKey = useEnrollBrowserKey();
   const queryClient = useQueryClient();
   const { namespace } = useCurrentNamespace();
   const namespaceRecords =
@@ -401,15 +398,7 @@ export default function ConnectModal({
     params: ConnectParams,
     name: string,
   ) => {
-    try {
-      await createIdentity.mutateAsync({
-        body: { name, data: key.publicKeyLine, source: "browser" },
-      });
-    } catch (err: unknown) {
-      if (!isAlreadyEnrolled(err)) throw err;
-    }
-    await persistBrowserKey(scope, key);
-    await queryClient.invalidateQueries({ queryKey: BROWSER_KEY_QUERY_KEY });
+    await enrollBrowserKey(scope, key, name);
     finalizeConnect(attachKey(params, key));
   };
 
@@ -422,14 +411,13 @@ export default function ConnectModal({
         password: "",
       };
 
-      const scope = userId && tenant ? `${userId}:${tenant}` : null;
+      const scope = userId && tenant ? browserKeyScope(userId, tenant) : null;
       const key = scope ? await ensureBrowserKey(scope) : null;
 
       if (!key || !scope) {
         dispatch({
           type: "setKeyUnavailable",
-          value:
-            "This browser can't hold an SSH key, so it can't open the shell here. It needs Ed25519 in WebCrypto and IndexedDB, which private windows and older browsers often block. Open in external terminal still works.",
+          value: `${NO_BROWSER_KEY} Open in external terminal still works.`,
         });
         return;
       }

@@ -31,6 +31,12 @@ properties:
       - bundle
       - snap
     example: docker
+  docker_engine:
+    description: |
+      Whether the agent could reach a Docker Engine when it last authenticated. An agent that
+      predates the report sends nothing, which reads as false.
+    type: boolean
+    example: true
 required:
   - id
   - pretty_name

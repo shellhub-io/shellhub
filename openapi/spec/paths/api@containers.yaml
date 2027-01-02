@@ -1,0 +1,57 @@
+get:
+  operationId: listContainers
+  summary: List containers
+  description: |
+    Lists the containers on every device of the namespace, by Compose project and name, for any member.
+    `operations` has what the caller's policies let them do with each. The list is what each device's agent last reported, which it does when a container changes, so
+    an offline device keeps its last one.
+  tags:
+    - community
+    - devices
+  security:
+    - jwt: []
+    - api-key: []
+  parameters:
+    - $ref: ../components/parameters/query/pageQuery.yaml
+    - $ref: ../components/parameters/query/perPageQuery.yaml
+    - name: device_uid
+      description: Only the containers of this device.
+      schema:
+        type: string
+        maxLength: 64
+      required: false
+      in: query
+    - name: state
+      description: Only the running ones, or only the others.
+      schema:
+        type: string
+        enum:
+          - running
+          - stopped
+      required: false
+      in: query
+    - name: search
+      description: A part of the name, the image or the Compose project.
+      schema:
+        type: string
+        maxLength: 255
+      required: false
+      in: query
+  responses:
+    '200':
+      description: Success.
+      headers:
+        X-Total-Count:
+          $ref: ../components/headers/XTotalCount.yaml
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/container.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml

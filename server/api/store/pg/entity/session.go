@@ -33,6 +33,7 @@ type Session struct {
 	Latitude      float64   `bun:"latitude"`
 	CreatedAt     time.Time `bun:"created_at"`
 	UpdatedAt     time.Time `bun:"updated_at"`
+	ServesDocker  bool      `bun:"serves_docker"`
 	// Active indicates if the session is currently active (computed from active_sessions table)
 	Active bool `bun:"active,scanonly"`
 	// EventTypes is a comma-separated list of unique event types
@@ -66,6 +67,7 @@ func SessionFromModel(model *models.Session, now time.Time) *Session {
 		Longitude:     model.Position.Longitude,
 		Latitude:      model.Position.Latitude,
 		UpdatedAt:     now,
+		ServesDocker:  model.ServesDocker,
 	}
 
 	return session
@@ -90,6 +92,7 @@ func SessionToModel(entity *Session) *models.Session {
 		Web:           entity.Web,
 		Intent:        entity.Intent,
 		ClientName:    entity.ClientName,
+		ServesDocker:  entity.ServesDocker,
 		Position: models.SessionPosition{
 			Longitude: entity.Longitude,
 			Latitude:  entity.Latitude,

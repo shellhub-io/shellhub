@@ -38,6 +38,7 @@ import (
 	"github.com/shellhub-io/shellhub/server/api/store/pg"
 	pgoptions "github.com/shellhub-io/shellhub/server/api/store/pg/options"
 	"github.com/shellhub-io/shellhub/server/gateway"
+	sshcontainers "github.com/shellhub-io/shellhub/server/ssh/containers"
 	sshexec "github.com/shellhub-io/shellhub/server/ssh/exec"
 	sshhttp "github.com/shellhub-io/shellhub/server/ssh/http"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/algorithms"
@@ -451,6 +452,7 @@ func (s *Server) Setup(ctx context.Context) error {
 	s.worker.HandleCron("ephemeral-cleanup", services.CronEphemeralCleanup, service.EphemeralCleanup(), asynq.Unique())
 	s.worker.HandleCron("device-presence-sweep", services.CronDevicePresenceSweep, service.DevicePresenceSweep(), asynq.Unique())
 	s.worker.HandleCron("enrollment-callback-cleanup", services.CronEnrollmentCallbackCleanup, service.EnrollmentCallbackCleanup(), asynq.Unique())
+	s.worker.HandleCron("container-activity-cleanup", services.CronContainerActivityCleanup, service.ContainerActivityCleanup(), asynq.Unique())
 	s.worker.HandleCron("ssh-approval-cleanup", services.CronSSHApprovalCleanup, service.SSHApprovalCleanup(), asynq.Unique())
 	s.worker.HandleCron("active-session-cleanup", services.CronActiveSessionCleanup, service.ActiveSessionCleanup(s.env.SessionKeepAliveTimeout), asynq.Unique())
 	s.worker.HandleCron("telemetry-heartbeat", services.CronTelemetryHeartbeat, service.TelemetryHeartbeat(), asynq.Unique())
@@ -544,7 +546,9 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 
 	handoff := webhandoff.NewStore()
 
-	config := &web.Config{HostKeys: hostKeys}
+	offers := web.NewOffers()
+
+	config := &web.Config{HostKeys: hostKeys, Offers: offers}
 	if err := web.NewSSHServerBridge(s.router, s.authn, service, handoff, config); err != nil {
 		return err
 	}
@@ -555,6 +559,11 @@ func (s *Server) setupSSH(service services.Service, tunnels *dialer.Manager) err
 	)
 	if err := routetable.Mount(s.router.Group("/api"), s.authn, sshexec.Routes(execHandler)); err != nil {
 		return fmt.Errorf("failed to mount the exec session routes: %w", err)
+	}
+
+	containers := sshcontainers.NewHandler(sshexec.NewBridge(handoff, hostkeys.Pin(hostKeys), sshexec.LoopbackAddr), service, s.clock, offers)
+	if err := routetable.Mount(s.router.Group("/api"), s.authn, sshcontainers.Routes(containers)); err != nil {
+		return fmt.Errorf("failed to mount the device container routes: %w", err)
 	}
 
 	if err := s.features.Routes(Mount{Router: s.router, Authn: s.authn, Service: service, Tunnels: d}); err != nil {

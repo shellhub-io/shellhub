@@ -43,6 +43,7 @@ func NewRootCommand(version string) *cobra.Command {
 		newConfigCommand(),
 		newSSHCommand(),
 		newSCPCommand(),
+		newDockerCommand(),
 		newProxyCommand(),
 		newNamespaceCommand(),
 		newTerminalCommand(),

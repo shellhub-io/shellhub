@@ -1532,3 +1532,63 @@ func (s *Suite) TestSessionEventSeats(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, seats)
 }
+
+// TestSessionServingDockerIsHidden verifies that a session opened for containers is in no list or count,
+// and that only such a session is deleted, within its namespace.
+func (s *Suite) TestSessionServingDockerIsHidden(t *testing.T) {
+	ctx, st := t.Context(), s.provider.Store()
+	require.NoError(t, s.provider.CleanDatabase(t))
+
+	shown := s.CreateSession(t, WithSessionActive(true))
+	session, err := st.SessionResolve(ctx, scope.NewUnbounded(reasonTestQueryMechanics), store.SessionUIDResolver, string(shown))
+	require.NoError(t, err)
+
+	sc := scope.MustBounded(session.TenantID)
+	hidden := s.CreateSession(t, WithSessionActive(true), WithSessionDevice(session.DeviceUID), WithSessionServingDocker())
+
+	_, listed, err := st.SessionList(ctx, sc)
+	require.NoError(t, err)
+
+	stats, err := st.GetStats(ctx, sc)
+	require.NoError(t, err)
+
+	usage, err := st.InstanceUsage(ctx, s.Clock().Now().Add(-24*time.Hour))
+	require.NoError(t, err)
+
+	assert.Equal(t, []int64{1, 1, 1, 1}, []int64{listed, stats.ActiveSessions, usage.Sessions, usage.SessionActivity.Active})
+
+	alone := string(s.CreateDevice(t, WithTenantID(session.TenantID)))
+	s.CreateSession(t, WithSessionActive(true), WithSessionDevice(models.UID(alone)), WithSessionServingDocker())
+
+	for active, want := range map[bool]string{true: string(session.DeviceUID), false: alone} {
+		devices, _, err := st.DeviceList(ctx, sc, store.DeviceAcceptableAsFalse, st.Options().Match(&query.Filters{Data: []query.Filter{{
+			Type: query.FilterTypeProperty, Params: &query.FilterProperty{Name: "active", Operator: "bool", Value: active},
+		}}}))
+		require.NoError(t, err)
+		require.Len(t, devices, 1, "active=%t", active)
+		assert.Equal(t, want, devices[0].UID, "active=%t", active)
+	}
+
+	require.ErrorIs(t, st.SessionDeleteServingDocker(ctx, sc, shown), store.ErrNoDocuments)
+	require.ErrorIs(t, st.SessionDeleteServingDocker(ctx, scope.MustBounded(s.CreateNamespace(t)), hidden), store.ErrNoDocuments)
+	require.NoError(t, st.SessionDeleteServingDocker(ctx, sc, hidden))
+
+	_, err = st.SessionResolve(ctx, sc, store.SessionUIDResolver, string(hidden))
+	require.ErrorIs(t, err, store.ErrNoDocuments)
+}
+
+// TestActiveSessionCleanupDeletesTheOnesServingDocker verifies that a server that stopped without ending its
+// connections leaves no hidden session behind.
+func (s *Suite) TestActiveSessionCleanupDeletesTheOnesServingDocker(t *testing.T) {
+	ctx, st := t.Context(), s.provider.Store()
+	require.NoError(t, s.provider.CleanDatabase(t))
+
+	uid := s.CreateSession(t, WithSessionActive(true), WithSessionServingDocker())
+	anywhere := scope.NewUnbounded(reasonTestQueryMechanics)
+
+	_, err := st.ActiveSessionCleanup(ctx, s.Clock().Now().Add(time.Hour))
+	require.NoError(t, err)
+
+	_, err = st.SessionResolve(ctx, anywhere, store.SessionUIDResolver, string(uid))
+	require.ErrorIs(t, err, store.ErrNoDocuments)
+}

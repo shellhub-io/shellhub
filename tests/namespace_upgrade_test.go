@@ -38,6 +38,12 @@ func TestNamespaceUpgrade(t *testing.T) {
 		require.Equal(t, http.StatusOK, resp.StatusCode(), resp.String())
 		require.Len(t, policies, 1)
 		assert.Equal(t, "Owner access", policies[0].Name)
+
+		containers := []models.ContainerPolicy{}
+		resp, err = compose.R(ctx).SetResult(&containers).Get("/api/container-policies")
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, resp.StatusCode(), resp.String())
+		assert.Len(t, containers, 2, "administrators and operators")
 	})
 
 	t.Run("a second upgrade is refused", func(t *testing.T) {

@@ -1,0 +1,104 @@
+description: One thing a person did to a device's containers, or was refused.
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+    example: 3dd0d1f8-8246-4519-b11a-a3dd33717f65
+  started_at:
+    type: string
+    format: date-time
+    example: '2026-12-28T10:00:00Z'
+  ended_at:
+    description: |
+      When it ended. Null while it runs, for an exec that was created and never started, and for one
+      nobody saw end: it was started detached, its client left first, or the server stopped.
+    type: string
+    format: date-time
+    nullable: true
+    example: '2026-12-28T10:00:05Z'
+  principal:
+    $ref: sessionPrincipal.yaml
+  ip_address:
+    type: string
+    example: 203.0.113.7
+  device_uid:
+    type: string
+    example: 13b0c8ea878e61ff849db69e795f0ca35b95eef0a5abe259b620b3f6a5a01e0d
+  device_name:
+    description: The device's name at the time.
+    type: string
+    example: server-1
+  container_id:
+    description: Empty when it was on no single container.
+    type: string
+    maxLength: 512
+    example: 4c01db0b339c
+  container_name:
+    description: The container's name at the time.
+    type: string
+    maxLength: 512
+    example: shop-web-1
+  operation:
+    description: The operation it needed. Empty for a call no policy can allow.
+    type: string
+    enum:
+      - ''
+      - view
+      - exec
+      - operate
+      - manage
+    example: exec
+  action:
+    description: What was done.
+    type: string
+    maxLength: 512
+    example: container exec
+  target:
+    description: |
+      What else it names: the image of a pull or of a created container, the network, the volume, or
+      a container's new name.
+    type: string
+    maxLength: 512
+    example: ''
+  command:
+    description: The command line of an exec or of a created container, up to 4 KiB of it.
+    type: string
+    maxLength: 4096
+    example: ls -l /data
+  command_cut:
+    description: Whether the command line was longer than what is kept.
+    type: boolean
+    example: false
+  outcome:
+    description: |
+      `allowed` when the engine took it on, `failed` when the engine turned it down, `refused` when
+      the policies did. What an exec's command returned is not kept.
+    type: string
+    enum:
+      - allowed
+      - refused
+      - failed
+    example: allowed
+  refusal:
+    description: Why it was not let through. Empty when it was.
+    type: string
+    maxLength: 512
+    example: ''
+required:
+  - id
+  - started_at
+  - ended_at
+  - principal
+  - ip_address
+  - device_uid
+  - device_name
+  - container_id
+  - container_name
+  - operation
+  - action
+  - target
+  - outcome
+  - command
+  - command_cut
+  - refusal

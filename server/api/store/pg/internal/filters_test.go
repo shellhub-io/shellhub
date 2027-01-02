@@ -128,8 +128,8 @@ func TestParseFilterProperty_LegacyDeviceFieldAliases(t *testing.T) {
 }
 
 func TestFromActiveFilter(t *testing.T) {
-	const deviceExistsSQL = `EXISTS (SELECT 1 FROM "active_sessions" JOIN "sessions" ON "sessions"."id" = "active_sessions"."session_id" WHERE "sessions"."device_id" = "device"."id")`
-	const deviceNotExistsSQL = `NOT EXISTS (SELECT 1 FROM "active_sessions" JOIN "sessions" ON "sessions"."id" = "active_sessions"."session_id" WHERE "sessions"."device_id" = "device"."id")`
+	const deviceExistsSQL = `EXISTS (SELECT 1 FROM "active_sessions" JOIN "sessions" ON "sessions"."id" = "active_sessions"."session_id" WHERE "sessions"."device_id" = "device"."id" AND NOT "sessions"."serves_docker")`
+	const deviceNotExistsSQL = `NOT EXISTS (SELECT 1 FROM "active_sessions" JOIN "sessions" ON "sessions"."id" = "active_sessions"."session_id" WHERE "sessions"."device_id" = "device"."id" AND NOT "sessions"."serves_docker")`
 	const sessionExistsSQL = `EXISTS (SELECT 1 FROM "active_sessions" WHERE "active_sessions"."session_id" = "session"."id")`
 	const sessionNotExistsSQL = `NOT EXISTS (SELECT 1 FROM "active_sessions" WHERE "active_sessions"."session_id" = "session"."id")`
 
@@ -288,8 +288,8 @@ func TestParseFilterProperty_Bool(t *testing.T) {
 }
 
 func TestParseFilterProperty_Active(t *testing.T) {
-	const deviceExistsSQL = `EXISTS (SELECT 1 FROM "active_sessions" JOIN "sessions" ON "sessions"."id" = "active_sessions"."session_id" WHERE "sessions"."device_id" = "device"."id")`
-	const deviceNotExistsSQL = `NOT EXISTS (SELECT 1 FROM "active_sessions" JOIN "sessions" ON "sessions"."id" = "active_sessions"."session_id" WHERE "sessions"."device_id" = "device"."id")`
+	const deviceExistsSQL = `EXISTS (SELECT 1 FROM "active_sessions" JOIN "sessions" ON "sessions"."id" = "active_sessions"."session_id" WHERE "sessions"."device_id" = "device"."id" AND NOT "sessions"."serves_docker")`
+	const deviceNotExistsSQL = `NOT EXISTS (SELECT 1 FROM "active_sessions" JOIN "sessions" ON "sessions"."id" = "active_sessions"."session_id" WHERE "sessions"."device_id" = "device"."id" AND NOT "sessions"."serves_docker")`
 	const sessionExistsSQL = `EXISTS (SELECT 1 FROM "active_sessions" WHERE "active_sessions"."session_id" = "session"."id")`
 	const sessionNotExistsSQL = `NOT EXISTS (SELECT 1 FROM "active_sessions" WHERE "active_sessions"."session_id" = "session"."id")`
 

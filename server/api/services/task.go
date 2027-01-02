@@ -18,6 +18,7 @@ const (
 	CronDeviceCleanup             = worker.CronSpec("0 2 * * *")
 	CronEphemeralCleanup          = worker.CronSpec("*/5 * * * *")
 	CronEnrollmentCallbackCleanup = worker.CronSpec("0 4 * * *")
+	CronContainerActivityCleanup  = worker.CronSpec("30 3 * * *")
 	CronSSHApprovalCleanup        = worker.CronSpec("*/10 * * * *")
 	CronSessionCleanup            = worker.CronSpec("0 1 * * *")
 	CronActiveSessionCleanup      = worker.CronSpec("* * * * *")

@@ -18,6 +18,7 @@ import (
 
 	resty "github.com/go-resty/resty/v2"
 	"github.com/shellhub-io/shellhub/pkg/api/client/reverser"
+	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/connectivity"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	"github.com/shellhub-io/shellhub/pkg/proxy"
@@ -30,6 +31,7 @@ type publicAPI interface {
 	AuthPublicKey(ctx context.Context, req *models.PublicKeyAuthRequest, token string) (*models.PublicKeyAuthResponse, error)
 	CreateDeviceLoginCode(token string) (*models.DeviceLoginCode, error)
 	GetDeviceAuthStatus(token string) (*models.DeviceAuthStatus, error)
+	ReportContainers(ctx context.Context, report *requests.ContainerReport, token string) error
 	CreateDevicePairing(ctx context.Context, req *models.DevicePairingRequest, key crypto.Signer) (*models.DevicePairing, error)
 	GetDevicePairingStatus(ctx context.Context, code string) (*models.DevicePairingStatus, error)
 	NewReverseListenerV1(ctx context.Context, token string, path string) (net.Listener, error)

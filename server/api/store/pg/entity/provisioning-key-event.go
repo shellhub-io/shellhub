@@ -119,7 +119,7 @@ func ProvisioningKeyEventToModel(entity *ProvisioningKeyEvent) *models.Provision
 	}
 
 	if entity.InfoID != "" || entity.InfoPrettyName != "" || entity.InfoVersion != "" || entity.InfoArch != "" || entity.InfoPlatform != "" {
-		event.Info = &models.DeviceInfo{
+		event.Info = &models.RegisteredDeviceInfo{
 			ID:         entity.InfoID,
 			PrettyName: entity.InfoPrettyName,
 			Version:    entity.InfoVersion,

@@ -37,6 +37,8 @@ components:
         An instance API key authenticates as an instance administrator. It carries no namespace
         and no role, is accepted only under `/admin/api`, and its plaintext is prefixed with
         `sh_admin_`.
+    browser-key:
+      $ref: ./components/schemas/security.yaml#/browser-key
 tags:
   - name: internal
     description: Requests executed internally by ShellHub server.
@@ -56,6 +58,8 @@ tags:
     description: Routes related to SSH resource.
   - name: access-policies
     description: Routes related to SSH access policies (new namespaces).
+  - name: container-policies
+    description: Manage which containers people reach on a device, and what they may do.
   - name: ssh-identities
     description: Routes related to enrolled SSH key identities (new namespaces).
   - name: instance-api-keys
@@ -198,6 +202,28 @@ paths:
     $ref: paths/api@sshkeys@public-keys.yaml
   /api/sshkeys/public-keys/{fingerprint}:
     $ref: paths/api@sshkeys@public-keys@{fingerprint}.yaml
+  /api/devices/containers:
+    $ref: paths/api@devices@containers.yaml
+  /api/containers:
+    $ref: paths/api@containers.yaml
+  /api/containers/hosts:
+    $ref: paths/api@containers@hosts.yaml
+  /api/devices/{uid}/containers/{id}/start:
+    $ref: paths/api@devices@{uid}@containers@{id}@start.yaml
+  /api/devices/{uid}/containers/{id}/stop:
+    $ref: paths/api@devices@{uid}@containers@{id}@stop.yaml
+  /api/devices/{uid}/containers/{id}/restart:
+    $ref: paths/api@devices@{uid}@containers@{id}@restart.yaml
+  /api/devices/{uid}/containers/{id}/terminal:
+    $ref: paths/api@devices@{uid}@containers@{id}@terminal.yaml
+  /api/devices/{uid}/containers/{id}/logs:
+    $ref: paths/api@devices@{uid}@containers@{id}@logs.yaml
+  /api/container-activities:
+    $ref: paths/api@container-activities.yaml
+  /api/container-policies:
+    $ref: paths/api@container-policies.yaml
+  /api/container-policies/{id}:
+    $ref: paths/api@container-policies@{id}.yaml
   /api/access-policies:
     $ref: paths/api@access-policies.yaml
   /api/access-policies/{id}:

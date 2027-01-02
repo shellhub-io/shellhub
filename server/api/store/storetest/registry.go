@@ -102,6 +102,8 @@ var Groups = []Group{
 		(*Suite).TestSessionKeepAlive,
 		(*Suite).TestDeviceSessionsSeen,
 		(*Suite).TestActiveSessionCleanup,
+		(*Suite).TestSessionServingDockerIsHidden,
+		(*Suite).TestActiveSessionCleanupDeletesTheOnesServingDocker,
 	}},
 	{Name: "TagStore", Tests: []TestFunc{
 		(*Suite).TestTagConflicts,
@@ -159,6 +161,21 @@ var Groups = []Group{
 		(*Suite).TestSSHApprovalRedeemTakesTheConfirmedApprovalOnce,
 		(*Suite).TestSSHApprovalCleanupRemovesOnlyTheExpired,
 		(*Suite).TestSSHApprovalKeepsTheAPIKeyThatAsked,
+	}},
+	{Name: "ContainerStore", Tests: []TestFunc{
+		(*Suite).TestContainerReports,
+		(*Suite).TestContainerReportsFollowTheDevice,
+		(*Suite).TestScopeIsolationContainer,
+	}},
+	{Name: "ContainerActivityStore", Tests: []TestFunc{
+		(*Suite).TestContainerActivityLifecycle,
+		(*Suite).TestScopeIsolationContainerActivity,
+		(*Suite).TestContainerActivityCleanup,
+	}},
+	{Name: "ContainerPolicyStore", Tests: []TestFunc{
+		(*Suite).TestContainerPolicyRoundTrip,
+		(*Suite).TestContainerPolicyLockNamespace,
+		(*Suite).TestScopeIsolationContainerPolicy,
 	}},
 	{Name: "AccessPolicyStore", Tests: []TestFunc{
 		(*Suite).TestAccessPolicyTagFilterRoundTrip,

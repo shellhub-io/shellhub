@@ -38,6 +38,9 @@ function KeptTerminalRow({
     ...endWebSshSessionMutation(),
     onSettled: invalidate,
   });
+  const place = terminal.container
+    ? `${terminal.container.name} on ${terminal.device_name}`
+    : `${terminal.device_name} as ${terminal.username}`;
   const status = {
     here: "open in this tab",
     elsewhere: "attached elsewhere",
@@ -45,17 +48,16 @@ function KeptTerminalRow({
   }[where];
 
   return (
-    <li
-      aria-label={`${terminal.device_name} as ${terminal.username}`}
-      className="flex items-center gap-3 px-4 py-2"
-    >
+    <li aria-label={place} className="flex items-center gap-3 px-4 py-2">
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-text-primary truncate">
-          {terminal.device_name}
+          {terminal.container?.name ?? terminal.device_name}
         </p>
         <p className="text-2xs text-text-muted truncate">
-          {terminal.username} · opened {formatRelative(terminal.opened_at)} ·{" "}
-          {status}
+          {terminal.container
+            ? `container on ${terminal.device_name}`
+            : terminal.username}{" "}
+          · opened {formatRelative(terminal.opened_at)} · {status}
         </p>
         {end.isError && (
           <p role="alert" className="text-2xs text-accent-red">
@@ -143,6 +145,7 @@ function KeptTerminals() {
         password: "",
         tenant: terminal.tenant_id,
         sessionUid: terminal.session,
+        container: terminal.container ?? undefined,
       },
       id,
     );

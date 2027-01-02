@@ -89,8 +89,11 @@ changes and asks for the namespace's name, because there is no way back.
 If the namespace has no policies at the moment you upgrade, ShellHub seeds one, **Owner access**,
 which grants the owner every login on every device, so default deny cannot lock the owner out.
 
-**Every other member starts with no access.** That is why the mapping above matters: anyone you
-did not write a policy for loses access the moment you upgrade.
+The upgrade also adds the [container policies a namespace starts
+with](/manage/access-control/container-policies#what-a-namespace-starts-with), whatever access policies it has.
+
+**Every other member starts with no SSH access.** That is why the mapping above matters: anyone you
+did not write an access policy for loses it the moment you upgrade.
 
 ## After the upgrade
 

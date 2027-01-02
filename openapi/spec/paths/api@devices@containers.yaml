@@ -1,0 +1,41 @@
+put:
+  operationId: reportContainers
+  summary: Report a device's containers
+  description: |
+    The agent sends every container of its device, which replaces what the server knew. It takes the
+    device's own token, and answers 409 while the device is not accepted, which the agent takes as a
+    reason to try again soon.
+  tags:
+    - internal
+    - devices
+  security:
+    - jwt: []
+  requestBody:
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            engine:
+              $ref: ../components/schemas/containerEngine.yaml
+            containers:
+              type: array
+              maxItems: 1000
+              items:
+                $ref: ../components/schemas/reportedContainer.yaml
+          required:
+            - engine
+            - containers
+  responses:
+    '204':
+      description: The list was taken.
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '409':
+      $ref: ../components/responses/409.yaml

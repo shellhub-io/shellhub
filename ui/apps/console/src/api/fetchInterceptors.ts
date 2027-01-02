@@ -1,5 +1,11 @@
 import { isSignInLanding, isTokenExpired } from "@/utils/authToken";
+import { browserKeyScope, storedBrowserKey } from "@/utils/browserKey";
 import { signInPathFrom } from "@/utils/navigation";
+import {
+  needsSignature,
+  requestSignature,
+  SIGNATURE_HEADER,
+} from "@/utils/signedRequest";
 import { client } from "../client/client.gen";
 import { useAuthStore } from "../stores/authStore";
 import { useConnectivityStore } from "../stores/connectivityStore";
@@ -51,6 +57,22 @@ client.interceptors.request.use((request) => {
       throw new ExpiredTokenError("Token expired");
     }
     request.headers.set("Authorization", `${BEARER}${token}`);
+  }
+  return request;
+});
+
+client.interceptors.request.use(async (request) => {
+  if (!needsSignature(request)) return request;
+  const { userId, tenant } = useAuthStore.getState();
+  const key =
+    userId && tenant
+      ? await storedBrowserKey(browserKeyScope(userId, tenant))
+      : null;
+  if (key) {
+    request.headers.set(
+      SIGNATURE_HEADER,
+      await requestSignature(request, key, Date.now(), crypto.randomUUID()),
+    );
   }
   return request;
 });

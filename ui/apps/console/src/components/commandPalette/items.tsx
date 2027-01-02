@@ -15,7 +15,7 @@ import { useEffect } from "react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { NavItem } from "@/components/layout/navSections";
 import type { NormalizedDevice } from "@/hooks/useDevices";
-import type { TerminalSession } from "@/stores/terminalStore";
+import { terminalLabel, type TerminalSession } from "@/stores/terminalStore";
 import { formatRelative } from "@/utils/date";
 import { buildSshid } from "@/utils/sshid";
 
@@ -169,7 +169,9 @@ export function buildConnectionItems(deps: {
           : "red";
     list.push({
       id: `term-${s.id}`,
-      label: `${s.username}@${s.deviceName}`,
+      label: s.container
+        ? `${terminalLabel(s)} on ${s.deviceName}`
+        : `${s.username}@${s.deviceName}`,
       sublabel: s.state === "minimized" ? "Minimized" : undefined,
       section: "Terminal Sessions",
       icon: icons.terminal,

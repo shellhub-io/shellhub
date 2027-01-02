@@ -354,6 +354,14 @@ func enrollAPIKeyIdentity(t *testing.T, compose *environment.DockerCompose, name
 
 	signer, data := newSigner(t)
 
+	addAPIKeyIdentity(t, compose, name, data, expiresIn, singleUse)
+
+	return key, signer
+}
+
+func addAPIKeyIdentity(t *testing.T, compose *environment.DockerCompose, name, data string, expiresIn *int, singleUse bool) {
+	t.Helper()
+
 	body := map[string]any{"name": name, "data": data, "single_use": singleUse}
 	if expiresIn != nil {
 		body["expires_in"] = *expiresIn
@@ -364,8 +372,6 @@ func enrollAPIKeyIdentity(t *testing.T, compose *environment.DockerCompose, name
 		Post("/api/namespaces/api-key/" + name + "/ssh-identities")
 	require.NoError(t, err)
 	require.Equal(t, 200, resp.StatusCode(), resp.String())
-
-	return key, signer
 }
 
 func apiKeyIdentity(t *testing.T, compose *environment.DockerCompose, name string) models.SSHIdentity {

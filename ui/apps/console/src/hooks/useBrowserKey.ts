@@ -1,10 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/authStore";
-import { storedBrowserKeyFingerprint } from "@/utils/browserKey";
+import {
+  browserKeyScope,
+  persistBrowserKey,
+  storedBrowserKeyFingerprint,
+  type BrowserKey,
+} from "@/utils/browserKey";
+import { isAlreadyEnrolled } from "@/utils/sshIdentity";
+import { useCreateSSHIdentity } from "./useSSHIdentityRequests";
 
-/** Invalidated by whoever enrolls this browser's key, so the list stops calling
- *  it somebody else's browser the moment it becomes ours. */
-export const BROWSER_KEY_QUERY_KEY = ["browser-key"];
+const BROWSER_KEY_QUERY_KEY = ["browser-key"];
 
 /**
  * The fingerprint of the SSH key this browser holds for the signed-in account,
@@ -18,7 +23,7 @@ export const BROWSER_KEY_QUERY_KEY = ["browser-key"];
 export function useBrowserKeyFingerprint(): string | null {
   const tenant = useAuthStore((s) => s.tenant);
   const userId = useAuthStore((s) => s.userId);
-  const scope = userId && tenant ? `${userId}:${tenant}` : null;
+  const scope = userId && tenant ? browserKeyScope(userId, tenant) : null;
 
   const { data } = useQuery({
     queryKey: BROWSER_KEY_QUERY_KEY.concat(scope ?? ""),
@@ -48,7 +53,9 @@ export function useBrowserKeyFingerprints(
             async (tenant) =>
               [
                 tenant,
-                await storedBrowserKeyFingerprint(`${userId}:${tenant}`),
+                await storedBrowserKeyFingerprint(
+                  browserKeyScope(userId ?? "", tenant),
+                ),
               ] as const,
           ),
         ),
@@ -58,4 +65,31 @@ export function useBrowserKeyFingerprints(
   });
 
   return data ?? {};
+}
+
+/** What is in the way when ensureBrowserKey answers null. */
+export const NO_BROWSER_KEY =
+  "This browser can't hold an SSH key. It needs Ed25519 in WebCrypto and IndexedDB, which private windows and older browsers often block.";
+
+/**
+ * Registers a key as an SSH identity of the signed-in user under the given name and keeps it in this
+ * browser for the scope. A key the server already knows is kept too. It rejects with the API's error
+ * when the server refuses the key, and then nothing is kept, and with the storage error when this browser
+ * cannot keep the key, which the server has registered by then.
+ */
+export function useEnrollBrowserKey() {
+  const createIdentity = useCreateSSHIdentity();
+  const queryClient = useQueryClient();
+
+  return async (scope: string, key: BrowserKey, name: string) => {
+    try {
+      await createIdentity.mutateAsync({
+        body: { name, data: key.publicKeyLine, source: "browser" },
+      });
+    } catch (err: unknown) {
+      if (!isAlreadyEnrolled(err)) throw err;
+    }
+    await persistBrowserKey(scope, key);
+    await queryClient.invalidateQueries({ queryKey: BROWSER_KEY_QUERY_KEY });
+  };
 }

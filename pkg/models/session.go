@@ -42,9 +42,12 @@ type Session struct {
 	Intent string `json:"intent"`
 	// ClientName is the AI client an exec session was opened for, beside the person in Principal.
 	// It is empty for every other session.
-	ClientName string          `json:"client_name"`
-	Position   SessionPosition `json:"position"`
-	Events     SessionEvents   `json:"events"`
+	ClientName string `json:"client_name"`
+	// ServesDocker marks a connection that has only served the device's Docker Engine. No reader of
+	// sessions sees one, and its row goes away when the connection ends.
+	ServesDocker bool            `json:"-"`
+	Position     SessionPosition `json:"position"`
+	Events       SessionEvents   `json:"events"`
 }
 
 // ActiveSession is the liveness half of a session, written on the keep-alive path. It is kept

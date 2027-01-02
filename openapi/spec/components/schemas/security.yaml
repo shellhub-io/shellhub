@@ -26,3 +26,22 @@ instance-api-key:
     A key stops working when it expires or when the administrator who created it
     is no longer an instance administrator. Create one in the admin panel under
     **Instance API Keys**.
+browser-key:
+  type: apiKey
+  in: header
+  name: X-ShellHub-Signature
+  description: |
+    Proves that the request comes from a holder of one of the caller's enrolled SSH keys. It goes
+    along with the JWT. The value is four fields separated by spaces: the key's fingerprint as
+    `SHA256:...`, the time in Unix milliseconds, a UUID new for each request, and the base64 Ed25519
+    signature of the text below, whose five lines are joined by `\n` with none at the end.
+
+    ```
+    shellhub-request-v1
+    <method>
+    <path and query, as sent>
+    <the same time>
+    <the same UUID>
+    ```
+
+    A signature works once, within five minutes of its time. Only Ed25519 keys are accepted.

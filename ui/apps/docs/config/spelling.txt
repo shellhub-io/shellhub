@@ -23,6 +23,7 @@ GOARM
 GOOS
 homelab
 homelabs
+macvlan
 nologin
 provisioningkey
 journalctl

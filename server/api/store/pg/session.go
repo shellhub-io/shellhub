@@ -21,7 +21,8 @@ func (pg *Pg) SessionList(ctx context.Context, sc scope.Scope, opts ...store.Que
 
 	entities := make([]entity.Session, 0)
 	query := db.NewSelect().
-		Model(&entities)
+		Model(&entities).
+		Where("NOT session.serves_docker")
 
 	var err error
 	query, err = applyScopedOptions(ctx, query, sc, opts...)
@@ -34,7 +35,7 @@ func (pg *Pg) SessionList(ctx context.Context, sc scope.Scope, opts ...store.Que
 		return nil, 0, fromSQLError(err)
 	}
 
-	query = SessionSelectQuery(db.NewSelect().Model(&entities))
+	query = SessionSelectQuery(db.NewSelect().Model(&entities)).Where("NOT session.serves_docker")
 
 	query, err = applyScopedOptions(ctx, query, sc, opts...)
 	if err != nil {
@@ -135,7 +136,7 @@ func (pg *Pg) SessionUpdate(ctx context.Context, sc scope.Scope, session *models
 	result, err := db.NewUpdate().
 		Model(e).
 		OmitZero().
-		ExcludeColumn("namespace_id", "authenticated", "recorded").
+		ExcludeColumn("namespace_id", "authenticated", "recorded", "serves_docker").
 		Set("authenticated = ?", e.Authenticated).
 		Set("recorded = ?", e.Recorded).
 		Where("id = ?", e.ID).
@@ -155,6 +156,21 @@ func (pg *Pg) SessionUpdate(ctx context.Context, sc scope.Scope, session *models
 	}
 
 	return nil
+}
+
+// SessionDeleteServingDocker implements [store.SessionStore].
+func (pg *Pg) SessionDeleteServingDocker(ctx context.Context, sc scope.Scope, uid models.UID) error {
+	tenantID, err := requireBounded(sc)
+	if err != nil {
+		return err
+	}
+
+	return requireAffected(pg.GetConnection(ctx).NewDelete().
+		Model((*entity.Session)(nil)).
+		Where("id = ?", string(uid)).
+		Where("namespace_id = ?", tenantID).
+		Where("serves_docker").
+		Exec(ctx))
 }
 
 // SessionKeepAlive implements [store.SessionStore].
@@ -346,6 +362,14 @@ func (pg *Pg) ActiveSessionCleanup(ctx context.Context, before time.Time) (int64
 			Where("session_id IN (?)", bun.List(uids)).
 			Exec(ctx)
 		if err != nil {
+			return fromSQLError(err)
+		}
+
+		if _, err := db.NewDelete().
+			Model((*entity.Session)(nil)).
+			Where("id IN (?)", bun.List(uids)).
+			Where("serves_docker").
+			Exec(ctx); err != nil {
 			return fromSQLError(err)
 		}
 

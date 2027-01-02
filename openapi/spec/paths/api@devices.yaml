@@ -8,6 +8,9 @@ get:
     `eq` operator and matches the devices that member paired. A value that is not a
     UUID is a bad request.
 
+    **Filtering by Docker.** The `docker_engine` field takes a boolean under the `bool` operator and
+    keeps the devices whose agent could reach a Docker Engine when it last authenticated.
+
     **Filtering by key verification.** The `key_verified` field takes a boolean
     with the `bool` or `eq` operator and matches the devices whose agent has, or
     has never, signed a server challenge with its device key.

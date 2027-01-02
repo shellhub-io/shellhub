@@ -6,7 +6,12 @@ import {
 } from "@heroicons/react/24/outline";
 import { cn } from "@shellhub/design-system/cn";
 import { Button, Card, IconButton } from "@shellhub/design-system/primitives";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import ActionDialog from "@/components/common/ActionDialog";
 import Breadcrumb from "@/components/common/Breadcrumb";
 import IdentityCard from "@/components/common/IdentityCard";
@@ -14,10 +19,12 @@ import InfoItem from "@/components/common/InfoItem";
 import PageLoader from "@/components/common/PageLoader";
 import RenameSection from "@/components/common/RenameSection";
 import ResourceNotFound from "@/components/common/ResourceNotFound";
+import SegmentedTabs from "@/components/common/SegmentedTabs";
 import SshidCard from "@/components/common/SshidCard";
 import StatusDecisionActions from "@/components/common/StatusDecisionActions";
 import TagsSection from "@/components/common/TagsSection";
 import TimelineCard from "@/components/common/TimelineCard";
+import ContainerTable from "@/components/containers/ContainerTable";
 import { useConnectFromLink } from "@/hooks/useConnectFromLink";
 import { useDeviceActionRunner } from "@/hooks/useDeviceActionRunner";
 import {
@@ -27,6 +34,7 @@ import {
   useRemoveDeviceTag,
 } from "@/hooks/useDeviceRequests";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { useNamespaceLegacy } from "@/hooks/useNamespaceLegacy";
 import { useProvisioningKeys } from "@/hooks/useProvisioningKeyRequests";
 import PairedBy from "@/pages/devices/PairedBy";
 import {
@@ -42,6 +50,19 @@ import { useAuthStore } from "../stores/authStore";
 import { useTerminalStore } from "../stores/terminalStore";
 import CustomFieldsSection from "./devices/CustomFieldsSection";
 
+const DEVICE_TABS = [
+  {
+    label: "Overview",
+    value: "overview" as const,
+    panel: { tabId: "device-overview-tab", panelId: "device-overview" },
+  },
+  {
+    label: "Containers",
+    value: "containers" as const,
+    panel: { tabId: "device-containers-tab", panelId: "device-containers" },
+  },
+];
+
 /**
  * Everything about one device: identity, tags, sessions and the actions on it.
  */
@@ -54,6 +75,8 @@ export default function DeviceDetails() {
   const connect = useTerminalStore((s) => s.connect);
   const renameMutation = useRenameDevice();
   const canRename = useHasPermission("DeviceUpdate");
+  const listsContainers = useNamespaceLegacy() !== true;
+  const [searchParams, setSearchParams] = useSearchParams();
   const addTagMutation = useAddDeviceTag();
   const removeTagMutation = useRemoveDeviceTag();
   const actionsController = useActionDialog({
@@ -78,6 +101,12 @@ export default function DeviceDetails() {
       />
     );
   }
+
+  const hasContainers = listsContainers && device.status === "accepted";
+  const tab =
+    hasContainers && searchParams.get("tab") === "containers"
+      ? "containers"
+      : "overview";
 
   const enrollment = resolveEnrollmentSource(
     device.provisioning_key_id,
@@ -200,77 +229,121 @@ export default function DeviceDetails() {
         <SshidCard uid={device.uid} name={device.name} className="mb-6" />
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-        <IdentityCard
-          uid={device.uid}
-          mac={device.identity?.mac ?? ""}
-          remoteAddr={device.remote_addr ?? ""}
-          registeredVia={
-            enrollment && device.provisioning_key_id ? (
-              <Link
-                to={provisioningKeyActivityPath(device.provisioning_key_id)}
-                className="text-sm font-medium text-text-primary hover:text-primary hover:underline"
-              >
-                {enrollmentSourceName(enrollment)}
-              </Link>
-            ) : (
-              <span className="text-sm text-text-muted">—</span>
-            )
+      {hasContainers && (
+        <SegmentedTabs
+          variant="underline"
+          label="Device sections"
+          className="mb-6"
+          value={tab}
+          onChange={(next) =>
+            setSearchParams(next === "containers" ? { tab: next } : {}, {
+              replace: true,
+            })
           }
-          pairedBy={
-            <PairedBy
-              tenantId={tenantId}
+          tabs={DEVICE_TABS}
+        />
+      )}
+
+      {tab === "containers" ? (
+        <div
+          role="tabpanel"
+          id="device-containers"
+          aria-labelledby="device-containers-tab"
+          className="mb-6"
+        >
+          {device.info?.docker_engine ? (
+            <ContainerTable deviceUid={device.uid} />
+          ) : (
+            <p className="py-3 text-sm text-text-muted">
+              The agent on this device reports no Docker Engine. Docker may not
+              be running there, containers may be turned off on the device, or
+              its agent may be too old to report one.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div
+          role={hasContainers ? "tabpanel" : undefined}
+          id="device-overview"
+          aria-labelledby={hasContainers ? "device-overview-tab" : undefined}
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <IdentityCard
               uid={device.uid}
-              name={device.name}
-              ownerId={device.owner_id}
+              mac={device.identity?.mac ?? ""}
+              remoteAddr={device.remote_addr ?? ""}
+              registeredVia={
+                enrollment && device.provisioning_key_id ? (
+                  <Link
+                    to={provisioningKeyActivityPath(device.provisioning_key_id)}
+                    className="text-sm font-medium text-text-primary hover:text-primary hover:underline"
+                  >
+                    {enrollmentSourceName(enrollment)}
+                  </Link>
+                ) : (
+                  <span className="text-sm text-text-muted">—</span>
+                )
+              }
+              pairedBy={
+                <PairedBy
+                  tenantId={tenantId}
+                  uid={device.uid}
+                  name={device.name}
+                  ownerId={device.owner_id}
+                />
+              }
+              replaced={device.replaced}
             />
-          }
-          replaced={device.replaced}
-        />
 
-        <Card className="p-5 space-y-4">
-          <h3 className="text-xs font-semibold text-text-primary flex items-center gap-2">
-            <ComputerDesktopIcon className="w-4 h-4 text-primary" />
-            System
-          </h3>
-          <dl className="space-y-3">
-            <InfoItem
-              label="Operating System"
-              value={device.info?.pretty_name}
+            <Card className="p-5 space-y-4">
+              <h3 className="text-xs font-semibold text-text-primary flex items-center gap-2">
+                <ComputerDesktopIcon className="w-4 h-4 text-primary" />
+                System
+              </h3>
+              <dl className="space-y-3">
+                <InfoItem
+                  label="Operating System"
+                  value={device.info?.pretty_name}
+                />
+                <InfoItem label="Architecture" value={device.info?.arch} mono />
+                <InfoItem label="Platform">
+                  {device.info?.platform && (
+                    <PlatformBadge platform={device.info.platform} />
+                  )}
+                </InfoItem>
+                <InfoItem
+                  label="Agent Version"
+                  value={device.info?.version}
+                  mono
+                />
+              </dl>
+            </Card>
+
+            <TimelineCard
+              createdAt={device.created_at}
+              lastSeen={device.last_seen}
+              statusUpdatedAt={device.status_updated_at ?? ""}
             />
-            <InfoItem label="Architecture" value={device.info?.arch} mono />
-            <InfoItem label="Platform">
-              {device.info?.platform && (
-                <PlatformBadge platform={device.info.platform} />
-              )}
-            </InfoItem>
-            <InfoItem label="Agent Version" value={device.info?.version} mono />
-          </dl>
-        </Card>
+          </div>
 
-        <TimelineCard
-          createdAt={device.created_at}
-          lastSeen={device.last_seen}
-          statusUpdatedAt={device.status_updated_at ?? ""}
-        />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        <Card className="p-5">
-          <TagsSection
-            uid={device.uid}
-            tags={tags}
-            addTag={addTagMutation.mutateAsync}
-            removeTag={removeTagMutation.mutateAsync}
-          />
-        </Card>
-        <Card className="p-5">
-          <CustomFieldsSection
-            uid={device.uid}
-            customFields={device.custom_fields ?? {}}
-          />
-        </Card>
-      </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <Card className="p-5">
+              <TagsSection
+                uid={device.uid}
+                tags={tags}
+                addTag={addTagMutation.mutateAsync}
+                removeTag={removeTagMutation.mutateAsync}
+              />
+            </Card>
+            <Card className="p-5">
+              <CustomFieldsSection
+                uid={device.uid}
+                customFields={device.custom_fields ?? {}}
+              />
+            </Card>
+          </div>
+        </div>
+      )}
 
       {actionsController.action && (
         <ActionDialog

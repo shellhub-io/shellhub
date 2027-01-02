@@ -65,7 +65,7 @@ properties:
     format: date-time
     example: 2026-01-01T00:00:00.000Z
   last_used_at:
-    description: When the key was last used to connect, or null if never used.
+    description: When the key last signed a connection or a request for a device's containers, or null if never used.
     type: string
     format: date-time
     nullable: true

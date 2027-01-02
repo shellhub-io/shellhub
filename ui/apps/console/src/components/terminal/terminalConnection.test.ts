@@ -28,7 +28,7 @@ const SESSION_UID = "session-uid";
 type Credentials = Partial<
   Pick<
     TerminalSession,
-    "privateKey" | "passphrase" | "browserKey" | "sessionUid"
+    "privateKey" | "passphrase" | "browserKey" | "sessionUid" | "container"
   >
 >;
 
@@ -670,5 +670,32 @@ describe("openTerminalConnection", () => {
 
       await vi.waitFor(() => expect(on.end).toHaveBeenCalledWith({ reason }));
     });
+  });
+});
+
+describe("a terminal in a container", () => {
+  const container = { id: "aa", name: "shop-web-1" };
+  const answer = (response: () => Response) =>
+    server.use(
+      http.post("*/api/devices/device-uid/containers/aa/terminal", response),
+    );
+
+  it("opens on the same socket as a device's, with the container's token", async () => {
+    answer(() => HttpResponse.json({ token: "container-token" }));
+    const { ws, on } = await opened({ container });
+    startSession(ws, SESSION_UID);
+
+    expect(ws.query.get("token")).toBe("container-token");
+    expect(on.status).toHaveBeenLastCalledWith("connected");
+  });
+
+  it.each([
+    { status: 428, end: { reason: "unregistered" } },
+    { status: 403, end: { reason: "container", message: "Not yours." } },
+  ])("says why it could not open on a $status", async ({ status, end }) => {
+    answer(() => HttpResponse.json({ message: "not yours" }, { status }));
+    const { on } = connect({ container });
+
+    await vi.waitFor(() => expect(on.end).toHaveBeenCalledWith(end));
   });
 });

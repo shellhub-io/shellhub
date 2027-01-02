@@ -1,0 +1,85 @@
+get:
+  summary: List container activities
+  description: |
+    Returns what people did to the containers of the namespace's devices, and what they were refused,
+    the latest first. Listing and inspecting are not recorded. An activity is kept for 90 days. Its
+    command line is stored and may hold secrets; what the command printed is not.
+  operationId: listContainerActivities
+  tags:
+    - community
+    - container-policies
+  security:
+    - jwt: []
+    - api-key: []
+  parameters:
+    - $ref: ../components/parameters/query/pageQuery.yaml
+    - $ref: ../components/parameters/query/perPageQuery.yaml
+    - name: filters[device_uid][eq]
+      description: Keeps only the activities on this device.
+      schema:
+        type: string
+        maxLength: 256
+      required: false
+      in: query
+    - name: filters[principal_id][eq]
+      description: Keeps only the activities of this member or API key.
+      schema:
+        type: string
+        maxLength: 256
+      required: false
+      in: query
+    - name: filters[operation][eq]
+      description: Keeps only the activities that needed this operation.
+      schema:
+        type: string
+        enum:
+          - view
+          - exec
+          - operate
+          - manage
+      required: false
+      in: query
+    - name: filters[outcome][eq]
+      description: Keeps only the activities with this outcome.
+      schema:
+        type: string
+        enum:
+          - allowed
+          - refused
+          - failed
+      required: false
+      in: query
+    - name: filters[container_id][eq]
+      description: Keeps only the activities on the container with this full ID.
+      schema:
+        type: string
+        maxLength: 256
+      required: false
+      in: query
+    - name: filters[container_name][contains]
+      description: Keeps only the activities on containers whose name contains this text, ignoring case.
+      schema:
+        type: string
+        maxLength: 256
+      required: false
+      in: query
+  responses:
+    '200':
+      description: Success.
+      headers:
+        X-Total-Count:
+          $ref: ../components/headers/XTotalCount.yaml
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/containerActivity.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

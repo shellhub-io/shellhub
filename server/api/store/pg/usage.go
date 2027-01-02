@@ -25,7 +25,7 @@ func (pg *Pg) InstanceUsage(ctx context.Context, since time.Time) (*models.Insta
 			count(*) FILTER (WHERE devices.status = 'accepted'),
 			count(*) FILTER (WHERE devices.status = 'pending'),
 			count(*) FILTER (WHERE devices.status = 'rejected'),
-			(SELECT count(*) FROM sessions WHERE started_at >= ?)
+			(SELECT count(*) FROM sessions WHERE NOT serves_docker AND started_at >= ?)
 		FROM devices`, since).Scan(ctx,
 		&usage.Namespaces,
 		&usage.Users,
@@ -61,7 +61,7 @@ func (pg *Pg) countSessionKinds(ctx context.Context, db bun.IDB, since time.Time
 			count(*) FILTER (WHERE web),
 			count(*) FILTER (WHERE recorded),
 			count(*) FILTER (WHERE api_key_id IS NOT NULL)
-		FROM sessions WHERE started_at >= ?`, since).Scan(ctx, &kinds.Web, &kinds.Recorded, &kinds.APIKey); err != nil {
+		FROM sessions WHERE NOT serves_docker AND started_at >= ?`, since).Scan(ctx, &kinds.Web, &kinds.Recorded, &kinds.APIKey); err != nil {
 		return err
 	}
 
@@ -80,7 +80,7 @@ func (pg *Pg) countSessionKinds(ctx context.Context, db bun.IDB, since time.Time
 			SELECT session_events.session_id, session_events.seat, session_events.type, session_events.data
 			FROM session_events
 			JOIN sessions ON sessions.id = session_events.session_id
-			WHERE sessions.started_at >= ?0 AND session_events.type <> ?1
+			WHERE NOT sessions.serves_docker AND sessions.started_at >= ?0 AND session_events.type <> ?1
 		), seats AS (
 			SELECT
 				session_id,
@@ -142,14 +142,14 @@ func (pg *Pg) countSessionActivity(ctx context.Context, db bun.IDB, since time.T
 	return db.NewRaw(`
 		WITH started AS (
 			SELECT id, device_id, authenticated, greatest(extract(epoch FROM seen_at - started_at), 0) AS duration
-			FROM sessions WHERE started_at >= ?0
+			FROM sessions WHERE NOT serves_docker AND started_at >= ?0
 		)
 		SELECT
 			count(*) FILTER (WHERE NOT authenticated),
-			(SELECT count(*) FROM active_sessions),
+			(SELECT count(*) FROM active_sessions JOIN sessions ON sessions.id = active_sessions.session_id WHERE NOT sessions.serves_docker),
 			count(DISTINCT device_id) FILTER (WHERE authenticated),
 			(SELECT count(*) FROM sessions JOIN session_events ON session_events.session_id = sessions.id
-				WHERE sessions.started_at >= ?0 AND session_events.type <> ?1),
+				WHERE NOT sessions.serves_docker AND sessions.started_at >= ?0 AND session_events.type <> ?1),
 			coalesce(sum(duration) FILTER (WHERE authenticated), 0)::bigint,
 			coalesce(percentile_cont(0.5) WITHIN GROUP (ORDER BY duration) FILTER (WHERE authenticated), 0)::bigint,
 			coalesce(percentile_cont(0.95) WITHIN GROUP (ORDER BY duration) FILTER (WHERE authenticated), 0)::bigint
@@ -340,7 +340,7 @@ func (pg *Pg) NamespaceUsages(ctx context.Context, since time.Time) ([]models.Na
 				count(*) FILTER (WHERE status = 'rejected') AS rejected
 			FROM devices GROUP BY namespace_id
 		), started AS (
-			SELECT namespace_id, count(*) AS count FROM sessions WHERE started_at >= ? GROUP BY namespace_id
+			SELECT namespace_id, count(*) AS count FROM sessions WHERE NOT serves_docker AND started_at >= ? GROUP BY namespace_id
 		)
 		SELECT
 			namespaces.id AS tenant_id,

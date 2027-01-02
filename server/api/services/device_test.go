@@ -2440,6 +2440,7 @@ func TestDeviceUpdate(t *testing.T) {
 	storeMock.On("Options").Return(queryOptionsMock).Maybe()
 	storeMock.On("PublicKeyList", mock.Anything, mock.Anything).Return([]models.PublicKey{}, int64(0), nil).Maybe()
 	storeMock.On("AccessPolicyList", mock.Anything, mock.Anything).Return([]models.AccessPolicy{}, int64(0), nil).Maybe()
+	storeMock.On("ContainerPolicyList", mock.Anything, mock.Anything).Return([]models.ContainerPolicy{}, nil).Maybe()
 
 	cases := []struct {
 		description   string

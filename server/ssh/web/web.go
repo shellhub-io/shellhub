@@ -114,7 +114,8 @@ func exitLogLevel(err error) log.Level {
 		errors.Is(err, ErrWebSocketGetDimensions),
 		errors.Is(err, ErrWebSocketGetOffset),
 		errors.Is(err, ErrWebSocketGetIP),
-		errors.Is(err, ErrTerminalNotFound):
+		errors.Is(err, ErrTerminalNotFound),
+		errors.Is(err, ErrContainerRefused):
 		return log.WarnLevel
 	default:
 		return log.ErrorLevel
@@ -126,6 +127,8 @@ type Config struct {
 	// HostKeys are that server's host keys. The bridge pins its connection to their public
 	// halves, so nothing else answering on the loopback port is accepted.
 	HostKeys []ssh.Signer
+	// Offers are the shells in containers the bridge opens too. It may be nil.
+	Offers *Offers
 }
 
 // NewSSHServerBridge creates routes into a [echo.Router] to connect a webscoket to SSH using Shell session.
@@ -312,6 +315,30 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 			go conn.KeepAlive()
 
 			if err := open.resume(uid, conn, offset, Dimensions{cols, rows}, log.WithField("session", uid)); err != nil {
+				exit(err)
+			}
+
+			return
+		}
+
+		if offer, ok := config.Offers.take(token); ok {
+			cols, rows, err := getDimensions(wsconn.Request())
+			if err != nil {
+				exit(ErrWebSocketGetDimensions)
+
+				return
+			}
+
+			if ip, err := getIP(wsconn.Request()); err != nil || ip != offer.IP {
+				exit(ErrBridgeCredentialsNotFound)
+
+				return
+			}
+
+			ctx, cancel := whileBrowserAnswers(wsconn.Request().Context(), conn)
+			defer cancel()
+
+			if err := serveOffer(ctx, conn, offer, Dimensions{cols, rows}, open); err != nil {
 				exit(err)
 			}
 

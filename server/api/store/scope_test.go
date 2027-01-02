@@ -59,6 +59,7 @@ var globalMethods = map[string]string{
 	"NamespaceUsages":              "instance statistics aggregate every namespace",
 	"EnrollmentCallbackRedeem":     "an enrollment callback is redeemed by its token before any namespace is known",
 	"EnrollmentCallbackCleanup":    "enrollment callbacks expire by age, whatever namespace they enroll into",
+	"ContainerActivityCleanup":     "container activities expire by age, whatever namespace they belong to",
 	"NamespaceCreate":              "the namespace root addresses namespaces themselves",
 	"NamespaceList":                "the namespace root addresses namespaces themselves",
 	"NamespaceConflicts":           "the namespace root addresses namespaces themselves",

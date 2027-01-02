@@ -554,7 +554,7 @@ func (s *Suite) TestDeviceRefresh(t *testing.T) {
 		require.NoError(t, st.DeviceRefresh(ctx, sc, string(uid), &models.DeviceRefresh{
 			RemoteAddr:              &addr,
 			Position:                &models.DevicePosition{Latitude: 1.5, Longitude: 2.5},
-			Info:                    &models.DeviceInfo{ID: "debian", PrettyName: "Debian 13", Version: "v1", Arch: "amd64", Platform: "native"},
+			Info:                    &models.DeviceInfo{ID: "debian", PrettyName: "Debian 13", Version: "v1", Arch: "amd64", Platform: "native", DockerEngine: true},
 			LastEnrollmentAttemptAt: &attempt,
 			KeyVerifiedAt:           &verifiedAt,
 		}))
@@ -563,7 +563,7 @@ func (s *Suite) TestDeviceRefresh(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, addr, updated.RemoteAddr)
 		assert.Equal(t, &models.DevicePosition{Latitude: 1.5, Longitude: 2.5}, updated.Position)
-		assert.Equal(t, &models.DeviceInfo{ID: "debian", PrettyName: "Debian 13", Version: "v1", Arch: "amd64", Platform: "native"}, updated.Info)
+		assert.Equal(t, &models.DeviceInfo{ID: "debian", PrettyName: "Debian 13", Version: "v1", Arch: "amd64", Platform: "native", DockerEngine: true}, updated.Info)
 		require.NotNil(t, updated.LastEnrollmentAttemptAt)
 		assert.WithinDuration(t, attempt, *updated.LastEnrollmentAttemptAt, time.Second)
 		require.NotNil(t, updated.KeyVerifiedAt)

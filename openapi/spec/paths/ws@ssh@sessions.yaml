@@ -26,6 +26,7 @@ get:
                 - device
                 - device_name
                 - username
+                - container
                 - opened_at
                 - detached_at
                 - attached
@@ -44,7 +45,20 @@ get:
                   description: The device's name when the session opened
                 username:
                   type: string
-                  description: The username on the device's OS
+                  description: The username on the device's OS. Empty for a terminal in a container.
+                container:
+                  description: The container the terminal is in, or null for one on the device itself
+                  type: object
+                  nullable: true
+                  required:
+                    - id
+                    - name
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                      description: The container's name when the terminal opened
                 opened_at:
                   type: string
                   format: date-time

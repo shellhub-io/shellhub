@@ -1,0 +1,48 @@
+description: A device with a Docker Engine, as the caller may use it.
+type: object
+properties:
+  device_uid:
+    type: string
+    example: 13b0c8ea878e61ff849db69461795006a9594c8f6a6390ce0000100b0c9d7d0a
+  device_name:
+    type: string
+    example: server-1
+  online:
+    type: boolean
+  last_seen:
+    type: string
+    format: date-time
+  tags:
+    description: The names of the device's tags, which container policies select hosts by.
+    type: array
+    items:
+      type: string
+    example:
+      - production
+  can_connect:
+    description: Whether a container policy lets the caller use any of its containers.
+    type: boolean
+  running:
+    description: How many of its containers are running.
+    type: integer
+    minimum: 0
+  total:
+    description: How many containers it has.
+    type: integer
+    minimum: 0
+  engine:
+    description: Null until the agent reports it.
+    type: object
+    nullable: true
+    allOf:
+      - $ref: containerEngine.yaml
+required:
+  - device_uid
+  - device_name
+  - online
+  - last_seen
+  - tags
+  - can_connect
+  - running
+  - total
+  - engine

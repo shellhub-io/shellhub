@@ -1,6 +1,8 @@
 import {
   Cog6ToothIcon,
   CommandLineIcon,
+  CubeIcon,
+  DocumentTextIcon,
   PlayCircleIcon,
   ShieldCheckIcon,
   XMarkIcon,
@@ -15,10 +17,13 @@ import { useNamespaces } from "@/hooks/useNamespaceRequests";
 import { useWorkspaceTabs } from "@/hooks/useWorkspaceTabs";
 import { accountDisplayName, useAuthStore } from "@/stores/authStore";
 import {
+  terminalLabel,
+  terminalName,
   useOrderedWindows,
   useTerminalStore,
   useWindowShown,
   type ConnectionStatus,
+  type OpenContainer,
 } from "@/stores/terminalStore";
 import { useTerminalThemeStore } from "@/stores/terminalThemeStore";
 import {
@@ -215,10 +220,18 @@ function WorkspaceIcon({
   );
 }
 
-function TerminalIcon({ status }: { status: ConnectionStatus }) {
+function TerminalIcon({
+  status,
+  container,
+}: {
+  status: ConnectionStatus;
+  container?: OpenContainer;
+}) {
+  let Icon = CommandLineIcon;
+  if (container) Icon = container.logs ? DocumentTextIcon : CubeIcon;
   return (
     <span className="relative flex items-center shrink-0">
-      <CommandLineIcon className="w-4 h-4 opacity-70" />
+      <Icon className="w-4 h-4 opacity-70" />
       <span
         className={cn(
           "absolute -right-0.5 -bottom-0.5 w-1.5 h-1.5 rounded-full ring-2 ring-background",
@@ -344,6 +357,12 @@ export default function TabStrip({
         const session = sessionById.get(id);
         if (session) {
           const owner = namespaceName(session.tenant);
+          const name = terminalName(session);
+          const place = [
+            terminalLabel(session),
+            session.container && session.deviceName,
+            owner,
+          ].filter(Boolean);
           return (
             <Tab
               key={id}
@@ -351,10 +370,15 @@ export default function TabStrip({
               active={id === active?.id}
               surfaceClassName=""
               surfaceColors={terminalColors}
-              label={session.deviceName}
-              tooltip={owner ? `${session.deviceName} · ${owner}` : undefined}
+              label={name}
+              tooltip={place.length > 1 ? place.join(" · ") : undefined}
               sublabel={openNamespaceTabs > 1 ? owner : undefined}
-              icon={<TerminalIcon status={session.connectionStatus} />}
+              icon={
+                <TerminalIcon
+                  status={session.connectionStatus}
+                  container={session.container}
+                />
+              }
               onSelect={() => void workspace.showTerminal(session)}
               onClose={() => closeSession(id)}
               reorder={reorder.tab(windowIds, moveWindow, id)}

@@ -16,7 +16,6 @@ import {
   getStatusDevicesOptions,
   leaveNamespace as leaveNamespaceSdk,
   listNamespaceMembersOptions,
-  type NamespaceMemberRole,
 } from "@/client";
 import {
   queryOperationId,
@@ -25,20 +24,6 @@ import {
 } from "@/hooks/useInvalidateQueries";
 import { useAuthStore } from "@/stores/authStore";
 import { useVaultStore } from "@/stores/vaultStore";
-
-/**
- * A member of a namespace. status tells an accepted member from an invitation not yet taken up;
- * both appear in the same list, and only the first has an id that means anything.
- */
-export interface NamespaceMember {
-  id: string;
-  role: NamespaceMemberRole;
-  email: string;
-  added_at?: string;
-  status?: "accepted" | "pending";
-  account_status?: "confirmed" | "not-confirmed";
-  awaiting_approval?: boolean;
-}
 
 /**
  * Every namespace the user belongs to. Fetched as one page of a hundred — the switcher shows

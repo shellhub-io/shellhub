@@ -1,3 +1,4 @@
+import { sentence } from "@/components/containers/containerErrors";
 import { features } from "@/edition";
 import { CREDENTIALS_NOT_FOUND, type TerminalEnd } from "./terminalConnection";
 
@@ -185,10 +186,45 @@ export const WS_REAUTH_CANCELLED: TerminalError = {
   links: [],
 };
 
+const UNREGISTERED_ERROR: TerminalError = {
+  title: "Browser not registered",
+  message: "Opening a container needs this browser's SSH key.",
+  reconnect: true,
+  hints: [],
+  links: [],
+};
+
+const STOPPED_ERROR: TerminalError = {
+  title: "Log ended",
+  message: "The container stopped.",
+  reconnect: true,
+  reconnectLabel: "Follow again",
+  hints: [],
+  links: [],
+};
+
+const INTERRUPTED_ERROR: TerminalError = {
+  title: "Log interrupted",
+  message: "The connection to the container's log was lost.",
+  reconnect: true,
+  reconnectLabel: "Follow again",
+  hints: [],
+  links: [],
+};
+
 const APPROVAL_REFUSED_PREFIX = "the login approval was refused: ";
+const CONTAINER_REFUSED_PREFIX = "the container's terminal was refused: ";
 const TERMINAL_NOT_FOUND = "failed to find the terminal";
 const TERMINAL_REPLACED = "the terminal was opened somewhere else";
 const TERMINAL_LIMIT = "the account keeps as many terminals as it can";
+
+const containerError = (message: string): TerminalError => ({
+  title: "Could not open the container",
+  message,
+  reconnect: true,
+  hints: [],
+  links: [],
+});
 
 /**
  * Turns a server error string into the banner's contents. A new namespace changes the advice —
@@ -209,6 +245,14 @@ export function resolveError(
       links: [],
     };
   }
+
+  if (raw.startsWith(CONTAINER_REFUSED_PREFIX))
+    return containerError(
+      sentence(
+        raw.slice(CONTAINER_REFUSED_PREFIX.length).trim() ||
+          "the container could not be opened",
+      ),
+    );
 
   if (raw === TERMINAL_NOT_FOUND) return WS_CLOSE_ERROR;
   if (raw === TERMINAL_REPLACED) return TERMINAL_REPLACED_ERROR;
@@ -267,6 +311,14 @@ export function endError(
   switch (end.reason) {
     case "server":
       return resolveError(end.message, deviceUid, isNewNamespace);
+    case "container":
+      return containerError(end.message);
+    case "stopped":
+      return STOPPED_ERROR;
+    case "interrupted":
+      return INTERRUPTED_ERROR;
+    case "unregistered":
+      return UNREGISTERED_ERROR;
     case "accessDenied":
       return ACCESS_DENIED_ERROR;
     case "limit":

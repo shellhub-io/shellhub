@@ -1,0 +1,93 @@
+description: |
+  A container policy lets its subject use the containers that carry its labels, on
+  the devices its filter selects. Policies only grant, and the server refuses what
+  no policy grants. Access policies have no say in it.
+type: object
+properties:
+  id:
+    description: Container policy's ID.
+    type: string
+    format: uuid
+  name:
+    description: Container policy's name.
+    type: string
+    minLength: 1
+    maxLength: 64
+    example: Shop support
+  subject:
+    $ref: containerPolicySubject.yaml
+  filter:
+    $ref: accessPolicyFilterResponse.yaml
+  source_ip:
+    description: |
+      CIDRs the connection's client IP must fall within for the policy to apply, read as in an access
+      policy. Empty matches any IP.
+    type: array
+    items:
+      type: string
+      example: 10.0.0.0/8
+  labels:
+    description: |
+      Docker labels a container must carry, all of them, for the policy to cover
+      it. Empty covers every container. Networks and volumes match by their own
+      labels.
+    type: object
+    maxProperties: 64
+    additionalProperties:
+      type: string
+      maxLength: 255
+    example:
+      com.docker.compose.project: shop
+  operations:
+    description: |
+      What the policy grants besides viewing, which it always does: listing, inspecting and reading logs.
+      `exec` runs commands and copies files; `operate` starts and stops; `manage` creates and removes,
+      and includes `operate`.
+    type: array
+    maxItems: 3
+    uniqueItems: true
+    items:
+      type: string
+      enum:
+        - exec
+        - operate
+        - manage
+    example:
+      - exec
+  host_access:
+    description: |
+      Lets `exec` enter, and `manage` create, containers with
+      a hold on the host, such as a privileged one or one that mounts a host path.
+      It amounts to root on the device. The other operations do not need it.
+    type: boolean
+    default: false
+    example: false
+  subject_matches:
+    description: |
+      Whether the subject names anyone who could connect to a device. It is
+      computed when the policy is read.
+    type: boolean
+    readOnly: true
+    example: true
+  created_at:
+    description: Container policy's creation date.
+    type: string
+    format: date-time
+    example: 2026-01-01T00:00:00.000Z
+  updated_at:
+    description: Container policy's last update date.
+    type: string
+    format: date-time
+    example: 2026-01-01T00:00:00.000Z
+required:
+  - id
+  - name
+  - subject
+  - filter
+  - source_ip
+  - labels
+  - operations
+  - host_access
+  - subject_matches
+  - created_at
+  - updated_at

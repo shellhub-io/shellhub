@@ -204,6 +204,10 @@ func (s *Session) approvalDecision(ctx context.Context) (*models.SSHApprovalStat
 }
 
 func (s *Session) authorize(ctx context.Context, principal models.Principal) (*models.Decision, error) {
+	if s.ServesDocker() {
+		return s.authorizeContainers(ctx, principal)
+	}
+
 	dec, err := s.service.Authorize(ctx, s.Namespace.TenantID, principal, s.Device.UID, s.Target.Username, s.IPAddress)
 	if err == nil && dec != nil && dec.Allowed {
 		return dec, nil

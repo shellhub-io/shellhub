@@ -410,27 +410,35 @@ func serveSession(ctx context.Context, conn *Conn, connection *ssh.Client, dim D
 
 	term.device, term.deviceName, term.username, term.openedAt = creds.Device, creds.DeviceName, creds.Username, open.clock.Now()
 
-	if by.resumable() && !open.add(uid, term) {
+	if err := term.run(uid, conn, open, logger); err != nil {
 		connection.Close() //nolint:errcheck // the terminal is refused, so a failed close leaves nothing to undo
 
+		return err
+	}
+
+	return nil
+}
+
+func (t *terminal) run(uid string, conn *Conn, open *terminals, logger *log.Entry) error {
+	if t.owner.resumable() && !open.add(uid, t) {
 		return ErrTerminalLimit
 	}
 
-	term.startRelays()
+	t.startRelays()
 
 	go func() {
-		if err := term.session.Wait(); err != nil {
+		if err := t.session.Wait(); err != nil {
 			logger.WithError(err).Warning("client remote command returned a error")
 		}
 
-		term.relays.Wait()
+		t.relays.Wait()
 		open.remove(uid)
-		term.end()
+		t.end()
 	}()
 
-	go term.writeInput(logger)
+	go t.writeInput(logger)
 
-	term.serve(conn, logger, open)
+	t.serve(conn, logger, open)
 
 	return nil
 }
@@ -491,6 +499,7 @@ type keptTerminal struct {
 	Device     string     `json:"device"`
 	DeviceName string     `json:"device_name"`
 	Username   string     `json:"username"`
+	Container  *Container `json:"container"`
 	OpenedAt   time.Time  `json:"opened_at"`
 	DetachedAt *time.Time `json:"detached_at"`
 	Attached   bool       `json:"attached"`
@@ -516,6 +525,7 @@ func (r *terminals) of(caller identity.Identity) []keptTerminal {
 			Device:     t.device,
 			DeviceName: t.deviceName,
 			Username:   t.username,
+			Container:  t.container,
 			OpenedAt:   t.openedAt,
 			DetachedAt: nil,
 			Attached:   true,
@@ -577,9 +587,15 @@ func (o owner) is(caller identity.Identity) bool {
 	return o.openedBy(caller) && caller.TenantID == o.tenantID
 }
 
+type shell interface {
+	WindowChange(rows, cols int) error
+	Close() error
+	Wait() error
+}
+
 type terminal struct {
-	client     *ssh.Client
-	session    *ssh.Session
+	client     io.Closer
+	session    shell
 	stdin      io.Writer
 	stdout     io.Reader
 	stderr     io.Reader
@@ -588,6 +604,7 @@ type terminal struct {
 	device     string
 	deviceName string
 	username   string
+	container  *Container
 	openedAt   time.Time
 
 	writes     sync.Mutex

@@ -1,0 +1,61 @@
+get:
+  operationId: listContainerPolicies
+  summary: List container policies
+  description: List the namespace's container policies.
+  tags:
+    - community
+    - container-policies
+  security:
+    - jwt: []
+    - api-key: []
+  responses:
+    '200':
+      description: Success to list container policies.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/containerPolicy.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '500':
+      $ref: ../components/responses/500.yaml
+post:
+  operationId: createContainerPolicy
+  summary: Create a container policy
+  description: |
+    Create a container policy in the namespace.
+
+    A namespace holds at most 100 container policies. Once it holds that many, a request to add
+    another is refused with `403`.
+  tags:
+    - community
+    - container-policies
+  security:
+    - jwt: []
+    - api-key: []
+  requestBody:
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/containerPolicyRequest.yaml
+  responses:
+    '200':
+      description: Success to create a container policy.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/containerPolicy.yaml
+    '400':
+      $ref: ../components/responses/400.yaml
+    '401':
+      $ref: ../components/responses/401.yaml
+    '403':
+      $ref: ../components/responses/403.yaml
+    '404':
+      $ref: ../components/responses/404.yaml
+    '500':
+      $ref: ../components/responses/500.yaml

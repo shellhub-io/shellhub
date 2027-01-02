@@ -64,6 +64,7 @@ func (h *Handler) publicRoutes() []routetable.Route {
 
 		{Method: http.MethodPost, Path: CreateDeviceLoginCodeURL, Endpoint: gateway.Legacy(h.CreateDeviceLoginCode), Access: routetable.DeviceToken},
 		{Method: http.MethodGet, Path: GetDeviceAuthStatusURL, Endpoint: gateway.Legacy(h.GetDeviceAuthStatus), Access: routetable.DeviceToken},
+		{Method: http.MethodPut, Path: ReportContainersURL, Endpoint: gateway.Legacy(h.ReportContainers), Access: routetable.DeviceToken},
 		{Method: http.MethodGet, Path: ResolveDeviceLoginCodeURL, Endpoint: gateway.Legacy(h.ResolveDeviceLoginCode), Access: routetable.PathCode, OAuth: true},
 
 		{Method: http.MethodPost, Path: CreateDevicePairingURL, Endpoint: gateway.Legacy(h.CreateDevicePairing), Access: routetable.Anonymous},
@@ -125,6 +126,13 @@ func (h *Handler) publicRoutes() []routetable.Route {
 		{Method: http.MethodGet, Path: GetAccessPolicyURL, Endpoint: gateway.Legacy(h.GetAccessPolicy), Access: routetable.Requires(authorizer.AccessPolicyManage)},
 		{Method: http.MethodPut, Path: UpdateAccessPolicyURL, Endpoint: gateway.Legacy(h.UpdateAccessPolicy), Access: routetable.Requires(authorizer.AccessPolicyManage)},
 		{Method: http.MethodDelete, Path: DeleteAccessPolicyURL, Endpoint: gateway.Legacy(h.DeleteAccessPolicy), Access: routetable.Requires(authorizer.AccessPolicyManage)},
+
+		{Method: http.MethodGet, Path: ContainerActivitiesURL, Endpoint: gateway.Legacy(h.ListContainerActivities), Access: routetable.Requires(authorizer.AccessPolicyManage)},
+		{Method: http.MethodGet, Path: ContainerPoliciesURL, Endpoint: gateway.Legacy(h.ListContainerPolicies), Access: routetable.Requires(authorizer.AccessPolicyManage)},
+		{Method: http.MethodPost, Path: ContainerPoliciesURL, Endpoint: gateway.Legacy(h.CreateContainerPolicy), Access: routetable.Requires(authorizer.AccessPolicyManage)},
+		{Method: http.MethodGet, Path: ContainerPolicyURL, Endpoint: gateway.Legacy(h.GetContainerPolicy), Access: routetable.Requires(authorizer.AccessPolicyManage)},
+		{Method: http.MethodPut, Path: ContainerPolicyURL, Endpoint: gateway.Legacy(h.UpdateContainerPolicy), Access: routetable.Requires(authorizer.AccessPolicyManage)},
+		{Method: http.MethodDelete, Path: ContainerPolicyURL, Endpoint: gateway.Legacy(h.DeleteContainerPolicy), Access: routetable.Requires(authorizer.AccessPolicyManage)},
 
 		{Method: http.MethodGet, Path: ListSSHIdentitiesURL, Endpoint: gateway.Legacy(h.ListSSHIdentities), Access: routetable.OwnAccount, OAuth: true},
 		{Method: http.MethodPost, Path: CreateSSHIdentityURL, Endpoint: gateway.Legacy(h.CreateSSHIdentity), Access: routetable.Requires(authorizer.SSHIdentityAdd), OAuth: true},

@@ -1,0 +1,100 @@
+description: A container on a device, as last reported, and what the caller may do with it.
+type: object
+properties:
+  id:
+    type: string
+    maxLength: 64
+    example: 4c01db0b339c
+  name:
+    type: string
+    maxLength: 255
+    example: shop-web-1
+  image:
+    type: string
+    maxLength: 512
+    example: nginx:1.29
+  state:
+    description: The engine's word for its state, such as `running` or `exited`.
+    type: string
+    maxLength: 32
+    example: running
+  labels:
+    description: |
+      Its Docker labels, which container policies match on. One over 255 characters is left out. Null for a
+      caller who cannot manage policies, since a label can hold a secret.
+    type: object
+    nullable: true
+    maxProperties: 256
+    additionalProperties:
+      type: string
+      maxLength: 255
+    example:
+      com.docker.compose.project: shop
+      com.docker.compose.service: web
+  host_hold:
+    description: |
+      What gives the container a hold on the device, so that running a command in it amounts to root
+      there. Empty when nothing does.
+    type: string
+    maxLength: 512
+    example: ''
+  exit_code:
+    description: What it ended with, once it has.
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    example: 0
+  started_at:
+    type: string
+    format: date-time
+    nullable: true
+  finished_at:
+    type: string
+    format: date-time
+    nullable: true
+  project:
+    description: Its Compose project. Empty when it has none.
+    type: string
+    example: shop
+  service:
+    description: Its Compose service. Empty when it has none.
+    type: string
+    example: web
+  device_uid:
+    type: string
+    example: 13b0c8ea878e61ff849db69461795006a9594c8f6a6390ce0000100b0c9d7d0a
+  device_name:
+    type: string
+    example: server-1
+  device_online:
+    description: Whether its device can be reached now. The list of one that cannot is the last it sent.
+    type: boolean
+  operations:
+    description: What the caller may do with it. Empty when their policies allow nothing.
+    type: array
+    items:
+      type: string
+      enum:
+        - view
+        - exec
+        - operate
+        - manage
+    example:
+      - view
+      - exec
+required:
+  - id
+  - name
+  - image
+  - state
+  - labels
+  - host_hold
+  - exit_code
+  - started_at
+  - finished_at
+  - project
+  - service
+  - device_uid
+  - device_name
+  - device_online
+  - operations

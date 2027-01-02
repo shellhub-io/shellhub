@@ -27,6 +27,21 @@ const (
 	HTTPProxyPathV1 = "/http/proxy/"
 )
 
+// ChannelDockerEngine is the SSH channel type the server opens on a session's connection to the
+// device to reach the device's Docker Engine. It carries no extra data, and its bytes are the
+// engine's own API stream.
+const ChannelDockerEngine = "docker-engine@shellhub.io"
+
+// DockerUser is the SSH username of a connection that is for the device's containers and nothing else.
+// It is no account of the device: the server judges the connection by the namespace's container
+// policies, and the agent opens no channel for it but [ChannelDockerEngine] and a session that runs
+// nothing.
+const DockerUser = "+docker"
+
+// DockerCommand is the command a client runs as [DockerUser] to speak to the device's Docker Engine over
+// the session. It is the one the docker CLI runs for an ssh:// address.
+const DockerCommand = "docker system dial-stdio"
+
 // Header is the JSON frame the server writes on a V2 stream before its payload. ID names the
 // session or the proxied request; Host and Port are the proxy's target.
 type Header struct {

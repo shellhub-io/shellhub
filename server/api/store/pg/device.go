@@ -780,7 +780,8 @@ func (pg *Pg) DeviceRefresh(ctx context.Context, sc scope.Scope, uid string, ref
 			Set("pretty_name = ?", refresh.Info.PrettyName).
 			Set("version = ?", refresh.Info.Version).
 			Set("arch = ?", refresh.Info.Arch).
-			Set("platform = ?", refresh.Info.Platform)
+			Set("platform = ?", refresh.Info.Platform).
+			Set("docker_engine = ?", refresh.Info.DockerEngine)
 	}
 
 	if refresh.LastEnrollmentAttemptAt != nil {
@@ -796,7 +797,17 @@ func (pg *Pg) DeviceRefresh(ctx context.Context, sc scope.Scope, uid string, ref
 		return err
 	}
 
-	return execTargetedDeviceWrite(ctx, query)
+	if refresh.Info == nil || refresh.Info.DockerEngine {
+		return execTargetedDeviceWrite(ctx, query)
+	}
+
+	return pg.WithTransaction(ctx, func(ctx context.Context) error {
+		if err := execTargetedDeviceWrite(ctx, query.Conn(pg.GetConnection(ctx))); err != nil {
+			return err
+		}
+
+		return pg.forgetContainers(ctx, uid)
+	})
 }
 
 // DeviceRevive implements [store.DeviceStore].
