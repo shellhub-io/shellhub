@@ -1,7 +1,9 @@
 patch:
   operationId: updateDeviceStatus
   summary: Update a device's status
-  description: Update a device's status.
+  description: |
+    Update a device's status. A removed device answers 409 until its agent
+    asks to join the namespace again.
   tags:
     - community
     - devices

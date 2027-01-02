@@ -14,11 +14,9 @@ import (
 type DeviceAcceptable uint
 
 const (
-	// DeviceAcceptableIfNotAccepted is used to indicate the all devices not accepted will be defined as "acceptabled".
+	// DeviceAcceptableIfNotAccepted sets acceptable to true for every device that is neither accepted nor
+	// removed.
 	DeviceAcceptableIfNotAccepted DeviceAcceptable = iota + 1
-	// DeviceAcceptableFromRemoved is used to indicate that the namepsace's device maxium number of devices has been
-	// reached and should set the "acceptable" value to true for devices that were recently removed.
-	DeviceAcceptableFromRemoved
 	// DeviceAcceptableAsFalse set acceptable to false to all returned devices.
 	DeviceAcceptableAsFalse
 )

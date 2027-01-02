@@ -169,6 +169,31 @@ func (e *enrollmentE2E) acceptWhileMergeHeldOpen(t *testing.T, mac, oldUID, merg
 	}, acceptedUID)
 }
 
+func TestDeviceAcceptE2E_RemovedDeviceKeepsItsStatusUntilItJoinsAgain(t *testing.T) {
+	t.Parallel()
+	e := setupLegacyEnrollmentE2E(t)
+	ctx := context.Background()
+	const mac = "aa:bb:cc:dd:51:20"
+
+	uid := e.acceptedDevice(t, mac)
+	require.NoError(t, e.svc.DeleteDevice(ctx, models.UID(uid), e.tenantID))
+
+	for _, status := range []models.DeviceStatus{models.DeviceStatusAccepted, models.DeviceStatusRejected, models.DeviceStatusPending} {
+		err := e.svc.UpdateDeviceStatus(ctx, &requests.DeviceUpdateStatus{TenantID: e.tenantID, UID: uid, Status: string(status)})
+
+		require.ErrorIs(t, err, ErrDeviceRemoved, "changing a removed device to %s", status)
+		require.Equal(t, models.DeviceStatusRemoved, e.status(t, uid))
+	}
+
+	require.Equal(t, uid, e.enrollWithPublicKey(t, mac, "pk-old-"+mac, ""))
+	require.Equal(t, models.DeviceStatusPending, e.status(t, uid))
+	require.NoError(t, e.accept(ctx, uid))
+
+	device := e.device(t, uid)
+	require.Equal(t, models.DeviceStatusAccepted, device.Status)
+	require.Nil(t, device.RemovedAt)
+}
+
 func TestDeviceAcceptE2E_ConcurrentAcceptOfTheSameDevice(t *testing.T) {
 	t.Parallel()
 	e := setupLegacyEnrollmentE2E(t)
