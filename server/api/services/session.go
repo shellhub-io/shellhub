@@ -47,7 +47,9 @@ type SessionService interface {
 	// store error alike. Every read runs under ctx, so a cancelled ctx surfaces as ErrSessionNotFound
 	// or, when req.Timeline is set, as a session without a timeline.
 	GetSession(ctx context.Context, sc scope.Scope, req requests.SessionGet) (*models.Session, error)
-	CreateSession(ctx context.Context, session requests.SessionCreate) (*models.Session, error)
+	// CreateSession records a session, in the active set as well when it is authenticated: both rows
+	// are stored or neither is. It returns the store's error.
+	CreateSession(ctx context.Context, session requests.SessionCreate) error
 	// DeactivateSession retires the session within the namespace sc is bounded to. It returns
 	// ErrSessionNotFound when no session in that namespace has the UID, store.ErrInvalidScope when
 	// sc is not bounded, and the store's error when retiring the session fails.
@@ -58,8 +60,9 @@ type SessionService interface {
 	KeepAliveSession(ctx context.Context, sc scope.Scope, uid models.UID) error
 	// UpdateSession applies model to the session within the namespace sc is bounded to. It returns
 	// ErrSessionNotFound when no session in that namespace has the UID, store.ErrInvalidScope when sc
-	// is not bounded, and the store's error when the write fails. A failure to put an authenticated
-	// session in the active set is logged, not returned.
+	// is not bounded, and the store's error when the write fails. An update that
+	// authenticates the session also puts it in the active set; a failure to do so is logged, not
+	// returned.
 	UpdateSession(ctx context.Context, sc scope.Scope, uid models.UID, model models.SessionUpdate) error
 	// EventSession records events against sessions in the namespace sc is bounded to, all of
 	// them or none. It returns store.ErrNoDocuments when any event's session is gone or outside
@@ -108,10 +111,10 @@ func (s *service) GetSession(ctx context.Context, sc scope.Scope, req requests.S
 	return session, nil
 }
 
-func (s *service) CreateSession(ctx context.Context, session requests.SessionCreate) (*models.Session, error) {
+func (s *service) CreateSession(ctx context.Context, session requests.SessionCreate) error {
 	position, _ := s.locator.GetPosition(net.ParseIP(session.IPAddress))
 
-	uid, err := s.store.SessionCreate(ctx, models.Session{
+	_, err := s.store.SessionCreate(ctx, models.Session{
 		UID:        session.UID,
 		DeviceUID:  models.UID(session.DeviceUID),
 		Username:   session.Username,
@@ -121,16 +124,16 @@ func (s *service) CreateSession(ctx context.Context, session requests.SessionCre
 		Web:        session.Web,
 		Intent:     session.Intent,
 		ClientName: session.ClientName,
+
+		Authenticated: session.Authenticated,
+		Active:        session.Authenticated,
 		Position: models.SessionPosition{
 			Longitude: position.Longitude,
 			Latitude:  position.Latitude,
 		},
 	})
-	if err != nil {
-		return nil, err
-	}
 
-	return s.store.SessionResolve(ctx, scope.NewUnbounded(reasonSessionReadBack), store.SessionUIDResolver, uid)
+	return err
 }
 
 func (s *service) DeactivateSession(ctx context.Context, sc scope.Scope, uid models.UID) error {
@@ -176,7 +179,7 @@ func (s *service) UpdateSession(ctx context.Context, sc scope.Scope, uid models.
 		session.Recorded = *model.Recorded
 	}
 
-	if session.Authenticated {
+	if model.Authenticated != nil && session.Authenticated {
 		if err := s.store.ActiveSessionCreate(ctx, session); err != nil {
 			log.WithError(err).WithField("session_id", session.UID).Warn("failed to activate the session")
 		}

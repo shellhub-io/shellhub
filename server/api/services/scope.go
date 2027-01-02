@@ -17,7 +17,6 @@ const (
 	reasonPairingByPublicKey    = "pairing by public key: the agent has no tenant to name yet, its request proved it holds the matching private key, and the only device that answers is one that verified the same key"
 	reasonPresenceSweep         = "the presence sweep closes the unwritten tunnel closes of every namespace"
 	reasonProvisioningKeyTenant = "enrolling with a provisioning key alone, whose digest provisioning_keys_key_digest_unique makes name exactly one namespace"
-	reasonSessionReadBack       = "reading back the session this call just created, by its generated UID"
 	reasonTenantlessDeviceToken = "a device token minted before tokens carried a tenant names the device by UID alone, the devices table's primary key, and the server's signature vouches for that UID"
 )
 

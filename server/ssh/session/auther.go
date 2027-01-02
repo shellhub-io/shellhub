@@ -90,9 +90,11 @@ type Auth interface {
 	// earned: the principal the session is recorded as, how the gateway logs in to
 	// the device, and the single-use identity to redeem, if any.
 	//
-	// For an enrolled key the identity auth first records the key as used, so the
-	// last-used time moves whether the Access Policy then grants or refuses the
-	// login. A stamp that fails is logged and never refuses the login.
+	// For an enrolled key the identity auth also records the key as used, so the
+	// last-used time moves whether the Access Policy grants or refuses the login. The
+	// stamp is written while the rest of the login goes on, and [Session.Auth] and
+	// [Session.Resume] return only once it is. One that fails is logged and never
+	// refuses the login.
 	//
 	// Returning ErrApprovalRequired parks the login: the credential is good but
 	// a person has to decide, and the gateway asks them over a second
@@ -316,10 +318,14 @@ func (*identityAuth) Offer(ctx context.Context, session *Session) error {
 }
 
 func (a *identityAuth) Evaluate(session *Session) (grant, error) {
-	if err := session.service.TouchSSHIdentity(a.ctx, session.Namespace.TenantID, a.key.fingerprint); err != nil {
-		log.WithFields(session.LogFields()).WithError(err).WithField("fingerprint", a.key.fingerprint).
-			Warn("failed to stamp ssh identity last-used; connection proceeds")
-	}
+	ctx := context.WithoutCancel(a.ctx)
+
+	session.stamping.Go(func() {
+		if err := session.service.TouchSSHIdentity(ctx, session.Namespace.TenantID, a.key.fingerprint); err != nil {
+			log.WithFields(session.LogFields()).WithError(err).WithField("fingerprint", a.key.fingerprint).
+				Warn("failed to stamp ssh identity last-used; connection proceeds")
+		}
+	})
 
 	g := identityGrant(a.identity, a.key)
 

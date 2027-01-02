@@ -41,4 +41,7 @@ type SessionCreate struct {
 	Intent string `json:"-"`
 	// ClientName is the AI client an exec session was opened for. Empty for every other session.
 	ClientName string `json:"-"`
+	// Authenticated records the session as logged in to the device and puts it in the active set.
+	// Left unset, the session is a login the device never let in.
+	Authenticated bool `json:"-"`
 }

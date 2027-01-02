@@ -1,9 +1,12 @@
 package session
 
 import (
+	"context"
+	"errors"
 	"testing"
 	"time"
 
+	"github.com/shellhub-io/shellhub/pkg/api/requests"
 	"github.com/shellhub-io/shellhub/pkg/models"
 	servicemocks "github.com/shellhub-io/shellhub/server/api/services/mocks"
 	"github.com/shellhub-io/shellhub/server/ssh/pkg/dialer"
@@ -192,4 +195,52 @@ func TestFinishRunsOnce(t *testing.T) {
 	}, 200*time.Millisecond, 20*time.Millisecond, "the second Finish must not dial again")
 
 	service.AssertNumberOfCalls(t, "DeactivateSession", 1)
+}
+
+func newRegisteringFixture(t *testing.T) (*Session, *servicemocks.MockService, *dialertest.Agent, *stubContext) {
+	t.Helper()
+
+	Configure(Config{ConnectTimeout: 0})
+
+	service := servicemocks.NewMockService(t)
+	acceptDevice(service)
+
+	agent := dialertest.NewAgent(t)
+	sess := newIdentitySession(service, false)
+	sess.dialer = agent
+	sess.Device.PublicKey = agent.PublicKey()
+	sess.Events = NewEvents(sess.UID, tenantScope, service)
+	t.Cleanup(sess.closingOnAgent.Wait)
+
+	ctx := newStubContext()
+	advance(ctx, sess, StateEvaluated)
+
+	return sess, service, agent, ctx
+}
+
+func TestASessionThatFinishedWhileItWasRecordedIsDeactivated(t *testing.T) {
+	sess, service, _, ctx := newRegisteringFixture(t)
+
+	service.EXPECT().
+		CreateSession(mock.Anything, mock.MatchedBy(func(req requests.SessionCreate) bool { return req.Authenticated })).
+		Run(func(context.Context, requests.SessionCreate) { assert.NoError(t, sess.Finish()) }).
+		Return(nil).
+		Once()
+	service.EXPECT().DeactivateSession(mock.Anything, tenantScope, models.UID("test-uid")).Return(nil).Once()
+
+	require.ErrorIs(t, sess.Auth(ctx, AuthPassword("secret")), ErrClientClosing)
+	assert.False(t, sess.sessions.Has("test-uid"), "nothing is left to tear the session down again")
+}
+
+func TestASessionThatCannotBeRecordedHangsUpOnTheDevice(t *testing.T) {
+	sess, service, agent, ctx := newRegisteringFixture(t)
+	refused := errors.New("the database refused the session")
+
+	service.EXPECT().CreateSession(mock.Anything, mock.Anything).Return(refused).Once()
+
+	require.ErrorIs(t, sess.Auth(ctx, AuthPassword("secret")), refused)
+	assert.True(t, agent.HungUp(5*time.Second))
+
+	_, state := ObtainSession(ctx)
+	assert.Equal(t, StateEvaluated, state)
 }

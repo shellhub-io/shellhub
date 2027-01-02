@@ -415,74 +415,39 @@ func TestGetSession(t *testing.T) {
 }
 
 func TestCreateSession(t *testing.T) {
-	mock := storemock.NewMockStore(t)
+	refused := goerrors.New("error")
 
-	ctx := context.TODO()
-
-	locator := mocksGeoIp.NewMockLocator(t)
-
-	type Expected struct {
-		session *models.Session
-		err     error
-	}
-
-	req := requests.SessionCreate{UID: "uid"}
-	model := models.Session{UID: "uid", Position: models.SessionPosition{
-		Latitude:  0,
-		Longitude: 0,
-	}}
-
-	Err := goerrors.New("error")
-
-	cases := []struct {
-		name          string
-		session       requests.SessionCreate
-		requiredMocks func()
-		expected      Expected
+	cases := map[string]struct {
+		authenticated bool
+		err           error
 	}{
-		{
-			name:    "fails",
-			session: req,
-			requiredMocks: func() {
-				locator.On("GetPosition", net.ParseIP(model.IPAddress)).
-					Return(geoip.Position{}, nil).Once()
-				mock.On("SessionCreate", ctx, model).
-					Return("", Err).Once()
-			},
-			expected: Expected{
-				session: nil,
-				err:     Err,
-			},
-		},
-		{
-			name:    "succeeds",
-			session: req,
-			requiredMocks: func() {
-				locator.On("GetPosition", net.ParseIP(model.IPAddress)).
-					Return(geoip.Position{}, nil).Once()
-				mock.On("SessionCreate", ctx, model).
-					Return("uid", nil).Once()
-				mock.On("SessionResolve", ctx, scope.NewUnbounded("reading back the session this call just created, by its generated UID"), store.SessionUIDResolver, "uid").
-					Return(&model, nil).Once()
-			},
-			expected: Expected{
-				session: &model,
-				err:     nil,
-			},
-		},
+		"a session logged in to the device is active":   {authenticated: true, err: nil},
+		"a login the device refused is never active":    {authenticated: false, err: nil},
+		"the store's error reaches the caller as it is": {authenticated: true, err: refused},
 	}
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			tc.requiredMocks()
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			ctx := t.Context()
 
-			service := NewService(store.Store(mock), privateKey, publicKey, storecache.NewNullCache(), WithLocator(locator))
-			returnedSession, err := service.CreateSession(ctx, tc.session)
-			assert.Equal(t, tc.expected, Expected{returnedSession, err})
+			locator := mocksGeoIp.NewMockLocator(t)
+			locator.EXPECT().GetPosition(net.ParseIP("10.0.0.1")).Return(geoip.Position{Latitude: 1, Longitude: 2}, nil).Once()
+
+			storeMock := storemock.NewMockStore(t)
+			storeMock.EXPECT().SessionCreate(ctx, models.Session{
+				UID:           "uid",
+				IPAddress:     "10.0.0.1",
+				Authenticated: tc.authenticated,
+				Active:        tc.authenticated,
+				Position:      models.SessionPosition{Latitude: 1, Longitude: 2},
+			}).Return("uid", tc.err).Once()
+
+			service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache(), WithLocator(locator))
+
+			err := service.CreateSession(ctx, requests.SessionCreate{UID: "uid", IPAddress: "10.0.0.1", Authenticated: tc.authenticated})
+			assert.Equal(t, tc.err, err)
 		})
 	}
-
-	mock.AssertExpectations(t)
 }
 
 func TestDeactivateSession(t *testing.T) {
@@ -654,6 +619,22 @@ func TestUpdateSession(t *testing.T) {
 	}
 
 	mockStore.AssertExpectations(t)
+}
+
+func TestUpdateSessionActivatesOnlyASessionThatAuthenticates(t *testing.T) {
+	ctx := t.Context()
+	sc := scope.MustBounded("00000000-0000-4000-0000-000000000000")
+	recorded := true
+
+	storeMock := storemock.NewMockStore(t)
+	storeMock.EXPECT().SessionResolve(ctx, sc, store.SessionUIDResolver, "uid").
+		Return(&models.Session{UID: "uid", Authenticated: true}, nil).Once()
+	storeMock.EXPECT().SessionUpdate(ctx, sc, &models.Session{UID: "uid", Authenticated: true, Recorded: true}).
+		Return(nil).Once()
+
+	service := NewService(store.Store(storeMock), privateKey, publicKey, storecache.NewNullCache())
+
+	assert.NoError(t, service.UpdateSession(ctx, sc, "uid", models.SessionUpdate{Recorded: &recorded}))
 }
 
 func TestDeactivateAndUpdateSessionRefuseAnUnboundedScopeBeforeTouchingTheStore(t *testing.T) {

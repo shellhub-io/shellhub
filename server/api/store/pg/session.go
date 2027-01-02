@@ -115,8 +115,23 @@ func (pg *Pg) SessionCreate(ctx context.Context, session models.Session) (string
 
 	e := entity.SessionFromModel(&session, pg.clock.Now())
 	e.CreatedAt = pg.clock.Now()
-	if _, err := db.NewInsert().Model(e).Exec(ctx); err != nil {
-		return "", fromSQLError(err)
+
+	if !session.Active {
+		if _, err := db.NewInsert().Model(e).Exec(ctx); err != nil {
+			return "", fromSQLError(err)
+		}
+
+		return e.ID, nil
+	}
+
+	if err := pg.WithTransaction(ctx, func(ctx context.Context) error {
+		if _, err := pg.GetConnection(ctx).NewInsert().Model(e).Exec(ctx); err != nil {
+			return fromSQLError(err)
+		}
+
+		return pg.ActiveSessionCreate(ctx, &session)
+	}); err != nil {
+		return "", err
 	}
 
 	return e.ID, nil
