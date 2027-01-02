@@ -20,6 +20,7 @@ import (
 	mcpserver "github.com/mark3labs/mcp-go/server"
 	"github.com/shellhub-io/shellhub/pkg/api/authorizer"
 	"github.com/shellhub-io/shellhub/pkg/api/identity"
+	"github.com/shellhub-io/shellhub/pkg/api/responses"
 	"github.com/shellhub-io/shellhub/pkg/clock"
 	pkgmiddleware "github.com/shellhub-io/shellhub/pkg/middleware"
 	"github.com/shellhub-io/shellhub/pkg/models"
@@ -247,16 +248,22 @@ func mcpAPIResult(rec *httptest.ResponseRecorder) *mcp.CallToolResult {
 		return mcp.NewToolResultText(rec.Body.String())
 	}
 
-	switch rec.Code {
-	case http.StatusUnauthorized:
+	if rec.Code == http.StatusUnauthorized {
 		return mcpUnauth()
-	case http.StatusForbidden:
-		return mcpForbidden()
-	case http.StatusNotFound:
-		return mcp.NewToolResultError("not found")
-	default:
+	}
+
+	var refused responses.Error
+	if rec.Code >= http.StatusInternalServerError ||
+		json.Unmarshal(rec.Body.Bytes(), &refused) != nil || refused.Message == "" {
+
 		return mcp.NewToolResultError("internal error")
 	}
+
+	if len(refused.Fields) > 0 {
+		return mcp.NewToolResultError(refused.Message + ": " + toJSON(refused.Fields))
+	}
+
+	return mcp.NewToolResultError(refused.Message)
 }
 
 func mcpAPIListResult(rec *httptest.ResponseRecorder, key string) *mcp.CallToolResult {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -274,7 +275,7 @@ func TestMCPRefusesAToolCallForAnIdentityWithoutAKey(t *testing.T) {
 
 	text, isErr := mcpToolResult(t, rec)
 	assert.True(t, isErr)
-	assert.Equal(t, "forbidden: insufficient permissions", text)
+	assert.Equal(t, "forbidden", text)
 	mock.AssertNotCalled(t, "GetDevice", gomock.Anything, gomock.Anything, gomock.Anything)
 }
 
@@ -374,7 +375,7 @@ func TestMCPRenameDeviceRejectsAnInvalidName(t *testing.T) {
 		expected    string
 	}{
 		{description: "an empty name", args: `{"uid":"uid1","name":""}`, expected: "name must not be empty"},
-		{description: "a name outside the device name rule", args: `{"uid":"uid1","name":"a b"}`, expected: "internal error"},
+		{description: "a name outside the device name rule", args: `{"uid":"uid1","name":"a b"}`, expected: "invalid entity"},
 	}
 
 	for _, tc := range cases {
@@ -385,6 +386,34 @@ func TestMCPRenameDeviceRejectsAnInvalidName(t *testing.T) {
 			text, isErr := mcpToolResult(t, rec)
 			assert.True(t, isErr)
 			assert.Contains(t, text, tc.expected)
+		})
+	}
+}
+
+func TestMCPTellsTheModelWhyTheAPIRefusedACall(t *testing.T) {
+	cases := []struct {
+		description string
+		err         error
+		expected    string
+	}{
+		{description: "a payment refusal", err: services.ErrDeviceLimit, expected: "device limit reached"},
+		{description: "a limit answered as forbidden", err: services.ErrMaxDeviceCountReached, expected: "maximum number of accepted devices reached"},
+		{description: "a conflict that names the value at fault", err: services.NewErrDeviceDuplicated("newname", nil), expected: "device duplicated: {\n  \"newname\": \"duplicated\"\n}"},
+		{description: "a missing device", err: services.NewErrDeviceNotFound("uid1", nil), expected: "device not found"},
+		{description: "a fault of the server", err: errors.New("dial tcp 10.0.0.5:5432: connection refused"), expected: "internal error"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.description, func(t *testing.T) {
+			mock := mocks.NewMockService(t)
+			mock.On("UpdateDevice", gomock.Anything, gomock.Anything).Return(tc.err).Once()
+
+			rec := mcpCall(t, mock, mcpCallerTenant, authorizer.RoleOwner,
+				mcpToolCall("shellhub_rename_device", `{"uid":"uid1","name":"newname"}`))
+
+			text, isErr := mcpToolResult(t, rec)
+			assert.True(t, isErr)
+			assert.Equal(t, tc.expected, text)
 		})
 	}
 }
