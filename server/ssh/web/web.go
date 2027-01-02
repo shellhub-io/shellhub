@@ -43,7 +43,10 @@ const (
 	// ErrCredentialsUsernameTooLong, ErrCredentialsPublicKeyTooLong or
 	// ErrCredentialsFingerprintTooLong, before the device is looked up: the bridge
 	// holds the credentials until their token is spent or expires, so it accepts
-	// none of them at an unbounded length.
+	// none of them at an unbounded length. A body with a public key starts the login at once, up to
+	// the signature only the browser can give, so that the device is being reached while the browser
+	// opens its socket. The socket takes that login when it comes from the same IP address; otherwise,
+	// or when no socket comes before the token expires, the login is dropped.
 	WebSessionRoute = "/ws/ssh/session"
 	// WebSessionResumeRoute mints a token that reattaches a browser to a web terminal kept
 	// after its socket dropped, and that WebsocketSSHBridgeRoute accepts once within 30 seconds.
@@ -229,6 +232,10 @@ func mountBridge(router *echo.Echo, authn *routesmiddleware.Authenticator, servi
 			request.encryptPassword()
 
 			token := uuid.Generate()
+
+			if ip, err := getIP(req); err == nil {
+				request.startLogin(req.Context(), service, handoff, ip, hostKey)
+			}
 
 			credentials.save(token, &request)
 

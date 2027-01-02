@@ -126,7 +126,7 @@ func TestABrowserRSAKeyLogsInWhenTheServerRefusesSSHRSA(t *testing.T) {
 
 	client, chans, reqs, err := ssh.NewClientConn(raw, listener.Addr().String(), &ssh.ClientConfig{
 		User:            "user",
-		Auth:            []ssh.AuthMethod{ssh.PublicKeys(&Signer{conn: NewConn(server), publicKey: &public})},
+		Auth:            []ssh.AuthMethod{ssh.PublicKeys(&Signer{browser: connected(NewConn(server)), publicKey: &public})},
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	})
 	require.NoError(t, err)
