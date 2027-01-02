@@ -46,7 +46,7 @@ agent/latest
 
 # Claude Code context files (symlinked from private repo)
 **/CLAUDE.md
-CONTEXT.md
+GLOSSARY.md
 docs/adr
 .claude/settings.json
 .claude/rules
